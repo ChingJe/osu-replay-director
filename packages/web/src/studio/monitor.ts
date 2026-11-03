@@ -90,6 +90,9 @@ export class Monitor {
         name: group.name,
         position,
         scale: numberAt(group.adjust.scale, at),
+        rotation: numberAt(group.adjust.rotation, at),
+        base: pivot,
+        fixed: group.adjust.pivot !== null,
         pivot: { x: pivot.x + position[0], y: pivot.y + position[1] },
       },
     };
@@ -109,7 +112,13 @@ export class Monitor {
       group:
         group === null
           ? null
-          : { id: group.drag.id, name: group.drag.name, box: group.box, pivot: group.drag.pivot },
+          : {
+              id: group.drag.id,
+              name: group.drag.name,
+              box: group.box,
+              pivot: group.drag.pivot,
+              fixed: group.drag.fixed,
+            },
     });
   }
 

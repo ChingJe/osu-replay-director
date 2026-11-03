@@ -205,7 +205,11 @@
   width: 18px;
   height: 18px;
   margin: -9px 0 0 -9px;
-  pointer-events: none;
+  /* A fixed pivot is dragged; an automatic one only says (in a tooltip) how to make it movable. */
+  pointer-events: auto;
+}
+.studio-pivot[data-fixed='true'] {
+  cursor: move;
 }
 .studio-pivot::before,
 .studio-pivot::after {

@@ -28,6 +28,8 @@ export interface SelectionShape {
     readonly name: string;
     readonly box: LayoutRect;
     readonly pivot: Point;
+    /** Whether the pivot is fixed: the cross can then be dragged. */
+    readonly fixed: boolean;
   } | null;
 }
 
@@ -258,6 +260,12 @@ export class MonitorView {
         'pivot',
         () => el('div', { class: 'studio-pivot', attrs: { 'data-studio': 'pivot' } }),
         (node) => {
+          node.dataset.fixed = String(group.fixed);
+          // A fixed cross is dragged itself. An automatic one is no handle: a press on it moves
+          // the group like a press on the group's box beneath it, and a tooltip says why it stays.
+          node.dataset.box = group.fixed ? 'pivot' : 'group';
+          if (group.fixed) delete node.dataset.tip;
+          else node.dataset.tip = 'Set the pivot to Fixed in the panel to move it';
           node.style.left = `${group.pivot.x * scale}px`;
           node.style.top = `${group.pivot.y * scale}px`;
         },

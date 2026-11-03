@@ -13,7 +13,7 @@ import type { DropdownItem } from '../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { chooseHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
-import { moveClips, moveGroup, scaleClips, scaleGroup } from './monitor-sessions.ts';
+import { moveClips, moveGroup, movePivot, scaleClips, scaleGroup } from './monitor-sessions.ts';
 import type { DragSession, GroupDrag } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from './studio-state.ts';
@@ -160,6 +160,11 @@ export class MonitorInput {
     const ctrl = addsToSelection(event);
     const at = this.config.playhead();
     const targets = this.config.targets();
+    if (owner === 'pivot') {
+      const group = this.config.group();
+      if (group !== null) this.begin(event, movePivot(group.drag, group.members, at, from), null);
+      return;
+    }
     if (owner === 'group') {
       const group = this.config.group();
       if (group === null) return;
