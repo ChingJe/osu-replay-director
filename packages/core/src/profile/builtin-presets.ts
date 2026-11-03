@@ -11,6 +11,9 @@
  * Stable+ and Showcase keep the playfield, the skip button and the countdown. Showcase is drawn
  * in the director theme (flat plates, condensed type) with the flat scenes (compact cards, the
  * showcase results with its large grade); Stable+ and No HUD keep the classic theme and scenes.
+ * A preset has no tracks and no time line rules: applying one lays the elements of its layout
+ * on the project's time line by the rules of a new one (`reconcileElementClips`).
+ *
  * A style a preset names that this version does not have shows in its type's default style
  * (`applyPreset`).
  */
