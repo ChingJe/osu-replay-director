@@ -234,6 +234,10 @@ export class Studio {
       toast: (message, kind) => config.toast(message, kind),
       changed: () => this.changed('selection'),
     });
+    // The preset's name in the status (and whether its profile is gone) follows the library.
+    config.profiles.subscribe(() => {
+      if (this.open) this.updateStatus();
+    });
     this.scenes = new StudioScenes({
       state,
       scenes: config.scenes,
