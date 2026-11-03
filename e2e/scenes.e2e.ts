@@ -15,6 +15,7 @@ import type { ElectronApplication, Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FailureShot, SceneShot } from '../packages/web/test/scene-harness/main.ts';
+import { assertSafeDisplay, displaySwitches, x11Environment } from '../test-support/e2e-display.ts';
 import { screenshotDir } from './launch.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,7 +61,13 @@ beforeAll(async () => {
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
   env.ORD_SCENE_HARNESS = path.join(pageDir, 'index.html');
-  app = await electron.launch({ executablePath, args: [...GPU_ARGS, mainScript], env, cwd: root });
+  assertSafeDisplay();
+  app = await electron.launch({
+    executablePath,
+    args: [...displaySwitches(), ...GPU_ARGS, mainScript],
+    env: x11Environment(env),
+    cwd: root,
+  });
   page = await app.firstWindow();
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => {

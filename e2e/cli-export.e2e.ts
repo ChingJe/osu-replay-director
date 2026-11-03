@@ -10,6 +10,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { probe } from './export-run.ts';
+import { displaySwitches } from '../test-support/e2e-display.ts';
 import { answerImportDialog, appEnvironment, appLaunch, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -68,10 +69,14 @@ afterAll(async () => {
 /** Runs the app's command line; resolves to its exit code and output. */
 function runCli(args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(appLaunch.executablePath, ['--mute-audio', appLaunch.appDir, ...args], {
-      cwd: appLaunch.cwd,
-      env: appEnvironment(launched.tempDir, {}),
-    });
+    const child = spawn(
+      appLaunch.executablePath,
+      [...displaySwitches(), '--mute-audio', appLaunch.appDir, ...args],
+      {
+        cwd: appLaunch.cwd,
+        env: appEnvironment(launched.tempDir, {}),
+      },
+    );
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));

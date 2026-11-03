@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
+import { assertSafeDisplay, displaySwitches, x11Environment } from '../test-support/e2e-display.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
@@ -137,6 +138,8 @@ export function appEnvironment(
   tempDir: string,
   extra: Record<string, string>,
 ): Record<string, string> {
+  // Before anything is started: the window must not open on the user's own desktop.
+  assertSafeDisplay();
   const appEnv: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
@@ -154,7 +157,7 @@ export function appEnvironment(
   Object.assign(appEnv, extra);
   // Tests must stay silent; the audio still runs, only its output is muted.
   appEnv.ORD_MUTE_AUDIO = '1';
-  return appEnv;
+  return x11Environment(appEnv);
 }
 
 /** Starts the app on the folders of `tempDir`. */
@@ -168,7 +171,7 @@ async function start(
 
   const app = await electron.launch({
     executablePath,
-    args: ['--mute-audio', desktopDir],
+    args: [...displaySwitches(), '--mute-audio', desktopDir],
     env: appEnv,
     cwd: root,
   });

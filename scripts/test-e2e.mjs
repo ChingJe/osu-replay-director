@@ -7,6 +7,7 @@
 // first; afterwards it is built again without, so that `dist` is left as a
 // normal build, which is checked to contain no trace of the hook.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
@@ -19,6 +20,15 @@ const TEST_HOOK_NAME = '__ordTest';
 
 /** The renderer's pages: the main window's and the hidden render window's. */
 const PAGES = ['index.html', 'export.html'];
+
+/** Whether the kernel is WSL's (its version string names Microsoft). */
+function isWsl() {
+  try {
+    return /microsoft/i.test(readFileSync('/proc/version', 'utf8'));
+  } catch {
+    return false;
+  }
+}
 
 /** Builds the renderer without the test hook and checks that none of it is left, in every page. */
 async function rebuildWithoutHook() {
@@ -61,16 +71,25 @@ if (buildCode !== 0) {
   const args = [vitest, 'run', '--config', 'vitest.e2e.config.ts', ...process.argv.slice(2)];
 
   const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+  // Under WSL the display is the user's own desktop (DISPLAY :0 and a Wayland socket at once), and
+  // windows opened there take their focus; the tests always get a virtual X server there, unless
+  // ORD_E2E_ALLOW_DISPLAY=1 asks for the real one.
+  const onWsl = process.env.WSL_DISTRO_NAME !== undefined || isWsl();
   const wantXvfb =
-    process.platform === 'linux' && (!hasDisplay || process.env.ORD_E2E_XVFB === '1');
+    process.platform === 'linux' &&
+    (!hasDisplay ||
+      process.env.ORD_E2E_XVFB === '1' ||
+      (onWsl && process.env.ORD_E2E_ALLOW_DISPLAY !== '1'));
   if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error) {
     console.error(
-      'No display is available and xvfb-run is not installed (install the "xvfb" package).',
+      'No display is available (or WSL is in use) and xvfb-run is not installed (install the "xvfb" package).',
     );
     process.exitCode = 1;
   } else if (wantXvfb) {
-    const env = { ...process.env };
+    const env = { ...process.env, ORD_E2E_XVFB_ACTIVE: '1' };
+    // Chromium would choose Wayland, and the desktop, over the virtual X server.
     delete env.WAYLAND_DISPLAY;
+    if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
     process.exitCode = await run(
       'xvfb-run',
       ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
