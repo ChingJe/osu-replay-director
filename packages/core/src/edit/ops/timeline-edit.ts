@@ -140,6 +140,11 @@ export type TimelineEdit =
       value: unknown;
     }
   | { op: 'groupKeyframe'; group: string; property: GroupProperty; action: KeyframeAction }
+  /**
+   * Sets a video group's pivot: null = auto (the centre of its members' boxes), a point = fixed.
+   * The group's position is compensated so that the picture at video time `at` does not change.
+   */
+  | { op: 'groupPivot'; group: string; at: number; pivot: Vec2 | null }
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }

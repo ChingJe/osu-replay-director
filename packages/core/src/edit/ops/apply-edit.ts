@@ -12,6 +12,7 @@ import type { EditTimeline } from '../edit-timeline.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { setGroupPivot } from './group-pivot.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
 import { linkClips, moveIntoSync, setTransition, unlinkClip } from './links.ts';
@@ -83,6 +84,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setGroupProperty(draft, edit);
     case 'groupKeyframe':
       return groupKeyframe(draft, edit);
+    case 'groupPivot':
+      return setGroupPivot(draft, edit);
     case 'addClip':
       return addClip(draft, edit.track, edit.clip);
     case 'setClip':
