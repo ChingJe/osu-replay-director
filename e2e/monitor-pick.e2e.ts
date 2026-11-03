@@ -638,30 +638,45 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     expect(await there(100, 172)).not.toBe(clip.id);
   });
 
-  it('picks a border of a large picture and not its empty middle', async () => {
-    // 2100×2100 is more pixels than the pick mask is read from at once: it is read from a halved copy.
-    const side = 2100;
+  it('picks the faint border of a large picture and not its empty middle', async () => {
+    // 4096×4096 is more pixels than the pick mask is read from at once: it is read from a copy
+    // the browser halves first. The border is 40 pixels of stripes, one pixel opaque at 16 %
+    // and one clear: averaged in the halving a stripe is 8 %, under the pick's threshold, unless
+    // the half is drawn twice over itself, as it is.
+    const side = 4096;
+    const raw = Buffer.alloc(side * (1 + side * 4));
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < 40; x += 2) raw.set([255, 255, 255, 40], y * (1 + side * 4) + 1 + x * 4);
+    }
     const big = path.join(launched.tempDir, 'media', 'Big.png');
     const { writeFile } = await import('node:fs/promises');
+    const { deflateSync } = await import('node:zlib');
     await writeFile(
       big,
-      makePng(side, side, (x, y) =>
-        x < 105 || y < 105 || x >= side - 105 || y >= side - 105
-          ? [255, 255, 255, 255]
-          : [0, 0, 0, 0],
-      ),
+      makePng(side, side, () => [0, 0, 0, 0], { idat: deflateSync(raw) }),
     );
     const id = await addElement(page, 'image');
     await choosePicture(launched.app, page, big, 'Big.png');
-    // A box of 320×180 at (1300, 800): the square picture fills its middle 180 pixels, and its
-    // border is 105 of 2100 of them, 9 pixels, wide.
-    await placeElement(page, id, 1300, 800);
+    // Stretched over a box of 1600×600 at (160, 100): the border is 15 of its pixels wide.
+    await page.evaluate(() => {
+      for (const [field, value] of [
+        ['transform-width', 1600],
+        ['transform-height', 600],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+    await page.click('[data-select="option-fit"] .select__btn');
+    await page.click('[data-select="option-fit"] [role="option"][data-value="stretch"]');
+    await placeElement(page, id, 160, 100);
     const clip = await clipOfElement(id);
     await seekVideo(clip.start + 500);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    expect(await hoveredAt({ x: 1300 + 74, y: 890 })).toBe(clip.id);
-    expect(await hoveredAt({ x: 1300 + 160, y: 890 })).not.toBe(clip.id);
+    expect(await hoveredAt({ x: 160 + 7, y: 400 })).toBe(clip.id);
+    expect(await hoveredAt({ x: 160 + 800, y: 400 })).not.toBe(clip.id);
   });
 
   it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {

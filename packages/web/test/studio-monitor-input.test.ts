@@ -136,13 +136,18 @@ describe('a drag on the monitor that loses its pointer', () => {
 
   it('keeps a drag that ended with its button-up, the lost capture after it included', () => {
     const { state, frame, press, drag, up } = setup();
+    const cancel = vi.spyOn(state, 'cancel');
     press();
     drag();
     up();
     expect(state.dragging).toBe(false);
+    const label = state.undoLabel;
+    expect(label).not.toBeNull();
     const moved = JSON.stringify(state.timeline);
+    // The browser tells of the capture it releases after the button-up: nothing is taken back.
     frame.lose();
+    expect(cancel).not.toHaveBeenCalled();
+    expect(state.undoLabel).toBe(label);
     expect(JSON.stringify(state.timeline)).toBe(moved);
-    expect(state.timeline).not.toEqual(newTimeline(defaultLayout(), FACTS));
   });
 });
