@@ -4,9 +4,21 @@
  * timed by anchors, and links only between saved clips.
  */
 
-import { boolean, fail, list, number, object, oneOf, pattern, text } from '../field-checks.ts';
+import type { AssetRef } from '../asset-refs.ts';
+import {
+  boolean,
+  fail,
+  firstProblem,
+  list,
+  number,
+  object,
+  oneOf,
+  pattern,
+  text,
+} from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
 import { ELEMENT_ID } from '../layout/layout.ts';
+import type { VideoLayout } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import {
   checkId,
@@ -27,6 +39,8 @@ import {
 } from '../edit/check-refs.ts';
 import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { ElementClip, MediaAudioClip } from '../edit/edit-timeline.ts';
+import { timelineAssets } from '../edit/media-assets.ts';
+import type { ProfileTracks } from '../edit/profile-tracks.ts';
 import {
   EDIT_LIMITS,
   MAX_SOURCE_MS,
@@ -224,4 +238,22 @@ export function checkProfileTracks(value: unknown, path: string, context: EditCh
 
 function groupOf(track: Fields): { group: string | null } {
   return { group: typeof track.group === 'string' ? track.group : null };
+}
+
+/**
+ * Why `value` is not saved tracks that go with `layout` (the files its sound clips play are those
+ * it names itself); null when it is. For the tracks a project keeps for its next new time line.
+ */
+export function profileTracksProblem(value: unknown, layout: VideoLayout): string | null {
+  return firstProblem(() => {
+    // Read the files first: a badly shaped value is a problem like any other.
+    let assets: AssetRef[];
+    try {
+      assets = timelineAssets(value as ProfileTracks);
+    } catch (error) {
+      if (error instanceof TypeError) fail('tracks', 'saved tracks');
+      throw error;
+    }
+    checkProfileTracks(value, 'tracks', { layout, assets });
+  });
 }

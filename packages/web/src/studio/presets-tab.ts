@@ -327,7 +327,10 @@ export class PresetsTab {
   private applyBuiltin(id: string, name: string): void {
     const look = presetLook(id);
     if (look === null) return;
-    this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
+    this.config.state.commit(
+      { ...look, presetId: id, edited: false, carry: null },
+      `Apply ${name}`,
+    );
     // Elements in styles this version does not draw yet are said so, not hidden.
     const fallbacks = presetFallbacks(id);
     this.config.toast(

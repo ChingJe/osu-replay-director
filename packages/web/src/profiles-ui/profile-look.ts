@@ -38,6 +38,7 @@ import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
+import { layingNotes } from '../studio/project.ts';
 import type { StudioProject } from '../studio/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
@@ -116,7 +117,7 @@ function projectScenesOf(
  */
 export function projectFromParts(
   parts: Readonly<ProfileParts>,
-  project: Pick<StudioProject, 'timeline' | 'layout'>,
+  project: Pick<StudioProject, 'timeline' | 'layout' | 'carry'>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
@@ -147,29 +148,30 @@ export function projectFromParts(
     try {
       const laid = withProfileTracks(timeline, parts.tracks, layout);
       timeline = laid.timeline;
-      if (laid.unplaced > 0) {
-        warn(
-          laid.unplaced === 1
-            ? '1 clip could not be placed and is disabled'
-            : `${laid.unplaced} clips could not be placed and are disabled`,
-        );
-      }
-      if (laid.dropped > 0) {
-        warn(
-          `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the layout does not have its element`,
-        );
-      }
+      for (const note of layingNotes(laid)) warn(note);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      // The project keeps the tracks it had (following the layout, if that changed).
-      timeline =
-        change.layout === undefined
-          ? project.timeline
-          : reconcileElementClips(project.timeline, change.layout, project.layout);
-      warn(`The profile's tracks were not applied: ${error.message}`);
+      // The cards and rules applied above stay; the elements, with the tracks that were to
+      // replace the old ones, have the tracks a new time line gives them.
+      const bare = { ...layout, elements: layout.elements.filter((e) => e.type === 'playfield') };
+      timeline = reconcileElementClips(timeline, layout, bare);
+      warn(
+        `The profile's tracks were not applied (${error.message}); the elements have their default tracks.`,
+      );
     }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
+  // What the next new project lays out: this profile's tracks and rules; a layout without tracks
+  // leaves no tracks to carry (they would be of another layout).
+  if (parts.tracks !== undefined || parts.timeline !== undefined || parts.layout !== undefined) {
+    const before = project.carry ?? null;
+    const tracks = parts.tracks ?? (parts.layout === undefined ? (before?.tracks ?? null) : null);
+    const rules = parts.timeline ?? before?.rules ?? null;
+    change.carry =
+      tracks === null && rules === null
+        ? null
+        : { tracks: structuredClone(tracks), rules: structuredClone(rules) };
+  }
   if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);
   if (parts.thumb !== undefined) change.thumbnail = structuredClone(parts.thumb);
   if (parts.youtube !== undefined) change.youtube = { ...parts.youtube };

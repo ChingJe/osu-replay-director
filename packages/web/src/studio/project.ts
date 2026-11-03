@@ -26,6 +26,7 @@ import {
   checkYoutubeTemplates,
   defaultLayout,
   keptThumbnailDesign,
+  profileTracksProblem,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
@@ -46,8 +47,9 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
+  timelineRulesProblem,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, TimelineRules } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, ProfileTracks, TimelineRules } from '@ord/core/edit';
 import type { ExportPrefs } from '../export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -56,6 +58,18 @@ import type { ProjectScenes } from '../playback/video-look.ts';
 export interface InOut {
   in: number | null;
   out: number | null;
+}
+
+/**
+ * What a style profile applied to a project gives the next new project: its saved tracks (the
+ * groups, logos and media of the look, laid on the play) and its time line rules. As applied: a
+ * later edit of the time line does not change them (the layout, by contrast, is kept as last
+ * edited), and applying something that replaces the layout without tracks (a built-in preset, a
+ * profile without them) takes the tracks away.
+ */
+export interface Carry {
+  tracks: ProfileTracks | null;
+  rules: TimelineRules | null;
 }
 
 export interface StudioProject {
@@ -81,6 +95,8 @@ export interface StudioProject {
   thumbnailSource: ThumbnailSource;
   /** The YouTube title and description, filled in with the thumbnail's data. */
   youtube: YoutubeTemplates;
+  /** What the profile applied last gives the next new project; absent or null for none. */
+  carry?: Carry | null;
 }
 
 /**
@@ -89,7 +105,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube'
+  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube' | 'carry'
 >;
 
 /** What a new project takes its scenes from. */
@@ -209,6 +225,23 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
   }
 }
 
+/**
+ * What a stored project carries for the next new one; null when it carries nothing or what it
+ * carries does not pass (tracks that no longer fit the layout, say).
+ */
+function readCarry(value: unknown, layout: VideoLayout): Carry | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { tracks, rules } = value as Record<string, unknown>;
+  const kept: Carry = {
+    tracks:
+      tracks != null && profileTracksProblem(tracks, layout) === null
+        ? (tracks as ProfileTracks)
+        : null,
+    rules: rules != null && timelineRulesProblem(rules) === null ? (rules as TimelineRules) : null,
+  };
+  return kept.tracks === null && kept.rules === null ? null : kept;
+}
+
 /** The look stored as `value`, or null when it does not pass (a field missing included). */
 function readLook(value: unknown): ProjectLook | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -238,6 +271,7 @@ function readLook(value: unknown): ProjectLook | null {
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
+    carry: readCarry(source.carry, layout),
   };
 }
 
@@ -328,6 +362,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     edited: false,
     thumbnail: templateDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
+    carry: null,
   };
 }
 
@@ -398,23 +433,58 @@ function storedTimelineProblem(
   return editTimelineProblem(stored, { layout, assets });
 }
 
+/** What laying a profile's tracks could not do as the profile has it, in words. */
+export function layingNotes(laid: { unplaced: number; dropped: number }): string[] {
+  const notes: string[] = [];
+  if (laid.unplaced > 0) {
+    notes.push(
+      laid.unplaced === 1
+        ? '1 clip could not be placed and is disabled'
+        : `${laid.unplaced} clips could not be placed and are disabled`,
+    );
+  }
+  if (laid.dropped > 0) {
+    notes.push(
+      `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the layout does not have its element`,
+    );
+  }
+  return notes;
+}
+
 /**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
  * (`fitted` when that changed anything), or, when it has none that passes, a new one laid out by
- * `rules` (`rebuilt` when one was stored but failed). Throws a `PlayLoadError` when no time line
- * can be made for the play.
+ * the rules the look carries (else `rules`) with the tracks it carries (`rebuilt` when one was
+ * stored but failed). `notes` tell what laying those tracks could not do as the profile has it.
+ * Throws a `PlayLoadError` when no time line can be made for the play.
  */
 export function projectOf(
   opened: OpenedProject,
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
-): { project: StudioProject; origin: TimelineOrigin } {
+): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
   const { look, kept } = opened;
+  let notes: string[] = [];
   const fresh = (): StudioProject => {
+    const { carry } = look;
+    const laid = { unplaced: 0, dropped: 0 };
+    const build = (tracks: ProfileTracks | null): EditTimeline =>
+      buildEditTimeline({ rules: carry?.rules ?? rules, layout: look.layout, tracks, facts }, laid);
     try {
+      let timeline: EditTimeline;
+      try {
+        timeline = build(carry?.tracks ?? null);
+      } catch (error) {
+        // Tracks that do not fit this play (a limit) are not the play's problem: its time line
+        // is made without them.
+        if (!(error instanceof RangeError) || carry?.tracks == null) throw error;
+        timeline = build(null);
+        notes = [`The profile's tracks could not be laid on this play: ${error.message}`];
+      }
+      notes = [...notes, ...layingNotes(laid)];
       return {
         ...look,
-        timeline: buildEditTimeline({ rules, layout: look.layout, tracks: null, facts }),
+        timeline,
         inOut: { in: null, out: null },
         thumbnailSource: opened.thumbnailSource,
       };
@@ -423,7 +493,10 @@ export function projectOf(
       throw new PlayLoadError(`The timeline of this play cannot be made: ${error.message}`);
     }
   };
-  if (kept === null) return { project: fresh(), origin: 'new' };
+  if (kept === null) {
+    const project = fresh();
+    return { project, origin: 'new', notes };
+  }
   try {
     const stored = kept.timeline as EditTimeline;
     const problem = storedTimelineProblem(stored, look.layout);
@@ -438,12 +511,14 @@ export function projectOf(
         thumbnailSource: kept.thumbnailSource,
       },
       origin: same ? 'kept' : 'fitted',
+      notes,
     };
   } catch (error) {
     // Only a time line that does not pass or fit is made again (made by another version, edited
     // by hand); anything else is a bug and is not hidden.
     if (!(error instanceof RangeError)) throw error;
-    return { project: fresh(), origin: 'rebuilt' };
+    const project = fresh();
+    return { project, origin: 'rebuilt', notes };
   }
 }
 
@@ -456,14 +531,14 @@ export function saveProject(
   const stored = readStore(store);
   const projects = stored.projects.filter(([entry]) => entry !== key);
   projects.push([key, project]);
-  const { layout, theme, scenes, presetId, edited, thumbnail, youtube } = project;
+  const { layout, theme, scenes, presetId, edited, thumbnail, youtube, carry } = project;
   try {
     store?.setItem(
       PROJECTS_KEY,
       JSON.stringify({
         version: PROJECTS_VERSION,
         projects: projects.slice(-MAX_PROJECTS),
-        last: { layout, theme, scenes, presetId, edited, thumbnail, youtube },
+        last: { layout, theme, scenes, presetId, edited, thumbnail, youtube, carry },
       }),
     );
   } catch {

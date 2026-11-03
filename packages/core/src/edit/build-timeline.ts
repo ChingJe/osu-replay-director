@@ -156,8 +156,14 @@ function gameplayAudio(
  *
  * Throws a `RangeError` for play facts that cannot make a time line (no play to show), and for
  * profile tracks that do not make a valid one.
+ *
+ * `report`, when given, is filled in with what laying the profile's tracks could not do as the
+ * profile has it: how many clips are disabled for want of a place, and how many were left out.
  */
-export function buildEditTimeline(input: BuildInput): EditTimeline {
+export function buildEditTimeline(
+  input: BuildInput,
+  report?: { unplaced: number; dropped: number },
+): EditTimeline {
   const { rules, layout, facts } = input;
   const { play } = facts;
   const rate = play.clockRate;
@@ -262,7 +268,13 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
     links,
     hudContinuity: rules.hudContinuity,
   };
-  return input.tracks === null ? built : withProfileTracks(built, input.tracks, layout).timeline;
+  if (input.tracks === null) return built;
+  const laid = withProfileTracks(built, input.tracks, layout);
+  if (report !== undefined) {
+    report.unplaced = laid.unplaced;
+    report.dropped = laid.dropped;
+  }
+  return laid.timeline;
 }
 
 function song(

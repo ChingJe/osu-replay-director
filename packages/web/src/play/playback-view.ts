@@ -576,6 +576,8 @@ function mountOnce(
         'warning',
       );
     }
+    // What of the profile's tracks the new time line could not have as the profile does.
+    if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
     const loaded: Loaded = {
       data,
       replay,

@@ -17,6 +17,8 @@ import { StudioState } from './studio-state.ts';
 export interface Attached {
   readonly state: StudioState;
   readonly origin: TimelineOrigin;
+  /** What laying the look's tracks on a new time line could not do as they have it. */
+  readonly notes: readonly string[];
 }
 
 export class ProjectHost {
@@ -77,7 +79,7 @@ export class ProjectHost {
       defaultTransition: this.rules().transition,
     });
     if (this.current === null) {
-      const { project, origin } = projectOf(this.opened, this.rules(), facts);
+      const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
         if (change === 'project' && !state.dragging) saveProject(this.key, state.committed);
@@ -85,10 +87,10 @@ export class ProjectHost {
       this.current = state;
       // A time line made new or fitted is kept at once, so that it is the one exported later.
       if (origin !== 'kept') saveProject(this.key, state.committed);
-      return { state, origin };
+      return { state, origin, notes };
     }
     const state = this.current;
-    const { project, origin } = projectOf(
+    const { project, origin, notes } = projectOf(
       {
         look: state.committed,
         kept: {
@@ -103,6 +105,6 @@ export class ProjectHost {
     );
     state.rebase(edit);
     if (origin !== 'kept') state.reset(project);
-    return { state, origin };
+    return { state, origin, notes };
   }
 }
