@@ -423,8 +423,6 @@ export class Studio {
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
     if (!this.preview.running) this.playhead.follow(time, this.looping);
-    // The picture moves while it plays: what a click would pick under the pointer moves with it.
-    this.monitor.refreshHover();
     // The panel reads values at the playhead: drawn again as it moves, a few times a second.
     const now = performance.now();
     if (now - this.panelDrawn > PANEL_INTERVAL_MS) {
@@ -432,7 +430,11 @@ export class Studio {
       this.inspector.update();
       this.updateOffline();
       this.updateMarks();
+      // Drawing the monitor also works out again what a click would pick.
       this.monitor.draw();
+    } else {
+      // The picture moves while it plays: what a click would pick under the pointer moves with it.
+      this.monitor.refreshHover();
     }
     const shown = this.scenes.shown;
     const scene = shown === null ? this.playhead.picture() : sceneName(shown);
