@@ -1,24 +1,6 @@
-/**
- * The strict check of a style profile's tracks part (`ProfileTracks`): as the edit time line's
- * check, for saved tracks: the structure's places each exactly once, element and sound clips only,
- * timed by anchors, and links only between saved clips.
- */
-
-import type { AssetRef } from '../asset-refs.ts';
-import {
-  boolean,
-  fail,
-  firstProblem,
-  list,
-  number,
-  object,
-  oneOf,
-  pattern,
-  text,
-} from '../field-checks.ts';
+import { boolean, fail, list, number, object, oneOf, pattern, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
 import { ELEMENT_ID } from '../layout/layout.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import {
   checkId,
@@ -39,8 +21,6 @@ import {
 } from '../edit/check-refs.ts';
 import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { ElementClip, MediaAudioClip } from '../edit/edit-timeline.ts';
-import { timelineAssets } from '../edit/media-assets.ts';
-import type { ProfileTracks } from '../edit/profile-tracks.ts';
 import {
   EDIT_LIMITS,
   MAX_SOURCE_MS,
@@ -238,55 +218,4 @@ export function checkProfileTracks(value: unknown, path: string, context: EditCh
 
 function groupOf(track: Fields): { group: string | null } {
   return { group: typeof track.group === 'string' ? track.group : null };
-}
-
-/**
- * A layout of just the elements the saved tracks name (a video element where a sound is taken
- * from it, else a text), so that the references of the clips hold whatever the real layout is.
- */
-function namedElements(value: unknown): VideoLayout {
-  const types = new Map<string, string>();
-  const clipsOf = (tracks: unknown): unknown[] =>
-    Array.isArray(tracks)
-      ? tracks.flatMap((track) =>
-          typeof track === 'object' &&
-          track !== null &&
-          Array.isArray((track as { clips?: unknown }).clips)
-            ? (track as { clips: unknown[] }).clips
-            : [],
-        )
-      : [];
-  const { video, audio } = (value ?? {}) as { video?: unknown; audio?: unknown };
-  for (const clip of clipsOf(video)) {
-    const id = (clip as { elementId?: unknown } | null)?.elementId;
-    if (typeof id === 'string' && !types.has(id)) types.set(id, 'text');
-  }
-  for (const clip of clipsOf(audio)) {
-    const source = (clip as { source?: { kind?: unknown; elementId?: unknown } } | null)?.source;
-    if (source?.kind === 'element' && typeof source.elementId === 'string') {
-      types.set(source.elementId, 'video');
-    }
-  }
-  return { elements: [...types].map(([id, type]) => ({ id, type })) } as unknown as VideoLayout;
-}
-
-/**
- * Why `value` is not saved tracks in shape (the files its sound clips play are those it names
- * itself, and the elements it names are taken as there; whether the layout has them is for
- * laying the tracks to say); null when it is. For the tracks a project keeps for its next new
- * time line, whose layout may have changed since.
- */
-export function profileTracksProblem(value: unknown): string | null {
-  const layout = namedElements(value);
-  return firstProblem(() => {
-    // Read the files first: a badly shaped value is a problem like any other.
-    let assets: AssetRef[];
-    try {
-      assets = timelineAssets(value as ProfileTracks);
-    } catch (error) {
-      if (error instanceof TypeError) fail('tracks', 'saved tracks');
-      throw error;
-    }
-    checkProfileTracks(value, 'tracks', { layout, assets });
-  });
 }

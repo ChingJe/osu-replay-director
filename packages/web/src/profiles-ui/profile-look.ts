@@ -33,12 +33,12 @@ import {
   withProfileTracks,
   withoutProfileTracks,
 } from '@ord/core/edit';
-import type { EditContext, EditTimeline } from '@ord/core/edit';
+import type { EditContext, FailureStyle } from '@ord/core/edit';
 import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
-import { carryWithoutTracks, layingNotes } from '../studio/project.ts';
+import { layingNotes } from '../studio/project.ts';
 import type { StudioProject } from '../studio/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
@@ -89,22 +89,46 @@ export function orderedParts(parts: ProfileParts): ProfileParts {
 
 /**
  * The scenes of a project from a profile's: each one's style and options; the failure card is
- * left to follow the failure effect when it is that effect's own card (as a project keeps it).
+ * left to follow the failure effect (of style `failStyle`) when it is that effect's own card (as
+ * a project keeps it).
  */
-function projectScenesOf(
+export function projectScenesOf(
   scenes: NonNullable<ProfileParts['scenes']>,
-  timeline: Readonly<EditTimeline>,
+  failStyle: FailureStyle,
 ): ProjectScenes {
   const choices = sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
-  const fail = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'fail');
-  const effectCard = builtinSceneLooks(
-    { align: 'center' },
-    fail?.kind === 'fail' ? fail.style : 'freeze',
-  ).failCard;
+  const effectCard = builtinSceneLooks({ align: 'center' }, failStyle).failCard;
   const follows =
     choices.failCard.styleId === effectCard.styleId &&
     sameData(choices.failCard.options, effectCard.options);
   return { ...choices, failCard: follows ? null : choices.failCard };
+}
+
+/** The part of a project's look, besides its scenes, that a profile's parts give. */
+export type LookFromParts = Partial<
+  Pick<StudioProject, 'layout' | 'theme' | 'thumbnail' | 'youtube'>
+>;
+
+/**
+ * The layout, theme (none of its own when it is the classic theme with the settings' accent),
+ * thumbnail and YouTube text that `parts` give; nothing for a part it does not have. Shared by
+ * applying a profile to a project and by a new project starting from one.
+ */
+export function lookFromParts(
+  parts: Readonly<ProfileParts>,
+  prefs: Pick<Prefs, 'export'>,
+): LookFromParts {
+  const look: LookFromParts = {};
+  if (parts.layout !== undefined) {
+    look.layout = resolveLayout(structuredClone(parts.layout), BUILTIN_STYLES).layout;
+  }
+  if (parts.theme !== undefined) {
+    const classic = classicThemeWithAccent(prefs.export.scenes.accent);
+    look.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
+  }
+  if (parts.thumb !== undefined) look.thumbnail = structuredClone(parts.thumb);
+  if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
+  return look;
 }
 
 /**
@@ -117,19 +141,12 @@ function projectScenesOf(
  */
 export function projectFromParts(
   parts: Readonly<ProfileParts>,
-  project: Pick<StudioProject, 'timeline' | 'layout' | 'carry'>,
+  project: Pick<StudioProject, 'timeline' | 'layout'>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
 ): Partial<StudioProject> {
-  const change: Partial<StudioProject> = {};
-  if (parts.layout !== undefined) {
-    change.layout = resolveLayout(structuredClone(parts.layout), BUILTIN_STYLES).layout;
-  }
-  if (parts.theme !== undefined) {
-    const classic = classicThemeWithAccent(prefs.export.scenes.accent);
-    change.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
-  }
+  const change: Partial<StudioProject> = lookFromParts(parts, prefs);
   let timeline = project.timeline;
   const layout = change.layout ?? project.layout;
   if (parts.tracks !== undefined) {
@@ -161,21 +178,13 @@ export function projectFromParts(
     }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
-  // What the next new project lays out: this profile's tracks and rules; a layout without tracks
-  // leaves no tracks to carry (they would be of another layout).
-  if (parts.tracks !== undefined || parts.timeline !== undefined || parts.layout !== undefined) {
-    const before = project.carry ?? null;
-    const kept = parts.layout === undefined ? before : carryWithoutTracks(before);
-    const tracks = parts.tracks ?? kept?.tracks ?? null;
-    const rules = parts.timeline ?? kept?.rules ?? null;
-    change.carry =
-      tracks === null && rules === null
-        ? null
-        : { tracks: structuredClone(tracks), rules: structuredClone(rules) };
+  if (parts.scenes !== undefined) {
+    // The failure card follows the effect the time line has now.
+    const fail = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'fail');
+    change.scenes = projectScenesOf(parts.scenes, fail?.kind === 'fail' ? fail.style : 'freeze');
   }
-  if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);
-  if (parts.thumb !== undefined) change.thumbnail = structuredClone(parts.thumb);
-  if (parts.youtube !== undefined) change.youtube = { ...parts.youtube };
   return change;
 }
 

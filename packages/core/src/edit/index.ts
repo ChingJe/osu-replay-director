@@ -20,7 +20,7 @@ export type { BuildInput } from './build-timeline.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { EditCheckContext } from './check-refs.ts';
-export { DEFAULT_TIMELINE_RULES, checkTimelineRules, timelineRulesProblem } from './rules.ts';
+export { DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, TRANSFORM_LIMITS, VOLUME_LIMITS } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';

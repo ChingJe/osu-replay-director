@@ -4,7 +4,7 @@
  * with. A style profile's `timeline` part keeps them; `buildEditTimeline` applies them.
  */
 
-import { boolean, firstProblem, number, object, oneOf } from '../field-checks.ts';
+import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkTransition } from './check-clips.ts';
 import type { Transition } from './edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS } from './limits.ts';
@@ -86,9 +86,4 @@ export function checkTimelineRules(value: unknown, path: string): void {
   boolean(failure.continueToOutro, `${path}.failure.continueToOutro`);
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   checkTransition(fields.transition, `${path}.transition`);
-}
-
-/** Why `value` is not `TimelineRules`; null when it is. */
-export function timelineRulesProblem(value: unknown): string | null {
-  return firstProblem(() => checkTimelineRules(value, 'rules'));
 }

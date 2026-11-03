@@ -62,24 +62,14 @@ describe('the scenes of a project', () => {
     });
     store.setItem(
       'ord.projects',
-      JSON.stringify({ version: 1, projects: [['replay:1', old]], last: { notALook: true } }),
+      JSON.stringify({ version: 1, projects: [['replay:1', old]], selected: { notAPreset: true } }),
     );
     const first = loadProject('replay:1', LEFT_CLASSIC, store);
     expect(first.scenes).toEqual(LEFT_CLASSIC);
     expect(first.edited).toBe(false);
   });
 
-  it('come from the settings for a new project when the last look has none', () => {
-    const store = memory();
-    const kept = loadProject('replay:1', CENTRED, store);
-    store.setItem(
-      'ord.projects',
-      JSON.stringify({ version: 1, projects: [], last: storedWithoutScenes(kept) }),
-    );
-    expect(loadProject('replay:2', LEFT_CLASSIC, store).scenes).toEqual(LEFT_CLASSIC);
-  });
-
-  it('are kept with the project and given to the next new one', () => {
+  it('are kept with the project, and are not given to the next new one', () => {
     const store = memory();
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
@@ -88,7 +78,8 @@ describe('the scenes of a project', () => {
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);
-    expect(loadProject('replay:2', CENTRED, store).scenes).toEqual(scenes);
+    // A new project starts from the settings (or the preset chosen), not from this look.
+    expect(loadProject('replay:2', LEFT_CLASSIC, store).scenes).toEqual(LEFT_CLASSIC);
   });
 
   it('fall back to the scene’s default for a style this version does not have', () => {
@@ -112,7 +103,7 @@ describe('the scenes of a project', () => {
       JSON.stringify({
         version: 1,
         projects: [['replay:1', { ...project, edited: true, scenes: 5 }]],
-        last: null,
+        selected: null,
       }),
     );
     expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
@@ -127,7 +118,7 @@ describe('the scenes of a project', () => {
       JSON.stringify({
         version: 1,
         projects: [['replay:1', { ...project, edited: true, scenes: partial }]],
-        last: null,
+        selected: null,
       }),
     );
     const read = loadProject('replay:1', LEFT_CLASSIC, store);
@@ -144,7 +135,7 @@ describe('the scenes of a project', () => {
       JSON.stringify({
         version: 1,
         projects: [['replay:1', { ...partial, edited: true }]],
-        last: null,
+        selected: null,
       }),
     );
     expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
@@ -171,8 +162,7 @@ describe('presets and scenes', () => {
     expect(read.presetId).toBeNull();
     expect(read.edited).toBe(true);
     expect(read.layout).toEqual(project.layout);
-    // A new project from that look too; a profile's id is kept as it is.
-    expect(loadProject('replay:2', CENTRED, store).presetId).toBeNull();
+    // A profile's id is kept as it is.
     saveProject('replay:1', { ...project, presetId: 'profile:3' }, store);
     expect(loadProject('replay:1', CENTRED, store).presetId).toBe('profile:3');
     expect(presetLook('builtin:minimal')).toBeNull();
@@ -242,7 +232,7 @@ describe('the stored projects', () => {
     const broken = { ...project, timeline: { ...project.timeline, video: [{ id: 'x' }] } };
     store.setItem(
       'ord.projects',
-      JSON.stringify({ version: 1, projects: [['replay:1', broken]], last: null }),
+      JSON.stringify({ version: 1, projects: [['replay:1', broken]], selected: null }),
     );
     expect(loadProject('replay:1', CENTRED, store).timeline.video.length).toBeGreaterThan(1);
   });
@@ -258,7 +248,7 @@ describe('the stored projects', () => {
     const broken = { ...project, timeline: { ...project.timeline, audio } };
     store.setItem(
       'ord.projects',
-      JSON.stringify({ version: 1, projects: [['replay:1', broken]], last: null }),
+      JSON.stringify({ version: 1, projects: [['replay:1', broken]], selected: null }),
     );
     const opened = openProject('replay:1', CENTRED, store);
     const result = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
@@ -301,7 +291,7 @@ describe('the thumbnail of a project', () => {
       JSON.stringify({
         version: 1,
         projects: [['replay:1', { ...project, thumbnail: broken }]],
-        last: null,
+        selected: null,
       }),
     );
     const read = loadProject('replay:1', CENTRED, store);
@@ -311,14 +301,14 @@ describe('the thumbnail of a project', () => {
 });
 
 describe('the YouTube text of a project', () => {
-  it('starts as the default templates, and carries to the next replay', () => {
+  it('starts as the default templates, and stays with the replay', () => {
     const store = memory();
     const project = loadProject('replay:1', CENTRED, store);
     expect(project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
     const youtube = { title: '{player} {pp}pp', description: 'Mine' };
     saveProject('replay:1', { ...project, youtube }, store);
     expect(loadProject('replay:1', CENTRED, store).youtube).toEqual(youtube);
-    expect(loadProject('replay:2', CENTRED, store).youtube).toEqual(youtube);
+    expect(loadProject('replay:2', CENTRED, store).youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
   });
 
   it('takes the default templates for stored ones that do not pass, or none', () => {
@@ -334,7 +324,7 @@ describe('the YouTube text of a project', () => {
           ['replay:2', before],
           ['replay:3', { ...project, youtube: { title: 'Two\nlines', description: '' } }],
         ],
-        last: null,
+        selected: null,
       }),
     );
     for (const key of ['replay:1', 'replay:2', 'replay:3']) {

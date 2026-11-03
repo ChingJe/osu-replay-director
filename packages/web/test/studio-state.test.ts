@@ -199,6 +199,7 @@ describe('the project of a replay', () => {
         transition: fade ? { kind: 'fade', durationMs: 600 } : { kind: 'cut' },
       }),
       () => 1000 / 60,
+      (opened) => Promise.resolve(opened),
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 

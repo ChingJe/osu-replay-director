@@ -29,6 +29,7 @@ import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError } from '../ipc.ts';
 import { loadPrefs } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
+import { readProfile } from '../profiles-ui/profile-library.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../messages.ts';
@@ -47,6 +48,7 @@ import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from '../studio/mount-studio.ts';
 import { ProjectHost } from '../studio/project-host.ts';
+import { startNewProject } from '../studio/project-start.ts';
 import type { SceneDefaults } from '../studio/project.ts';
 import type { Studio } from '../studio/studio.ts';
 import { SkinMenu } from './skin-menu.ts';
@@ -186,6 +188,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     options.scenes,
     () => timelineRules,
     () => frameMs,
+    (opened) =>
+      startNewProject(opened, { scenes: options.scenes, prefs: loadPrefs() }, readProfile),
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
@@ -544,6 +548,8 @@ function mountOnce(
   }
 
   async function load(): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
+    // A new project's look (the style profile it starts from) is needed to draw the video.
+    await project.ready();
     const setup = await setUpPlayback({
       target: options.target,
       replay: options.replay,

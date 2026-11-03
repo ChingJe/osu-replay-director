@@ -280,7 +280,7 @@ function memory(): Storage {
 }
 
 describe('projects and presets kept', () => {
-  it('keeps a project per replay, and starts a new one from the last look', () => {
+  it('keeps a project per replay, and does not start a new one from its look', () => {
     const store = memory();
     const fresh = loadProject('replay:1', SCENES, store);
     expect(fresh.layout).toEqual(defaultLayout());
@@ -288,7 +288,7 @@ describe('projects and presets kept', () => {
     saveProject('replay:1', edited, store);
     expect(elementOf(loadProject('replay:1', SCENES, store).layout, 'pp').rotation).toBe(12);
     const next = loadProject('replay:2', SCENES, store);
-    expect(elementOf(next.layout, 'pp').rotation).toBe(12);
+    expect(next.layout).toEqual(defaultLayout());
   });
 
   it('drops a stored project that no longer passes', () => {

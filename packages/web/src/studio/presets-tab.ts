@@ -7,7 +7,9 @@
  *
  * A project made with a profile shows "edited" once its look differs from the profile, and the
  * line "Modified from <profile>" lists what changed, to save it to the profile, save it as a new
- * one, or go back to the profile.
+ * one, or go back to the profile. A profile is only a starting point: the project keeps its own
+ * look, so deleting the profile changes nothing in it; the tab then says the profile is gone and
+ * saving offers a new profile.
  */
 
 import {
@@ -38,7 +40,7 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../profiles-ui/profile-dialogs.ts';
-import { profilePresetId } from '../profiles-ui/profile-library.ts';
+import { profileIdOf, profilePresetId } from '../profiles-ui/profile-library.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import {
   currentParts,
@@ -53,7 +55,7 @@ import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
-import { carryWithoutTracks, presetFallbacks, presetLook } from './project.ts';
+import { presetFallbacks, presetLook, rememberPreset } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -139,9 +141,20 @@ export class PresetsTab {
     return { stored, changes };
   }
 
+  /**
+   * Whether the profile the project was made with is gone from the library (once the library was
+   * read: until then it is not known).
+   */
+  private profileDeleted(): boolean {
+    const { presetId } = this.config.state.project;
+    const { profiles } = this.config;
+    return profileIdOf(presetId) !== null && profiles.loaded && profiles.find(presetId) === null;
+  }
+
   /** The name of the preset or profile the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
     const { presetId, edited } = this.config.state.project;
+    if (this.profileDeleted()) return { name: 'Deleted profile', edited: false };
     const applied = this.applied();
     if (applied !== null) {
       return { name: applied.stored.profile.manifest.name, edited: applied.changes.length > 0 };
@@ -234,6 +247,7 @@ export class PresetsTab {
             })
           : null;
     return [
+      ...(this.profileDeleted() ? [this.deletedBox()] : []),
       ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
       el('div', { class: 'studio-sec', text: 'Built-in' }),
       ...builtins,
@@ -245,18 +259,37 @@ export class PresetsTab {
     ];
   }
 
+  private action(label: string, name: string, run: () => void, primary = false): HTMLElement {
+    const button = el('button', {
+      class: primary ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm',
+      text: label,
+      attrs: { type: 'button', 'data-studio': name },
+    });
+    button.addEventListener('click', run);
+    return button;
+  }
+
+  /** The profile the project was made with is gone: the look stays, saving makes a new profile. */
+  private deletedBox(): HTMLElement {
+    return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'profile-deleted' } }, [
+      el('div', { class: 'studio-modified__head' }, [
+        el('b', { text: 'Deleted profile' }),
+        ' · this project was made with a style profile that is not in the library any more',
+      ]),
+      el('ul', { class: 'studio-modified__list' }, [
+        el('li', { class: 'faint', text: 'The project keeps its look as it is.' }),
+      ]),
+      el('div', { class: 'studio-modified__actions' }, [
+        this.action('Save to profile', 'save-to-profile', () => void this.saveAsNew(), true),
+      ]),
+    ]);
+  }
+
   /** "Modified from <profile>": what changed, and saving or reverting it. */
   private changesBox(applied: { stored: StoredProfile; changes: ProfileChange[] }): HTMLElement {
     const { stored, changes } = applied;
-    const action = (label: string, name: string, run: () => void, primary = false) => {
-      const button = el('button', {
-        class: primary ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm',
-        text: label,
-        attrs: { type: 'button', 'data-studio': name },
-      });
-      button.addEventListener('click', run);
-      return button;
-    };
+    const action = (label: string, name: string, run: () => void, primary = false) =>
+      this.action(label, name, run, primary);
     const listed = changes
       .slice(0, MAX_LISTED_CHANGES)
       .map((change) =>
@@ -327,15 +360,8 @@ export class PresetsTab {
   private applyBuiltin(id: string, name: string): void {
     const look = presetLook(id);
     if (look === null) return;
-    this.config.state.commit(
-      {
-        ...look,
-        presetId: id,
-        edited: false,
-        carry: carryWithoutTracks(this.config.state.project.carry),
-      },
-      `Apply ${name}`,
-    );
+    this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
+    rememberPreset({ id, name });
     // Elements in styles this version does not draw yet are said so, not hidden.
     const fallbacks = presetFallbacks(id);
     this.config.toast(
@@ -406,6 +432,7 @@ export class PresetsTab {
       profilePresetId(stored.id),
       `Apply ${name}`,
     );
+    rememberPreset({ id: profilePresetId(stored.id), name });
     this.appliedToast(`Applied ${name}`, applied);
   }
 
@@ -444,6 +471,7 @@ export class PresetsTab {
         `Save profile ${name}`,
         false,
       );
+      rememberPreset({ id: profilePresetId(stored.id), name });
       this.config.toast(`Saved style profile ${name}`, 'success');
     } catch (error) {
       this.fail(error);

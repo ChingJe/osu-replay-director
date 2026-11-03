@@ -4,8 +4,8 @@
  * made with as `profile:<id>`.
  */
 
-import type { StoredProfile } from '@ord/core';
-import { bridge, call, onEvent } from '../ipc.ts';
+import type { Profile, StoredProfile } from '@ord/core';
+import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 
 /** The prefix of a project's `presetId` that names a profile of the library. */
 const PROFILE_PREFIX = 'profile:';
@@ -22,6 +22,16 @@ export function profileIdOf(presetId: string | null): string | null {
     : null;
 }
 
+/** Reads the library's profile `id`; null when the library has none of that id. */
+export async function readProfile(id: string): Promise<Profile | null> {
+  try {
+    return (await call('profiles.get', { id })).profile;
+  } catch (error) {
+    if (error instanceof IpcCallError && error.code === 'NOT_FOUND') return null;
+    throw error;
+  }
+}
+
 type Listener = () => void;
 
 /** The library's profiles, for the page. */
@@ -30,6 +40,8 @@ export class ProfileLibrary {
   profiles: readonly StoredProfile[] = [];
   /** Why the list could not be read; null when it was (or is being) read. */
   problem: string | null = null;
+  /** Whether the list was read at least once, so that a profile it lacks is one that is gone. */
+  loaded = false;
   private readonly listeners = new Set<Listener>();
   private reading: Promise<void> | null = null;
 
@@ -62,6 +74,7 @@ export class ProfileLibrary {
       bridge();
       this.profiles = await call('profiles.list', {});
       this.problem = null;
+      this.loaded = true;
     } catch (error) {
       this.problem = error instanceof Error ? error.message : 'The profiles could not be read.';
     }

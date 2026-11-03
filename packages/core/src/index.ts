@@ -168,7 +168,6 @@ export {
 export type { Profile, ProfileAsset, ProfilePart, ProfileParts } from './profile/profile.ts';
 export { checkProfile } from './profile/check-profile.ts';
 export { planPacking } from './profile/packing.ts';
-export { profileTracksProblem } from './profile/check-profile-tracks.ts';
 export { readProfileJson } from './profile/read-profile.ts';
 export {
   PROFILE_FILE_EXTENSION,

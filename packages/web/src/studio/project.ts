@@ -6,10 +6,12 @@
  * is the video.
  *
  * Projects are kept in the page's storage, one per replay or difficulty (the most recently
- * edited {@link MAX_PROJECTS}), together with the look of the project edited last, which a new
- * project starts from. What was stored is checked again when read; a project that no longer
- * passes (made by another version, missing a field, edited by hand) is dropped and the project
- * starts afresh. The stored projects have a format version: another one is dropped whole.
+ * edited {@link MAX_PROJECTS}), together with which preset or style profile the user chose last
+ * (only which: a new project starts from that profile as it is in the library, never from the
+ * look of another project, so that what one project is edited into stays with that project). What
+ * was stored is checked again when read; a project that no longer passes (made by another
+ * version, missing a field, edited by hand) is dropped and the project starts afresh. The stored
+ * projects have a format version: another one is dropped whole.
  */
 
 import {
@@ -26,7 +28,6 @@ import {
   checkYoutubeTemplates,
   defaultLayout,
   keptThumbnailDesign,
-  profileTracksProblem,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
@@ -47,7 +48,6 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
-  timelineRulesProblem,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, ProfileTracks, TimelineRules } from '@ord/core/edit';
 import type { ExportPrefs } from '../export-prefs.ts';
@@ -58,24 +58,6 @@ import type { ProjectScenes } from '../playback/video-look.ts';
 export interface InOut {
   in: number | null;
   out: number | null;
-}
-
-/**
- * What a style profile applied to a project gives the next new project: its saved tracks (the
- * groups, logos and media of the look, laid on the play) and its time line rules. As applied: a
- * later edit of the time line does not change them (the layout, by contrast, is kept as last
- * edited), and applying something that replaces the layout without tracks (a built-in preset, a
- * profile without them) takes the tracks away.
- */
-export interface Carry {
-  tracks: ProfileTracks | null;
-  rules: TimelineRules | null;
-}
-
-/** What is carried once the layout is replaced by one without tracks: the rules stay. */
-export function carryWithoutTracks(carry: Carry | null | undefined): Carry | null {
-  const rules = carry?.rules ?? null;
-  return rules === null ? null : { tracks: null, rules };
 }
 
 export interface StudioProject {
@@ -101,8 +83,6 @@ export interface StudioProject {
   thumbnailSource: ThumbnailSource;
   /** The YouTube title and description, filled in with the thumbnail's data. */
   youtube: YoutubeTemplates;
-  /** What the profile applied last gives the next new project; absent or null for none. */
-  carry?: Carry | null;
 }
 
 /**
@@ -111,7 +91,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube' | 'carry'
+  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube'
 >;
 
 /** What a new project takes its scenes from. */
@@ -231,22 +211,6 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
   }
 }
 
-/**
- * What a stored project carries for the next new one; null when it carries nothing or what it
- * carries is not of the right shape. Tracks are not held to the layout as it is now: laying them
- * leaves out the clips of an element the layout no longer has, and says so.
- */
-function readCarry(value: unknown): Carry | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { tracks, rules } = value as Record<string, unknown>;
-  const kept: Carry = {
-    tracks:
-      tracks != null && profileTracksProblem(tracks) === null ? (tracks as ProfileTracks) : null,
-    rules: rules != null && timelineRulesProblem(rules) === null ? (rules as TimelineRules) : null,
-  };
-  return kept.tracks === null && kept.rules === null ? null : kept;
-}
-
 /** The look stored as `value`, or null when it does not pass (a field missing included). */
 function readLook(value: unknown): ProjectLook | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -276,7 +240,6 @@ function readLook(value: unknown): ProjectLook | null {
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
-    carry: readCarry(source.carry),
   };
 }
 
@@ -310,18 +273,32 @@ function readKept(value: unknown): KeptProject | null {
   };
 }
 
+/** The preset or style profile the user chose last: its `presetId` and, to name it, its name. */
+export interface SelectedPreset {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The choice stored as `value`; null when it is not one. */
+function readSelected(value: unknown): SelectedPreset | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { id, name } = value as Record<string, unknown>;
+  return typeof id === 'string' && id !== '' && typeof name === 'string' ? { id, name } : null;
+}
+
 interface StoredProjects {
   /** By project key, the most recently saved last. */
   projects: [string, unknown][];
-  last: unknown;
+  selected: SelectedPreset | null;
 }
 
 function readStore(store: ProjectStorage | null): StoredProjects {
+  const none: StoredProjects = { projects: [], selected: null };
   try {
     const raw: unknown = JSON.parse(store?.getItem(PROJECTS_KEY) ?? 'null');
-    if (typeof raw !== 'object' || raw === null) return { projects: [], last: null };
-    const { version, projects, last } = raw as Record<string, unknown>;
-    if (version !== PROJECTS_VERSION) return { projects: [], last: null };
+    if (typeof raw !== 'object' || raw === null) return none;
+    const { version, projects, selected } = raw as Record<string, unknown>;
+    if (version !== PROJECTS_VERSION) return none;
     return {
       projects: Array.isArray(projects)
         ? projects.filter(
@@ -329,11 +306,44 @@ function readStore(store: ProjectStorage | null): StoredProjects {
               Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string',
           )
         : [],
-      last: last ?? null,
+      selected: readSelected(selected),
     };
   } catch {
-    return { projects: [], last: null };
+    return none;
   }
+}
+
+function writeStore(store: ProjectStorage | null, stored: StoredProjects): void {
+  try {
+    store?.setItem(
+      PROJECTS_KEY,
+      JSON.stringify({
+        version: PROJECTS_VERSION,
+        projects: stored.projects.slice(-MAX_PROJECTS),
+        selected: stored.selected,
+      }),
+    );
+  } catch {
+    // Storage may be full or disabled; the project then only lasts this session.
+  }
+}
+
+/** The preset or profile new projects start from; null (the default look) when none was chosen. */
+export function selectedPreset(
+  store: ProjectStorage | null = pageStorage(),
+): SelectedPreset | null {
+  return readStore(store).selected;
+}
+
+/**
+ * Remembers that the user chose `selected` (applied it to a project, or saved the look as it):
+ * the projects made from now on start from it, as it is in the library then.
+ */
+export function rememberPreset(
+  selected: SelectedPreset,
+  store: ProjectStorage | null = pageStorage(),
+): void {
+  writeStore(store, { ...readStore(store), selected });
 }
 
 /**
@@ -367,22 +377,41 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     edited: false,
     thumbnail: templateDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
-    carry: null,
   };
+}
+
+/**
+ * What a new project starts from beyond the default look: the look of the preset or profile the
+ * user chose last, the time line rules and tracks of that profile (null: the settings' rules, no
+ * tracks), and what is to be told when it could not be used.
+ */
+export interface Start {
+  readonly look: ProjectLook;
+  readonly rules: TimelineRules | null;
+  readonly tracks: ProfileTracks | null;
+  readonly notice: string | null;
 }
 
 /** A project's look and what it keeps besides, read before the play is loaded. */
 export interface OpenedProject {
+  /** The stored project's look; for a new project the default one until {@link withStart}. */
   readonly look: ProjectLook;
   /** The stored project's time line and marks; null for a project that is new. */
   readonly kept: KeptProject | null;
   readonly thumbnailSource: ThumbnailSource;
+  /** Of a new project, laid out by these rules (null: the settings') with these tracks. */
+  readonly rules: TimelineRules | null;
+  readonly tracks: ProfileTracks | null;
+  /** What {@link projectOf} tells about a new project's start. */
+  readonly notice: string | null;
 }
 
 /**
- * The project stored under `key`, or, for one that is not stored (or no longer passes), the look
- * of the project edited last (the default look, with `scenes`, when there is none). Its time line
- * is made by {@link projectOf} once the play is known.
+ * The project stored under `key`; for one that is not stored (or no longer passes), a new one
+ * with the default look (with `scenes`), which {@link withStart} gives the look of the preset the
+ * user chose last. Nothing but its own storage is read for a stored project: a style profile
+ * that was deleted, renamed or changed since does not change it. Its time line is made by
+ * {@link projectOf} once the play is known.
  */
 export function openProject(
   key: string,
@@ -394,12 +423,33 @@ export function openProject(
   const look = found === undefined ? null : readLook(found[1]);
   const kept = look === null ? null : readKept(found![1]);
   if (look !== null && kept !== null) {
-    return { look, kept, thumbnailSource: kept.thumbnailSource };
+    return {
+      look,
+      kept,
+      thumbnailSource: kept.thumbnailSource,
+      rules: null,
+      tracks: null,
+      notice: null,
+    };
   }
   return {
-    look: readLook(stored.last) ?? defaultLook(scenes),
+    look: defaultLook(scenes),
     kept: null,
     thumbnailSource: { kind: 'project' },
+    rules: null,
+    tracks: null,
+    notice: null,
+  };
+}
+
+/** `opened`, a new project, starting from `start`. */
+export function withStart(opened: OpenedProject, start: Start): OpenedProject {
+  return {
+    ...opened,
+    look: start.look,
+    rules: start.rules,
+    tracks: start.tracks,
+    notice: start.notice,
   };
 }
 
@@ -458,9 +508,10 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
 
 /**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
- * (`fitted` when that changed anything), or, when it has none that passes, a new one laid out by
- * the rules the look carries (else `rules`) with the tracks it carries (`rebuilt` when one was
- * stored but failed). `notes` tell what laying those tracks could not do as the profile has it.
+ * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
+ * profile it starts from (else `rules`) with that profile's tracks. A stored time line that does
+ * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
+ * and does not go back to a profile. `notes` tell what could not be done as the profile has it.
  * Throws a `PlayLoadError` when no time line can be made for the play.
  */
 export function projectOf(
@@ -468,23 +519,22 @@ export function projectOf(
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
 ): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
-  const { look, kept } = opened;
-  let notes: string[] = [];
+  const { look, kept, tracks: laidTracks } = opened;
+  let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
-    const { carry } = look;
     const laid = { unplaced: 0, dropped: 0 };
     const build = (tracks: ProfileTracks | null): EditTimeline =>
-      buildEditTimeline({ rules: carry?.rules ?? rules, layout: look.layout, tracks, facts }, laid);
+      buildEditTimeline({ rules: opened.rules ?? rules, layout: look.layout, tracks, facts }, laid);
     try {
       let timeline: EditTimeline;
       try {
-        timeline = build(carry?.tracks ?? null);
+        timeline = build(laidTracks);
       } catch (error) {
         // Tracks that do not fit this play (a limit) are not the play's problem: its time line
         // is made without them.
-        if (!(error instanceof RangeError) || carry?.tracks == null) throw error;
+        if (!(error instanceof RangeError) || laidTracks === null) throw error;
         timeline = build(null);
-        notes = [`The profile's tracks could not be laid on this play: ${error.message}`];
+        notes = [...notes, `The profile's tracks could not be laid on this play: ${error.message}`];
       }
       notes = [...notes, ...layingNotes(laid)];
       return {
@@ -527,7 +577,7 @@ export function projectOf(
   }
 }
 
-/** Keeps `project` under `key`, and its look for the next new project. */
+/** Keeps `project` under `key`. */
 export function saveProject(
   key: string,
   project: Readonly<StudioProject>,
@@ -536,19 +586,7 @@ export function saveProject(
   const stored = readStore(store);
   const projects = stored.projects.filter(([entry]) => entry !== key);
   projects.push([key, project]);
-  const { layout, theme, scenes, presetId, edited, thumbnail, youtube, carry } = project;
-  try {
-    store?.setItem(
-      PROJECTS_KEY,
-      JSON.stringify({
-        version: PROJECTS_VERSION,
-        projects: projects.slice(-MAX_PROJECTS),
-        last: { layout, theme, scenes, presetId, edited, thumbnail, youtube, carry },
-      }),
-    );
-  } catch {
-    // Storage may be full or disabled; the project then only lasts this session.
-  }
+  writeStore(store, { ...stored, projects });
 }
 
 /** The keys projects are kept under: a replay's id, or the difficulty Auto plays. */

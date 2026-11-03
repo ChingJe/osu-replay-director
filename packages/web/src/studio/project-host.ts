@@ -1,7 +1,7 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback.
  * Its look (layout, theme, scenes) is known before the playback loads, which the renderer needs
- * to be made; its time line needs the play's facts, so the studio's state (`StudioState`) is made
+ * to be made (a new project reads the style profile it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
  * state to the facts it has now. Every change is kept in the page's storage.
@@ -21,9 +21,14 @@ export interface Attached {
   readonly notes: readonly string[];
 }
 
+/** Gives a new project the look of the preset it starts from (see `startNewProject`). */
+export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
+
 export class ProjectHost {
   private readonly key: string;
   private opened: OpenedProject;
+  private readonly begin: Begin;
+  private starting: Promise<void> | null = null;
   private current: StudioState | null = null;
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
@@ -35,7 +40,9 @@ export class ProjectHost {
     scenes: SceneDefaults,
     rules: () => Readonly<TimelineRules>,
     frameMs: () => number,
+    begin: Begin,
   ) {
+    this.begin = begin;
     this.rules = rules;
     this.frameLength = frameMs;
     this.key =
@@ -43,6 +50,17 @@ export class ProjectHost {
         ? projectKey.auto(target.setId, target.filename)
         : projectKey.replay(replayId);
     this.opened = openProject(this.key, scenes);
+  }
+
+  /**
+   * Resolves once the project's look is known: at once for a stored project, after the style
+   * profile it starts from has been read for a new one. Asked for before the playback loads.
+   */
+  ready(): Promise<void> {
+    this.starting ??= this.begin(this.opened).then((opened) => {
+      this.opened = opened;
+    });
+    return this.starting;
   }
 
   /** The look the video is drawn with: the state's project once there is one. */
@@ -93,6 +111,9 @@ export class ProjectHost {
     const { project, origin, notes } = projectOf(
       {
         look: state.committed,
+        rules: null,
+        tracks: null,
+        notice: null,
         kept: {
           timeline: state.committed.timeline,
           inOut: state.committed.inOut,
