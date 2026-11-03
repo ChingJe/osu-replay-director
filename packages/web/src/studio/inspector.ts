@@ -37,6 +37,7 @@ import { elementNames } from './timeline/labels.ts';
 import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
+import { keepTyping } from './keep-typing.ts';
 import { groupPanel, unitPanel } from './panel/group-panel.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
@@ -462,32 +463,5 @@ export class Inspector {
       ),
     );
     return rows;
-  }
-}
-
-/**
- * Gives the field that replaced `typed` (the one of `body` with its name) what was typed in
- * `typed`, its caret and the focus, unless the value it was drawn with changed to something else
- * (an undo, another selection): what the user is typing is never lost to a redraw for another
- * change. Its text is committed when the user is done with it (`whenDone` in `options-form.ts`).
- */
-function keepTyping(typed: HTMLInputElement | HTMLTextAreaElement, body: HTMLElement): void {
-  const name = typed.dataset.field;
-  if (name === undefined || typed.isConnected) return;
-  const field = body.querySelector(`[data-field="${CSS.escape(name)}"]`);
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
-  if (field.type !== typed.type) return;
-  // Drawn with what was typed (it was committed, as the typed field lost the focus): it only
-  // takes the focus back.
-  const committed = field.defaultValue === typed.value;
-  if (!committed && field.defaultValue !== typed.defaultValue) return;
-  field.focus();
-  field.value = typed.value;
-  if (typed.selectionStart !== null && typed.selectionEnd !== null) {
-    try {
-      field.setSelectionRange(typed.selectionStart, typed.selectionEnd);
-    } catch {
-      // A kind of input without a caret (a number field).
-    }
   }
 }
