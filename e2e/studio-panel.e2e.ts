@@ -40,6 +40,8 @@ async function shot(name: string): Promise<void> {
   }
   await page.setViewportSize(before);
   await waitForStableLayout(page, ['[data-studio="timeline"]']);
+  // The lanes are laid out again after the resizes: the next step measures the ruler.
+  await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
 }
 
 const field = (name: string) => page.locator(`[data-studio="inspector"] [data-field="${name}"]`);
@@ -80,6 +82,7 @@ describe('the property panel', () => {
 
   it('sets In and Out at the playhead as it is when the buttons are pressed', async () => {
     // The panel is drawn once, with the playhead where it was; the marks are set after it moved.
+    await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
     const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
     for (const [button, ms] of [
       ['set-in', 12_000],

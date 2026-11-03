@@ -233,18 +233,18 @@ describeWithLocalData(
         await page.click(`[data-profile-menu="${base.id}"]`);
         await page.click('[data-item="delete"]');
         await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-        await page.waitForSelector('[data-studio="profile-deleted"]');
-        expect(await page.textContent('[data-studio="status"]')).toContain('Deleted profile');
+        await page.waitForSelector('[data-studio="profile-unavailable"]');
+        expect(await page.textContent('[data-studio="status"]')).toContain('Profile not available');
         await shot('project-start-deleted');
         expect(await invoke(page, 'profiles.list', {})).toEqual([]);
         // Out of the studio and in again: the look, the time line and the media are as they were.
         await openStudio(first);
         await page.click('[data-tab="presets"]');
-        await page.waitForSelector('[data-studio="profile-deleted"]');
+        await page.waitForSelector('[data-studio="profile-unavailable"]');
         expect(await stored(first)).toEqual(before);
         expect(JSON.stringify(await invoke(page, 'assets.list', {}))).toContain('Colours.mp4');
         // Saving offers a new profile: the save dialog, with a name to give.
-        await page.click('[data-studio="profile-deleted"] [data-studio="save-to-profile"]');
+        await page.click('[data-studio="profile-unavailable"] [data-studio="save-to-profile"]');
         await page.waitForSelector(`${SAVE}[open]`);
         expect(await page.isVisible(`${SAVE} [data-field="profile-name"]`)).toBe(true);
         await page.keyboard.press('Escape');
@@ -259,10 +259,18 @@ describeWithLocalData(
         await page.waitForFunction(() =>
           [...document.querySelectorAll('.toast')].some((toast) =>
             toast.textContent?.includes(
-              'The profile ‘Base’ is not in the library any more; the new project starts from Default',
+              'The profile ‘Base’ is not available (deleted or unreadable); the new project starts from Default',
             ),
           ),
         );
+        // Told once: the choice is forgotten, so the next new project starts from Default silently.
+        expect(
+          await page.evaluate(
+            () =>
+              (JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as { selected: unknown })
+                .selected,
+          ),
+        ).toBeNull();
         await shot('project-start-third');
         expect(launched.consoleErrors).toEqual([]);
       });
