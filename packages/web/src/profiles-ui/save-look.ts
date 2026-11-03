@@ -5,6 +5,7 @@
  * dialog before anything is written.
  */
 
+import { ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ProfileAsset, ProfileParts } from '@ord/core';
 import { profileTracksOf, savableTree } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
@@ -97,7 +98,10 @@ export async function chooseLookToSave(input: {
     entries: savableTree(project.timeline, project.layout),
     elements: project.layout.elements
       .filter((element) => element.type !== 'playfield')
-      .map((element) => ({ id: element.id, name: element.name ?? element.type })),
+      .map((element) => ({
+        id: element.id,
+        name: element.name ?? ELEMENT_TYPE_INFO[element.type].name,
+      })),
     preview: (picked) => worked(project, now, context, picked, catalogue).preview,
   });
   if (choice === null) return null;

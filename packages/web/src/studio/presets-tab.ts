@@ -339,18 +339,37 @@ export class PresetsTab {
 
   /**
    * Applies the parts of `parts`: those of the project as one step of its history, those of the
-   * settings to the player. Returns the skin the library lacks, if any.
+   * settings to the player. Returns what the user is told besides: the skin the library lacks,
+   * if any, and what could not be applied as the profile has it (clips that could not be placed).
    */
-  private applyParts(parts: ProfileParts, presetId: string | null, label: string): string | null {
+  private applyParts(
+    parts: ProfileParts,
+    presetId: string | null,
+    label: string,
+  ): { missingSkin: string | null; notes: string[] } {
     const { state } = this.config;
     const prefs = this.config.prefs();
+    const notes: string[] = [];
     const project = projectFromParts(parts, state.project, prefs, state.editContext(), (message) =>
-      this.config.toast(message, 'warning'),
+      notes.push(message),
     );
     state.commit(presetId === null ? project : { ...project, presetId, edited: false }, label);
     const { prefs: next, missingSkin } = prefsFromParts(parts, prefs, this.skins);
     if (next !== prefs) this.config.applyPrefs(next);
-    return missingSkin;
+    return { missingSkin, notes };
+  }
+
+  /** Tells what was applied, with what came of it besides (a warning when something did). */
+  private appliedToast(
+    text: string,
+    { missingSkin, notes }: { missingSkin: string | null; notes: string[] },
+  ): void {
+    const told = [
+      text,
+      ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
+      ...notes,
+    ];
+    this.config.toast(told.join(' · '), told.length === 1 ? 'success' : 'warning');
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
@@ -358,15 +377,14 @@ export class PresetsTab {
     openApplyDialog(stored, (parts) => {
       const chosen = profileWithParts(stored.profile, parts).parts;
       void this.readSkins().then(() => {
-        const missing = this.applyParts(
+        const applied = this.applyParts(
           chosen,
           null,
           `Apply parts of ${stored.profile.manifest.name}`,
         );
-        this.config.toast(
-          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.profile.manifest.name}` +
-            (missing === null ? '' : ` · the skin “${missing}” is not in the library`),
-          missing === null ? 'success' : 'warning',
+        this.appliedToast(
+          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.profile.manifest.name}`,
+          applied,
         );
       });
     });
@@ -375,17 +393,12 @@ export class PresetsTab {
   private async applyProfile(stored: StoredProfile): Promise<void> {
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.profile.manifest.name;
-    const missing = this.applyParts(
+    const applied = this.applyParts(
       stored.profile.parts,
       profilePresetId(stored.id),
       `Apply ${name}`,
     );
-    this.config.toast(
-      missing === null
-        ? `Applied ${name}`
-        : `Applied ${name} · the skin “${missing}” is not in the library: the default skin is used`,
-      missing === null ? 'info' : 'warning',
-    );
+    this.appliedToast(`Applied ${name}`, applied);
   }
 
   /** The preset the look started from, for a new profile's manifest. */
@@ -563,15 +576,14 @@ export class PresetsTab {
       });
       await this.config.profiles.refresh();
       if (stored === null) {
-        const missing = this.applyParts(
+        const applied = this.applyParts(
           profile.parts,
           null,
           `Apply parts of ${profile.manifest.name}`,
         );
-        this.config.toast(
-          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${profile.manifest.name}` +
-            (missing === null ? '' : ` · the skin “${missing}” is not in the library`),
-          missing === null ? 'success' : 'warning',
+        this.appliedToast(
+          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${profile.manifest.name}`,
+          applied,
         );
         return;
       }

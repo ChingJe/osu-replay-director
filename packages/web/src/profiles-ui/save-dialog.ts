@@ -229,6 +229,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
         type: 'text',
         value: input.name ?? '',
         maxlength: '80',
+        placeholder: 'Name of the profile',
         'aria-label': 'Profile name',
         'data-field': 'profile-name',
       },
@@ -317,6 +318,24 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
         ]),
         el('div', { class: 'save-tree' }, rows),
       ]);
+    /** The elements of the layout, folded away: most of the time all of them go in. */
+    const elementsSection = (rows: HTMLElement[]): HTMLElement => {
+      const count = el('span', { class: 'faint', attrs: { 'data-save-elements': '' } });
+      redraw.push(() => {
+        count.textContent = `${rows.length - leftOut.size} of ${rows.length} saved`;
+      });
+      return el('details', { class: 'save-section save-elements' }, [
+        el('summary', { class: 'save-section__head' }, [
+          el('b', { text: 'Layout elements' }),
+          count,
+        ]),
+        el('small', {
+          class: 'faint',
+          text: 'An element you leave out is not in the profile. A shown element without a saved clip gets its default clip in a new project.',
+        }),
+        el('div', { class: 'save-tree' }, rows),
+      ]);
+    };
     dialog.body.append(
       ...(input.name === null ? [] : [el('label', { class: 'input' }, [name])]),
       ...(treeRows.length === 0
@@ -333,15 +352,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
               treeRows,
             ),
           ]),
-      ...(elementRows.length === 0
-        ? []
-        : [
-            section(
-              'Layout elements',
-              'An element you leave out is not in the profile. A shown element without a saved clip gets its default clip in a new project.',
-              elementRows,
-            ),
-          ]),
+      ...(elementRows.length === 0 ? [] : [elementsSection(elementRows)]),
       el('label', { class: 'save-keep' }, [keep, el('span', { text: 'Keep keyframes' })]),
       notes,
     );
