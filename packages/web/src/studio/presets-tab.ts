@@ -453,7 +453,7 @@ export class PresetsTab {
     const files = profileAssets(parts, await refreshAssets());
     if (files === null) {
       throw new Error(
-        'A picture of the look is not in the library any more; choose it again, or remove it.',
+        'A file of the look (a picture, video or sound) is not in the library any more; choose it again, or remove it.',
       );
     }
     return files;

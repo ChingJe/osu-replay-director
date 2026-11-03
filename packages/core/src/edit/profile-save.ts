@@ -72,7 +72,16 @@ export interface SavableTrack {
 
 /** One line of the save dialog's tree: a group with its tracks, or a track in none. */
 export type SavableEntry =
-  | { group: { id: string; name: string; kind: 'video' | 'audio' }; tracks: SavableTrack[] }
+  | {
+      group: {
+        id: string;
+        name: string;
+        kind: 'video' | 'audio';
+        /** Whether it scales or turns its tracks (so that its pivot matters to what they show). */
+        turns: boolean;
+      };
+      tracks: SavableTrack[];
+    }
   | { group: null; tracks: [SavableTrack] };
 
 function elementName(layout: Readonly<VideoLayout>, elementId: string): string {
@@ -165,7 +174,15 @@ export function savableTree(
     }
     let entry = groups.get(group.id);
     if (entry === undefined) {
-      entry = { group: { id: group.id, name: group.name, kind: group.kind }, tracks: [] };
+      const turns =
+        group.kind === 'video' &&
+        [group.adjust.scale, group.adjust.rotation].some(
+          (property, index) => property.keys.length > 0 || property.value !== (index === 0 ? 1 : 0),
+        );
+      entry = {
+        group: { id: group.id, name: group.name, kind: group.kind, turns },
+        tracks: [],
+      };
       groups.set(group.id, entry);
       entries.push(entry);
     }
@@ -267,6 +284,12 @@ export function profileTracksOf(input: SaveTracksInput): SaveTracksResult {
 
   // Take the tracks that are not saved out of their groups, the way an edit does, so that the
   // saved tracks keep their picture; the group of a single saved track goes with it.
+  //
+  // Only whole tracks are made up for. An automatic pivot is the centre of the boxes of the
+  // clips on the picture at each frame, so a clip left out of a saved track moves the pivot in the
+  // frames it was in, and what is left shifts there if the group scales or turns. Taking such a
+  // clip out of the work copy first would need the compensation for every frame it covers; the
+  // save dialog says so instead (a group that turns, with a clip left out).
   let work = copyData(timeline) as EditTimeline;
   const lockedGroups = new Map(timeline.groups.map((group) => [group.id, group.locked]));
   const lockedTracks = new Map(

@@ -296,3 +296,8 @@
 .save-files .profile-file {
   grid-template-columns: 64px minmax(0, 1fr) auto;
 }
+.save-keep__hint {
+  display: block;
+  margin: 0 0 var(--space-2) calc(var(--space-1-5) + 14px);
+  font-size: var(--text-xs);
+}

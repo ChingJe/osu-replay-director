@@ -77,6 +77,8 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
     const tracks = new Set<string>();
     const clips = new Set<string>();
     const leftOut = new Set<string>();
+    /** Clips the user turned off themselves (by their own tick, or their track's or group's). */
+    const manual = new Set<string>();
     const allTracks = input.entries.flatMap((entry) => entry.tracks);
     const clipById = new Map<string, SavableClip>();
     for (const track of allTracks) {
@@ -103,6 +105,8 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
       if (on) tracks.add(track.id);
       else tracks.delete(track.id);
       for (const clip of track.clips) {
+        if (on) manual.delete(clip.id);
+        else manual.add(clip.id);
         // A clip of an element that is left out cannot be ticked.
         if (on && clip.elementId !== null && leftOut.has(clip.elementId)) continue;
         if (on) clips.add(clip.id);
@@ -173,8 +177,13 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
           ]);
           rows.push(cell);
           clipBox.addEventListener('change', () => {
-            if (clipBox.checked) clips.add(clip.id);
-            else clips.delete(clip.id);
+            if (clipBox.checked) {
+              clips.add(clip.id);
+              manual.delete(clip.id);
+            } else {
+              clips.delete(clip.id);
+              manual.add(clip.id);
+            }
             trackOn(track);
             changed();
           });
@@ -211,8 +220,9 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
         for (const track of allTracks) {
           for (const clip of track.clips) {
             if (clip.elementId !== element.id) continue;
-            if (box.checked) clips.add(clip.id);
-            else clips.delete(clip.id);
+            // Back in, a clip comes back unless the user had turned it off.
+            if (box.checked && !manual.has(clip.id)) clips.add(clip.id);
+            else if (!box.checked) clips.delete(clip.id);
           }
           trackOn(track);
         }
@@ -271,6 +281,22 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
       if (preview.droppedLinks > 0) {
         const n = preview.droppedLinks;
         lines.push(note('links', `${n} link${n === 1 ? '' : 's'} will be dropped`));
+      }
+      // A group that scales or turns its tracks does so about the centre of their clips: a clip
+      // left out of a saved track moves that centre, and what is left shifts.
+      for (const entry of input.entries) {
+        if (entry.group === null || !entry.group.turns) continue;
+        const leaves = entry.tracks.some(
+          (track) => tracks.has(track.id) && track.clips.some((clip) => !clips.has(clip.id)),
+        );
+        if (leaves) {
+          lines.push(
+            note(
+              'pivot',
+              `‘${entry.group.name}’ scales or turns its tracks about the centre of their clips: with clips left out, what is saved may sit a little differently.`,
+            ),
+          );
+        }
       }
       const named = preview.files.filter((file) => !file.packed);
       if (preview.files.length > 0) {
@@ -354,6 +380,10 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
           ]),
       ...(elementRows.length === 0 ? [] : [elementsSection(elementRows)]),
       el('label', { class: 'save-keep' }, [keep, el('span', { text: 'Keep keyframes' })]),
+      el('small', {
+        class: 'faint save-keep__hint',
+        text: 'When off, every property keeps the value where its clip starts, and so does what a track that left its group had baked in from the group (its adjustments become one value).',
+      }),
       notes,
     );
     go.addEventListener('click', () => {

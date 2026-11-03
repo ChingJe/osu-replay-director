@@ -83,6 +83,24 @@ describe('savableTree', () => {
     expect(ids[ids.length - 1]).toBe('element-24-audio');
   });
 
+  it('tells which groups scale or turn their tracks', () => {
+    const turning = (timeline: EditTimeline) =>
+      Object.fromEntries(
+        savableTree(timeline, LAYOUT).flatMap((entry) =>
+          entry.group === null ? [] : [[entry.group.id, entry.group.turns]],
+        ),
+      );
+    expect(turning(base())).toEqual({ overlays: false, widgets: false, 'skin-hud': false });
+    const scaled = base();
+    (scaled.groups.find((g) => g.id === 'widgets') as VideoGroup).adjust.scale.value = 1.5;
+    const turned = base();
+    (turned.groups.find((g) => g.id === 'overlays') as VideoGroup).adjust.rotation.keys = [
+      { id: 'k1', at: 0, value: 10, curve: [0, 0, 1, 1] },
+    ];
+    expect(turning(scaled)).toEqual({ overlays: false, widgets: true, 'skin-hud': false });
+    expect(turning(turned)).toEqual({ overlays: true, widgets: false, 'skin-hud': false });
+  });
+
   it('names the partner of a linked clip', () => {
     const tracks = savableTree(base(), LAYOUT).flatMap((entry) => entry.tracks);
     const video = tracks.find((track) => track.id === 'element-24')!.clips[0]!;
