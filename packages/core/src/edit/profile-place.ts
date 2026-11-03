@@ -310,6 +310,9 @@ export function layProfileTracks(
   result.video = videoOut;
   result.audio = audioOut;
   result.groups = [...result.groups, ...groups.map((entry) => entry.group)];
+  // A link keeps the `sync` it was saved with. The two sides are placed by their own anchors (and
+  // one may be moved to a gap), so their offset can differ from the one saved; `sync` is not
+  // worked out again, and the offset shows as the mark the user puts right with "Move into sync".
   for (const link of tracks.links) {
     const video = rename.get(link.video);
     const audio = rename.get(link.audio);

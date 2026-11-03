@@ -181,6 +181,60 @@ describe('a new time line from saved tracks', () => {
   });
 });
 
+describe('what a saved group and link keep', () => {
+  const linear = [0, 0, 1, 1] as [number, number, number, number];
+  const key = (id: string, at: number, value: number) => ({ id, at, value, curve: linear });
+
+  /** The overlays group scaled up over the 2 s after its first clip starts. */
+  function keyedGroup(): EditTimeline {
+    const original = build(null);
+    const start = clipOf(original, 'element-24-1').start;
+    const group = original.groups.find((entry) => entry.id === 'overlays') as VideoGroup;
+    group.adjust.scale = { value: 1, keys: [key('s1', start, 1), key('s2', start + 2000, 2)] };
+    return original;
+  }
+  const scaleKeys = (timeline: EditTimeline) =>
+    (timeline.groups.find((entry) => entry.id === 'overlays') as VideoGroup).adjust.scale.keys.map(
+      (k) => k.at,
+    );
+
+  it('move the keys of a group with the start of the play it is laid on', () => {
+    const original = keyedGroup();
+    expect(scaleKeys(original)).toEqual([10_000, 12_000]);
+    const saved = JSON.parse(JSON.stringify(save(original))) as ProfileTracks;
+    expect(scaleKeys(build(saved))).toEqual([10_000, 12_000]);
+    // Without the player card the play starts 5 s sooner: so do the keys.
+    const sooner = rules((r) => (r.intro.playerCard.enabled = false));
+    const built = build(saved, { rules: sooner });
+    expect(clipOf(built, 'element-24-1').start).toBe(5000);
+    expect(scaleKeys(built)).toEqual([5000, 7000]);
+  });
+
+  it('are at the first clip of the group when the anchor they are from is not there', () => {
+    const saved = JSON.parse(JSON.stringify(save(keyedGroup()))) as ProfileTracks;
+    const group = saved.groups.find((entry) => entry.id === 'overlays')!;
+    // This play has no failure card.
+    group.keysFrom = { to: 'sceneStart', scene: 'failCard', offset: 0 };
+    const built = build(saved);
+    const first = Math.min(
+      ...built.video
+        .filter((track) => track.group === 'overlays')
+        .flatMap((track) => track.clips.map((clip) => clip.start)),
+    );
+    expect(first).toBe(10_000);
+    expect(scaleKeys(built)).toEqual([first, first + 2000]);
+  });
+
+  it('keep the sync of a link, as the clips of its two sides are placed on their own', () => {
+    const original = build(null);
+    original.links.find((link) => link.id === 'link-element-24-1')!.sync = 350;
+    const saved = JSON.parse(JSON.stringify(save(original))) as ProfileTracks;
+    expect(saved.links.map((link) => link.sync)).toEqual([350]);
+    const built = build(saved, { rules: rules((r) => (r.intro.playerCard.enabled = false)) });
+    expect(built.links.find((link) => link.id === 'link-element-24-1')!.sync).toBe(350);
+  });
+});
+
 describe('placing clips', () => {
   const gameplayStart = { to: 'gameplayStart', offset: 0 } as const;
 
