@@ -12,6 +12,7 @@ import { REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { el } from '../dom.ts';
 import { CORNERS } from './monitor-gesture.ts';
+import { keepTagInView, turnOfBox } from './monitor-tags.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
 import { SAFE_AREAS, safeRect } from './snapping.ts';
 import type { Guide } from './snapping.ts';
@@ -279,6 +280,11 @@ export class MonitorView {
       [...wanted.keys()].every((key, i) => key === [...this.shapes.keys()][i]);
     this.shapes = wanted;
     if (!same) this.selection.replaceChildren(...wanted.values());
+    const area = this.host.getBoundingClientRect();
+    for (const node of wanted.values()) {
+      const tag = node.querySelector<HTMLElement>('.studio-sel__tag');
+      if (tag !== null) keepTagInView(tag, area, turnOfBox(node));
+    }
   }
 
   /** Outlines `target` in amber with its name (null: nothing); the cursor says it can be picked. */
@@ -292,6 +298,7 @@ export class MonitorView {
     this.hover.dataset.monitorClip = target.clipId;
     this.hoverTag.textContent = targetLabel(target);
     placeQuad(this.hover, target.quad, this.fit.scale);
+    keepTagInView(this.hoverTag, this.host.getBoundingClientRect(), turnOfBox(this.hover));
     this.frame.style.cursor = 'move';
   }
 

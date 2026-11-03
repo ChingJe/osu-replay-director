@@ -679,6 +679,58 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     expect(await hoveredAt({ x: 160 + 800, y: 400 })).not.toBe(clip.id);
   });
 
+  it('keeps the name tags of a box at the top of the picture inside the monitor', async () => {
+    // The webcam moved up to the picture's top edge: the tag above its box would be above the monitor.
+    await page.locator(`[data-clip="${webcam}"]`).click();
+    await expect.poll(selected).toEqual([webcam]);
+    await page.waitForSelector('[data-field="prop-position-y"]');
+    await page.evaluate(() => {
+      const input = document.querySelector('[data-field="prop-position-y"]') as HTMLInputElement;
+      input.value = String(-450);
+      input.dispatchEvent(new Event('change'));
+    });
+    // The webcam has keyframes by now: the field's value is the position at the playhead.
+    await expect
+      .poll(async () => Number(await page.inputValue('[data-field="prop-position-y"]')))
+      .toBe(-450);
+    // The monitor draws the selection again a few times a second: the tag is waited for.
+    const inView = async (selector: string): Promise<void> => {
+      await expect
+        .poll(async () => {
+          const view = (await page.locator('.playback-view').boundingBox())!;
+          const tag = await page.locator(selector).boundingBox();
+          const fits =
+            tag !== null &&
+            tag.width > 20 &&
+            tag.y >= view.y &&
+            tag.x >= view.x &&
+            tag.x + tag.width <= view.x + view.width;
+          return fits ? 'inside' : `${selector} ${JSON.stringify(tag)} in ${JSON.stringify(view)}`;
+        })
+        .toBe('inside');
+    };
+    for (const [width, height] of SIZES) {
+      await setSize(width, height);
+      await inView('[data-studio="selection"] .studio-sel__tag');
+      // The hover's tag as well: the pointer on the box, elsewhere than the selection.
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      const at = await onMonitor({ x: MIDDLE.x, y: 40 });
+      await page.mouse.move(at.x + 5, at.y + 5);
+      await page.mouse.move(at.x, at.y);
+      await page.waitForSelector('[data-studio="hover"]:not([hidden])');
+      await inView('.studio-hover__tag');
+      await shoot('tag-top', width, height);
+      await page.locator(`[data-clip="${webcam}"]`).click();
+      await expect.poll(selected).toEqual([webcam]);
+    }
+    await setSize(1600, 900);
+    await page.keyboard.press('Control+KeyZ');
+    await expect
+      .poll(async () => Number(await page.inputValue('[data-field="prop-position-y"]')))
+      .not.toBe(-450);
+  });
+
   it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {
     await page.click('[data-studio="loop"]');
     await page.waitForSelector('[data-studio="loop-range"]:not([hidden])');

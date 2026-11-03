@@ -104,6 +104,13 @@ function expectSame(a: readonly Vec2[], b: readonly Vec2[]): void {
 async function setField(name: string, value: number): Promise<void> {
   await page.fill(`[data-field="${name}"]`, String(value));
   await page.keyboard.press('Enter');
+  // The panel is drawn again for the change on the next frame: the next field is entered after.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 }
 
 const MODE = '[data-segmented="group-pivot-mode"]';
@@ -260,6 +267,13 @@ describe('the pivot of a group', () => {
       // the clipping is what keeps it off the bars above and below.
       const box = (await page.locator(GROUP_BOX).boundingBox())!;
       expect(box.y < view.y || box.y + box.height > view.y + view.height).toBe(true);
+      // Its name tag does not go with it: it is inside the monitor's area, and can be read.
+      const tag = (await page.locator(`${GROUP_BOX} .studio-sel__tag`).boundingBox())!;
+      expect(tag.width).toBeGreaterThan(20);
+      expect(tag.x).toBeGreaterThanOrEqual(view.x);
+      expect(tag.y).toBeGreaterThanOrEqual(view.y);
+      expect(tag.x + tag.width).toBeLessThanOrEqual(view.x + view.width);
+      expect(tag.y + tag.height).toBeLessThanOrEqual(view.y + view.height);
     }
     await setSize(1600, 900);
   });
@@ -267,8 +281,12 @@ describe('the pivot of a group', () => {
   it('takes a typed X and Y, the members staying, and one Ctrl+Z takes it back', async () => {
     const centres = await memberCentres();
     const before = await groupOf();
-    await setField('group-pivot-x', 700);
-    await setField('group-pivot-y', 800);
+    // X typed, then Y by Tab and typing at once, as a user does: the browser selects the whole value on Tab, and
+    // the panel drawn again meanwhile must not leave the typed digits after the old value.
+    await page.fill('[data-field="group-pivot-x"]', '700');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('800');
+    await page.keyboard.press('Enter');
     await page.waitForFunction(async () => {
       const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
         projects: [string, { timeline: EditTimeline }][];
