@@ -237,6 +237,33 @@ describe('the pivot of a group', () => {
     expect((await groupOf()).adjust.pivot).not.toBeNull();
   });
 
+  it('clips the boxes of the monitor to its area: a group box beyond the picture does not cover the bars around it', async () => {
+    for (const [width, height] of SIZES) {
+      await setSize(width, height);
+      const overlay = await page.locator('.studio-overlay').evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          overflow: getComputedStyle(node).overflow,
+          x: rect.x,
+          y: rect.y,
+          w: rect.width,
+          h: rect.height,
+        };
+      });
+      const view = (await page.locator('.playback-view').boundingBox())!;
+      expect(overlay.overflow).toBe('hidden');
+      expect(Math.abs(overlay.x - view.x)).toBeLessThan(1);
+      expect(Math.abs(overlay.y - view.y)).toBeLessThan(1);
+      expect(Math.abs(overlay.w - view.width)).toBeLessThan(1);
+      expect(Math.abs(overlay.h - view.height)).toBeLessThan(1);
+      // The group box (scaled 150 % and turned) is larger than the monitor's area here, so that
+      // the clipping is what keeps it off the bars above and below.
+      const box = (await page.locator(GROUP_BOX).boundingBox())!;
+      expect(box.y < view.y || box.y + box.height > view.y + view.height).toBe(true);
+    }
+    await setSize(1600, 900);
+  });
+
   it('takes a typed X and Y, the members staying, and one Ctrl+Z takes it back', async () => {
     const centres = await memberCentres();
     const before = await groupOf();
@@ -318,6 +345,44 @@ describe('the pivot of a group', () => {
       y: before.adjust.pivot![1] + before.adjust.position.value[1],
     });
     expect(Math.hypot(at.x - expected.x, at.y - expected.y)).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps the group box handles above the cross when the cross lies on one', async () => {
+    // A smaller group, whose handles are inside the monitor's area.
+    await setField('prop-scale', 40);
+    await expect.poll(async () => (await groupOf()).adjust.scale.value).toBe(0.4);
+    const before = await groupOf();
+    const view = (await page.locator('.playback-view').boundingBox())!;
+    let found: { x: number; y: number } | null = null;
+    for (const name of ['se', 'sw', 'ne', 'nw']) {
+      const box = await page.locator(`${GROUP_BOX} [data-handle="${name}"]`).boundingBox();
+      if (box === null) continue;
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      if (
+        at.x > view.x + 5 &&
+        at.x < view.x + view.width - 5 &&
+        at.y > view.y + 5 &&
+        at.y < view.y + view.height - 5
+      ) {
+        found = at;
+        break;
+      }
+    }
+    expect(found).not.toBeNull();
+    // Pull the cross onto the handle.
+    const cross = await centreOfBox(CROSS);
+    await dragCross(found!.x - cross.x, found!.y - cross.y);
+    await release();
+    await expect.poll(async () => (await groupOf()).adjust.pivot).not.toEqual(before.adjust.pivot);
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.getAttribute('data-handle') ?? null,
+      [found!.x, found!.y],
+    );
+    expect(hit).not.toBeNull();
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await groupOf()).adjust.pivot).toEqual(before.adjust.pivot);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await groupOf()).adjust.scale.value).toBe(1.5);
   });
 
   it('snaps the cross to the centre of the picture, with guides', async () => {

@@ -46,6 +46,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* A box, a label or a handle beyond the picture still shows, but not outside the monitor's area. */
+  overflow: hidden;
 }
 .playback:not([data-studio]) .studio-overlay {
   display: none;
@@ -178,6 +180,8 @@
   border-radius: 2px;
   background: #fff;
   pointer-events: auto;
+  /* Above the pivot's cross, which may lie on a corner. */
+  z-index: 2;
 }
 .studio-sel__handle--nw {
   left: 0;
@@ -207,9 +211,8 @@
   margin: -9px 0 0 -9px;
   /* A fixed pivot is dragged; an automatic one only says (in a tooltip) how to make it movable. */
   pointer-events: auto;
-}
-.studio-pivot[data-fixed='true'] {
   cursor: move;
+  z-index: 1;
 }
 .studio-pivot::before,
 .studio-pivot::after {
