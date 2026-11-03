@@ -9,7 +9,7 @@
  * A number field cannot say what is selected in it. One whose text is still the one it was
  * drawn with has not been typed in: it was entered by Tab (the browser selects all of it) or
  * clicked, so the new field selects all of its text as well, and what the user types next
- * replaces the value instead of following it. A field typed in keeps its caret at the end.
+ * replaces the value instead of following it. A number field typed in has its caret at the end.
  */
 export function keepTyping(typed: HTMLInputElement | HTMLTextAreaElement, body: HTMLElement): void {
   const name = typed.dataset.field;
@@ -17,8 +17,8 @@ export function keepTyping(typed: HTMLInputElement | HTMLTextAreaElement, body: 
   const field = body.querySelector(`[data-field="${CSS.escape(name)}"]`);
   if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
   if (field.type !== typed.type) return;
-  // Drawn with what was typed (it was committed, as the typed field lost the focus): it only
-  // takes the focus back.
+  // Drawn with what was typed (it was committed meanwhile, or by an edit): it only takes the
+  // focus back.
   const committed = field.defaultValue === typed.value;
   if (!committed && field.defaultValue !== typed.defaultValue) return;
   field.focus();
@@ -28,10 +28,6 @@ export function keepTyping(typed: HTMLInputElement | HTMLTextAreaElement, body: 
     return;
   }
   if (typed.selectionStart !== null && typed.selectionEnd !== null) {
-    try {
-      field.setSelectionRange(typed.selectionStart, typed.selectionEnd);
-    } catch {
-      // A kind of input without a caret (a number field).
-    }
+    field.setSelectionRange(typed.selectionStart, typed.selectionEnd);
   }
 }

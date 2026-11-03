@@ -32,8 +32,10 @@ export function formRow(label: string, control: HTMLElement): HTMLElement {
 function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => void): () => void {
   let last = field.value;
   const done = (): void => {
-    // A field drawn over (its text given to the field that replaced it) commits nothing.
-    if (!field.isConnected || field.value === last) return;
+    // A field drawn over (its text given to the field that replaced it) commits nothing. The
+    // browser tells it of the lost focus before it is out of the page, so it is marked
+    // (`keepTyping`) as well.
+    if (!field.isConnected || 'replaced' in field.dataset || field.value === last) return;
     last = field.value;
     commit();
   };

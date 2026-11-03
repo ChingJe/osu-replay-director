@@ -318,6 +318,18 @@ describe('the pivot of a group', () => {
     expectSame(centres, await memberCentres());
   });
 
+  it('takes digits typed right after Tab in place of the old value, whenever the panel is drawn again', async () => {
+    // Each round commits X and goes on to Y at once: the panel is redrawn for X's change at a
+    // different moment among the keys every time, and the digits must replace the old Y.
+    for (let k = 0; k < 12; k++) {
+      await page.fill('[data-field="group-pivot-x"]', String(600 + k));
+      await page.keyboard.press('Tab');
+      await page.keyboard.type(String(700 + k));
+      await page.keyboard.press('Enter');
+      await expect.poll(async () => (await groupOf()).adjust.pivot).toEqual([600 + k, 700 + k]);
+    }
+  });
+
   it('is dragged by its cross: the cross follows the pointer, the members stay, one Ctrl+Z', async () => {
     const centres = await memberCentres();
     const before = await groupOf();

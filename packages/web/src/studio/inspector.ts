@@ -162,6 +162,9 @@ export class Inspector {
       return;
     }
     this.shown = shown;
+    // Its text goes to the field drawn in its place, not to the project: losing the focus because
+    // it is taken out of the page is no commit.
+    if (typing !== null) typing.dataset.replaced = '';
     this.draw(element);
     if (typing !== null) keepTyping(typing, this.body);
   }
