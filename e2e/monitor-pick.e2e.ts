@@ -55,22 +55,31 @@ async function monitorScale(): Promise<number> {
   return (await page.locator(MONITOR).boundingBox())!.width / 1920;
 }
 
+/** Sets the window's size and waits for the layout to settle. */
+async function setSize(width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+}
+
+/** Saves the screenshot `name` for the window size `width`×`height` (and into ORD_MONITOR_SHOTS, if set). */
+async function shoot(name: string, width: number, height: number): Promise<void> {
+  const file = `monitor-${name}-${width}x${height}.png`;
+  await page.screenshot({ path: path.join(screenshotDir, file) });
+  const extra = process.env.ORD_MONITOR_SHOTS;
+  if (extra) {
+    await mkdir(extra, { recursive: true });
+    await copyFile(path.join(screenshotDir, file), path.join(extra, file));
+  }
+}
+
 /** The screenshots `name` at both sizes (`prepare` brings the page to the state to show). */
 async function shots(name: string, prepare: () => Promise<void> = async () => {}): Promise<void> {
-  const extra = process.env.ORD_MONITOR_SHOTS;
   for (const [width, height] of SIZES) {
-    await page.setViewportSize({ width, height });
-    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+    await setSize(width, height);
     await prepare();
-    const file = `monitor-${name}-${width}x${height}.png`;
-    await page.screenshot({ path: path.join(screenshotDir, file) });
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await copyFile(path.join(screenshotDir, file), path.join(extra, file));
-    }
+    await shoot(name, width, height);
   }
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+  await setSize(1600, 900);
 }
 
 /** Waits until the timeline marks exactly `ids` of the added clips as selected. */
@@ -338,18 +347,49 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
   it('snaps a dragged box to the frame’s centre with a guide, and not with Alt', async () => {
     await page.locator(`[data-clip="${webcam}"]`).click();
     await expect.poll(selected).toEqual([webcam]);
+    /** The page pixels the guides across `axis` are drawn at (the box's edges snap as well as its centre). */
+    const guidesAt = async (axis: 'x' | 'y'): Promise<number[]> => {
+      const boxes = await page
+        .locator(`.studio-guide--${axis}`)
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+      return boxes.map((box) => (axis === 'x' ? box.x + box.width / 2 : box.y + box.height / 2));
+    };
+    /** A guide runs through the centre of the picture on each axis, within a pixel. */
+    const expectCentred = async (): Promise<void> => {
+      const monitor = (await page.locator(MONITOR).boundingBox())!;
+      const centre = { x: monitor.x + monitor.width / 2, y: monitor.y + monitor.height / 2 };
+      for (const axis of ['x', 'y'] as const) {
+        const nearest = Math.min(
+          ...(await guidesAt(axis)).map((at) => Math.abs(at - centre[axis])),
+        );
+        expect(nearest).toBeLessThan(1);
+      }
+    };
     // The box is centred on the frame already; pulled a few pixels off, it snaps back to the
-    // centre and the guide shows. The press is on another spot than the last click.
-    const press = { x: MIDDLE.x + 40, y: MIDDLE.y };
-    const at = await onMonitor(press);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    await page.mouse.move(at.x + 60, at.y + 30, { steps: 6 });
-    await page.mouse.move(at.x + 2, at.y + 1, { steps: 6 });
-    await page.waitForSelector('.studio-guide');
-    await shots('snap');
-    await page.mouse.up();
-    await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+    // centre and the guides show. The window has its size before the drag begins, and the press is
+    // on another spot than the last click.
+    for (const [width, height] of SIZES) {
+      await setSize(width, height);
+      const press = { x: MIDDLE.x + 40, y: MIDDLE.y };
+      const at = await onMonitor(press);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 60, at.y + 30, { steps: 6 });
+      await page.mouse.move(at.x + 2, at.y + 1, { steps: 6 });
+      await page.waitForSelector('.studio-guide--x');
+      await page.waitForSelector('.studio-guide--y');
+      await expectCentred();
+      await shoot('snap', width, height);
+      if (width === SIZES[0][0]) {
+        // A window resized in the middle of a drag moves the guides with the picture.
+        await setSize(1280, 720);
+        await expectCentred();
+        await setSize(width, height);
+      }
+      await page.mouse.up();
+      await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+    }
+    await setSize(1600, 900);
     // With Alt (held after the press) the box goes where the pointer goes.
     const scale = await monitorScale();
     await dragFrom({ x: MIDDLE.x - 40, y: MIDDLE.y }, 12, 3);

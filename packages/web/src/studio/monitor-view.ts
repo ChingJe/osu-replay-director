@@ -85,6 +85,8 @@ export class MonitorView {
   /** The "Media offline" cards over the pictures whose file is missing. */
   private readonly offline: HTMLElement;
   private safeShown = false;
+  /** The guides shown, in reference pixels: drawn again when the picture changes size. */
+  private guideLines: readonly Guide[] = [];
   /** The shapes of the selection drawn, by what they show. */
   private shapes = new Map<string, HTMLElement>();
   /** CSS pixels per reference pixel, and where the frame is in the host. */
@@ -170,6 +172,7 @@ export class MonitorView {
       node.style.width = `${rect.width + 2 * pad}px`;
       node.style.height = `${rect.height + 2 * pad}px`;
     }
+    this.showGuides(this.guideLines);
     return true;
   }
 
@@ -293,6 +296,7 @@ export class MonitorView {
   }
 
   showGuides(guides: readonly Guide[]): void {
+    this.guideLines = guides;
     const { scale } = this.fit;
     this.guides.replaceChildren(
       ...guides.map((guide) => {
