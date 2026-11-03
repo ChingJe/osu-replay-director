@@ -175,3 +175,100 @@
   margin-right: auto;
   font-size: var(--text-sm);
 }
+
+/* The dialog that saves the look: the tree of tracks and clips, the elements and the notes. */
+.save-section {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.save-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.save-tree {
+  display: grid;
+  gap: 1px;
+  max-height: 34vh;
+  overflow: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs, 3px);
+  background: var(--color-surface-2);
+}
+.save-group {
+  display: grid;
+  gap: 1px;
+}
+.save-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: 0 var(--space-1-5);
+  font-size: var(--text-sm);
+}
+.save-row--group {
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+.save-row--track.is-nested {
+  padding-left: var(--space-5, 20px);
+}
+.save-row--clip {
+  padding-left: var(--space-8, 40px);
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+}
+.save-row--clip.is-off {
+  opacity: 0.5;
+}
+.save-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  cursor: pointer;
+}
+.save-row__label input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.save-row__partner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-left: auto;
+  color: var(--color-text-3);
+}
+.save-row__dropped {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs, 3px);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.save-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.save-keep input {
+  accent-color: var(--color-accent);
+}
+.save-notes {
+  display: grid;
+  gap: var(--space-1);
+}
+.save-files {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-2);
+}
+.save-files .profile-file {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}

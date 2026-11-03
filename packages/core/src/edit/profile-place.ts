@@ -324,10 +324,10 @@ export function layProfileTracks(
 }
 
 /**
- * The time line `timeline` with the tracks a profile replaces (see `replaceableTrack`) taken out,
- * the groups left without tracks and the links of the clips taken out.
+ * `timeline` without the tracks a profile replaces (see `replaceableTrack`), the groups left
+ * without tracks and the links of the clips taken out: what a profile's tracks are laid on.
  */
-function withoutReplaceable(timeline: Readonly<EditTimeline>): EditTimeline {
+export function withoutProfileTracks(timeline: Readonly<EditTimeline>): EditTimeline {
   const result = copyData(timeline) as EditTimeline;
   const structure = structureTracks(result);
   const gone = new Set<string>();
@@ -386,12 +386,13 @@ export function withProfileTracks(
  * sound tracks, their groups and links) become the profile's; the main track, the gameplay audio,
  * the cards' music and the user's cuts of the play stay as they are.
  *
- * @internal Not used by the application yet (only its tests call it).
+ * @internal Not used by the application (it takes the two steps itself, the time line rules
+ * coming between them); the tests call it.
  */
 export function applyProfileTracks(
   timeline: Readonly<EditTimeline>,
   tracks: Readonly<ProfileTracks>,
   layout: Readonly<VideoLayout>,
 ): LaidTracks {
-  return withProfileTracks(withoutReplaceable(timeline), tracks, layout);
+  return withProfileTracks(withoutProfileTracks(timeline), tracks, layout);
 }

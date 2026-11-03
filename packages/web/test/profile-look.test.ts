@@ -27,7 +27,9 @@ import {
 } from '../src/profiles-ui/profile-look.ts';
 import { saveProject, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { loadProject, newState } from './project-fixtures.ts';
+import { profileTracksOf, savableTree } from '@ord/core/edit';
+import type { ProfileTracks } from '@ord/core/edit';
+import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
 function memory(): Storage {
   const map = new Map<string, string>();
@@ -179,6 +181,111 @@ describe('the difference from a profile', () => {
       ['Layout', '1 element taken out'],
       ['Hide 300s', 'off'],
     ]);
+  });
+});
+
+describe('a profile with tracks applied to a project', () => {
+  /** The tracks of a project, all ticked, as a profile saves them. */
+  function savedTracks(base: StudioProject): ProfileTracks {
+    const entries = savableTree(base.timeline, base.layout);
+    const saved = profileTracksOf({
+      timeline: base.timeline,
+      layout: base.layout,
+      selection: {
+        tracks: new Set(entries.flatMap((entry) => entry.tracks.map((track) => track.id))),
+        clips: new Set(
+          entries.flatMap((entry) =>
+            entry.tracks.flatMap((track) => track.clips.map((clip) => clip.id)),
+          ),
+        ),
+      },
+      keepKeyframes: true,
+      context: newState(base).editContext(),
+    });
+    if (!saved.ok) throw new Error(saved.reason);
+    return saved.tracks;
+  }
+
+  /** The profile of `base`'s layout and tracks, for another play. */
+  function profileOf(base: StudioProject, tracks: ProfileTracks): Profile {
+    const profile = sampleProfile();
+    profile.parts = { layout: base.layout, tracks };
+    profile.assets = [];
+    return profile;
+  }
+
+  it('lays the saved clips over the play it is applied to, keeping that play’s cards', () => {
+    const base = project();
+    const profile = profileOf(base, savedTracks(base));
+    expect(checkProfile(profile)).toBeNull();
+    // A longer play that failed: another structure.
+    const other = loadProject('replay:2', SCENES, memory(), {
+      ...FACTS,
+      play: { start: 0, end: 40_000, failTime: 30_000, clockRate: 1 },
+    });
+    const warnings: string[] = [];
+    const next = {
+      ...other,
+      ...projectFromParts(profile.parts, other, DEFAULT_PREFS, newState(other).editContext(), (m) =>
+        warnings.push(m),
+      ),
+    };
+    expect(warnings).toEqual([]);
+    const main = (timeline: StudioProject['timeline']) =>
+      JSON.stringify(timeline.video.find((track) => track.id === 'main'));
+    expect(main(next.timeline)).toBe(main(other.timeline));
+    const hud = next.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'element');
+    expect(hud.length).toBeGreaterThan(0);
+    const play = other.timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.filter((clip) => clip.kind === 'gameplay' || clip.kind === 'fail');
+    const playEnd = Math.max(
+      ...play.map((clip) => clip.start + (clip.kind === 'fail' ? clip.duration : 30_000)),
+    );
+    // A clip over the whole play, in the saved tracks, covers this play and its failure.
+    const covering = hud.filter((clip) => clip.start === play[0]!.start);
+    expect(covering.length).toBeGreaterThan(0);
+    expect(
+      Math.max(...covering.map((clip) => clip.start + (clip as { duration: number }).duration)),
+    ).toBeCloseTo(playEnd, 6);
+  });
+
+  it('says how many clips could not be placed, and leaves them disabled', () => {
+    const base = project();
+    const tracks = savedTracks(base);
+    const track = tracks.video.find((entry) => 'clips' in entry && entry.clips.length > 0)!;
+    if (!('clips' in track)) throw new Error('no saved track');
+    track.clips[0]!.timing = {
+      start: { to: 'sceneStart', scene: 'failCard', offset: 100 },
+      end: { duration: 1000 },
+    };
+    const profile = profileOf(base, tracks);
+    const warnings: string[] = [];
+    const next = {
+      ...base,
+      ...projectFromParts(profile.parts, base, DEFAULT_PREFS, newState(base).editContext(), (m) =>
+        warnings.push(m),
+      ),
+    };
+    expect(warnings).toEqual(['1 clip could not be placed and is disabled']);
+    expect(
+      next.timeline.video.flatMap((t) => t.clips).filter((clip) => clip.disabled),
+    ).toHaveLength(1);
+  });
+
+  it('keeps the tracks of a project when only the layout is applied', () => {
+    const base = project();
+    const profile = profileOf(base, savedTracks(base));
+    delete profile.parts.tracks;
+    const next = {
+      ...base,
+      ...projectFromParts(profile.parts, base, DEFAULT_PREFS, newState(base).editContext()),
+    };
+    expect(next.timeline.video.map((track) => track.id)).toEqual(
+      base.timeline.video.map((track) => track.id),
+    );
   });
 });
 

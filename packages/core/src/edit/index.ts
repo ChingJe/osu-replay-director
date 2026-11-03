@@ -11,6 +11,9 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
 export { reconcileElementClips } from './reconcile.ts';
+export { withoutProfileTracks, withProfileTracks } from './profile-place.ts';
+export { profileTracksOf, savableTree } from './profile-save.ts';
+export type { SavableClip, SavableEntry, SavableTrack, TracksSelection } from './profile-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';

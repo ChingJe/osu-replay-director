@@ -87,6 +87,7 @@ describe('savableTree', () => {
     const video = tracks.find((track) => track.id === 'element-24')!.clips[0]!;
     const sound = tracks.find((track) => track.id === 'element-24-audio')!.clips[0]!;
     expect(video.partner).toEqual({ id: 'element-24-audio-1', name: 'Video sound' });
+    expect([video.elementId, sound.elementId]).toEqual(['custom-video', 'custom-video']);
     expect(sound.partner?.id).toBe('element-24-1');
     expect(tracks.find((track) => track.id === 'element-25')!.clips[0]!.partner).toBeNull();
   });

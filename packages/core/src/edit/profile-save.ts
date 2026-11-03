@@ -58,6 +58,8 @@ export interface SavableClip {
   /** Video ms. */
   start: number;
   end: number;
+  /** The layout element it shows or plays the file of; null for a sound file. */
+  elementId: string | null;
   /** The clip linked to it (saved or not); the link is kept only when both are saved. */
   partner: { id: string; name: string } | null;
 }
@@ -105,12 +107,17 @@ function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<Video
   }
 }
 
+/** The element a clip shows, or plays the file of; null for none. */
+function elementOf(clip: Readonly<VideoClip | AudioClip>): string | null {
+  if (clip.kind === 'element') return clip.elementId;
+  if (clip.kind === 'media' && clip.source.kind === 'element') return clip.source.elementId;
+  return null;
+}
+
 /**
  * What of `timeline` a style profile can carry, as the save dialog's tree: the tracks a profile
  * replaces (see `replaceableTrack`) with their clips, those of a group under it, from the top of
  * the screen down, video then sound. Structure tracks are not listed.
- *
- * @internal Not used by the application yet (only its tests call it).
  */
 export function savableTree(
   timeline: Readonly<EditTimeline>,
@@ -135,6 +142,7 @@ export function savableTree(
         name: clipLabel(clip, layout),
         start: clip.start,
         end: clipEnd(clip, timeline.clockRate),
+        elementId: elementOf(clip),
         partner:
           other === undefined || partner === undefined
             ? null
@@ -171,7 +179,7 @@ export function savableTree(
 /**
  * The selection of everything in `entries`.
  *
- * @internal Not used by the application yet (only its tests call it).
+ * @internal Not used by the application (the save dialog keeps its own ticks); the tests call it.
  */
 export function fullSelection(entries: readonly SavableEntry[]): TracksSelection {
   const tracks = new Set<string>();
@@ -267,8 +275,6 @@ function fail(reason: string): { ok: false; reason: string } {
  * The tracks part of a profile from `input.timeline`: see the module's notes. Fails (with the
  * reason) when a track that leaves a group cannot be taken out the way an edit would (a group
  * animation too long to bake, a box not known for a clip).
- *
- * @internal Not used by the application yet (only its tests call it).
  */
 export function profileTracksOf(input: SaveTracksInput): SaveTracksResult {
   const { timeline, layout, selection, keepKeyframes, context } = input;

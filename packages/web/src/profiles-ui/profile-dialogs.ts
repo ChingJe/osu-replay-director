@@ -122,6 +122,89 @@ export function partRow(
 }
 
 /**
+ * Ties the tracks part to the layout in a list of part rows: its clips show the layout's
+ * elements, so ticking the tracks ticks the layout, and unticking the layout unticks the tracks.
+ */
+export function linkTracksToLayout(rows: readonly { box: HTMLInputElement }[]): void {
+  const find = (part: ProfilePart) => rows.find((entry) => entry.box.dataset.part === part);
+  const layout = find('layout');
+  const tracks = find('tracks');
+  if (layout === undefined || tracks === undefined) return;
+  const changed = (box: HTMLInputElement): void => {
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  tracks.box.addEventListener('change', () => {
+    if (tracks.box.checked && !layout.box.checked) {
+      layout.box.checked = true;
+      changed(layout.box);
+    }
+  });
+  layout.box.addEventListener('change', () => {
+    if (!layout.box.checked && tracks.box.checked) {
+      tracks.box.checked = false;
+      changed(tracks.box);
+    }
+  });
+}
+
+/**
+ * The application of `stored` to the project, part by part (all ticked): `run` applies the parts
+ * ticked as one step of the project's history; the dialog closes when it is done.
+ */
+export function openApplyDialog(stored: StoredProfile, run: (parts: ProfilePart[]) => void): void {
+  const { profile } = stored;
+  const dialog = openDialog({
+    title: `Apply “${profile.manifest.name}”`,
+    name: 'profile-apply',
+    size: 'md',
+  });
+  const note = (text: string): HTMLElement => el('small', { class: 'faint', text });
+  const rows = PROFILE_PARTS.filter((part) => Object.hasOwn(profile.parts, part)).map((part) =>
+    partRow(
+      part,
+      partSummary(profile, part),
+      true,
+      part === 'tracks'
+        ? [
+            note(
+              'Replaces this project’s element and sound tracks, their groups and links. The main track, the game audio, the cards’ music and your cuts of the play stay.',
+            ),
+          ]
+        : part === 'layout'
+          ? [
+              note(
+                'Elements shown get clips by the rules of a new time line when the tracks are not applied too.',
+              ),
+            ]
+          : [],
+    ),
+  );
+  linkTracksToLayout(rows);
+  dialog.body.append(
+    el('p', { text: 'Choose what to apply to this project. It is one step you can undo.' }),
+    el(
+      'div',
+      { class: 'profile-parts' },
+      rows.map((entry) => entry.row),
+    ),
+  );
+  const go = button(['Apply'], 'btn btn--primary', 'confirm', () => {
+    const parts = rows.filter((entry) => entry.box.checked).map((entry) => entry.box.dataset.part);
+    dialog.close();
+    run(parts as ProfilePart[]);
+  });
+  const update = (): void => {
+    go.disabled = !rows.some((entry) => entry.box.checked);
+  };
+  for (const entry of rows) entry.box.addEventListener('change', update);
+  update();
+  dialog.footer.append(
+    button(['Cancel'], 'btn', 'cancel', () => dialog.close()),
+    go,
+  );
+}
+
+/**
  * The export of `stored` as an `.ordprofile` file: the parts it has (all ticked) and the author
  * to write in it. `save` writes the file (through the save dialog) and resolves to its name, or
  * null when that dialog was cancelled.
@@ -145,6 +228,7 @@ export function openExportDialog(
         : []),
     ]),
   );
+  linkTracksToLayout(rows);
   const author = el('input', {
     attrs: {
       type: 'text',

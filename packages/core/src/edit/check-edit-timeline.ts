@@ -154,8 +154,6 @@ export function checkGroups(
 
 /**
  * Whether a checked group's adjustment has any keyframes.
- *
- * @internal Not used by the application yet (only the saved tracks' check calls it).
  */
 export function groupHasKeys(adjust: unknown): boolean {
   const properties = Object.values(adjust as Record<string, unknown>);

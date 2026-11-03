@@ -26,7 +26,13 @@ import {
   skinByName,
 } from '@ord/core';
 import type { Profile, ProfileAsset, ProfileParts, SkinInfo } from '@ord/core';
-import { applyTimelineRules, reconcileElementClips, timelineRulesOf } from '@ord/core/edit';
+import {
+  applyTimelineRules,
+  reconcileElementClips,
+  timelineRulesOf,
+  withProfileTracks,
+  withoutProfileTracks,
+} from '@ord/core/edit';
 import type { EditContext, EditTimeline } from '@ord/core/edit';
 import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
@@ -70,7 +76,11 @@ export function currentParts(sources: LookSources, base: ProfileParts = {}): Pro
     youtube: project.youtube,
   });
   if (skinName !== null) parts.skin = { name: skinName, gameplay: gameplayLook(prefs) };
-  // In the order of the parts, as a profile lists them.
+  return orderedParts(parts);
+}
+
+/** `parts` in the order of the parts, as a profile lists them. */
+export function orderedParts(parts: ProfileParts): ProfileParts {
   return Object.fromEntries(
     PROFILE_PARTS.filter((part) => Object.hasOwn(parts, part)).map((part) => [part, parts[part]]),
   ) as ProfileParts;
@@ -98,8 +108,9 @@ function projectScenesOf(
 
 /**
  * What applying the parts of `parts` changes of `project`: the layout (the time line's element
- * clips follow it, `reconcileElementClips`), the theme
- * (none of its own when it is the classic theme with the settings' accent), the scenes, the
+ * clips follow it, `reconcileElementClips`; with the profile's tracks they are replaced by them,
+ * the main track, the sound of the play and the cards and the user's cuts of the play staying),
+ * the theme (none of its own when it is the classic theme with the settings' accent), the scenes, the
  * time line's cards, failure screen, HUD across cuts and music, the thumbnail (whose data it
  * shows stays the project's) and the YouTube text.
  */
@@ -119,18 +130,44 @@ export function projectFromParts(
     change.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
   }
   let timeline = project.timeline;
-  if (change.layout !== undefined) {
+  const layout = change.layout ?? project.layout;
+  if (parts.tracks !== undefined) {
+    // The tracks of the profile come in place of the element and sound tracks (below), so the
+    // old ones are taken out first: they refer to the layout the project had.
+    timeline = withoutProfileTracks(timeline);
+  } else if (change.layout !== undefined) {
     timeline = reconcileElementClips(timeline, change.layout, project.layout);
   }
   if (parts.timeline !== undefined) {
-    const applied = applyTimelineRules(
-      timeline,
-      change.layout ?? project.layout,
-      parts.timeline,
-      context,
-    );
+    const applied = applyTimelineRules(timeline, layout, parts.timeline, context);
     if (applied.ok) timeline = applied.timeline;
     else warn(`The profile's cards and failure screen were not applied: ${applied.reason}`);
+  }
+  if (parts.tracks !== undefined) {
+    try {
+      const laid = withProfileTracks(timeline, parts.tracks, layout);
+      timeline = laid.timeline;
+      if (laid.unplaced > 0) {
+        warn(
+          laid.unplaced === 1
+            ? '1 clip could not be placed and is disabled'
+            : `${laid.unplaced} clips could not be placed and are disabled`,
+        );
+      }
+      if (laid.dropped > 0) {
+        warn(
+          `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the layout does not have its element`,
+        );
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // The project keeps the tracks it had (following the layout, if that changed).
+      timeline =
+        change.layout === undefined
+          ? project.timeline
+          : reconcileElementClips(project.timeline, change.layout, project.layout);
+      warn(`The profile's tracks were not applied: ${error.message}`);
+    }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
   if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);

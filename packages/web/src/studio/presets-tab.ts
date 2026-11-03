@@ -10,8 +10,14 @@
  * one, or go back to the profile.
  */
 
-import { BUILTIN_PRESETS, PROFILE_FILE_EXTENSION, profileChanges } from '@ord/core';
+import {
+  BUILTIN_PRESETS,
+  PROFILE_FILE_EXTENSION,
+  profileChanges,
+  profileWithParts,
+} from '@ord/core';
 import type {
+  Profile,
   ProfileAsset,
   ProfileChange,
   ProfileImportPreview,
@@ -29,6 +35,7 @@ import type { ImportChoice } from '../profiles-ui/import-dialog.ts';
 import {
   askProfileName,
   confirmProfileDelete,
+  openApplyDialog,
   openExportDialog,
 } from '../profiles-ui/profile-dialogs.ts';
 import { profilePresetId } from '../profiles-ui/profile-library.ts';
@@ -40,6 +47,7 @@ import {
   profileSavedTo,
   projectFromParts,
 } from '../profiles-ui/profile-look.ts';
+import { chooseLookToSave } from '../profiles-ui/save-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
@@ -284,6 +292,12 @@ export class PresetsTab {
     attachDropdown(
       button,
       [
+        {
+          label: 'Apply…',
+          icon: 'sliders-horizontal',
+          name: 'apply',
+          run: () => this.applyDialog(stored),
+        },
         { label: 'Rename…', icon: 'pencil', name: 'rename', run: () => void this.rename(stored) },
         {
           label: 'Duplicate',
@@ -339,6 +353,25 @@ export class PresetsTab {
     return missingSkin;
   }
 
+  /** The dialog that applies some of the parts of `stored` to the project. */
+  private applyDialog(stored: StoredProfile): void {
+    openApplyDialog(stored, (parts) => {
+      const chosen = profileWithParts(stored.profile, parts).parts;
+      void this.readSkins().then(() => {
+        const missing = this.applyParts(
+          chosen,
+          null,
+          `Apply parts of ${stored.profile.manifest.name}`,
+        );
+        this.config.toast(
+          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.profile.manifest.name}` +
+            (missing === null ? '' : ` · the skin “${missing}” is not in the library`),
+          missing === null ? 'success' : 'warning',
+        );
+      });
+    });
+  }
+
   private async applyProfile(stored: StoredProfile): Promise<void> {
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.profile.manifest.name;
@@ -363,21 +396,25 @@ export class PresetsTab {
   }
 
   private async saveAsNew(): Promise<void> {
-    const name = await askProfileName({
-      title: 'Save as style profile',
-      value: '',
-      action: 'Save',
-    });
-    if (name === null) return;
     try {
-      const base = this.config.profiles.find(this.config.state.project.presetId)?.profile.parts;
-      const parts = this.nowParts(base);
+      const { state } = this.config;
+      const base = this.config.profiles.find(state.project.presetId)?.profile.parts;
+      const chosen = await chooseLookToSave({
+        title: 'Save as style profile',
+        action: 'Save',
+        name: '',
+        project: state.project,
+        now: this.nowParts(base),
+        context: state.editContext(),
+      });
+      if (chosen === null) return;
+      const name = chosen.name;
       const profile = newProfile(
         name,
-        parts,
+        chosen.parts,
         this.appVersion,
         this.basePreset(),
-        await this.packedFiles(parts),
+        chosen.files,
       );
       const stored = await call('profiles.save', { id: null, profile });
       await this.config.profiles.refresh();
@@ -410,7 +447,23 @@ export class PresetsTab {
   private async saveTo(stored: StoredProfile): Promise<void> {
     try {
       const now = this.nowParts(stored.profile.parts);
-      const profile = profileSavedTo(stored.profile, now, await this.packedFiles(now));
+      let profile: Profile;
+      if (stored.profile.parts.tracks === undefined) {
+        profile = profileSavedTo(stored.profile, now, await this.packedFiles(now));
+      } else {
+        // The saved tracks come from the time line as it is now: the user chooses them again.
+        const { state } = this.config;
+        const chosen = await chooseLookToSave({
+          title: `Save to “${stored.profile.manifest.name}”`,
+          action: 'Save',
+          name: null,
+          project: state.project,
+          now,
+          context: state.editContext(),
+        });
+        if (chosen === null) return;
+        profile = profileSavedTo(stored.profile, chosen.parts, chosen.files);
+      }
       await call('profiles.save', { id: stored.id, profile });
       await this.config.profiles.refresh();
       this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');

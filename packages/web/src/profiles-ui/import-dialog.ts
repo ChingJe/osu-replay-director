@@ -13,7 +13,7 @@ import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { formatBytes, partSummary } from './part-summaries.ts';
-import { partRow } from './profile-dialogs.ts';
+import { linkTracksToLayout, partRow } from './profile-dialogs.ts';
 
 /** What the user chose to import. */
 export interface ImportChoice {
@@ -54,6 +54,17 @@ function partNotes(preview: ProfileImportPreview, part: ProfilePart): HTMLElemen
       ),
     ];
   }
+  if (part === 'tracks') {
+    const named = profile.assets.filter((asset) => !asset.packed);
+    return named.length === 0
+      ? []
+      : [
+          note(
+            'warn',
+            `${named.length === 1 ? 'A file is' : `${named.length} files are`} only referred to (${named.map((asset) => asset.name).join(', ')}): the clips that use ${named.length === 1 ? 'it show' : 'them show'} as missing until you point them to a file with Replace file…`,
+          ),
+        ];
+  }
   if (part === 'layout') {
     const notes: HTMLElement[] = [];
     if (preview.unknownStyles.length > 0) {
@@ -72,7 +83,10 @@ function partNotes(preview: ProfileImportPreview, part: ProfilePart): HTMLElemen
           profile.assets.map((asset) =>
             el('div', { class: 'profile-file' }, [
               el('span', { class: 'profile-file__type', text: asset.type }),
-              el('span', { class: 'profile-file__name', text: asset.name }),
+              el('span', {
+                class: 'profile-file__name',
+                text: asset.packed ? asset.name : `${asset.name} (not packed)`,
+              }),
               el('span', { text: formatBytes(asset.bytes) }),
             ]),
           ),
@@ -103,6 +117,7 @@ export function openImportDialog(
   const rows = PROFILE_PARTS.filter((part) => Object.hasOwn(profile.parts, part)).map((part) =>
     partRow(part, partSummary(profile, part), true, partNotes(preview, part)),
   );
+  linkTracksToLayout(rows);
   const name = el('input', {
     attrs: {
       type: 'text',

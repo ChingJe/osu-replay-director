@@ -45,8 +45,6 @@ export function structureTracks(timeline: Readonly<EditTimeline>): StructureTrac
  * element clips (video) or the user's sound clips (audio), or nothing at all. A track that holds
  * a gameplay clip, a card, a song… (a picture-in-picture of the play, say) is the user's cut and
  * stays.
- *
- * @internal Not used by the application yet (only the saving of tracks and its tests call it).
  */
 export function replaceableTrack(
   track: Readonly<VideoTrack | AudioTrack>,
