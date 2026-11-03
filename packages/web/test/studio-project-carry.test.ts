@@ -8,7 +8,13 @@ import { DEFAULT_TIMELINE_RULES, profileTracksOf, savableTree } from '@ord/core/
 import type { PlayFacts, ProfileTracks, TimelineRules } from '@ord/core/edit';
 import { projectFromParts } from '../src/profiles-ui/profile-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { openProject, projectOf, saveProject, settingsScenes } from '../src/studio/project.ts';
+import {
+  carryWithoutTracks,
+  openProject,
+  projectOf,
+  saveProject,
+  settingsScenes,
+} from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
@@ -143,19 +149,44 @@ describe('the tracks a new project is made with', () => {
     expect(after.carry).toEqual({ tracks: null, rules: DEFAULT_TIMELINE_RULES });
   });
 
-  it('are dropped when a stored look carries tracks that do not fit its layout', () => {
+  it('stay, less the clips of an element taken out of the layout, which are said to be left out', () => {
     const project = applied((tracks) => ({ layout: defaultLayout(), tracks }));
     const store = lastLookStore(project);
     const raw = JSON.parse(store.getItem('ord.projects')!);
-    // The element of the first saved clip is gone from the stored layout.
+    // The element of the first saved clip is taken out of the layout after the profile was applied.
     const stored = raw.last;
-    const clip = stored.carry.tracks.video.find((t: { clips?: unknown[] }) => t.clips?.length)
-      .clips[0];
+    const saved = stored.carry.tracks.video.find((t: { clips?: unknown[] }) => t.clips?.length);
+    const gone: string = saved.clips[0].elementId;
     stored.layout.elements = stored.layout.elements.filter(
-      (element: { id: string }) => element.id !== clip.elementId,
+      (element: { id: string }) => element.id !== gone,
     );
     store.setItem('ord.projects', JSON.stringify(raw));
+    const opened = openProject('replay:2', SCENES, store);
+    expect(opened.look.carry?.tracks).not.toBeNull();
+    const made = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
+    expect(made.notes).toEqual(['1 clip was left out: the layout does not have its element']);
+    const clips = made.project.timeline.video.flatMap((track) => track.clips);
+    expect(clips.some((clip) => clip.kind === 'element' && clip.elementId === gone)).toBe(false);
+    // The rest of the tracks are there, in the profile's folder.
+    expect(made.project.timeline.groups.map((g) => g.name)).toContain('My HUD');
+  });
+
+  it('are not held to the layout when read, only to their shape', () => {
+    const project = applied((tracks) => ({ layout: defaultLayout(), tracks }));
+    const store = lastLookStore(project);
+    const raw = JSON.parse(store.getItem('ord.projects')!);
+    raw.last.carry.tracks.video = 'not a list';
+    store.setItem('ord.projects', JSON.stringify(raw));
     expect(openProject('replay:2', SCENES, store).look.carry).toBeNull();
+  });
+
+  it('lose only the tracks when a built-in preset (a layout alone) is applied', () => {
+    expect(carryWithoutTracks(null)).toBeNull();
+    expect(carryWithoutTracks({ tracks: null, rules: null })).toBeNull();
+    const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    const project = applied((tracks) => ({ layout: defaultLayout(), tracks, timeline: rules }));
+    expect(project.carry?.tracks).not.toBeNull();
+    expect(carryWithoutTracks(project.carry)).toEqual({ tracks: null, rules });
   });
 
   it('start from the rules of the settings when nothing is carried', () => {

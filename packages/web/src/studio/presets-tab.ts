@@ -53,7 +53,7 @@ import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
-import { presetFallbacks, presetLook } from './project.ts';
+import { carryWithoutTracks, presetFallbacks, presetLook } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -328,7 +328,12 @@ export class PresetsTab {
     const look = presetLook(id);
     if (look === null) return;
     this.config.state.commit(
-      { ...look, presetId: id, edited: false, carry: null },
+      {
+        ...look,
+        presetId: id,
+        edited: false,
+        carry: carryWithoutTracks(this.config.state.project.carry),
+      },
       `Apply ${name}`,
     );
     // Elements in styles this version does not draw yet are said so, not hidden.

@@ -72,6 +72,12 @@ export interface Carry {
   rules: TimelineRules | null;
 }
 
+/** What is carried once the layout is replaced by one without tracks: the rules stay. */
+export function carryWithoutTracks(carry: Carry | null | undefined): Carry | null {
+  const rules = carry?.rules ?? null;
+  return rules === null ? null : { tracks: null, rules };
+}
+
 export interface StudioProject {
   layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
@@ -227,16 +233,15 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
 
 /**
  * What a stored project carries for the next new one; null when it carries nothing or what it
- * carries does not pass (tracks that no longer fit the layout, say).
+ * carries is not of the right shape. Tracks are not held to the layout as it is now: laying them
+ * leaves out the clips of an element the layout no longer has, and says so.
  */
-function readCarry(value: unknown, layout: VideoLayout): Carry | null {
+function readCarry(value: unknown): Carry | null {
   if (typeof value !== 'object' || value === null) return null;
   const { tracks, rules } = value as Record<string, unknown>;
   const kept: Carry = {
     tracks:
-      tracks != null && profileTracksProblem(tracks, layout) === null
-        ? (tracks as ProfileTracks)
-        : null,
+      tracks != null && profileTracksProblem(tracks) === null ? (tracks as ProfileTracks) : null,
     rules: rules != null && timelineRulesProblem(rules) === null ? (rules as TimelineRules) : null,
   };
   return kept.tracks === null && kept.rules === null ? null : kept;
@@ -271,7 +276,7 @@ function readLook(value: unknown): ProjectLook | null {
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
-    carry: readCarry(source.carry, layout),
+    carry: readCarry(source.carry),
   };
 }
 

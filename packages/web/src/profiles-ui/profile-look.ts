@@ -38,7 +38,7 @@ import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
-import { layingNotes } from '../studio/project.ts';
+import { carryWithoutTracks, layingNotes } from '../studio/project.ts';
 import type { StudioProject } from '../studio/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
@@ -165,8 +165,9 @@ export function projectFromParts(
   // leaves no tracks to carry (they would be of another layout).
   if (parts.tracks !== undefined || parts.timeline !== undefined || parts.layout !== undefined) {
     const before = project.carry ?? null;
-    const tracks = parts.tracks ?? (parts.layout === undefined ? (before?.tracks ?? null) : null);
-    const rules = parts.timeline ?? before?.rules ?? null;
+    const kept = parts.layout === undefined ? before : carryWithoutTracks(before);
+    const tracks = parts.tracks ?? kept?.tracks ?? null;
+    const rules = parts.timeline ?? kept?.rules ?? null;
     change.carry =
       tracks === null && rules === null
         ? null

@@ -241,10 +241,43 @@ function groupOf(track: Fields): { group: string | null } {
 }
 
 /**
- * Why `value` is not saved tracks that go with `layout` (the files its sound clips play are those
- * it names itself); null when it is. For the tracks a project keeps for its next new time line.
+ * A layout of just the elements the saved tracks name (a video element where a sound is taken
+ * from it, else a text), so that the references of the clips hold whatever the real layout is.
  */
-export function profileTracksProblem(value: unknown, layout: VideoLayout): string | null {
+function namedElements(value: unknown): VideoLayout {
+  const types = new Map<string, string>();
+  const clipsOf = (tracks: unknown): unknown[] =>
+    Array.isArray(tracks)
+      ? tracks.flatMap((track) =>
+          typeof track === 'object' &&
+          track !== null &&
+          Array.isArray((track as { clips?: unknown }).clips)
+            ? (track as { clips: unknown[] }).clips
+            : [],
+        )
+      : [];
+  const { video, audio } = (value ?? {}) as { video?: unknown; audio?: unknown };
+  for (const clip of clipsOf(video)) {
+    const id = (clip as { elementId?: unknown } | null)?.elementId;
+    if (typeof id === 'string' && !types.has(id)) types.set(id, 'text');
+  }
+  for (const clip of clipsOf(audio)) {
+    const source = (clip as { source?: { kind?: unknown; elementId?: unknown } } | null)?.source;
+    if (source?.kind === 'element' && typeof source.elementId === 'string') {
+      types.set(source.elementId, 'video');
+    }
+  }
+  return { elements: [...types].map(([id, type]) => ({ id, type })) } as unknown as VideoLayout;
+}
+
+/**
+ * Why `value` is not saved tracks in shape (the files its sound clips play are those it names
+ * itself, and the elements it names are taken as there; whether the layout has them is for
+ * laying the tracks to say); null when it is. For the tracks a project keeps for its next new
+ * time line, whose layout may have changed since.
+ */
+export function profileTracksProblem(value: unknown): string | null {
+  const layout = namedElements(value);
   return firstProblem(() => {
     // Read the files first: a badly shaped value is a problem like any other.
     let assets: AssetRef[];
