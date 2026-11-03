@@ -11,7 +11,6 @@
  * relative to an anchor.
  */
 
-import type { AssetRef } from '../asset-refs.ts';
 import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
@@ -29,7 +28,6 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from './keyframes.ts';
-import { timelineAssets } from './media-assets.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
 import { anchorsOf, timelineStructure } from './profile-tracks.ts';
@@ -176,23 +174,6 @@ export function savableTree(
   return entries;
 }
 
-/**
- * The selection of everything in `entries`.
- *
- * @internal Not used by the application (the save dialog keeps its own ticks); the tests call it.
- */
-export function fullSelection(entries: readonly SavableEntry[]): TracksSelection {
-  const tracks = new Set<string>();
-  const clips = new Set<string>();
-  for (const entry of entries) {
-    for (const track of entry.tracks) {
-      tracks.add(track.id);
-      for (const clip of track.clips) clips.add(clip.id);
-    }
-  }
-  return { tracks, clips };
-}
-
 /** What saving the tracks gave, and what the save dialog tells of it. */
 export interface SavedTracks {
   tracks: ProfileTracks;
@@ -200,8 +181,6 @@ export interface SavedTracks {
   dissolved: { id: string; name: string }[];
   /** How many links the profile does not keep, a saved clip's partner not being saved. */
   droppedLinks: number;
-  /** The files the saved sound clips play. */
-  assets: AssetRef[];
 }
 
 export type SaveTracksResult = ({ ok: true } & SavedTracks) | { ok: false; reason: string };
@@ -443,5 +422,5 @@ export function profileTracksOf(input: SaveTracksInput): SaveTracksResult {
   });
 
   const tracks: ProfileTracks = copyData({ video, audio, groups, links });
-  return { ok: true, tracks, dissolved, droppedLinks, assets: timelineAssets(tracks) };
+  return { ok: true, tracks, dissolved, droppedLinks };
 }

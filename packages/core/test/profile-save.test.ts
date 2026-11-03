@@ -3,14 +3,15 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip, VideoGroup } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { fullSelection, profileTracksOf, savableTree } from '../src/edit/profile-save.ts';
+import { profileTracksOf, savableTree } from '../src/edit/profile-save.ts';
 import type { SaveTracksInput, TracksSelection } from '../src/edit/profile-save.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
+import { timelineAssets } from '../src/edit/media-assets.ts';
 import { checkProfileTracks } from '../src/profile/check-profile-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
-import { facts, layoutWithMedia } from './edit-fixtures.ts';
+import { facts, fullSelection, layoutWithMedia } from './edit-fixtures.ts';
 
 const LAYOUT: VideoLayout = layoutWithMedia();
 const CONTEXT: EditContext = {
@@ -109,7 +110,8 @@ describe('savableTree', () => {
 describe('profileTracksOf', () => {
   it('saves every track with the structure as places, and passes the profile check', () => {
     const timeline = base();
-    const { tracks, dissolved, droppedLinks, assets } = save(timeline);
+    const { tracks, dissolved, droppedLinks } = save(timeline);
+    const assets = timelineAssets(tracks);
     expect(dissolved).toEqual([]);
     expect(droppedLinks).toBe(0);
     expect(assets).toEqual([]);

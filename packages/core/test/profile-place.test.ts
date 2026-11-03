@@ -9,8 +9,8 @@ import type {
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { applyProfileTracks, layProfileTracks } from '../src/edit/profile-place.ts';
-import { fullSelection, profileTracksOf, savableTree } from '../src/edit/profile-save.ts';
+import { layProfileTracks } from '../src/edit/profile-place.ts';
+import { profileTracksOf, savableTree } from '../src/edit/profile-save.ts';
 import type { TracksSelection } from '../src/edit/profile-save.ts';
 import type {
   ProfileElementClip,
@@ -22,7 +22,7 @@ import type { TimelineRules } from '../src/edit/rules.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
 import { drawnLook } from './edit-bake-fixtures.ts';
 import type { PlanElements } from './edit-bake-fixtures.ts';
-import { addedElement, facts, layoutWithMedia } from './edit-fixtures.ts';
+import { addedElement, facts, fullSelection, layoutWithMedia } from './edit-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 
 const LAYOUT: VideoLayout = layoutWithMedia();
@@ -357,47 +357,6 @@ describe('placing clips', () => {
     expect(ids).toContain('extra-2');
     const clip = videoTrack(laid.timeline, 'extra-2').clips[0] as ElementClip;
     expect(clip.follows).toBe('main');
-  });
-});
-
-describe('applying saved tracks to a project', () => {
-  it('replaces the element and sound tracks and leaves the structure as it is', () => {
-    const original = build(null);
-    const saved = save(original);
-    // The user cut the project: its card is shorter, a clip of the play on a track of its own.
-    let project = build(null);
-    project = edit(project, {
-      op: 'removeTrack',
-      track: 'element-25',
-    });
-    const main = videoTrack(project, 'main');
-    project.video.push({
-      ...videoTrack(project, 'main'),
-      id: 'pip',
-      group: null,
-      clips: [structuredClone(main.clips.find((clip) => clip.kind === 'gameplay')!)],
-    });
-    project.video[project.video.length - 1]!.clips[0]!.id = 'pip-1';
-    const beforeMain = JSON.stringify(videoTrack(project, 'main'));
-    const beforeAudio = JSON.stringify(project.audio.filter((t) => t.id === 'card-music'));
-    const applied = applyProfileTracks(project, saved, LAYOUT);
-    expect(JSON.stringify(videoTrack(applied.timeline, 'main'))).toBe(beforeMain);
-    expect(JSON.stringify(applied.timeline.audio.filter((t) => t.id === 'card-music'))).toBe(
-      beforeAudio,
-    );
-    // The profile's tracks are there (the removed one back), and the cut stays.
-    expect(applied.timeline.video.some((track) => track.id === 'element-25')).toBe(true);
-    expect(applied.timeline.video.some((track) => track.id === 'pip')).toBe(true);
-    // The links of the play and the cards are kept.
-    expect(applied.timeline.links.map((link) => link.id)).toEqual(
-      expect.arrayContaining(['link-gameplay-1', 'link-player-card', 'link-element-24-1']),
-    );
-    expect(editTimelineProblem(applied.timeline, { layout: LAYOUT, assets: [] })).toBeNull();
-  });
-
-  it('is the same time line when applied to the project it was saved from', () => {
-    const original = build(null);
-    expect(applyProfileTracks(original, save(original), LAYOUT).timeline).toEqual(original);
   });
 });
 

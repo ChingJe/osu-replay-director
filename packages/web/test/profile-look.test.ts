@@ -28,7 +28,8 @@ import {
 import { saveProject, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { profileTracksOf, savableTree } from '@ord/core/edit';
-import type { ProfileTracks } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { ProfileTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
 function memory(): Storage {
@@ -273,6 +274,110 @@ describe('a profile with tracks applied to a project', () => {
     expect(
       next.timeline.video.flatMap((t) => t.clips).filter((clip) => clip.disabled),
     ).toHaveLength(1);
+  });
+
+  /** The first gameplay clip's start on `timeline`, and the start of its HUD folder's first clip. */
+  function starts(timeline: StudioProject['timeline']): { play: number; hud: number } {
+    const play = timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.find((clip) => clip.kind === 'gameplay')!.start;
+    const hud = timeline.video
+      .filter((track) => track.group === 'skin-hud')
+      .flatMap((track) => track.clips)[0]!.start;
+    return { play, hud };
+  }
+
+  it('replaces the element tracks, and leaves the main track, the sounds of the play and a cut of it', () => {
+    const base = project();
+    const profile = profileOf(base, savedTracks(base));
+    const target = project();
+    // The user's cut: a track of its own with the play, and one HUD track taken out.
+    const gameplay = target.timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.find((clip) => clip.kind === 'gameplay')!;
+    target.timeline.video.push({
+      ...structuredClone(target.timeline.video.find((track) => track.id === 'main')!),
+      id: 'pip',
+      group: null,
+      clips: [{ ...structuredClone(gameplay), id: 'pip-1' }],
+    });
+    const gone = target.timeline.video.find((track) => track.group === 'skin-hud')!.id;
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== gone);
+    const json = (id: string) => JSON.stringify(target.timeline.video.find((t) => t.id === id));
+    const next = {
+      ...target,
+      ...projectFromParts(profile.parts, target, DEFAULT_PREFS, newState(target).editContext()),
+    };
+    expect(JSON.stringify(next.timeline.video.find((track) => track.id === 'main'))).toBe(
+      json('main'),
+    );
+    expect(next.timeline.video.some((track) => track.id === 'pip')).toBe(true);
+    // The profile's track is back.
+    expect(next.timeline.video.some((track) => track.id === gone)).toBe(true);
+    expect(next.timeline.audio.map((track) => track.id)).toEqual(
+      expect.arrayContaining(['gameplay-audio', 'card-music']),
+    );
+    expect(next.timeline.links.map((link) => link.id)).toEqual(
+      expect.arrayContaining(['link-gameplay-1', 'link-player-card']),
+    );
+  });
+
+  it('gives the project it was saved from back unchanged', () => {
+    const base = project();
+    const profile = profileOf(base, savedTracks(base));
+    const next = projectFromParts(profile.parts, base, DEFAULT_PREFS, newState(base).editContext());
+    expect(next.timeline).toEqual(base.timeline);
+  });
+
+  it('lays the clips against the cards the time line rules just made', () => {
+    const base = project();
+    const profile = profileOf(base, savedTracks(base));
+    const before = starts(base.timeline);
+    // A longer player card moves the play: the clips over the play are laid on the new place.
+    profile.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    profile.parts.timeline.intro.playerCard.duration = 8000;
+    const target = project();
+    const next = {
+      ...target,
+      ...projectFromParts(profile.parts, target, DEFAULT_PREFS, newState(target).editContext()),
+    };
+    const after = starts(next.timeline);
+    expect(after.play).toBe(before.play + 3000);
+    expect(after.hud).toBe(after.play);
+  });
+
+  it('keeps the rules, and gives the elements their default tracks, when the tracks do not fit', () => {
+    const base = project();
+    const tracks = savedTracks(base);
+    const named = tracks.video.find((entry) => 'clips' in entry)!;
+    if ('clips' in named) named.name = 'n'.repeat(100);
+    const profile = profileOf(base, tracks);
+    profile.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    profile.parts.timeline.intro.playerCard.duration = 8000;
+    const warnings: string[] = [];
+    const target = project();
+    const next = {
+      ...target,
+      ...projectFromParts(
+        profile.parts,
+        target,
+        DEFAULT_PREFS,
+        newState(target).editContext(),
+        (message) => warnings.push(message),
+      ),
+    };
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('tracks were not applied');
+    expect(warnings[0]).toContain('default tracks');
+    // The rules were applied, the elements have tracks, none the profile's.
+    const play = (timeline: StudioProject['timeline']) =>
+      timeline.video
+        .find((track) => track.id === 'main')!
+        .clips.find((clip) => clip.kind === 'gameplay')!.start;
+    expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
+    const elements = next.timeline.video.flatMap((track) => track.clips);
+    expect(elements.filter((clip) => clip.kind === 'element').length).toBeGreaterThan(0);
+    expect(next.timeline.video.some((track) => track.name === 'n'.repeat(100))).toBe(false);
   });
 
   it('keeps the tracks of a project when only the layout is applied', () => {

@@ -1,6 +1,6 @@
 /**
  * Laying a style profile's saved tracks on a time line (`layProfileTracks`), for a new project
- * (`buildEditTimeline`) and for one that exists (`applyProfileTracks`).
+ * (`buildEditTimeline`) and for one that exists (`withProfileTracks`, after `withoutProfileTracks`).
  *
  * Each saved clip's anchors become the times of this play. A clip whose structure the time line
  * lacks (a card that is off) cannot be placed: it is made disabled, next to where the structure
@@ -382,20 +382,4 @@ export function withProfileTracks(
     ),
   };
   return { ...laid, timeline: reconcileElementClips(laid.timeline, layout, known) };
-}
-
-/**
- * Applies the tracks of a profile to a project's time line: the tracks it replaces (element and
- * sound tracks, their groups and links) become the profile's; the main track, the gameplay audio,
- * the cards' music and the user's cuts of the play stay as they are.
- *
- * @internal Not used by the application (it takes the two steps itself, the time line rules
- * coming between them); the tests call it.
- */
-export function applyProfileTracks(
-  timeline: Readonly<EditTimeline>,
-  tracks: Readonly<ProfileTracks>,
-  layout: Readonly<VideoLayout>,
-): LaidTracks {
-  return withProfileTracks(withoutProfileTracks(timeline), tracks, layout);
 }
