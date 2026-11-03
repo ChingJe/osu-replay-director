@@ -608,6 +608,15 @@ describe('reading profile JSON', () => {
     });
   });
 
+  it('refuses the time line part of an older format by its fields', () => {
+    const older = sampleProfile() as unknown as { parts: Record<string, unknown> };
+    // The rules of a new time line before the tracks and the transitions: a flat list of lengths.
+    older.parts.timeline = { introSeconds: 5, outroSeconds: 9, failureStyle: 'freeze' };
+    expect(read(older)).toEqual({
+      error: expect.stringMatching(/^parts\.timeline must be an object with the fields/),
+    });
+  });
+
   it('requires the fields of the current version', () => {
     const profile = sampleProfile();
     const { ignoreBeatmapSkin: _gone, ...gameplay } = profile.parts.skin!.gameplay;
