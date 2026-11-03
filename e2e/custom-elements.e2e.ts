@@ -271,10 +271,10 @@ describeWithFfmpeg('elements of the user', () => {
   it('travel with a style profile into another library and draw the same there', async () => {
     await page.click('[data-tab="presets"]');
     await page.click('[data-studio="save-profile"]');
-    await page.waitForSelector('dialog[data-dialog="profile-name"][open]');
+    await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
     await page.fill('[data-field="profile-name"]', 'With pictures');
-    await page.click('dialog[data-dialog="profile-name"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="profile-name"]', { state: 'detached' });
+    await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="profile-save"]', { state: 'detached' });
     // The profile is saved once the dialog has closed (after the files it packs are listed).
     const named = async (): Promise<StoredProfile | undefined> =>
       (await invoke(page, 'profiles.list', {})).find(

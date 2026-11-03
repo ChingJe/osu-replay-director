@@ -427,10 +427,10 @@ describeWithFfmpeg('the video element', () => {
   it('travels with a style profile into another library and draws the same there', async () => {
     await page.click('[data-tab="presets"]');
     await page.click('[data-studio="save-profile"]');
-    await page.waitForSelector('dialog[data-dialog="profile-name"][open]');
+    await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
     await page.fill('[data-field="profile-name"]', 'With a video');
-    await page.click('dialog[data-dialog="profile-name"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="profile-name"]', { state: 'detached' });
+    await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="profile-save"]', { state: 'detached' });
     const named = async (): Promise<StoredProfile | undefined> =>
       (await invoke(page, 'profiles.list', {})).find(
         (entry: StoredProfile) => entry.profile.manifest.name === 'With a video',

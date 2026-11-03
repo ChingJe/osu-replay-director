@@ -95,12 +95,12 @@ async function profiles(): Promise<StoredProfile[]> {
   return invoke(page, 'profiles.list', {});
 }
 
-/** Types `name` in the name dialog and confirms it. */
+/** Types `name` in the save dialog and confirms it. */
 async function nameDialog(name: string): Promise<void> {
-  await page.waitForSelector('dialog[data-dialog="profile-name"][open]');
+  await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
   await page.fill('[data-field="profile-name"]', name);
-  await page.click('dialog[data-dialog="profile-name"] [data-action="confirm"]');
-  await page.waitForSelector('dialog[data-dialog="profile-name"]', { state: 'detached' });
+  await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
+  await page.waitForSelector('dialog[data-dialog="profile-save"]', { state: 'detached' });
 }
 
 beforeAll(async () => {
@@ -157,6 +157,7 @@ describe('style profiles', () => {
       'theme',
       'scenes',
       'timeline',
+      'tracks',
       'skin',
       'cursor',
       'export',
@@ -179,6 +180,9 @@ describe('style profiles', () => {
     expect(await page.textContent('[data-studio="status"]')).toContain('edited');
     await shot('profiles-presets-tab');
     await page.click('[data-studio="save-to-profile"]');
+    // The profile has saved tracks, so the dialog asks what to save again (all ticked).
+    await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
+    await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
     await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
     const after = (await profiles()).find((entry) => entry.id === saved.id)!;
     expect(after.profile.parts.layout).not.toEqual(saved.profile.parts.layout);
