@@ -70,7 +70,9 @@ if (buildCode !== 0) {
   const vitest = path.join(path.dirname(resolveFrom(root, 'vitest/package.json')), 'vitest.mjs');
   const args = [vitest, 'run', '--config', 'vitest.e2e.config.ts', ...process.argv.slice(2)];
 
-  const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+  // Only an X display counts: the app is started on X11 (see test-support/e2e-display.ts), which a
+  // Wayland-only desktop does not offer.
+  const hasDisplay = Boolean(process.env.DISPLAY);
   // Under WSL the display is the user's own desktop (DISPLAY :0 and a Wayland socket at once), and
   // windows opened there take their focus; the tests always get a virtual X server there, unless
   // ORD_E2E_ALLOW_DISPLAY=1 asks for the real one.

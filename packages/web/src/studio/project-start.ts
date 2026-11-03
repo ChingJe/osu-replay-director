@@ -10,7 +10,7 @@
 
 import type { Profile } from '@ord/core';
 import { lookFromParts, projectScenesOf } from '../profiles-ui/profile-look.ts';
-import { profileIdOf } from '../profiles-ui/profile-library.ts';
+import { profileIdOf, readProfile } from '../profiles-ui/profile-library.ts';
 import type { Prefs } from '../prefs.ts';
 import { defaultLook, forgetPreset, presetLook, selectedPreset, withStart } from './project.ts';
 import type {
@@ -119,23 +119,39 @@ export interface StartSources {
    * from it and the choice of the studio is not read.
    */
   readonly given?: Profile | undefined;
+  /**
+   * Whether a choice that is gone is forgotten once told. Only for a project the studio makes,
+   * where the user sees the notice; a background job must not take the choice away unseen.
+   */
+  readonly forgetsGone?: boolean | undefined;
 }
 
 /**
  * `opened` with what it starts from, when it is a new project: the profile given for it, else
  * the preset the user chose before. A stored project, or no choice, leaves it as it is. A choice
- * that is gone is told once and forgotten.
+ * that is gone is told, and forgotten when `forgetsGone`.
  */
 export async function startNewProject(
   opened: OpenedProject,
   inputs: StartInputs,
-  { source, store, given }: StartSources,
+  { source, store, given, forgetsGone }: StartSources,
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
   if (given !== undefined) return withStart(opened, startFromProfile(null, given, inputs));
   const selected = selectedPreset(store);
   if (selected === null) return opened;
   const resolved = await startOf(selected, inputs, source);
-  if (resolved.gone) forgetPreset(store);
+  if (resolved.gone && forgetsGone === true) forgetPreset(store);
   return withStart(opened, resolved.start);
+}
+
+/**
+ * {@link startNewProject} for a project the studio makes: the profile is read from the library,
+ * and a choice that is gone is forgotten once the user is told.
+ */
+export function startStudioProject(
+  opened: OpenedProject,
+  inputs: StartInputs,
+): Promise<OpenedProject> {
+  return startNewProject(opened, inputs, { source: readProfile, forgetsGone: true });
 }

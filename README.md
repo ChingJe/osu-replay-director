@@ -256,9 +256,10 @@ that also need the helper then fail without its build as well, unless
 Chromium no longer falls back to software WebGL by itself, so the app enables
 SwiftShader (software WebGL) as a fallback: a working GPU is still used, and on
 machines without one (virtual machines, WSL, CI) rendering falls back to the
-CPU, which is much slower. On Linux without a display, `npm run test:e2e` runs
-the app inside `xvfb-run` (install the `xvfb` package); set `ORD_E2E_XVFB=1` to
-use it even when a display is available.
+CPU, which is much slower. On Linux without an X display (`DISPLAY`) and on WSL,
+`npm run test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package),
+so that no window opens on your desktop; set `ORD_E2E_XVFB=1` to use it even when
+a display is available.
 
 ### Environment variables
 
@@ -280,6 +281,7 @@ None of these are needed for normal use.
 | `ORD_WEB_PORT`                 | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                      |
 | `ORD_TEST_HOOKS`               | `npm run build`    | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)    |
 | `ORD_E2E_XVFB`                 | `npm run test:e2e` | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                     |
+| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e` | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it  |
 | `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e` | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                        |
 | `ORD_LOCAL_DATA`               | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                           |
 | `ORD_REQUIRE_LOCAL_DATA`       | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                  |

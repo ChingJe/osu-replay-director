@@ -59,13 +59,19 @@ describe('the environment and switches of the app', () => {
     expect(x11Environment({ ...env, XDG_SESSION_TYPE: 'tty' }, 'linux').XDG_SESSION_TYPE).toBe(
       'tty',
     );
-    expect(displaySwitches('linux')).toEqual([X11_SWITCH]);
+    expect(displaySwitches({ DISPLAY: ':99' }, 'linux')).toEqual([X11_SWITCH]);
     expect(X11_SWITCH).toBe('--ozone-platform=x11');
+  });
+
+  it('are left alone on a Wayland-only desktop, which has no X display to follow', () => {
+    const env = { WAYLAND_DISPLAY: 'wayland-0', XDG_SESSION_TYPE: 'wayland' };
+    expect(x11Environment(env, 'linux')).toBe(env);
+    expect(displaySwitches(env, 'linux')).toEqual([]);
   });
 
   it('are left alone on other platforms', () => {
     const env = { WAYLAND_DISPLAY: 'x' };
     expect(x11Environment(env, 'win32')).toBe(env);
-    expect(displaySwitches('win32')).toEqual([]);
+    expect(displaySwitches({ DISPLAY: ':0' }, 'win32')).toEqual([]);
   });
 });

@@ -104,7 +104,11 @@ async function opened(
   source: ProfileSource,
   facts: PlayFacts = FACTS,
 ) {
-  const open = await startNewProject(openProject(key, SCENES, store), INPUTS, { source, store });
+  const open = await startNewProject(openProject(key, SCENES, store), INPUTS, {
+    source,
+    store,
+    forgetsGone: true,
+  });
   return projectOf(open, DEFAULT_TIMELINE_RULES, facts);
 }
 
@@ -322,6 +326,17 @@ describe('a new project made for a command line job', () => {
 });
 
 describe('a choice that is gone', () => {
+  it('is not forgotten by a background job, which shows the user no notice', async () => {
+    const store = memory();
+    rememberPreset(MINE, store);
+    const open = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
+      source: library(null).source,
+      store,
+    });
+    expect(open.notice).toContain('is not available');
+    expect(selectedPreset(store)).toEqual(MINE);
+  });
+
   it('is told once and then forgotten, so that the next project starts from Default silently', async () => {
     const store = memory();
     rememberPreset(MINE, store);

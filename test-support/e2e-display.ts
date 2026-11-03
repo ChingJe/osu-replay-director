@@ -58,21 +58,30 @@ export function assertSafeDisplay(
   if (problem !== null) throw new Error(problem);
 }
 
+/** Whether the app is to be started on the X server `DISPLAY` names (Linux with one). */
+function followsDisplay(env: Env, platform: string): boolean {
+  return platform === 'linux' && Boolean(env.DISPLAY);
+}
+
 /**
- * `env` for the app: on Linux without what makes Chromium choose Wayland (`WAYLAND_DISPLAY`, a
- * Wayland session type), so that the app uses DISPLAY, the virtual X server's.
+ * `env` for the app: on Linux with an X display, without what makes Chromium choose Wayland
+ * (`WAYLAND_DISPLAY`, a Wayland session type), so that the app uses DISPLAY, the virtual X
+ * server's. Without `DISPLAY` (a Wayland-only desktop) it is left as it is.
  */
 export function x11Environment(
   env: Record<string, string>,
   platform: string = process.platform,
 ): Record<string, string> {
-  if (platform !== 'linux') return env;
+  if (!followsDisplay(env, platform)) return env;
   const { WAYLAND_DISPLAY: _wayland, ...rest } = env;
   if (rest.XDG_SESSION_TYPE === 'wayland') delete rest.XDG_SESSION_TYPE;
   return rest;
 }
 
-/** The command line switches the app is started with on this platform. */
-export function displaySwitches(platform: string = process.platform): string[] {
-  return platform === 'linux' ? [X11_SWITCH] : [];
+/** The command line switches the app is started with here (X11 when there is an X display). */
+export function displaySwitches(
+  env: Env = process.env,
+  platform: string = process.platform,
+): string[] {
+  return followsDisplay(env, platform) ? [X11_SWITCH] : [];
 }
