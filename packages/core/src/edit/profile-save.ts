@@ -1,0 +1,441 @@
+/**
+ * Saving the tracks of a time line into a style profile (`profileTracksOf`), and the tree of what
+ * can be saved that the save dialog lists (`savableTree`).
+ *
+ * What is saved: the element clips and the user's sound clips of the tracks the user ticked, their
+ * groups, and the links between two saved clips. The structure tracks (see `structure-tracks.ts`)
+ * are saved as places only. A track that leaves its group because it was not ticked is taken out
+ * the way the time line's own edit takes it out, so the tracks that stay keep the picture they
+ * had (the group's adjustment is baked into a track that is saved alone, and the group's pivot
+ * is made up for). The result is the data of `ProfileTracks`: clip times as anchors, group keys
+ * relative to an anchor.
+ */
+
+import type { AssetRef } from '../asset-refs.ts';
+import { copyData } from '../field-checks.ts';
+import type { VideoLayout } from '../layout/layout.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { clipEnd, clipPlaces } from './clips.ts';
+import type {
+  Animated,
+  AudioClip,
+  AudioTrack,
+  ClipTransform,
+  EditTimeline,
+  ElementClip,
+  Group,
+  MediaAudioClip,
+  VideoClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+import { cropAt, numberAt, vec2At } from './keyframes.ts';
+import { timelineAssets } from './media-assets.ts';
+import { applyEdit } from './ops/apply-edit.ts';
+import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
+import { anchorsOf, timelineStructure } from './profile-tracks.ts';
+import type {
+  ClipAnchor,
+  ProfileAudioTrack,
+  ProfileElementClip,
+  ProfileGroup,
+  ProfileMediaClip,
+  ProfileTrackPlace,
+  ProfileTracks,
+  ProfileVideoTrack,
+} from './profile-tracks.ts';
+import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
+
+/** The tracks and clips the user ticked to save, by id. A clip is saved when its track is too. */
+export interface TracksSelection {
+  tracks: ReadonlySet<string>;
+  clips: ReadonlySet<string>;
+}
+
+/** A clip the save dialog lists. */
+export interface SavableClip {
+  id: string;
+  name: string;
+  /** Video ms. */
+  start: number;
+  end: number;
+  /** The clip linked to it (saved or not); the link is kept only when both are saved. */
+  partner: { id: string; name: string } | null;
+}
+
+export interface SavableTrack {
+  id: string;
+  kind: 'video' | 'audio';
+  /** The track's name, else its label (`V3`, `A2`). */
+  name: string;
+  clips: SavableClip[];
+}
+
+/** One line of the save dialog's tree: a group with its tracks, or a track in none. */
+export type SavableEntry =
+  | { group: { id: string; name: string; kind: 'video' | 'audio' }; tracks: SavableTrack[] }
+  | { group: null; tracks: [SavableTrack] };
+
+function elementName(layout: Readonly<VideoLayout>, elementId: string): string {
+  const element = layout.elements.find((entry) => entry.id === elementId);
+  return (
+    element?.name ?? (element === undefined ? elementId : ELEMENT_TYPE_INFO[element.type].name)
+  );
+}
+
+/** What the time line shows for a clip, for a list: its name, else what it is of. */
+function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<VideoLayout>): string {
+  if (clip.name !== null && clip.name !== '') return clip.name;
+  switch (clip.kind) {
+    case 'element':
+      return elementName(layout, clip.elementId);
+    case 'media':
+      return clip.source.kind === 'asset'
+        ? clip.source.asset.name
+        : `${elementName(layout, clip.source.elementId)} sound`;
+    case 'gameplay':
+      return 'Gameplay';
+    case 'scene':
+      return 'Card';
+    case 'fail':
+      return 'Failure';
+    case 'gameplayAudio':
+      return 'Game audio';
+    case 'song':
+      return 'Song';
+  }
+}
+
+/**
+ * What of `timeline` a style profile can carry, as the save dialog's tree: the tracks a profile
+ * replaces (see `replaceableTrack`) with their clips, those of a group under it, from the top of
+ * the screen down, video then sound. Structure tracks are not listed.
+ *
+ * @internal Not used by the application yet (only its tests call it).
+ */
+export function savableTree(
+  timeline: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
+): SavableEntry[] {
+  const structure = structureTracks(timeline);
+  const places = clipPlaces(timeline);
+  const partners = new Map<string, string>();
+  for (const link of timeline.links) {
+    partners.set(link.video, link.audio);
+    partners.set(link.audio, link.video);
+  }
+  const listed = (track: VideoTrack | AudioTrack, index: number): SavableTrack => ({
+    id: track.id,
+    kind: track.kind,
+    name: track.name !== '' ? track.name : `${track.kind === 'video' ? 'V' : 'A'}${index + 1}`,
+    clips: (track.clips as (VideoClip | AudioClip)[]).map((clip) => {
+      const other = partners.get(clip.id);
+      const partner = other === undefined ? undefined : places.get(other)?.clip;
+      return {
+        id: clip.id,
+        name: clipLabel(clip, layout),
+        start: clip.start,
+        end: clipEnd(clip, timeline.clockRate),
+        partner:
+          other === undefined || partner === undefined
+            ? null
+            : { id: other, name: clipLabel(partner, layout) },
+      };
+    }),
+  });
+  const entries: SavableEntry[] = [];
+  const screen = [
+    ...timeline.video.map((track, index) => ({ track, index })).reverse(),
+    ...timeline.audio.map((track, index) => ({ track, index })),
+  ];
+  const groups = new Map<string, SavableEntry & { group: object }>();
+  for (const { track, index } of screen) {
+    if (!replaceableTrack(track, structure)) continue;
+    const item = listed(track, index);
+    const group =
+      track.group === null ? undefined : timeline.groups.find((g) => g.id === track.group);
+    if (group === undefined) {
+      entries.push({ group: null, tracks: [item] });
+      continue;
+    }
+    let entry = groups.get(group.id);
+    if (entry === undefined) {
+      entry = { group: { id: group.id, name: group.name, kind: group.kind }, tracks: [] };
+      groups.set(group.id, entry);
+      entries.push(entry);
+    }
+    entry.tracks.push(item);
+  }
+  return entries;
+}
+
+/**
+ * The selection of everything in `entries`.
+ *
+ * @internal Not used by the application yet (only its tests call it).
+ */
+export function fullSelection(entries: readonly SavableEntry[]): TracksSelection {
+  const tracks = new Set<string>();
+  const clips = new Set<string>();
+  for (const entry of entries) {
+    for (const track of entry.tracks) {
+      tracks.add(track.id);
+      for (const clip of track.clips) clips.add(clip.id);
+    }
+  }
+  return { tracks, clips };
+}
+
+/** What saving the tracks gave, and what the save dialog tells of it. */
+export interface SavedTracks {
+  tracks: ProfileTracks;
+  /** The groups that are saved as plain tracks, having only one track saved. */
+  dissolved: { id: string; name: string }[];
+  /** How many links the profile does not keep, a saved clip's partner not being saved. */
+  droppedLinks: number;
+  /** The files the saved sound clips play. */
+  assets: AssetRef[];
+}
+
+export type SaveTracksResult = ({ ok: true } & SavedTracks) | { ok: false; reason: string };
+
+export interface SaveTracksInput {
+  timeline: Readonly<EditTimeline>;
+  layout: Readonly<VideoLayout>;
+  selection: TracksSelection;
+  /** Whether the keyframes stay; else every property keeps its value where its clip starts. */
+  keepKeyframes: boolean;
+  /** As for `applyEdit`: the frame length, and the boxes of clips whose `rect` is null. */
+  context: EditContext;
+}
+
+/** `animated` without keys, at the value it has at `at` (in its keys' time). */
+function settled<T>(
+  animated: Animated<T>,
+  valueAt: (a: Animated<T>, at: number) => T,
+): Animated<T> {
+  return { value: valueAt(animated, 0), keys: [] };
+}
+
+function settledTransform(transform: Readonly<ClipTransform>): ClipTransform {
+  return {
+    rect: transform.rect === null ? null : { ...transform.rect },
+    position: settled(transform.position, vec2At),
+    scale: settled(transform.scale, numberAt),
+    rotation: settled(transform.rotation, numberAt),
+    opacity: settled(transform.opacity, numberAt),
+    crop: settled(transform.crop, cropAt),
+  };
+}
+
+/**
+ * A group's adjustment for the profile: keyframes in ms from `from` (the video time of the
+ * group's first saved clip), or without keys the value at `from`. Whether any key is left.
+ */
+function groupAdjust(
+  group: Readonly<Group>,
+  from: number,
+  keep: boolean,
+): { group: Group; keyed: boolean } {
+  const copy = copyData(group);
+  let keyed = false;
+  const settle = <T>(
+    animated: Animated<T>,
+    valueAt: (a: Animated<T>, at: number) => T,
+  ): Animated<T> => {
+    if (animated.keys.length === 0) return animated;
+    if (!keep) return { value: valueAt(animated, from), keys: [] };
+    keyed = true;
+    return { ...animated, keys: animated.keys.map((key) => ({ ...key, at: key.at - from })) };
+  };
+  if (copy.kind === 'video') {
+    const { adjust } = copy;
+    adjust.opacity = settle(adjust.opacity, numberAt);
+    adjust.position = settle(adjust.position, vec2At);
+    adjust.scale = settle(adjust.scale, numberAt);
+    adjust.rotation = settle(adjust.rotation, numberAt);
+  } else {
+    copy.adjust.volumeDb = settle(copy.adjust.volumeDb, numberAt);
+  }
+  return { group: copy, keyed };
+}
+
+function fail(reason: string): { ok: false; reason: string } {
+  return { ok: false, reason };
+}
+
+/**
+ * The tracks part of a profile from `input.timeline`: see the module's notes. Fails (with the
+ * reason) when a track that leaves a group cannot be taken out the way an edit would (a group
+ * animation too long to bake, a box not known for a clip).
+ *
+ * @internal Not used by the application yet (only its tests call it).
+ */
+export function profileTracksOf(input: SaveTracksInput): SaveTracksResult {
+  const { timeline, layout, selection, keepKeyframes, context } = input;
+  const structure = structureTracks(timeline);
+  const saved = new Set<string>();
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    if (selection.tracks.has(track.id) && replaceableTrack(track, structure)) saved.add(track.id);
+  }
+  const wasSaved = (clip: { id: string }, track: { id: string }): boolean =>
+    saved.has(track.id) && selection.clips.has(clip.id);
+
+  // Take the tracks that are not saved out of their groups, the way an edit does, so that the
+  // saved tracks keep their picture; the group of a single saved track goes with it.
+  let work = copyData(timeline) as EditTimeline;
+  const lockedGroups = new Map(timeline.groups.map((group) => [group.id, group.locked]));
+  const lockedTracks = new Map(
+    [...timeline.video, ...timeline.audio].map((track) => [track.id, track.locked]),
+  );
+  for (const group of work.groups) group.locked = false;
+  for (const track of [...work.video, ...work.audio]) track.locked = false;
+  const dissolved: SavedTracks['dissolved'] = [];
+  try {
+    for (const group of timeline.groups) {
+      const members = (group.kind === 'video' ? work.video : work.audio).filter(
+        (track) => track.group === group.id,
+      );
+      const staying = members.filter((track) => saved.has(track.id));
+      if (staying.length === 0) continue;
+      const list = (): readonly unknown[] => (group.kind === 'video' ? work.video : work.audio);
+      for (const track of members.filter((entry) => !saved.has(entry.id))) {
+        // To the end of the list: out of the group, and not into another.
+        const edit: TimelineEdit = {
+          op: 'moveTracks',
+          tracks: [track.id],
+          index: list().length - 1,
+          group: null,
+        };
+        const result = applyEdit(work, layout, edit, context);
+        if (!result.ok) return fail(`‘${group.name}’ cannot be saved: ${result.reason}`);
+        work = result.timeline;
+      }
+      if (staying.length === 1) {
+        const result = applyEdit(work, layout, { op: 'ungroup', group: group.id }, context);
+        if (!result.ok) return fail(`‘${group.name}’ cannot be saved: ${result.reason}`);
+        work = result.timeline;
+      }
+      if (staying.length === 1) dissolved.push({ id: group.id, name: group.name });
+    }
+  } catch (error) {
+    if (error instanceof RangeError) return fail(`The tracks cannot be saved: ${error.message}`);
+    throw error;
+  }
+
+  const rate = timeline.clockRate;
+  const where = timelineStructure(timeline, structure.main ?? '');
+  const timingOf = (clip: VideoClip | AudioClip) =>
+    anchorsOf(where, { start: clip.start, end: clipEnd(clip, rate) }, context.frameMs);
+  const savedIds = new Set<string>();
+  const firstStart = new Map<string, number>();
+
+  const trackOf = <T extends VideoTrack | AudioTrack>(track: T) => {
+    const original = [...timeline.video, ...timeline.audio].find((entry) => entry.id === track.id)!;
+    const lockedByGroup =
+      original.group !== null && track.group === null && lockedGroups.get(original.group) === true;
+    return {
+      id: track.id,
+      name: track.name,
+      group: track.group,
+      locked: lockedTracks.get(track.id) === true || lockedByGroup,
+    };
+  };
+
+  const placeOf = (role: ProfileTrackPlace['role'], id: string | null): ProfileTrackPlace => ({
+    role,
+    id: id ?? STRUCTURE_IDS[role],
+  });
+  const video: ProfileTracks['video'] = [];
+  for (const track of work.video) {
+    if (track.id === structure.main) {
+      video.push(placeOf('main', structure.main));
+      continue;
+    }
+    if (!saved.has(track.id)) continue;
+    const clips = track.clips.flatMap((clip): ProfileElementClip[] => {
+      if (clip.kind !== 'element' || !wasSaved(clip, track)) return [];
+      savedIds.add(clip.id);
+      firstStart.set(track.id, Math.min(firstStart.get(track.id) ?? Infinity, clip.start));
+      const { start: _start, duration: _duration, ...rest } = clip as ElementClip;
+      return [
+        {
+          ...rest,
+          follows:
+            clip.follows !== null && (saved.has(clip.follows) || clip.follows === structure.main)
+              ? clip.follows
+              : null,
+          transform: keepKeyframes ? clip.transform : settledTransform(clip.transform),
+          timing: timingOf(clip),
+        },
+      ];
+    });
+    const out: ProfileVideoTrack = {
+      ...trackOf(track),
+      kind: 'video',
+      hidden: track.hidden,
+      disabled: track.disabled,
+      priority: track.priority,
+      clips,
+    };
+    video.push(out);
+  }
+  if (structure.main === null) video.unshift(placeOf('main', null));
+
+  const audio: ProfileTracks['audio'] = [];
+  for (const track of work.audio) {
+    if (track.id === structure.gameplayAudio) {
+      audio.push(placeOf('gameplayAudio', track.id));
+      continue;
+    }
+    if (track.id === structure.cardMusic) {
+      audio.push(placeOf('cardMusic', track.id));
+      continue;
+    }
+    if (!saved.has(track.id)) continue;
+    const clips = track.clips.flatMap((clip): ProfileMediaClip[] => {
+      if (clip.kind !== 'media' || !wasSaved(clip, track)) return [];
+      savedIds.add(clip.id);
+      firstStart.set(track.id, Math.min(firstStart.get(track.id) ?? Infinity, clip.start));
+      const { start: _start, duration: _duration, ...rest } = clip as MediaAudioClip;
+      return [{ ...rest, timing: timingOf(clip) }];
+    });
+    const out: ProfileAudioTrack = {
+      ...trackOf(track),
+      kind: 'audio',
+      muted: track.muted,
+      volumeDb: track.volumeDb,
+      clips,
+    };
+    audio.push(out);
+  }
+  if (structure.cardMusic === null) audio.unshift(placeOf('cardMusic', null));
+  if (structure.gameplayAudio === null) audio.unshift(placeOf('gameplayAudio', null));
+
+  const kept = new Set([...video, ...audio].flatMap((entry) => ('group' in entry ? [entry] : [])));
+  const groups: ProfileGroup[] = [];
+  for (const group of work.groups) {
+    const members = [...kept].filter((track) => track.group === group.id);
+    if (members.length === 0) continue;
+    const starts = members.flatMap((track) => {
+      const start = firstStart.get(track.id);
+      return start === undefined ? [] : [start];
+    });
+    const from = starts.length === 0 ? 0 : Math.min(...starts);
+    const { group: adjusted, keyed } = groupAdjust(group, from, keepKeyframes);
+    adjusted.locked = lockedGroups.get(group.id) === true;
+    const keysFrom: ClipAnchor | null = keyed
+      ? anchorsOf(where, { start: from, end: from + context.frameMs }, context.frameMs).start
+      : null;
+    groups.push({ ...adjusted, keysFrom } as ProfileGroup);
+  }
+
+  let droppedLinks = 0;
+  const links = timeline.links.filter((link) => {
+    const both = savedIds.has(link.video) && savedIds.has(link.audio);
+    if (!both && (savedIds.has(link.video) || savedIds.has(link.audio))) droppedLinks++;
+    return both;
+  });
+
+  const tracks: ProfileTracks = copyData({ video, audio, groups, links });
+  return { ok: true, tracks, dissolved, droppedLinks, assets: timelineAssets(tracks) };
+}

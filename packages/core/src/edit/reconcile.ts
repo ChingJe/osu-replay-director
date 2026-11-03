@@ -31,6 +31,7 @@ import {
 } from './element-tracks.ts';
 import { EDIT_LIMITS } from './limits.ts';
 import { clipOrigin } from './links.ts';
+import { structureTracks } from './structure-tracks.ts';
 
 /** Every id of the time line (groups, tracks, clips, links share one namespace). */
 function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
@@ -52,13 +53,10 @@ function unique(taken: Set<string>, base: string): string {
   return id;
 }
 
-/** The main track: the one called `main`, else the first with a gameplay clip; null for none. */
+/** The main track (see `structureTracks`); null for none. */
 function mainTrack(timeline: Readonly<EditTimeline>): VideoTrack | null {
-  return (
-    timeline.video.find((track) => track.id === 'main') ??
-    timeline.video.find((track) => track.clips.some((clip) => clip.kind === 'gameplay')) ??
-    null
-  );
+  const { main } = structureTracks(timeline);
+  return timeline.video.find((track) => track.id === main) ?? null;
 }
 
 /** A transform's place, turn and opacity from the layout where nothing is keyed on them. */
