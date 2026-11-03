@@ -8,6 +8,7 @@ import { copyData } from '../../field-checks.ts';
 import type { VideoLayout } from '../../layout/layout.ts';
 import { clipEnd, clipPlaces, TIME_EPSILON } from '../clips.ts';
 import type { ClipPlace } from '../clips.ts';
+import { takenIds } from '../ids.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -234,14 +235,7 @@ export function newId(draft: Draft, base: string, taken: Set<string> = allIds(dr
 
 /** Every id of the groups, tracks, clips and links (one namespace). */
 export function allIds(draft: Draft): Set<string> {
-  const ids = new Set<string>();
-  for (const group of draft.tl.groups) ids.add(group.id);
-  for (const link of draft.tl.links) ids.add(link.id);
-  for (const track of [...draft.tl.video, ...draft.tl.audio]) {
-    ids.add(track.id);
-    for (const clip of track.clips) ids.add(clip.id);
-  }
-  return ids;
+  return takenIds(draft.tl);
 }
 
 /** Removes the links that name any of `clipIds`. */

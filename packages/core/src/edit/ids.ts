@@ -3,6 +3,7 @@
  * made against all of them.
  */
 
+import { TRACK_ID_LENGTH } from './edit-timeline.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 
 /** Every id of the time line (groups, tracks, clips, links). */
@@ -17,10 +18,16 @@ export function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
   return ids;
 }
 
-/** `base`, or `base-2`, `base-3`… when taken; the id is taken from then on. */
+/**
+ * `base`, or `base-2`, `base-3`… when taken; the id is taken from then on. An id longer than
+ * `TRACK_ID` takes is not made: `base` is cut short to make room for the suffix.
+ */
 export function uniqueId(taken: Set<string>, base: string): string {
   let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  for (let n = 2; taken.has(id); n++) {
+    const suffix = `-${n}`;
+    id = `${base.slice(0, TRACK_ID_LENGTH - suffix.length)}${suffix}`;
+  }
   taken.add(id);
   return id;
 }

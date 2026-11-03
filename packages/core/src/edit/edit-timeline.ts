@@ -24,6 +24,8 @@ import type { FailureStyle, FastForwardSpeed, HudContinuity } from './play-facts
  * keyframes are unique within their property, volume points within their clip.
  */
 export const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
+/** The longest id `TRACK_ID` takes. */
+export const TRACK_ID_LENGTH = 32;
 
 export interface EditTimeline {
   /**
