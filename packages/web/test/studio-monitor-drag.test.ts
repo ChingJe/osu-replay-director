@@ -6,13 +6,11 @@
  * step and an animated value gets a keyframe.
  */
 import { defaultLayout } from '@ord/core';
-import type { LayoutRect, VideoLayout } from '@ord/core';
-import { framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { factorOf, movedBy, opposite, scaledTo, tidy } from '../src/studio/monitor-gesture.ts';
 import { nudgeClips } from '../src/studio/monitor-nudge.ts';
-import { clipsOnPicture, pickTargets } from '../src/studio/monitor-pick.ts';
+import { clipsOnPicture } from '../src/studio/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor-pick.ts';
 import {
   moveClips,
@@ -24,71 +22,8 @@ import {
 import type { GroupDrag } from '../src/studio/monitor-sessions.ts';
 import { pictureSpot } from '../src/studio/pick-surface.ts';
 import { snapLines } from '../src/studio/snapping.ts';
-import { elementNames } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
-import { StudioState } from '../src/studio/studio-state.ts';
-import type { StudioProject } from '../src/studio/project.ts';
-
-const T = 12_000;
-
-function rectsOf(layout: VideoLayout): Map<string, LayoutRect> {
-  return new Map<string, LayoutRect>([
-    ['playfield', { x: 384, y: 126, width: 1152, height: 864 }],
-    ...layout.elements.map((e): [string, LayoutRect] => [
-      e.id,
-      e.rect ?? { x: 100, y: 800, width: 300, height: 100 },
-    ]),
-  ]);
-}
-
-function targetsOf(layout: VideoLayout, timeline: EditTimeline, at = T): PickTarget[] {
-  const rects = rectsOf(layout);
-  const plan = framePlanAt(
-    {
-      timeline,
-      facts: FACTS,
-      preview: true,
-      frameMs: 1000 / 60,
-      elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
-      offline: new Map(),
-      resolvedRects: rects,
-    },
-    at,
-    at,
-  );
-  return pickTargets({
-    plan,
-    timeline,
-    names: elementNames(layout),
-    resolvedRects: rects,
-    cardFade: () => 1,
-  });
-}
-
-function project(layout: VideoLayout, timeline: EditTimeline): StudioProject {
-  return {
-    layout,
-    theme: null,
-    scenes: {} as StudioProject['scenes'],
-    timeline,
-    inOut: { in: null, out: null },
-    presetId: null,
-    edited: false,
-    thumbnail: {} as StudioProject['thumbnail'],
-    thumbnailSource: { kind: 'project' },
-    youtube: {} as StudioProject['youtube'],
-  };
-}
-
-/** A studio state whose edits know where everything is drawn (a group's pivot needs it). */
-function newState(project: StudioProject): StudioState {
-  return new StudioState(project, () => ({
-    facts: FACTS,
-    frameMs: 1000 / 60,
-    mediaLengths: new Map(),
-    resolvedRects: rectsOf(project.layout),
-  }));
-}
+import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 
 function clipOf(timeline: EditTimeline, elementId: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {

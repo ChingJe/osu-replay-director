@@ -83,6 +83,10 @@ export class MonitorInput {
     frame.addEventListener('pointermove', (event) => this.move(event), listen);
     frame.addEventListener('pointerup', (event) => this.up(event), listen);
     frame.addEventListener('pointercancel', () => this.cancel(), listen);
+    // A drag whose button-up never came (the capture taken away, the window left) is taken back:
+    // else the press would stay for good and every later press would be ignored.
+    frame.addEventListener('lostpointercapture', () => this.cancel(), listen);
+    window.addEventListener('blur', () => this.cancel(), listen);
     frame.addEventListener('pointerleave', () => this.leave(), listen);
     frame.addEventListener('contextmenu', (event) => this.menu(event), listen);
     // What a click would pick depends on the keys held (Ctrl, Alt): the outline follows them.
