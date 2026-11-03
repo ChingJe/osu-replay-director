@@ -638,6 +638,32 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     expect(await there(100, 172)).not.toBe(clip.id);
   });
 
+  it('picks a border of a large picture and not its empty middle', async () => {
+    // 2100×2100 is more pixels than the pick mask is read from at once: it is read from a halved copy.
+    const side = 2100;
+    const big = path.join(launched.tempDir, 'media', 'Big.png');
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(
+      big,
+      makePng(side, side, (x, y) =>
+        x < 105 || y < 105 || x >= side - 105 || y >= side - 105
+          ? [255, 255, 255, 255]
+          : [0, 0, 0, 0],
+      ),
+    );
+    const id = await addElement(page, 'image');
+    await choosePicture(launched.app, page, big, 'Big.png');
+    // A box of 320×180 at (1300, 800): the square picture fills its middle 180 pixels, and its
+    // border is 105 of 2100 of them, 9 pixels, wide.
+    await placeElement(page, id, 1300, 800);
+    const clip = await clipOfElement(id);
+    await seekVideo(clip.start + 500);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    expect(await hoveredAt({ x: 1300 + 74, y: 890 })).toBe(clip.id);
+    expect(await hoveredAt({ x: 1300 + 160, y: 890 })).not.toBe(clip.id);
+  });
+
   it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {
     await page.click('[data-studio="loop"]');
     await page.waitForSelector('[data-studio="loop-range"]:not([hidden])');

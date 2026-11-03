@@ -17,6 +17,13 @@ import type { AlphaQuery, PickSurface } from './monitor-pick.ts';
 /** The longest side of a mask, pixels: a thin frame of a large picture is still in it. */
 const MASK_SIDE = 1024;
 
+/**
+ * The most pixels a mask is made from. A larger picture is first halved by the browser, which
+ * keeps the first look at a huge picture (or at each frame of a large animation) to a few
+ * milliseconds of reading instead of a sweep over all of it.
+ */
+const MAX_PIXELS_READ = 2048 * 2048;
+
 interface Mask {
   readonly width: number;
   readonly height: number;
@@ -49,40 +56,77 @@ const masks = new WeakMap<object, Mask | null>();
 /** How many rows of a picture are read at once when its mask is made. */
 const BAND_ROWS = 256;
 
+/** A picture the mask can be read from: a decoded image or a canvas. */
+type Readable = CanvasImageSource & { width: number; height: number };
+
+/**
+ * `image` at half its size, drawn by the browser. Averaging would halve the opacity of a line one
+ * pixel wide, so the half is drawn twice over itself: an opacity `a` becomes `1 - (1 - a)²`, about
+ * `2a` where it is low, and a thin border of a large picture keeps most of its opacity.
+ */
+function halved(image: Readable): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(image.width / 2));
+  canvas.height = Math.max(1, Math.ceil(image.height / 2));
+  const context = canvas.getContext('2d');
+  if (context === null) return null;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'low';
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** `image`, halved until it has at most {@link MAX_PIXELS_READ} pixels; null when it cannot be. */
+function readable(image: Readable): Readable | null {
+  let current = image;
+  while (current.width * current.height > MAX_PIXELS_READ) {
+    const smaller = halved(current);
+    if (smaller === null) return null;
+    current = smaller;
+  }
+  return current;
+}
+
 /**
  * The mask of a decoded still image: for each of its (at most {@link MASK_SIDE}) cells the highest
  * opacity of the pixels it covers, so that a thin border of a large picture stays in it. Made a
- * band of rows at a time, which keeps what is read small.
+ * band of rows at a time, which keeps what is read small; a picture of more than
+ * {@link MAX_PIXELS_READ} pixels is read from a halved copy.
  */
-function maskOf(image: CanvasImageSource & { width: number; height: number }): Mask | null {
+function maskOf(image: Readable): Mask | null {
   const known = masks.get(image);
   if (known !== undefined) return known;
+  const mask = maskFrom(readable(image));
+  masks.set(image, mask);
+  return mask;
+}
+
+function maskFrom(image: Readable | null): Mask | null {
+  if (image === null) return null;
   const { width: source, height: rows } = image;
   const scale = Math.min(1, MASK_SIDE / Math.max(source, rows));
   const width = Math.max(1, Math.round(source * scale));
   const height = Math.max(1, Math.round(rows * scale));
   const context = readableCanvas(source, Math.min(BAND_ROWS, rows));
-  let mask: Mask | null = null;
-  if (context !== null) {
-    const alpha = new Uint8ClampedArray(width * height);
-    for (let top = 0; top < rows; top += BAND_ROWS) {
-      const band = Math.min(BAND_ROWS, rows - top);
-      context.clearRect(0, 0, source, BAND_ROWS);
-      context.drawImage(image, 0, top, source, band, 0, 0, source, band);
-      const { data } = context.getImageData(0, 0, source, band);
-      for (let y = 0; y < band; y++) {
-        const row = Math.min(height - 1, Math.floor(((top + y) / rows) * height)) * width;
-        for (let x = 0; x < source; x++) {
-          const at = row + Math.min(width - 1, Math.floor((x / source) * width));
-          const opacity = data[(y * source + x) * 4 + 3]!;
-          if (opacity > alpha[at]!) alpha[at] = opacity;
-        }
+  if (context === null) return null;
+  const alpha = new Uint8ClampedArray(width * height);
+  for (let top = 0; top < rows; top += BAND_ROWS) {
+    const band = Math.min(BAND_ROWS, rows - top);
+    context.clearRect(0, 0, source, BAND_ROWS);
+    context.drawImage(image, 0, top, source, band, 0, 0, source, band);
+    const { data } = context.getImageData(0, 0, source, band);
+    for (let y = 0; y < band; y++) {
+      const row = Math.min(height - 1, Math.floor(((top + y) / rows) * height)) * width;
+      for (let x = 0; x < source; x++) {
+        const at = row + Math.min(width - 1, Math.floor((x / source) * width));
+        const opacity = data[(y * source + x) * 4 + 3]!;
+        if (opacity > alpha[at]!) alpha[at] = opacity;
       }
     }
-    mask = { width, height, alpha };
   }
-  masks.set(image, mask);
-  return mask;
+  return { width, height, alpha };
 }
 
 /** One pixel of a canvas, reused for the reads of a video's frame. */
@@ -170,7 +214,7 @@ export function createPickSurface(host: PickSurfaceHost): PickSurface {
         const alpha = alphaOfPixel(image, Math.floor(spot.x), Math.floor(spot.y));
         return alpha === null ? null : alpha / 255;
       }
-      const mask = maskOf(image as CanvasImageSource & { width: number; height: number });
+      const mask = maskOf(image as Readable);
       if (mask === null) return null;
       const column = Math.min(mask.width - 1, Math.floor((spot.x / size.width) * mask.width));
       const row = Math.min(mask.height - 1, Math.floor((spot.y / size.height) * mask.height));
