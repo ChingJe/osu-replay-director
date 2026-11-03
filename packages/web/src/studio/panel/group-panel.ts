@@ -15,6 +15,7 @@ import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { curveRows } from './curve-rows.ts';
 import { actions, button, head, infoRow, note, section } from './parts.ts';
+import { pivotRows } from './pivot-rows.ts';
 import { priorityRow } from './priority-field.ts';
 import { groupPropertyRows } from './property-row.ts';
 
@@ -135,9 +136,10 @@ export function groupPanel(ctx: PanelContext, groupId: string): HTMLElement[] {
     section('Group adjustments'),
     note(
       group.kind === 'video'
-        ? 'Applies to each member, about the centre of the members together (the cross on the monitor).'
+        ? 'Applies to each member, about the pivot (the cross on the monitor).'
         : 'Applies to the volume of each member track.',
     ),
+    ...(group.kind === 'video' ? pivotRows(ctx, group) : []),
     ...groupPropertyRows(ctx, groupId, group.name),
     ...curveRows(ctx),
     actions(
