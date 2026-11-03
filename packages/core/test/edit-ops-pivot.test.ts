@@ -171,11 +171,34 @@ describe('set the pivot of a group', () => {
     expect(refused(camScenario(turned), pivot(Number.NaN, [1, 1]))).toContain('frame');
   });
 
-  it('leaves the time line as it was when the pivot is already where it is asked to be', () => {
+  it('leaves the time line as it was, and no step of the history, when the pivot is already there', () => {
     const before = camScenario(turned);
-    expect(ok(before, pivot(AT, null)).timeline).toEqual(before);
+    const same = ok(before, pivot(AT, null));
+    expect(same.timeline).toEqual(before);
+    expect(same.history).toBe(false);
     const fixed = ok(before, pivot(AT, [300, 800])).timeline;
-    expect(ok(fixed, pivot(AT, [300, 800])).timeline).toEqual(fixed);
+    const again = ok(fixed, pivot(AT, [300, 800]));
+    expect(again.timeline).toEqual(fixed);
+    expect(again.history).toBe(false);
+    // A real change is a step.
+    expect(ok(fixed, pivot(AT, [301, 800])).history).toBe(true);
+  });
+
+  it('refuses to go to or from auto where no member is on the picture, and moves a fixed point there', () => {
+    // 20 s: before every member of the group (v1 starts at 30 s, e2 at 31 s, e1 at 5 s is gone).
+    const EMPTY = 20_000;
+    const before = camScenario(turned);
+    expect(refused(before, pivot(EMPTY, [300, 800]))).toBe(
+      'No member of ‘Cam’ is on the picture at the playhead',
+    );
+    const fixed = ok(before, pivot(AT, [300, 800])).timeline;
+    expect(refused(fixed, pivot(EMPTY, null))).toContain('No member');
+    // A fixed point is moved there as anywhere.
+    const moved = ok(fixed, pivot(EMPTY, [500, 500]));
+    expect(groupIn(moved.timeline).adjust.pivot).toEqual([500, 500]);
+    // A disabled group has no member on the picture either.
+    const disabled = camScenario(turned, { disabled: true });
+    expect(refused(disabled, pivot(AT, [300, 800]))).toContain('No member');
   });
 
   it('refuses a shift that would put the position out of range', () => {

@@ -12,6 +12,7 @@ import { numberAt } from '../keyframes.ts';
 import { findGroup, refuse, snap } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
+import { PivotSampler } from './group-members.ts';
 import { isIdentityTurn, lessTurned, turnOf } from './similarity.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
@@ -28,6 +29,20 @@ function pivotAt(draft: Draft, group: Readonly<VideoGroup>, t: number): Vec2 {
   }
 }
 
+/** Whether the group has a member on the picture at `t` (a disabled group has none). */
+function hasMembers(draft: Draft, group: Readonly<VideoGroup>, t: number): boolean {
+  if (group.disabled) return false;
+  const tracks = draft.tl.video.filter((track) => track.group === group.id);
+  const sampler = new PivotSampler(
+    tracks,
+    null,
+    draft.tl.clockRate,
+    draft.ctx.frameMs,
+    draft.ctx.resolvedRects,
+  );
+  return sampler.membersAt(t).length > 0;
+}
+
 /**
  * Sets the pivot of a video group (`null`: auto) and compensates its position.
  *
@@ -36,6 +51,10 @@ function pivotAt(draft: Draft, group: Readonly<VideoGroup>, t: number): Vec2 {
  * group's at video time `at`, so only that frame is guaranteed to stay as it was: when the
  * group's scale or rotation have keyframes, other frames change. Every keyframe of the position,
  * and its static value, move by the same amount.
+ *
+ * Going to or from auto at a frame with no member on the picture is refused (the automatic
+ * pivot there is only the frame's centre). A pivot already where it is asked to be changes
+ * nothing and is no step of the undo history.
  */
 export function setGroupPivot(draft: Draft, edit: PivotEdit): Outcome {
   const group = findGroup(draft, edit.group);
@@ -47,8 +66,19 @@ export function setGroupPivot(draft: Draft, edit: PivotEdit): Outcome {
   }
   if (!Number.isFinite(edit.at)) refuse('The pivot needs a frame to keep as it is');
   const at = snap(draft, edit.at);
-  const before = pivotAt(draft, group, at);
   const wasAuto = group.adjust.pivot === null;
+  // The automatic pivot of a frame with nothing on the picture is the frame's centre: a number
+  // with no meaning, which would shift the frames that do have members.
+  if ((wasAuto || edit.pivot === null) && !hasMembers(draft, group, at)) {
+    refuse(`No member of ‘${group.name}’ is on the picture at the playhead`);
+  }
+  const before = pivotAt(draft, group, at);
+  const unchanged = wasAuto
+    ? edit.pivot === null
+    : edit.pivot !== null &&
+      edit.pivot[0] === group.adjust.pivot![0] &&
+      edit.pivot[1] === group.adjust.pivot![1];
+  if (unchanged) return { label: `Pivot of ‘${group.name}’`, history: false };
   group.adjust.pivot = edit.pivot === null ? null : [edit.pivot[0], edit.pivot[1]];
   const after = pivotAt(draft, group, at);
   const { adjust } = group;
