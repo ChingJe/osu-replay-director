@@ -304,6 +304,27 @@ describeWithLocalData(
         await page.waitForSelector(SAVE, { state: 'detached' });
       });
 
+      it('puts a clip back with its element only if the user had not turned it off', async () => {
+        const timeline = await savedTimeline(page);
+        const clip = trackOfElement(timeline, video).clips[0]!;
+        const clipBox = `${SAVE} [data-save-clip="${clip.id}"]`;
+        await openSaveDialog();
+        await page.setChecked(clipBox, false);
+        // Leaving the element out and taking it back does not tick the clip again.
+        await page.click(`${SAVE} .save-elements > summary`);
+        await tick(`[data-save-element="${video}"]`, false);
+        await tick(`[data-save-element="${video}"]`, true);
+        expect(await page.isChecked(clipBox)).toBe(false);
+        // An element left out and taken back brings the clips the user had not turned off.
+        const text = trackOfElement(timeline, whole).clips[0]!;
+        await tick(`[data-save-element="${whole}"]`, false);
+        expect(await page.isChecked(`${SAVE} [data-save-clip="${text.id}"]`)).toBe(false);
+        await tick(`[data-save-element="${whole}"]`, true);
+        expect(await page.isChecked(`${SAVE} [data-save-clip="${text.id}"]`)).toBe(true);
+        await page.click(`${SAVE} [data-action="cancel"]`);
+        await page.waitForSelector(SAVE, { state: 'detached' });
+      });
+
       it('saves a profile without the tracks left out, and without their links', async () => {
         const timeline = await savedTimeline(page);
         const sound = tracksOf(timeline).find(
@@ -449,26 +470,51 @@ describeWithLocalData(
         await savedWhen(page, (timeline) => timeline.video.some((track) => track.id === 'late'));
       });
 
-      it('applies to a play of another beatmap: everything is on, over its own length', async () => {
-        const after = await applyFull(other, 'profile-tracks-other');
+      it('lays a play never opened out with the tracks of the profile applied last', async () => {
+        // No apply here: the project of this play is new, made from the last look.
+        await openStudio(other);
+        const after = await savedWhen(page, (timeline) =>
+          timeline.video.some((track) => track.id === 'late'),
+        );
         const span = playSpan(after);
-        const hud = after.video.find(
-          (track) =>
-            track.group !== null &&
-            track.clips.some((c) => c.kind === 'element' && c.start === span.start),
+        // The folder of the profile, with its three tracks, and the video's sound linked to it.
+        const cam = after.groups.find((group) => group.name === 'Cam')!;
+        expect(after.video.filter((track) => track.group === cam.id)).toHaveLength(3);
+        const sound = after.audio.find((track) =>
+          track.clips.some(
+            (clip) =>
+              clip.kind === 'media' &&
+              clip.source.kind === 'element' &&
+              clip.source.elementId === video,
+          ),
         )!;
-        const covering = hud.clips[0]!;
-        expect(covering.start + (covering as { duration: number }).duration).toBeCloseTo(
-          span.end,
+        expect(sound).toBeDefined();
+        const picture = trackOfElement(after, video).clips[0]!;
+        expect(
+          after.links.some(
+            (link) => link.video === picture.id && link.audio === sound.clips[0]!.id,
+          ),
+        ).toBe(true);
+        // The clip over the whole play covers this play, which is of another length.
+        expect(picture.start).toBeCloseTo(span.start, 6);
+        expect(picture.start + (picture as { duration: number }).duration).toBeCloseTo(span.end, 6);
+        // The trimmed text keeps its place relative to the start of the play.
+        const text = trackOfElement(after, trimmed).clips[0]!;
+        const original = full.profile.parts.tracks!.video.flatMap((track) =>
+          'clips' in track ? track.clips.filter((c) => c.elementId === trimmed) : [],
+        )[0]!;
+        expect(text.start).toBeCloseTo(
+          span.start + (original.timing.start as { offset: number }).offset,
           6,
         );
+        // This play has a results card, so the clip anchored to it is on.
         const late = after.video.find((track) => track.id === 'late')!.clips[0]!;
         const results = after.video
           .find((track) => track.id === 'main')!
           .clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
         expect(late.disabled).toBe(false);
         expect(late.start).toBeCloseTo(results.start + 1000, 6);
-        await shotTimeline('profile-tracks-other-timeline');
+        await shotTimeline('profile-tracks-new-timeline');
         expect(launched.consoleErrors).toEqual([]);
       });
     });
