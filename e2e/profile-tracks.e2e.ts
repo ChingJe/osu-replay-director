@@ -142,6 +142,7 @@ describeWithLocalData(
       let trimmed = '';
       let whole = '';
       let full: StoredProfile;
+      let partial: StoredProfile;
 
       beforeAll(async () => {
         const r1 = localPath(LOCAL_FILES.replaySetR1Manifest);
@@ -340,6 +341,7 @@ describeWithLocalData(
         const saved = (await profiles()).find(
           (entry) => entry.profile.manifest.name === 'Partial',
         )!;
+        partial = saved;
         const tracks = saved.profile.parts.tracks!;
         const ids = [...tracks.video, ...tracks.audio].flatMap((track) =>
           'id' in track ? [track.id] : [],
@@ -401,8 +403,24 @@ describeWithLocalData(
         full = (await profiles()).find((entry) => entry.id === full.id)!;
       });
 
-      /** Applies `full` to the studio of `play` with the Apply dialog (`parts` left ticked). */
+      /** Chooses the profile `stored` in the Presets tab of the studio that is open. */
+      async function choose(stored: StoredProfile): Promise<void> {
+        await page.click('[data-tab="presets"]');
+        await page.click(`[data-preset="profile:${stored.id}"]`);
+        await page.waitForFunction(
+          (name) =>
+            document.querySelector('[data-studio="status"]')?.textContent?.includes(name) === true,
+          stored.profile.manifest.name,
+        );
+      }
+
+      /**
+       * Applies `full` to the studio of `play` with the Apply dialog (`parts` left ticked). The
+       * play starts from the profile chosen last, which is not `full`, so that the project is one
+       * that exists before it is applied.
+       */
       async function applyFull(play: ImportedPlay, shotName: string): Promise<EditTimeline> {
+        await choose(partial);
         await openStudio(play);
         await page.click('[data-tab="presets"]');
         const before = await savedTimeline(page);
@@ -470,8 +488,10 @@ describeWithLocalData(
         await savedWhen(page, (timeline) => timeline.video.some((track) => track.id === 'late'));
       });
 
-      it('lays a play never opened out with the tracks of the profile applied last', async () => {
-        // No apply here: the project of this play is new, made from the last look.
+      it('lays a play never opened out with the tracks of the profile chosen last', async () => {
+        // The profile is chosen (in the studio open now) and not applied to the play that opens:
+        // the project of that play is new, made from the profile chosen last.
+        await choose(full);
         await openStudio(other);
         const after = await savedWhen(page, (timeline) =>
           timeline.video.some((track) => track.id === 'late'),
