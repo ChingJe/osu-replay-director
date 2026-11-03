@@ -56,6 +56,22 @@ describe('the field the user is in when the panel is drawn again', () => {
     expect(now.value).toBe('480');
   });
 
+  it('keeps the focus, with the new value and all selected, when an untouched field changed meanwhile', () => {
+    // The position, drawn with another value after the pivot's change.
+    const now = replaced(new FakeInput('480'), new FakeInput('512'));
+    expect(now.focused).toBe(true);
+    expect(now.selectedAll).toBe(true);
+    expect(now.value).toBe('512');
+  });
+
+  it('lets a field typed in go when its value changed to something else meanwhile', () => {
+    const typed = new FakeInput('480');
+    typed.value = '48';
+    const now = replaced(typed, new FakeInput('512'));
+    expect(now.focused).toBe(false);
+    expect(now.value).toBe('512');
+  });
+
   it('keeps what was typed in a number field, the caret after it', () => {
     const typed = new FakeInput('480');
     typed.value = '48';

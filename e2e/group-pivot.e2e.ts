@@ -330,6 +330,28 @@ describe('the pivot of a group', () => {
     }
   });
 
+  it('keeps the focus of a field entered right after a pivot change that moved its value', async () => {
+    // Pivot Y committed by leaving it for Position X, whose value the pivot's change alters (the
+    // group's position moves along): the panel drawn again must leave the focus in that field.
+    const shown = async (): Promise<string> => page.inputValue('[data-field="prop-position-x"]');
+    const before = await shown();
+    await page.fill('[data-field="group-pivot-y"]', '777');
+    await page.focus('[data-field="prop-position-x"]');
+    await expect.poll(shown).not.toBe(before);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-field') ?? null),
+    ).toBe('prop-position-x');
+    // Leaves the field, then takes the pivot change back.
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.keyboard.press('Control+KeyZ');
+  });
+
   it('is dragged by its cross: the cross follows the pointer, the members stay, one Ctrl+Z', async () => {
     const centres = await memberCentres();
     const before = await groupOf();
