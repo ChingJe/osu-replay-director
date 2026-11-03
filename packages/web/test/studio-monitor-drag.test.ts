@@ -314,6 +314,16 @@ describe('a drag of the pivot cross', () => {
     expect(py + gy).toBeCloseTo(640, 0);
   });
 
+  it('is no step of the history when the pivot stays where it is', () => {
+    const timeline = turned();
+    const state = newState(project(layout, timeline));
+    const same = state.edit({ op: 'groupPivot', group: 'widgets', at: T, pivot: [1000, 500] });
+    expect(same.ok).toBe(true);
+    expect(state.undoLabel).toBeNull();
+    state.edit({ op: 'groupPivot', group: 'widgets', at: T, pivot: [1001, 500] });
+    expect(state.undoLabel).toBe('Move the pivot of ‘Widgets’');
+  });
+
   it('snaps to the frame centre and the members, and not with Alt', () => {
     const timeline = turned();
     const members = targetsOf(layout, timeline).filter((t) => t.group === 'widgets');

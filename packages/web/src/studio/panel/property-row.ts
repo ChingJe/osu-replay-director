@@ -7,7 +7,7 @@
  * there (a new one when there is none). A drag shows live and is one step of the history.
  */
 
-import { cropAt, numberAt, vec2At } from '@ord/core/edit';
+import { cropAt, numberAt, TRANSFORM_LIMITS, vec2At } from '@ord/core/edit';
 import type { Animated, Crop, TimelineEdit, Vec2 } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
@@ -59,8 +59,22 @@ const PERCENT: FieldDef = {
 const DEFINITIONS: Readonly<Record<KeyProperty, PropertyDef>> = {
   position: {
     fields: [
-      { name: 'x', prefix: 'X', perPixel: 1, min: -19_200, max: 19_200, decimals: 2 },
-      { name: 'y', prefix: 'Y', perPixel: 1, min: -10_800, max: 10_800, decimals: 2 },
+      {
+        name: 'x',
+        prefix: 'X',
+        perPixel: 1,
+        min: -TRANSFORM_LIMITS.position.x,
+        max: TRANSFORM_LIMITS.position.x,
+        decimals: 2,
+      },
+      {
+        name: 'y',
+        prefix: 'Y',
+        perPixel: 1,
+        min: -TRANSFORM_LIMITS.position.y,
+        max: TRANSFORM_LIMITS.position.y,
+        decimals: 2,
+      },
     ],
     read: (animated, rel) => [...vec2At(animated as Animated<Vec2>, rel)],
     write: (shown) => [shown[0], shown[1]],

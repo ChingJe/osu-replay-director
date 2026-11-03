@@ -31,6 +31,8 @@ const DRAG_THRESHOLD = 3;
 
 /** The group whose box is shown, with what its drags need. */
 export interface GroupShown {
+  /** The playhead on the frame grid: the frame the group's edits keep as it is. */
+  readonly at: number;
   readonly drag: GroupDrag;
   readonly box: LayoutRect;
   readonly members: readonly PickTarget[];
@@ -166,7 +168,8 @@ export class MonitorInput {
     const targets = this.config.targets();
     if (owner === 'pivot') {
       const group = this.config.group();
-      if (group !== null) this.begin(event, movePivot(group.drag, group.members, at, from), null);
+      if (group !== null)
+        this.begin(event, movePivot(group.drag, group.members, group.at, from), null);
       return;
     }
     if (owner === 'group') {

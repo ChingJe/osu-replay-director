@@ -5,20 +5,21 @@
  * at the playhead stays as it is.
  */
 
-import { groupPivot } from '@ord/core/edit';
+import { groupPivot, TRANSFORM_LIMITS } from '@ord/core/edit';
 import type { TimelineEdit, Vec2, VideoGroup } from '@ord/core/edit';
 import { REFERENCE_FRAME } from '@ord/core';
 import { el } from '../../dom.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { formRow, numberField } from '../options-form.ts';
 import type { PanelContext } from './context.ts';
+import { onFrame } from '../timeline/axis.ts';
 import { note } from './parts.ts';
 
 type PivotMode = 'auto' | 'fixed';
 
 const FIELDS = [
-  { name: 'x', prefix: 'X', max: 19_200 },
-  { name: 'y', prefix: 'Y', max: 10_800 },
+  { name: 'x', prefix: 'X', max: TRANSFORM_LIMITS.position.x },
+  { name: 'y', prefix: 'Y', max: TRANSFORM_LIMITS.position.y },
 ] as const;
 
 /** The pivot a group has at video time `at` (its auto value included); the frame's centre when it cannot be worked out. */
@@ -40,10 +41,12 @@ function pivotNow(ctx: PanelContext, group: Readonly<VideoGroup>, at: number): V
 export function pivotRows(ctx: PanelContext, group: Readonly<VideoGroup>): HTMLElement[] {
   const { state } = ctx;
   const fixed = group.adjust.pivot !== null;
-  const edit = (pivot: Vec2 | null): TimelineEdit => ({
+  /** The playhead on the frame grid, as the edit takes it. */
+  const frameNow = (): number => onFrame(ctx.playheadNow(), ctx.frameMs);
+  const edit = (pivot: Vec2 | null, at = frameNow()): TimelineEdit => ({
     op: 'groupPivot',
     group: group.id,
-    at: ctx.playheadNow(),
+    at,
     pivot,
   });
   const mode: Segmented<PivotMode> = new Segmented<PivotMode>({
@@ -55,9 +58,10 @@ export function pivotRows(ctx: PanelContext, group: Readonly<VideoGroup>): HTMLE
       { value: 'fixed', label: 'Fixed' },
     ],
     onChange: (value) => {
-      const next = value === 'auto' ? null : pivotNow(ctx, group, ctx.playheadNow());
+      const at = frameNow();
+      const next = value === 'auto' ? null : pivotNow(ctx, group, at);
       // A refusal (a locked group) leaves the choice where it was.
-      if (!state.edit(edit(next)).ok) mode.setValue(fixed ? 'fixed' : 'auto');
+      if (!state.edit(edit(next, at)).ok) mode.setValue(fixed ? 'fixed' : 'auto');
     },
   });
   const rows: HTMLElement[] = [formRow('Pivot', mode.element)];

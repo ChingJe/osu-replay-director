@@ -151,7 +151,8 @@ export class Studio {
           config.controller.current?.renderer.textLines(id, onCard) ?? null,
       }),
       playhead: () => this.playhead.time,
-      pivot: (id) => this.plans.pivotAt(id, this.playhead.time),
+      frameMs: () => config.frameMs(),
+      pivot: (id, at) => this.plans.pivotAt(id, at),
     });
     this.inspector = new Inspector({
       state,

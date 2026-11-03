@@ -14,6 +14,7 @@ import type { GroupShown } from './monitor-input.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickSurface, PickTarget, Point } from './monitor-pick.ts';
 import { MonitorView } from './monitor-view.ts';
+import { onFrame } from './timeline/axis.ts';
 import type { StudioState } from './studio-state.ts';
 
 export interface MonitorConfig {
@@ -26,8 +27,10 @@ export interface MonitorConfig {
   readonly surface: PickSurface;
   /** The playhead, video ms. */
   playhead(): number;
-  /** The pivot of the video group `id` at the playhead; null when it cannot be worked out. */
-  pivot(id: string): Point | null;
+  /** The project's frame length, ms. */
+  frameMs(): number;
+  /** The pivot of the video group `id` at video time `at`; null when it cannot be worked out. */
+  pivot(id: string, at: number): Point | null;
 }
 
 export class Monitor {
@@ -78,11 +81,13 @@ export class Monitor {
     if (group?.kind !== 'video') return null;
     const members = targets.filter((target) => target.group === id);
     const box = boundsOf(members.map((target) => target.quad));
-    const pivot = this.config.pivot(id);
+    // The edits keep the frame at the playhead, on the frame grid: the pivot is read there too.
+    const at = onFrame(this.config.playhead(), this.config.frameMs());
+    const pivot = this.config.pivot(id, at);
     if (box === null || pivot === null) return null;
-    const at = this.config.playhead();
     const position = vec2At(group.adjust.position, at);
     return {
+      at,
       box,
       members,
       drag: {
