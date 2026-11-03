@@ -36,6 +36,7 @@ import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
+import { withProfileTracks } from './profile-place.ts';
 import type { ProfileTracks } from './profile-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
@@ -44,8 +45,8 @@ export interface BuildInput {
   /** The look's layout: which elements show, in which scenes, where. */
   layout: Readonly<VideoLayout>;
   /**
-   * A style profile's tracks, laid out instead of the elements' default tracks; null for none.
-   * (Applying them comes with the profiles of the new model; until then only null is accepted.)
+   * A style profile's tracks, laid out instead of the elements' default tracks (the elements
+   * without a saved clip still get theirs); null for none.
    */
   tracks: Readonly<ProfileTracks> | null;
   facts: Readonly<PlayFacts>;
@@ -149,12 +150,15 @@ function gameplayAudio(
  * rate), then a track per video element whose sound is mixed in. Every picture is linked to its
  * sound, in sync.
  *
- * Throws a `RangeError` for play facts that cannot make a time line (no play to show) and for
- * profile tracks (not applied yet).
+ * With profile tracks (`input.tracks`), the main track and the sound of the play and the cards are
+ * laid out as above and the element tracks, their folders, clips and links are the profile's
+ * (see `layProfileTracks`); a shown element the profile has no clip of gets its default track.
+ *
+ * Throws a `RangeError` for play facts that cannot make a time line (no play to show), and for
+ * profile tracks that do not make a valid one.
  */
 export function buildEditTimeline(input: BuildInput): EditTimeline {
   const { rules, layout, facts } = input;
-  if (input.tracks !== null) throw new RangeError('Profile tracks are not applied yet');
   const { play } = facts;
   const rate = play.clockRate;
   if (!(rate > 0) || !Number.isFinite(rate))
@@ -173,7 +177,9 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
   const above: { track: VideoTrack; category: ElementCategory }[] = [];
   const elementSounds: AudioTrack[] = [];
   const playfieldAt = layout.elements.findIndex((element) => element.type === 'playfield');
-  layout.elements.forEach((element, index) => {
+  // A profile's tracks come in place of the elements' own (see below).
+  const own = input.tracks === null ? layout.elements : [];
+  own.forEach((element, index) => {
     if (!element.visible || element.type === 'playfield') return;
     const key = `element-${index + 1}`;
     const clips = elementClips(element, key, main, rate, STRUCTURE_IDS.main);
@@ -244,7 +250,7 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
     }
   }
   links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return {
+  const built: EditTimeline = {
     clockRate: rate,
     video: [...below, videoTrack(STRUCTURE_IDS.main, 'Main', main), ...over],
     audio: [
@@ -256,6 +262,7 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
     links,
     hudContinuity: rules.hudContinuity,
   };
+  return input.tracks === null ? built : withProfileTracks(built, input.tracks, layout).timeline;
 }
 
 function song(

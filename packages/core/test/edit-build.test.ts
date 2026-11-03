@@ -422,15 +422,7 @@ describe('buildEditTimeline', () => {
     expect(shown.has('stars')).toBe(false);
   });
 
-  it('refuses profile tracks (not applied yet) and a play too short to show', () => {
-    expect(() =>
-      buildEditTimeline({
-        rules: rules(),
-        layout: defaultLayout(),
-        tracks: { video: [], audio: [], groups: [], links: [] },
-        facts: FACTS,
-      }),
-    ).toThrow(RangeError);
+  it('refuses a play too short to show', () => {
     expect(() => build(defaultLayout(), { facts: facts({ end: 1200 }) })).toThrow(RangeError);
   });
 

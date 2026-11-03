@@ -29,29 +29,10 @@ import {
   hasSound,
   videoTrack,
 } from './element-tracks.ts';
+import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS } from './limits.ts';
 import { clipOrigin } from './links.ts';
 import { structureTracks } from './structure-tracks.ts';
-
-/** Every id of the time line (groups, tracks, clips, links share one namespace). */
-function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
-  const ids = new Set<string>();
-  for (const group of timeline.groups) ids.add(group.id);
-  for (const link of timeline.links) ids.add(link.id);
-  for (const track of [...timeline.video, ...timeline.audio]) {
-    ids.add(track.id);
-    for (const clip of track.clips) ids.add(clip.id);
-  }
-  return ids;
-}
-
-/** `base`, or `base-2`, `base-3`… when taken; the id is taken from then on. */
-function unique(taken: Set<string>, base: string): string {
-  let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-  taken.add(id);
-  return id;
-}
 
 /** The main track (see `structureTracks`); null for none. */
 function mainTrack(timeline: Readonly<EditTimeline>): VideoTrack | null {
@@ -114,7 +95,7 @@ function addSound(
   const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
   const sounds = clips.map((clip, n): MediaAudioClip => {
     const sound: MediaAudioClip = {
-      id: unique(taken, `${key}-audio-${n + 1}`),
+      id: uniqueId(taken, `${key}-audio-${n + 1}`),
       kind: 'media',
       start: clip.start,
       ...AUDIO_DEFAULTS,
@@ -126,7 +107,7 @@ function addSound(
       loop: element.options.loop !== false,
     };
     const link: Link = {
-      id: unique(taken, `link-${clip.id}`),
+      id: uniqueId(taken, `link-${clip.id}`),
       video: clip.id,
       audio: sound.id,
       sync: clipOrigin(clip, timeline.clockRate) - clipOrigin(sound, timeline.clockRate),
@@ -134,7 +115,7 @@ function addSound(
     timeline.links.push(link);
     return sound;
   });
-  timeline.audio.push(audioTrack(unique(taken, `${key}-audio`), name, sounds));
+  timeline.audio.push(audioTrack(uniqueId(taken, `${key}-audio`), name, sounds));
   timeline.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
@@ -257,7 +238,7 @@ export function reconcileElementClips(
     if (!element.visible || !isNew) return;
     const main = mainTrack(result);
     if (main === null) return;
-    const key = unique(taken, `element-${index + 1}`);
+    const key = uniqueId(taken, `element-${index + 1}`);
     // Not over a card that is off: its time is empty.
     const made = elementClips(
       element,
@@ -268,7 +249,7 @@ export function reconcileElementClips(
     );
     if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
     for (const clip of made) {
-      clip.id = unique(taken, clip.id);
+      clip.id = uniqueId(taken, clip.id);
       followLayout(clip.transform, element);
     }
     const track = videoTrack(

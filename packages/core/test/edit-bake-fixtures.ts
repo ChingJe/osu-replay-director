@@ -21,12 +21,16 @@ import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { CTX, scenario } from './edit-ops-fixtures.ts';
 import { videoGroup } from './edit-fixtures.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import type { ElementType } from '../src/styles/element-types.ts';
 
 export const FRAME = CTX.frameMs;
 export const RECTS = CTX.resolvedRects;
 
+/** The elements the frame plan draws (id → type; no files). */
+export type PlanElements = ReadonlyMap<string, { type: ElementType; asset: null }>;
+
 /** The elements `camScenario` draws: its text clips and its video clip. */
-const PLAN_ELEMENTS = new Map<string, { type: 'text' | 'video'; asset: null }>([
+const PLAN_ELEMENTS: PlanElements = new Map<string, { type: ElementType; asset: null }>([
   ['custom-text', { type: 'text', asset: null }],
   ['custom-video', { type: 'video', asset: null }],
 ]);
@@ -42,6 +46,7 @@ export function drawnLook(
   clipId: string,
   time: number,
   frameTime: number = time,
+  elements: PlanElements = PLAN_ELEMENTS,
 ): Look | null {
   const plan = framePlanAt(
     {
@@ -50,7 +55,7 @@ export function drawnLook(
       frameMs: FRAME,
       preview: false,
       offline: new Map(),
-      elements: PLAN_ELEMENTS,
+      elements,
       resolvedRects: RECTS,
     },
     time,
