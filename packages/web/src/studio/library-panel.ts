@@ -87,6 +87,11 @@ export class LibraryPanel {
     this.update();
   }
 
+  /** Stops what the panel listens to. */
+  destroy(): void {
+    this.presets.dispose();
+  }
+
   /** Draws it again for the state as it is (not while a name is being typed). */
   update(): void {
     if (this.body.querySelector('input:focus') !== null) return;

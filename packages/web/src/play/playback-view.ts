@@ -189,7 +189,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     () => timelineRules,
     () => frameMs,
     (opened) =>
-      startNewProject(opened, { scenes: options.scenes, prefs: loadPrefs() }, readProfile),
+      startNewProject(
+        opened,
+        { scenes: options.scenes, prefs: loadPrefs() },
+        { source: readProfile },
+      ),
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);

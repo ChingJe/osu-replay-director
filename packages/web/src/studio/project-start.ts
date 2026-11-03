@@ -2,7 +2,7 @@
  * What a new project starts from: the preset or style profile the user chose last, as it is now
  * (a built-in preset, or the profile read from the library by its id), and not the look of any
  * project, so that what one project was edited into stays with that project. Nothing chosen, or
- * what was chosen gone: the default look, and the user is told.
+ * what was chosen gone: the default look, and the user is told (once: the choice is forgotten).
  *
  * A stored project is never started from a profile again: it keeps its own look and time line,
  * whatever becomes of the profile it was made with.
@@ -12,7 +12,7 @@ import type { Profile } from '@ord/core';
 import { lookFromParts, projectScenesOf } from '../profiles-ui/profile-look.ts';
 import { profileIdOf } from '../profiles-ui/profile-library.ts';
 import type { Prefs } from '../prefs.ts';
-import { defaultLook, presetLook, selectedPreset, withStart } from './project.ts';
+import { defaultLook, forgetPreset, presetLook, selectedPreset, withStart } from './project.ts';
 import type {
   OpenedProject,
   ProjectStorage,
@@ -36,7 +36,7 @@ function defaultStart(inputs: StartInputs, notice: string | null): Start {
 }
 
 /** What a profile's parts give a new project; the parts it lacks stay the default look's. */
-function startFromProfile(id: string, profile: Profile, inputs: StartInputs): Start {
+export function startFromProfile(id: string | null, profile: Profile, inputs: StartInputs): Start {
   const { parts } = profile;
   const rules = parts.timeline ?? null;
   const base = defaultLook(inputs.scenes);
@@ -57,27 +57,39 @@ function startFromProfile(id: string, profile: Profile, inputs: StartInputs): St
   };
 }
 
+/** What `selected` gives a new project: its start, and whether it is gone for good. */
+export interface Resolved {
+  readonly start: Start;
+  /** The library has no such profile (or this version no such preset); false for a failed read. */
+  readonly gone: boolean;
+}
+
 /** The start `selected` gives, once its profile (if it names one) has been read. */
 export async function startOf(
   selected: SelectedPreset,
   inputs: StartInputs,
   source: ProfileSource,
-): Promise<Start> {
+): Promise<Resolved> {
   const label = selected.name === '' ? selected.id : selected.name;
-  const gone = (what: string): Start =>
-    defaultStart(
+  const gone = (what: string): Resolved => ({
+    start: defaultStart(
       inputs,
-      `${what} ‘${label}’ is not in the library any more; the new project starts from Default`,
-    );
+      `${what} ‘${label}’ is not available (deleted or unreadable); the new project starts from Default`,
+    ),
+    gone: true,
+  });
   const profileId = profileIdOf(selected.id);
   if (profileId === null) {
     const look = presetLook(selected.id);
     if (look === null) return gone('The preset');
     return {
-      look: { ...defaultLook(inputs.scenes), ...look, presetId: selected.id, edited: false },
-      rules: null,
-      tracks: null,
-      notice: null,
+      start: {
+        look: { ...defaultLook(inputs.scenes), ...look, presetId: selected.id, edited: false },
+        rules: null,
+        tracks: null,
+        notice: null,
+      },
+      gone: false,
     };
   }
   let profile: Profile | null;
@@ -85,25 +97,45 @@ export async function startOf(
     profile = await source(profileId);
   } catch (error) {
     const why = error instanceof Error ? error.message : 'unknown error';
-    return defaultStart(
-      inputs,
-      `The profile ‘${label}’ could not be read (${why}); the new project starts from Default`,
-    );
+    return {
+      start: defaultStart(
+        inputs,
+        `The profile ‘${label}’ could not be read (${why}); the new project starts from Default`,
+      ),
+      gone: false,
+    };
   }
-  return profile === null ? gone('The profile') : startFromProfile(selected.id, profile, inputs);
+  return profile === null
+    ? gone('The profile')
+    : { start: startFromProfile(selected.id, profile, inputs), gone: false };
+}
+
+/** Where a new project starts from besides the choice: a profile given for it, or the store. */
+export interface StartSources {
+  readonly source: ProfileSource;
+  readonly store?: ProjectStorage | null;
+  /**
+   * A profile the project is made in on purpose (a command line job's): a new project starts
+   * from it and the choice of the studio is not read.
+   */
+  readonly given?: Profile | undefined;
 }
 
 /**
- * `opened` with what it starts from, when it is a new project and the user has chosen a preset
- * before; a stored project, or no choice, leaves it as it is.
+ * `opened` with what it starts from, when it is a new project: the profile given for it, else
+ * the preset the user chose before. A stored project, or no choice, leaves it as it is. A choice
+ * that is gone is told once and forgotten.
  */
 export async function startNewProject(
   opened: OpenedProject,
   inputs: StartInputs,
-  source: ProfileSource,
-  store?: ProjectStorage | null,
+  { source, store, given }: StartSources,
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
+  if (given !== undefined) return withStart(opened, startFromProfile(null, given, inputs));
   const selected = selectedPreset(store);
-  return selected === null ? opened : withStart(opened, await startOf(selected, inputs, source));
+  if (selected === null) return opened;
+  const resolved = await startOf(selected, inputs, source);
+  if (resolved.gone) forgetPreset(store);
+  return withStart(opened, resolved.start);
 }

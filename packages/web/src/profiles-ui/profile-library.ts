@@ -44,6 +44,7 @@ export class ProfileLibrary {
   loaded = false;
   private readonly listeners = new Set<Listener>();
   private reading: Promise<void> | null = null;
+  private next: Promise<void> | null = null;
 
   constructor() {
     onEvent(window.ord, 'profiles.changed', () => void this.refresh());
@@ -61,12 +62,23 @@ export class ProfileLibrary {
     return id === null ? null : (this.profiles.find((entry) => entry.id === id) ?? null);
   }
 
-  /** Reads the list again. */
+  /**
+   * Reads the list again, and resolves once a read that began after this call has finished: a
+   * read already under way may have asked before what the caller just changed, so one more
+   * follows it (one for all the callers that came meanwhile).
+   */
   refresh(): Promise<void> {
-    this.reading ??= this.read().finally(() => {
-      this.reading = null;
+    if (this.reading === null) {
+      this.reading = this.read().finally(() => {
+        this.reading = null;
+      });
+      return this.reading;
+    }
+    this.next ??= this.reading.then(() => {
+      this.next = null;
+      return this.refresh();
     });
-    return this.reading;
+    return this.next;
   }
 
   private async read(): Promise<void> {
@@ -78,6 +90,13 @@ export class ProfileLibrary {
     } catch (error) {
       this.problem = error instanceof Error ? error.message : 'The profiles could not be read.';
     }
-    for (const listener of this.listeners) listener();
+    for (const listener of [...this.listeners]) {
+      // One listener failing is its own problem: the others, and the read, go on.
+      try {
+        listener();
+      } catch (error) {
+        console.error('A listener of the profile library failed:', error);
+      }
+    }
   }
 }

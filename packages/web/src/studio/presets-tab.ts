@@ -76,6 +76,7 @@ export interface PresetsTabConfig {
 
 export class PresetsTab {
   private readonly config: PresetsTabConfig;
+  private readonly stopProfiles: () => void;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
   /** The changes last worked out, and what from. */
@@ -89,12 +90,17 @@ export class PresetsTab {
 
   constructor(config: PresetsTabConfig) {
     this.config = config;
-    config.profiles.subscribe(() => config.changed());
+    this.stopProfiles = config.profiles.subscribe(() => config.changed());
     void this.readSkins();
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
       () => {},
     );
+  }
+
+  /** Stops following the profile library. */
+  dispose(): void {
+    this.stopProfiles();
   }
 
   private async readSkins(): Promise<void> {
@@ -142,10 +148,10 @@ export class PresetsTab {
   }
 
   /**
-   * Whether the profile the project was made with is gone from the library (once the library was
-   * read: until then it is not known).
+   * Whether the profile the project was made with is not in the library (deleted, or not
+   * readable), once the library was read: until then it is not known.
    */
-  private profileDeleted(): boolean {
+  private profileGone(): boolean {
     const { presetId } = this.config.state.project;
     const { profiles } = this.config;
     return profileIdOf(presetId) !== null && profiles.loaded && profiles.find(presetId) === null;
@@ -154,7 +160,7 @@ export class PresetsTab {
   /** The name of the preset or profile the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
     const { presetId, edited } = this.config.state.project;
-    if (this.profileDeleted()) return { name: 'Deleted profile', edited: false };
+    if (this.profileGone()) return { name: 'Profile not available', edited: false };
     const applied = this.applied();
     if (applied !== null) {
       return { name: applied.stored.profile.manifest.name, edited: applied.changes.length > 0 };
@@ -247,7 +253,7 @@ export class PresetsTab {
             })
           : null;
     return [
-      ...(this.profileDeleted() ? [this.deletedBox()] : []),
+      ...(this.profileGone() ? [this.unavailableBox()] : []),
       ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
       el('div', { class: 'studio-sec', text: 'Built-in' }),
       ...builtins,
@@ -269,20 +275,24 @@ export class PresetsTab {
     return button;
   }
 
-  /** The profile the project was made with is gone: the look stays, saving makes a new profile. */
-  private deletedBox(): HTMLElement {
-    return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'profile-deleted' } }, [
-      el('div', { class: 'studio-modified__head' }, [
-        el('b', { text: 'Deleted profile' }),
-        ' · this project was made with a style profile that is not in the library any more',
-      ]),
-      el('ul', { class: 'studio-modified__list' }, [
-        el('li', { class: 'faint', text: 'The project keeps its look as it is.' }),
-      ]),
-      el('div', { class: 'studio-modified__actions' }, [
-        this.action('Save to profile', 'save-to-profile', () => void this.saveAsNew(), true),
-      ]),
-    ]);
+  /** The profile the project was made with is not available: the look stays, saving makes a new profile. */
+  private unavailableBox(): HTMLElement {
+    return el(
+      'div',
+      { class: 'studio-modified', attrs: { 'data-studio': 'profile-unavailable' } },
+      [
+        el('div', { class: 'studio-modified__head' }, [
+          el('b', { text: 'Profile not available' }),
+          ' · this project was made with a style profile that is deleted or cannot be read',
+        ]),
+        el('ul', { class: 'studio-modified__list' }, [
+          el('li', { class: 'faint', text: 'The project keeps its look as it is.' }),
+        ]),
+        el('div', { class: 'studio-modified__actions' }, [
+          this.action('Save to profile', 'save-to-profile', () => void this.saveAsNew(), true),
+        ]),
+      ],
+    );
   }
 
   /** "Modified from <profile>": what changed, and saving or reverting it. */
@@ -350,6 +360,14 @@ export class PresetsTab {
       `profile:${stored.id}`,
     );
     return button;
+  }
+
+  /**
+   * Remembers the preset or profile that new projects start from. A profile without a layout (a
+   * thumbnail's style alone) is no look to start a project from.
+   */
+  private remember(id: string, name: string, parts: ProfileParts): void {
+    if (parts.layout !== undefined) rememberPreset({ id, name });
   }
 
   private fail(error: unknown): void {
@@ -432,7 +450,7 @@ export class PresetsTab {
       profilePresetId(stored.id),
       `Apply ${name}`,
     );
-    rememberPreset({ id: profilePresetId(stored.id), name });
+    this.remember(profilePresetId(stored.id), name, stored.profile.parts);
     this.appliedToast(`Applied ${name}`, applied);
   }
 
@@ -471,7 +489,7 @@ export class PresetsTab {
         `Save profile ${name}`,
         false,
       );
-      rememberPreset({ id: profilePresetId(stored.id), name });
+      this.remember(profilePresetId(stored.id), name, chosen.parts);
       this.config.toast(`Saved style profile ${name}`, 'success');
     } catch (error) {
       this.fail(error);
@@ -515,6 +533,7 @@ export class PresetsTab {
       }
       await call('profiles.save', { id: stored.id, profile });
       await this.config.profiles.refresh();
+      this.remember(profilePresetId(stored.id), stored.profile.manifest.name, profile.parts);
       this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');
     } catch (error) {
       this.fail(error);

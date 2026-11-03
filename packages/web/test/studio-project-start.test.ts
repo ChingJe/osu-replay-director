@@ -104,7 +104,7 @@ async function opened(
   source: ProfileSource,
   facts: PlayFacts = FACTS,
 ) {
-  const open = await startNewProject(openProject(key, SCENES, store), INPUTS, source, store);
+  const open = await startNewProject(openProject(key, SCENES, store), INPUTS, { source, store });
   return projectOf(open, DEFAULT_TIMELINE_RULES, facts);
 }
 
@@ -192,7 +192,7 @@ describe('the look of a new project', () => {
     rememberPreset(MINE, store);
     const made = await opened('replay:1', store, library(null).source);
     expect(made.notes).toEqual([
-      'The profile ‘Mine’ is not in the library any more; the new project starts from Default',
+      'The profile ‘Mine’ is not available (deleted or unreadable); the new project starts from Default',
     ]);
     expect(made.project).toEqual({
       ...loadProject('replay:1', SCENES, memory()),
@@ -222,7 +222,9 @@ describe('the look of a new project', () => {
     // One this version does not have is gone like a profile.
     rememberPreset({ id: 'builtin:minimal', name: 'Minimal' }, store);
     const gone = await opened('replay:2', store, source);
-    expect(gone.notes[0]).toContain('The preset ‘Minimal’ is not in the library any more');
+    expect(gone.notes[0]).toContain(
+      'The preset ‘Minimal’ is not available (deleted or unreadable)',
+    );
     expect(gone.project.presetId).toBeNull();
   });
 
@@ -287,6 +289,85 @@ describe('a project that is stored', () => {
     expect(made.project.layout).toEqual(changed.layout);
     // No tracks of the profile: its own look decides, and the profile is not read again.
     expect(made.project.timeline.groups.map((g) => g.name)).not.toContain('My HUD');
+  });
+});
+
+describe('a new project made for a command line job', () => {
+  it('starts from the profile given and never reads the choice of the studio', async () => {
+    const store = memory();
+    rememberPreset({ id: 'builtin:showcase', name: 'Showcase' }, store);
+    const { source, held } = library(profileWith());
+    const given = profileWith();
+    given.parts.layout = movedLayout(70);
+    const open = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
+      source,
+      store,
+      given,
+    });
+    const made = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS);
+    expect(xOf(made.project.layout)).toBe(xOf(movedLayout(70)));
+    // Not the preset of the studio, and a profile from a file has no id in the library.
+    expect(made.project.presetId).toBeNull();
+    expect(held.reads).toBe(0);
+    expect(selectedPreset(store)).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+    // A project that exists is left as it is.
+    saveProject('replay:1', made.project, store);
+    const kept = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
+      source,
+      store,
+      given,
+    });
+    expect(kept.kept).not.toBeNull();
+  });
+});
+
+describe('a choice that is gone', () => {
+  it('is told once and then forgotten, so that the next project starts from Default silently', async () => {
+    const store = memory();
+    rememberPreset(MINE, store);
+    const { source } = library(null);
+    expect((await opened('replay:1', store, source)).notes).toHaveLength(1);
+    expect(selectedPreset(store)).toBeNull();
+    expect((await opened('replay:2', store, source)).notes).toEqual([]);
+  });
+
+  it('is kept when the profile could not be read now (it may be there next time)', async () => {
+    const store = memory();
+    rememberPreset(MINE, store);
+    const failing: ProfileSource = () => Promise.reject(new Error('busy'));
+    expect((await opened('replay:1', store, failing)).notes).toHaveLength(1);
+    expect(selectedPreset(store)).toEqual(MINE);
+    // And is used when the profile is there again.
+    const made = await opened('replay:2', store, library(profileWith()).source);
+    expect(made.project.presetId).toBe('profile:7');
+    expect(made.notes).toEqual([]);
+  });
+});
+
+describe('a stored project whose time line is missing', () => {
+  it('keeps its own look and lays the time line out again, without reading a profile', async () => {
+    const store = memory();
+    rememberPreset(MINE, store);
+    const { source, held } = library(profileWith());
+    const a = await opened('replay:1', store, source);
+    const changed = edited(a.project);
+    const { timeline: _gone, ...withoutTimeline } = changed;
+    for (const broken of [withoutTimeline, { ...changed, timeline: 'not a time line' }]) {
+      store.setItem(
+        'ord.projects',
+        JSON.stringify({
+          ...JSON.parse(store.getItem('ord.projects')!),
+          projects: [['replay:1', broken]],
+        }),
+      );
+      held.reads = 0;
+      const made = await opened('replay:1', store, source);
+      expect(made.origin).toBe('rebuilt');
+      expect(made.project.layout).toEqual(changed.layout);
+      expect(made.project.presetId).toBe('profile:7');
+      expect(made.project.timeline.groups.map((g) => g.name)).not.toContain('My HUD');
+      expect(held.reads).toBe(0);
+    }
   });
 });
 

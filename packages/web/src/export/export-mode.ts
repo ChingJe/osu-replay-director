@@ -23,10 +23,9 @@ import { timelineNeedsScenes } from './job-online.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
 import { loadExportPlay } from './export-play.ts';
-import { readProfile } from '../profiles-ui/profile-library.ts';
+import { openJobProject } from './job-project.ts';
 import { projectFromParts, prefsFromParts } from '../profiles-ui/profile-look.ts';
-import { openProject, projectKey, projectOf, settingsScenes } from '../studio/project.ts';
-import { startNewProject } from '../studio/project-start.ts';
+import { projectOf } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
@@ -184,12 +183,7 @@ export async function startExportMode(): Promise<void> {
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
-      const scenes = settingsScenes(prefs.export);
-      const opened = await startNewProject(
-        openProject(projectKey.replay(replayId), scenes),
-        { scenes, prefs },
-        readProfile,
-      );
+      const opened = await openJobProject(replayId, prefs, profile);
       if (profile !== undefined) {
         // The job is made in the profile's look: its clips refer to the layout it is made with.
         prefs = prefsFromParts(profile.parts, prefs, await call('library.listSkins', {})).prefs;

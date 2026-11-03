@@ -74,6 +74,8 @@ export class Studio {
   private readonly library: LibraryPanel;
   private readonly timeline: StudioTimeline;
   private readonly toolbar: StudioToolbarParts;
+  /** Stops following the profile library. */
+  private readonly stopProfiles: () => void;
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
   private readonly preview: PlanPreview;
@@ -235,7 +237,7 @@ export class Studio {
       changed: () => this.changed('selection'),
     });
     // The preset's name in the status (and whether its profile is gone) follows the library.
-    config.profiles.subscribe(() => {
+    this.stopProfiles = config.profiles.subscribe(() => {
       if (this.open) this.updateStatus();
     });
     this.scenes = new StudioScenes({
@@ -729,6 +731,8 @@ export class Studio {
     this.nudging.dispose();
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
+    this.stopProfiles();
+    this.library.destroy();
     this.resizeObserver.disconnect();
     this.layout.dispose();
     this.lifetime.abort();

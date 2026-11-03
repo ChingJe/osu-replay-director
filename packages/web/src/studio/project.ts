@@ -261,11 +261,14 @@ function readInOut(value: unknown): InOut {
   return marks.in !== null && marks.out !== null && marks.in >= marks.out ? none : marks;
 }
 
-/** What the project stored as `value` keeps besides its look; null when it has no time line. */
+/**
+ * What the project stored as `value` keeps besides its look. A missing or badly shaped time line is
+ * kept as it is: it fails its check once the play is known, and the time line is made again then
+ * (the project keeps its own look, as for any time line that does not pass).
+ */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
   const { timeline, inOut, thumbnailSource } = value as Record<string, unknown>;
-  if (typeof timeline !== 'object' || timeline === null) return null;
   return {
     timeline,
     inOut: readInOut(inOut),
@@ -333,6 +336,11 @@ export function selectedPreset(
   store: ProjectStorage | null = pageStorage(),
 ): SelectedPreset | null {
   return readStore(store).selected;
+}
+
+/** Forgets the preset chosen, so that new projects start from the default look again. */
+export function forgetPreset(store: ProjectStorage | null = pageStorage()): void {
+  writeStore(store, { ...readStore(store), selected: null });
 }
 
 /**
