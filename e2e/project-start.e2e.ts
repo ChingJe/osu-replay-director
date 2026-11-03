@@ -1,0 +1,271 @@
+// End-to-end check, on real plays (local data), that a new project starts from the style profile
+// chosen last and never from the look of another project, and that a project that exists does
+// not depend on its profile. A profile "Base" is saved from the studio of a first play (a video
+// with its sound, a text); that play's layout and time line are then edited. A second play never
+// opened is laid out as the profile was saved, not as the first one was edited. In the first
+// play the profile is deleted: the project, with its media file, is as it was after reopening,
+// the Presets tab says the profile is gone and "Save to profile" opens the save dialog; a third
+// play never opened starts from the default look and says why. Screenshots (1920×1080 and
+// 1280×720) go to test-results/e2e (and ORD_PROJECT_START_SHOTS, when set).
+import { readFileSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { PlacedElement, StoredProfile } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
+import { importRealPlays } from './export-run.ts';
+import type { ImportedPlay } from './export-run.ts';
+import { invoke, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { waitForPlayback } from './player.ts';
+import { addElement, choosePicture, placeElement, selectElement } from './studio-elements.ts';
+import { savedWhen } from './timeline-parts.ts';
+import { makeVideo } from './test-videos.ts';
+
+interface ManifestReplay {
+  replayFile: string;
+  client: string;
+  osuPath: string;
+}
+
+const SHOTS = process.env.ORD_PROJECT_START_SHOTS;
+const SIZES = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 },
+] as const;
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** Both window sizes of the page as it is, screenshotted. */
+async function shot(name: string): Promise<void> {
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await waitForStableLayout(page, ['.playback-stage canvas']);
+    const file = `${name}-${size.width}x${size.height}.png`;
+    await page.screenshot({ path: path.join(screenshotDir, file) });
+    if (SHOTS) {
+      await mkdir(SHOTS, { recursive: true });
+      await page.screenshot({ path: path.join(SHOTS, file) });
+    }
+  }
+  await page.setViewportSize(SIZES[0]);
+}
+
+/** Returns to the library and opens the studio of `play`'s replay, paused. */
+async function openStudio(play: ImportedPlay): Promise<void> {
+  if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets');
+  await page.click(`#beatmap-sets [data-set-id="${play.beatmap.setId}"]`);
+  await page.click(`#detail [data-md5="${play.beatmap.md5}"]`);
+  await page.click(`#detail [data-replay="${play.replay.id}"] [data-action="play-replay"]`);
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 90_000 });
+  await waitForPlayback(page, (now) => now.playing, 90_000);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+}
+
+interface Stored {
+  layout: { elements: PlacedElement[] };
+  timeline: EditTimeline;
+  presetId: string | null;
+}
+
+/** The project the page keeps for `play`'s replay. */
+async function stored(play: ImportedPlay): Promise<Stored> {
+  const key = `replay:${play.replay.id}`;
+  return page.evaluate((key) => {
+    const store = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+      projects: [string, never][];
+    };
+    return store.projects.find(([entry]) => entry === key)![1];
+  }, key);
+}
+
+/** Waits until `play`'s project is kept (a new project is kept as soon as it is made). */
+async function keptProject(play: ImportedPlay): Promise<Stored> {
+  await expect
+    .poll(() =>
+      stored(play).then(
+        () => true,
+        () => false,
+      ),
+    )
+    .toBe(true);
+  return stored(play);
+}
+
+const textOf = (elements: readonly PlacedElement[], id: string) =>
+  elements.find((element) => element.id === id)!;
+
+const SAVE = 'dialog[data-dialog="profile-save"]';
+
+describeWithLocalData(
+  'New projects start from the chosen profile (local data)',
+  [LOCAL_FILES.replaySetR1Manifest, LOCAL_FILES.stableInstall],
+  () => {
+    describeWithFfmpeg('project start', () => {
+      let first: ImportedPlay;
+      let second: ImportedPlay;
+      let third: ImportedPlay;
+      let video = '';
+      let text = '';
+      let base: StoredProfile;
+
+      beforeAll(async () => {
+        const r1 = localPath(LOCAL_FILES.replaySetR1Manifest);
+        const songs = path.join(localPath(LOCAL_FILES.stableInstall), 'Songs');
+        const manifest = JSON.parse(readFileSync(r1, 'utf8')) as { replays: ManifestReplay[] };
+        // Three plays of three different beatmaps.
+        const plays: ManifestReplay[] = [];
+        for (const replay of manifest.replays.filter((entry) => entry.client === 'stable')) {
+          if (!plays.some((entry) => entry.osuPath === replay.osuPath)) plays.push(replay);
+        }
+        expect(plays.length).toBeGreaterThanOrEqual(3);
+        launched = await launchApp();
+        page = launched.page;
+        await page.setViewportSize(SIZES[0]);
+        const imported = await importRealPlays(
+          launched,
+          plays.slice(0, 3).map((replay) => ({
+            replayFile: path.join(path.dirname(r1), replay.replayFile),
+            beatmapFile: path.join(songs, replay.osuPath),
+          })),
+        );
+        [first, second, third] = [imported[0]!, imported[1]!, imported[2]!];
+        await mkdir(screenshotDir, { recursive: true });
+        const videos = path.join(launched.tempDir, 'videos');
+        await mkdir(videos, { recursive: true });
+        makeVideo(
+          path.join(videos, 'Colours.mp4'),
+          ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'],
+          ['-c:a', 'aac'],
+        );
+        await openStudio(first);
+        video = await addElement(page, 'video');
+        await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
+        await page.click('[data-select="option-audio"] .select__btn');
+        await page.click('[data-select="option-audio"] [data-value="mix"]');
+        text = await addElement(page, 'text');
+        await savedWhen(page, (timeline) =>
+          [video, text].every((id) =>
+            timeline.video.some((track) =>
+              track.clips.some((clip) => clip.kind === 'element' && clip.elementId === id),
+            ),
+          ),
+        );
+        // The look so far is saved as the profile "Base", which makes it the one chosen.
+        await page.click('[data-tab="presets"]');
+        await page.click('[data-studio="save-profile"]');
+        await page.waitForSelector(`${SAVE}[open]`);
+        await page.fill(`${SAVE} [data-field="profile-name"]`, 'Base');
+        await page.click(`${SAVE} [data-action="confirm"]`);
+        await page.waitForSelector(SAVE, { state: 'detached' });
+        base = (await invoke(page, 'profiles.list', {})).find(
+          (entry) => entry.profile.manifest.name === 'Base',
+        )!;
+        expect(base).toBeDefined();
+      }, 300_000);
+
+      afterAll(async () => {
+        await launched?.close();
+      });
+
+      /** The element `id` of the profile's layout. */
+      const profiled = (id: string) => textOf(base.profile.parts.layout!.elements, id);
+
+      it('edits the first play: the text moves and its clip is deleted', async () => {
+        await selectElement(page, text);
+        await placeElement(page, text, 111, 222);
+        const before = await stored(first);
+        const clip = before.timeline.video
+          .flatMap((track) => track.clips)
+          .find((entry) => entry.kind === 'element' && entry.elementId === text)!;
+        await page.click(`[data-clip="${clip.id}"]`);
+        await page.keyboard.press('Delete');
+        await savedWhen(
+          page,
+          (timeline) =>
+            !timeline.video.some((track) => track.clips.some((entry) => entry.id === clip.id)),
+        );
+        const edited = await stored(first);
+        expect(textOf(edited.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
+        expect(profiled(text).rect).not.toMatchObject({ x: 111, y: 222 });
+      });
+
+      it('lays a play never opened out as the profile was saved, not as the first one was edited', async () => {
+        await openStudio(second);
+        const project = await keptProject(second);
+        expect(project.presetId).toBe(`profile:${base.id}`);
+        expect(textOf(project.layout.elements, text).rect).toEqual(profiled(text).rect);
+        // The text's clip, deleted in the first play, is on the second one's time line.
+        expect(
+          project.timeline.video.some((track) =>
+            track.clips.some((clip) => clip.kind === 'element' && clip.elementId === text),
+          ),
+        ).toBe(true);
+        // The video's sound is linked to it, as saved.
+        expect(project.timeline.links.length).toBeGreaterThan(0);
+        const status = await page.textContent('[data-studio="status"]');
+        expect(status).toContain('Base');
+        expect(status).not.toContain('edited');
+        await shot('project-start-second');
+      });
+
+      it('keeps the first play as it was edited when it is opened again', async () => {
+        await openStudio(first);
+        const project = await stored(first);
+        expect(textOf(project.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
+        expect(await page.textContent('[data-studio="status"]')).toContain('edited');
+      });
+
+      it('leaves a project as it is when its profile is deleted, and says so', async () => {
+        const before = await stored(first);
+        const files = JSON.stringify(await invoke(page, 'assets.list', {}));
+        expect(files).toContain('Colours.mp4');
+        await page.click('[data-tab="presets"]');
+        await page.click(`[data-profile-menu="${base.id}"]`);
+        await page.click('[data-item="delete"]');
+        await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
+        await page.waitForSelector('[data-studio="profile-deleted"]');
+        expect(await page.textContent('[data-studio="status"]')).toContain('Deleted profile');
+        await shot('project-start-deleted');
+        expect(await invoke(page, 'profiles.list', {})).toEqual([]);
+        // Out of the studio and in again: the look, the time line and the media are as they were.
+        await openStudio(first);
+        await page.click('[data-tab="presets"]');
+        await page.waitForSelector('[data-studio="profile-deleted"]');
+        expect(await stored(first)).toEqual(before);
+        expect(JSON.stringify(await invoke(page, 'assets.list', {}))).toContain('Colours.mp4');
+        // Saving offers a new profile: the save dialog, with a name to give.
+        await page.click('[data-studio="profile-deleted"] [data-studio="save-to-profile"]');
+        await page.waitForSelector(`${SAVE}[open]`);
+        expect(await page.isVisible(`${SAVE} [data-field="profile-name"]`)).toBe(true);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector(SAVE, { state: 'detached' });
+      });
+
+      it('starts a play never opened from Default, telling the profile is gone', async () => {
+        await openStudio(third);
+        const project = await keptProject(third);
+        expect(project.presetId).toBeNull();
+        expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.toast')].some((toast) =>
+            toast.textContent?.includes(
+              'The profile ‘Base’ is not in the library any more; the new project starts from Default',
+            ),
+          ),
+        );
+        await shot('project-start-third');
+        expect(launched.consoleErrors).toEqual([]);
+      });
+    });
+  },
+);
