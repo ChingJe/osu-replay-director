@@ -24,17 +24,10 @@ const pending = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
-let failing = false;
 /** Things to finish before the next write: a file set aside, so that the write does not replace it. */
-const barriers: Promise<unknown>[] = [];
+const barriers: (() => Promise<unknown>)[] = [];
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
 let listeningOn: unknown = null;
-let reportError: (message: string) => void = (message) => console.error(message);
-
-/** Tells `report` when a project cannot be saved (the page shows it to the user). */
-export function onProjectSaveError(report: (message: string) => void): void {
-  reportError = report;
-}
 
 /** Whether there is a main process to keep projects (a plain browser has none). */
 function hasBridge(): boolean {
@@ -42,31 +35,37 @@ function hasBridge(): boolean {
 }
 
 async function writePending(): Promise<void> {
-  // What must happen to a file before a project is written over it (setting it aside).
-  await Promise.allSettled(barriers.splice(0));
+  // What must happen to a file before a project is written over it (setting it aside): until it
+  // has, nothing is written, so that no file is replaced that has no copy.
+  for (const run of [...barriers]) {
+    try {
+      await run();
+      barriers.splice(barriers.indexOf(run), 1);
+    } catch (error) {
+      setSaveProblem('projects', problemOfFailedWrite('The project', error));
+      return;
+    }
+  }
   for (const [key, entry] of [...pending]) {
     try {
       await call('projects.save', { key, meta: entry.meta, project: entry.project });
       // Kept if it changed while it was written.
       if (pending.get(key) === entry) pending.delete(key);
     } catch (error) {
-      const problem = problemOfFailedWrite('The project', error);
-      setSaveProblem('projects', problem);
-      if (!failing) {
-        failing = true;
-        reportError(problem.short);
-      }
+      setSaveProblem('projects', problemOfFailedWrite('The project', error));
       // The others are not tried again before the next change: they would fail the same way.
       return;
     }
   }
-  failing = false;
   setSaveProblem('projects', null);
 }
 
-/** Has the next write wait for `done` (a file that must be set aside first). */
-export function holdProjectWrites(done: Promise<unknown>): void {
-  barriers.push(done);
+/**
+ * Has the next write wait until `run` has succeeded (a file that must be set aside first); it is
+ * tried again by every write until it does, and no project is written meanwhile.
+ */
+export function holdProjectWrites(run: () => Promise<unknown>): void {
+  barriers.push(run);
 }
 
 /** The projects waiting to be written (a failed write's included), as plain data. */

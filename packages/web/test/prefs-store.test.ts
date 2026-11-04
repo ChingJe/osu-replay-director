@@ -7,14 +7,13 @@ import {
   initPrefs,
   loadPrefs,
   prefsBlocked,
-  onPrefsSaveError,
   rememberPreset,
   savePrefs,
   selectedPreset,
 } from '../src/prefs-store.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
 import type { StoredSettings } from '@ord/core';
-import { saveProblem } from '../src/save-problems.ts';
+import { saveProblem, setSaveProblem, shownProblem } from '../src/save-problems.ts';
 
 describe('the two halves of the prefs', () => {
   const { portable, machine } = splitPrefs(DEFAULT_PREFS);
@@ -79,6 +78,7 @@ const NONE: StoredSettings = { portable: null, machine: null, notices: [] };
 
 beforeEach(() => {
   vi.useFakeTimers();
+  for (const source of ['prefs', 'projects', 'prefs-read'] as const) setSaveProblem(source, null);
 });
 
 afterEach(() => {
@@ -178,18 +178,15 @@ describe('writing the prefs', () => {
     expect(writes).toHaveLength(2);
   });
 
-  it('tells a failed write once, keeps the prefs, and writes them again with the next change', async () => {
+  it('shows a failed write for as long as it lasts, keeps the prefs, and writes them again with the next change', async () => {
     const { writes, state } = page(NONE);
     await initPrefs();
-    const told: string[] = [];
-    onPrefsSaveError((message) => told.push(message));
     state.fail = true;
     savePrefs({ ...loadPrefs(), showHit300: true });
     await flushPrefs();
     savePrefs({ ...loadPrefs(), skinId: 'builtin:neon' });
     await flushPrefs();
-    expect(told).toHaveLength(1);
-    expect(told[0]).toMatch(/^Not saved — /);
+    expect(saveProblem()?.short).toMatch(/^Not saved — /);
     // And for as long as it lasts, the page shows it, with the details.
     expect(saveProblem()?.detail).toMatch(/could not be saved.*disk full/);
     expect(loadPrefs().showHit300).toBe(true);
@@ -205,11 +202,11 @@ describe('writing the prefs', () => {
       skinId: 'builtin:neon',
       keymap: 'resolve',
     });
-    // Told again by a failure after a success.
+    // Shown again by a failure after a success.
     state.fail = true;
     savePrefs({ ...loadPrefs(), keymap: 'premiere' });
     await flushPrefs();
-    expect(told).toHaveLength(2);
+    expect(saveProblem()).not.toBeNull();
   });
 });
 
@@ -228,18 +225,22 @@ describe('settings that could not be read', () => {
     };
     expect(await initPrefs()).toHaveLength(1);
     expect(prefsBlocked()).toBe(true);
-    expect(saveProblem()?.short).toMatch(/^Settings not loaded/);
+    // Not changes waiting for a write: nothing of the user's is lost by closing, so it is not
+    // among what blocks leaving, switching library or cleaning, but the page shows it.
+    expect(saveProblem()).toBeNull();
+    expect(shownProblem()?.short).toMatch(/^Settings not loaded/);
     // The first change of a preference writes nothing over the stored settings.
     writes.length = 0;
     savePrefs({ ...loadPrefs(), showHit300: true });
     await flushPrefs();
     expect(writes).toEqual([]);
-    expect(saveProblem()).not.toBeNull();
+    expect(saveProblem()).toBeNull();
+    expect(shownProblem()).not.toBeNull();
     // A later load that works unblocks and clears it.
     page(NONE);
     await initPrefs();
     expect(prefsBlocked()).toBe(false);
-    expect(saveProblem()).toBeNull();
+    expect(shownProblem()).toBeNull();
   });
 
   it('are read by the render window without a change of any file', async () => {

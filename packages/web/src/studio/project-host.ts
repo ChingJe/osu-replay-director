@@ -168,7 +168,7 @@ export class ProjectHost {
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
-        holdProjectWrites(call('projects.setAside', { key: this.key }));
+        holdProjectWrites(() => call('projects.setAside', { key: this.key }));
       }
       // A time line made new or fitted is kept at once, so that it is the one exported later.
       if (origin !== 'kept') saveProject(this.key, this.describe(), state.committed);

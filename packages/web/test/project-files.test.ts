@@ -2,12 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SCENE_STYLE } from '@ord/core';
 import type { ProjectMeta } from '@ord/core';
-import {
-  flushProjects,
-  loadStoredProject,
-  onProjectSaveError,
-  saveProject,
-} from '../src/studio/project-files.ts';
+import { flushProjects, loadStoredProject, saveProject } from '../src/studio/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
 import { settingsScenes } from '../src/studio/project.ts';
@@ -26,7 +21,13 @@ interface Call {
 function page() {
   const calls: Call[] = [];
   const files = new Map<string, unknown>();
-  const state = { fail: false, damaged: false, failGet: false };
+  const state: {
+    fail: boolean;
+    damaged: boolean;
+    failGet: boolean;
+    failAside: boolean;
+    asideGate: Promise<void> | null;
+  } = { fail: false, damaged: false, failGet: false, failAside: false, asideGate: null };
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
       calls.push({ channel, request });
@@ -36,6 +37,8 @@ function page() {
         return { ok: true, value: null };
       }
       if (channel === 'projects.setAside') {
+        await state.asideGate;
+        if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
         files.delete(request.key);
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
       }
@@ -108,17 +111,14 @@ describe('writing projects', () => {
     expect(files.get('replay:a')).toEqual({ list: [1] });
   });
 
-  it('tells a failed write once, keeps the project in memory, and writes it with the next change', async () => {
+  it('shows a failed write for as long as it lasts, keeps the project in memory, and writes it with the next change', async () => {
     const { calls, files, state } = page();
-    const told: string[] = [];
-    onProjectSaveError((message) => told.push(message));
     state.fail = true;
     saveProject('replay:a', META, { v: 1 });
     await flushProjects();
     saveProject('replay:a', META, { v: 2 });
     await flushProjects();
-    expect(told).toHaveLength(1);
-    expect(told[0]).toBe('Not saved — the library folder cannot be written.');
+    expect(saveProblem()?.short).toBe('Not saved — the library folder cannot be written.');
     expect(saveProblem()?.detail).toMatch(/could not be saved \(read-only\)/);
     // Shown for as long as it lasts, and gone once it is written.
     expect(saveProblem()).not.toBeNull();
@@ -132,11 +132,11 @@ describe('writing projects', () => {
     expect(files.get('replay:a')).toEqual({ v: 3 });
     expect(saveProblem()).toBeNull();
     expect(saves(calls).length).toBeGreaterThanOrEqual(3);
-    // A failure after a success is told again.
+    // A failure after a success is shown again.
     state.fail = true;
     saveProject('replay:a', META, { v: 4 });
     await flushProjects();
-    expect(told).toHaveLength(2);
+    expect(saveProblem()).not.toBeNull();
     state.fail = false;
   });
 
@@ -229,6 +229,51 @@ describe('a project host', () => {
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
+  });
+
+  it('writes nothing over a file until its setting aside has finished, and not at all if that fails', async () => {
+    const { calls, files, state } = page();
+    const gate: { release: () => void } = { release: () => {} };
+    state.asideGate = new Promise<void>((resolve) => {
+      gate.release = resolve;
+    });
+    const first = host();
+    await first.ready();
+    first.attach(FACTS, context);
+    await flushProjects();
+    const stored = files.get(AUTO_KEY) as { timeline: unknown };
+    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    const second = host();
+    await second.ready();
+    calls.length = 0;
+    second.attach(FACTS, context);
+    const flushing = flushProjects();
+    await vi.advanceTimersByTimeAsync(20);
+    // The file is being set aside: the new project is not sent yet.
+    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
+    gate.release();
+    await flushing;
+    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
+    // A failing set aside: nothing is written over the file, and the page says so.
+    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    state.asideGate = null;
+    state.failAside = true;
+    const third = host();
+    await third.ready();
+    calls.length = 0;
+    third.attach(FACTS, context);
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
+    expect(saveProblem()).not.toBeNull();
+    // Tried again by the next write, which then goes through.
+    state.failAside = false;
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual([
+      'projects.setAside',
+      'projects.setAside',
+      'projects.save',
+    ]);
+    expect(saveProblem()).toBeNull();
   });
 
   it('does not keep a failed start: asking again tries again', async () => {

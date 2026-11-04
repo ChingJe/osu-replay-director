@@ -16,7 +16,8 @@ export interface SaveProblem {
   readonly detail: string;
 }
 
-export type SaveSource = 'prefs' | 'projects';
+/** `prefs-read`: the settings were not read (not changes waiting: nothing is lost by closing). */
+export type SaveSource = 'prefs' | 'projects' | 'prefs-read';
 
 const problems = new Map<SaveSource, SaveProblem>();
 const listeners = new Set<() => void>();
@@ -50,9 +51,18 @@ export function setSaveProblem(source: SaveSource, problem: SaveProblem | null):
   for (const listener of listeners) listener();
 }
 
-/** What is not saved now (the prefs' problem first); null when everything is. */
+/**
+ * What is not saved now (the prefs' problem first): changes waiting for a write that failed; null
+ * when everything is saved. Settings that could not be read are not among them (see
+ * {@link shownProblem}): there is nothing of the user's to lose.
+ */
 export function saveProblem(): SaveProblem | null {
   return problems.get('prefs') ?? problems.get('projects') ?? null;
+}
+
+/** What the page shows: {@link saveProblem}, or else that the settings were not read. */
+export function shownProblem(): SaveProblem | null {
+  return saveProblem() ?? problems.get('prefs-read') ?? null;
 }
 
 /** Calls `listener` whenever the problem appears, changes or goes; returns what stops it. */

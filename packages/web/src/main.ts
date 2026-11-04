@@ -21,7 +21,7 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
-import { flushProjects, onProjectSaveError } from './studio/project-files.ts';
+import { flushProjects } from './studio/project-files.ts';
 import { ProfileLibrary } from './profiles-ui/profile-library.ts';
 import './studio/plan-preview.css';
 import './play/natural-panel.css';
@@ -46,13 +46,15 @@ import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
 import { DEFAULT_PREFS, mergeAutoChange } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
-import { flushPrefs, initPrefs, loadPrefs, onPrefsSaveError, savePrefs } from './prefs-store.ts';
+import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs-store.ts';
 import type { ReplayInfo } from '@ord/core';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
 import { applyAppearance } from './ui/appearance.ts';
+import { answerCloseRequest } from './close-request.ts';
+import type { CloseRequestDeps } from './close-request.ts';
 import { settleSaves } from './save-guard.ts';
 import { mountSaveIndicator } from './shell/save-indicator.ts';
 import { askUnsaved } from './shell/unsaved-dialog.ts';
@@ -104,6 +106,18 @@ function dispose(): void {
   void flushProjects();
 }
 
+const closeRequestDeps: CloseRequestDeps = {
+  settle: settleSaves,
+  ask: () =>
+    askUnsaved({
+      title: 'Quit with changes not saved?',
+      consequence: 'Closing now loses them.',
+      stay: 'Cancel',
+      goOn: 'Quit anyway',
+    }),
+  answer: (answer) => call('window.closeAnswer', { answer }),
+};
+
 /**
  * Whether the player may be left: what the studio changed is written first, and when it cannot
  * be written the user is asked (the changes then stay in memory, with the Not saved mark).
@@ -117,24 +131,6 @@ async function canLeavePlayer(): Promise<boolean> {
     stay: 'Stay',
     goOn: 'Leave anyway',
   });
-}
-
-/** The window is being closed: what is held is written; when it cannot be, the user decides. */
-async function answerCloseRequest(): Promise<void> {
-  const answer = (value: 'close' | 'asking' | 'stay'): Promise<unknown> =>
-    call('window.closeAnswer', { answer: value });
-  if (await settleSaves()) {
-    await answer('close');
-    return;
-  }
-  await answer('asking');
-  const quit = await askUnsaved({
-    title: 'Quit with changes not saved?',
-    consequence: 'Closing now loses them.',
-    stay: 'Cancel',
-    goOn: 'Quit anyway',
-  });
-  await answer(quit ? 'close' : 'stay');
 }
 
 /** Remembers `next` and applies what the whole page follows: the theme and the shortcut keys. */
@@ -277,8 +273,6 @@ function forgetOldStorage(): void {
  */
 async function start(): Promise<void> {
   forgetOldStorage();
-  onPrefsSaveError((message) => showToast(message, 'error'));
-  onProjectSaveError((message) => showToast(message, 'error'));
   let notices: string[];
   try {
     notices = await initPrefs();
@@ -295,7 +289,9 @@ async function start(): Promise<void> {
   void profiles.refresh();
   installTooltips();
   mountSaveIndicator();
-  onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest());
+  onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));
+  // Only now can the window be asked before it closes.
+  void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   showLibrary();
   for (const notice of notices) showToast(notice, 'error');
 }
