@@ -1,0 +1,42 @@
+/**
+ * What a frame of the plan shows, for the monitor's readout and for where the player goes when the
+ * studio closes: the front-most play, card or failure effect of the frame. Pure.
+ */
+
+import type { FramePlan, Layer } from '@ord/core/edit';
+import type { SceneKind } from '@ord/core';
+import { sceneName } from './timeline/labels.ts';
+
+type Shown = Extract<Layer, { kind: 'play' | 'scene' | 'fail' }>;
+
+/** The front-most layer of `plan` that is a play, a card or a failure effect; null for none. */
+function frontMost(plan: FramePlan): Shown | null {
+  for (let index = plan.layers.length - 1; index >= 0; index--) {
+    const layer = plan.layers[index]!;
+    if (layer.kind === 'play' || layer.kind === 'scene' || layer.kind === 'fail') return layer;
+  }
+  return null;
+}
+
+/** What the frame shows, in words: "Gameplay", the card's name, "Failure", or black. */
+export function frameName(plan: FramePlan): string {
+  const layer = frontMost(plan);
+  if (layer === null) return 'Black (nothing here)';
+  if (layer.kind === 'scene') return sceneName(layer.scene);
+  return layer.kind === 'play' ? 'Gameplay' : 'Failure';
+}
+
+/** The card the frame shows in front, if it is a card. */
+export function frameCard(plan: FramePlan): SceneKind | null {
+  const layer = frontMost(plan);
+  return layer?.kind === 'scene' ? layer.scene : null;
+}
+
+/** The beatmap time of the front-most play of the frame (where the player goes); null when it has none. */
+export function playTimeOf(plan: FramePlan): number | null {
+  for (let index = plan.layers.length - 1; index >= 0; index--) {
+    const layer = plan.layers[index]!;
+    if (layer.kind === 'play') return layer.time;
+  }
+  return null;
+}

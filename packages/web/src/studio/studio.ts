@@ -20,8 +20,7 @@ import { icon } from '../ui/icons.ts';
 import { StudioLayout } from './studio-layout.ts';
 import { createStudioTools } from './studio-tools.ts';
 import type { StudioToolbarParts } from './studio-tools.ts';
-import { PlanPreview } from './plan-preview.ts';
-import { previewWholeVideo } from './whole-preview.ts';
+import { StudioPreview } from './studio-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { ElementClock } from '../render/types.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
@@ -36,7 +35,6 @@ import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
-import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
 import { MonitorHeader } from './monitor-header.ts';
 import { nudgeClips } from './monitor-nudge.ts';
@@ -78,7 +76,7 @@ export class Studio {
   private readonly stopProfiles: () => void;
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
-  private readonly preview: PlanPreview;
+  private readonly preview: StudioPreview;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
@@ -131,7 +129,7 @@ export class Studio {
       state,
       facts: config.facts,
       frameMs: () => config.frameMs(),
-      boxes: () => config.boxes(),
+      boxes: () => this.preview.boxes(),
       cardFade: (card) => this.scenes.fade(card),
     });
     this.playhead = new StudioPlayhead({
@@ -139,7 +137,8 @@ export class Studio {
       plans: this.plans,
       scenes: () => this.scenes,
       controller: config.controller,
-      active: () => this.open && !this.preview.running,
+      preview: () => (this.preview.ready ? this.preview : null),
+      active: () => this.open,
       setPlayhead: (ms) => this.timeline.setPlayhead(ms),
     });
     this.monitor = new Monitor({
@@ -150,7 +149,9 @@ export class Studio {
         media: windowAssetMedia(),
         element: (id) => state.layout.elements.find((entry) => entry.id === id),
         textLines: (id, onCard) =>
-          config.controller.current?.renderer.textLines(id, onCard) ?? null,
+          this.preview.ready
+            ? this.preview.textLines(id)
+            : (config.controller.current?.renderer.textLines(id, onCard) ?? null),
       }),
       playhead: () => this.playhead.time,
       frameMs: () => config.frameMs(),
@@ -158,7 +159,7 @@ export class Studio {
     });
     this.inspector = new Inspector({
       state,
-      boxes: () => config.boxes(),
+      boxes: () => this.preview.boxes(),
       facts: () => config.facts,
       frameMs: () => config.frameMs(),
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
@@ -181,7 +182,7 @@ export class Studio {
     this.library = new LibraryPanel({
       state,
       styleName,
-      scene: () => this.scenes.shown ?? 'gameplay',
+      scene: () => this.playhead.card() ?? 'gameplay',
       playhead: () => this.playhead.time,
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
       profiles: config.profiles,
@@ -203,10 +204,11 @@ export class Studio {
       breaks: config.breaks,
       scrub: {
         start: () => config.controller.scrubStart(),
-        move: (ms) => this.playhead.seek(ms, true),
+        move: (ms) => this.playhead.seek(ms),
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
+      soloChanged: () => this.preview.projectChanged(),
       keysChanged: () => this.inspector.update(),
       drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
@@ -240,28 +242,18 @@ export class Studio {
     this.stopProfiles = config.profiles.subscribe(() => {
       if (this.open) this.updateStatus();
     });
-    this.scenes = new StudioScenes({
+    this.scenes = new StudioScenes({ state });
+    this.preview = new StudioPreview({
+      config,
       state,
-      scenes: config.scenes,
-      theme: () => config.theme(),
-      monitor: this.monitor,
-      wake: () => config.controller.wake(),
+      plans: this.plans,
+      playhead: this.playhead,
+      open: () => this.open,
+      looping: () => this.looping,
+      solo: () => this.timeline.soloed,
+      seekVideo: (ms) => this.seekVideo(ms),
+      place: () => this.place(),
     });
-    this.preview = new PlanPreview(
-      {
-        stage: config.stage,
-        // The scenes' elements follow the user's "hide UI" alone.
-        setHudShown: (shown) => this.showHud(shown),
-        setMuted: (muted) => config.setMuted(muted),
-        ensureAudio: () => config.ensureAudio(),
-        playbackSpeed: () => config.controller.speed,
-        sceneName: (scene) => sceneName(scene),
-        showScene: (kind, sceneTime, duration) => this.scenes.showAt(kind, sceneTime, duration),
-        hideScene: () => config.scenes.hide(),
-        now: () => performance.now(),
-      },
-      () => config.controller.endOverride(),
-    );
 
     config.screen.append(
       this.library.element,
@@ -304,7 +296,7 @@ export class Studio {
 
   toggle(): void {
     this.open = !this.open;
-    const { screen, controller } = this.config;
+    const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
     this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
@@ -314,8 +306,8 @@ export class Studio {
       this.endNudge();
       this.monitor.cancel();
       this.timeline.cancel();
-      controller.endOverride();
-      this.scenes.showStill(null);
+      // The player's playback goes where the playhead is, and the player has its commands back.
+      this.preview.close();
     } else {
       this.layout.apply();
       this.library.update();
@@ -324,9 +316,9 @@ export class Studio {
       this.timeline.fitToolbar();
       this.updateStatus();
       this.updateMarks();
-      // The playhead starts where the playback is.
-      this.playhead.follow(this.time(), false);
-      this.playhead.showPicture();
+      // The playhead starts where the playback is, and the preview is made (or shown).
+      this.playhead.fromPlayer(this.time());
+      this.preview.open();
     }
     this.config.onToggle(this.open);
   }
@@ -338,7 +330,11 @@ export class Studio {
 
   /** Fits the monitor's layer to the picture. */
   place(): void {
-    this.monitor.place(this.config.stage.querySelector('canvas'));
+    // The picture is the preview's canvas once it is made, else the player's own.
+    this.preview.fit();
+    this.monitor.place(
+      this.preview.ready ? this.preview.canvas : this.config.stage.querySelector('canvas'),
+    );
   }
 
   // ---- The picture at the playhead -----------------------------------------------------
@@ -348,9 +344,8 @@ export class Studio {
   }
 
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
-  seekVideo(ms: number, dragging = false): void {
-    this.playhead.seek(ms, dragging);
-    this.updateOffline();
+  seekVideo(ms: number): void {
+    this.playhead.seek(ms);
     this.monitor.draw();
     this.inspector.update();
   }
@@ -372,10 +367,10 @@ export class Studio {
       this.config.redraw();
       this.config.controller.wake();
     }
+    // The preview follows the project from its next frame.
+    if (change === 'project') this.preview.projectChanged();
     this.monitor.draw();
     if (change === 'selection') this.playhead.showSelectedCard();
-    else this.playhead.showPicture();
-    this.updateOffline();
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
@@ -405,16 +400,9 @@ export class Studio {
     this.toolbar.update();
   }
 
-  /** The element clock at beatmap time `time`: the preview's while it runs, else the playhead's. */
+  /** The element clock at beatmap time `time` (the player's renderer's): the video time it is shown at. */
   elementTime(time: number): number | null {
-    if (this.preview.running) return this.preview.elementTime;
     return videoTimeOfBeatmap(this.state.timeline, time);
-  }
-
-  /** The preview's HUD: the gameplay's as its frame has it; the scenes' as the user's toggle. */
-  private showHud(shown: boolean): void {
-    const hidden = this.config.controller.hudHidden;
-    this.config.controller.current?.renderer.setHudShown(shown && !hidden, !hidden);
   }
 
   /** Why the project cannot be exported now; null when it can. */
@@ -425,17 +413,15 @@ export class Studio {
   }
 
   /** Follows the playback (the player's panel calls it on every update). */
-  setTime(time: number): void {
+  setTime(): void {
     if (!this.open) return;
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
-    if (!this.preview.running) this.playhead.follow(time, this.looping);
     // The panel reads values at the playhead: drawn again as it moves, a few times a second.
     const now = performance.now();
     if (now - this.panelDrawn > PANEL_INTERVAL_MS) {
       this.panelDrawn = now;
       this.inspector.update();
-      this.updateOffline();
       this.updateMarks();
       // Drawing the monitor also works out again what a click would pick.
       this.monitor.draw();
@@ -443,9 +429,10 @@ export class Studio {
       // The picture moves while it plays: what a click would pick under the pointer moves with it.
       this.monitor.refreshHover();
     }
-    const shown = this.scenes.shown;
-    const scene = shown === null ? this.playhead.picture() : sceneName(shown);
-    this.monitorHead.setScene(scene);
+    this.monitorHead.setScene(this.playhead.picture());
+    // The card on the monitor is named on its layer (for the styles and the tests).
+    const card = this.playhead.card();
+    this.monitor.setScene(card === null ? null : { kind: card, name: sceneName(card) });
   }
 
   private toggleLoop(): void {
@@ -463,6 +450,7 @@ export class Studio {
       end: timelineEnd(this.state.timeline),
       timeline: this.state.timeline,
       plan: this.plans.at(this.playhead.time),
+      dropped: this.preview.dropped,
     });
   }
 
@@ -474,14 +462,8 @@ export class Studio {
     this.inspector.redraw();
     this.library.update();
     this.timeline.update();
-    this.updateOffline();
-  }
-
-  /** Shows the "Media offline" card where a picture or video of the playhead's frame is missing. */
-  private updateOffline(): void {
-    this.monitor.showOffline(
-      offlineCards(this.config.state, this.config.boxes(), this.playhead.time),
-    );
+    // What the files changed shows in the picture.
+    this.preview.projectChanged();
   }
 
   /** A library item dropped on a track of the timeline. */
@@ -489,7 +471,7 @@ export class Studio {
     void addAndReport(
       this.config.state,
       item,
-      { scene: this.scenes.shown ?? 'gameplay', playhead: this.playhead.time, drop },
+      { scene: this.playhead.card() ?? 'gameplay', playhead: this.playhead.time, drop },
       (problem) => this.config.toast(problem, 'error'),
     );
   }
@@ -575,23 +557,15 @@ export class Studio {
     this.nudging.end();
   }
 
+  /** Plays the whole video from its start (P, and the toolbar's Preview). */
   private previewWhole(): void {
     const problem = this.exportProblem();
     if (problem !== null) {
       this.config.toast(problem, 'error');
       return;
     }
-    const { controller, state, toast } = this.config;
-    previewWholeVideo({
-      controller,
-      state,
-      preview: this.preview,
-      plans: this.plans,
-      playhead: this.playhead,
-      timeline: this.timeline,
-      time: this.time(),
-      toast,
-    });
+    this.seekVideo(0);
+    this.preview.play();
   }
 
   // ---- Keys ----------------------------------------------------------------------------
@@ -638,7 +612,7 @@ export class Studio {
         : null;
     if (timelineKey !== null && (action === null || action.type === 'nudge')) {
       this.endNudge();
-      if (this.config.state.dragging || this.timeline.dragging || this.preview.running) {
+      if (this.config.state.dragging || this.timeline.dragging) {
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -673,12 +647,10 @@ export class Studio {
     // Any other key ends a run of moves first.
     this.endNudge();
     // While something is dragged, keys would change the project under the drag.
-    if (this.config.state.dragging || this.timeline.dragging || this.preview.running) {
-      if (action.type !== 'toggle' || !this.preview.running) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
+    if (this.config.state.dragging || this.timeline.dragging) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
     }
     if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
       return;
@@ -698,7 +670,7 @@ export class Studio {
   }
 
   /**
-   * Esc in the studio: cancels a drag, stops a preview, drops the selection. With nothing to
+   * Esc in the studio: cancels a drag, pauses the preview, drops the selection. With nothing to
    * cancel it does nothing, so that a press too many loses no work: it neither closes the studio
    * (E does) nor goes back to the library as the player's Esc does; in fullscreen it still leaves
    * fullscreen. Returns whether the key is taken from the player.
@@ -709,8 +681,8 @@ export class Studio {
     }
     if (this.nudging.cancel()) return true;
     if (this.monitor.cancel() || this.timeline.cancel()) return true;
-    if (this.preview.running) {
-      this.config.controller.endOverride();
+    if (this.preview.playing) {
+      this.preview.pause();
       return true;
     }
     if (!this.open) return false;
@@ -737,7 +709,8 @@ export class Studio {
     this.layout.dispose();
     this.lifetime.abort();
     cancelAnimationFrame(this.frame);
-    this.preview.destroy();
+    this.preview.dispose();
+    this.playhead.dispose();
     this.workspaces.destroy();
     this.config.scenes.destroy();
     this.monitor.dispose();

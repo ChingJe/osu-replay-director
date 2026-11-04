@@ -1,0 +1,323 @@
+/**
+ * The picture of the studio's preview: the frames of the video, drawn as the export draws them
+ * (`PlanRenderer`: the time line's `framePlanAt` through the compositor), on a canvas of its own at
+ * the video's size, which the monitor shows. It is made once for a playback and follows the
+ * project: an edit that changes only what the plan says (the clips) goes into the renderer in
+ * place, one that changes the parts (the layout, the theme, the scenes, the files) makes them
+ * again. The playbacks it draws from are kept across that, so an edit while the video plays does
+ * not start the plays over.
+ *
+ * It draws only when asked (`draw`), and the project it is given is taken before the next
+ * draw, never in the middle of one.
+ */
+
+import type {
+  AssetRef,
+  ComponentTheme,
+  LayoutRect,
+  SceneData,
+  SceneKind,
+  SceneLook,
+  VideoLayout,
+} from '@ord/core';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
+import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
+import type { Shot } from '../../export/compose/shot-pool.ts';
+import type { PlayParts } from '../../playback/playback-setup.ts';
+import type { WidgetFeed } from '../../playback/widget-sources.ts';
+import type { GameRenderer } from '../../render/renderer.ts';
+import type { HudState } from '../../render/types.ts';
+import { createSceneView } from '../../scenes/scene-view.ts';
+import type { SceneView } from '../../scenes/scene-view.ts';
+import type { DrawHow, PreviewPicture } from './preview-transport.ts';
+
+/** The frames a quick draw of a moved-to frame goes through before it, in seconds of video. */
+export const QUICK_WARM_SECONDS = 1.5;
+
+/** What of the project the picture is drawn from. */
+export interface PreviewProject {
+  readonly timeline: EditTimeline;
+  readonly layout: VideoLayout;
+  readonly theme: Readonly<ComponentTheme>;
+  readonly sceneLooks: Readonly<Record<SceneKind, SceneLook>>;
+  readonly assets: readonly AssetRef[];
+  /** The hashes of the files the library lacks. */
+  readonly absent: ReadonlySet<string>;
+  /** Missing files by hash, with the names the placeholder shows. */
+  readonly offline: ReadonlyMap<string, string>;
+  /** What elements show on a card and where there is no play (the play's result). */
+  readonly result: Readonly<HudState>;
+}
+
+/** What the cards and the failure effect are drawn from, once it is made. */
+export interface PreviewScenes {
+  readonly data: SceneData;
+  /** Where the player's avatar is (`ord://avatar/…`); null without one. */
+  readonly avatarUrl: string | null;
+  readonly background: string | null;
+}
+
+export interface PreviewRendererInput {
+  /** The element the canvas goes into. */
+  readonly container: HTMLElement;
+  readonly play: PlayParts;
+  readonly widgets: Readonly<Pick<WidgetFeed, 'sources'>>;
+  readonly facts: PlayFacts;
+  readonly look: PlanGameInput['look'];
+  readonly size: { readonly width: number; readonly height: number };
+  readonly fps: number;
+  readonly project: PreviewProject;
+}
+
+/** The kinds of scene (cards, failure card) the clips of `timeline` show. */
+function sceneKinds(timeline: Readonly<EditTimeline>): Set<SceneKind> {
+  const kinds = new Set<SceneKind>();
+  for (const track of timeline.video) {
+    for (const clip of track.clips) if (clip.kind === 'scene') kinds.add(clip.scene);
+  }
+  return kinds;
+}
+
+export class PreviewRenderer implements PreviewPicture {
+  readonly canvas: HTMLCanvasElement;
+  private readonly input: PreviewRendererInput;
+  private readonly game: GameRenderer;
+  /** The playbacks, by the renderer's shot index: they outlive the renderer of a project. */
+  private readonly shots = new Map<number, Shot>();
+  private plan: PlanRenderer | null = null;
+  private current: PreviewProject;
+  private currentScenes: PreviewScenes | null = null;
+  private sceneViews = new Map<string, SceneView>();
+  /** The views being made, by key: asked for once. */
+  private readonly making = new Map<string, Promise<void>>();
+  private pending: { project: PreviewProject; scenes: PreviewScenes | null } | null = null;
+  /** What the parts were last made from, to tell when they must be made again. */
+  private made: {
+    parts: string;
+    look: string;
+    scenes: PreviewScenes | null;
+    views: ReadonlyMap<string, SceneView>;
+    result: Readonly<HudState>;
+  } | null = null;
+  private disposed = false;
+  /** Called when a scene's view has been made, so that the frame is drawn again with it. */
+  onViews: () => void = () => {};
+  /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
+  onNeedScenes: () => void = () => {};
+
+  private constructor(input: PreviewRendererInput, game: GameRenderer) {
+    this.input = input;
+    this.game = game;
+    this.canvas = game.canvas;
+    this.current = input.project;
+  }
+
+  static async create(input: PreviewRendererInput): Promise<PreviewRenderer> {
+    const game = await createPlanGame({
+      container: input.container,
+      play: input.play,
+      look: input.look,
+      size: input.size,
+      layout: input.project.layout,
+      theme: input.project.theme,
+    });
+    return new PreviewRenderer(input, game);
+  }
+
+  /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`); empty before the first draw. */
+  get resolvedRects(): ReadonlyMap<string, LayoutRect> {
+    return this.plan?.resolvedRects ?? new Map();
+  }
+
+  /** The lines of the text element `id` as drawn, in its own coordinates; null for none (it is not a text, or not drawn yet). */
+  textLines(id: string): LayoutRect[] | null {
+    return this.plan?.textLines(id) ?? null;
+  }
+
+  /** The renderer's own count of playbacks made (the bound of what a preview holds). */
+  get sessions(): number {
+    return this.shots.size;
+  }
+
+  /**
+   * The project (and the scene data, once it is made) to draw from the next draw on. Scene views
+   * the clips need that are not made yet are made now, and `onViews` tells when they are.
+   */
+  sync(project: PreviewProject, scenes: PreviewScenes | null): void {
+    this.pending = { project, scenes };
+    if (scenes !== null) this.makeViews(project, scenes);
+  }
+
+  private viewKey(kind: SceneKind, look: SceneLook, theme: Readonly<ComponentTheme>): string {
+    return JSON.stringify([kind, look.styleId, look.options, theme]);
+  }
+
+  private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
+    for (const kind of sceneKinds(project.timeline)) {
+      const look = project.sceneLooks[kind];
+      const key = this.viewKey(kind, look, project.theme);
+      if (this.sceneViews.has(key) || this.making.has(key)) continue;
+      const making = createSceneView(look, scenes.data, project.theme, {
+        background: scenes.background,
+        avatar: scenes.avatarUrl,
+      }).then(
+        (view) => {
+          this.making.delete(key);
+          if (this.disposed) {
+            view.destroy();
+            return;
+          }
+          view.layout(this.input.size);
+          this.sceneViews.set(key, view);
+          this.onViews();
+        },
+        (error: unknown) => {
+          // Left unmade until the look changes: the frames show the card as missing.
+          console.error('The scene cannot be drawn in the preview:', error);
+        },
+      );
+      this.making.set(key, making);
+    }
+  }
+
+  /** Takes the project that was given, making again what it changes. */
+  private apply(): void {
+    const next = this.pending;
+    if (next === null && this.plan !== null) return;
+    const { project, scenes } = next ?? { project: this.current, scenes: this.currentScenes };
+    this.pending = null;
+    this.current = project;
+    this.currentScenes = scenes;
+    const views = new Map<string, SceneView>();
+    const looks = new Map<SceneKind, SceneView>();
+    for (const kind of sceneKinds(project.timeline)) {
+      const key = this.viewKey(kind, project.sceneLooks[kind], project.theme);
+      const view = this.sceneViews.get(key);
+      if (view !== undefined) {
+        views.set(key, view);
+        looks.set(kind, view);
+      }
+    }
+    const parts = partsOf(project);
+    const look = lookKey(project);
+    const made = this.made;
+    const same =
+      made !== null &&
+      this.plan !== null &&
+      made.parts === parts &&
+      made.look === look &&
+      made.scenes === scenes &&
+      made.result === project.result &&
+      sameViews(made.views, views);
+    if (same) {
+      this.plan!.setTimeline(project.timeline);
+      return;
+    }
+    this.plan?.dispose();
+    // The playfield is where the layout puts it before the parts' boxes are worked out.
+    this.game.setVideo({
+      layout: {
+        ...project.layout,
+        elements: project.layout.elements.filter((element) => element.type === 'playfield'),
+      },
+      theme: project.theme,
+    });
+    const planProject: PlanProject = {
+      timeline: project.timeline,
+      layout: project.layout,
+      theme: project.theme,
+      sceneLooks: project.sceneLooks,
+      assets: project.assets,
+      absent: project.absent,
+      offline: project.offline,
+      scenes: looks,
+      sceneData: scenes?.data ?? null,
+      result: project.result,
+      preview: true,
+    };
+    this.plan = new PlanRenderer(
+      {
+        game: this.game,
+        play: this.input.play,
+        widgets: this.input.widgets,
+        facts: this.input.facts,
+        size: this.input.size,
+        fps: this.input.fps,
+        motionBlur: { enabled: false, frames: 1, shutter: 1 },
+        makeShot: (index, game) => this.shotOf(index, game),
+      },
+      planProject,
+    );
+    this.made = { parts, look, scenes, views, result: project.result };
+    // Views of looks no clip uses any more are let go.
+    for (const [key, view] of this.sceneViews) {
+      if (!views.has(key)) {
+        view.destroy();
+        this.sceneViews.delete(key);
+      }
+    }
+  }
+
+  private shotOf(index: number, game: GameRenderer): Shot {
+    let shot = this.shots.get(index);
+    if (shot === undefined) {
+      shot = createShot(this.input.play, this.input.widgets, game, index);
+      this.shots.set(index, shot);
+    }
+    return shot;
+  }
+
+  /** Draws frame `index` as `how` says (the transport's `PreviewPicture`). */
+  async draw(index: number, how: DrawHow): Promise<void> {
+    if (this.disposed) return;
+    this.apply();
+    const plan = this.plan!;
+    // The scene data (the website's answers) is asked for when a frame first shows a scene.
+    if (this.currentScenes === null) {
+      const shown = plan.planAt((index * 1000) / this.input.fps).layers;
+      if (shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail'))
+        this.onNeedScenes();
+    }
+    const exact = how.jump === 'restart' && !how.quick;
+    await plan.render(index, {
+      jump: how.jump,
+      ...(exact ? {} : { warmUpFrames: Math.round(QUICK_WARM_SECONDS * this.input.fps) }),
+      waitForMedia: how.wait,
+      abandon: how.abandon,
+    });
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.plan?.dispose();
+    for (const shot of this.shots.values()) shot.session.stop();
+    this.shots.clear();
+    for (const view of this.sceneViews.values()) view.destroy();
+    this.sceneViews.clear();
+    this.game.destroy();
+  }
+}
+
+/**
+ * What the parts and the compositor of a project depend on besides its clips, as a string to
+ * compare: the layout, the theme, the scenes' looks and the files (which a project made again
+ * from the studio's state holds in new objects, so they are compared by what they say).
+ */
+function lookKey(project: PreviewProject): string {
+  return JSON.stringify([
+    project.layout,
+    project.theme,
+    Object.entries(project.sceneLooks).map(([kind, look]) => [kind, look.styleId, look.options]),
+    project.assets.map((asset) => asset.sha256),
+    [...project.absent],
+    [...project.offline],
+  ]);
+}
+
+function sameViews(a: ReadonlyMap<string, SceneView>, b: ReadonlyMap<string, SceneView>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [key, view] of a) if (b.get(key) !== view) return false;
+  return true;
+}

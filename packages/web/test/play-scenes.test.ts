@@ -1,0 +1,102 @@
+/**
+ * The play's scene data the studio's preview and thumbnail draw from: made once when asked for,
+ * not asked for again after it could not be made until the playback session changes, and nothing
+ * made after the cache is destroyed is kept.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import type { SceneData } from '@ord/core';
+import type { PlayScenes } from '../src/studio/play-scenes.ts';
+
+vi.mock('../src/ipc.ts', () => ({ call: vi.fn() }));
+vi.mock('../src/scenes/build-scene-data.ts', () => ({ buildSceneData: vi.fn() }));
+vi.mock('../src/scenes/scene-sources.ts', () => ({ loadSceneOnline: vi.fn() }));
+
+const { PlayScenesCache, loadPlayScenes } = await import('../src/studio/play-scenes.ts');
+
+/** A promise settled from outside. */
+function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => (resolve = settle));
+  return { promise, resolve };
+}
+
+const SCENES: PlayScenes = {
+  data: { beatmap: { backgroundUrl: null } } as unknown as SceneData,
+  avatarUrl: null,
+};
+
+function cache(load: (signal: AbortSignal) => Promise<PlayScenes | null>, source = () => 1) {
+  const config = { load: vi.fn(load), source: vi.fn(source) };
+  return { scenes: new PlayScenesCache(config), config };
+}
+
+describe('the play’s scene data cache', () => {
+  it('makes the data once and gives it again to whoever asks', async () => {
+    const { scenes, config } = cache(async () => SCENES);
+    expect(await scenes.playScenes()).toBe(SCENES);
+    expect(await scenes.playScenes()).toBe(SCENES);
+    expect(config.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask for the data again until the session changes', async () => {
+    let session = 1;
+    const { scenes, config } = cache(
+      async () => null,
+      () => session,
+    );
+    expect(await scenes.playScenes()).toBeNull();
+    expect(await scenes.playScenes()).toBeNull();
+    expect(config.load).toHaveBeenCalledTimes(1);
+    session = 2;
+    expect(await scenes.playScenes()).toBeNull();
+    expect(config.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again after the data could not be made, from a session that changed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let session = 1;
+    let fail = true;
+    const { scenes } = cache(
+      async () => {
+        if (fail) throw new Error('no network');
+        return SCENES;
+      },
+      () => session,
+    );
+    expect(await scenes.playScenes()).toBeNull();
+    fail = false;
+    session = 2;
+    expect(await scenes.playScenes()).toBe(SCENES);
+  });
+
+  it('keeps nothing made after it is destroyed', async () => {
+    const loading = deferred<PlayScenes | null>();
+    let signal: AbortSignal | null = null;
+    const { scenes } = cache((given) => {
+      signal = given;
+      return loading.promise;
+    });
+    const asked = scenes.playScenes();
+    scenes.destroy();
+    expect(signal!.aborted).toBe(true);
+    loading.resolve({ ...SCENES, avatarUrl: `ord://avatar/${'a'.repeat(64)}` });
+    expect(await asked).toBeNull();
+  });
+});
+
+describe('the play’s scene data', () => {
+  it('stops waiting for the widgets’ sources once aborted', async () => {
+    const abort = new AbortController();
+    const started = performance.now();
+    const made = loadPlayScenes({
+      setup: { data: null, rules: null, replay: null } as never,
+      target: {} as never,
+      extent: {} as never,
+      signal: abort.signal,
+      session: () => null,
+    });
+    abort.abort();
+    expect(await made).toBeNull();
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});

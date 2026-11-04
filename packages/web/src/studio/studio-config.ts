@@ -6,13 +6,15 @@
 import type { ComponentTheme, LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
-import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
+import type { ControlledSession, TransportDelegate } from '../play/playback-controller.ts';
+import type { PlayParts } from '../playback/playback-setup.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { PlaybackSession } from '../playback/session.ts';
 import type { Prefs } from '../prefs.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { StudioLayoutPrefs } from './layout-prefs.ts';
-import type { SceneMonitor } from './scene-monitor.ts';
+import type { PlayScenesCache } from './play-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
 
@@ -25,7 +27,8 @@ export interface PlaySpan {
 /** What the studio uses of the playback controller. */
 export interface StudioController {
   readonly current: {
-    readonly session: ControlledSession;
+    readonly session: ControlledSession &
+      Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
     readonly renderer: {
       setHudShown(shown: boolean, scenes?: boolean): void;
       /** The lines of the text element `id` as drawn, in its own coordinates; null for none. */
@@ -41,8 +44,10 @@ export interface StudioController {
   seekTo(time: number): void;
   playPause(): void;
   readonly playing: boolean;
-  setOverride(override: FrameOverride<ControlledSession> | null): void;
-  endOverride(): void;
+  /** The studio's preview takes the commands and the frame loop while it is open (null gives them back). */
+  setDelegate(delegate: TransportDelegate | null): void;
+  /** Pauses the playback and moves it to beatmap time `time`, whoever has the commands. */
+  moveSessionTo(time: number): void;
   wake(): void;
   pause(): void;
 }
@@ -56,8 +61,8 @@ export interface StudioConfig {
   readonly stage: HTMLElement;
   readonly state: StudioState;
   readonly controller: StudioController;
-  /** Draws the video's scenes on the monitor; the studio destroys it with itself. */
-  readonly scenes: SceneMonitor;
+  /** The play's scene data (the preview and the thumbnail draw the scenes from it); the studio destroys it with itself. */
+  readonly scenes: PlayScenesCache;
   /** The project's component theme as the video has it. */
   theme(): Readonly<ComponentTheme>;
   /** Draws the project as it is now (the renderer takes its layout). */
@@ -67,14 +72,14 @@ export interface StudioConfig {
   readonly range: TimelineRange;
   /** The play's facts: its extent, rate and the song. */
   readonly facts: Readonly<PlayFacts>;
+  /** What the playback's sessions are made from now (the preview draws the same play). */
+  parts(): PlayParts;
   /** The project's frame length, ms. */
   frameMs(): number;
   /** The address of the beatmap's song (for its waveform); null when the set has none. */
   readonly songUrl: string | null;
   readonly markers: MarkersContent;
   readonly breaks: readonly PlaySpan[];
-  setMuted(muted: boolean): void;
-  ensureAudio(): void;
   toast(message: string, kind?: ToastKind): void;
   /** Whether the window is full screen (Esc then leaves it first). */
   isFullScreen(): boolean;

@@ -1,0 +1,256 @@
+/**
+ * The studio's preview as the studio uses it: the picture and the sound (`PreviewHost`), and the
+ * player's commands and frame loop it takes over while the studio is open (`TransportDelegate`):
+ * play, pause, the frame and jump steps, a click or drag on the player's timeline all act on the
+ * video in video time. It also gives the boxes the elements are drawn in, and the range a loop plays.
+ */
+
+import type { LayoutRect } from '@ord/core';
+import { timelineEnd } from '@ord/core/edit';
+import type { TransportDelegate } from '../play/playback-controller.ts';
+import { playTimeOf } from './frame-name.ts';
+import type { PlanSource } from './plan-source.ts';
+import { PreviewHost } from './preview/preview-host.ts';
+import type { MixLoop } from './preview/preview-mix.ts';
+import type { StudioConfig } from './studio-config.ts';
+import type { StudioPlayhead } from './studio-playhead.ts';
+import type { StudioState } from './studio-state.ts';
+import { videoTimeOfBeatmap } from './timeline/playhead.ts';
+
+/** What the studio's preview needs of the studio. */
+export interface StudioPreviewHost {
+  readonly config: StudioConfig;
+  readonly state: StudioState;
+  readonly plans: PlanSource;
+  readonly playhead: StudioPlayhead;
+  /** Whether the studio is open. */
+  open(): boolean;
+  /** Whether the Loop button is on. */
+  looping(): boolean;
+  /** The audio tracks soloed in the timeline. */
+  solo(): ReadonlySet<string>;
+  /** Moves the playhead to video time `ms` and redraws what depends on it. */
+  seekVideo(ms: number): void;
+  /** Fits the monitor's layer to the picture (the preview's canvas came or went). */
+  place(): void;
+}
+
+export class StudioPreview {
+  private readonly studio: StudioPreviewHost;
+  private host: PreviewHost;
+  /** Whether it has the player's commands (it is made and the studio is open). */
+  private delegated = false;
+  /** The beatmap time of the play the playhead is in. */
+  private beatmapTime: number;
+  private readonly delegate: TransportDelegate;
+
+  constructor(studio: StudioPreviewHost) {
+    this.studio = studio;
+    this.beatmapTime = studio.config.range.start;
+    this.host = this.make();
+    this.delegate = this.makeDelegate();
+  }
+
+  private make(): PreviewHost {
+    const { config, state } = this.studio;
+    return new PreviewHost({
+      stage: config.stage,
+      state,
+      facts: config.facts,
+      playback: () => {
+        const current = config.controller.current;
+        return current === null
+          ? null
+          : { parts: config.parts(), session: current.session, songUrl: config.songUrl };
+      },
+      prefs: () => config.prefs(),
+      hudHidden: () => config.controller.hudHidden,
+      scenes: () => config.scenes.playScenes(),
+      solo: () => this.studio.solo(),
+      loop: () => this.loopRange(),
+      toast: (message, kind) => config.toast(message, kind),
+      changed: () => this.changed(),
+    });
+  }
+
+  /** The range a loop plays now, or null for no loop. */
+  private loopRange(): MixLoop | null {
+    if (!this.studio.looping()) return null;
+    const { inOut } = this.studio.state.project;
+    const from = inOut.in ?? 0;
+    const to = inOut.out ?? timelineEnd(this.studio.state.timeline);
+    return to > from ? { in: from, out: to } : null;
+  }
+
+  // ---- What the studio reads --------------------------------------------------------------
+
+  get ready(): boolean {
+    return this.host.ready;
+  }
+
+  get playing(): boolean {
+    return this.host.playing;
+  }
+
+  get canvas(): HTMLCanvasElement | null {
+    return this.host.canvas;
+  }
+
+  /** Frames not drawn in the last second because the computer was behind. */
+  get dropped(): number {
+    return this.host.dropped;
+  }
+
+  /** The preview's time: video ms. */
+  get time(): number {
+    return this.host.time;
+  }
+
+  /** The lines of the text element `id` as drawn; null when the preview does not have them (the player's are used then). */
+  textLines(id: string): LayoutRect[] | null {
+    return this.host.ready ? this.host.textLines(id) : null;
+  }
+
+  /** Fits the canvas into the stage. */
+  fit(): void {
+    this.host.fit();
+  }
+
+  play(): void {
+    this.host.play();
+  }
+
+  pause(): void {
+    this.host.pause();
+  }
+
+  seek(ms: number): void {
+    this.host.seek(ms);
+  }
+
+  /** The project changed (an edit, a file): the picture and the sound follow from the next frame. */
+  projectChanged(): void {
+    this.host.changed();
+  }
+
+  /**
+   * The boxes the elements are drawn in: the player's renderer's, which the studio keeps up to date
+   * with every edit, and for an element that has none there (it shows in the scenes only) and no
+   * rectangle of its own, the box the preview works out for its style's place.
+   */
+  boxes(): ReadonlyMap<string, LayoutRect> {
+    const drawn = this.studio.config.boxes();
+    const own = this.host.resolvedRects;
+    if (own.size === 0) return drawn;
+    const boxes = new Map(drawn);
+    for (const element of this.studio.state.layout.elements) {
+      const box = own.get(element.id);
+      if (box !== undefined && !boxes.has(element.id) && element.rect === null) {
+        boxes.set(element.id, box);
+      }
+    }
+    const playfield = own.get('playfield');
+    if (playfield !== undefined && !boxes.has('playfield')) boxes.set('playfield', playfield);
+    return boxes;
+  }
+
+  // ---- Opening and closing ----------------------------------------------------------------
+
+  /** The studio opened: the preview is shown (made the first time). */
+  open(): void {
+    this.host.setVisible(true);
+    this.changed();
+  }
+
+  /** The studio closed: the preview is hidden and paused, the player's playback goes where the playhead is, and it has its commands back. */
+  close(): void {
+    this.host.setVisible(false);
+    this.studio.playhead.syncPlayer();
+    this.studio.config.controller.setDelegate(null);
+    this.delegated = false;
+  }
+
+  /** The preview is made, or its position or state changed: it takes the player's commands, and shows. */
+  private changed(): void {
+    if (!this.studio.open()) return;
+    const { controller } = this.studio.config;
+    if (this.host.ready && !this.delegated) {
+      this.delegated = true;
+      controller.pause();
+      controller.setDelegate(this.delegate);
+      this.studio.playhead.fromPlayer(this.studio.config.controller.current?.session.time ?? 0);
+    }
+    this.studio.place();
+  }
+
+  // ---- The player's commands --------------------------------------------------------------
+
+  private makeDelegate(): TransportDelegate {
+    const { config } = this.studio;
+    const { state, playhead } = this.studio;
+    /** Moves to the video time of beatmap time `time`, paused (a click or drag on the player's timeline). */
+    const seekBeatmap = (time: number): void => {
+      const at = videoTimeOfBeatmap(state.timeline, time);
+      if (at !== null) this.studio.seekVideo(at);
+    };
+    let resume = false;
+    return {
+      playing: () => this.host.playing,
+      beatmapTime: () => this.beatmapTime,
+      playPause: () => this.host.toggle(),
+      pause: () => this.host.pause(),
+      step: (action) => {
+        if (action.type === 'jump') {
+          this.studio.seekVideo(playhead.time + action.ms);
+          return;
+        }
+        if (this.host.playing) {
+          config.toast('Pause first to step frames.');
+          return;
+        }
+        this.studio.seekVideo(playhead.time + action.frames * config.frameMs());
+      },
+      seekTo: (time) => {
+        this.host.pause();
+        seekBeatmap(time);
+      },
+      scrubStart: () => {
+        resume = this.host.playing;
+        this.host.pause();
+      },
+      scrub: (time) => seekBeatmap(time),
+      scrubEnd: () => {
+        if (resume) this.host.play();
+        resume = false;
+      },
+      frame: () => {
+        this.frame();
+        return { time: this.beatmapTime, playing: this.host.playing };
+      },
+    };
+  }
+
+  /** One animation frame while the studio plays the video: the preview, the playhead. */
+  private frame(): void {
+    const { config, plans, playhead } = this.studio;
+    if (this.host.stale()) {
+      // The frame rate or the playback changed: what the picture was made for is gone.
+      this.host.dispose();
+      config.controller.setDelegate(null);
+      this.delegated = false;
+      this.host = this.make();
+      this.host.setVisible(this.studio.open());
+      return;
+    }
+    this.host.tick();
+    playhead.follow();
+    const plan = plans.at(playhead.time);
+    const time = plan === null ? null : playTimeOf(plan);
+    if (time !== null) this.beatmapTime = time;
+  }
+
+  dispose(): void {
+    this.host.dispose();
+    this.studio.config.controller.setDelegate(null);
+  }
+}

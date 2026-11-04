@@ -1,0 +1,143 @@
+/**
+ * The sound of the studio's preview on the page: an audio context of its own at the mix's rate
+ * (48 kHz), the worklet that plays the stream (`preview-worklet.ts`) and the worker that mixes it
+ * (`mix-worker.ts`). The page hands it what to mix (`begin`), says whether it plays, and reads
+ * where in the video the sound is (`videoMs`): that is the preview's clock, which the picture follows.
+ */
+
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import type { Pcm } from '../../export/audio/mix-types.ts';
+import workletUrl from './preview-worklet.ts?worker&url';
+import type { Tick, ToWorker, ToWorklet } from './audio-protocol.ts';
+import type { FeedStart } from './mix-feeder.ts';
+import { PREVIEW_RATE } from './preview-stream.ts';
+
+/** What the page needs of the sound, however it is played (the tests use a fake). */
+export interface PreviewSound {
+  /** Hands the worker the decoded sound the plans refer to (what it has already is kept). */
+  addAssets(music: Pcm | null | undefined, samples: readonly [string, Pcm][]): void;
+  /** Mixes `start` from now on. */
+  begin(start: FeedStart): void;
+  setPlaying(playing: boolean): void;
+  /** The master volume, 0–1 (the player's volume control). */
+  setVolume(volume: number): void;
+  /**
+   * Where the sound is in the video, ms; null before there is any. It moves on between the
+   * worklet's reports, and stands still while the sound is paused, starved or all played.
+   */
+  videoMs(): number | null;
+  /** Whether the sound is all played (the video's end). */
+  readonly drained: boolean;
+  /** Whether it has been starved of sound since playing began (the mix could not keep up). */
+  readonly starved: boolean;
+  dispose(): void;
+}
+
+export class PreviewAudio implements PreviewSound {
+  private readonly context: AudioContext;
+  private readonly node: AudioWorkletNode;
+  private readonly volume: GainNode;
+  private readonly worker: Worker;
+  private tick: Tick | null = null;
+  /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
+  private seeking: number | null = null;
+
+  private constructor(context: AudioContext, node: AudioWorkletNode, volume: GainNode) {
+    this.context = context;
+    this.node = node;
+    this.volume = volume;
+    this.worker = new Worker(new URL('./mix-worker.ts', import.meta.url), { type: 'module' });
+    // The worker sends the sound to the worklet directly, so the page's busy moments do not reach it.
+    const channel = new MessageChannel();
+    this.toWorklet({ type: 'link', port: channel.port1 }, [channel.port1]);
+    this.toWorker({ type: 'link', port: channel.port2 }, [channel.port2]);
+    node.port.onmessage = (event: MessageEvent<Tick>) => {
+      this.tick = event.data;
+    };
+  }
+
+  /** Makes the sound, once the page may start an audio context (call it from the user's action). */
+  static async create(): Promise<PreviewAudio> {
+    const context = new AudioContext({
+      sampleRate: EXPORT_SAMPLE_RATE,
+      latencyHint: 'interactive',
+    });
+    try {
+      await context.audioWorklet.addModule(workletUrl);
+      const node = new AudioWorkletNode(context, 'preview-stream', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+      });
+      const volume = context.createGain();
+      node.connect(volume).connect(context.destination);
+      return new PreviewAudio(context, node, volume);
+    } catch (error) {
+      void context.close();
+      throw error;
+    }
+  }
+
+  private toWorker(message: ToWorker, transfer: Transferable[] = []): void {
+    this.worker.postMessage(message, transfer);
+  }
+
+  private toWorklet(message: ToWorklet, transfer: Transferable[] = []): void {
+    this.node.port.postMessage(message, transfer);
+  }
+
+  addAssets(music: Pcm | null | undefined, samples: readonly [string, Pcm][]): void {
+    const transfer: Transferable[] = [];
+    for (const pcm of [music, ...samples.map(([, sound]) => sound)]) {
+      for (const channel of pcm?.channels ?? []) transfer.push(channel.buffer);
+    }
+    this.toWorker({ type: 'assets', music, samples }, transfer);
+  }
+
+  begin(start: FeedStart): void {
+    if (start.mode === 'seek') this.seeking = start.gen;
+    this.toWorker({ type: 'begin', start });
+  }
+
+  setPlaying(playing: boolean): void {
+    if (playing && this.context.state !== 'running') void this.context.resume();
+    this.toWorklet({ type: 'playing', playing });
+  }
+
+  setVolume(volume: number): void {
+    this.volume.gain.value = volume;
+  }
+
+  videoMs(): number | null {
+    const { tick } = this;
+    if (tick === null || tick.video === null) return null;
+    if (this.seeking !== null) {
+      // Until the sound moved to is the one playing, the clock has nothing to say.
+      if (tick.gen === null || tick.gen < this.seeking) return null;
+      this.seeking = null;
+    }
+    let frame = tick.video;
+    if (tick.playing && !tick.starved && !tick.drained) {
+      // The worklet reported `tick.time`; the sound heard now left the context a latency ago.
+      const ahead = Math.max(0, this.context.currentTime - tick.time);
+      frame += (ahead - (this.context.outputLatency || 0)) * PREVIEW_RATE;
+    }
+    return (frame * 1000) / PREVIEW_RATE;
+  }
+
+  get drained(): boolean {
+    return this.tick?.drained ?? false;
+  }
+
+  get starved(): boolean {
+    return this.tick?.starved ?? false;
+  }
+
+  dispose(): void {
+    this.toWorker({ type: 'stop' });
+    this.worker.terminate();
+    this.node.port.onmessage = null;
+    this.node.disconnect();
+    void this.context.close();
+  }
+}

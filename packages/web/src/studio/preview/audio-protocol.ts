@@ -1,0 +1,50 @@
+/**
+ * The messages between the page, the mix worker and the audio worklet of the studio's preview.
+ *
+ *   page → worker:    `assets` (the decoded sound the plans refer to), `link` (a port to the
+ *                     worklet), `begin` (what to mix), `stop`
+ *   page → worklet:   `playing`, `clear`
+ *   worker → worklet: `chunk` (mixed sound, over the linked port)
+ *   worklet → page:   `tick` (where it plays, how much it holds)
+ *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
+ */
+
+import type { Pcm } from '../../export/audio/mix-types.ts';
+import type { FeedStart } from './mix-feeder.ts';
+import type { Chunk } from './preview-stream.ts';
+
+export type ToWorker =
+  | {
+      readonly type: 'assets';
+      readonly music: Pcm | null | undefined;
+      readonly samples: readonly [string, Pcm][];
+    }
+  | { readonly type: 'link'; readonly port: MessagePort }
+  | { readonly type: 'begin'; readonly start: FeedStart }
+  | { readonly type: 'stop' };
+
+export type ToWorklet =
+  | { readonly type: 'link'; readonly port: MessagePort }
+  | { readonly type: 'playing'; readonly playing: boolean }
+  | { readonly type: 'clear' };
+
+/** What the worklet says every few milliseconds. */
+export interface Tick {
+  readonly type: 'tick';
+  /** The video frame it plays now; null before any sound came. */
+  readonly video: number | null;
+  /** Which mixing (`FeedStart.gen`) the sound it plays now is of. */
+  readonly gen: number | null;
+  /** Frames it holds ready to play. */
+  readonly buffered: number;
+  readonly playing: boolean;
+  /** It has nothing to play although it should: the sound stopped, and the clock with it. */
+  readonly starved: boolean;
+  /** The video's sound is all played. */
+  readonly drained: boolean;
+  /** The audio context's time (s) when it was said. */
+  readonly time: number;
+}
+
+/** What the worker sends the worklet over the linked port. */
+export type ToStream = ({ readonly type: 'chunk' } & Chunk) | { readonly type: 'end' };

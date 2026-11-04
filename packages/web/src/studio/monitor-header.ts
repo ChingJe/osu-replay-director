@@ -19,12 +19,15 @@ export interface HeaderMarks {
   readonly timeline: Readonly<EditTimeline>;
   /** The frame plan of the playhead; null when none could be made. */
   readonly plan: FramePlan | null;
+  /** Frames the preview did not draw in the last second because the computer was behind. */
+  readonly dropped: number;
 }
 
 export class MonitorHeader {
   readonly element: HTMLElement;
   private readonly scene = el('b');
   private readonly loop: HTMLElement;
+  private readonly dropped: HTMLElement;
   private readonly badges: HTMLElement;
 
   /** `toggleSafeAreas` flips the safe areas on the picture and says whether they are shown now. */
@@ -47,12 +50,22 @@ export class MonitorHeader {
       attrs: { 'data-studio': 'loop-range' },
     });
     this.loop.hidden = true;
+    this.dropped = el('span', {
+      class: 'studio-readout studio-readout--warn',
+      attrs: {
+        'data-studio': 'dropped',
+        'data-tip':
+          'The computer cannot draw the video as fast as it plays, so the preview skips frames to keep up with the sound. The export draws every frame.',
+      },
+    });
+    this.dropped.hidden = true;
     this.badges = el('span', { class: 'studio-badges', attrs: { 'data-studio': 'badges' } });
     this.element = el('div', { class: 'studio-panel__head studio-monhead' }, [
       el('span', { class: 'studio-panel__title', text: 'Program' }),
       el('span', { class: 'studio-readout' }, [el('span', { text: 'Scene ' }), this.scene]),
       el('span', { class: 'studio-readout', text: 'Fit 1920×1080' }),
       this.loop,
+      this.dropped,
       this.badges,
       safe,
     ]);
@@ -69,6 +82,9 @@ export class MonitorHeader {
     const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(inOut.out ?? marks.end)}`;
     this.loop.hidden = !marks.looping;
     if (this.loop.textContent !== range) this.loop.textContent = range;
+    const dropped = marks.dropped > 0 ? `Skipping ${marks.dropped} frames/s` : '';
+    this.dropped.hidden = dropped === '';
+    if (this.dropped.textContent !== dropped) this.dropped.textContent = dropped;
     const badges = monitorBadges(marks.timeline, marks.plan);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
     if (this.badges.dataset.marks === shown) return;

@@ -1,0 +1,329 @@
+/**
+ * The studio's preview as a transport: play, pause, move, loop and edit, with the sound as the
+ * master clock and the picture following it. While it plays, each animation frame reads where the
+ * sound is and draws the frame of the video that time falls in; when the computer is behind, the
+ * frames in between are not drawn (the clock does not wait for the picture, and the sound never
+ * stops for it). A paused preview shows the frame at its position.
+ *
+ * It knows nothing of the audio API or the renderer (`PreviewSound`, `PreviewMixing` and
+ * `PreviewPicture` are what it uses of them), so the tests run it with fakes on a clock they move.
+ */
+
+import type { PreviewSound } from './preview-audio.ts';
+import type { MixLoop } from './preview-mix.ts';
+
+/** How the picture is drawn. */
+export interface DrawHow {
+  /**
+   * `follow`: the frame comes after the one drawn last, or is the same drawn again, with the
+   * frames between skipped; the playbacks go on from where they were. `restart`: the playhead
+   * moved; the frames the playbacks have been running over are gone through first, so that
+   * the frame is the video's own; `quick` goes through only a few, which is sooner and may differ
+   * a little from the video's frame.
+   */
+  readonly jump: 'follow' | 'restart';
+  readonly quick: boolean;
+  /** Whether to wait for the frames of pictures and videos to be decoded (a still frame does; a playing video does not). */
+  readonly wait: boolean;
+  /** A draw of a moved-to frame stops when this says the caller has moved on. */
+  readonly abandon: () => boolean;
+}
+
+/** What the transport draws frames with. */
+export interface PreviewPicture {
+  /** Draws frame `index` of the video; rejects with an error named `Abandoned` when `how.abandon` says so. */
+  draw(index: number, how: DrawHow): Promise<void>;
+}
+
+/** What the transport asks of the mix. */
+export interface PreviewMixing {
+  /** Mixes from video `ms` on, for the sound to join as `mode` says. */
+  begin(ms: number, mode: 'seek' | 'splice', loop: MixLoop | null): Promise<void>;
+}
+
+export interface TransportConfig {
+  readonly picture: PreviewPicture;
+  readonly mixing: PreviewMixing;
+  /** The sound; null when there is none (no audio device): the picture then runs on the real clock. */
+  readonly sound: PreviewSound | null;
+  /** Real time, ms. */
+  now(): number;
+  /** The video's length now, ms. */
+  duration(): number;
+  /** The project's frame length now, ms. */
+  frameMs(): number;
+  /** The position, the state or what is on show changed: the page shows it. */
+  changed(): void;
+}
+
+/** How long a moved-to frame has to stand before it is drawn exactly, ms. */
+export const SETTLE_MS = 250;
+/** How long after an edit the sound is mixed again, ms. */
+export const REPLAN_MS = 150;
+/** How far ahead of the clock the mix of an edit takes over, ms: the mix and its message must be there before the sound is. */
+export const SPLICE_LEAD_MS = 300;
+/** Frames further ahead than this many seconds are a move, not a skip. */
+const FOLLOW_SECONDS = 2;
+/** How long dropped frames are counted for the readout, ms. */
+const DROP_WINDOW_MS = 1000;
+
+/** The index of the frame shown at video time `ms`: its frame, the last one at the end. */
+export function frameIndexAt(ms: number, frameMs: number, duration: number): number {
+  const last = Math.max(0, Math.ceil(duration / frameMs - 1e-9) - 1);
+  return Math.max(0, Math.min(last, Math.floor(ms / frameMs + 1e-6)));
+}
+
+/** What is on the picture. */
+interface Drawn {
+  readonly index: number;
+  /** The `seeks` count when it was drawn: a later move makes it stale. */
+  readonly seeks: number;
+  /** The `redraws` count when it was drawn. */
+  readonly redraws: number;
+  /** Whether it is exactly the video's frame. */
+  readonly exact: boolean;
+}
+
+export class PreviewTransport {
+  private readonly config: TransportConfig;
+  private position = 0;
+  private isPlaying = false;
+  private loop: MixLoop | null = null;
+  /** The clock of a transport with no sound, and what it counts from. */
+  private wall: { from: number; at: number } | null = null;
+  /** The last time the sound's clock gave, ms. */
+  private lastClock = 0;
+  private drawn: Drawn | null = null;
+  private busy = false;
+  private seeks = 0;
+  private redraws = 0;
+  /** When the picture or the position last changed (for the exact draw of a still frame). */
+  private changedAt = 0;
+  private replanAt: number | null = null;
+  private drops: { at: number; count: number }[] = [];
+  private disposed = false;
+
+  constructor(config: TransportConfig) {
+    this.config = config;
+    this.changedAt = config.now();
+  }
+
+  get playing(): boolean {
+    return this.isPlaying;
+  }
+
+  /** Where the preview is, video ms: the sound's clock while it plays. */
+  get time(): number {
+    return this.isPlaying ? this.lastClock : this.position;
+  }
+
+  /** The frame on the picture; -1 before any. */
+  get frame(): number {
+    return this.drawn?.index ?? -1;
+  }
+
+  /** Whether the picture is exactly the video's frame at the position: it is paused and drawn in full. */
+  get exact(): boolean {
+    return (
+      !this.isPlaying &&
+      !this.busy &&
+      this.drawn?.exact === true &&
+      this.drawn.index === this.targetIndex()
+    );
+  }
+
+  /** Frames not drawn in the last second because the computer was behind. */
+  get dropped(): number {
+    const from = this.config.now() - DROP_WINDOW_MS;
+    return this.drops
+      .filter((entry) => entry.at >= from)
+      .reduce((sum, entry) => sum + entry.count, 0);
+  }
+
+  /** The loop, or null: the sound turns at its end from the next mix on. */
+  setLoop(loop: MixLoop | null): void {
+    const same = loop?.in === this.loop?.in && loop?.out === this.loop?.out;
+    this.loop = loop;
+    if (!same) this.edited();
+  }
+
+  /** The time line, the volumes or the files changed what sounds: the sound is mixed again soon. */
+  edited(): void {
+    if (this.isPlaying) this.replanAt = this.config.now() + REPLAN_MS;
+  }
+
+  /** What the picture shows changed (the layout, a file): the frame is drawn again. */
+  invalidate(): void {
+    this.redraws++;
+    this.changedAt = this.config.now();
+  }
+
+  /** Plays from the position (from the start when it is at the end). */
+  play(): void {
+    if (this.isPlaying || this.disposed) return;
+    const duration = this.config.duration();
+    if (!(duration > 0)) return;
+    if (this.position >= duration - this.config.frameMs()) {
+      this.position = 0;
+      this.seeks++;
+    }
+    this.isPlaying = true;
+    this.lastClock = this.position;
+    this.startMixing();
+    this.config.sound?.setPlaying(true);
+    this.config.changed();
+  }
+
+  private startMixing(): void {
+    this.wall = { from: this.position, at: this.config.now() };
+    void this.config.mixing.begin(this.position, 'seek', this.loop);
+  }
+
+  pause(): void {
+    if (!this.isPlaying) return;
+    this.position = this.lastClock;
+    this.isPlaying = false;
+    this.replanAt = null;
+    this.config.sound?.setPlaying(false);
+    this.changedAt = this.config.now();
+    this.config.changed();
+  }
+
+  /** Moves the preview to video `ms` (playing or not). */
+  seek(ms: number): void {
+    this.position = Math.max(0, Math.min(this.config.duration(), ms));
+    this.lastClock = this.position;
+    // The next frame after the exact one on show is drawn by going on (the playbacks do not start over).
+    const drawn = this.drawn;
+    const next =
+      !this.isPlaying &&
+      !this.busy &&
+      drawn?.exact === true &&
+      drawn.seeks === this.seeks &&
+      this.targetIndex() === drawn.index + 1;
+    if (!next) this.seeks++;
+    this.changedAt = this.config.now();
+    if (this.isPlaying) this.startMixing();
+    this.config.changed();
+  }
+
+  /** The sound's clock, ms; null while it has not reached the position (after a move). */
+  private clockTime(): number | null {
+    const { sound } = this.config;
+    if (sound !== null) return sound.videoMs();
+    const wall = this.wall ?? { from: this.position, at: this.config.now() };
+    return wall.from + (this.config.now() - wall.at);
+  }
+
+  private targetIndex(): number {
+    const ms = this.isPlaying ? this.lastClock : this.position;
+    return frameIndexAt(ms, this.config.frameMs(), this.config.duration());
+  }
+
+  /**
+   * One animation frame: moves the clock, handles the end and the loop's turn, mixes again after
+   * an edit, and draws the frame the time is at when it is not the one on show. Never waits for
+   * the picture: a draw in progress is left to finish and the next call draws where the time is
+   * by then.
+   */
+  tick(): void {
+    if (this.disposed) return;
+    const now = this.config.now();
+    const duration = this.config.duration();
+    if (this.isPlaying) this.advance(now, duration);
+    if (this.busy) return;
+    const index = this.targetIndex();
+    const drawn = this.drawn;
+    const frameMs = this.config.frameMs();
+    const fps = 1000 / frameMs;
+    const moved = drawn === null || drawn.seeks !== this.seeks;
+    const redrawn = drawn !== null && drawn.redraws !== this.redraws;
+    if (this.isPlaying) {
+      if (moved || index < drawn.index || index - drawn.index > FOLLOW_SECONDS * fps) {
+        this.draw(index, 'restart', true);
+      } else if (index !== drawn.index || redrawn) {
+        this.draw(index, 'follow', true);
+      }
+      return;
+    }
+    if (moved || (index !== drawn.index && !(index === drawn.index + 1 && drawn.exact))) {
+      this.draw(index, 'restart', true);
+    } else if (index !== drawn.index || redrawn) {
+      this.draw(index, 'follow', true);
+    } else if (!drawn.exact && now - this.changedAt >= SETTLE_MS) {
+      this.draw(index, 'restart', false);
+    }
+  }
+
+  /** Reads the clock while playing, and acts on the end, a loop's turn and a mix due. */
+  private advance(now: number, duration: number): void {
+    const time = this.clockTime();
+    const { sound } = this.config;
+    if (time !== null) {
+      // The sound turned back to a loop's start: the picture goes there too.
+      if (this.loop !== null && time < this.lastClock - this.config.frameMs() * 2) this.seeks++;
+      this.lastClock = Math.min(time, duration);
+      if (this.loop === null && (time >= duration - 1e-6 || sound?.drained === true)) {
+        this.position = duration;
+        this.isPlaying = false;
+        sound?.setPlaying(false);
+        this.replanAt = null;
+        this.changedAt = now;
+        this.config.changed();
+        return;
+      }
+    }
+    if (this.replanAt !== null && now >= this.replanAt) {
+      this.replanAt = null;
+      const lead = Math.min(duration, this.lastClock + SPLICE_LEAD_MS);
+      void this.config.mixing.begin(lead, 'splice', this.loop);
+    }
+  }
+
+  private draw(index: number, jump: 'follow' | 'restart', quick: boolean): void {
+    const { picture } = this.config;
+    const seeks = this.seeks;
+    const redraws = this.redraws;
+    const before = this.drawn;
+    const how: DrawHow = {
+      jump,
+      quick,
+      wait: !this.isPlaying,
+      // A moved-to frame is not finished when the caller has moved on; an exact one gives way to any change.
+      abandon: () =>
+        this.seeks !== seeks || (!quick && (this.isPlaying || this.redraws !== redraws)),
+    };
+    // Frames the clock passed without drawing them.
+    const skipped = jump === 'follow' && before !== null ? index - before.index - 1 : 0;
+    if (skipped > 0 && this.isPlaying) this.drops.push({ at: this.config.now(), count: skipped });
+    this.busy = true;
+    picture.draw(index, how).then(
+      () => {
+        this.busy = false;
+        const continues = jump === 'follow' && before?.exact === true && skipped <= 0;
+        this.drawn = {
+          index,
+          seeks,
+          redraws,
+          exact: jump === 'restart' ? !quick : continues,
+        };
+        if (skipped > 0 && this.isPlaying)
+          this.drops.push({ at: this.config.now(), count: skipped });
+        this.config.changed();
+      },
+      (error: unknown) => {
+        this.busy = false;
+        if (!(error instanceof Error && error.name === 'Abandoned')) {
+          console.error('The preview could not draw the frame:', error);
+          // Not drawn again until something changes (else the same error every frame).
+          this.drawn = { index, seeks, redraws, exact: true };
+        }
+      },
+    );
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.config.sound?.setPlaying(false);
+  }
+}

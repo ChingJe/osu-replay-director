@@ -1,0 +1,475 @@
+/**
+ * The studio's preview, put together: the canvas the video's frames are drawn on (`PreviewRenderer`),
+ * the sound (`PreviewAudio`, `PreviewMix`) and the transport that plays them
+ * (`PreviewTransport`), made from the playback the studio is on and the project it edits. The
+ * monitor shows its canvas in place of the player's while the studio is open, so what is on the
+ * monitor is the video: the same plan and the same compositor as the export, and the plan the
+ * export mixes, heard.
+ *
+ * It is made when the studio first opens (the playback is loaded by then) and follows the project:
+ * `changed()` says it did, and the next animation frame makes the picture and the sound follow.
+ */
+
+import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
+import type { AssetInfo, LayoutRect, SceneKind, SceneLook } from '@ord/core';
+import { reconcileElementClips, timelineEnd } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import type { VolumeSettings } from '../../audio/volume.ts';
+import { volumeGain } from '../../audio/volume.ts';
+import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import { el } from '../../dom.ts';
+import { gameplayLook } from '../../export/build-job.ts';
+import type { PlayParts } from '../../playback/playback-setup.ts';
+import type { PlaybackSession } from '../../playback/session.ts';
+import { resultHud } from '../../playback/result-hud.ts';
+import type { HudState } from '../../render/types.ts';
+import { projectScenes, projectTheme, shownLayout } from '../../playback/video-look.ts';
+import type { Prefs } from '../../prefs.ts';
+import type { ToastKind } from '../../ui/toast.ts';
+import type { PlayScenes } from '../play-scenes.ts';
+import type { StudioState } from '../studio-state.ts';
+import { PreviewAudio } from './preview-audio.ts';
+import type { PreviewSound } from './preview-audio.ts';
+import { PreviewMix } from './preview-mix.ts';
+import type { MixLoop, MixProject } from './preview-mix.ts';
+import { PreviewRenderer } from './preview-renderer.ts';
+import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
+import { PreviewTransport } from './preview-transport.ts';
+import { exposePreviewHook } from './test-hook.ts';
+
+/** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
+export const PREVIEW_MAX_HEIGHT = 1080;
+
+/** What the host draws from: a loaded playback. */
+export interface PreviewPlayback {
+  readonly parts: PlayParts;
+  readonly session: Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
+  /** The beatmap's song; null when the set has none. */
+  readonly songUrl: string | null;
+}
+
+export interface PreviewHostConfig {
+  /** The element the picture is shown in (the canvas goes in it). */
+  readonly stage: HTMLElement;
+  readonly state: StudioState;
+  readonly facts: Readonly<PlayFacts>;
+  /** The playback to draw; null until it is loaded. */
+  playback(): PreviewPlayback | null;
+  /** The player's settings now, with the volumes as they are set. */
+  prefs(): Prefs;
+  /** Whether the player hides the HUD (H). */
+  hudHidden(): boolean;
+  /** The play's scene data, asked for when the time line shows scenes (made once). */
+  scenes(): Promise<PlayScenes | null>;
+  /** The audio tracks soloed in the timeline. */
+  solo(): ReadonlySet<string>;
+  /** The range a loop plays, or null for no loop. */
+  loop(): MixLoop | null;
+  toast(message: string, kind?: ToastKind): void;
+  /** What the studio shows of the preview changed (its position, whether it plays, what is on show). */
+  changed(): void;
+}
+
+/** The size the video is drawn at: its own, or the same shape at `PREVIEW_MAX_HEIGHT` when taller. */
+export function previewSize(video: { width: number; height: number }): {
+  width: number;
+  height: number;
+} {
+  if (video.height <= PREVIEW_MAX_HEIGHT) return { width: video.width, height: video.height };
+  const scale = PREVIEW_MAX_HEIGHT / video.height;
+  // An even width, as the video's own sizes are.
+  return { width: Math.round((video.width * scale) / 2) * 2, height: PREVIEW_MAX_HEIGHT };
+}
+
+export class PreviewHost {
+  private readonly config: PreviewHostConfig;
+  private readonly holder: HTMLElement;
+  private renderer: PreviewRenderer | null = null;
+  private transport: PreviewTransport | null = null;
+  private sound: PreviewSound | null = null;
+  private starting = false;
+  private dirty = true;
+  private visible = false;
+  /** What the picture was made for: a change of any of these makes it again. */
+  private made: { fps: number; session: unknown; height: number } | null = null;
+  private scenes: PreviewScenes | null = null;
+  private asking = false;
+  private lastHidden = false;
+  private looks: {
+    scenes: unknown;
+    timeline: unknown;
+    value: Record<SceneKind, SceneLook>;
+  } | null = null;
+  private result: { sources: unknown; session: unknown; value: HudState } | null = null;
+  private unexpose: () => void = () => {};
+  /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
+  private slowedBy = 0;
+  private volumeAt = 0;
+  private volumeKey = '';
+  private disposed = false;
+
+  constructor(config: PreviewHostConfig) {
+    this.config = config;
+    this.holder = el('div', { class: 'preview-holder', attrs: { 'data-preview': 'holder' } });
+    this.holder.hidden = true;
+    config.stage.append(this.holder);
+  }
+
+  /** The canvas the video is drawn on; null before the preview is ready. */
+  get canvas(): HTMLCanvasElement | null {
+    return this.renderer?.canvas ?? null;
+  }
+
+  /** Whether the preview is made and shown. */
+  get ready(): boolean {
+    return this.transport !== null && this.visible;
+  }
+
+  get playing(): boolean {
+    return this.transport?.playing ?? false;
+  }
+
+  /** Where the preview is, video ms. */
+  get time(): number {
+    return this.transport?.time ?? 0;
+  }
+
+  /** The frame on the picture; -1 before any. */
+  get frame(): number {
+    return this.transport?.frame ?? -1;
+  }
+
+  /** Whether the picture is exactly the video's frame (it is paused and drawn in full). */
+  get exact(): boolean {
+    return this.transport?.exact ?? false;
+  }
+
+  /** Frames not drawn in the last second because the computer was behind. */
+  get dropped(): number {
+    return this.transport?.dropped ?? 0;
+  }
+
+  /** Makes every draw take `ms` more (the end-to-end tests use it to stand in for a slow computer). */
+  slowDraw(ms: number): void {
+    this.slowedBy = ms;
+  }
+
+  /** The lines of the text element `id` as the picture drew them; null for none. */
+  textLines(id: string): LayoutRect[] | null {
+    return this.renderer?.textLines(id) ?? null;
+  }
+
+  /** Whether the preview has a sound (the computer has an audio output), and where it is, video ms. */
+  get audio(): { readonly on: boolean; readonly ms: number | null; readonly starved: boolean } {
+    const sound = this.sound;
+    return { on: sound !== null, ms: sound?.videoMs() ?? null, starved: sound?.starved ?? false };
+  }
+
+  /** The most playbacks the preview holds at once (see `PreviewRenderer.sessions`). */
+  get sessions(): number {
+    return this.renderer?.sessions ?? 0;
+  }
+
+  /** The boxes the clips without their own rectangle are drawn in; empty until the first draw. */
+  get resolvedRects(): ReadonlyMap<string, LayoutRect> {
+    return this.renderer?.resolvedRects ?? new Map();
+  }
+
+  /** Shows the picture (the studio is open) or hides it; makes it the first time. */
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+    this.holder.hidden = !visible;
+    this.config.stage.toggleAttribute('data-preview-on', visible && this.renderer !== null);
+    if (visible) void this.start();
+    else this.transport?.pause();
+  }
+
+  /** The project changed: the picture and the sound follow from the next frame. */
+  changed(): void {
+    this.dirty = true;
+  }
+
+  // ---- Making it -----------------------------------------------------------------------
+
+  private async start(): Promise<void> {
+    if (this.starting || this.disposed || this.transport !== null) return;
+    const playback = this.config.playback();
+    if (playback === null) return;
+    this.starting = true;
+    try {
+      const prefs = this.config.prefs();
+      const video = prefs.export.video;
+      const size = previewSize(video);
+      const project = this.projectOf();
+      const feed = playback.session.widgetFeed;
+      const renderer = await PreviewRenderer.create({
+        container: this.holder,
+        play: playback.parts,
+        widgets: feed ?? { sources: playback.session.widgetSources },
+        facts: this.config.facts,
+        look: gameplayLook(prefs),
+        size,
+        fps: video.fps,
+        project,
+      });
+      renderer.canvas.classList.add('preview-canvas');
+      if (this.disposed) {
+        renderer.dispose();
+        return;
+      }
+      const sound = await this.makeSound();
+      const mix =
+        sound === null
+          ? null
+          : new PreviewMix(
+              sound,
+              {
+                play: playback.parts,
+                events: playback.session.events,
+                look: gameplayLook(prefs),
+                songUrl: playback.songUrl,
+              },
+              () => this.mixProject(),
+            );
+      const transport = new PreviewTransport({
+        picture: {
+          draw: async (index, how) => {
+            await renderer.draw(index, how);
+            // The tests make the computer slow to see what the preview does when it is.
+            const until = performance.now() + this.slowedBy;
+            while (performance.now() < until);
+          },
+        },
+        mixing: {
+          begin: async (ms, mode, loop) => {
+            await mix?.begin(ms, mode, loop);
+          },
+        },
+        sound,
+        now: () => performance.now(),
+        duration: () => timelineEnd(this.config.state.timeline),
+        frameMs: () => 1000 / this.config.prefs().export.video.fps,
+        changed: () => this.config.changed(),
+      });
+      renderer.onViews = () => transport.invalidate();
+      renderer.onNeedScenes = () => this.askScenes();
+      this.renderer = renderer;
+      this.transport = transport;
+      this.sound = sound;
+      this.made = { fps: video.fps, session: playback.session, height: size.height };
+      this.unexpose = exposePreviewHook(this, () => 1000 / this.config.prefs().export.video.fps);
+      this.config.stage.toggleAttribute('data-preview-on', this.visible);
+      this.applyVolume();
+      this.dirty = true;
+      this.config.changed();
+    } catch (error) {
+      console.error('The preview could not be started:', error);
+      this.config.toast('The preview could not be started.', 'error');
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  /** The sound of the preview; null when the computer has no audio output to make it on. */
+  private async makeSound(): Promise<PreviewSound | null> {
+    try {
+      return await PreviewAudio.create();
+    } catch (error) {
+      console.warn('The preview has no sound:', error);
+      return null;
+    }
+  }
+
+  // ---- Following the project --------------------------------------------------------------
+
+  /** The scene looks of the project: made again only when its scenes or its time line changed. */
+  private sceneLooks(): Record<SceneKind, SceneLook> {
+    const { project } = this.config.state;
+    if (this.looks?.scenes !== project.scenes || this.looks.timeline !== project.timeline) {
+      const value = resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes;
+      this.looks = { scenes: project.scenes, timeline: project.timeline, value };
+    }
+    return this.looks.value;
+  }
+
+  /** The video as the export would make its job of the project: the HUD as the player shows it. */
+  private videoOf(): { layout: PreviewProject['layout']; timeline: EditTimeline } {
+    const { state } = this.config;
+    const hidden = this.config.hudHidden();
+    const layout = shownLayout(state.layout, hidden);
+    const timeline = hidden
+      ? reconcileElementClips(state.timeline, layout, state.layout)
+      : state.timeline;
+    return { layout, timeline };
+  }
+
+  private projectOf(): PreviewProject {
+    const { state } = this.config;
+    const { layout, timeline } = this.videoOf();
+    const known: ReadonlyMap<string, AssetInfo> = knownAssets();
+    const assets = layoutAssets(layout, known, timeline);
+    const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
+    return {
+      timeline,
+      layout,
+      theme: projectTheme(state.project, this.config.prefs()),
+      sceneLooks: this.sceneLooks(),
+      assets,
+      absent,
+      offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),
+      result: this.resultOf(),
+    };
+  }
+
+  /** What the elements show on a card (the play's result), made again only when the widgets' sources change. */
+  private resultOf(): HudState {
+    const session = this.config.playback()?.session;
+    const sources = session?.widgetSources ?? null;
+    if (
+      this.result === null ||
+      this.result.sources !== sources ||
+      this.result.session !== session
+    ) {
+      this.result = {
+        sources,
+        session,
+        value: resultHud(session!.result, sources, this.config.facts.play.end),
+      };
+    }
+    return this.result.value;
+  }
+
+  private mixProject(): MixProject {
+    const prefs = this.config.prefs();
+    const { layout, timeline } = this.videoOf();
+    const assets = layoutAssets(layout, knownAssets(), timeline);
+    return {
+      timeline,
+      facts: this.config.facts,
+      layout,
+      assets,
+      frameMs: 1000 / prefs.export.video.fps,
+      offline: new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256)),
+      volume: prefs.volume,
+      fades: { inMs: prefs.export.audio.fadeInMs, outMs: prefs.export.audio.fadeOutMs },
+      solo: this.config.solo(),
+    };
+  }
+
+  private applyVolume(): void {
+    const volume: VolumeSettings = this.config.prefs().volume;
+    this.sound?.setVolume(volumeGain(volume.master));
+  }
+
+  /**
+   * One animation frame: follows the project (the picture and the sound are made again for what
+   * changed), then moves the transport. Cheap when nothing changed.
+   */
+  tick(): void {
+    const transport = this.transport;
+    const renderer = this.renderer;
+    if (transport === null || renderer === null || !this.visible) return;
+    const now = performance.now();
+    const hidden = this.config.hudHidden();
+    if (hidden !== this.lastHidden) {
+      this.lastHidden = hidden;
+      this.dirty = true;
+    }
+    // The volumes decide the plan: a change of them is an edit; the master volume is the gain at the output.
+    if (now - this.volumeAt > 250) {
+      this.volumeAt = now;
+      const volume = this.config.prefs().volume;
+      const key = `${volume.music}/${volume.effects}`;
+      if (key !== this.volumeKey) {
+        if (this.volumeKey !== '') transport.edited();
+        this.volumeKey = key;
+      }
+      this.applyVolume();
+    }
+    transport.setLoop(this.config.loop());
+    if (this.dirty) {
+      this.dirty = false;
+      const project = this.projectOf();
+      renderer.sync(project, this.scenes);
+      transport.invalidate();
+      transport.edited();
+    }
+    transport.tick();
+  }
+
+  /** Asks for the scene data when a frame first shows a scene or a failure effect (it asks the website, so not before). */
+  private askScenes(): void {
+    if (this.asking || this.scenes !== null) return;
+    this.asking = true;
+    void this.config.scenes().then(
+      (made) => {
+        this.asking = false;
+        if (made === null || this.disposed) return;
+        this.scenes = {
+          data: made.data,
+          avatarUrl: made.avatarUrl,
+          background: made.data.beatmap.backgroundUrl,
+        };
+        this.dirty = true;
+      },
+      () => {
+        this.asking = false;
+      },
+    );
+  }
+
+  // ---- Commands --------------------------------------------------------------------------
+
+  play(): void {
+    this.transport?.play();
+  }
+
+  pause(): void {
+    this.transport?.pause();
+  }
+
+  toggle(): void {
+    if (this.transport?.playing === true) this.transport.pause();
+    else this.transport?.play();
+  }
+
+  /** Moves the preview to video `ms`. */
+  seek(ms: number): void {
+    this.transport?.seek(ms);
+  }
+
+  /** Fits the canvas into the stage: as large as fits, in the video's shape. */
+  fit(): void {
+    const canvas = this.canvas;
+    if (canvas === null) return;
+    const box = this.config.stage.getBoundingClientRect();
+    if (!(box.width > 0 && box.height > 0)) return;
+    const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+    const width = `${Math.floor(canvas.width * scale)}px`;
+    const height = `${Math.floor(canvas.height * scale)}px`;
+    if (canvas.style.width !== width) canvas.style.width = width;
+    if (canvas.style.height !== height) canvas.style.height = height;
+  }
+
+  /** Whether what the preview was made for no longer holds (the frame rate or the playback changed). */
+  stale(): boolean {
+    const playback = this.config.playback();
+    const made = this.made;
+    if (made === null || playback === null) return false;
+    return (
+      made.fps !== this.config.prefs().export.video.fps ||
+      made.session !== playback.session ||
+      made.height !== previewSize(this.config.prefs().export.video).height
+    );
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.unexpose();
+    this.transport?.dispose();
+    this.sound?.dispose();
+    this.renderer?.dispose();
+    this.holder.remove();
+    this.config.stage.removeAttribute('data-preview-on');
+  }
+}

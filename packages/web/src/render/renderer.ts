@@ -52,8 +52,6 @@ import { FlashlightOverlay } from './flashlight.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
-import { SceneHuds } from './hud/scene-huds.ts';
-import type { SceneShot } from './hud/scene-huds.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
@@ -83,13 +81,6 @@ const MAX_RESOLUTION = 2;
 
 const BLANK_STATE: Readonly<ObjectPlayState> = Object.freeze(createObjectPlayState());
 
-/** What the player can show in place of the gameplay (see `GameRenderer.setCover`). */
-export interface RendererCover {
-  readonly display: Container;
-  /** Lays it out for an output frame of this size. */
-  layout(frame: { width: number; height: number }): void;
-}
-
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
   readonly canvas: HTMLCanvasElement;
@@ -108,14 +99,6 @@ export class GameRenderer {
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
   private readonly root: Container;
-  /** What covers the gameplay in the player (a scene the studio shows); null for none. */
-  private cover: RendererCover | null = null;
-  /** What the elements of the covering scene show; null when the cover has none. */
-  private coverScene: SceneShot | null = null;
-  /** The layout's elements of the scenes other than the gameplay. */
-  private readonly sceneHuds: SceneHuds;
-  /** Where the cover is drawn, scaled like the stage. */
-  private readonly coverLayer = new Container({ visible: false });
   private readonly background: Sprite | null;
   private readonly dim = new Graphics();
   private readonly playfield = new Container();
@@ -224,7 +207,7 @@ export class GameRenderer {
     backgroundTexture: Texture | null,
   ) {
     const { beatmap, skin } = config;
-    this.root = new Container({ children: [this.stage, this.coverLayer] });
+    this.root = new Container({ children: [this.stage] });
     this.host = config.container;
     this.renderer = renderer;
     this.textures = textures;
@@ -287,10 +270,6 @@ export class GameRenderer {
     });
 
     this.hud = new Hud(textures, skin.ini, config.hitWindows, video);
-    this.sceneHuds = new SceneHuds(
-      (look, scene) => new Hud(textures, skin.ini, config.hitWindows, look, scene),
-      video,
-    );
     // Elements before the playfield in the layout's order are behind it.
     this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
     this.circleSize = beatmap.difficulty.circleSize;
@@ -349,8 +328,6 @@ export class GameRenderer {
       old.destroy();
       this.hud = hud;
     }
-    this.sceneHuds.setLook(video);
-    this.placeSceneHud();
     this.resize();
   }
 
@@ -359,22 +336,14 @@ export class GameRenderer {
    * (see `Hud.boxes`), and the playfield's: what the studio selects and moves.
    */
   elementBoxes(playfieldId: string): Map<string, LayoutRect> {
-    // A covering scene's own elements: it has no playfield.
-    if (this.coverScene !== null) {
-      return this.sceneHuds.get(this.coverScene.scene).boxes(this.layout);
-    }
     return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.layout));
   }
 
   /**
-   * The lines of the text element `id` as drawn, in its box's own coordinates; null for none, and
-   * when this draws a card and the plan has the element over the gameplay (`onCard` false) or the
-   * other way round: the monitor draws one scene at a time, not yet the whole plan.
+   * The lines of the text element `id` as drawn, in its box's own coordinates; null for none.
    */
-  textLines(id: string, onCard: boolean): LayoutRect[] | null {
-    const cover = this.coverScene;
-    if ((cover !== null) !== onCard) return null;
-    return (cover === null ? this.hud : this.sceneHuds.get(cover.scene)).textLines(id);
+  textLines(id: string): LayoutRect[] | null {
+    return this.hud.textLines(id);
   }
 
   /** Call after the container element changed size. */
@@ -386,8 +355,6 @@ export class GameRenderer {
     const resolutionChanged = resolution !== this.renderer.resolution;
     this.renderer.resize(fit.width, fit.height, resolution);
     this.stage.scale.set(fit.scale);
-    this.coverLayer.scale.set(fit.scale);
-    this.cover?.layout(this.frame);
     this.placeLayout(resolution, fit.scale, resolutionChanged);
   }
 
@@ -409,7 +376,6 @@ export class GameRenderer {
     this.flashlight.layout(layout);
     // Rasterised parts are made for the size the frame is actually shown at.
     this.hud.layout({ frame: layout, resolution: resolution * fitScale });
-    this.sceneHuds.layout({ frame: layout, resolution: resolution * fitScale });
 
     const pixelsPerUnit = layout.scale * fitScale;
     if (this.context.pixelsPerUnit !== pixelsPerUnit || resolutionChanged) {
@@ -462,53 +428,7 @@ export class GameRenderer {
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
     this.prepare(frame);
-    // The covering scene's elements are brought up to their shot again on every frame drawn: a
-    // picture or a video frame that arrived since the shot was given shows now, as the
-    // gameplay's elements do.
-    if (this.coverScene !== null) this.sceneHuds.show(this.coverScene);
     this.renderer.render(this.root);
-  }
-
-  /**
-   * Draws `cover` in place of the gameplay from the next frame on (the studio shows a scene of
-   * the video on the monitor), laid out for the output frame, with the layout's elements of
-   * `scene` over it; null shows the gameplay again. The gameplay keeps being brought up to date
-   * under it. The caller keeps and destroys the cover.
-   */
-  setCover(cover: RendererCover | null, scene: SceneShot | null = null): void {
-    if (this.destroyed) return;
-    if (this.cover !== cover) {
-      if (this.cover !== null) this.coverLayer.removeChild(this.cover.display);
-      this.cover = cover;
-      if (cover !== null) this.coverLayer.addChild(cover.display);
-      this.stage.visible = cover === null;
-      this.coverLayer.visible = cover !== null;
-      // Marked on the canvas for the page's styles and its tests.
-      this.canvas.dataset.covered = String(cover !== null);
-      this.resize();
-    }
-    this.coverScene = cover === null ? null : scene;
-    this.placeSceneHud();
-  }
-
-  /** Puts the elements of the covering scene, at their shot, over the cover (and no others). */
-  private placeSceneHud(): void {
-    const shot = this.coverScene;
-    const hud = shot === null ? null : this.sceneHuds.show(shot);
-    for (const child of [...this.coverLayer.children]) {
-      if (child !== this.cover?.display && child !== hud?.container) {
-        this.coverLayer.removeChild(child);
-      }
-    }
-    if (hud !== null) this.coverLayer.addChild(hud.container);
-  }
-
-  /**
-   * The layout's elements of the scene of `shot`, brought up to it, for the export to draw over
-   * the scene (fixed-size renderers draw scenes themselves).
-   */
-  sceneElements(shot: SceneShot): Hud {
-    return this.sceneHuds.show(shot);
   }
 
   /**
@@ -723,13 +643,10 @@ export class GameRenderer {
 
   /**
    * Shows or hides the HUD from the next frame on (the "hide UI" toggle); each element keeps its
-   * own setting. `scenes` shows or hides the elements of the scenes apart from the gameplay's (a
-   * preview of the video hides the gameplay's HUD where the video has none, never the scenes'
-   * own); the same as `shown` by default.
+   * own setting.
    */
-  setHudShown(shown: boolean, scenes = shown): void {
+  setHudShown(shown: boolean): void {
     this.hud.setShown(shown);
-    this.sceneHuds.setShown(scenes);
   }
 
   /**
@@ -772,10 +689,7 @@ export class GameRenderer {
 
     this.flashlight.destroy();
     this.hud.destroy();
-    this.sceneHuds.destroy();
     this.shots.destroy();
-    // The cover is its owner's to destroy.
-    if (this.cover !== null) this.coverLayer.removeChild(this.cover.display);
     this.root.destroy({ children: true });
     this.sliderBodies.destroy();
     this.textures.destroy();

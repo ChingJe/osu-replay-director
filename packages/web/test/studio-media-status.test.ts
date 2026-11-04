@@ -3,7 +3,7 @@ import { defaultLayout } from '@ord/core';
 import { reconcileElementClips } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { clipMedia, offlineAt } from '../src/studio/media-status.ts';
+import { clipMedia } from '../src/studio/media-status.ts';
 import type { MediaSource } from '../src/studio/media-status.ts';
 import {
   replaceEverywhere,
@@ -70,28 +70,6 @@ describe('the status of the file a clip plays', () => {
       clipMedia(once.clip, names, media(true, [[VIDEO, once.clip.duration + 5000]]), 1)?.spentFrom,
     ).toBeNull();
     expect(clipMedia(once.clip, names, media(true), 1)?.spentFrom).toBeNull();
-  });
-});
-
-describe('the elements whose file is missing at a time', () => {
-  it('lists the enabled clips under the time, not those beside it or disabled', () => {
-    const { layout, timeline, clip, id } = withVideo(true);
-    const names = elementNames(layout);
-    const there = clip.start + 100;
-    // Every element with a file counts: here the video alone has one.
-    expect(offlineAt(timeline, names, media(false), there)).toEqual([
-      { elementId: id, name: 'cam.mp4' },
-    ]);
-    expect(offlineAt(timeline, names, media(true), there)).toEqual([]);
-    expect(offlineAt(timeline, names, media(false), clip.start - 1)).toEqual([]);
-    const disabled: EditTimeline = {
-      ...timeline,
-      video: timeline.video.map((track) => ({
-        ...track,
-        clips: track.clips.map((c) => (c.id === clip.id ? { ...c, disabled: true } : c)),
-      })),
-    };
-    expect(offlineAt(disabled, names, media(false), there)).toEqual([]);
   });
 });
 

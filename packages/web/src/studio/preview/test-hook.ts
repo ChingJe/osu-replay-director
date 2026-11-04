@@ -1,0 +1,39 @@
+/**
+ * A view of the studio's preview for the end-to-end tests, exposed as `window.__ordTestPreview`:
+ * where it is, whether the picture is exactly the video's frame, and a hash of the pixels of
+ * the canvas (read as the export's frame hashes are). It also moves it to a frame of the video, which
+ * the tests cannot do by pointing at the ruler to the frame. It only exists in builds made with
+ * `ORD_TEST_HOOKS=1` (see `vite.config.ts`); in other builds the code below is removed as dead code.
+ */
+
+import { hashCanvas } from '../../export/test-hook.ts';
+import type { PreviewHost } from './preview-host.ts';
+
+declare const __ORD_TEST_HOOKS__: boolean;
+
+/** Exposes `host` until the function returned is called. Does nothing outside test builds. */
+export function exposePreviewHook(host: PreviewHost, frameMs: () => number): () => void {
+  if (!__ORD_TEST_HOOKS__) return () => {};
+  const hook: NonNullable<Window['__ordTestPreview']> = {
+    snapshot: () => ({
+      ready: host.ready,
+      playing: host.playing,
+      time: host.time,
+      frame: host.frame,
+      exact: host.exact,
+      dropped: host.dropped,
+      sessions: host.sessions,
+      audio: host.audio,
+      size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },
+      hash: host.canvas === null ? null : hashCanvas(host.canvas),
+    }),
+    seekFrame: (index) => host.seek(index * frameMs()),
+    slowDraw: (ms) => host.slowDraw(ms),
+    play: () => host.play(),
+    pause: () => host.pause(),
+  };
+  window.__ordTestPreview = hook;
+  return () => {
+    if (window.__ordTestPreview === hook) delete window.__ordTestPreview;
+  };
+}

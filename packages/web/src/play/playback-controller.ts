@@ -3,7 +3,7 @@
  * (play and pause, jumps and frame steps, marker jumps, speed, the HUD), dragging
  * the timeline, swapping in a new session when Auto is generated again, and the frame loop
  * that advances the session and stops drawing once a paused picture has settled (or hands the
- * session to a preview of the video meanwhile). The playback screen (`playback-view.ts`)
+ * commands and the frame loop to the studio's preview of the video while it is open). The playback screen (`playback-view.ts`)
  * builds the page, hands the controller the loaded playback and forwards input to it.
  */
 
@@ -77,13 +77,23 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
 }
 
 /**
- * Something that drives the session in place of the controller for a while (a preview of the
- * video): called on every animation frame until it returns false or a command ends it.
+ * What takes the commands and the frame loop in place of the session while the studio is open:
+ * the studio plays the video in video time, so the player's play, move and step act on that. The
+ * times it is given and gives are the beatmap's (of the play the playhead is in).
  */
-export interface FrameOverride<S extends ControlledSession> {
-  frame(session: S): boolean;
-  /** It is over: it puts the session back as it found it. */
-  end(): void;
+export interface TransportDelegate {
+  playing(): boolean;
+  /** The beatmap time of the play the playhead is in (where a marker jump goes from). */
+  beatmapTime(): number;
+  playPause(): void;
+  pause(): void;
+  step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
+  seekTo(time: number): void;
+  scrubStart(): void;
+  scrub(time: number): void;
+  scrubEnd(): void;
+  /** Called on every animation frame; says what the panel shows. */
+  frame(): { readonly time: number; readonly playing: boolean };
 }
 
 /** Schedules the frame loop; the browser's animation frames by default. */
@@ -156,7 +166,7 @@ export class PlaybackController<
   private stallWatch: { contextTime: number; since: number; lastFrame: number } | null = null;
   /** Ends the watch on the audio output. */
   private readonly lifetime = new AbortController();
-  private override: FrameOverride<S> | null = null;
+  private delegate: TransportDelegate | null = null;
 
   constructor(config: PlaybackControllerConfig) {
     this.config = config;
@@ -179,7 +189,7 @@ export class PlaybackController<
   }
 
   get playing(): boolean {
-    return this.playback?.session.playing ?? false;
+    return this.delegate?.playing() ?? this.playback?.session.playing ?? false;
   }
 
   /** Starts driving `playback` (loaded); from now on `current` is the one to read. */
@@ -196,26 +206,18 @@ export class PlaybackController<
 
   /** Stops the frame loop and lets the playback go (the owner releases it). */
   dispose(): void {
-    this.override = null;
+    this.delegate = null;
     this.lifetime.abort();
     this.running = false;
     this.scheduler.cancel(this.animationFrame);
     this.playback = null;
   }
 
-  /** Hands the frame loop to `override` until it is done or a command (play, a move) ends it. */
-  setOverride(override: FrameOverride<S> | null): void {
-    this.endOverride();
-    this.override = override;
-    this.wake();
-  }
-
-  /** Ends the override, if any. */
-  endOverride(): void {
-    const override = this.override;
-    if (override === null) return;
-    this.override = null;
-    override.end();
+  /** Hands the commands and the frame loop to `delegate` (the studio's preview), or takes them back (null). */
+  setDelegate(delegate: TransportDelegate | null): void {
+    this.delegate = delegate;
+    this.pendingScrub = null;
+    this.resumeAfterScrub = false;
     this.wake();
   }
 
@@ -252,11 +254,14 @@ export class PlaybackController<
   }
 
   playPause(): void {
-    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
     const { session, range } = playback;
     this.pausedAway = false;
+    if (this.delegate !== null) {
+      this.delegate.playPause();
+      return;
+    }
     if (session.playing) {
       session.pause();
       return;
@@ -292,12 +297,12 @@ export class PlaybackController<
 
   /** Pauses the clock (a completed playback's music too). */
   pause(): void {
-    this.playback?.session.pause();
+    if (this.delegate !== null) this.delegate.pause();
+    else this.playback?.session.pause();
   }
 
   /** The window was hidden: a playing playback pauses until the user plays it again. */
   pauseWhileAway(): void {
-    this.endOverride();
     if (!this.playing) return;
     this.pause();
     this.pausedAway = true;
@@ -378,9 +383,12 @@ export class PlaybackController<
   }
 
   step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void {
-    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
+    if (this.delegate !== null) {
+      this.delegate.step(action);
+      return;
+    }
     if (action.type === 'frame' && this.playing) {
       this.config.toast('Pause first to step frames.');
       return;
@@ -392,7 +400,16 @@ export class PlaybackController<
 
   /** Pauses and moves to `time` (a click on a marker of the timeline). */
   seekTo(time: number): void {
-    this.endOverride();
+    if (this.delegate !== null) {
+      this.pausedAway = false;
+      this.delegate.seekTo(time);
+      return;
+    }
+    this.moveSessionTo(time);
+  }
+
+  /** Pauses the session and moves it to `time`, whoever has the commands (the studio keeps it where its playhead is). */
+  moveSessionTo(time: number): void {
     const playback = this.playback;
     if (!playback) return;
     this.pausedAway = false;
@@ -403,10 +420,10 @@ export class PlaybackController<
 
   /** Jumps to the next (1) or previous (-1) marker of the kinds the timeline shows, paused. */
   jumpToMarker(direction: 1 | -1): void {
-    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
-    const target = playback.panel.markerJump(playback.session.time, direction);
+    const from = this.delegate?.beatmapTime() ?? playback.session.time;
+    const target = playback.panel.markerJump(from, direction);
     if (target === null) {
       this.config.toast(
         direction > 0 ? 'No marker after this point.' : 'No marker before this point.',
@@ -431,17 +448,25 @@ export class PlaybackController<
   // ---- Dragging the timeline -------------------------------------------------
 
   scrubStart(): void {
-    this.endOverride();
+    if (this.delegate !== null) {
+      this.delegate.scrubStart();
+      return;
+    }
     this.resumeAfterScrub = this.playing;
     if (this.resumeAfterScrub) this.playback?.session.pause();
   }
 
   /** Moves to `time` on the next frame (a drag moves faster than frames are drawn). */
   scrub(time: number): void {
-    this.pendingScrub = time;
+    if (this.delegate !== null) this.delegate.scrub(time);
+    else this.pendingScrub = time;
   }
 
   scrubEnd(): void {
+    if (this.delegate !== null) {
+      this.delegate.scrubEnd();
+      return;
+    }
     const playback = this.playback;
     if (!playback) return;
     if (this.pendingScrub !== null) {
@@ -493,10 +518,10 @@ export class PlaybackController<
       return;
     }
     const { session, range, panel } = playback;
-    if (this.override) {
+    if (this.delegate !== null) {
       this.wake();
-      if (!this.override.frame(session)) this.endOverride();
-      panel.update(clampToTimeline(session.time, range), false);
+      const shown = this.delegate.frame();
+      panel.update(clampToTimeline(shown.time, range), shown.playing);
       return;
     }
     if (this.clockStalled(session.playing)) this.audioStalled();

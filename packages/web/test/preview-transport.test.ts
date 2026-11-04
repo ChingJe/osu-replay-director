@@ -1,0 +1,362 @@
+import { describe, expect, it } from 'vitest';
+import type { PreviewSound } from '../src/studio/preview/preview-audio.ts';
+import type { MixLoop } from '../src/studio/preview/preview-mix.ts';
+import {
+  PreviewTransport,
+  REPLAN_MS,
+  SETTLE_MS,
+  SPLICE_LEAD_MS,
+  frameIndexAt,
+} from '../src/studio/preview/preview-transport.ts';
+import type { DrawHow } from '../src/studio/preview/preview-transport.ts';
+
+const FRAME_MS = 1000 / 60;
+const DURATION = 20_000;
+
+/** Lets the callbacks of settled promises run. */
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A sound whose clock the test moves. */
+function fakeSound() {
+  const sound = {
+    ms: null as number | null,
+    drained: false,
+    starved: false,
+    playing: false,
+    volume: 1,
+    added: 0,
+    begun: [] as { gen: number }[],
+    addAssets: () => void sound.added++,
+    begin: (start: { gen: number }) => void sound.begun.push(start),
+    setPlaying: (playing: boolean) => {
+      sound.playing = playing;
+    },
+    setVolume: (volume: number) => {
+      sound.volume = volume;
+    },
+    videoMs: () => sound.ms,
+    dispose: () => {},
+  };
+  return sound;
+}
+
+/**
+ * A picture that takes `cost.ms` of the clock to draw a frame (the test moves the clock, and the
+ * draw is over once the time has passed), and records what it was asked.
+ */
+function fakePicture(clock: { t: number }, cost = { ms: 0 }) {
+  const drawn: { index: number; how: DrawHow; at: number }[] = [];
+  const waiting: { until: number; done: () => void }[] = [];
+  return {
+    drawn,
+    cost,
+    draw(index: number, how: DrawHow): Promise<void> {
+      drawn.push({ index, how, at: clock.t });
+      if (!(cost.ms > 0)) return Promise.resolve();
+      return new Promise((done) => waiting.push({ until: clock.t + cost.ms, done }));
+    },
+    /** Ends the draws the clock has passed the end of. */
+    release(): void {
+      for (const entry of [...waiting]) {
+        if (entry.until > clock.t) continue;
+        waiting.splice(waiting.indexOf(entry), 1);
+        entry.done();
+      }
+    },
+  };
+}
+
+function setUp(options: { sound?: boolean } = {}) {
+  const clock = { t: 1000 };
+  const sound = options.sound === false ? null : fakeSound();
+  const picture = fakePicture(clock);
+  const begun: { ms: number; mode: string; loop: MixLoop | null }[] = [];
+  let changes = 0;
+  const transport = new PreviewTransport({
+    picture,
+    mixing: {
+      begin: async (ms, mode, loop) => {
+        begun.push({ ms, mode, loop });
+        // The sound's clock waits for the new place after a move, as the real one does.
+        if (mode === 'seek' && sound !== null) sound.ms = null;
+      },
+    },
+    sound: sound as PreviewSound | null,
+    now: () => clock.t,
+    duration: () => DURATION,
+    frameMs: () => FRAME_MS,
+    changed: () => void changes++,
+  });
+  /** One animation frame `ms` after the last, then the draw it started. */
+  const frame = async (ms = FRAME_MS): Promise<void> => {
+    clock.t += ms;
+    picture.release();
+    await settle();
+    transport.tick();
+    await settle();
+  };
+  return { transport, clock, sound, picture, begun, frame, changes: () => changes };
+}
+
+describe('the frame at a time', () => {
+  it('is the frame whose time has come, and the last frame at the end', () => {
+    expect(frameIndexAt(0, FRAME_MS, DURATION)).toBe(0);
+    expect(frameIndexAt(FRAME_MS * 5, FRAME_MS, DURATION)).toBe(5);
+    expect(frameIndexAt(FRAME_MS * 5 - 0.01, FRAME_MS, DURATION)).toBe(4);
+    expect(frameIndexAt(DURATION, FRAME_MS, DURATION)).toBe(1199);
+    expect(frameIndexAt(-5, FRAME_MS, DURATION)).toBe(0);
+  });
+});
+
+describe('the preview transport', () => {
+  it('draws the frame at the position when paused: a moved-to frame quickly, then exactly once it stands still', async () => {
+    const { transport, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    expect(picture.drawn.map((entry) => [entry.index, entry.how.jump, entry.how.quick])).toEqual([
+      [120, 'restart', true],
+    ]);
+    expect(transport.exact).toBe(false);
+    await frame(SETTLE_MS);
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: false });
+    expect(transport.exact).toBe(true);
+    // Nothing more is drawn while nothing changes.
+    await frame();
+    await frame();
+    expect(picture.drawn).toHaveLength(2);
+  });
+
+  it('gives up an exact draw when the user moves on, and a quick one when moved again', async () => {
+    const { transport, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    const exact = picture.drawn.at(-1)!.how;
+    expect(exact.abandon()).toBe(false);
+    transport.seek(3000);
+    expect(exact.abandon()).toBe(true);
+    await frame();
+    const quick = picture.drawn.at(-1)!.how;
+    expect(quick.abandon()).toBe(false);
+    transport.seek(4000);
+    expect(quick.abandon()).toBe(true);
+  });
+
+  it('steps to the next frame without starting over when the frame before is exact, and starts over otherwise', async () => {
+    const { transport, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    transport.seek(2000 + FRAME_MS);
+    await frame();
+    expect(picture.drawn.at(-1)).toMatchObject({ index: 121 });
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'follow', quick: true });
+    // Going on from an exact frame keeps it exact: the next step goes on again.
+    transport.seek(2000 + FRAME_MS * 2);
+    await frame();
+    expect(picture.drawn.at(-1)!.how.jump).toBe('follow');
+    // Back a frame, or anywhere else, starts over.
+    transport.seek(2000);
+    await frame();
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: true });
+  });
+
+  it('plays on the sound’s clock: each frame is the one the sound is at', async () => {
+    const { transport, sound, picture, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    expect(sound!.playing).toBe(true);
+    expect(begun).toEqual([{ ms: 1000, mode: 'seek', loop: null }]);
+    // The sound has not started: the picture waits at the position.
+    await frame();
+    await frame();
+    expect(transport.time).toBe(1000);
+    sound!.ms = 1000;
+    await frame();
+    sound!.ms = 1000 + FRAME_MS;
+    await frame();
+    sound!.ms = 1000 + FRAME_MS * 2;
+    await frame();
+    const follows = picture.drawn.filter((entry) => entry.how.jump === 'follow');
+    expect(follows.map((entry) => entry.index)).toEqual([61, 62]);
+    expect(transport.time).toBeCloseTo(1000 + FRAME_MS * 2, 6);
+    expect(transport.dropped).toBe(0);
+  });
+
+  it('drops frames when the picture is slow, and the clock does not wait for it', async () => {
+    const { transport, sound, picture, clock, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    picture.cost.ms = 100;
+    // Every frame costs 100 ms to draw: of the 12 frames passing meanwhile, a few are drawn.
+    const at = clock.t;
+    for (let i = 0; i < 12; i++) {
+      sound!.ms = 1000 + (clock.t - at) + FRAME_MS;
+      await frame(FRAME_MS);
+    }
+    const follows = picture.drawn.filter((entry) => entry.how.jump === 'follow');
+    expect(follows.length).toBeGreaterThan(0);
+    expect(follows.length).toBeLessThan(6);
+    // Frames were drawn and others skipped, none behind.
+    // The clock is the sound's, whatever the picture took.
+    expect(transport.time).toBe(sound!.ms);
+    expect(transport.dropped).toBeGreaterThan(0);
+    // Drawn indices skip ahead; none goes back; the sound was never asked to begin again.
+    const indices = follows.map((entry) => entry.index);
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+    expect(begun).toHaveLength(1);
+    expect(sound!.playing).toBe(true);
+  });
+
+  it('counts dropped frames over the last second only', async () => {
+    const { transport, sound, clock, picture, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    picture.cost.ms = 80;
+    sound!.ms = 1000 + 200;
+    await frame();
+    sound!.ms = 1000 + 400;
+    await frame();
+    expect(transport.dropped).toBeGreaterThan(0);
+    picture.cost.ms = 0;
+    clock.t += 2000;
+    expect(transport.dropped).toBe(0);
+  });
+
+  it('starts the picture over when the playhead is moved while playing, and mixes the sound again from there', async () => {
+    const { transport, sound, picture, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    transport.seek(9000);
+    expect(begun.at(-1)).toEqual({ ms: 9000, mode: 'seek', loop: null });
+    // The sound has not reached the new place: the position stands in for it.
+    await frame();
+    expect(picture.drawn.at(-1)).toMatchObject({ index: 540 });
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: true });
+  });
+
+  it('mixes the sound again a moment after an edit, from just ahead of the clock', async () => {
+    const { transport, sound, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    transport.edited();
+    await frame(REPLAN_MS - 20);
+    expect(begun).toHaveLength(1);
+    sound!.ms = 1150;
+    await frame(40);
+    expect(begun).toHaveLength(2);
+    expect(begun[1]).toEqual({ ms: 1150 + SPLICE_LEAD_MS, mode: 'splice', loop: null });
+    // Paused, an edit mixes nothing.
+    transport.pause();
+    transport.edited();
+    await frame(REPLAN_MS * 2);
+    expect(begun).toHaveLength(2);
+  });
+
+  it('follows a loop’s turn: the picture starts over where the sound went back to', async () => {
+    const { transport, sound, picture, begun, frame } = setUp();
+    const loop = { in: 2000, out: 4000 };
+    transport.setLoop(loop);
+    transport.seek(3000);
+    transport.play();
+    expect(begun[0]).toEqual({ ms: 3000, mode: 'seek', loop });
+    sound!.ms = 3500;
+    await frame();
+    sound!.ms = 3990;
+    await frame();
+    // The sound turned at the loop's end.
+    sound!.ms = 2010;
+    await frame();
+    expect(transport.playing).toBe(true);
+    expect(picture.drawn.at(-1)).toMatchObject({ index: Math.floor(2010 / FRAME_MS) });
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: true });
+  });
+
+  it('mixes again with the new loop when the loop changes while playing', async () => {
+    const { transport, sound, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    transport.setLoop({ in: 500, out: 3000 });
+    await frame(REPLAN_MS + 10);
+    expect(begun.at(-1)).toMatchObject({ mode: 'splice', loop: { in: 500, out: 3000 } });
+  });
+
+  it('stops at the end of the video, and plays on from the start when played again', async () => {
+    const { transport, sound, begun, frame } = setUp();
+    transport.seek(DURATION - 500);
+    transport.play();
+    sound!.ms = DURATION - 100;
+    await frame();
+    expect(transport.playing).toBe(true);
+    sound!.drained = true;
+    sound!.ms = DURATION;
+    await frame();
+    expect(transport.playing).toBe(false);
+    expect(sound!.playing).toBe(false);
+    expect(transport.time).toBe(DURATION);
+    transport.play();
+    expect(begun.at(-1)).toEqual({ ms: 0, mode: 'seek', loop: null });
+    expect(transport.playing).toBe(true);
+  });
+
+  it('runs on the real clock when there is no sound', async () => {
+    const { transport, picture, clock, frame } = setUp({ sound: false });
+    transport.seek(1000);
+    transport.play();
+    clock.t += 500;
+    await frame(0);
+    expect(transport.time).toBeCloseTo(1500, 6);
+    await frame(300);
+    expect(transport.time).toBeCloseTo(1800, 6);
+    expect(picture.drawn.at(-1)!.index).toBe(frameIndexAt(1800, FRAME_MS, DURATION));
+  });
+
+  it('keeps going, and asks again, when a frame could not be drawn', async () => {
+    const { transport, clock, frame } = setUp();
+    let fail = true;
+    const errors: unknown[][] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => void errors.push(args);
+    try {
+      const failing = new PreviewTransport({
+        picture: {
+          draw: async () => {
+            if (fail) throw new Error('lost context');
+          },
+        },
+        mixing: { begin: async () => {} },
+        sound: null,
+        now: () => clock.t,
+        duration: () => DURATION,
+        frameMs: () => FRAME_MS,
+        changed: () => {},
+      });
+      failing.seek(1000);
+      failing.tick();
+      await settle();
+      failing.tick();
+      await settle();
+      // One report, not one a frame.
+      expect(errors).toHaveLength(1);
+      fail = false;
+      failing.seek(1100);
+      failing.tick();
+      await settle();
+      expect(failing.frame).toBe(Math.floor(1100 / FRAME_MS));
+    } finally {
+      console.error = original;
+    }
+    void transport;
+    void frame;
+  });
+});

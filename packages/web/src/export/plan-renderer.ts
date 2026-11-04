@@ -22,7 +22,7 @@
  * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
  */
 
-import { frameTime, jobElements, subframeTimes } from '@ord/core';
+import { frameTime, hasMod, jobElements, resolveComboColours, subframeTimes } from '@ord/core';
 import type {
   AssetRef,
   ComponentTheme,
@@ -32,16 +32,19 @@ import type {
   SceneKind,
   SceneLook,
   VideoLayout,
-  WidgetSources,
 } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
+import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
+import type { WidgetFeed } from '../playback/widget-sources.ts';
+import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
+import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
-import type { GameRenderer } from '../render/renderer.ts';
+import { GameRenderer } from '../render/renderer.ts';
 import type { HudState } from '../render/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import { Compositor } from './compose/compositor.ts';
@@ -57,8 +60,8 @@ export interface PlanRenderSetup {
   readonly game: GameRenderer;
   /** What sessions of the play are made from. */
   readonly play: PlayParts;
-  /** What the information widgets show. */
-  readonly widgets: WidgetSources;
+  /** Where the information widgets' sources are (the sessions read them when they draw). */
+  readonly widgets: Readonly<Pick<WidgetFeed, 'sources'>>;
   /** What the time line is drawn from. */
   readonly facts: PlayFacts;
   /** The video's size in pixels: the renderer's frame. */
@@ -116,11 +119,14 @@ export interface RenderOptions {
 }
 
 /** A frame was not drawn because the caller moved on (`RenderOptions.abandon`). */
-export class Abandoned extends Error {}
+export class Abandoned extends Error {
+  override readonly name = 'Abandoned';
+}
 
 export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
   private compositor: Compositor;
+  private readonly elements: ElementLayers;
   private input: PlanInput;
   private readonly setup: PlanRenderSetup;
   /** The index of the frame drawn last; `-2` before the first. */
@@ -148,6 +154,7 @@ export class PlanRenderer {
       }
     }
     const elements = game.elementLayers({ layout, theme: project.theme }, clipped);
+    this.elements = elements;
     elements.layout(game.frameLayout);
     this.warnings = elements.warnings.map(describeStyleWarning);
     // The boxes of the clips that have none of their own, worked out once.
@@ -196,6 +203,15 @@ export class PlanRenderer {
     const { setup } = this;
     if (setup.makeShot !== undefined) return setup.makeShot(index, setup.game);
     return createShot(setup.play, setup.widgets, setup.game, index);
+  }
+
+  /**
+   * The time line changed to `timeline`, which shows the same elements (`partsOf` is the same):
+   * the frames are drawn from it from now on, and nothing is made again.
+   */
+  setTimeline(timeline: EditTimeline): void {
+    this.input = { ...this.input, timeline };
+    this.compositor.setTimeline(timeline);
   }
 
   /** The plan of the frame `time` (video ms) of the project. */
@@ -298,6 +314,11 @@ export class PlanRenderer {
     }
   }
 
+  /** The lines of the text element `id` as the last frame drew it, in its own coordinates; null for none. */
+  textLines(id: string): LayoutRect[] | null {
+    return this.elements.textLines(id);
+  }
+
   /** The number of playbacks made so far (see `ShotPool`). */
   get sessions(): number {
     return this.compositor.sessions;
@@ -308,13 +329,15 @@ export class PlanRenderer {
     if (this.disposed) return;
     this.disposed = true;
     this.compositor.dispose();
+    // The parts let go of the pictures and videos they hold.
+    this.elements.destroy();
   }
 }
 
 /** A playback of `play` on its own manual clock, drawing with `game`'s shot `index`. */
 export function createShot(
   play: PlayParts,
-  widgets: WidgetSources,
+  widgets: Readonly<Pick<WidgetFeed, 'sources'>>,
   game: GameRenderer,
   index: number,
 ): Shot {
@@ -325,7 +348,81 @@ export function createShot(
     renderer,
     music,
     hitSounds: SILENT_HIT_SOUNDS,
-    widgets: { sources: widgets },
+    widgets,
   });
   return { session, music, captured, index, time: Number.NaN };
+}
+
+/** What the renderer of a play's frames is made for. */
+export interface PlanGameInput {
+  /** The element the canvas is appended to. */
+  readonly container: HTMLElement;
+  readonly play: Pick<PlayParts, 'data' | 'rules'>;
+  /** How the gameplay looks (the Playback settings that decide it). */
+  readonly look: {
+    readonly backgroundDim: number;
+    readonly cursorSize: number;
+    readonly automaticCursorSize: boolean;
+    readonly hideHit300: boolean;
+    readonly ignoreBeatmapColours: boolean;
+  };
+  /** The video's size in pixels. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly layout: VideoLayout;
+  readonly theme: Readonly<ComponentTheme>;
+}
+
+/**
+ * The fixed-size renderer that draws the plays of a video (the gameplay only: the layout's other
+ * elements are `PlanRenderer`'s). Its canvas is the video's size, and keeps what was drawn.
+ */
+export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
+  const { look, size } = input;
+  const { data, rules } = input.play;
+  const colours = playedBeatmapColours(data.parsed.colours, look);
+  await loadHudFont();
+  // The renderer draws the plays only: the elements are the compositor's (`ElementLayers`).
+  const playfieldOnly = {
+    ...input.layout,
+    elements: input.layout.elements.filter((element) => element.type === 'playfield'),
+  };
+  return GameRenderer.create({
+    container: input.container,
+    frame: { width: size.width, height: size.height },
+    fixedSize: true,
+    beatmap: data.beatmap,
+    hitWindows: rules.hitWindows(data.beatmap.difficulty),
+    skin: data.skin,
+    comboColours: resolveComboColours(colours.combo, data.skin.ini.colours.combo),
+    sliderBorder: colours.sliderBorder,
+    sliderTrackOverride: colours.sliderTrackOverride,
+    backgroundUrl: data.backgroundUrl,
+    options: {
+      hidden: hasMod(rules.mods, 'HD'),
+      backgroundDim: look.backgroundDim,
+      cursorSize: look.cursorSize,
+      automaticCursorSize: look.automaticCursorSize,
+      hideHit300: look.hideHit300,
+    },
+    video: { layout: playfieldOnly, theme: input.theme },
+  });
+}
+
+/**
+ * What the parts a `PlanRenderer` makes for a project depend on besides the project's look: the
+ * elements the time line's clips show, and which of those are missing (as a string, to compare).
+ */
+export function partsOf(
+  project: Pick<PlanProject, 'timeline' | 'layout' | 'assets' | 'absent'>,
+): string {
+  const files = jobElements(project.layout, project.assets);
+  const shown = new Set<string>();
+  for (const track of project.timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element') continue;
+      const asset = files.get(clip.elementId)?.asset;
+      shown.add(`${clip.elementId}${asset != null && project.absent.has(asset.sha256) ? '!' : ''}`);
+    }
+  }
+  return [...shown].sort().join(',');
 }

@@ -38,6 +38,9 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+.studio-readout--warn {
+  color: var(--color-warning);
+}
 .studio-readout[hidden] {
   display: none;
 }

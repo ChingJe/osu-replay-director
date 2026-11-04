@@ -218,6 +218,8 @@ export interface PlaybackSetup {
   readonly session: PlaybackSession;
   /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
   autoSession(frames: GameFrame[]): PlaybackSession;
+  /** What the sessions of the playback are made from now (Auto's frames change when it is regenerated). */
+  parts(): PlayParts;
   readonly range: TimelineRange;
   /** The length of the song, ms; null when the set has no audio. */
   readonly songLength: number | null;
@@ -271,19 +273,18 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       rules,
       options.showAssistClicks ?? false,
     );
+    let current: PlayParts = { data, rules, replay, frames, keyFrames, startTime };
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
       const widgets = new WidgetFeed();
-      const session = createPlaySession(
-        { data, rules, replay, frames: played, keyFrames: keys, startTime },
-        {
-          // The renderer of a session made later is set by its owner (it may have been replaced).
-          renderer,
-          music,
-          hitSounds,
-          widgets,
-          audioOffsetMs: () => options.renderer.look().audioOffsetMs,
-        },
-      );
+      current = { data, rules, replay, frames: played, keyFrames: keys, startTime };
+      const session = createPlaySession(current, {
+        // The renderer of a session made later is set by its owner (it may have been replaced).
+        renderer,
+        music,
+        hitSounds,
+        widgets,
+        audioOffsetMs: () => options.renderer.look().audioOffsetMs,
+      });
       feedWidgets(widgets, session.events, {
         data,
         rules,
@@ -307,6 +308,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       bank,
       session,
       autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),
+      parts: () => current,
       range,
       songLength: buffer === null ? null : buffer.duration * 1000,
       audioMissing: data.audioUrl === null,

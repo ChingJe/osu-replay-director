@@ -1,24 +1,29 @@
 /**
- * The studio's playhead in video time and what the monitor shows at it: moving it (a click on the
- * ruler, the frame keys, a card selected) takes the playback to the beatmap time of the play under
- * it or shows the card there; following the playback while it plays; looping between In and Out.
+ * The studio's playhead in video time: moving it (a click on the ruler, the frame keys, a card
+ * selected) moves the preview, which draws the frame there, and, a moment later, takes the player's
+ * playback to the beatmap time of the play under it, so that closing the studio leaves the player
+ * where the playhead is; while the preview plays the playhead follows it.
  */
 
 import { timelineEnd } from '@ord/core/edit';
-import { pictureName, pictureOf } from './plan-preview.ts';
-import type { Picture } from './plan-preview.ts';
+import { frameCard, frameName, playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import type { StudioController } from './studio-config.ts';
 import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
+/** How long after the playhead stops the player's playback follows it, ms (it is brought up to the time by the whole play so far). */
+const PLAYER_FOLLOWS_MS = 200;
+
 export interface StudioPlayheadConfig {
   readonly state: StudioState;
   readonly plans: PlanSource;
   scenes(): StudioScenes;
-  readonly controller: Pick<StudioController, 'scrub' | 'seekTo' | 'playing' | 'playPause'>;
-  /** Whether the monitor shows the playhead's picture (the studio is open, no preview runs). */
+  readonly controller: Pick<StudioController, 'moveSessionTo'>;
+  /** The preview, once there is one: moves to a time. */
+  preview(): { seek(ms: number): void; readonly time: number; readonly playing: boolean } | null;
+  /** Whether the studio is open. */
   active(): boolean;
   /** Draws the playhead on the timeline. */
   setPlayhead(ms: number): void;
@@ -31,6 +36,7 @@ export class StudioPlayhead {
   /** Where the playhead was before a selected card took it; null when none did. */
   private before: number | null = null;
   private named: { timeline: unknown; time: number; text: string } | null = null;
+  private followTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(config: StudioPlayheadConfig) {
     this.config = config;
@@ -40,57 +46,75 @@ export class StudioPlayhead {
     return this.videoTime;
   }
 
-  /**
-   * Moves the playhead to video time `ms`: the playback goes to the beatmap time of the play
-   * under it, or the monitor shows the card there. `dragging`: part of a drag on the ruler (the
-   * playback moves as the drag does).
-   */
-  seek(ms: number, dragging = false): void {
+  /** Moves the playhead to video time `ms`. */
+  seek(ms: number): void {
     // A playhead moved on purpose stays where it was put.
     this.before = null;
-    this.moveTo(ms, dragging);
+    this.moveTo(ms);
   }
 
-  private moveTo(ms: number, dragging = false): void {
-    const { state, controller } = this.config;
+  private moveTo(ms: number): void {
+    const { state } = this.config;
     this.videoTime = Math.max(0, Math.min(timelineEnd(state.timeline), ms));
     this.config.setPlayhead(this.videoTime);
-    const picture = this.showPicture();
-    if (picture?.kind === 'play') {
-      if (dragging) controller.scrub(picture.shot.time);
-      else controller.seekTo(picture.shot.time);
-    }
+    this.config.preview()?.seek(this.videoTime);
+    this.followLater();
   }
 
-  /**
-   * What the monitor shows at the playhead, in words (worked out again only when the time line
-   * or the playhead changed).
-   */
+  /** Puts the playhead where the player's playback is, beatmap ms (the studio opens). */
+  fromPlayer(time: number): void {
+    const at = videoTimeOfBeatmap(this.config.state.timeline, time);
+    if (at === null) return;
+    this.videoTime = at;
+    this.config.setPlayhead(at);
+    this.config.preview()?.seek(at);
+  }
+
+  /** Follows the preview while it plays. */
+  follow(): void {
+    const preview = this.config.preview();
+    if (preview === null || !preview.playing) return;
+    this.videoTime = preview.time;
+    this.config.setPlayhead(this.videoTime);
+  }
+
+  /** Takes the player's playback to where the playhead is, after the playhead has stood still a moment. */
+  private followLater(): void {
+    if (this.followTimer !== null) clearTimeout(this.followTimer);
+    this.followTimer = setTimeout(() => {
+      this.followTimer = null;
+      this.syncPlayer();
+    }, PLAYER_FOLLOWS_MS);
+  }
+
+  /** Takes the player's playback to the beatmap time of the play under the playhead, now. */
+  syncPlayer(): void {
+    if (this.followTimer !== null) {
+      clearTimeout(this.followTimer);
+      this.followTimer = null;
+    }
+    const plan = this.config.plans.at(this.videoTime);
+    const time = plan === null ? null : playTimeOf(plan);
+    if (time !== null && !this.config.preview()?.playing)
+      this.config.controller.moveSessionTo(time);
+  }
+
+  /** What the monitor shows at the playhead, in words. */
   picture(): string {
     const { timeline } = this.config.state;
     if (this.named?.timeline === timeline && this.named.time === this.videoTime) {
       return this.named.text;
     }
     const plan = this.config.plans.at(this.videoTime);
-    const text = plan === null ? 'Nothing' : pictureName(pictureOf(plan, null, timeline.clockRate));
+    const text = plan === null ? 'Nothing' : frameName(plan);
     this.named = { timeline, time: this.videoTime, text };
     return text;
   }
 
-  /** Shows the card or the gameplay for the playhead; the picture of the frame there. */
-  showPicture(): Picture | null {
-    if (!this.config.active()) return null;
+  /** The card the monitor shows at the playhead; null while it shows the gameplay. */
+  card(): ReturnType<typeof frameCard> {
     const plan = this.config.plans.at(this.videoTime);
-    if (plan === null) return null;
-    const picture = pictureOf(plan, null, this.config.state.timeline.clockRate);
-    this.config
-      .scenes()
-      .showStill(
-        picture.kind === 'scene'
-          ? { kind: picture.scene, sceneTime: picture.sceneTime, duration: picture.sceneDuration }
-          : null,
-      );
-    return picture;
+    return plan === null ? null : frameCard(plan);
   }
 
   /**
@@ -110,7 +134,7 @@ export class StudioPlayhead {
       this.moveTo(clip.start + this.config.scenes().settled(clip.scene, clip.duration));
       return;
     }
-    const shown = this.config.scenes().shown;
+    const shown = this.card();
     const element = state.layout.elements.find((entry) => entry.id === state.element);
     const keeps = shown !== null && element?.scenes.includes(shown) === true;
     if (this.before !== null && !keeps) {
@@ -120,25 +144,7 @@ export class StudioPlayhead {
     }
   }
 
-  /**
-   * The playback is at beatmap time `time` (the player's panel updates): the playhead follows it,
-   * unless it rests on a card; playing leaves the card. `looping`: plays on from In at Out.
-   */
-  follow(time: number, looping: boolean): void {
-    const { state, controller } = this.config;
-    const scenes = this.config.scenes();
-    const at = videoTimeOfBeatmap(state.timeline, time);
-    if (scenes.shown !== null && controller.playing) scenes.showStill(null);
-    if (at !== null && scenes.shown === null) this.videoTime = at;
-    this.config.setPlayhead(this.videoTime);
-    if (!looping || !controller.playing) return;
-    const { inOut } = state.project;
-    const from = inOut.in ?? 0;
-    const to = inOut.out ?? timelineEnd(state.timeline);
-    if (to > from && this.videoTime >= to) {
-      // Back to In, and on playing (a seek pauses).
-      this.seek(from);
-      if (!controller.playing) controller.playPause();
-    }
+  dispose(): void {
+    if (this.followTimer !== null) clearTimeout(this.followTimer);
   }
 }

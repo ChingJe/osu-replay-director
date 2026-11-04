@@ -1,0 +1,19 @@
+/* The studio's preview: the canvas the video's frames are drawn on, over the player's picture
+   while the studio is open. */
+
+.preview-holder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.preview-holder[hidden] {
+  display: none;
+}
+.preview-canvas {
+  display: block;
+}
+/* The player's own canvas is not shown while the preview's is. */
+.playback-stage[data-preview-on] > canvas {
+  display: none;
+}

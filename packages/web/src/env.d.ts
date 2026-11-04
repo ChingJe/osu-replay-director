@@ -82,12 +82,42 @@ interface OrdExportSnapshot {
   audioHash: string | null;
 }
 
+/** The studio's preview as the test build's hook reports it (see `studio/preview/test-hook.ts`). */
+interface OrdPreviewSnapshot {
+  readonly ready: boolean;
+  readonly playing: boolean;
+  /** Video ms. */
+  readonly time: number;
+  /** The frame on the picture; -1 before any. */
+  readonly frame: number;
+  /** Whether the picture is exactly the video's frame at the position. */
+  readonly exact: boolean;
+  /** Frames not drawn in the last second because the computer was behind. */
+  readonly dropped: number;
+  /** The playbacks the preview holds. */
+  readonly sessions: number;
+  /** Whether it has a sound, where the sound is (video ms) and whether it has run out of sound to play. */
+  readonly audio: { readonly on: boolean; readonly ms: number | null; readonly starved: boolean };
+  readonly size: { readonly width: number; readonly height: number } | null;
+  /** A hash of the canvas's pixels, as the export's frame hashes are. */
+  readonly hash: string | null;
+}
+
 declare global {
   interface Window {
     /** Provided by the desktop app's preload script; missing in a plain browser. */
     ord?: OrdBridge;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */
+    __ordTestPreview?: {
+      snapshot(): OrdPreviewSnapshot;
+      seekFrame(index: number): void;
+      /** Makes every frame take `ms` more to draw, as a slow computer would. */
+      slowDraw(ms: number): void;
+      play(): void;
+      pause(): void;
+    };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */

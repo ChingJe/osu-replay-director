@@ -430,41 +430,64 @@ describe('the playback controller', () => {
     controller.dispose();
     expect(scheduler.pending).toBe(false);
   });
-  it('hands the frame loop to an override until it is done or a command ends it', () => {
+  it('hands the commands and the frame loop to a delegate until it is taken back', () => {
     const { controller, playback, panel, scheduler } = setUp();
     controller.attach(playback);
     controller.start();
     const session = playback.session;
     const calls: string[] = [];
-    let frames = 2;
-    controller.setOverride({
-      frame(driven) {
-        calls.push(`frame ${driven === session}`);
-        driven.time += 100;
-        return --frames > 0;
+    let playing = false;
+    let time = 0;
+    controller.setDelegate({
+      playing: () => playing,
+      beatmapTime: () => time,
+      playPause: () => void calls.push('playPause'),
+      pause: () => void calls.push('pause'),
+      step: (action) => void calls.push(`step ${action.type}`),
+      seekTo: (to) => void calls.push(`seekTo ${to}`),
+      scrubStart: () => void calls.push('scrubStart'),
+      scrub: (to) => void calls.push(`scrub ${to}`),
+      scrubEnd: () => void calls.push('scrubEnd'),
+      frame: () => {
+        time += 100;
+        return { time, playing };
       },
-      end: () => void calls.push('end'),
     });
     scheduler.tick();
+    playing = true;
     scheduler.tick();
-    expect(calls).toEqual(['frame true', 'frame true', 'end']);
-    // The controller did not update the session itself; the panel follows the override's time.
+    // The controller did not update the session itself; the panel follows the delegate's time.
     expect(session.calls).toEqual([]);
     expect(panel.updates).toEqual([
       [100, false],
-      [200, false],
+      [200, true],
     ]);
-    scheduler.tick();
-    expect(session.calls).toEqual(['update']);
+    expect(controller.playing).toBe(true);
 
-    calls.length = 0;
-    controller.setOverride({ frame: () => true, end: () => void calls.push('end') });
-    scheduler.tick();
     controller.playPause();
-    expect(calls).toEqual(['end']);
+    controller.step({ type: 'frame', frames: 1 });
+    controller.seekTo(5000);
+    controller.scrubStart();
+    controller.scrub(6000);
+    controller.scrubEnd();
+    controller.pause();
+    expect(calls).toEqual([
+      'playPause',
+      'step frame',
+      'seekTo 5000',
+      'scrubStart',
+      'scrub 6000',
+      'scrubEnd',
+      'pause',
+    ]);
+    // None of it reached the session.
+    expect(session.calls).toEqual([]);
+
+    // Taken back, the commands act on the session again.
+    controller.setDelegate(null);
+    controller.playPause();
     expect(session.status).toBe('running');
-    // Ended once only.
-    controller.endOverride();
-    expect(calls).toEqual(['end']);
+    scheduler.tick();
+    expect(session.calls).toContain('update');
   });
 });

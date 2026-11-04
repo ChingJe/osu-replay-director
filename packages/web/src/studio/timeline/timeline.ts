@@ -85,6 +85,8 @@ export interface StudioTimelineConfig {
   readonly density: { compact(): boolean; set(compact: boolean): void };
   /** Whether looping is on, and a click on its button. */
   readonly loop: { active(): boolean; toggle(): void };
+  /** The tracks soloed changed (the preview mixes only those). */
+  soloChanged(): void;
   /** The keyframe selected or the curve shown changed (the panel draws the curve editor). */
   keysChanged(): void;
   /** Moves the playhead to video time `ms` (a jump to a keyframe). */
@@ -331,6 +333,11 @@ export class StudioTimeline {
 
   get razorOn(): boolean {
     return this.razor;
+  }
+
+  /** The audio tracks soloed: the preview mixes only those, when any. */
+  get soloed(): ReadonlySet<string> {
+    return this.solo;
   }
 
   /** Shows whether looping is on. */
@@ -643,6 +650,7 @@ export class StudioTimeline {
     if (button.dataset.act === 'solo' && button.dataset.track) {
       const track = button.dataset.track;
       if (!this.solo.delete(track)) this.solo.add(track);
+      this.config.soloChanged();
       this.render();
       return;
     }

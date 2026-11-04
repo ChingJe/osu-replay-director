@@ -1,11 +1,11 @@
 /**
  * What the timeline's keys and buttons make of the selection (split, delete, link, group…), and
- * the picture the preview takes from a frame of the plan.
+ * what the monitor names a frame of the plan.
  */
 import { describe, expect, it } from 'vitest';
 import { defaultLayout, jobElements } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
-import { pictureOf } from '../src/studio/plan-preview.ts';
+import { frameCard, frameName, playTimeOf } from '../src/studio/frame-name.ts';
 import {
   deleteSelection,
   groupSelection,
@@ -116,14 +116,15 @@ describe('the picture of a frame', () => {
     offline: new Map<string, string>(),
     resolvedRects: new Map(),
   };
-  const at = (ms: number) => pictureOf(framePlanAt(input, ms, ms), null, 1);
+  const at = (ms: number) => framePlanAt(input, ms, ms);
 
   it('is the card in its time, the play in its, and black where nothing is', () => {
-    const card = at(1000);
-    expect(card).toMatchObject({ kind: 'scene', scene: 'playerCard', sceneTime: 1000 });
-    const play = at(12_000);
-    expect(play.kind).toBe('play');
-    if (play.kind === 'play') expect(play.shot.time).toBeCloseTo(FACTS.play.start + 2000, 3);
-    expect(at(10_000_000)).toMatchObject({ kind: 'empty' });
+    expect(frameName(at(1000))).toBe('Player card');
+    expect(frameCard(at(1000))).toBe('playerCard');
+    expect(playTimeOf(at(1000))).toBeNull();
+    expect(frameName(at(12_000))).toBe('Gameplay');
+    expect(frameCard(at(12_000))).toBeNull();
+    expect(playTimeOf(at(12_000))).toBeCloseTo(FACTS.play.start + 2000, 3);
+    expect(frameName(at(10_000_000))).toBe('Black (nothing here)');
   });
 });

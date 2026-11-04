@@ -113,7 +113,7 @@ export class Compositor {
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
   /** Whether the time line has a failure card after its failure effects. */
-  private readonly hasFailCard: boolean;
+  private hasFailCard: boolean;
   /** The ghost pictures of each session: the multiple of the step each of the slots holds. */
   private ghostsNow = new Map<string, number[]>();
   private ghostsBefore = new Map<string, number[]>();
@@ -134,14 +134,28 @@ export class Compositor {
     this.badge = new FastForwardBadge(size);
     this.card = new SkipCard(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
+    this.hasFailCard = this.readFailures(input.timeline);
+  }
+
+  /** Takes the failure effects of `timeline`; whether it has a failure card after them. */
+  private readFailures(timeline: EditTimeline): boolean {
+    this.failClips.clear();
     let failCard = false;
-    for (const track of input.timeline.video) {
+    for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
         if (clip.kind === 'scene' && clip.scene === 'failCard' && !clip.disabled) failCard = true;
       }
     }
-    this.hasFailCard = failCard;
+    return failCard;
+  }
+
+  /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
+  setTimeline(timeline: EditTimeline): void {
+    this.hasFailCard = this.readFailures(timeline);
+    // A failure effect is made for the card that follows it.
+    for (const effect of this.effects.values()) effect.destroy();
+    this.effects.clear();
   }
 
   /** How many playbacks the compositor made so far (see `ShotPool.size`). */

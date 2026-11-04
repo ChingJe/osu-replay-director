@@ -138,7 +138,7 @@ export interface MountedPlayback {
  * A loaded playback, without its session and renderer: the controller owns those (it replaces
  * them), and they are read from its `current`.
  */
-interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSession'> {
+interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSession' | 'parts'> {
   readonly panel: PlayerPanel;
   /** The studio around the picture. */
   readonly studio: Studio;
@@ -260,15 +260,9 @@ function mountOnce(
   let look = options.playback;
   /** The settings the video's look reads (the scenes' accent), read again when they change. */
   let videoPrefs = loadPrefs();
-  /** A preview of the video sounds only in places: the music and the effects are muted meanwhile. */
-  let muted = false;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
   const applyVolumes = (): void =>
-    applyVolume(muted ? { ...volume, music: 0, effects: 0 } : volume, {
-      master,
-      music,
-      effects: loaded?.bank ?? null,
-    });
+    applyVolume(volume, { master, music, effects: loaded?.bank ?? null });
   applyVolumes();
   const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
     music,
@@ -284,8 +278,6 @@ function mountOnce(
   }
   /** Where the playback is, for one reloaded in its place. */
   const here = (): Resume => {
-    // A preview puts the playback back where it was.
-    controller.endOverride();
     const session = controller.current?.session;
     return {
       time: session?.time ?? null,
@@ -613,12 +605,6 @@ function mountOnce(
           save: (layout) => options.onStudioLayoutChange(layout),
         },
         profiles: options.profiles,
-        setMuted(next) {
-          if (next === muted) return;
-          muted = next;
-          applyVolumes();
-        },
-        ensureAudio: () => output.ensureRunning(),
         toast: (message, kind) => showToast(message, kind),
         isFullScreen: () => fullScreen.isOn,
         wake,

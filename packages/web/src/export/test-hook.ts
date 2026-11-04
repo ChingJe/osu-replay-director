@@ -26,23 +26,33 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
   window.__ordTestExports.exports[id] = snapshot;
 }
 
-/** The read-back buffer of `recordFrameHash`, kept between frames. */
+/** The read-back buffer of `hashCanvas`, kept between frames. */
 let pixels: Uint8Array | null = null;
 
 /**
- * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas` (its WebGL context's
- * drawing buffer, read back before the encoder takes it): the tests compare the pictures drawn,
- * which a lossy or hardware encoder would not show exactly. Does nothing outside test builds.
+ * A hash of the pixels of `canvas`'s WebGL drawing buffer (read back before an encoder takes it:
+ * the tests compare the pictures drawn, which a lossy or hardware encoder would not show exactly);
+ * null without a context.
+ */
+export function hashCanvas(canvas: HTMLCanvasElement): string | null {
+  const gl = canvas.getContext('webgl2');
+  if (!gl) return null;
+  const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+  if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  return hashBytes(pixels);
+}
+
+/**
+ * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas`. Does nothing
+ * outside test builds.
  */
 export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasElement): void {
   if (!__ORD_TEST_HOOKS__) return;
   const snapshot = window.__ordTestExports?.exports[id];
-  const gl = canvas.getContext('webgl2');
-  if (!snapshot || !gl) return;
-  const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-  if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-  snapshot.frameHashes[index] = hashBytes(pixels);
+  const hash = hashCanvas(canvas);
+  if (!snapshot || hash === null) return;
+  snapshot.frameHashes[index] = hash;
 }
 
 /**
@@ -62,7 +72,7 @@ export function recordAudioHash(id: string, channels: readonly Float32Array[]): 
 }
 
 /** Two 32-bit FNV-1a hashes of the bytes' 32-bit words (in two orders), as 16 hex digits. */
-function hashBytes(bytes: Uint8Array): string {
+export function hashBytes(bytes: Uint8Array): string {
   const words = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >>> 2);
   let a = 0x811c9dc5;
   let b = 0x01000193;

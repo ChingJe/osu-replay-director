@@ -17,7 +17,8 @@ import {
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
-import type { AssetRef, ExportJob } from '@ord/core';
+import type { AssetRef, VideoLayout } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 
 import { volumeGain } from '../../audio/volume.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
@@ -72,6 +73,9 @@ async function decodeVideo(sha256: string): Promise<DecodedVideo | null> {
   }
 }
 
+/** What was decoded of the files already, by hash: kept by a caller that makes the plan again and again. */
+export type MediaDecodeCache = Map<string, DecodedVideo>;
+
 /** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their decoded sounds. */
 export interface MixedMedia {
   /** By the file's hash: the key of its decoded sound in `sounds`, and the file's duration, ms. */
@@ -84,13 +88,15 @@ export interface MixedMedia {
 
 /**
  * The files of `job`'s enabled media sound clips, decoded, and the clips' base volumes; the files
- * in `offline` (missing) are left out.
+ * in `offline` (missing) are left out. `cache` keeps what was decoded for the next call.
  */
 export async function mixMediaOf(
-  job: Pick<ExportJob, 'timeline'> & {
-    readonly look: Pick<ExportJob['look'], 'layout' | 'assets'>;
+  job: {
+    readonly timeline: Readonly<EditTimeline>;
+    readonly look: { readonly layout: Readonly<VideoLayout>; readonly assets: readonly AssetRef[] };
   },
   offline: ReadonlySet<string>,
+  cache: MediaDecodeCache = new Map(),
 ): Promise<MixedMedia> {
   const elements = jobElements(job.look.layout, job.look.assets);
   const volumes = new Map<string, number>();
@@ -120,7 +126,12 @@ export async function mixMediaOf(
   const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, Pcm>();
   for (const [hash, asset] of wanted) {
-    const video = isAudioType(asset.type) ? await decodeSoundFile(hash) : await decodeVideo(hash);
+    let video = cache.get(hash) ?? null;
+    if (video === null) {
+      video = isAudioType(asset.type) ? await decodeSoundFile(hash) : await decodeVideo(hash);
+      // A file that could not be read is asked for again next time (it may be there by then).
+      if (video !== null) cache.set(hash, video);
+    }
     if (video?.sound == null) continue;
     sounds.set(assetUrl(hash), video.sound);
     files.set(hash, { sample: assetUrl(hash), durationMs: video.durationMs });

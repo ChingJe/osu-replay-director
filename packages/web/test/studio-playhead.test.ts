@@ -1,32 +1,22 @@
-/** The studio's playhead while the playback plays: it follows, and a loop goes back to In. */
-import { describe, expect, it } from 'vitest';
+/** The studio's playhead: it moves the preview, the player follows it, and it follows the preview. */
+import { describe, expect, it, vi } from 'vitest';
 import { defaultLayout } from '@ord/core';
-import type { SceneKind } from '@ord/core';
 import { addCustomElement } from '../src/studio/layout-edit.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
-function setUp(
-  inOut: { in: number | null; out: number | null },
-  layout = defaultLayout(),
-  shown: SceneKind | null = null,
-) {
+function setUp(inOut: { in: number | null; out: number | null }, layout = defaultLayout()) {
   const project = { layout, timeline: newTimeline(layout), inOut } as StudioProject;
   const state = newState(project);
   const calls: string[] = [];
-  const controller = {
-    playing: true,
-    scrub: (ms: number) => void calls.push(`scrub ${ms}`),
-    // As the player does: a seek pauses.
-    seekTo(ms: number) {
+  const preview = {
+    time: 0,
+    playing: false,
+    seek(ms: number) {
       calls.push(`seek ${ms}`);
-      controller.playing = false;
-    },
-    playPause() {
-      calls.push('playPause');
-      controller.playing = !controller.playing;
+      preview.time = ms;
     },
   };
   const placed: number[] = [];
@@ -40,41 +30,59 @@ function setUp(
       cardFade: () => 1,
     }),
     scenes: () =>
-      ({ shown, showStill: () => undefined, settled: () => 500 }) as unknown as ReturnType<
+      ({ settled: () => 500 }) as unknown as ReturnType<
         ConstructorParameters<typeof StudioPlayhead>[0]['scenes']
       >,
-    controller,
+    controller: { moveSessionTo: (time: number) => void calls.push(`player ${time}`) },
+    preview: () => preview,
     active: () => true,
     setPlayhead: (ms) => void placed.push(ms),
   });
-  return { playhead, controller, calls, placed, state };
+  return { playhead, preview, calls, placed, state };
 }
 
 // The play starts at video 10 s, which is beatmap -1 s.
-describe('following the playback', () => {
-  it('puts the playhead at the video time of the beatmap time', () => {
-    const { playhead } = setUp({ in: null, out: null });
-    playhead.follow(0, false);
+describe('the playhead and the preview', () => {
+  it('starts where the player is: the video time of the beatmap time', () => {
+    const { playhead, calls } = setUp({ in: null, out: null });
+    playhead.fromPlayer(0);
     expect(playhead.time).toBeCloseTo(11_000, 3);
+    expect(calls).toEqual([`seek ${playhead.time}`]);
   });
 
-  it('jumps back to In at Out while looping, and keeps playing', () => {
-    const { playhead, controller, calls } = setUp({ in: 10_500, out: 11_000 });
-    playhead.follow(0, true);
-    expect(playhead.time).toBeCloseTo(10_500, 3);
-    expect(calls.some((call) => call.startsWith('seek'))).toBe(true);
-    expect(controller.playing).toBe(true);
-    expect(calls.at(-1)).toBe('playPause');
+  it('moves the preview, and takes the player to the play under it once it stands still', () => {
+    vi.useFakeTimers();
+    try {
+      const { playhead, calls, placed } = setUp({ in: null, out: null });
+      playhead.seek(11_000);
+      playhead.seek(11_500);
+      expect(placed).toEqual([11_000, 11_500]);
+      expect(calls).toEqual(['seek 11000', 'seek 11500']);
+      // Not while it is being moved; a moment after it stops, the player follows.
+      vi.advanceTimersByTime(100);
+      expect(calls.some((call) => call.startsWith('player'))).toBe(false);
+      vi.advanceTimersByTime(200);
+      expect(calls.at(-1)).toBe('player 500');
+      // Video 11.5 s is beatmap 0.5 s: the play starts at video 10 s, beatmap -1 s.
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('does not loop when looping is off or the playback is paused', () => {
-    const off = setUp({ in: 10_500, out: 11_000 });
-    off.playhead.follow(0, false);
-    expect(off.playhead.time).toBeCloseTo(11_000, 3);
-    const paused = setUp({ in: 10_500, out: 11_000 });
-    paused.controller.playing = false;
-    paused.playhead.follow(0, true);
-    expect(paused.calls).toEqual([]);
+  it('leaves the player alone while the preview plays, and follows the preview', () => {
+    const { playhead, preview, calls } = setUp({ in: null, out: null });
+    playhead.seek(11_000);
+    preview.playing = true;
+    playhead.syncPlayer();
+    expect(calls.some((call) => call.startsWith('player'))).toBe(false);
+    preview.time = 12_345;
+    playhead.follow();
+    expect(playhead.time).toBe(12_345);
+    // Paused, it does not move the playhead.
+    preview.playing = false;
+    preview.time = 13_000;
+    playhead.follow();
+    expect(playhead.time).toBe(12_345);
   });
 });
 
@@ -96,7 +104,7 @@ describe('a selected card', () => {
   it('stays on the card while an element that shows in it is selected after its clip', () => {
     const base = defaultLayout();
     const added = addCustomElement(base, 'text', 'results')!;
-    const { playhead, state } = setUp({ in: null, out: null }, added.layout, 'results');
+    const { playhead, state } = setUp({ in: null, out: null }, added.layout);
     playhead.seek(11_000);
     state.selectClip('results');
     playhead.showSelectedCard();
@@ -107,7 +115,7 @@ describe('a selected card', () => {
   });
 
   it('goes back when the element selected after it does not show in the card', () => {
-    const { playhead, state } = setUp({ in: null, out: null }, defaultLayout(), 'results');
+    const { playhead, state } = setUp({ in: null, out: null }, defaultLayout());
     playhead.seek(11_000);
     state.selectClip('results');
     playhead.showSelectedCard();

@@ -4,16 +4,13 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import { hasMod, resolveComboColours } from '@ord/core';
 import type { SceneKind } from '@ord/core';
-import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { resultHud } from '../playback/result-hud.ts';
-import { loadHudFont } from '../render/hud/font.ts';
-import { GameRenderer } from '../render/renderer.ts';
+import type { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
-import { PlanRenderer } from './plan-renderer.ts';
+import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -66,7 +63,7 @@ class ExportFrameRenderer implements FrameRenderer {
       {
         game,
         play: loaded.play.play,
-        widgets: loaded.widgets,
+        widgets: { sources: loaded.widgets },
         facts: loaded.facts,
         size: this.size,
         fps: job.video.fps,
@@ -162,40 +159,19 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
 
 export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
   const { job } = loaded;
-  const look = job.look.gameplay;
-  const { data, rules } = loaded.play.play;
-  const colours = playedBeatmapColours(data.parsed.colours, look);
   // The canvas needs a place in the page; the window is small and never shown.
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden';
   document.body.append(host);
   let game: GameRenderer | null = null;
   try {
-    await loadHudFont();
-    // The renderer draws the plays only: the elements are the compositor's (`ElementLayers`).
-    const playfieldOnly = {
-      ...job.look.layout,
-      elements: job.look.layout.elements.filter((element) => element.type === 'playfield'),
-    };
-    game = await GameRenderer.create({
+    game = await createPlanGame({
       container: host,
-      frame: { width: job.video.width, height: job.video.height },
-      fixedSize: true,
-      beatmap: data.beatmap,
-      hitWindows: rules.hitWindows(data.beatmap.difficulty),
-      skin: data.skin,
-      comboColours: resolveComboColours(colours.combo, data.skin.ini.colours.combo),
-      sliderBorder: colours.sliderBorder,
-      sliderTrackOverride: colours.sliderTrackOverride,
-      backgroundUrl: data.backgroundUrl,
-      options: {
-        hidden: hasMod(rules.mods, 'HD'),
-        backgroundDim: look.backgroundDim,
-        cursorSize: look.cursorSize,
-        automaticCursorSize: look.automaticCursorSize,
-        hideHit300: look.hideHit300,
-      },
-      video: { layout: playfieldOnly, theme: job.look.theme },
+      play: loaded.play.play,
+      look: job.look.gameplay,
+      size: job.video,
+      layout: job.look.layout,
+      theme: job.look.theme,
     });
     const scenes = await createScenes(loaded);
     return new ExportFrameRenderer(loaded, host, game, scenes);

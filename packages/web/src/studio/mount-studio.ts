@@ -19,7 +19,7 @@ import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
-import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
+import { PlayScenesCache, loadPlayScenes } from './play-scenes.ts';
 import { Studio } from './studio.ts';
 import type { StudioConfig } from './studio-config.ts';
 import type { StudioState } from './studio-state.ts';
@@ -54,8 +54,6 @@ export interface StudioHost {
   readonly layout: StudioConfig['layout'];
   /** The difficulty played (the scenes look the website's data up by it). */
   readonly target: PlayTarget;
-  setMuted(muted: boolean): void;
-  ensureAudio(): void;
   toast(message: string, kind?: ToastKind): void;
   isFullScreen(): boolean;
   /** The picture's area changed. */
@@ -67,7 +65,7 @@ export interface StudioHost {
  * scenes show it); without it (it could not be made), what the beatmap and the replay's header
  * say.
  */
-function thumbnailHost(host: StudioHost, scenes: SceneMonitor): ThumbnailHost {
+function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost {
   return {
     skinName: () => skinName(host.target.skinId),
     async projectData() {
@@ -103,7 +101,7 @@ export function mountStudio(host: StudioHost): Studio {
   const { controller, project, setup, panel, top, exportButton } = host;
   const { data, range } = setup;
   const { facts } = host;
-  const scenes = new SceneMonitor({
+  const scenes = new PlayScenesCache({
     load: (signal) =>
       loadPlayScenes({
         setup,
@@ -113,8 +111,6 @@ export function mountStudio(host: StudioHost): Studio {
         session: () => controller.current?.session ?? null,
       }),
     source: () => controller.current?.session ?? null,
-    renderer: () => controller.current?.renderer ?? null,
-    redraw: () => controller.wake(),
   });
   // The studio's element clock, once there is a studio (it draws the video while it is made).
   let made: Studio | null = null;
@@ -142,8 +138,8 @@ export function mountStudio(host: StudioHost): Studio {
       get playing() {
         return controller.playing;
       },
-      setOverride: (override) => controller.setOverride(override),
-      endOverride: () => controller.endOverride(),
+      setDelegate: (delegate) => controller.setDelegate(delegate),
+      moveSessionTo: (time) => controller.moveSessionTo(time),
       wake: () => controller.wake(),
       pause: () => controller.pause(),
     },
@@ -158,6 +154,7 @@ export function mountStudio(host: StudioHost): Studio {
     },
     range,
     facts,
+    parts: () => setup.parts(),
     frameMs: () => host.frameMs(),
     songUrl: data.audioUrl,
     scenes,
@@ -167,8 +164,6 @@ export function mountStudio(host: StudioHost): Studio {
       start: period.startTime,
       end: period.endTime,
     })),
-    setMuted: (muted) => host.setMuted(muted),
-    ensureAudio: () => host.ensureAudio(),
     toast: (message, kind) => host.toast(message, kind),
     isFullScreen: () => host.isFullScreen(),
     profiles: host.profiles,
@@ -184,7 +179,7 @@ export function mountStudio(host: StudioHost): Studio {
     },
   });
   made = studio;
-  panel.onTime((time) => studio.setTime(time));
+  panel.onTime(() => studio.setTime());
   top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);
   panel.insertControl(studio.button);

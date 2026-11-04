@@ -13,7 +13,10 @@ type Overrides = Pick<
 >;
 
 /** The beatmap's `[Colours]` to play with: none (the skin's apply) when they are ignored. */
-export function playedBeatmapColours(colours: BeatmapColours, look: Overrides): BeatmapColours {
+export function playedBeatmapColours(
+  colours: BeatmapColours,
+  look: Pick<Overrides, 'ignoreBeatmapColours'>,
+): BeatmapColours {
   return look.ignoreBeatmapColours
     ? { combo: [], sliderBorder: null, sliderTrackOverride: null }
     : colours;
