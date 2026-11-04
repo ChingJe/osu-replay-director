@@ -112,6 +112,8 @@ describe('channelAllowed', () => {
       'osuApi.user',
       'osuApi.avatars',
       'assets.list',
+      'settings.read',
+      'projects.get',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);
     }
@@ -126,6 +128,11 @@ describe('channelAllowed', () => {
       'ffmpeg.configure',
       'dialog.pickExecutable',
       'profiles.dropFile',
+      'projects.dropFile',
+      'settings.writePortable',
+      'settings.writeMachine',
+      'projects.save',
+      'projects.delete',
       'export.enqueue',
       'export.cancel',
       'osuApi.connect',
