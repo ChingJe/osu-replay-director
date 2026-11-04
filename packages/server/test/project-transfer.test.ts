@@ -489,6 +489,26 @@ describe('a project file that is not usable', () => {
     ).rejects.toMatchObject(refused());
   });
 
+  it('is refused for a symbolic link that the project lists as its replay, which nothing else stops', async () => {
+    const link = Buffer.from('target-of-the-link');
+    const archive = sampleProjectArchive(`replay:${'b'.repeat(32)}`, {
+      replay: { bytes: link.length, sha256: sha256Hex(link) },
+    });
+    // Size and hash are as listed: only the check of the directory sees what kind of entry it is.
+    const { run } = await preview(
+      projectArchiveBytes(archive, {}, [
+        { name: 'replay.osr', data: link, externalAttributes: (0o120777 << 16) >>> 0 },
+      ]),
+    );
+    await expect(run()).rejects.toMatchObject({
+      code: 'INVALID_ARCHIVE',
+      message: expect.stringMatching(/not a plain file/),
+    });
+    // The same entry as a plain file passes.
+    const plain = await preview(projectArchiveBytes(archive, { replay: link }));
+    await expect(plain.run()).resolves.toMatchObject({ replay: 'included' });
+  });
+
   it('is refused for entries larger than they may be, or that unpack to far more than they hold', async () => {
     const entries = (size: number, packedSize: number, name = 'replay.osr') => [
       { name: 'project.json', size: 10, packedSize: 10, kind: 'file' as const },
