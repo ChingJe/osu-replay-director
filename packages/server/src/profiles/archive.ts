@@ -28,39 +28,28 @@ import { createReadStream } from 'node:fs';
 import { open, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  AUDIO_LIMITS,
-  AUDIO_TYPES,
-  IMAGE_LIMITS,
   MAX_ASSETS,
   PROFILE_JSON_NAME,
   PROFILE_LIMITS,
-  VIDEO_LIMITS,
-  VIDEO_TYPES,
   archiveAssetsProblem,
   archiveProblem,
-  assetEntryHash,
   assetEntryName,
-  assetTypeOfBytes,
   readProfileJson,
   shownName,
 } from '@ord/core';
 import type { ArchiveEntry, Profile, ProfileAsset } from '@ord/core';
 import type yauzl from 'yauzl';
-import { checkAudioFile } from '../assets/audio-check.ts';
-import { checkImage } from '../assets/image-check.ts';
-import { checkVideoFile } from '../assets/video-check.ts';
 import { OrdError } from '../errors.ts';
+import { readPackedAsset } from '../packed-assets.ts';
 import {
   ZipStream,
   entryKind,
   existingFile,
   listEntries,
   openZip,
-  scratchFile,
   streamEntry,
   utf8Strict,
 } from '../zip.ts';
-import type { Streamed } from '../zip.ts';
 
 /**
  * Where a reader wants each packed file of `profile` (read and checked by then) written as it is
@@ -133,56 +122,16 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
     let total = json.length;
     // A file the profile only names is not in the archive.
     for (const asset of profile.assets.filter((listed) => listed.packed)) {
-      const name = assetEntryName(asset);
-      const audio = (AUDIO_TYPES as readonly string[]).includes(asset.type);
-      const video = audio || (VIDEO_TYPES as readonly string[]).includes(asset.type);
-      // A video or sound is checked in a file (the place it is written to, or one of its own that
-      // is removed after), read a part at a time; a picture in memory.
-      const place = target?.(asset, profile) ?? null;
-      const scratch = video && place === null ? await scratchFile('ord-profile-') : null;
-      const written = place ?? scratch?.file ?? null;
-      try {
-        const sink = written === null ? null : await open(written, 'wx');
-        const kept: Buffer[] | null = video ? null : [];
-        const limit = audio ? AUDIO_LIMITS.bytes : video ? VIDEO_LIMITS.bytes : IMAGE_LIMITS.bytes;
-        let streamed: Streamed;
-        try {
-          streamed = await streamEntry(
-            zip,
-            byName.get(name)!,
-            Math.min(PROFILE_LIMITS.assetBytes, asset.bytes, limit),
-            sink,
-            kept,
-            refused,
-          );
-        } finally {
-          await sink?.close();
-        }
-        const shown = shownName(asset.name);
-        total += streamed.length;
-        if (total > PROFILE_LIMITS.totalBytes) {
-          throw refused('its files are larger than they may be');
-        }
-        if (streamed.length !== asset.bytes) {
-          throw refused(`the file ${shown} is not the size listed`);
-        }
-        if (streamed.sha256 !== assetEntryHash(name)) {
-          throw refused(`the file ${shown} is not the file its name says`);
-        }
-        if (assetTypeOfBytes(streamed.head) !== asset.type) {
-          throw refused(`the file ${shown} is not a ${asset.type} file`);
-        }
-        try {
-          if (audio) checkAudioFile(written!);
-          else if (video) checkVideoFile(written!);
-          else await checkImage(Buffer.concat(kept!, streamed.length));
-        } catch (error) {
-          if (!(error instanceof OrdError)) throw error;
-          throw refused(`the file ${shown} cannot be used (${error.message.replace(/\.$/, '')})`);
-        }
-      } finally {
-        await scratch?.remove();
-      }
+      total += await readPackedAsset({
+        zip,
+        entry: byName.get(assetEntryName(asset))!,
+        asset,
+        place: target?.(asset, profile) ?? null,
+        maxBytes: PROFILE_LIMITS.assetBytes,
+        scratchPrefix: 'ord-profile-',
+        refused,
+      });
+      if (total > PROFILE_LIMITS.totalBytes) throw refused('its files are larger than they may be');
     }
     return profile;
   } catch (error) {
