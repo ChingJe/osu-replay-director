@@ -212,9 +212,9 @@ describe('projects kept as files', () => {
     await chmod(folder, 0o555);
     try {
       const second = await addElement(page, 'text');
-      await page.waitForSelector('.toast--error:has-text("Not saved")', { timeout: 10_000 });
-      // The mark stays after the toast is gone, with the reason on it.
-      await page.waitForSelector('[data-save-indicator]:not([hidden])');
+      // The mark shows, with the reason on it, and stays; no toast says it a second time.
+      await page.waitForSelector('[data-save-indicator]:not([hidden])', { timeout: 10_000 });
+      expect(await page.locator('.toast--error').count()).toBe(0);
       expect(await page.textContent('[data-save-indicator]')).toContain(
         'the library folder cannot be written',
       );
@@ -225,6 +225,19 @@ describe('projects kept as files', () => {
       await shot('unsaved-dialog');
       await page.click('dialog[data-dialog="unsaved"] [data-action="stay"]');
       await page.waitForSelector('.playback[data-state="ready"]');
+      // Closing the window asks as well, and the window stays open when the user cancels. (With
+      // nothing holding the close back the window would be gone and this would fail.)
+      await launched.app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()
+          .find((window) => window.isVisible())
+          ?.close();
+      });
+      await page.waitForSelector('dialog[data-dialog="unsaved"]', { timeout: 20_000 });
+      expect(await page.textContent('dialog[data-dialog="unsaved"]')).toContain('Quit anyway');
+      await shot('quit-dialog');
+      await page.click('dialog[data-dialog="unsaved"] [data-action="stay"]');
+      await page.waitForSelector('dialog[data-dialog="unsaved"]', { state: 'detached' });
+      expect(await page.locator('.playback[data-state="ready"]').count()).toBe(1);
       // Exporting would write the old file's version: refused.
       await chmod(folder, 0o755);
       await page.click('[data-save-indicator]');

@@ -166,7 +166,7 @@ describe('the files an exported project packs', () => {
     // Where each file is used, and the total.
     expect(
       await page.textContent(`${dialog} .pack-row:has([data-pack-asset="${bHash}"])`),
-    ).toContain('Element');
+    ).toContain('custom-2');
     expect(await page.textContent(`${dialog} [data-pack-total]`)).toMatch(/Total: \d/);
     await shot('export-dialog');
     // Unticking one of the packed sounds makes room for the last.
