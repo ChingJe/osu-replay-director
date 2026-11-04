@@ -51,7 +51,7 @@ export interface Attached {
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
 
 export class ProjectHost {
-  private readonly key: string;
+  readonly key: string;
   private opened: OpenedProject;
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;

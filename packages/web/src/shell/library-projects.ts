@@ -10,6 +10,11 @@ import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
 import { confirmDelete } from './library-dialogs.ts';
+import {
+  openExportProjectDialog,
+  openImportProjectDialog,
+  pickAndImportProject,
+} from './project-dialogs.ts';
 import { playOfProject } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 
@@ -38,7 +43,7 @@ export class LibraryProjects {
       index: () => options.index(),
       onOpen: (project) => this.open(project),
       menu: (project) => this.menu(project),
-      onImport: () => {},
+      onImport: () => pickAndImportProject(() => this.afterImport()),
     });
     this.stopListening = onEvent(window.ord, 'projects.changed', () => {
       if (this.shown) this.load();
@@ -62,6 +67,16 @@ export class LibraryProjects {
   dispose(): void {
     this.disposed = true;
     this.stopListening();
+  }
+
+  /** Offers to import the `.ordproject` file a drop gave a token for. */
+  importDropped(token: string): void {
+    openImportProjectDialog(token, () => this.afterImport());
+  }
+
+  /** A project was imported: the list shows it. */
+  private afterImport(): void {
+    if (this.shown) this.load();
   }
 
   private load(): void {
@@ -91,6 +106,13 @@ export class LibraryProjects {
 
   private menu(project: ProjectSummary): DropdownItem[] {
     return [
+      {
+        label: 'Export…',
+        icon: 'upload',
+        name: 'export-project',
+        disabled: project.damaged,
+        run: () => openExportProjectDialog(project),
+      },
       {
         label: 'Delete project',
         icon: 'trash-2',

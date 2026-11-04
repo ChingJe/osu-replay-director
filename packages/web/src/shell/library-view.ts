@@ -21,7 +21,7 @@ import { openSettings } from '../settings/settings-screen.ts';
 import type { LibraryAction } from '../keys/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
-import { call, dropFiles, onEvent, onLibraryChanged } from '../ipc.ts';
+import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
@@ -150,7 +150,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
    * it refuses are told; the others are imported.
    */
   const importDropped = async (files: File[]): Promise<void> => {
-    const dropped = await dropFiles(files);
+    // A project file goes to the projects (and the tab that lists them); the rest is imported.
+    const isProject = (file: File): boolean => file.name.toLowerCase().endsWith('.ordproject');
+    for (const file of files.filter(isProject)) projects.importDropped(await dropProjectFile(file));
+    const others = files.filter((file) => !isProject(file));
+    if (others.length === 0) return;
+    const dropped = await dropFiles(others);
     for (const entry of dropped) {
       if (!entry.ok) showToast(`${entry.name}: ${entry.error.message}`, 'error');
     }

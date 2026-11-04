@@ -1,0 +1,72 @@
+/** Two small buttons of the player's top bar: the settings, and the project's menu. */
+
+import { el } from '../dom.ts';
+import { call } from '../ipc.ts';
+import { describeError } from '../messages.ts';
+import { openExportProjectDialog } from '../shell/project-dialogs.ts';
+import { flushProjects } from '../studio/project-files.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
+import { icon } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
+
+/** The settings button; `onClick` opens them. */
+export function settingsButton(onClick: () => void): HTMLButtonElement {
+  const button = el(
+    'button',
+    {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        id: 'player-settings-button',
+        type: 'button',
+        'aria-label': 'Settings',
+        'data-tip': 'Settings',
+      },
+    },
+    [icon('settings')],
+  );
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/**
+ * The project's menu: export the project as a file. The project is written first, so that the
+ * file holds what the studio shows.
+ */
+export function projectMenuButton(key: string): HTMLButtonElement {
+  const button = el(
+    'button',
+    {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        id: 'project-menu-button',
+        type: 'button',
+        'aria-label': 'Project',
+        'data-tip': 'Project',
+      },
+    },
+    [icon('folder-open')],
+  );
+  attachDropdown(
+    button,
+    [
+      {
+        label: 'Export project…',
+        icon: 'upload',
+        name: 'export-project',
+        run: () => {
+          void (async () => {
+            await flushProjects();
+            const found = (await call('projects.list', {})).find((entry) => entry.key === key);
+            if (found === undefined) {
+              showToast('The project has not been saved yet; try again in a moment.', 'warning');
+            } else {
+              openExportProjectDialog(found);
+            }
+          })().catch((error: unknown) => showToast(describeError(error), 'error'));
+        },
+      },
+    ],
+    'project-menu',
+  );
+  return button;
+}

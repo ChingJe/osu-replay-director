@@ -55,6 +55,11 @@ export async function dropProfileFile(file: File): Promise<string> {
   return resultValue(await bridge().dropProfileFile(file));
 }
 
+/** A token for a `.ordproject` file dropped on the page (`OrdBridge.dropProjectFile`). */
+export async function dropProjectFile(file: File): Promise<string> {
+  return resultValue(await bridge().dropProjectFile(file));
+}
+
 /**
  * Calls `onChange` with the kinds of lists that changed whenever the main
  * process announces `library.changed`; returns the function that stops

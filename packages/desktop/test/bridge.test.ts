@@ -129,7 +129,11 @@ describe('dropped files', () => {
     expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'profiles.dropFile', {
       path: '/in/mine.ordprofile',
     });
-    expect(ipc.invoke).toHaveBeenCalledTimes(2);
+    await bridge.dropProjectFile(file('mine.ordproject'));
+    expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'projects.dropFile', {
+      path: '/in/mine.ordproject',
+    });
+    expect(ipc.invoke).toHaveBeenCalledTimes(3);
   });
 
   it('send nothing for files without a path, or what is not a file', async () => {
@@ -138,10 +142,9 @@ describe('dropped files', () => {
     expect(await bridge.dropFiles([file('made-by-the-page')])).toEqual({ ok: true, value: [] });
     const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
     expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
-    expect(await bridge.dropProfileFile(fake)).toMatchObject({
-      ok: false,
-      error: { code: 'BAD_REQUEST' },
-    });
+    for (const dropOne of [bridge.dropProfileFile, bridge.dropProjectFile]) {
+      expect(await dropOne(fake)).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
+    }
     const dropFiles = bridge.dropFiles as (files: unknown) => Promise<unknown>;
     expect(await dropFiles('/etc/passwd')).toMatchObject({ ok: false });
     expect(ipc.invoke).not.toHaveBeenCalled();

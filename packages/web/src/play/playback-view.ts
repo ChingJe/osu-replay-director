@@ -47,6 +47,7 @@ import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from '../studio/mount-studio.ts';
 import { ProjectHost, projectOfPlay } from '../studio/project-host.ts';
+import { projectMenuButton, settingsButton } from './top-buttons.ts';
 import { startStudioProject } from '../studio/project-start.ts';
 import type { SceneDefaults } from '../studio/project.ts';
 import type { Studio } from '../studio/studio.ts';
@@ -334,28 +335,16 @@ function mountOnce(
     [icon('film')],
   );
   exportButton.addEventListener('click', () => void exportVideo(), listen);
-  const settingsButton = el(
-    'button',
-    {
-      class: 'icon-btn icon-btn--sm',
-      attrs: {
-        id: 'player-settings-button',
-        type: 'button',
-        'aria-label': 'Settings',
-        'data-tip': 'Settings',
-      },
-    },
-    [icon('settings')],
-  );
-  settingsButton.addEventListener('click', () => openSettings('playback'), listen);
+  const settings = settingsButton(() => openSettings('playback'));
   const top = el('div', { class: 'playback-top' }, [
     back,
     title,
     toastSlot,
     exportButton,
+    projectMenuButton(project.key),
     queuePanel.button,
     skinMenu.element,
-    settingsButton,
+    settings,
   ]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [

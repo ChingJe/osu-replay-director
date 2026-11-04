@@ -83,3 +83,9 @@
     display: none;
   }
 }
+
+.dialog__list {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.2em;
+  color: var(--color-text-2);
+}
