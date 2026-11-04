@@ -6,30 +6,17 @@
  * resamples them); everything after that is our own, deterministic, code.
  */
 
-import {
-  EXPORT_SAMPLE_RATE,
-  clockRate,
-  framesWithUpdates,
-  jobElements,
-  musicPitch,
-} from '@ord/core';
-import { audioSchedule } from '@ord/core/edit';
-import { createSampleSources, skinSoundUrl } from '../audio/hitsounds.ts';
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
-import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
-import { createPlayGame } from '../playback/playback-setup.ts';
-import { soundTimeline } from '../playback/sounds.ts';
-import { loopSpans } from './audio/loops.ts';
+import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { mixMediaOf } from './audio/media-sources.ts';
 import { normalizationGain, measureLoudness } from './audio/loudness.ts';
-import { planMix } from './audio/mix-plan.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import { mix } from './audio/mixer.ts';
-import { mixSampleLookup } from './audio/samples.ts';
 import type { LoadedExport } from './export-load.ts';
 
 /** Decodes an audio file at the export's sample rate; null when it cannot be read. */
-async function decode(url: string): Promise<Pcm | null> {
+export async function decode(url: string): Promise<Pcm | null> {
   try {
     const bytes = await fetchBytes(url);
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
@@ -44,7 +31,7 @@ async function decode(url: string): Promise<Pcm | null> {
 }
 
 /** Every sample file the plan plays, decoded, by URL (a file that cannot be read is left out). */
-async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
+export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
   const urls = [...new Set(plan.sounds.map((sound) => sound.sample))];
   const decoded = await Promise.all(urls.map(async (url) => [url, await decode(url)] as const));
   const samples = new Map<string, Pcm>();
@@ -72,43 +59,26 @@ export async function exportAudio(
   options: ExportAudioOptions = {},
 ): Promise<Pcm> {
   const { job, play, facts, offline } = loaded;
-  const { data, rules, frames } = play.play;
-  const beatmap = data.beatmap;
-  const sources = createSampleSources(
-    playedSampleFolder(data.manifest, job.look.gameplay),
-    data.skin,
-  );
-  // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
-  const game = createPlayGame(play.play);
-  const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
-    spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
-  });
+  const { data } = play.play;
+  const sounds = playSounds(play.play, play.events, job.look.gameplay);
   const music = data.audioUrl === null ? null : await decode(data.audioUrl);
   options.signal?.throwIfAborted();
   const missing = new Set(offline.names.keys());
   const mixed = await mixMediaOf(job, missing);
   options.signal?.throwIfAborted();
-  const schedule = audioSchedule(job.timeline, facts, {
-    preview: false,
-    solo: new Set(),
-    range: job.output.range,
-    offline: missing,
-    elements: jobElements(job.look.layout, job.look.assets),
+  const plan = mixPlanOf({
+    timeline: job.timeline,
+    facts,
+    layout: job.look.layout,
+    assets: job.look.assets,
     frameMs: 1000 / job.video.fps,
-    fadeInMs: job.audio.fadeInMs,
-    fadeOutMs: job.audio.fadeOutMs,
-  });
-  const plan = planMix({
-    schedule,
-    sounds: soundTimeline(play.events, beatmap),
-    loops,
-    samplesOf: mixSampleLookup(sources),
-    speed: { rate: clockRate(rules.mods), pitch: musicPitch(rules.mods) },
-    failSound: skinSoundUrl('failsound', sources),
-    musicVolume: job.audio.music,
-    effectsVolume: job.audio.effects,
-    files: mixed.files,
-    mediaGain: mixed.gainOf,
+    offline: missing,
+    sounds,
+    media: mixed,
+    volume: job.audio,
+    fades: { inMs: job.audio.fadeInMs, outMs: job.audio.fadeOutMs },
+    solo: { preview: false, tracks: new Set() },
+    range: job.output.range,
   });
   const samples = await decodeSamples(plan);
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);

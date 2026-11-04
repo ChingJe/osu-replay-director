@@ -25,7 +25,7 @@ export function playedBeatmapColours(colours: BeatmapColours, look: Overrides): 
  */
 export function playedSampleFolder(
   manifest: BeatmapSetManifest,
-  look: Overrides,
+  look: Pick<Overrides, 'ignoreBeatmapHitsounds'>,
 ): BeatmapSetManifest | null {
   return look.ignoreBeatmapHitsounds ? null : manifest;
 }

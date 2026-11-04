@@ -18,6 +18,7 @@ import {
   resolveStyle,
 } from '@ord/core';
 import type { AssetRef, ExportJob } from '@ord/core';
+
 import { volumeGain } from '../../audio/volume.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
@@ -86,7 +87,9 @@ export interface MixedMedia {
  * in `offline` (missing) are left out.
  */
 export async function mixMediaOf(
-  job: ExportJob,
+  job: Pick<ExportJob, 'timeline'> & {
+    readonly look: Pick<ExportJob['look'], 'layout' | 'assets'>;
+  },
   offline: ReadonlySet<string>,
 ): Promise<MixedMedia> {
   const elements = jobElements(job.look.layout, job.look.assets);
