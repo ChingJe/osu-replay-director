@@ -1,0 +1,268 @@
+/**
+ * Reading and writing zip archives for the files the application takes along (`.ordprofile`,
+ * `.ordproject`): the parts every such format shares. A file to read comes from anyone, so it is
+ * opened strictly: names stay raw until the caller has checked them, entries are unpacked
+ * counting the bytes they actually give (an entry that gives more or fewer than its header
+ * claims fails), and nothing is held in memory unless the caller asks. Writing streams the
+ * archive to a file entry by entry, with fixed entry times so that the same content always gives
+ * the same bytes.
+ */
+
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import type { ArchiveEntry } from '@ord/core';
+import yauzl from 'yauzl';
+import { OrdError } from './errors.ts';
+
+/** Makes the error for a file that is refused, with `problem` saying why (naming no path). */
+export type Refuse = (problem: string, cause?: unknown) => OrdError;
+
+export const utf8Strict = new TextDecoder('utf-8', { fatal: true });
+
+/** The kind of an entry by its name and the file mode its Unix attributes give. */
+export function entryKind(name: string, externalAttributes: number): ArchiveEntry['kind'] {
+  const mode = (externalAttributes >>> 16) & 0o170000;
+  if (mode === 0o120000) return 'symlink';
+  if (name.endsWith('/') || name.endsWith('\\') || mode === 0o040000) return 'directory';
+  if (mode !== 0 && mode !== 0o100000) return 'other';
+  return 'file';
+}
+
+export function openZip(file: string): Promise<yauzl.ZipFile> {
+  return new Promise((resolve, reject) => {
+    yauzl.open(
+      file,
+      // Raw names, checked here; data whose length differs from its header fails the read.
+      { lazyEntries: true, autoClose: false, decodeStrings: false, validateEntrySizes: true },
+      (error, zip) => (error ? reject(error) : resolve(zip)),
+    );
+  });
+}
+
+/** Every entry of `zip`'s directory, stopping (with an error) past `limit` entries. */
+export function listEntries(
+  zip: yauzl.ZipFile,
+  limit: number,
+  refused: Refuse,
+): Promise<yauzl.Entry[]> {
+  return new Promise((resolve, reject) => {
+    const entries: yauzl.Entry[] = [];
+    zip.on('error', reject);
+    zip.on('end', () => resolve(entries));
+    zip.on('entry', (entry: yauzl.Entry) => {
+      entries.push(entry);
+      if (entries.length > limit) {
+        reject(refused(`the file has more than ${limit} entries`));
+        return;
+      }
+      zip.readEntry();
+    });
+    zip.readEntry();
+  });
+}
+
+export function entryStream(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+): Promise<NodeJS.ReadableStream> {
+  return new Promise((resolve, reject) => {
+    zip.openReadStream(entry, (error, stream) => (error ? reject(error) : resolve(stream)));
+  });
+}
+
+/** What streaming an entry gave: its length, SHA-256 and first bytes. */
+export interface Streamed {
+  length: number;
+  sha256: string;
+  head: Uint8Array;
+}
+
+/** The fewest leading bytes that tell every kind of packed file. */
+export const HEAD_BYTES = 16;
+
+/**
+ * Streams the unpacked bytes of `entry`, counting them as they come (more than `limit` stops the
+ * read; the zip reader also fails an entry whose data differs from the size its header claims),
+ * hashing them, writing them to `sink` and keeping them in `keep` when given.
+ */
+export async function streamEntry(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+  limit: number,
+  sink: FileHandle | null,
+  keep: Buffer[] | null,
+  refused: Refuse,
+): Promise<Streamed> {
+  const stream = (await entryStream(zip, entry)) as NodeJS.ReadableStream & { destroy(): void };
+  const hash = createHash('sha256');
+  const head: number[] = [];
+  let length = 0;
+  try {
+    for await (const chunk of stream as AsyncIterable<Buffer>) {
+      length += chunk.length;
+      if (length > limit) throw refused('a file in it is larger than it may be');
+      hash.update(chunk);
+      for (let i = 0; head.length < HEAD_BYTES && i < chunk.length; i++) head.push(chunk[i]!);
+      keep?.push(chunk);
+      if (sink !== null) await sink.write(chunk);
+    }
+  } finally {
+    stream.destroy();
+  }
+  return { length, sha256: hash.digest('hex'), head: new Uint8Array(head) };
+}
+
+/** A file of its own in a new folder of the system's temporary folder, and its removal. */
+export async function scratchFile(
+  prefix: string,
+): Promise<{ file: string; remove: () => Promise<void> }> {
+  const folder = await mkdtemp(path.join(tmpdir(), prefix));
+  return {
+    file: path.join(folder, 'video'),
+    remove: () => rm(folder, { recursive: true, force: true }),
+  };
+}
+
+/** Throws NOT_FOUND (with the message `missing`) when `file` is not a file. */
+export async function existingFile(file: string, missing: string): Promise<void> {
+  let isFile = false;
+  try {
+    isFile = (await stat(file)).isFile();
+  } catch (error) {
+    throw new OrdError('NOT_FOUND', missing, error);
+  }
+  if (!isFile) throw new OrdError('NOT_FOUND', missing);
+}
+
+/** The DOS date of 1980-01-01 00:00: every entry gets it, so the bytes never depend on the clock. */
+const DOS_DATE_TIME = 0x00210000;
+/** Version 2.0 (deflate); "made by" Unix, so that the attributes below are read as a file mode. */
+const VERSION_NEEDED = 20;
+const VERSION_MADE_BY = (3 << 8) | 20;
+/** A regular file, readable by everyone. */
+const FILE_ATTRIBUTES = (0o100644 << 16) >>> 0;
+/** The entry's name is UTF-8. */
+const UTF8_FLAG = 0x0800;
+/** The entry's checksum and sizes follow its data (they are known only once it is written). */
+const DESCRIPTOR_FLAG = 0x0008;
+
+/** An entry written, for the central directory. */
+interface Written {
+  name: Buffer;
+  flags: number;
+  method: number;
+  crc: number;
+  packed: number;
+  size: number;
+  offset: number;
+}
+
+/** Writes a zip archive to `handle`, entry by entry (no Zip64: a profile is at most ~1 GB). */
+export class ZipStream {
+  readonly #handle: FileHandle;
+  readonly #written: Written[] = [];
+  #offset = 0;
+
+  constructor(handle: FileHandle) {
+    this.#handle = handle;
+  }
+
+  async #write(bytes: Uint8Array): Promise<void> {
+    await this.#handle.write(bytes);
+    this.#offset += bytes.length;
+  }
+
+  #localHeader(entry: Omit<Written, 'offset'>): Buffer {
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(VERSION_NEEDED, 4);
+    header.writeUInt16LE(entry.flags, 6);
+    header.writeUInt16LE(entry.method, 8);
+    header.writeUInt32LE(DOS_DATE_TIME, 10);
+    header.writeUInt32LE(entry.crc, 14);
+    header.writeUInt32LE(entry.packed, 18);
+    header.writeUInt32LE(entry.size, 22);
+    header.writeUInt16LE(entry.name.length, 26);
+    return header;
+  }
+
+  /** Adds `data` deflated (small data, in memory). */
+  async addDeflated(name: string, data: Uint8Array): Promise<void> {
+    const packed = zlib.deflateRawSync(data);
+    const entry = {
+      name: Buffer.from(name, 'utf-8'),
+      flags: UTF8_FLAG,
+      method: 8,
+      crc: zlib.crc32(data),
+      packed: packed.length,
+      size: data.length,
+    };
+    this.#written.push({ ...entry, offset: this.#offset });
+    await this.#write(this.#localHeader(entry));
+    await this.#write(entry.name);
+    await this.#write(packed);
+  }
+
+  /** Adds the file `source`, stored and streamed; its checksum and size follow its data. */
+  async addStoredFile(name: string, source: string): Promise<void> {
+    const entry = {
+      name: Buffer.from(name, 'utf-8'),
+      flags: UTF8_FLAG | DESCRIPTOR_FLAG,
+      method: 0,
+      crc: 0,
+      packed: 0,
+      size: 0,
+    };
+    const offset = this.#offset;
+    await this.#write(this.#localHeader(entry));
+    await this.#write(entry.name);
+    let crc = 0;
+    let size = 0;
+    for await (const chunk of createReadStream(source) as AsyncIterable<Buffer>) {
+      crc = zlib.crc32(chunk, crc);
+      size += chunk.length;
+      await this.#write(chunk);
+    }
+    const descriptor = Buffer.alloc(16);
+    descriptor.writeUInt32LE(0x08074b50, 0);
+    descriptor.writeUInt32LE(crc, 4);
+    descriptor.writeUInt32LE(size, 8);
+    descriptor.writeUInt32LE(size, 12);
+    await this.#write(descriptor);
+    this.#written.push({ ...entry, crc, packed: size, size, offset });
+  }
+
+  /** Writes the central directory. */
+  async finish(): Promise<void> {
+    const start = this.#offset;
+    for (const entry of this.#written) {
+      const header = Buffer.alloc(46);
+      header.writeUInt32LE(0x02014b50, 0);
+      header.writeUInt16LE(VERSION_MADE_BY, 4);
+      header.writeUInt16LE(VERSION_NEEDED, 6);
+      header.writeUInt16LE(entry.flags, 8);
+      header.writeUInt16LE(entry.method, 10);
+      header.writeUInt32LE(DOS_DATE_TIME, 12);
+      header.writeUInt32LE(entry.crc, 16);
+      header.writeUInt32LE(entry.packed, 20);
+      header.writeUInt32LE(entry.size, 24);
+      header.writeUInt16LE(entry.name.length, 28);
+      header.writeUInt32LE(FILE_ATTRIBUTES, 38);
+      header.writeUInt32LE(entry.offset, 42);
+      await this.#write(header);
+      await this.#write(entry.name);
+    }
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(this.#written.length, 8);
+    end.writeUInt16LE(this.#written.length, 10);
+    end.writeUInt32LE(this.#offset - start, 12);
+    end.writeUInt32LE(start, 16);
+    await this.#write(end);
+  }
+}
