@@ -150,6 +150,9 @@ export class Cursor {
    */
   reset(): void {
     this.clearTrail();
+    // The ring starts at its first part again, so the trail's sprites overlap in the same order
+    // (and blend to the same pixels) whatever was drawn before the start.
+    this.nextPart = 0;
     this.lastX = Number.NaN;
     this.lastY = Number.NaN;
     this.lastUpdate = Number.NaN;
