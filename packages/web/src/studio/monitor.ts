@@ -1,6 +1,6 @@
 /**
- * The studio's monitor: the player's picture (the renderer itself, so that what it shows is the
- * video) with the editing layer over it. The layer picks the clips of the time line by what the
+ * The studio's monitor: the preview's picture (the video's frame as the export draws it) with the
+ * editing layer over it. The layer picks the clips of the time line by what the
  * frame plan puts under the pointer, outlines them, and turns drags into edits of the time line
  * (`monitorDrag` for clips, the group's adjustments for a selected group); see `monitor-pick.ts`
  * for what is picked, `monitor-sessions.ts` for the drags, `monitor-input.ts` for the pointer

@@ -1,8 +1,9 @@
 /**
  * The studio: the player's second state (E, or the "Studio" button), one screen with the
- * player. Around the player's picture, which becomes the monitor (the renderer itself, so that
- * the preview is the video), it puts the library (presets, elements, layers) at the left, the
- * inspector at the right and the timeline below; the player's controls stay under the monitor.
+ * player. Around the picture, which becomes the monitor (the video itself, drawn from its frame
+ * plan and played with its mix by the preview: see `studio-preview.ts`), it puts the library
+ * (presets, elements, layers) at the left, the inspector at the right and the timeline below; the
+ * player's controls stay under the monitor and play the video in video time.
  * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
  * the edit time line (its tracks, groups, clips, links and transitions, on the timeline panel).
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
