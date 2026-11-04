@@ -98,7 +98,7 @@ describe('desktop app', () => {
     expect(globals).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridge: ['dropFiles', 'dropProfileFile', 'invoke', 'on'],
+      bridge: ['dropFiles', 'dropProfileFile', 'dropProjectFile', 'invoke', 'on'],
     });
   });
 

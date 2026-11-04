@@ -117,6 +117,13 @@ body[data-manual='open'] .playback {
   min-width: 112px;
 }
 
+/* On a very narrow window the project's menu gives way (its export is in the Projects tab too). */
+@media (max-width: 700px) {
+  #project-menu-button {
+    display: none;
+  }
+}
+
 /* The volume button's popover: a labelled slider and its value per volume. */
 .volume {
   display: inline-flex;

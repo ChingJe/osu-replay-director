@@ -344,7 +344,7 @@ describe('without osu!', () => {
     await launched?.close();
   });
 
-  it('greets with three ways to start, the score link needing the osu! API', async () => {
+  it('greets with four ways to start, the score link needing the osu! API', async () => {
     await page.waitForSelector('#onboarding');
     const cards = await page.$$eval('[data-card]', (items) =>
       items.map((item) => [item.getAttribute('data-card'), (item as HTMLButtonElement).disabled]),
@@ -353,6 +353,7 @@ describe('without osu!', () => {
       ['files', false],
       ['score-link', false],
       ['locate', false],
+      ['use-library', false],
     ]);
     expect(await page.textContent('[data-card="score-link"]')).toContain('Needs osu! API');
     await shot(page, 'sources-onboarding-1440.png');
