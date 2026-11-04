@@ -21,6 +21,7 @@ import type {
   OsuApiService,
   AssetLibrary,
   ProfileService,
+  SettingsStore,
   StorageService,
 } from '@ord/server';
 import { sampleProfile } from '../../../test-support/profiles.ts';
@@ -143,6 +144,7 @@ function setup(results: ImportResult[] = []) {
     avatars: { download: vi.fn(async () => []) },
     profiles: {} as ProfileService,
     assets: {} as AssetLibrary,
+    settings: {} as SettingsStore,
     showSaveDialog: vi.fn(async () => null),
   };
   return {
@@ -576,6 +578,8 @@ describe('library files', () => {
       'dialog.pickAsset': { types: ['png'] },
       'assets.removeUnused': { keep: [] },
       'assets.unusedSize': { keep: [] },
+      'settings.writePortable': { settings: {} },
+      'settings.exportFile': { settings: {} },
     };
     for (const channel of REFUSED_WHILE_MOVING) {
       const request = requests[channel];

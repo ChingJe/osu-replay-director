@@ -45,6 +45,8 @@ import { ASSET_IPC_CHANNELS } from './api-assets.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { PROFILE_IPC_CHANNELS } from './api-profiles.ts';
 import type { ProfileChannels, ProfileEvents } from './api-profiles.ts';
+import { SETTINGS_IPC_CHANNELS } from './api-settings.ts';
+import type { SettingsChannels } from './api-settings.ts';
 import { THUMBNAIL_IPC_CHANNELS } from './api-thumbnail.ts';
 import type { ThumbnailChannels } from './api-thumbnail.ts';
 import { WINDOW_IPC_CHANNELS } from './api-window.ts';
@@ -150,7 +152,7 @@ export type EmptyRequest = Record<string, never>;
  * Every channel. The export, osu! API, window, profile and asset channels are declared next to
  * their payloads: `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`),
  * `WindowChannels` (`api-window.ts`), `ProfileChannels` (`api-profiles.ts`), `AssetChannels`
- * (`api-assets.ts`) and `ThumbnailChannels` (`api-thumbnail.ts`).
+ * (`api-assets.ts`), `SettingsChannels` (`api-settings.ts`) and `ThumbnailChannels` (`api-thumbnail.ts`).
  */
 export interface IpcContract
   extends
@@ -159,6 +161,7 @@ export interface IpcContract
     WindowChannels,
     ProfileChannels,
     AssetChannels,
+    SettingsChannels,
     ThumbnailChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
@@ -332,6 +335,7 @@ export const IPC_CHANNELS = [
   ...WINDOW_IPC_CHANNELS,
   ...PROFILE_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
+  ...SETTINGS_IPC_CHANNELS,
   ...THUMBNAIL_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];
 

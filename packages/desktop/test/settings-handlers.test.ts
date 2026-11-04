@@ -1,0 +1,152 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_SETTINGS_BYTES } from '@ord/core';
+import { SettingsStore } from '@ord/server';
+import { createDispatcher } from '../src/dispatcher.ts';
+import type { IpcHandlers } from '../src/dispatcher.ts';
+import { SETTINGS_OPEN_DIALOG, createSettingsHandlers } from '../src/settings-handlers.ts';
+
+let root: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), 'ord-settings-handlers-'));
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+function setup(options: { saveAs?: string | null; open?: string[] } = {}) {
+  const settings = new SettingsStore({
+    portableFile: () => path.join(root, 'library', 'settings.json'),
+    machineFile: path.join(root, 'app', 'machine-settings.json'),
+    warn: () => {},
+  });
+  const context = {
+    settings,
+    showOpenDialog: vi.fn(async () => options.open ?? []),
+    showSaveDialog: vi.fn(async () => options.saveAs ?? null),
+  };
+  const handlers = createSettingsHandlers(context);
+  return { handlers, context, dispatch: createDispatcher(handlers as IpcHandlers) };
+}
+
+describe('settings channels', () => {
+  it('keep the portable settings and those of this computer apart', async () => {
+    const { handlers } = setup();
+    await handlers['settings.writePortable']({ settings: { theme: 'b' } });
+    await handlers['settings.writeMachine']({ settings: { volume: 40 } });
+    expect(await handlers['settings.read']({})).toEqual({
+      portable: { theme: 'b' },
+      machine: { volume: 40 },
+      notices: [],
+    });
+    expect(
+      JSON.parse(await readFile(path.join(root, 'library', 'settings.json'), 'utf-8')),
+    ).toMatchObject({
+      kind: 'portable',
+      settings: { theme: 'b' },
+    });
+    expect(
+      JSON.parse(await readFile(path.join(root, 'app', 'machine-settings.json'), 'utf-8')),
+    ).toMatchObject({ kind: 'machine', settings: { volume: 40 } });
+  });
+
+  it('read nothing from files that are not there', async () => {
+    const { handlers } = setup();
+    expect(await handlers['settings.read']({})).toEqual({
+      portable: null,
+      machine: null,
+      notices: [],
+    });
+  });
+
+  it('set a damaged file aside, tell the user, and go on with defaults', async () => {
+    const { handlers } = setup();
+    await handlers['settings.writePortable']({ settings: { a: 1 } });
+    const file = path.join(root, 'library', 'settings.json');
+    await writeFile(file, '{ not json');
+    const read = await handlers['settings.read']({});
+    expect(read.portable).toBeNull();
+    expect(read.notices).toHaveLength(1);
+    expect(read.notices[0]).toMatch(/settings kept with the library/);
+    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('{ not json');
+    await handlers['settings.writePortable']({ settings: { a: 2 } });
+    expect((await handlers['settings.read']({})).portable).toEqual({ a: 2 });
+  });
+
+  it('refuse a file of the other kind, or of another version', async () => {
+    const { handlers } = setup();
+    await handlers['settings.writeMachine']({ settings: { x: 1 } });
+    const machine = path.join(root, 'app', 'machine-settings.json');
+    const text = await readFile(machine, 'utf-8');
+    await writeFile(machine, text.replace('"machine"', '"portable"'));
+    expect((await handlers['settings.read']({})).notices).toHaveLength(1);
+    await handlers['settings.writeMachine']({ settings: { x: 1 } });
+    await writeFile(machine, text.replace('"version": 1', '"version": 2'));
+    expect((await handlers['settings.read']({})).machine).toBeNull();
+  });
+
+  it('refuse settings that are not plain JSON or are too large', async () => {
+    const { dispatch } = setup();
+    const big = { text: 'x'.repeat(MAX_SETTINGS_BYTES) };
+    for (const settings of [
+      big,
+      [],
+      'text',
+      { f: () => 1 },
+      { n: Number.NaN },
+      { d: new Date() },
+    ]) {
+      const result = await dispatch('settings.writePortable', { settings });
+      expect(result.ok ? 'ok' : result.error.code).toBe('BAD_REQUEST');
+    }
+    expect((await dispatch('settings.writePortable', { settings: { a: [1, 'b', null] } })).ok).toBe(
+      true,
+    );
+  });
+
+  it('export the settings through the save dialog and import them back', async () => {
+    const target = path.join(root, 'chosen');
+    const { handlers, context } = setup({ saveAs: target });
+    const name = await handlers['settings.exportFile']({ settings: { theme: 'a' } });
+    expect(name).toBe('chosen.ordsettings');
+    const again = setup({ open: [`${target}.ordsettings`] });
+    expect(await again.handlers['settings.importFile']({})).toEqual({ theme: 'a' });
+    expect(again.context.showOpenDialog).toHaveBeenCalledWith(SETTINGS_OPEN_DIALOG);
+    expect(context.showSaveDialog).toHaveBeenCalledOnce();
+  });
+
+  it('answer null when a dialog is cancelled, and refuse a file that is not a settings file', async () => {
+    expect(await setup().handlers['settings.exportFile']({ settings: {} })).toBeNull();
+    expect(await setup().handlers['settings.importFile']({})).toBeNull();
+    const file = path.join(root, 'other.ordsettings');
+    await writeFile(file, JSON.stringify({ hello: 1 }));
+    await expect(setup({ open: [file] }).handlers['settings.importFile']({})).rejects.toMatchObject(
+      {
+        code: 'INVALID_ARCHIVE',
+      },
+    );
+    await expect(
+      setup({ open: [path.join(root, 'missing.ordsettings')] }).handlers['settings.importFile']({}),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('never replace a file the dialog did not ask about', async () => {
+    const target = path.join(root, 'chosen');
+    await writeFile(`${target}.ordsettings`, 'mine');
+    const { handlers } = setup({ saveAs: target });
+    await expect(handlers['settings.exportFile']({ settings: {} })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await readFile(`${target}.ordsettings`, 'utf-8')).toBe('mine');
+  });
+
+  it('list the hashes the portable settings hold', async () => {
+    const { context } = setup();
+    await context.settings.write('portable', { picture: 'a'.repeat(64) });
+    expect([...(await context.settings.hashes())]).toEqual(['a'.repeat(64)]);
+  });
+});

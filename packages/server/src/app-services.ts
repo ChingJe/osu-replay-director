@@ -35,6 +35,7 @@ import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { AssetLibrary } from './assets/asset-library.ts';
 import { ProfileService } from './profiles/service.ts';
+import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
@@ -97,6 +98,8 @@ export interface AppServices {
   profiles: ProfileService;
   /** The files of the elements the user adds (`assets.*`). */
   assets: AssetLibrary;
+  /** The settings: the portable ones in the library folder, those of this computer beside it. */
+  settings: SettingsStore;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
    * its new items need (the handlers send their events through it).
@@ -118,6 +121,7 @@ const SETTINGS_FILES = Object.freeze({
   ffmpeg: 'ffmpeg.json',
   credentials: 'osu-api-credentials.json',
   exportQueue: 'export-queue.json',
+  machineSettings: 'machine-settings.json',
 });
 
 /** The osu! API's longest wait for its rate limit before failing, ms. */
@@ -268,11 +272,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
     )
     .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
-  // The files of the elements the user adds: kept while a profile or a queued job uses them.
+  const settings = new SettingsStore({
+    portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
+    machineFile: settingsFile('machineSettings'),
+    warn: (message, error) => log.warn(message, error),
+  });
+  // The files of the elements the user adds: kept while a profile, the settings or a queued job
+  // uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
     inUse: async () => [
       ...(await profiles.assetHashes()),
+      ...(await settings.hashes()),
       ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
     ],
   });
@@ -305,6 +316,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     storage,
     profiles,
     assets,
+    settings,
     emit,
     start(startOptions) {
       libraryPerformance = startOptions?.libraryPerformance ?? true;

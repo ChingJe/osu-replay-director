@@ -92,3 +92,26 @@ export function isBytes(value: unknown, maxBytes: number): value is ArrayBuffer 
         : 0;
   return length > 0 && length <= maxBytes;
 }
+
+/** Deepest nesting of a plain JSON value accepted. */
+const MAX_JSON_DEPTH = 64;
+
+function isPlainJson(value: unknown, depth: number): boolean {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (depth >= MAX_JSON_DEPTH) return false;
+  if (Array.isArray(value)) return value.every((item) => isPlainJson(item, depth + 1));
+  if (!isPlainObject(value)) return false;
+  return Reflect.ownKeys(value).every(
+    (key) => typeof key === 'string' && isPlainJson(value[key], depth + 1),
+  );
+}
+
+/**
+ * A plain JSON object (strings, finite numbers, booleans, null, arrays and plain objects, nested
+ * at most {@link MAX_JSON_DEPTH} deep) whose JSON text is at most `maxBytes` long.
+ */
+export function isJsonObject(value: unknown, maxBytes: number): value is Record<string, unknown> {
+  if (!isPlainObject(value) || !isPlainJson(value, 0)) return false;
+  return Buffer.byteLength(JSON.stringify(value), 'utf-8') <= maxBytes;
+}

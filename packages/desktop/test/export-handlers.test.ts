@@ -10,6 +10,7 @@ import type {
   OsuApiService,
   AssetLibrary,
   ProfileService,
+  SettingsStore,
   StorageService,
 } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
@@ -74,6 +75,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     profiles: {} as ProfileService,
     assets: {} as AssetLibrary,
+    settings: {} as SettingsStore,
     showSaveDialog: async () => null,
     ...extra,
   });

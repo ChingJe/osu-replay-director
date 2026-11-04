@@ -8,6 +8,7 @@ import type {
   OsuApiService,
   AssetLibrary,
   ProfileService,
+  SettingsStore,
   StorageService,
 } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
@@ -266,6 +267,7 @@ function setup() {
     avatars: { download: notConfiguredApi.status } as unknown as HandlerContext['avatars'],
     profiles: {} as ProfileService,
     assets: {} as AssetLibrary,
+    settings: {} as SettingsStore,
     showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));

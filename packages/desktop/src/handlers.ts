@@ -38,6 +38,8 @@ import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createProfileHandlers } from './profile-handlers.ts';
 import type { ProfileHandlerContext } from './profile-handlers.ts';
+import { createSettingsHandlers } from './settings-handlers.ts';
+import type { SettingsHandlerContext } from './settings-handlers.ts';
 import { createThumbnailHandlers } from './thumbnail-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
@@ -60,7 +62,7 @@ export interface PerformanceRequests {
 }
 
 export interface HandlerContext
-  extends ExportHandlerContext, ProfileHandlerContext, AssetHandlerContext {
+  extends ExportHandlerContext, ProfileHandlerContext, AssetHandlerContext, SettingsHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
@@ -156,6 +158,9 @@ export const REFUSED_WHILE_MOVING = [
   'dialog.pickAsset',
   'assets.removeUnused',
   'assets.unusedSize',
+  // The portable settings are a file of the library folder.
+  'settings.writePortable',
+  'settings.exportFile',
 ] as const satisfies readonly (keyof IpcHandlers)[];
 
 /** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */
@@ -366,6 +371,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createProfileHandlers(context),
     // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
+    // The settings (SettingsChannels).
+    ...createSettingsHandlers(context),
     // Thumbnails (ThumbnailChannels).
     ...createThumbnailHandlers(context),
   };

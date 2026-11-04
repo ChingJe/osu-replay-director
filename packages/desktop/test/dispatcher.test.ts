@@ -146,6 +146,11 @@ function rejectingServiceHandlers() {
     'dialog.pickAsset': reject,
     'assets.removeUnused': reject,
     'assets.unusedSize': reject,
+    'settings.read': reject,
+    'settings.writePortable': reject,
+    'settings.writeMachine': reject,
+    'settings.exportFile': reject,
+    'settings.importFile': reject,
     'thumbnail.save': reject,
   };
 }

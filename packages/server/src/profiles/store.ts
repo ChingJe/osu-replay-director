@@ -6,13 +6,13 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_PROFILES, PROFILE_ID, PROFILE_LIMITS, readProfileJson } from '@ord/core';
 import type { Profile, StoredProfile } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { scanHashes } from '../hash-scan.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
@@ -142,20 +142,5 @@ export class ProfileStore {
       throw new OrdError('NOT_FOUND', 'That style profile is not there.');
     }
     await trash(file);
-  }
-}
-
-const HASH = /[0-9a-f]{64}/g;
-
-/**
- * Adds every SHA-256 the text of `file` holds to `hashes`, reading it in pieces (a file of any
- * size): a hash cut between two pieces is found in the end of one joined to the next.
- */
-async function scanHashes(file: string, hashes: Set<string>): Promise<void> {
-  let carried = '';
-  for await (const piece of createReadStream(file, { encoding: 'utf-8' })) {
-    const text = carried + (piece as string);
-    for (const [hash] of text.matchAll(HASH)) hashes.add(hash);
-    carried = text.slice(-63);
   }
 }

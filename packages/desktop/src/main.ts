@@ -403,6 +403,7 @@ app
       storage: started.storage,
       profiles: started.profiles,
       assets: started.assets,
+      settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {
         const result = mainWindow

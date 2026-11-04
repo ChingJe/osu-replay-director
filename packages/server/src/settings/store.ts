@@ -1,0 +1,181 @@
+/**
+ * The application's settings, in two files (see `SettingsChannels` in `@ord/core`): the portable
+ * ones in `settings.json` of the library folder, and those of this computer in a file of the
+ * application's settings folder. Both hold `{ format, version, kind, settings }`, the settings
+ * being a plain JSON object the page defines. A file that cannot be read (damaged, larger than
+ * a settings file may be, of another version) is set aside as `<name>.damaged`, so that the
+ * settings after it can be written without losing what the user might want to recover.
+ */
+
+import { mkdir, readFile, rename, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from '@ord/core';
+import type { SettingsObject, StoredSettings } from '@ord/core';
+import { writeFileAtomic } from '../atomic-write.ts';
+import { OrdError } from '../errors.ts';
+import { scanHashes } from '../hash-scan.ts';
+import { isRecord } from '../json-guards.ts';
+
+/** The portable settings' file in the library folder. */
+export const PORTABLE_SETTINGS_FILE = 'settings.json';
+
+/** The settings file's format version; a file of another version is not read. */
+const SETTINGS_VERSION = 1;
+
+export type SettingsKind = 'portable' | 'machine';
+
+export interface SettingsStoreOptions {
+  /** The portable settings' file (in the library folder, which can move). */
+  portableFile(): string;
+  /** The file of this computer's settings. */
+  machineFile: string;
+  warn(message: string, error?: unknown): void;
+}
+
+/** The text of a settings file holding `settings`. */
+function settingsFileText(kind: SettingsKind, settings: SettingsObject): string {
+  return `${JSON.stringify({ format: SETTINGS_FORMAT, version: SETTINGS_VERSION, kind, settings }, null, 2)}\n`;
+}
+
+/** Why `text` is not a settings file of `kind`; null when it is. */
+function parseSettingsFile(
+  text: string,
+  kind: SettingsKind,
+): { settings: SettingsObject } | { problem: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { problem: 'it is not JSON' };
+  }
+  if (!isRecord(parsed) || parsed.format !== SETTINGS_FORMAT) {
+    return { problem: 'it is not a settings file' };
+  }
+  if (parsed.version !== SETTINGS_VERSION) return { problem: 'it is of another version' };
+  if (parsed.kind !== kind) return { problem: `it holds the ${parsed.kind} settings` };
+  if (!isRecord(parsed.settings)) return { problem: 'it has no settings' };
+  return { settings: parsed.settings };
+}
+
+/** `settings` as text within the limit; BAD_REQUEST when it is larger. */
+function checkedText(kind: SettingsKind, settings: SettingsObject): string {
+  const text = settingsFileText(kind, settings);
+  if (Buffer.byteLength(text, 'utf-8') > MAX_SETTINGS_BYTES) {
+    throw new OrdError('BAD_REQUEST', 'The settings are larger than they may be.');
+  }
+  return text;
+}
+
+export class SettingsStore {
+  readonly #options: SettingsStoreOptions;
+
+  constructor(options: SettingsStoreOptions) {
+    this.#options = options;
+  }
+
+  #file(kind: SettingsKind): string {
+    return kind === 'portable' ? this.#options.portableFile() : this.#options.machineFile;
+  }
+
+  /** The settings of `kind`: null when there is no file or it could not be read (`notices`). */
+  async #read(kind: SettingsKind, notices: string[]): Promise<SettingsObject | null> {
+    const file = this.#file(kind);
+    const label = kind === 'portable' ? 'The settings kept with the library' : 'The settings';
+    let text: string;
+    try {
+      const info = await stat(file);
+      if (!info.isFile()) return null;
+      if (info.size > MAX_SETTINGS_BYTES * 2) {
+        return await this.#setAside(kind, `${label} are larger than they may be`, notices);
+      }
+      text = await readFile(file, 'utf-8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
+    const read = parseSettingsFile(text, kind);
+    if ('problem' in read)
+      return this.#setAside(kind, `${label} cannot be read`, notices, read.problem);
+    return read.settings;
+  }
+
+  async #setAside(
+    kind: SettingsKind,
+    what: string,
+    notices: string[],
+    why?: string,
+  ): Promise<null> {
+    const file = this.#file(kind);
+    const aside = `${file}.damaged`;
+    try {
+      await rename(file, aside);
+      notices.push(
+        `${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults. The old file was kept as ${path.basename(aside)}.`,
+      );
+    } catch (error) {
+      this.#options.warn(`${what}, and the file could not be set aside.`, error);
+      notices.push(`${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults.`);
+    }
+    return null;
+  }
+
+  async read(): Promise<StoredSettings> {
+    const notices: string[] = [];
+    const portable = await this.#read('portable', notices);
+    const machine = await this.#read('machine', notices);
+    return { portable, machine, notices };
+  }
+
+  async write(kind: SettingsKind, settings: SettingsObject): Promise<void> {
+    const text = checkedText(kind, settings);
+    const file = this.#file(kind);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFileAtomic(file, text);
+  }
+
+  /**
+   * Every SHA-256 the portable settings hold (a picture the export defaults name, say), so that
+   * removing unused files keeps it. Throws when the file exists and cannot be read.
+   */
+  async hashes(): Promise<Set<string>> {
+    const hashes = new Set<string>();
+    try {
+      await scanHashes(this.#options.portableFile(), hashes);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    return hashes;
+  }
+
+  /** Writes `settings` as a settings file `file` the user can take to another computer. */
+  async exportTo(file: string, settings: SettingsObject): Promise<void> {
+    await writeFileAtomic(file, checkedText('portable', settings));
+  }
+
+  /**
+   * The portable settings in the settings file `file`. NOT_FOUND when there is no such file,
+   * INVALID_ARCHIVE when it is not a settings file.
+   */
+  async importFrom(file: string): Promise<SettingsObject> {
+    let text: string;
+    try {
+      const info = await stat(file);
+      if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That settings file was not found.');
+      if (info.size > MAX_SETTINGS_BYTES * 2) {
+        throw new OrdError(
+          'INVALID_ARCHIVE',
+          'That is not a usable settings file: it is too large.',
+        );
+      }
+      text = await readFile(file, 'utf-8');
+    } catch (error) {
+      if (error instanceof OrdError) throw error;
+      throw new OrdError('NOT_FOUND', 'That settings file was not found.', error);
+    }
+    const read = parseSettingsFile(text, 'portable');
+    if ('problem' in read) {
+      throw new OrdError('INVALID_ARCHIVE', `That is not a usable settings file: ${read.problem}.`);
+    }
+    return read.settings;
+  }
+}
