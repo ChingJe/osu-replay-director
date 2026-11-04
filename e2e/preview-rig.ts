@@ -118,18 +118,6 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
   return { pixels, worst, box: `(${box.left},${box.top})–(${box.right},${box.bottom})` };
 }
 
-/**
- * What two pictures of the same frame may differ by and still count as the same: eight of the ten
- * scenarios' frames are the export's bit for bit; the others (frames with the play in the
- * group, rotated and scaled) differ by at most 2 levels of 255 in a few hundred of the two
- * million pixels, and which of them does not depend on the run. What causes it is not known: it
- * is not the export (two exports of the job are bit for bit the same), and it is not the frames
- * the preview goes through before it (a frame reached by going on from the start of the play is
- * no nearer the export's). A few levels in a few thousandths of the pixels is the allowance; more
- * is another picture.
- */
-export const TOLERANCE = { pixels: 2000, worst: 3 } as const;
-
 /** The play's facts as the saved time line says them. */
 export function factsOf(timeline: EditTimeline): PlayFacts {
   const play = timeline.video
@@ -232,8 +220,8 @@ export function playStart(timeline: EditTimeline): number {
 /**
  * Exports the part of the project the studio has open from `start` for `SPAN` ms (In to Out: its
  * marks are set by the caller) and compares every scenario's frame with what the preview draws
- * of it: bit for bit, or, where the hashes differ, within `TOLERANCE`. Resolves to the scenarios
- * whose frames differ more, with how many frames were bit for bit the export's.
+ * of it: bit for bit. Resolves to the scenarios whose frames differ, with how many frames were
+ * bit for bit the export's.
  */
 export async function comparePreviewWithExport(
   page: Page,
@@ -275,9 +263,7 @@ export async function comparePreviewWithExport(
       const line = `${scenario.name} (frame ${index}): ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`;
       console.info(line);
       await appendFile(path.join(screenshotDir, 'preview-differences.txt'), `${line}\n`);
-      if (difference.pixels > TOLERANCE.pixels || difference.worst > TOLERANCE.worst) {
-        unequal.push(`${scenario.name} (frame ${index})`);
-      }
+      unequal.push(`${scenario.name} (frame ${index}): ${line}`);
     }
     await page.screenshot({
       path: path.join(screenshotDir, `preview-${scenario.name.replaceAll(' ', '-')}.png`),
