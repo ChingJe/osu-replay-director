@@ -14,8 +14,6 @@
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import { mkdtemp, open, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -26,6 +24,7 @@ import {
   PROJECT_ARCHIVE_VERSION,
   isSafeSegment,
   ordUrl,
+  parseProjectKey,
   planPacking,
   replayUrl,
 } from '@ord/core';
@@ -44,7 +43,7 @@ import type {
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
-import { fileSha256 } from '../profiles/archive.ts';
+import { hashFile } from '../file-hash.ts';
 import { ZipStream } from '../zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { projectIdOf } from './store.ts';
@@ -66,25 +65,16 @@ export interface ProjectTransferOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/** The hash of a replay or the MD5 of a difficulty, from a project key. */
+/** The hash of the replay file or the MD5 of the difficulty a project key names. */
 function keyPart(key: string): string {
-  return key.slice(key.indexOf(':') + 1).split('~')[0]!;
+  const target = parseProjectKey(key);
+  if (target === null) throw new OrdError('BAD_REQUEST', 'That is not a project key.');
+  return target.kind === 'replay' ? target.hash : target.md5;
 }
 
 /** The key without the suffix of a copy. */
 function baseKey(key: string): string {
   return key.split('~')[0]!;
-}
-
-/** The SHA-256 and size of the file `file`, streamed. */
-async function hashOf(file: string): Promise<{ sha256: string; bytes: number }> {
-  const hash = createHash('sha256');
-  let bytes = 0;
-  for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) {
-    hash.update(chunk);
-    bytes += chunk.length;
-  }
-  return { sha256: hash.digest('hex'), bytes };
 }
 
 /** The difficulty with `md5` among the library's sets; the set that lists it first. */
@@ -127,7 +117,7 @@ export class ProjectTransfer {
       }
       if (file === null) continue;
       try {
-        const held = await hashOf(file);
+        const held = await hashFile(file);
         if (held.bytes > 0 && held.bytes <= PROJECT_ARCHIVE_LIMITS.replayBytes) {
           return { file, ...held };
         }
@@ -224,7 +214,7 @@ export class ProjectTransfer {
         } else {
           beatmapSet = path.join(scratch, 'beatmapset.osz');
           await this.#writeBeatmapSet(set, beatmapSet);
-          beatmapSetFile = await hashOf(beatmapSet);
+          beatmapSetFile = await hashFile(beatmapSet);
         }
       }
       const archive: ProjectArchive = {
@@ -281,7 +271,7 @@ export class ProjectTransfer {
       fileName: path.basename(file),
       bytes: (await stat(file)).size,
       // Taken after the read, so that it is the hash of what was read.
-      sha256: await fileSha256(file),
+      sha256: (await hashFile(file)).sha256,
       key: archive.key,
       meta: archive.meta,
       existing: await this.#summaryOf(archive.key),
@@ -336,7 +326,7 @@ export class ProjectTransfer {
             replay: replayFile,
             beatmapSet: beatmapSetFile,
           });
-          if ((await fileSha256(file)) !== sha256) {
+          if ((await hashFile(file)).sha256 !== sha256) {
             throw new OrdError(
               'BAD_REQUEST',
               'That project file changed after it was previewed; import it again.',

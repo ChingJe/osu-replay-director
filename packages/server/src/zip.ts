@@ -117,13 +117,13 @@ export async function streamEntry(
   return { length, sha256: hash.digest('hex'), head: new Uint8Array(head) };
 }
 
-/** A file of its own in a new folder of the system's temporary folder, and its removal. */
+/** A file of its own in a new folder (named from `prefix`) of the system's temporary folder, and its removal. */
 export async function scratchFile(
   prefix: string,
 ): Promise<{ file: string; remove: () => Promise<void> }> {
   const folder = await mkdtemp(path.join(tmpdir(), prefix));
   return {
-    file: path.join(folder, 'video'),
+    file: path.join(folder, 'scratch'),
     remove: () => rm(folder, { recursive: true, force: true }),
   };
 }

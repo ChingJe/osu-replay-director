@@ -505,21 +505,6 @@ export const projectKey = {
   auto: (beatmapMd5: string): string => `auto:${beatmapMd5}`,
 };
 
-/** What a project key names: a replay, or a difficulty played by Auto; and which copy of it. */
-export type ProjectTarget =
-  | { readonly kind: 'replay'; readonly hash: string; readonly copy: string | null }
-  | { readonly kind: 'auto'; readonly md5: string; readonly copy: string | null };
-
-/** The play a project key names (the inverse of {@link projectKey}); null for no key of either. */
-export function parseProjectKey(key: string): ProjectTarget | null {
-  const match = /^(replay|auto):([0-9a-f]{32})(?:~([0-9a-z]{1,8}))?$/.exec(key);
-  if (match === null) return null;
-  const copy = match[3] ?? null;
-  return match[1] === 'replay'
-    ? { kind: 'replay', hash: match[2]!, copy }
-    : { kind: 'auto', md5: match[2]!, copy };
-}
-
 /**
  * How many of the elements and scenes of the built-in preset `presetId` are not drawn in the
  * style it names (styles that come in later versions): they show in their type's default style,

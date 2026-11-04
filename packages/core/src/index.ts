@@ -26,6 +26,7 @@ export {
   MAX_PROJECT_TEXT,
   PROJECT_FORMAT,
   isProjectKey,
+  parseProjectKey,
 } from './api-projects.ts';
 export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';

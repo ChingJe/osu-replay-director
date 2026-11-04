@@ -24,11 +24,26 @@ export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 /** Longest title and subtitle a project keeps, characters. */
 export const MAX_PROJECT_TEXT = 200;
 
-const PROJECT_KEY = /^(?:replay|auto):[0-9a-f]{32}(?:~[0-9a-z]{1,8})?$/;
+const PROJECT_KEY_PARTS = /^(replay|auto):([0-9a-f]{32})(?:~([0-9a-z]{1,8}))?$/;
 
 /** Whether `key` has the form of a project key. */
 export function isProjectKey(key: unknown): key is string {
-  return typeof key === 'string' && PROJECT_KEY.test(key);
+  return typeof key === 'string' && PROJECT_KEY_PARTS.test(key);
+}
+
+/** What a project key names: a replay (by its file hash) or Auto's difficulty (by its MD5); and which copy. */
+export type ProjectTarget =
+  | { readonly kind: 'replay'; readonly hash: string; readonly copy: string | null }
+  | { readonly kind: 'auto'; readonly md5: string; readonly copy: string | null };
+
+/** The play a project key names; null for a string that is not a project key. */
+export function parseProjectKey(key: string): ProjectTarget | null {
+  const match = PROJECT_KEY_PARTS.exec(key);
+  if (match === null) return null;
+  const copy = match[3] ?? null;
+  return match[1] === 'replay'
+    ? { kind: 'replay', hash: match[2]!, copy }
+    : { kind: 'auto', md5: match[2]!, copy };
 }
 
 /** What the project list shows of a project, kept with it by the page. */

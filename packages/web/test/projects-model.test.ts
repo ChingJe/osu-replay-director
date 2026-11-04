@@ -1,9 +1,10 @@
 /** Which projects the search box keeps, and the play a project opens. */
 import { describe, expect, it } from 'vitest';
+import { parseProjectKey } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, IndexedSet } from '../src/library/library-index.ts';
 import { matchingProjects, playOfProject } from '../src/shell/projects-model.ts';
-import { parseProjectKey, projectKey } from '../src/studio/project.ts';
+import { projectKey } from '../src/studio/project.ts';
 
 function summary(over: Partial<ProjectSummary> = {}): ProjectSummary {
   return {

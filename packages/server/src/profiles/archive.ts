@@ -23,8 +23,7 @@
  * profile always gives the same bytes.
  */
 
-import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { open, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -40,6 +39,7 @@ import {
 import type { ArchiveEntry, Profile, ProfileAsset } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
+import { hashFile } from '../file-hash.ts';
 import { readPackedAsset } from '../packed-assets.ts';
 import {
   ZipStream,
@@ -145,9 +145,7 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
 /** The SHA-256 of the whole file `file`, streamed; NOT_FOUND when there is no such file. */
 export async function fileSha256(file: string): Promise<string> {
   await existingFile(file, MISSING);
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) hash.update(chunk);
-  return hash.digest('hex');
+  return (await hashFile(file)).sha256;
 }
 
 /**

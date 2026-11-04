@@ -4,9 +4,8 @@
  */
 
 import type { ProjectSummary } from '@ord/core';
-import { foldName } from '@ord/core';
+import { foldName, parseProjectKey } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
-import { parseProjectKey } from '../studio/project.ts';
 
 /** The projects whose title or subtitle holds every word of `search` (case aside, as the library's search). */
 export function matchingProjects(
