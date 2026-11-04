@@ -30,6 +30,7 @@ class PreviewProcessor extends AudioWorkletProcessor {
         this.link = message.port;
         message.port.onmessage = (chunk: MessageEvent<ToStream>) => this.receive(chunk.data);
       } else if (message.type === 'playing') this.stream.setPlaying(message.playing);
+      else if (message.type === 'latency') this.stream.setLatency(message.frames);
       else this.stream.clear();
     };
   }

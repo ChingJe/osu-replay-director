@@ -101,6 +101,9 @@ export class PreviewAudio implements PreviewSound {
 
   setPlaying(playing: boolean): void {
     if (playing && this.context.state !== 'running') void this.context.resume();
+    // What is heard is what left the stream a latency ago: the stream tells where that was.
+    const latency = (this.context.outputLatency || 0) + this.context.baseLatency;
+    this.toWorklet({ type: 'latency', frames: latency * PREVIEW_RATE });
     this.toWorklet({ type: 'playing', playing });
   }
 
@@ -118,9 +121,8 @@ export class PreviewAudio implements PreviewSound {
     }
     let frame = tick.video;
     if (tick.playing && !tick.starved && !tick.drained) {
-      // The worklet reported `tick.time`; the sound heard now left the context a latency ago.
-      const ahead = Math.max(0, this.context.currentTime - tick.time);
-      frame += (ahead - (this.context.outputLatency || 0)) * PREVIEW_RATE;
+      // The worklet said where the sound heard was at `tick.time`; it has gone on since.
+      frame += Math.max(0, this.context.currentTime - tick.time) * PREVIEW_RATE;
     }
     return (frame * 1000) / PREVIEW_RATE;
   }

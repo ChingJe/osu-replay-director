@@ -78,6 +78,8 @@ interface OrdExportSnapshot {
    * are drawn.
    */
   readonly frameHashes: string[];
+  /** The pictures (PNG data URLs) of the frames `__ordTestKeepFrames` lists, by frame index. */
+  pictures?: Record<number, string>;
   /** A hash of the mixed audio (48 kHz float PCM, before it is encoded); null until it is mixed. */
   audioHash: string | null;
 }
@@ -112,6 +114,8 @@ declare global {
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */
     __ordTestPreview?: {
       snapshot(): OrdPreviewSnapshot;
+      /** The canvas as a PNG data URL; null without one. */
+      png(): string | null;
       seekFrame(index: number): void;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;

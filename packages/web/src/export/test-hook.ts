@@ -8,6 +8,9 @@ import type { LoadedExport } from './export-load.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 
+/** The storage key of the list of frame indexes whose pictures a test wants kept. */
+const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
+
 /** Keeps what job `id` loaded. Does nothing outside test builds. */
 export function exposeExportHook(id: string, loaded: LoadedExport): void {
   if (!__ORD_TEST_HOOKS__) return;
@@ -20,6 +23,7 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
     results: loaded.scenes?.play ?? null,
     finalPp: loaded.widgets.performance?.finalPp ?? null,
     frameHashes: [],
+    pictures: {},
     audioHash: null,
   });
   window.__ordTestExports ??= { exports: {} };
@@ -53,6 +57,13 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
   const hash = hashCanvas(canvas);
   if (!snapshot || hash === null) return;
   snapshot.frameHashes[index] = hash;
+  // The pictures of the frames a test asked for (the page keeps the list in its storage, which
+  // the render window shares), to look at.
+  const keep = JSON.parse(localStorage.getItem(KEEP_FRAMES_KEY) ?? '[]') as number[];
+  if (keep.includes(index)) {
+    snapshot.pictures ??= {};
+    snapshot.pictures[index] = canvas.toDataURL('image/png');
+  }
 }
 
 /**

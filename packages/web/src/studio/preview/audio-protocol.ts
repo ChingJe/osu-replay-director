@@ -26,6 +26,8 @@ export type ToWorker =
 export type ToWorklet =
   | { readonly type: 'link'; readonly port: MessagePort }
   | { readonly type: 'playing'; readonly playing: boolean }
+  /** How many frames the sound takes from the worklet to the speakers. */
+  | { readonly type: 'latency'; readonly frames: number }
   | { readonly type: 'clear' };
 
 /** What the worklet says every few milliseconds. */

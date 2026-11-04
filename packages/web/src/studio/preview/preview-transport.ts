@@ -300,7 +300,9 @@ export class PreviewTransport {
     picture.draw(index, how).then(
       () => {
         this.busy = false;
-        const continues = jump === 'follow' && before?.exact === true && skipped <= 0;
+        // Going on from an exact frame to the next keeps it exact; the same frame drawn again does not
+        // (the playbacks take it in a second time), and nor does one with frames skipped.
+        const continues = jump === 'follow' && before?.exact === true && index === before.index + 1;
         this.drawn = {
           index,
           seeks,

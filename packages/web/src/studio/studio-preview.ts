@@ -68,6 +68,7 @@ export class StudioPreview {
       scenes: () => config.scenes.playScenes(),
       solo: () => this.studio.solo(),
       loop: () => this.loopRange(),
+      seekPlayhead: (ms) => this.studio.seekVideo(ms),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => this.changed(),
     });

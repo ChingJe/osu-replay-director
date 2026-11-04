@@ -235,6 +235,24 @@ describe('PreviewStream', () => {
     expect(stream.drained).toBe(false);
   });
 
+  it('says where the sound heard is: what left the stream a latency ago, also across a turn', () => {
+    const stream = new PreviewStream();
+    stream.setLatency(100);
+    stream.push(chunk(5000, sine(5000, 6000), 'append'));
+    stream.setPlaying(true);
+    play(stream, 300);
+    expect(stream.video).toBe(5000 + 200);
+    // The loop's turn: the sound read is at the loop's start at once, the one heard a latency later.
+    stream.push(chunk(100, sine(100, 6000), 'loop'));
+    // The turn is at stream frame 5520 (the last 480 of the first chunk cross over): 50 frames before the heard sound gets there.
+    play(stream, 5570 - 300);
+    // Not yet: the last frames heard are those read before the turn.
+    const before = stream.video!;
+    expect(before).toBeGreaterThan(5000 + 5000);
+    play(stream, 100);
+    expect(stream.video!).toBeLessThan(1000);
+  });
+
   it('never holds more than its room: what does not fit is counted, not written over', () => {
     const stream = new PreviewStream(1000);
     stream.push(chunk(0, sine(0, 800), 'append'));

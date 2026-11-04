@@ -12,7 +12,11 @@ import type { PreviewHost } from './preview-host.ts';
 declare const __ORD_TEST_HOOKS__: boolean;
 
 /** Exposes `host` until the function returned is called. Does nothing outside test builds. */
-export function exposePreviewHook(host: PreviewHost, frameMs: () => number): () => void {
+export function exposePreviewHook(
+  host: PreviewHost,
+  frameMs: () => number,
+  seek: (ms: number) => void,
+): () => void {
   if (!__ORD_TEST_HOOKS__) return () => {};
   const hook: NonNullable<Window['__ordTestPreview']> = {
     snapshot: () => ({
@@ -27,7 +31,8 @@ export function exposePreviewHook(host: PreviewHost, frameMs: () => number): () 
       size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },
       hash: host.canvas === null ? null : hashCanvas(host.canvas),
     }),
-    seekFrame: (index) => host.seek(index * frameMs()),
+    png: () => (host.canvas === null ? null : host.canvas.toDataURL('image/png')),
+    seekFrame: (index) => seek(index * frameMs()),
     slowDraw: (ms) => host.slowDraw(ms),
     play: () => host.play(),
     pause: () => host.pause(),

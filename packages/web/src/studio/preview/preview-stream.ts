@@ -67,6 +67,8 @@ export class PreviewStream {
   private starving = false;
   /** No more sound is coming: the video's sound ended. */
   private finished = false;
+  /** How long the sound takes from the stream to the speakers, in frames. */
+  private latency = 0;
   /** Frames of the stream's data that were dropped for want of room. */
   overflow = 0;
 
@@ -105,14 +107,22 @@ export class PreviewStream {
     return this.starving;
   }
 
-  /** The video frame at the read position; null before the first chunk. */
+  /**
+   * The video frame being heard: the one at the read position less the output's latency (the
+   * sound has left the stream, and not yet the speakers); null before the first chunk.
+   */
   get video(): number | null {
-    return this.videoAt(this.readIndex);
+    return this.videoAt(Math.max(0, this.readIndex - this.latency));
   }
 
-  /** The mixing (`Chunk.gen`) of the sound at the read position; null before the first chunk. */
+  /** How many frames the sound takes from the stream to the speakers (the context's output latency). */
+  setLatency(frames: number): void {
+    this.latency = Math.max(0, Math.round(frames));
+  }
+
+  /** The mixing (`Chunk.gen`) of the sound being heard; null before the first chunk. */
   get gen(): number | null {
-    return this.labelAt(this.readIndex)?.gen ?? null;
+    return this.labelAt(Math.max(0, this.readIndex - this.latency))?.gen ?? null;
   }
 
   private labelAt(index: number): Label | null {
@@ -151,11 +161,12 @@ export class PreviewStream {
     this.labels = this.labels.filter((label) => label.stream < this.writeIndex);
   }
 
-  /** Frees the labels of runs that ended before the read position (keeps the run it is in). */
+  /** Frees the labels of runs that ended before the sound being heard (keeps the run it is in). */
   private prune(): void {
+    const heard = Math.max(0, this.readIndex - this.latency);
     let keep = 0;
     for (let i = 0; i < this.labels.length; i++) {
-      if (this.labels[i]!.stream <= this.readIndex) keep = i;
+      if (this.labels[i]!.stream <= heard) keep = i;
     }
     if (keep > 0) this.labels = this.labels.slice(keep);
   }

@@ -18,6 +18,7 @@ import type { VolumeSettings } from '../../audio/volume.ts';
 import { volumeGain } from '../../audio/volume.ts';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
+import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import { gameplayLook } from '../../export/build-job.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
@@ -65,6 +66,8 @@ export interface PreviewHostConfig {
   solo(): ReadonlySet<string>;
   /** The range a loop plays, or null for no loop. */
   loop(): MixLoop | null;
+  /** Moves the studio's playhead (and the preview with it) to video `ms`, as a click on the ruler does (the test hook uses it). */
+  seekPlayhead(ms: number): void;
   toast(message: string, kind?: ToastKind): void;
   /** What the studio shows of the preview changed (its position, whether it plays, what is on show). */
   changed(): void;
@@ -102,6 +105,7 @@ export class PreviewHost {
   } | null = null;
   private result: { sources: unknown; session: unknown; value: HudState } | null = null;
   private unexpose: () => void = () => {};
+  private unsubscribeMedia: () => void = () => {};
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
   private slowedBy = 0;
   private volumeAt = 0;
@@ -252,12 +256,20 @@ export class PreviewHost {
         changed: () => this.config.changed(),
       });
       renderer.onViews = () => transport.invalidate();
+      // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
+      this.unsubscribeMedia = windowAssetMedia().subscribe(() => {
+        if (!transport.playing) transport.invalidate();
+      });
       renderer.onNeedScenes = () => this.askScenes();
       this.renderer = renderer;
       this.transport = transport;
       this.sound = sound;
       this.made = { fps: video.fps, session: playback.session, height: size.height };
-      this.unexpose = exposePreviewHook(this, () => 1000 / this.config.prefs().export.video.fps);
+      this.unexpose = exposePreviewHook(
+        this,
+        () => 1000 / this.config.prefs().export.video.fps,
+        (ms) => this.config.seekPlayhead(ms),
+      );
       this.config.stage.toggleAttribute('data-preview-on', this.visible);
       this.applyVolume();
       this.dirty = true;
@@ -466,6 +478,7 @@ export class PreviewHost {
   dispose(): void {
     this.disposed = true;
     this.unexpose();
+    this.unsubscribeMedia();
     this.transport?.dispose();
     this.sound?.dispose();
     this.renderer?.dispose();
