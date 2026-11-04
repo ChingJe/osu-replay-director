@@ -15,7 +15,7 @@ import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { addElement, openAutoStudio, placeElement, savedLayout } from './studio-elements.ts';
-import { savedTimeline, xOfTime } from './timeline-parts.ts';
+import { rulerBox, savedTimeline, xOfTime } from './timeline-parts.ts';
 import { savedProjectWhen } from './saved.ts';
 
 let launched: LaunchedApp;
@@ -163,7 +163,7 @@ beforeAll(async () => {
   });
   // The playhead inside both clips.
   const start = Math.max(...ids.map((id) => clips.find((clip) => clip.id === id)!.start));
-  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  const ruler = await rulerBox(page);
   await page.mouse.click(await xOfTime(page, start + 500), ruler.y + ruler.height / 2);
   await page.locator(`[data-clip="${ids[0]}"]`).click();
   await page.locator(`[data-clip="${ids[1]}"]`).click({ modifiers: ['Control'] });

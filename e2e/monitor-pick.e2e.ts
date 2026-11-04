@@ -21,7 +21,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { addElement, choosePicture, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
-import { savedTimeline } from './timeline-parts.ts';
+import { rulerBox, savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -168,7 +168,7 @@ async function selectionCentre(): Promise<{ x: number; y: number }> {
 
 /** Moves the playhead to video time `ms` with a click on the ruler. */
 async function seekVideo(ms: number): Promise<void> {
-  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  const ruler = await rulerBox(page);
   const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
   await page.mouse.click(ruler.x + ms * px, ruler.y + ruler.height / 2);
 }

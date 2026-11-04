@@ -14,6 +14,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
+import { rulerBox } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -268,7 +269,7 @@ describe('the timeline', () => {
 
   it('sets the In and Out points with I and O and loops with the Loop button', async () => {
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
-    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 300, ruler.y + ruler.height / 2);
     await page.keyboard.press('KeyI');
     await page.waitForSelector('[data-flag="in"]');
@@ -286,7 +287,7 @@ describe('the timeline', () => {
     const inOutOf = async () => (await savedProject(page)).project.inOut;
     await page.click('[data-studio="fit"]');
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
-    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 300, ruler.y + ruler.height / 2);
     await page.keyboard.press('KeyI');
     await page.mouse.click(ruler.x + 600, ruler.y + ruler.height / 2);

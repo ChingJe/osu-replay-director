@@ -12,7 +12,7 @@ import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { dragTo, rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -255,10 +255,7 @@ describe('the keyframe rows of a clip', () => {
     await savedWhen(page, (t) => keysOf(clipKeys(t, 'gameplay-1', 'scale')).length === 2);
     const next = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-next"]');
     const prev = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-prev"]');
-    await page.mouse.click(
-      await xOfTime(page, 10_100),
-      (await page.locator('[data-lane="ruler"]').boundingBox())!.y + 8,
-    );
+    await page.mouse.click(await xOfTime(page, 10_100), (await rulerBox(page)).y + 8);
     await next.click();
     const playhead = async () => (await page.locator('.tl-playhead').boundingBox())!.x;
     const first = await playhead();

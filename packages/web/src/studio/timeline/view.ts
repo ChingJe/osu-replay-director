@@ -433,6 +433,24 @@ function row(
   return node;
 }
 
+/**
+ * Draws the ruler row of `rows` (as {@link renderRows} made it) into the ruler row `current`
+ * that is already on screen, and puts `current` in its place. The row the user sees, and the
+ * lane a press or a measurement is aimed at, then stay the same elements through every redraw
+ * of the grid: a lane taken out of the page while it is being pressed would lose the press.
+ */
+export function keepRuler(rows: HTMLElement[], current: ParentNode): void {
+  const kept = current.querySelector<HTMLElement>(':scope > [data-row="ruler"]');
+  const drawn = rows[0];
+  if (kept === null || drawn === undefined || drawn.dataset.row !== 'ruler') return;
+  const lane = kept.querySelector<HTMLElement>('.tl-lane');
+  const fresh = drawn.querySelector<HTMLElement>('.tl-lane');
+  if (lane === null || fresh === null) return;
+  lane.replaceChildren(...fresh.children);
+  lane.style.width = fresh.style.width;
+  rows[0] = kept;
+}
+
 /** The rows of the grid (the ruler and the marker lane first). */
 export function renderRows(model: ViewModel): HTMLElement[] {
   const width = laneWidth(model);

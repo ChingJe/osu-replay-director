@@ -15,7 +15,7 @@ import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.t
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { xOfTime } from './timeline-parts.ts';
+import { rulerBox, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -49,7 +49,7 @@ async function mark(ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  const ruler = await rulerBox(page);
   await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
   await page.locator('[data-studio="timeline"]').focus();
   await page.keyboard.press(key);

@@ -17,7 +17,7 @@ import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
 
 let launched: LaunchedApp;
@@ -84,7 +84,8 @@ describe('the property panel', () => {
   it('sets In and Out at the playhead as it is when the buttons are pressed', async () => {
     // The panel is drawn once, with the playhead where it was; the marks are set after it moved.
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
-    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    const ruler = await rulerBox(page);
+    const laneHandle = (await page.locator('[data-lane="ruler"]').elementHandle())!;
     for (const [button, ms] of [
       ['set-in', 12_000],
       ['set-out', 14_000],
@@ -92,6 +93,12 @@ describe('the property panel', () => {
       await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
       await page.click(`[data-studio="${button}"]`);
     }
+    // Both marks changed the project and the time line was drawn again each time; the ruler the
+    // user pressed on is still the one in the page, not a lane taken out and made new.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    expect(await laneHandle.evaluate((lane) => lane.isConnected)).toBe(true);
     const marks = (await savedProject(page)).project.inOut;
     expect(marks.in!).toBeGreaterThan(11_950);
     expect(marks.in!).toBeLessThan(12_050);

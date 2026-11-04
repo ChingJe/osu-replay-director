@@ -44,6 +44,7 @@ import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
 import { DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 import type { ProgramSettings } from '../test-support/program-settings.ts';
 import { savedProject } from './saved.ts';
+import { rulerBox } from './timeline-parts.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -521,7 +522,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         inPoint: number;
       };
       await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
-      const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+      const ruler = await rulerBox(page);
       const scale = Number(
         await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
       );

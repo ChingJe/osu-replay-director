@@ -25,6 +25,7 @@ import type { PlaybackSnapshot } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
+import { rulerBox } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -122,7 +123,7 @@ async function mainPlay(): Promise<{ start: number; inPoint: number; clockRate: 
 
 /** The point of the ruler at video time `ms`. */
 async function videoPoint(ms: number): Promise<{ x: number; y: number }> {
-  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  const ruler = await rulerBox(page);
   const scale = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
   return { x: ruler.x + ms * scale, y: ruler.y + ruler.height / 2 };
 }
