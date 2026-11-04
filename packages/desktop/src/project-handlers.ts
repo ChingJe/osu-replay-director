@@ -18,7 +18,7 @@ import type { SaveDialogOptions } from './save-files.ts';
 export interface ProjectHandlerContext {
   projects: Pick<
     ProjectService,
-    'list' | 'get' | 'save' | 'delete' | 'exportFile' | 'previewImport' | 'import'
+    'list' | 'get' | 'setAside' | 'save' | 'delete' | 'exportFile' | 'previewImport' | 'import'
   >;
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
@@ -55,7 +55,8 @@ export function createProjectHandlers(
   );
   return {
     'projects.list': () => projects.list(),
-    'projects.get': ({ key }) => projects.get(key),
+    'projects.get': ({ key, peek }) => projects.get(key, peek === true),
+    'projects.setAside': async ({ key }) => ({ fileName: await projects.setAside(key) }),
     'projects.save': async ({ key, meta, project }) => {
       await projects.save(key, meta, project);
       return null;

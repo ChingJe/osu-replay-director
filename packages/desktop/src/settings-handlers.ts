@@ -34,7 +34,7 @@ export function createSettingsHandlers(
 ): Pick<IpcHandlers, keyof SettingsChannels> {
   const { settings } = context;
   return {
-    'settings.read': () => settings.read(),
+    'settings.read': ({ peek }) => settings.read(peek === true),
     'settings.writePortable': async ({ settings: value }) => {
       await settings.write('portable', value);
       return null;

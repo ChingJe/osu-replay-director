@@ -52,6 +52,7 @@ function setup() {
   });
   return {
     handlers,
+    projects,
     changes,
     warnings,
     trashed,
@@ -151,6 +152,70 @@ describe('project files', () => {
     expect(await handlers['projects.get']({ key: KEY })).toMatchObject({ project: { a: 3 } });
   });
 
+  it('set a damaged file aside without overwriting one set aside before', async () => {
+    const { handlers } = setup();
+    const file = async () => {
+      const [mine] = await handlers['projects.list']({});
+      return path.join(root, 'projects', `${mine!.id}.json`);
+    };
+    await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
+    const first = await file();
+    await writeFile(first, 'first damage');
+    expect(await handlers['projects.get']({ key: KEY })).toEqual({ status: 'damaged' });
+    await handlers['projects.save']({ key: KEY, meta: META, project: { a: 2 } });
+    await writeFile(first, 'second damage');
+    expect(await handlers['projects.get']({ key: KEY })).toEqual({ status: 'damaged' });
+    expect(await readFile(`${first}.damaged`, 'utf-8')).toBe('first damage');
+    expect(await readFile(`${first}.damaged-2`, 'utf-8')).toBe('second damage');
+  });
+
+  it('are left where they are by a reader that only peeks', async () => {
+    const { handlers } = setup();
+    await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
+    const [mine] = await handlers['projects.list']({});
+    const file = path.join(root, 'projects', `${mine!.id}.json`);
+    await writeFile(file, 'broken');
+    expect(await handlers['projects.get']({ key: KEY, peek: true })).toEqual({ status: 'damaged' });
+    expect(await readFile(file, 'utf-8')).toBe('broken');
+    expect(await readdir(path.join(root, 'projects'))).toEqual([path.basename(file)]);
+  });
+
+  it('are set aside when the page asks, with the name they were kept as', async () => {
+    const { handlers } = setup();
+    expect(await handlers['projects.setAside']({ key: KEY })).toEqual({ fileName: null });
+    await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
+    const { fileName } = await handlers['projects.setAside']({ key: KEY });
+    expect(fileName).toMatch(/^[0-9a-f]{32}\.json\.damaged$/);
+    expect(await handlers['projects.get']({ key: KEY })).toEqual({ status: 'missing' });
+    expect(await readdir(path.join(root, 'projects'))).toEqual([fileName]);
+  });
+
+  it('tell the page the list changed when one is saved', async () => {
+    const { handlers, changes } = setup();
+    await handlers['projects.save']({ key: KEY, meta: META, project: {} });
+    expect(changes).toHaveLength(1);
+  });
+
+  it('lose the temporary files a crash left only once they are a day old', async () => {
+    const { handlers, projects: projectService } = setup();
+    await handlers['projects.save']({ key: KEY, meta: META, project: {} });
+    const [mine] = await handlers['projects.list']({});
+    const folder = path.join(root, 'projects');
+    const id = mine!.id;
+    const old = path.join(folder, `${id}.json.0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f.tmp`);
+    const fresh = path.join(folder, `${id}.json.1f1f1f1f-1f1f-4f1f-8f1f-1f1f1f1f1f1f.tmp`);
+    const other = path.join(folder, 'notes.txt');
+    for (const file of [old, fresh, other]) await writeFile(file, 'x');
+    const { utimes } = await import('node:fs/promises');
+    const longAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    await utimes(old, longAgo, longAgo);
+    await utimes(other, longAgo, longAgo);
+    await projectService.removeStaleTemporaries();
+    expect((await readdir(folder)).sort()).toEqual(
+      [`${id}.json`, path.basename(fresh), 'notes.txt'].sort(),
+    );
+  });
+
   it('are not read from a file that holds another key or format', async () => {
     const { handlers } = setup();
     await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
@@ -168,6 +233,7 @@ describe('project files', () => {
     const { handlers, trashed, changes } = setup();
     await handlers['projects.save']({ key: KEY, meta: META, project: {} });
     const [entry] = await handlers['projects.list']({});
+    changes.length = 0;
     await handlers['projects.delete']({ id: entry!.id });
     expect(trashed).toEqual([path.join(root, 'projects', `${entry!.id}.json`)]);
     expect(await handlers['projects.list']({})).toEqual([]);

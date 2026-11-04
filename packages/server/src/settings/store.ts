@@ -7,14 +7,16 @@
  * settings after it can be written without losing what the user might want to recover.
  */
 
-import { mkdir, readFile, rename, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
+import { setAside } from '../aside.ts';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { scanHashes } from '../hash-scan.ts';
 import { isRecord } from '../json-guards.ts';
+import { WriteTracker } from '../write-tracker.ts';
 
 /** The portable settings' file in the library folder. */
 export const PORTABLE_SETTINGS_FILE = 'settings.json';
@@ -68,6 +70,7 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
+  readonly #writes = new WriteTracker();
 
   constructor(options: SettingsStoreOptions) {
     this.#options = options;
@@ -78,7 +81,11 @@ export class SettingsStore {
   }
 
   /** The settings of `kind`: null when there is no file or it could not be read (`notices`). */
-  async #read(kind: SettingsKind, notices: string[]): Promise<SettingsObject | null> {
+  async #read(
+    kind: SettingsKind,
+    notices: string[],
+    peek: boolean,
+  ): Promise<SettingsObject | null> {
     const file = this.#file(kind);
     const label = kind === 'portable' ? 'The settings kept with the library' : 'The settings';
     let text: string;
@@ -86,7 +93,7 @@ export class SettingsStore {
       const info = await stat(file);
       if (!info.isFile()) return null;
       if (info.size > MAX_SETTINGS_BYTES * 2) {
-        return await this.#setAside(kind, `${label} are larger than they may be`, notices);
+        return await this.#setAside(kind, `${label} are larger than they may be`, notices, peek);
       }
       text = await readFile(file, 'utf-8');
     } catch (error) {
@@ -94,8 +101,9 @@ export class SettingsStore {
       throw error;
     }
     const read = parseSettingsFile(text, kind);
-    if ('problem' in read)
-      return this.#setAside(kind, `${label} cannot be read`, notices, read.problem);
+    if ('problem' in read) {
+      return this.#setAside(kind, `${label} cannot be read`, notices, peek, read.problem);
+    }
     return read.settings;
   }
 
@@ -103,12 +111,16 @@ export class SettingsStore {
     kind: SettingsKind,
     what: string,
     notices: string[],
+    peek: boolean,
     why?: string,
   ): Promise<null> {
     const file = this.#file(kind);
-    const aside = `${file}.damaged`;
+    if (peek) {
+      notices.push(`${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults.`);
+      return null;
+    }
     try {
-      await rename(file, aside);
+      const aside = await setAside(file);
       notices.push(
         `${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults. The old file was kept as ${path.basename(aside)}.`,
       );
@@ -119,18 +131,26 @@ export class SettingsStore {
     return null;
   }
 
-  async read(): Promise<StoredSettings> {
+  /** Both files; `peek` leaves a file that cannot be read where it is (a window that changes nothing). */
+  async read(peek = false): Promise<StoredSettings> {
     const notices: string[] = [];
-    const portable = await this.#read('portable', notices);
-    const machine = await this.#read('machine', notices);
+    const portable = await this.#read('portable', notices, peek);
+    const machine = await this.#read('machine', notices, peek);
     return { portable, machine, notices };
   }
 
   async write(kind: SettingsKind, settings: SettingsObject): Promise<void> {
     const text = checkedText(kind, settings);
     const file = this.#file(kind);
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFileAtomic(file, text);
+    await this.#writes.track(async () => {
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFileAtomic(file, text);
+    });
+  }
+
+  /** Resolves once the writes asked for so far have ended. */
+  idle(): Promise<void> {
+    return this.#writes.idle();
   }
 
   /**

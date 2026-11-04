@@ -47,13 +47,30 @@ export class ProjectService {
     return this.#store.list();
   }
 
-  get(key: string): Promise<StoredProject> {
-    return this.#store.get(checkedKey(key));
+  /** The project of `key`; `peek` leaves a file that cannot be read where it is. */
+  get(key: string, peek = false): Promise<StoredProject> {
+    return this.#store.get(checkedKey(key), peek);
   }
 
-  /** Saves `project` under `key`. */
-  save(key: string, meta: ProjectMeta, project: unknown): Promise<void> {
-    return this.#store.save(checkedKey(key), checkedMeta(meta), project);
+  /** Saves `project` under `key`; the project list is told. */
+  async save(key: string, meta: ProjectMeta, project: unknown): Promise<void> {
+    await this.#store.save(checkedKey(key), checkedMeta(meta), project);
+    this.#options.onChange();
+  }
+
+  /** Sets the file of the project `key` aside (the name it was kept as; null: no file). */
+  setAside(key: string): Promise<string | null> {
+    return this.#store.setAside(checkedKey(key));
+  }
+
+  /** Resolves once the writes asked for so far have ended. */
+  idle(): Promise<void> {
+    return this.#store.idle();
+  }
+
+  /** Removes the temporary files a crash left in the projects folder (a day old or more). */
+  removeStaleTemporaries(): Promise<void> {
+    return this.#store.removeStaleTemporaries(Date.now(), 24 * 60 * 60 * 1000);
   }
 
   /** Moves the project file `id` to the system's trash (`trash`). */

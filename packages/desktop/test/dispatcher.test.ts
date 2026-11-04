@@ -151,6 +151,7 @@ function rejectingServiceHandlers() {
     'profiles.import': reject,
     'projects.list': reject,
     'projects.get': reject,
+    'projects.setAside': reject,
     'projects.save': reject,
     'projects.delete': reject,
     'projects.exportFile': reject,

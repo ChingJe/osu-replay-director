@@ -605,6 +605,7 @@ describe('library files', () => {
       },
       'projects.list': {},
       'projects.get': { key: `replay:${'a'.repeat(32)}` },
+      'projects.setAside': { key: `replay:${'a'.repeat(32)}` },
       'projects.save': {
         key: `replay:${'a'.repeat(32)}`,
         meta: { title: 'T', subtitle: 'S', beatmapMd5: null },

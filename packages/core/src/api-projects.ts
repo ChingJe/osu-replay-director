@@ -86,9 +86,16 @@ export interface ProjectChannels {
   'projects.list': { request: EmptyRequest; response: ProjectSummary[] };
   /**
    * The project of `key`. A file that cannot be read is set aside (kept as `.damaged`) and
-   * answered as damaged, so that it affects no other project.
+   * answered as damaged, so that it affects no other project; with `peek` (the render window,
+   * which changes nothing) it is only answered as damaged and left where it is.
    */
-  'projects.get': { request: { key: string }; response: StoredProject };
+  'projects.get': { request: { key: string; peek?: boolean }; response: StoredProject };
+  /**
+   * Sets the file of the project `key` aside (as `.damaged`, never over an earlier one) because
+   * the page found it unusable, so that the project starts afresh without overwriting it. The
+   * name it was kept as, or null when there was no file.
+   */
+  'projects.setAside': { request: { key: string }; response: { fileName: string | null } };
   /**
    * Replaces the project of `key` (plain JSON of at most {@link MAX_PROJECT_BYTES}) with
    * `project`, written at once and whole. WRITE_FAILED (or NO_SPACE) when the file cannot be
@@ -200,6 +207,7 @@ export interface ProjectImportResult {
 export const PROJECT_IPC_CHANNELS = [
   'projects.list',
   'projects.get',
+  'projects.setAside',
   'projects.save',
   'projects.delete',
   'projects.exportFile',

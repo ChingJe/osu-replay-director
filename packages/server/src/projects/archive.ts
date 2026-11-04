@@ -36,6 +36,7 @@ import {
   ZipStream,
   entryKind,
   existingFile,
+  filesystemFailure,
   listEntries,
   openZip,
   streamEntry,
@@ -173,7 +174,7 @@ export async function readProjectArchive(
     return archive;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw refused('it is damaged', error);
+    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
   } finally {
     zip.close();
   }
@@ -225,6 +226,6 @@ export async function writeProjectArchive(
   } catch (error) {
     await handle.close().catch(() => {});
     await rm(temporary, { force: true });
-    throw error;
+    throw filesystemFailure(error, 'the file was not written') ?? error;
   }
 }

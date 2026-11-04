@@ -32,8 +32,11 @@ export interface StoredSettings {
 }
 
 export interface SettingsChannels {
-  /** Both settings files, read. */
-  'settings.read': { request: EmptyRequest; response: StoredSettings };
+  /**
+   * Both settings files, read. A file that cannot be read is set aside, unless `peek` (the render
+   * window, which changes nothing) is true.
+   */
+  'settings.read': { request: { peek?: boolean }; response: StoredSettings };
   /**
    * Replaces the portable settings (the file in the library folder). BAD_REQUEST when it is
    * larger than {@link MAX_SETTINGS_BYTES} as JSON text.

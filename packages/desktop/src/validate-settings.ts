@@ -13,7 +13,8 @@ function isSettingsRequest(value: unknown): boolean {
 export const SETTINGS_VALIDATORS: {
   readonly [C in keyof SettingsChannels]: (request: unknown) => boolean;
 } = {
-  'settings.read': isEmptyRequest,
+  'settings.read': (value) =>
+    isEmptyRequest(value) || (hasExactKeys(value, ['peek']) && typeof value.peek === 'boolean'),
   'settings.writePortable': isSettingsRequest,
   'settings.writeMachine': isSettingsRequest,
   'settings.exportFile': isSettingsRequest,

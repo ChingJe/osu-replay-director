@@ -343,6 +343,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       if (libraryPerformance) performance.update();
       // The old folder of a library move the application ended in is removed in the background.
       void libraryLocation.removeLeftover();
+      // Temporary files of writes a crash cut short.
+      void projects
+        .removeStaleTemporaries()
+        .catch((error: unknown) => log.warn('The projects folder could not be tidied.', error));
       // Lists the cached indexes at once; the scans that update them go on in the background.
       local.start().catch((error: unknown) => log.error('Reading osu! failed:', error));
     },
@@ -352,7 +356,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         () => helper.close(),
         () => helper.close(),
       );
-      await Promise.allSettled([exports.close(), local.close(), helperDone]);
+      // Writes of projects and settings that were asked for end first.
+      await Promise.allSettled([
+        exports.close(),
+        local.close(),
+        helperDone,
+        projects.idle(),
+        settings.idle(),
+      ]);
     },
   };
 }

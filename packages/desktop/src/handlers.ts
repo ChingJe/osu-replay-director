@@ -165,6 +165,7 @@ export const REFUSED_WHILE_MOVING = [
   // So are the studio's projects.
   'projects.list',
   'projects.get',
+  'projects.setAside',
   'projects.save',
   'projects.delete',
   'projects.exportFile',

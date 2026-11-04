@@ -14,7 +14,7 @@
 
 import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
-import { mkdir, open, readFile, readdir, rename, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -24,11 +24,13 @@ import {
   isProjectKey,
 } from '@ord/core';
 import type { ProjectMeta, ProjectSummary, StoredProject } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { setAside } from '../aside.ts';
+import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { scanHashes } from '../hash-scan.ts';
 import { isRecord } from '../json-guards.ts';
 import type { TrashItem } from '../library/delete-items.ts';
+import { WriteTracker } from '../write-tracker.ts';
 
 /** The project file format's version; a file of another version is not read. */
 const PROJECT_VERSION = 1;
@@ -129,6 +131,7 @@ function writeError(error: unknown): unknown {
 export class ProjectStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
+  readonly #writes = new WriteTracker();
 
   /** `folder` gives the folder (in the library's, which can move). */
   constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
@@ -187,7 +190,7 @@ export class ProjectStore {
   }
 
   /** The project of `key`; a file that cannot be read is set aside and answered as damaged. */
-  async get(key: string): Promise<StoredProject> {
+  async get(key: string, peek = false): Promise<StoredProject> {
     const id = projectIdOf(key);
     const file = this.#file(id);
     let modifiedAt: number;
@@ -196,7 +199,7 @@ export class ProjectStore {
       const info = await stat(file);
       if (!info.isFile()) return { status: 'missing' };
       modifiedAt = Math.floor(info.mtimeMs);
-      if (info.size > MAX_PROJECT_BYTES * 2) return this.#setAside(file, 'it is too large');
+      if (info.size > MAX_PROJECT_BYTES * 2) return this.#damaged(file, 'it is too large', peek);
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 'missing' };
@@ -206,23 +209,44 @@ export class ProjectStore {
     try {
       parsed = JSON.parse(text);
     } catch {
-      return this.#setAside(file, 'it is not JSON');
+      return this.#damaged(file, 'it is not JSON', peek);
     }
     const header = headerOf(parsed);
     if (header === null || header.key !== key || !isRecord(parsed) || !('project' in parsed)) {
-      return this.#setAside(file, 'it is not the project it is named for');
+      return this.#damaged(file, 'it is not the project it is named for', peek);
     }
     return { status: 'ok', project: parsed.project, meta: header.meta, modifiedAt };
   }
 
-  async #setAside(file: string, why: string): Promise<StoredProject> {
+  /**
+   * A file that cannot be read as a project: set aside, unless the reader only peeks (a window
+   * that must change nothing).
+   */
+  async #damaged(file: string, why: string, peek: boolean): Promise<StoredProject> {
+    if (peek) return { status: 'damaged' };
     try {
-      await rename(file, `${file}.damaged`);
-      this.#warn(`The project file ${path.basename(file)} was set aside: ${why}.`);
+      const aside = await setAside(file);
+      this.#warn(
+        `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${why}.`,
+      );
     } catch (error) {
       this.#warn(`The project file ${path.basename(file)} cannot be read (${why}).`, error);
     }
     return { status: 'damaged' };
+  }
+
+  /**
+   * Sets the file of the project `key` aside (the page found it unusable): the name it was kept
+   * under, or null when there is no file.
+   */
+  async setAside(key: string): Promise<string | null> {
+    const file = this.#file(projectIdOf(key));
+    try {
+      return path.basename(await setAside(file));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
   }
 
   /**
@@ -246,8 +270,10 @@ export class ProjectStore {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     try {
-      await mkdir(this.#folder(), { recursive: true });
-      await writeFileAtomic(this.#file(projectIdOf(key)), text);
+      await this.#writes.track(async () => {
+        await mkdir(this.#folder(), { recursive: true });
+        await writeFileAtomic(this.#file(projectIdOf(key)), text);
+      });
     } catch (error) {
       throw writeError(error);
     }
@@ -259,6 +285,29 @@ export class ProjectStore {
       throw new OrdError('NOT_FOUND', 'That project is not there.');
     }
     await trash(this.#file(id));
+  }
+
+  /** Resolves once the writes asked for so far have ended. */
+  idle(): Promise<void> {
+    return this.#writes.idle();
+  }
+
+  /** Removes the temporary files of writes that a crash left, when older than `maxAgeMs`. */
+  async removeStaleTemporaries(now: number, maxAgeMs: number): Promise<void> {
+    let names: string[];
+    try {
+      names = await readdir(this.#folder());
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+    for (const name of names) {
+      const target = atomicTemporaryTarget(name);
+      if (target === null || !FILE.test(target)) continue;
+      const file = path.join(this.#folder(), name);
+      const info = await stat(file).catch(() => null);
+      if (info?.isFile() === true && info.mtimeMs < now - maxAgeMs) await rm(file, { force: true });
+    }
   }
 
   /**

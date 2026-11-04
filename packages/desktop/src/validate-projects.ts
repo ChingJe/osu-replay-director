@@ -33,7 +33,11 @@ export const PROJECT_VALIDATORS: {
   readonly [C in keyof ProjectChannels]: (request: unknown) => boolean;
 } = {
   'projects.list': isEmptyRequest,
-  'projects.get': (value) => hasExactKeys(value, ['key']) && isProjectKey(value.key),
+  'projects.get': (value) =>
+    (hasExactKeys(value, ['key']) ||
+      (hasExactKeys(value, ['key', 'peek']) && typeof value.peek === 'boolean')) &&
+    isProjectKey(value.key),
+  'projects.setAside': (value) => hasExactKeys(value, ['key']) && isProjectKey(value.key),
   'projects.save': (value) =>
     hasExactKeys(value, ['key', 'meta', 'project']) &&
     isProjectKey(value.key) &&

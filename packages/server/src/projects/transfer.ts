@@ -72,6 +72,15 @@ function keyPart(key: string): string {
   return target.kind === 'replay' ? target.hash : target.md5;
 }
 
+/** `title` of a copy (`n` is its suffix): the title of the play with " (copy n)". */
+function copyTitle(title: string, n: string | null | undefined): string {
+  const plain = title.replace(/ \(copy [0-9a-z]+\)$/, '');
+  return `${plain.slice(0, MAX_PROJECT_TEXT - 12)} (copy ${n ?? ''})`.replace(
+    ' (copy )',
+    ' (copy)',
+  );
+}
+
 /** The key without the suffix of a copy. */
 function baseKey(key: string): string {
   return key.split('~')[0]!;
@@ -360,7 +369,7 @@ export class ProjectTransfer {
         const copied = existing !== null && onExisting === 'copy';
         const key = copied ? await this.#copyKey(archive.key) : archive.key;
         const meta = copied
-          ? { ...archive.meta, title: `${archive.meta.title} (copy)`.slice(0, MAX_PROJECT_TEXT) }
+          ? { ...archive.meta, title: copyTitle(archive.meta.title, parseProjectKey(key)?.copy) }
           : archive.meta;
         await store.save(key, meta, archive.project);
         this.#options.onChange();

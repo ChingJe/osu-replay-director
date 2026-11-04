@@ -3,7 +3,7 @@
  * imported by another (two libraries, each with its own folders), and the files the importer
  * refuses.
  */
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ProjectMeta } from '@ord/core';
@@ -234,9 +234,10 @@ describe('a project taken to another computer', () => {
     expect(await b.projects.get(key)).toMatchObject({ project: { from: 'b' } });
     expect(await b.projects.get(`${key}~2`)).toMatchObject({
       project: { from: 'a' },
-      meta: { title: 'From A (copy)' },
+      meta: { title: 'From A (copy 2)' },
     });
     expect((await b.projects.import(file, preview.sha256, 'copy')).key).toBe(`${key}~3`);
+    expect(await b.projects.get(`${key}~3`)).toMatchObject({ meta: { title: 'From A (copy 3)' } });
 
     const replaced = await b.projects.import(file, preview.sha256, 'replace');
     expect(replaced).toMatchObject({ key, replaced: true, copied: false });
@@ -315,6 +316,32 @@ describe('a project taken to another computer', () => {
     expect(await b.projects.list()).toEqual([]);
     expect(await b.assets.list()).toEqual([]);
     expect(await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => [])).toEqual([]);
+  });
+});
+
+describe('a project that cannot be written to this computer', () => {
+  it('says why when the asset folder refuses the files, not that the file is damaged', async () => {
+    if (process.platform === 'win32' || process.getuid?.() === 0) return;
+    const a = await start('a');
+    await addPicture(a, 'play-a');
+    const key = `auto:${'1'.repeat(32)}`;
+    await a.projects.save(key, META(null), { files: [TINY_PNG_SHA256] });
+    const { file } = await exportProject(a, key, false);
+    const b = await start('b');
+    const folder = path.join(root, 'b', 'library', 'assets');
+    await mkdir(folder, { recursive: true });
+    await chmod(folder, 0o555);
+    try {
+      await expect(
+        b.projects.import(file, (await b.projects.previewImport(file)).sha256, 'replace'),
+      ).rejects.toMatchObject({
+        code: 'WRITE_FAILED',
+        message: expect.stringMatching(/permission denied.*nothing was imported/),
+      });
+    } finally {
+      await chmod(folder, 0o755);
+    }
+    expect(await b.projects.list()).toEqual([]);
   });
 });
 

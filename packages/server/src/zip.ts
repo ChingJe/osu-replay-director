@@ -266,3 +266,22 @@ export class ZipStream {
     await this.#write(end);
   }
 }
+
+/**
+ * The error for a failure of the file system while reading or writing files for an archive (a
+ * full drive, a refused permission), with what happened in words; null for any other failure.
+ */
+export function filesystemFailure(error: unknown, done: string): OrdError | null {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  if (code === 'ENOSPC') {
+    return new OrdError('NO_SPACE', `The drive ran out of space; ${done}.`, error);
+  }
+  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+    return new OrdError(
+      'WRITE_FAILED',
+      `A file could not be read or written (permission denied); ${done}.`,
+      error,
+    );
+  }
+  return null;
+}

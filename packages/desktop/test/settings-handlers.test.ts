@@ -77,6 +77,23 @@ describe('settings channels', () => {
     expect((await handlers['settings.read']({})).portable).toEqual({ a: 2 });
   });
 
+  it('set a damaged file aside without overwriting one set aside before, or when only peeking', async () => {
+    const { handlers } = setup();
+    const file = path.join(root, 'library', 'settings.json');
+    await handlers['settings.writePortable']({ settings: { a: 1 } });
+    await writeFile(file, 'first damage');
+    const peeked = await handlers['settings.read']({ peek: true });
+    expect(peeked.portable).toBeNull();
+    expect(peeked.notices).toHaveLength(1);
+    expect(await readFile(file, 'utf-8')).toBe('first damage');
+    await handlers['settings.read']({});
+    await handlers['settings.writePortable']({ settings: { a: 2 } });
+    await writeFile(file, 'second damage');
+    await handlers['settings.read']({});
+    expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('first damage');
+    expect(await readFile(`${file}.damaged-2`, 'utf-8')).toBe('second damage');
+  });
+
   it('refuse a file of the other kind, or of another version', async () => {
     const { handlers } = setup();
     await handlers['settings.writeMachine']({ settings: { x: 1 } });
