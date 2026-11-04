@@ -8,6 +8,7 @@
 import { el } from '../dom.ts';
 import { openManual } from '../help/manual.ts';
 import { shortcutLabel } from '../keys/shortcuts.ts';
+import { LIBRARY_TABS } from '../library/filter.ts';
 import type { LibraryTab } from '../library/filter.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { helpButton } from '../help/help-button.ts';
@@ -30,6 +31,12 @@ export interface TopBarOptions {
   apiUsable(): boolean;
 }
 
+const TAB_LABELS: Readonly<Record<LibraryTab, string>> = {
+  beatmaps: 'Beatmaps',
+  replays: 'Replays',
+  projects: 'Projects',
+};
+
 export class TopBar {
   readonly element: HTMLElement;
   readonly filterButton: HTMLButtonElement;
@@ -38,9 +45,9 @@ export class TopBar {
   private readonly filterCount: HTMLElement;
 
   constructor(options: TopBarOptions) {
-    this.tabs = (['beatmaps', 'replays'] as const).map((tab) => {
+    this.tabs = LIBRARY_TABS.map((tab) => {
       const button = el('button', {
-        text: tab === 'beatmaps' ? 'Beatmaps' : 'Replays',
+        text: TAB_LABELS[tab],
         attrs: { type: 'button', role: 'tab', 'data-tab': tab, 'aria-selected': 'false' },
       });
       button.addEventListener('click', () => options.onTab(tab));
@@ -147,6 +154,8 @@ export class TopBar {
     for (const button of this.tabs) {
       button.setAttribute('aria-selected', String(button.dataset.tab === tab));
     }
+    // The conditions apply to beatmaps and replays; projects are found by the search box's words.
+    this.filterButton.hidden = tab === 'projects';
   }
 
   /** The number of active conditions, on the Filters button. */

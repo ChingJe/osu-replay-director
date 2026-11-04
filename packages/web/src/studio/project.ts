@@ -492,6 +492,21 @@ export const projectKey = {
   auto: (setId: string, filename: string): string => `auto:${setId}/${filename}`,
 };
 
+/** What a project key names: a replay, or a difficulty played by Auto; null for no key of either. */
+export type ProjectTarget =
+  | { readonly kind: 'replay'; readonly replayId: string }
+  | { readonly kind: 'auto'; readonly setId: string; readonly filename: string };
+
+/** The play a project key names (the inverse of {@link projectKey}). */
+export function parseProjectKey(key: string): ProjectTarget | null {
+  if (key.startsWith('replay:') && key.length > 'replay:'.length) {
+    return { kind: 'replay', replayId: key.slice('replay:'.length) };
+  }
+  // A file name has no slash, so the difficulty's file is what follows the last one.
+  const match = /^auto:(.+)\/([^/]+)$/s.exec(key);
+  return match === null ? null : { kind: 'auto', setId: match[1]!, filename: match[2]! };
+}
+
 /**
  * How many of the elements and scenes of the built-in preset `presetId` are not drawn in the
  * style it names (styles that come in later versions): they show in their type's default style,

@@ -1,0 +1,85 @@
+/* The projects tab: the library's projects as rows, the most recently saved first. */
+
+.projects-col {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.library-body[data-tab='projects'] .projects-col {
+  display: flex;
+}
+
+.library-body[data-tab='projects'] .beatmaps-view,
+.library-body[data-tab='projects'] .replays-col {
+  display: none;
+}
+
+.project-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 100px 90px auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+  transition: background var(--duration-hover-out);
+}
+
+.project-row:hover {
+  background: var(--color-surface-3);
+  transition-duration: var(--duration-hover-in);
+}
+
+.project-row__title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.project-row__title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-row__status {
+  min-width: 0;
+}
+
+.project-row__date,
+.project-row__size {
+  font-variant-numeric: tabular-nums;
+}
+
+.project-row__size {
+  text-align: right;
+}
+
+.badge--danger {
+  background: var(--color-danger-soft, var(--color-surface-4));
+  color: var(--color-danger);
+}
+
+.project-empty {
+  position: static;
+  padding-top: var(--space-10);
+}
+
+@media (max-width: 1100px) {
+  .project-row {
+    grid-template-columns: minmax(0, 1fr) 130px 90px auto auto;
+  }
+
+  .project-row__size {
+    display: none;
+  }
+}

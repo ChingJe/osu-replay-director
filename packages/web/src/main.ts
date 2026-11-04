@@ -15,6 +15,7 @@ import './shell/library-detail.css';
 import './shell/detail-tabs.css';
 import './shell/library-detail-themes.css';
 import './shell/replays-tab.css';
+import './shell/projects-tab.css';
 import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';

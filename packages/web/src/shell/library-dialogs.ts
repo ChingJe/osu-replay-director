@@ -35,6 +35,11 @@ export interface ConfirmDeleteOptions {
   readonly title: string;
   /** What will be deleted, and what happens to what refers to it. */
   readonly text: readonly string[];
+  /**
+   * Whether the dialog offers "Don't ask again" (true by default); a deletion that is always
+   * asked about leaves it out.
+   */
+  readonly offerDontAsk?: boolean;
   /** The user confirmed; `dontAskAgain` when the box was ticked. */
   onConfirm(dontAskAgain: boolean): void;
 }
@@ -53,8 +58,10 @@ export function confirmDelete(options: ConfirmDeleteOptions): void {
       class: 'faint',
       text: 'It goes to the system’s trash, where it can be restored.',
     }),
-    el('label', { class: 'check-row' }, [box, 'Don’t ask again']),
   );
+  if (options.offerDontAsk !== false) {
+    body.append(el('label', { class: 'check-row' }, [box, 'Don’t ask again']));
+  }
   const cancel = button(['Cancel'], 'btn', 'cancel', close);
   const confirm = button([icon('trash-2'), 'Delete'], 'btn btn--danger', 'confirm', () => {
     close();

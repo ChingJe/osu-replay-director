@@ -59,6 +59,7 @@ import type { ScreenState, Selection } from './library-state.ts';
 import { describeError, importSummary } from '../messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
+import { LibraryProjects } from './library-projects.ts';
 import { ReplaysTab } from './replays-tab.ts';
 import { SetList, difficultyBackgroundUrl } from './set-list.ts';
 import { showsOnboarding } from '../library/source-model.ts';
@@ -264,6 +265,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     },
   });
 
+  const projects = new LibraryProjects({
+    index: () => data.index,
+    play: (difficulty, replay) => play(difficulty, replay),
+    onError: reportError,
+  });
+
   const sourcesBar: SourcesBar = new SourcesBar({
     onStatuses(next) {
       const was = showsOnboarding(
@@ -354,6 +361,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   const body = el('main', { class: 'library-body', attrs: { 'data-tab': state.tab } }, [
     beatmapsView,
     replaysView,
+    projects.tab.element,
     filterPanel.element,
   ]);
   const welcome = el('div', { class: 'library-welcome', attrs: { hidden: '' } });
@@ -380,9 +388,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   function render(): void {
     body.dataset.tab = state.tab;
     topBar.setTab(state.tab);
-    chips.update(state.filter, state.tab);
-    topBar.setFilterCount(activeConditions(state.filter, state.tab).length);
-    filterPanel.update(state.filter, state.tab, data.index);
+    // The conditions are those of beatmaps and replays; the projects tab has only the search box.
+    const filtered = state.tab === 'replays' ? 'replays' : 'beatmaps';
+    chips.update(state.filter, filtered);
+    topBar.setFilterCount(activeConditions(state.filter, filtered).length);
+    filterPanel.update(state.filter, filtered, data.index);
+    projects.setShown(state.tab === 'projects', state.search);
     listHead.update(
       beatmapCountText(data.beatmaps, {
         sets: data.index.sets.length,
@@ -453,7 +464,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     const url =
       state.tab === 'replays'
         ? replayBackground()
-        : difficulty === null || match === null
+        : state.tab === 'projects' || difficulty === null || match === null
           ? null
           : difficultyBackgroundUrl(match.set, difficulty);
     backdrop.setImage(url);
@@ -529,7 +540,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       setList.list.relayout();
       setList.list.scrollTop = state.scroll.beatmaps;
       setList.revealSelection(true);
-    } else {
+    } else if (tab === 'replays') {
       replaysTab.relayout();
       replaysTab.scrollTop = state.scroll.replays;
       replaysTab.revealSelection();
@@ -615,6 +626,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
 
   function runAction(action: LibraryAction): void {
     const replaysShown = state.tab === 'replays';
+    // The projects tab has no selection to move or play: only the search box.
+    if (state.tab === 'projects' && action !== 'search') return;
     switch (action) {
       case 'search':
         searchInput.focus();
@@ -678,7 +691,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     state = withScroll(
       state,
       state.tab,
-      state.tab === 'beatmaps' ? setList.list.scrollTop : replaysTab.scrollTop,
+      state.tab === 'beatmaps'
+        ? setList.list.scrollTop
+        : state.tab === 'replays'
+          ? replaysTab.scrollTop
+          : 0,
     );
     savePrefs();
     options.onLeave(state);
@@ -693,6 +710,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     loader.stop();
     setList.dispose();
     replaysTab.dispose();
+    projects.dispose();
     detail.dispose();
     online.dispose();
     filterPanel.dispose();

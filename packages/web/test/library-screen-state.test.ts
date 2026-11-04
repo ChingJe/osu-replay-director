@@ -63,7 +63,7 @@ describe('the screen state and the prefs', () => {
     const state = initialState({ ...DEFAULT_LIBRARY_PREFS, tab: 'replays', filter });
     expect(state.tab).toBe('replays');
     expect(state.search).toBe('ar>9');
-    expect(state.scroll).toEqual({ beatmaps: 0, replays: 0 });
+    expect(state.scroll).toEqual({ beatmaps: 0, replays: 0, projects: 0 });
   });
 
   it('remembers everything but the free text of the search box', () => {
@@ -83,7 +83,7 @@ describe('the screen state and the prefs', () => {
     let state = initialState(DEFAULT_LIBRARY_PREFS);
     state = withScroll(state, 'beatmaps', 640);
     state = withScroll(state, 'replays', 80);
-    expect(state.scroll).toEqual({ beatmaps: 640, replays: 80 });
+    expect(state.scroll).toEqual({ beatmaps: 640, replays: 80, projects: 0 });
     expect(withScroll(state, 'replays', 80)).toBe(state);
     expect(withScroll(state, 'beatmaps', -5).scroll.beatmaps).toBe(0);
   });

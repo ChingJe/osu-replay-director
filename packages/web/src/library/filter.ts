@@ -1,7 +1,8 @@
 /**
  * The library's filter: one state, edited from the filter panel, the removable condition chips
  * under the search box, and the search box itself (whose `key>value` conditions are parsed by
- * `search-syntax.ts`). Both tabs (beatmaps and replays) share it; each tab applies the
+ * `search-syntax.ts`). The beatmaps and replays tabs share it (the projects tab only matches the
+ * search box's words against the projects' titles); each tab applies the
  * conditions that concern it (see {@link FilterConditionId}).
  *
  * Pure data and functions, no DOM.
@@ -10,7 +11,7 @@
 import type { LibrarySource } from '@ord/core';
 
 /** The library screen's tabs. */
-export const LIBRARY_TABS = ['beatmaps', 'replays'] as const;
+export const LIBRARY_TABS = ['beatmaps', 'replays', 'projects'] as const;
 export type LibraryTab = (typeof LIBRARY_TABS)[number];
 
 /** The sources a beatmap set or replay can come from (built-in items are skins only). */

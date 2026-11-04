@@ -55,7 +55,7 @@ export function initialState(prefs: LibraryPrefs): ScreenState {
     replaySort: prefs.replaySort,
     selection: prefs.selection,
     replayId: null,
-    scroll: { beatmaps: 0, replays: 0 },
+    scroll: { beatmaps: 0, replays: 0, projects: 0 },
   };
 }
 
