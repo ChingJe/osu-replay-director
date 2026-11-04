@@ -16,6 +16,7 @@ import {
   SCENARIOS,
   SPAN,
   comparePreviewWithExport,
+  exactAfterMs,
   playStart,
   previewHash,
   scenarioTimeline,
@@ -124,6 +125,7 @@ describe('the studio’s preview', () => {
     const { unequal, identical } = await comparePreviewWithExport(page, start);
     expect(unequal).toEqual([]);
     console.info(`${identical} of ${SCENARIOS.length} frames are bit for bit the export's`);
+    console.info(`Exactly shown after (ms): ${exactAfterMs.join(' ')}`);
     expect(render.errors).toEqual([]);
   });
 
@@ -222,8 +224,9 @@ describe('the studio’s preview', () => {
       await waitForPreview(page, (now) => now.frame === frame && !now.playing);
       counts.push((await snapshot(page)).sessions);
     }
-    // Three plays at most are drawn at once here, with the HUD's own: the count settles.
-    expect(Math.max(...counts)).toBeLessThanOrEqual(6);
+    // Three plays at most are drawn at once here: the shots of a frame and of the one before it, and
+    // the HUD's own (`numbers`), are all that are made; the count settles.
+    expect(Math.max(...counts)).toBeLessThanOrEqual(8);
     expect(counts.at(-1)).toBe(counts[19]);
   });
 });

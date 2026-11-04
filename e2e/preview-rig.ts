@@ -3,7 +3,7 @@
 // in a group over the crossfade), how the preview is read through its test hook, and the
 // comparison of what the preview draws with what an export of the same project draws.
 import { spawnSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
+import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { applyEdit } from '@ord/core/edit';
 import type {
@@ -63,10 +63,15 @@ export async function waitForPreview(
 /** The preview's pixels at video time `ms`, once the frame is exactly the video's. */
 export async function previewHash(page: Page, ms: number): Promise<string> {
   const index = Math.round(ms / FRAME_MS);
+  const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
   const state = await waitForPreview(page, (now) => now.exact && now.frame === index);
+  exactAfterMs.push(Date.now() - asked);
   return state.hash!;
 }
+
+/** How long each frame asked for with `previewHash` took to be shown exactly, ms (the quick draw, the wait for the playhead to stand still, and the full draw). */
+export const exactAfterMs: number[] = [];
 
 /** How two pictures of the same size differ. */
 interface Difference {
@@ -114,10 +119,14 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
 }
 
 /**
- * What two pictures of the same frame may differ by and still be the same picture: the preview and
- * the export draw with the same code on a graphics context each, and a context may round a blend
- * of two pictures one level of 255 the other way in a few pixels. More than a few levels in a
- * few thousandths of the pixels is another picture.
+ * What two pictures of the same frame may differ by and still count as the same: eight of the ten
+ * scenarios' frames are the export's bit for bit; the others (frames with the play in the
+ * group, rotated and scaled) differ by at most 2 levels of 255 in a few hundred of the two
+ * million pixels, and which of them does not depend on the run. What causes it is not known: it
+ * is not the export (two exports of the job are bit for bit the same), and it is not the frames
+ * the preview goes through before it (a frame reached by going on from the start of the play is
+ * no nearer the export's). A few levels in a few thousandths of the pixels is the allowance; more
+ * is another picture.
  */
 export const TOLERANCE = { pixels: 2000, worst: 3 } as const;
 
@@ -263,9 +272,9 @@ export async function comparePreviewWithExport(
       await writeFile(path.join(screenshotDir, `${name}-preview.png`), mine);
       await writeFile(path.join(screenshotDir, `${name}-export.png`), theirs);
       const difference = differenceOf(mine, theirs);
-      console.info(
-        `${scenario.name}: ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`,
-      );
+      const line = `${scenario.name} (frame ${index}): ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`;
+      console.info(line);
+      await appendFile(path.join(screenshotDir, 'preview-differences.txt'), `${line}\n`);
       if (difference.pixels > TOLERANCE.pixels || difference.worst > TOLERANCE.worst) {
         unequal.push(`${scenario.name} (frame ${index})`);
       }

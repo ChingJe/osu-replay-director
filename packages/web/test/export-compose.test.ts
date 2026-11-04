@@ -176,6 +176,30 @@ describe('ShotPool', () => {
     shots.endFrame();
   });
 
+  it('makes no more playbacks than the most a frame holds, however sessions come and go', () => {
+    const shots = pool();
+    let seed = 11;
+    const next = (limit: number): number => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      return seed % limit;
+    };
+    // 2,000 frames, each with up to 4 of 60 sessions (a time line that moves about, and a playhead
+    // that jumps over it). A playback is kept a frame after its session leaves, so that it can go
+    // on if the session comes back at once: at most two frames' worth are held, however long it runs.
+    let busiest = 0;
+    for (let frame = 0; frame < 2000; frame++) {
+      shots.beginFrame();
+      const keys = new Set<string>();
+      for (let i = next(5); i > 0; i--) keys.add(`session-${next(60)}`);
+      for (const key of keys) shots.use(key);
+      busiest = Math.max(busiest, keys.size);
+      shots.endFrame();
+      if (next(50) === 0) shots.restart();
+    }
+    expect(shots.size).toBeLessThanOrEqual(2 * 4);
+    expect(shots.size).toBeGreaterThanOrEqual(busiest);
+  });
+
   it('frees a session that was left out of a frame, and starts it fresh when it returns', () => {
     const shots = pool();
     shots.beginFrame();

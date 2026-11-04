@@ -10,6 +10,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { importRealPlays, watchRenderWindow } from './export-run.ts';
+import type { ImportedPlay } from './export-run.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
@@ -17,6 +18,7 @@ import {
   SCENARIOS,
   SPAN,
   comparePreviewWithExport,
+  exactAfterMs,
   playStart,
   scenarioTimeline,
   waitForPreview,
@@ -41,9 +43,13 @@ describeWithLocalData(
     let render: { log: string[]; errors: string[] };
     let start = 0;
 
-    /** Opens the play of the replay in the library, paused at its start. */
-    async function openPlay(): Promise<void> {
-      await page.click('#detail [data-replay] [data-action="play-replay"]');
+    /** Opens the play of `play` from the library, paused at its start. */
+    async function openPlay(play: ImportedPlay): Promise<void> {
+      if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
+      await page.waitForSelector('#beatmap-sets');
+      await page.click(`#beatmap-sets [data-set-id="${play.beatmap.setId}"]`);
+      await page.click(`#detail [data-md5="${play.beatmap.md5}"]`);
+      await page.click(`#detail [data-replay="${play.replay.id}"] [data-action="play-replay"]`);
       await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
       await waitForPlayback(page, (now) => now.playing, 120_000);
       await page.keyboard.press('Space');
@@ -63,14 +69,13 @@ describeWithLocalData(
       render = watchRenderWindow(launched);
       await page.setViewportSize({ width: 1600, height: 900 });
       await mkdir(screenshotDir, { recursive: true });
-      await importRealPlays(launched, [
+      const [play] = await importRealPlays(launched, [
         {
           replayFile: path.join(path.dirname(manifestFile), chosen.replayFile),
           beatmapFile: path.join(songs, chosen.osuPath),
         },
       ]);
-      await page.waitForSelector('#detail [data-replay]');
-      await openPlay();
+      await openPlay(play!);
       // The project the play now has is given the scenarios, and the play opened again.
       await page.keyboard.press('Escape');
       await page.waitForSelector('#beatmap-sets[data-state="ready"]');
@@ -81,8 +86,7 @@ describeWithLocalData(
         project.timeline = timeline;
         project.inOut = { in: start, out: start + SPAN };
       });
-      await page.waitForSelector('#detail [data-replay]');
-      await openPlay();
+      await openPlay(play!);
       await page.keyboard.press('KeyE');
       await page.waitForSelector('.playback[data-studio]');
     }, TIMEOUT);
@@ -99,6 +103,7 @@ describeWithLocalData(
           const { unequal, identical } = await comparePreviewWithExport(page, start);
           expect(unequal).toEqual([]);
           console.info(`${identical} of ${SCENARIOS.length} frames are bit for bit the export's`);
+          console.info(`Exactly shown after (ms): ${exactAfterMs.join(' ')}`);
           expect(render.errors).toEqual([]);
         },
         TIMEOUT,
