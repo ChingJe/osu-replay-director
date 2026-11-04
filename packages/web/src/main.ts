@@ -20,7 +20,7 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
-import { onProjectSaveError } from './studio/project-files.ts';
+import { flushProjects, onProjectSaveError } from './studio/project-files.ts';
 import { ProfileLibrary } from './profiles-ui/profile-library.ts';
 import './studio/plan-preview.css';
 import './play/natural-panel.css';
@@ -87,6 +87,8 @@ function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } 
 function dispose(): void {
   screen?.view.dispose();
   screen = null;
+  // What the studio changed last is written now, before the library lists projects.
+  void flushProjects();
 }
 
 /** Remembers `next` and applies what the whole page follows: the theme and the shortcut keys. */

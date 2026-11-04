@@ -10,10 +10,34 @@
 import type { ProjectMeta } from '@ord/core';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ProjectVideo } from '../playback/video-look.ts';
-import { openProject, projectOf } from './project.ts';
+import type { ReplayInfo } from '@ord/core';
+import { playerLabel } from '../library/replay-model.ts';
+import { openProject, projectKey, projectOf } from './project.ts';
 import { loadStoredProject, saveProject } from './project-files.ts';
 import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
+
+/**
+ * The project of a play: its key (the play's own unless a copy was asked for) and what the
+ * project list shows of it, read at every save.
+ */
+export function projectOfPlay(play: {
+  readonly replay: ReplayInfo | null;
+  readonly beatmapMd5: string;
+  readonly title: string;
+  readonly projectKey?: string | undefined;
+}): { key: string; describe: () => ProjectMeta } {
+  return {
+    key:
+      play.projectKey ??
+      (play.replay === null ? projectKey.auto(play.beatmapMd5) : projectKey.replay(play.replay.id)),
+    describe: () => ({
+      title: play.title,
+      subtitle: play.replay === null ? 'Auto' : `Replay by ${playerLabel(play.replay)}`,
+      beatmapMd5: play.beatmapMd5,
+    }),
+  };
+}
 
 /** What `attach` found of the project's time line. */
 export interface Attached {

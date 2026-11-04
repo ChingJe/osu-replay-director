@@ -46,9 +46,7 @@ import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from '../studio/mount-studio.ts';
-import { projectKey } from '../studio/project.ts';
-import { flushProjects } from '../studio/project-files.ts';
-import { ProjectHost } from '../studio/project-host.ts';
+import { ProjectHost, projectOfPlay } from '../studio/project-host.ts';
 import { startStudioProject } from '../studio/project-start.ts';
 import type { SceneDefaults } from '../studio/project.ts';
 import type { Studio } from '../studio/studio.ts';
@@ -72,10 +70,7 @@ export interface PlaybackOptions {
   readonly title: string;
   /** The MD5 of the beatmap's difficulty (lower-case hex). */
   readonly beatmapMd5: string;
-  /**
-   * The key of the project to open (a copy of the play's project, say); by default the play's
-   * own.
-   */
+  /** The key of the project to open (a copy of the play's); by default the play's own. */
   readonly projectKey?: string | undefined;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
@@ -185,25 +180,19 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     },
   });
   // The studio's project lives as long as the screen, through reloads (and its undo history with
-  // it), and is kept in the page's storage after every change.
+  // it), and is kept as a file of the library after every change.
   // The project's frame length, read from the settings when they change (edits ask for it often).
   let frameMs = 1000 / loadPrefs().export.video.fps;
   // The rules a new join and a new project follow, read again when the settings change.
   let timelineRules = options.timelineRules;
+  const play = projectOfPlay(options);
   const studio = new ProjectHost(
-    options.projectKey ??
-      (options.replay === null
-        ? projectKey.auto(options.beatmapMd5)
-        : projectKey.replay(options.replay.id)),
+    play.key,
     options.scenes,
     () => timelineRules,
     () => frameMs,
     (opened) => startStudioProject(opened, { scenes: options.scenes, prefs: loadPrefs() }),
-    () => ({
-      title: options.title,
-      subtitle: options.replay === null ? 'Auto' : `Replay by ${playerLabel(options.replay)}`,
-      beatmapMd5: options.beatmapMd5,
-    }),
+    play.describe,
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
@@ -234,11 +223,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
   let mounted = mountOnce(root, tracked(), null, reload, studio, applyPrefs);
   return {
-    dispose: () => {
-      mounted.dispose();
-      // What the studio changed last is written now, before the library lists projects.
-      void flushProjects();
-    },
+    dispose: () => mounted.dispose(),
     setPrefs(playback, volume) {
       const { export: exported } = loadPrefs();
       frameMs = 1000 / exported.video.fps;

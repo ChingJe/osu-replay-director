@@ -7,7 +7,5 @@
     "helpers/*/tests": 1500,
     "helpers/*/tools": 800
   },
-  "allow": {
-    "packages/web/src/play/playback-view.ts": "Over the limit for a few commits; the next refactor moves the project naming out of it."
-  }
+  "allow": {}
 }
