@@ -33,6 +33,9 @@ export interface PreviewSound {
   dispose(): void;
 }
 
+/** How long after the sound is paused its audio context is suspended, ms. */
+const IDLE_SUSPEND_MS = 3000;
+
 export class PreviewAudio implements PreviewSound {
   private readonly context: AudioContext;
   private readonly node: AudioWorkletNode;
@@ -41,6 +44,8 @@ export class PreviewAudio implements PreviewSound {
   private tick: Tick | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
   private seeking: number | null = null;
+  /** Stops the context a while after the sound is paused, so that it does not run for nothing. */
+  private idle: ReturnType<typeof setTimeout> | null = null;
 
   private constructor(context: AudioContext, node: AudioWorkletNode, volume: GainNode) {
     this.context = context;
@@ -100,11 +105,20 @@ export class PreviewAudio implements PreviewSound {
   }
 
   setPlaying(playing: boolean): void {
+    if (this.idle !== null) clearTimeout(this.idle);
+    this.idle = null;
     if (playing && this.context.state !== 'running') void this.context.resume();
     // What is heard is what left the stream a latency ago: the stream tells where that was.
     const latency = (this.context.outputLatency || 0) + this.context.baseLatency;
     this.toWorklet({ type: 'latency', frames: latency * PREVIEW_RATE });
     this.toWorklet({ type: 'playing', playing });
+    if (!playing) {
+      // Once the ramp down has played out, the audio thread need not run.
+      this.idle = setTimeout(() => {
+        this.idle = null;
+        if (this.context.state === 'running') void this.context.suspend();
+      }, IDLE_SUSPEND_MS);
+    }
   }
 
   setVolume(volume: number): void {
@@ -136,6 +150,7 @@ export class PreviewAudio implements PreviewSound {
   }
 
   dispose(): void {
+    if (this.idle !== null) clearTimeout(this.idle);
     this.toWorker({ type: 'stop' });
     this.worker.terminate();
     this.node.port.onmessage = null;

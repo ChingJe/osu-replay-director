@@ -216,11 +216,14 @@ describe('the preview transport', () => {
     transport.play();
     sound!.ms = 1000;
     await frame();
+    // The frames that follow one another are drawn; the first after a move starts the draw over.
+    sound!.ms = 1000 + 16;
+    await frame();
     picture.cost.ms = 80;
-    sound!.ms = 1000 + 200;
-    await frame();
-    sound!.ms = 1000 + 400;
-    await frame();
+    for (let i = 2; i < 8; i++) {
+      sound!.ms = 1000 + i * 100;
+      await frame(100);
+    }
     expect(transport.dropped).toBeGreaterThan(0);
     picture.cost.ms = 0;
     clock.t += 2000;

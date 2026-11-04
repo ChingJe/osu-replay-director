@@ -6,7 +6,7 @@
  * `ORD_TEST_HOOKS=1` (see `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
-import { hashCanvas } from '../../export/test-hook.ts';
+import { hashCanvas, litShare } from '../../export/test-hook.ts';
 import type { PreviewHost } from './preview-host.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
@@ -30,6 +30,7 @@ export function exposePreviewHook(
       audio: host.audio,
       size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },
       hash: host.canvas === null ? null : hashCanvas(host.canvas),
+      lit: host.canvas === null ? null : litShare(host.canvas),
     }),
     png: () => (host.canvas === null ? null : host.canvas.toDataURL('image/png')),
     seekFrame: (index) => seek(index * frameMs()),

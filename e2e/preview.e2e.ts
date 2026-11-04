@@ -167,6 +167,11 @@ describe('the studio’s preview', () => {
     expect(slow.time - slowFrom.time).toBeGreaterThan(1200);
     expect(slow.dropped).toBeGreaterThan(0);
     expect(slow.audio.starved).toBe(false);
+    // The picture goes on being drawn while it skips: it is not black.
+    for (let i = 0; i < 5; i++) {
+      expect((await snapshot(page)).lit, 'the share of the picture that is lit').toBeGreaterThan(0);
+      await page.waitForTimeout(150);
+    }
     await page.waitForSelector('[data-studio="dropped"]:not([hidden])');
     expect(await page.textContent('[data-studio="dropped"]')).toMatch(/Skipping \d+ frames\/s/);
     await page.screenshot({ path: path.join(screenshotDir, 'preview-dropping-frames.png') });

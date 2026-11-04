@@ -103,6 +103,8 @@ interface OrdPreviewSnapshot {
   readonly size: { readonly width: number; readonly height: number } | null;
   /** A hash of the canvas's pixels, as the export's frame hashes are. */
   readonly hash: string | null;
+  /** The share of the canvas's pixels (sampled) that are not black. */
+  readonly lit: number | null;
 }
 
 declare global {

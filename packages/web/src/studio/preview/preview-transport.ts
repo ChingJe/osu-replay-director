@@ -82,6 +82,8 @@ interface Drawn {
   readonly redraws: number;
   /** Whether it is exactly the video's frame. */
   readonly exact: boolean;
+  /** How it was drawn: going on from the frame before, or starting over. */
+  readonly jump: 'follow' | 'restart';
 }
 
 export class PreviewTransport {
@@ -294,7 +296,8 @@ export class PreviewTransport {
         this.seeks !== seeks || (!quick && (this.isPlaying || this.redraws !== redraws)),
     };
     // Frames the clock passed without drawing them.
-    const skipped = jump === 'follow' && before !== null ? index - before.index - 1 : 0;
+    // (Not those a move or a long start took the time of: only frames passed while it went on.)
+    const skipped = jump === 'follow' && before?.jump === 'follow' ? index - before.index - 1 : 0;
     if (skipped > 0 && this.isPlaying) this.drops.push({ at: this.config.now(), count: skipped });
     this.busy = true;
     picture.draw(index, how).then(
@@ -308,6 +311,7 @@ export class PreviewTransport {
           seeks,
           redraws,
           exact: jump === 'restart' ? !quick : continues,
+          jump,
         };
         if (skipped > 0 && this.isPlaying)
           this.drops.push({ at: this.config.now(), count: skipped });
@@ -318,7 +322,7 @@ export class PreviewTransport {
         if (!(error instanceof Error && error.name === 'Abandoned')) {
           console.error('The preview could not draw the frame:', error);
           // Not drawn again until something changes (else the same error every frame).
-          this.drawn = { index, seeks, redraws, exact: true };
+          this.drawn = { index, seeks, redraws, exact: true, jump };
         }
       },
     );

@@ -48,6 +48,27 @@ export function hashCanvas(canvas: HTMLCanvasElement): string | null {
 }
 
 /**
+ * What share of the pixels of `canvas`'s drawing buffer are not black, sampled (0 for a canvas
+ * with nothing drawn on it); null without a context.
+ */
+export function litShare(canvas: HTMLCanvasElement): number | null {
+  const gl = canvas.getContext('webgl2');
+  if (!gl) return null;
+  const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+  const row = new Uint8Array(width * 4);
+  let lit = 0;
+  let sampled = 0;
+  for (let y = 0; y < height; y += 9) {
+    gl.readPixels(0, y, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+    for (let x = 0; x < width; x += 7) {
+      sampled++;
+      if (row[x * 4]! + row[x * 4 + 1]! + row[x * 4 + 2]! > 0) lit++;
+    }
+  }
+  return lit / Math.max(1, sampled);
+}
+
+/**
  * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas`. Does nothing
  * outside test builds.
  */
