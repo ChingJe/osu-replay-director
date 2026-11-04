@@ -407,6 +407,7 @@ export const IPC_EVENTS = [
   'library.moveProgress',
   'library.ppProgress',
   'window.fullScreenChanged',
+  'window.closeRequested',
   'export.changed',
   'export.progress',
   'exportWorker.wake',

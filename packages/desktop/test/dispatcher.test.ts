@@ -89,6 +89,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'window.isFullScreen': async () => false,
     'window.setFullScreen': async () => null,
+    'window.closeAnswer': async () => null,
     ...rejectingServiceHandlers(),
     ...overrides,
   };

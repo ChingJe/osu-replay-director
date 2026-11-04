@@ -16,16 +16,31 @@ export interface WindowChannels {
    * changes it too).
    */
   'window.setFullScreen': { request: { on: boolean }; response: null };
+  /**
+   * The page's answer to `window.closeRequested`: `close` (what it holds is written, or the user
+   * chose to quit anyway), `asking` (it is asking the user, so the window waits) or `stay` (the
+   * user chose to keep the window open).
+   */
+  'window.closeAnswer': {
+    request: { answer: 'close' | 'asking' | 'stay' };
+    response: null;
+  };
 }
 
 /** The names of {@link WindowChannels}; `IPC_CHANNELS` includes them. */
 export const WINDOW_IPC_CHANNELS = [
   'window.isFullScreen',
   'window.setFullScreen',
+  'window.closeAnswer',
 ] as const satisfies readonly (keyof WindowChannels)[];
 
 /** The `window.*` events; part of `IpcEvents`. */
 export interface WindowEvents {
   /** The app's window went into full screen (`on`) or out of it, by F11 or `window.setFullScreen`. */
   'window.fullScreenChanged': { on: boolean };
+  /**
+   * The window is being closed: the page writes what it still holds and answers with
+   * `window.closeAnswer`.
+   */
+  'window.closeRequested': Record<string, never>;
 }

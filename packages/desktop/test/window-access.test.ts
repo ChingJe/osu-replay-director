@@ -143,6 +143,7 @@ describe('channelAllowed', () => {
       'assets.unusedSize',
       'shell.openFolder',
       'window.setFullScreen',
+      'window.closeAnswer',
       42,
     ]) {
       expect(channelAllowed('render', channel)).toBe(false);

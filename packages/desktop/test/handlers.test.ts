@@ -138,6 +138,7 @@ function setup(results: ImportResult[] = []) {
     outputFolders: { add: async () => {}, has: async () => false },
     isFullScreen: vi.fn(() => true),
     setFullScreen: vi.fn(),
+    answerClose: vi.fn(),
     ffmpeg: {
       status: vi.fn(async () => FFMPEG_INFO),
       configure: vi.fn(async () => ({ ...FFMPEG_INFO, userChosen: true })),

@@ -28,6 +28,7 @@ import type {
   OsuApiService,
   TrashItem,
 } from '@ord/server';
+import type { CloseAnswer } from './close-guard.ts';
 import type { IpcHandlers } from './dispatcher.ts';
 import { createOfferedPaths, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
@@ -99,6 +100,8 @@ export interface HandlerContext
   /** The app window's full screen (`window.*`); false and nothing while there is no window. */
   isFullScreen(): boolean;
   setFullScreen(on: boolean): void;
+  /** The page's answer to a request to close the window (`window.closeAnswer`). */
+  answerClose(answer: CloseAnswer): void;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -379,6 +382,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     'window.isFullScreen': async () => context.isFullScreen(),
+    'window.closeAnswer': async ({ answer }) => {
+      context.answerClose(answer);
+      return null;
+    },
     'window.setFullScreen': async ({ on }) => {
       context.setFullScreen(on);
       return null;

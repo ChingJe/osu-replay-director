@@ -37,6 +37,7 @@ import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
+import { createCloseGuard } from './close-guard.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
@@ -220,6 +221,25 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   }
 }
 
+/** How long the page has to write what it holds when the window is closed, ms. */
+const CLOSE_TIMEOUT_MS = 8000;
+
+const closeGuard = createCloseGuard({
+  timeoutMs: CLOSE_TIMEOUT_MS,
+  ask() {
+    const window = mainWindow;
+    if (!window || window.isDestroyed()) return false;
+    const frame = window.webContents.mainFrame;
+    if (!isAppUrl(frame.url, devServer)) return false;
+    try {
+      frame.send(EVENT_CHANNEL, 'window.closeRequested', {});
+      return true;
+    } catch {
+      return false;
+    }
+  },
+});
+
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
     width: 1280,
@@ -258,6 +278,8 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
+  // Closing waits for the page to write what it still holds.
+  window.on('close', (event) => closeGuard.onClose(event, () => window.close()));
   void window.loadURL(pages.main);
   window.on('closed', () => {
     mainWindow = null;
@@ -430,6 +452,7 @@ app
       outputFolders: createOutputFolders(path.join(app.getPath('userData'), OUTPUT_FOLDERS_FILE)),
       isFullScreen: () => mainWindow?.isFullScreen() ?? false,
       setFullScreen: (on) => mainWindow?.setFullScreen(on),
+      answerClose: (answer) => closeGuard.answer(answer),
       // A changed library also starts computing the new items' pp.
       emit: started.emit,
       allowsNextJob,

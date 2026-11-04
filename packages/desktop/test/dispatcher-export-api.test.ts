@@ -262,6 +262,7 @@ function setup() {
     outputFolders: { add: async () => {}, has: async () => false },
     isFullScreen: () => false,
     setFullScreen: () => {},
+    answerClose: () => {},
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,

@@ -73,6 +73,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     outputFolders: createOutputFolders(path.join(root, 'settings', 'output-folders.json')),
     isFullScreen: () => false,
     setFullScreen: () => {},
+    answerClose: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     profiles: {} as ProfileService,
     projects: {} as ProjectService,
