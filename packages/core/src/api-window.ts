@@ -17,12 +17,13 @@ export interface WindowChannels {
    */
   'window.setFullScreen': { request: { on: boolean }; response: null };
   /**
-   * The page's answer to `window.closeRequested`: `close` (what it holds is written, or the user
+   * The page's answer to `window.closeRequested` (or, with `ready`, that it listens for it, which
+   * it says each time it loads: before that the window closes without asking): `close` (what it holds is written, or the user
    * chose to quit anyway), `asking` (it is asking the user, so the window waits) or `stay` (the
    * user chose to keep the window open).
    */
   'window.closeAnswer': {
-    request: { answer: 'close' | 'asking' | 'stay' };
+    request: { answer: 'ready' | 'close' | 'asking' | 'stay' };
     response: null;
   };
 }

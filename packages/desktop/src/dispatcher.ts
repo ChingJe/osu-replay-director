@@ -254,7 +254,10 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'window.setFullScreen': isFullScreenRequest,
   'window.closeAnswer': (value) =>
     hasExactKeys(value, ['answer']) &&
-    (value.answer === 'close' || value.answer === 'asking' || value.answer === 'stay'),
+    (value.answer === 'ready' ||
+      value.answer === 'close' ||
+      value.answer === 'asking' ||
+      value.answer === 'stay'),
   ...EXPORT_VALIDATORS,
   ...OSU_API_VALIDATORS,
   ...PROFILE_VALIDATORS,

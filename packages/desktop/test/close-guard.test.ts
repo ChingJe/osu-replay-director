@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCloseGuard } from '../src/close-guard.ts';
+import { beforeQuit, watchPage } from '../src/quit-flow.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -9,16 +10,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(canAsk = true) {
+function setup(canAsk = true, ready = true) {
   const asked: number[] = [];
   const closed: number[] = [];
   const guard = createCloseGuard({
     timeoutMs: 1000,
+    askingTimeoutMs: 60_000,
     ask: () => {
       asked.push(1);
       return canAsk;
     },
   });
+  if (ready) guard.answer('ready');
   const prevented: number[] = [];
   const event = { preventDefault: () => prevented.push(1) };
   const close = () => {
@@ -29,8 +32,10 @@ function setup(canAsk = true) {
   return { guard, asked, closed, prevented, event, close };
 }
 
+const flush = () => vi.advanceTimersByTimeAsync(0);
+
 describe('closing the window', () => {
-  it('is held back until the page says it is saved, and then goes through', () => {
+  it('is held back until the page says it is saved, and then goes through', async () => {
     const { guard, asked, closed, prevented, event, close } = setup();
     guard.onClose(event, close);
     expect(prevented).toHaveLength(1);
@@ -40,39 +45,152 @@ describe('closing the window', () => {
     guard.onClose(event, close);
     expect(asked).toHaveLength(1);
     guard.answer('close');
+    await flush();
     expect(closed).toHaveLength(1);
     expect(prevented).toHaveLength(2);
   });
 
-  it('closes by itself when the page does not answer in time, or there is no page', () => {
+  it('closes by itself when the page does not answer in time, or there is no page to ask', async () => {
     const slow = setup();
     slow.guard.onClose(slow.event, slow.close);
-    vi.advanceTimersByTime(999);
+    await vi.advanceTimersByTimeAsync(999);
     expect(slow.closed).toEqual([]);
-    vi.advanceTimersByTime(2);
+    await vi.advanceTimersByTimeAsync(2);
     expect(slow.closed).toHaveLength(1);
     const none = setup(false);
     none.guard.onClose(none.event, none.close);
+    await flush();
     expect(none.closed).toHaveLength(1);
   });
 
-  it('waits as long as the user is deciding, and stays open when the user says stay', () => {
+  it('closes at once, asking nothing, while the page is loading and cannot be asked', async () => {
+    const loading = setup(true, false);
+    loading.guard.onClose(loading.event, loading.close);
+    await flush();
+    expect(loading.asked).toEqual([]);
+    expect(loading.closed).toHaveLength(1);
+    // A page that loaded again is asked; one that is loading again is not.
+    const reloaded = setup();
+    reloaded.guard.loading();
+    reloaded.guard.onClose(reloaded.event, reloaded.close);
+    await flush();
+    expect(reloaded.asked).toEqual([]);
+  });
+
+  it('waits while the user is deciding, but not for ever, and stays open when the user says stay', async () => {
     const { guard, closed, event, close } = setup();
     guard.onClose(event, close);
     guard.answer('asking');
-    vi.advanceTimersByTime(60_000);
+    await vi.advanceTimersByTimeAsync(59_000);
     expect(closed).toEqual([]);
-    guard.answer('stay');
-    expect(closed).toEqual([]);
-    // Closing again asks again.
-    guard.onClose(event, close);
-    guard.answer('close');
+    await vi.advanceTimersByTimeAsync(2000);
     expect(closed).toHaveLength(1);
+    const staying = setup();
+    staying.guard.onClose(staying.event, staying.close);
+    staying.guard.answer('asking');
+    staying.guard.answer('stay');
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(staying.closed).toEqual([]);
+    // Closing again asks again.
+    staying.guard.onClose(staying.event, staying.close);
+    staying.guard.answer('close');
+    await flush();
+    expect(staying.closed).toHaveLength(1);
   });
 
-  it('ignores answers nobody asked for', () => {
+  it('ignores answers nobody asked for', async () => {
     const { guard, closed } = setup();
     guard.answer('close');
+    await flush();
     expect(closed).toEqual([]);
+  });
+});
+
+describe('a page that is gone', () => {
+  it('does not keep the window open: it closes when its renderer ends, stops responding or is destroyed', async () => {
+    for (const gone of ['render-process-gone', 'unresponsive', 'destroyed'] as const) {
+      const { guard, closed, event, close } = setup();
+      const listeners = new Map<string, () => void>();
+      watchPage({ on: (name, listener) => listeners.set(name, listener) }, guard);
+      guard.onClose(event, close);
+      // Asking the user: no time limit but the long one; the page dies meanwhile.
+      guard.answer('asking');
+      listeners.get(gone)!();
+      await flush();
+      expect(closed, gone).toHaveLength(1);
+    }
+  });
+
+  it('is not asked while it loads again', async () => {
+    const { guard, asked, event, close } = setup();
+    const listeners = new Map<string, () => void>();
+    watchPage({ on: (name, listener) => listeners.set(name, listener) }, guard);
+    listeners.get('did-start-loading')!();
+    guard.onClose(event, close);
+    await flush();
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('quitting', () => {
+  it('is held back until the page says it is saved, and goes on only then', async () => {
+    const { guard, asked } = setup();
+    const events: string[] = [];
+    let quitting = false;
+    const event = { preventDefault: () => events.push('held') };
+    beforeQuit(
+      event,
+      guard,
+      () => {
+        quitting = true;
+        events.push('proceed');
+      },
+      () => quitting,
+    );
+    await flush();
+    expect(events).toEqual(['held']);
+    expect(asked).toHaveLength(1);
+    guard.answer('close');
+    await flush();
+    expect(events).toEqual(['held', 'proceed']);
+    // The quit that follows goes through.
+    beforeQuit(
+      event,
+      guard,
+      () => events.push('again'),
+      () => quitting,
+    );
+    expect(events).toEqual(['held', 'proceed']);
+  });
+
+  it('does not quit when the user chose to stay, and asks the page once for a quit after a close', async () => {
+    const { guard, asked } = setup();
+    let proceeded = 0;
+    const event = { preventDefault: () => {} };
+    beforeQuit(
+      event,
+      guard,
+      () => proceeded++,
+      () => false,
+    );
+    guard.answer('asking');
+    guard.answer('stay');
+    await flush();
+    expect(proceeded).toBe(0);
+    // A window that closed first has the page's word already: quitting asks nothing more.
+    const closedFirst = setup();
+    closedFirst.guard.onClose(closedFirst.event, closedFirst.close);
+    closedFirst.guard.answer('close');
+    await flush();
+    beforeQuit(
+      event,
+      closedFirst.guard,
+      () => proceeded++,
+      () => false,
+    );
+    await flush();
+    expect(proceeded).toBe(1);
+    expect(closedFirst.asked).toHaveLength(1);
+    expect(asked).toHaveLength(1);
   });
 });

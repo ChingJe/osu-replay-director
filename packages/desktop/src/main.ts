@@ -38,6 +38,7 @@ import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from '.
 import { CliExport, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createCloseGuard } from './close-guard.ts';
+import { beforeQuit, watchPage } from './quit-flow.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
@@ -223,9 +224,12 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
 
 /** How long the page has to write what it holds when the window is closed, ms. */
 const CLOSE_TIMEOUT_MS = 8000;
+/** How long the user has to decide when the page asks whether to quit with changes unsaved, ms. */
+const CLOSE_ASKING_TIMEOUT_MS = 5 * 60 * 1000;
 
 const closeGuard = createCloseGuard({
   timeoutMs: CLOSE_TIMEOUT_MS,
+  askingTimeoutMs: CLOSE_ASKING_TIMEOUT_MS,
   ask() {
     const window = mainWindow;
     if (!window || window.isDestroyed()) return false;
@@ -280,6 +284,7 @@ function createWindow(): BrowserWindow {
 
   // Closing waits for the page to write what it still holds.
   window.on('close', (event) => closeGuard.onClose(event, () => window.close()));
+  watchPage(window.webContents, closeGuard);
   void window.loadURL(pages.main);
   window.on('closed', () => {
     mainWindow = null;
@@ -306,10 +311,18 @@ const SHUTDOWN_TIMEOUT_MS = 3000;
 // the app from quitting.
 let shuttingDown = false;
 app.on('before-quit', (event) => {
-  if (shuttingDown || !services) return;
-  shuttingDown = true;
-  event.preventDefault();
-  void closeServices(services).finally(() => app.quit());
+  if (!services) return;
+  const started = services;
+  // The page writes what it holds first (a quit on macOS comes before any window closes).
+  beforeQuit(
+    event,
+    closeGuard,
+    () => {
+      shuttingDown = true;
+      void closeServices(started).finally(() => app.quit());
+    },
+    () => shuttingDown,
+  );
 });
 
 /** Ends the services, waiting at most {@link SHUTDOWN_TIMEOUT_MS}; never rejects. */

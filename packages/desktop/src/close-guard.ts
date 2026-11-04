@@ -1,59 +1,104 @@
 /**
- * Closing the window waits for the page to write what it still holds (projects and settings it
- * could not write yet). The window's `close` event is held back and the page is asked; it answers
- * that it is saved (`close`), that it is asking the user what to do (`asking`: no time limit any
- * more) or that the user chose to stay (`stay`). A page that does not answer in time (hung or
- * gone) does not keep the window open.
+ * Ending the application (closing the window, quitting) waits for the page to write what it still
+ * holds (projects and settings it could not write yet). The page is asked and answers that it is
+ * saved (`close`), that it is asking the user what to do (`asking`: it gets a long time to
+ * decide) or that the user chose to stay (`stay`). A page that is not ready to be asked (still
+ * loading), that does not answer in time, or whose renderer is gone (`abandon`) does not keep the
+ * application open.
  */
 
-export type CloseAnswer = 'close' | 'asking' | 'stay';
+export type CloseAnswer = 'ready' | 'close' | 'asking' | 'stay';
 
 export interface CloseGuardOptions {
   /** Asks the page to write what it holds; false when there is no page to ask. */
   ask(): boolean;
   /** How long the page has to answer, ms. */
   timeoutMs: number;
+  /** How long the user has to decide once the page is asking, ms. */
+  askingTimeoutMs: number;
 }
 
 export interface CloseGuard {
+  /**
+   * Asks the page to write and resolves to whether to go on (close, quit): true when it is
+   * saved, the user chose to quit anyway, or no page answers; false when the user chose to stay.
+   * Once true, the guard lets everything through.
+   */
+  request(): Promise<boolean>;
   /** The window's `close` event: held back until the page answered; `close` closes the window. */
   onClose(event: { preventDefault(): void }, close: () => void): void;
   /** The page's answer. */
   answer(answer: CloseAnswer): void;
+  /** The page is gone or unusable (its renderer ended, it stopped responding): go on. */
+  abandon(): void;
+  /** The page is loading again: it cannot be asked until it says it is ready. */
+  loading(): void;
 }
 
 export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
   let allowed = false;
-  let waiting: { close: () => void; timer: ReturnType<typeof setTimeout> | undefined } | null =
-    null;
-  const finish = (): void => {
+  let ready = false;
+  let waiting: {
+    promise: Promise<boolean>;
+    settle: (goOn: boolean) => void;
+    timer: ReturnType<typeof setTimeout> | undefined;
+  } | null = null;
+  const settle = (goOn: boolean): void => {
     if (waiting === null) return;
-    const { close, timer } = waiting;
+    const { settle: resolve, timer } = waiting;
     clearTimeout(timer);
     waiting = null;
-    allowed = true;
-    close();
+    if (goOn) allowed = true;
+    resolve(goOn);
+  };
+  const request = (): Promise<boolean> => {
+    if (allowed) return Promise.resolve(true);
+    if (waiting !== null) return waiting.promise;
+    if (!ready) {
+      allowed = true;
+      return Promise.resolve(true);
+    }
+    let resolve: (goOn: boolean) => void = () => {};
+    const promise = new Promise<boolean>((done) => {
+      resolve = done;
+    });
+    waiting = { promise, settle: resolve, timer: undefined };
+    if (!options.ask()) {
+      settle(true);
+      return promise;
+    }
+    waiting.timer = setTimeout(() => settle(true), options.timeoutMs);
+    return promise;
   };
   return {
+    request,
     onClose(event, close) {
       if (allowed) return;
       event.preventDefault();
+      // Closed once, whoever asked while the page was being asked.
       if (waiting !== null) return;
-      waiting = { close, timer: undefined };
-      if (!options.ask()) {
-        finish();
-        return;
-      }
-      waiting.timer = setTimeout(finish, options.timeoutMs);
+      void request().then((goOn) => {
+        if (goOn) close();
+      });
     },
     answer(answer) {
-      if (waiting === null) return;
-      if (answer === 'close') finish();
-      else if (answer === 'asking') clearTimeout(waiting.timer);
-      else {
-        clearTimeout(waiting.timer);
-        waiting = null;
+      if (answer === 'ready') {
+        ready = true;
+        return;
       }
+      if (waiting === null) return;
+      if (answer === 'close') settle(true);
+      else if (answer === 'asking') {
+        clearTimeout(waiting.timer);
+        waiting.timer = setTimeout(() => settle(true), options.askingTimeoutMs);
+      } else settle(false);
+    },
+    abandon() {
+      ready = false;
+      settle(true);
+    },
+    loading() {
+      ready = false;
     },
   };
 }
