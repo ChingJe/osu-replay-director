@@ -349,7 +349,7 @@ describe('what an export packs', () => {
         type: 'png',
         name: 'logo.png',
         bytes: TINY_PNG.length,
-        usedBy: ['Element My logo'],
+        usedBy: ['My logo'],
       },
     ]);
     expect(plan.replay!.bytes).toBe(play.replayBytes.length);

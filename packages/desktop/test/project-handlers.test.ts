@@ -262,6 +262,29 @@ describe('project files', () => {
     expect(await handlers['projects.get']({ key: KEY })).toMatchObject({ project: { a: 2 } });
   });
 
+  it('are not exported with a file packed twice, one that is not a hash, or too many', async () => {
+    const { dispatch } = setup();
+    const id = 'a'.repeat(32);
+    const code = async (assets: unknown, replay: unknown = true) => {
+      const result = await dispatch('projects.exportFile', {
+        id,
+        pack: { assets, replay, beatmapSet: false },
+      });
+      return result.ok ? 'ok' : result.error.code;
+    };
+    const hash = (c: string) => c.repeat(64);
+    // Distinct hashes pass the shape check (the service then answers for the project).
+    expect(await code([hash('b'), hash('c')])).not.toBe('BAD_REQUEST');
+    expect(await code([hash('b'), hash('b')])).toBe('BAD_REQUEST');
+    expect(await code(['not-a-hash'])).toBe('BAD_REQUEST');
+    expect(await code([hash('B')])).toBe('BAD_REQUEST');
+    expect(await code('b'.repeat(64))).toBe('BAD_REQUEST');
+    expect(
+      await code(Array.from({ length: 101 }, (_, i) => i.toString(16).padStart(64, '0'))),
+    ).toBe('BAD_REQUEST');
+    expect(await code([], 'yes')).toBe('BAD_REQUEST');
+  });
+
   it('are refused by the dispatcher when the request is not what the channel takes', async () => {
     const { dispatch } = setup();
     const code = async (
