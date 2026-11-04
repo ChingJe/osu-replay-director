@@ -40,14 +40,16 @@ import { AudioOutput } from './audio/output.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
-import { loadPrefs, mergeAutoChange, savePrefs } from './prefs.ts';
+import { DEFAULT_PREFS, mergeAutoChange } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
+import { initPrefs, loadPrefs, onPrefsSaveError, savePrefs } from './prefs-store.ts';
 import type { ReplayInfo } from '@ord/core';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
 import { applyAppearance } from './ui/appearance.ts';
+import { showToast } from './ui/toast.ts';
 import { installTooltips } from './ui/tooltip.ts';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -58,15 +60,10 @@ const app: HTMLElement = root;
 let screen:
   { kind: 'library'; view: MountedLibrary } | { kind: 'playback'; view: MountedPlayback } | null =
   null;
-let prefs = loadPrefs();
-// The stylesheets select on the root's appearance attributes; they are set before anything shows.
-applyAppearance(document.documentElement, prefs.appearance);
-// The key handling and the shortcut lists follow the keys the user rebound.
-setShortcutOverrides(prefs.shortcuts);
-setTimelineKeymap(prefs.keymap);
+/** The prefs, read from the settings files in `start` before anything is shown. */
+let prefs: Prefs = DEFAULT_PREFS;
 /** The user's style profiles. */
 const profiles = new ProfileLibrary();
-void profiles.refresh();
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;
 
@@ -200,5 +197,29 @@ setSettingsHost({
   },
 });
 
-installTooltips();
-showLibrary();
+/**
+ * Reads the settings, then shows the library: the page stays hidden (see `base.css`) until the
+ * theme and the shortcut keys are the user's, so that nothing is drawn in the defaults first.
+ */
+async function start(): Promise<void> {
+  onPrefsSaveError((message) => showToast(message, 'error'));
+  let notices: string[];
+  try {
+    notices = await initPrefs();
+  } finally {
+    // Whatever happens, the page is shown (with the defaults at worst).
+    document.documentElement.removeAttribute('data-booting');
+  }
+  prefs = loadPrefs();
+  // The stylesheets select on the root's appearance attributes; they are set before anything shows.
+  applyAppearance(document.documentElement, prefs.appearance);
+  // The key handling and the shortcut lists follow the keys the user rebound.
+  setShortcutOverrides(prefs.shortcuts);
+  setTimelineKeymap(prefs.keymap);
+  void profiles.refresh();
+  installTooltips();
+  showLibrary();
+  for (const notice of notices) showToast(notice, 'error');
+}
+
+void start();

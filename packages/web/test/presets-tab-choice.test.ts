@@ -8,7 +8,8 @@ import type { ProfileParts, StoredProfile } from '@ord/core';
 import { ProfileLibrary } from '../src/profiles-ui/profile-library.ts';
 import { newProfile } from '../src/profiles-ui/profile-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { selectedPreset, settingsScenes } from '../src/studio/project.ts';
+import { forgetPreset, selectedPreset } from '../src/prefs-store.ts';
+import { settingsScenes } from '../src/studio/project.ts';
 import { PresetsTab } from '../src/studio/presets-tab.ts';
 import { loadProject, newState } from './project-fixtures.ts';
 
@@ -35,6 +36,8 @@ function page(): { store: Storage; saved: unknown[] } {
     'library.listSkins': [],
     'assets.list': [],
     'profiles.list': [],
+    'settings.writePortable': null,
+    'settings.writeMachine': null,
   };
   const ord = {
     invoke: async (channel: string, request: unknown) => {
@@ -52,6 +55,7 @@ function page(): { store: Storage; saved: unknown[] } {
 }
 
 afterEach(() => {
+  forgetPreset();
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 

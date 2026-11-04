@@ -3,7 +3,7 @@
 import { localUtcOffset } from '@ord/core';
 import type { ExportSource, ReplayInfo } from '@ord/core';
 import { call } from '../ipc.ts';
-import { loadPrefs } from '../prefs.ts';
+import { loadPrefs } from '../prefs-store.ts';
 import type { PlayTarget } from '../playback/load.ts';
 
 /**

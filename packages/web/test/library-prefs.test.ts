@@ -9,12 +9,12 @@ const MD5 = '0123456789abcdef'.repeat(2);
 
 describe('prefs saved before the library, appearance and Auto mods existed', () => {
   it('load with the defaults for the new parts and keep the old ones', () => {
-    const old = JSON.stringify({
+    const old = {
       skinId: 'builtin:neon',
       auto: { cursor: { style: 'lazer' }, naturalPreset: 'loose' },
       showHit300: true,
       volume: { master: 10, music: 20, effects: 30 },
-    });
+    };
     const prefs = parsePrefs(old);
     expect(prefs.skinId).toBe('builtin:neon');
     expect(prefs.auto.cursor.style).toBe('lazer');
@@ -201,15 +201,13 @@ describe("Auto's mods", () => {
   });
 
   it('come back from storage in the same form', () => {
-    const prefs = parsePrefs(
-      JSON.stringify({
-        auto: { mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }, { acronym: 'HD' }] },
-      }),
-    );
+    const prefs = parsePrefs({
+      auto: { mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }, { acronym: 'HD' }] },
+    });
     expect(prefs.auto.mods).toEqual([
       { acronym: 'HD' },
       { acronym: 'DT', settings: { speed_change: 1.3 } },
     ]);
-    expect(parsePrefs(JSON.stringify({ auto: { mods: 'HDDT' } })).auto.mods).toEqual([]);
+    expect(parsePrefs({ auto: { mods: 'HDDT' } }).auto.mods).toEqual([]);
   });
 });

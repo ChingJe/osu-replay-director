@@ -6,9 +6,9 @@
  * is the video.
  *
  * Projects are kept in the page's storage, one per replay or difficulty (the most recently
- * edited {@link MAX_PROJECTS}), together with which preset or style profile the user chose last
- * (only which: a new project starts from that profile as it is in the library, never from the
- * look of another project, so that what one project is edited into stays with that project). What
+ * edited {@link MAX_PROJECTS}). A new project starts from the preset or style profile the user
+ * chose last (`prefs-store.ts`) as it is in the library, never from the look of another project,
+ * so that what one project is edited into stays with that project. What
  * was stored is checked again when read; a project that no longer passes (made by another
  * version, missing a field, edited by hand) is dropped and the project starts afresh. The stored
  * projects have a format version: another one is dropped whole.
@@ -276,31 +276,17 @@ function readKept(value: unknown): KeptProject | null {
   };
 }
 
-/** The preset or style profile the user chose last: its `presetId` and, to name it, its name. */
-export interface SelectedPreset {
-  readonly id: string;
-  readonly name: string;
-}
-
-/** The choice stored as `value`; null when it is not one. */
-function readSelected(value: unknown): SelectedPreset | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { id, name } = value as Record<string, unknown>;
-  return typeof id === 'string' && id !== '' && typeof name === 'string' ? { id, name } : null;
-}
-
 interface StoredProjects {
   /** By project key, the most recently saved last. */
   projects: [string, unknown][];
-  selected: SelectedPreset | null;
 }
 
 function readStore(store: ProjectStorage | null): StoredProjects {
-  const none: StoredProjects = { projects: [], selected: null };
+  const none: StoredProjects = { projects: [] };
   try {
     const raw: unknown = JSON.parse(store?.getItem(PROJECTS_KEY) ?? 'null');
     if (typeof raw !== 'object' || raw === null) return none;
-    const { version, projects, selected } = raw as Record<string, unknown>;
+    const { version, projects } = raw as Record<string, unknown>;
     if (version !== PROJECTS_VERSION) return none;
     return {
       projects: Array.isArray(projects)
@@ -309,7 +295,6 @@ function readStore(store: ProjectStorage | null): StoredProjects {
               Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string',
           )
         : [],
-      selected: readSelected(selected),
     };
   } catch {
     return none;
@@ -323,35 +308,11 @@ function writeStore(store: ProjectStorage | null, stored: StoredProjects): void 
       JSON.stringify({
         version: PROJECTS_VERSION,
         projects: stored.projects.slice(-MAX_PROJECTS),
-        selected: stored.selected,
       }),
     );
   } catch {
     // Storage may be full or disabled; the project then only lasts this session.
   }
-}
-
-/** The preset or profile new projects start from; null (the default look) when none was chosen. */
-export function selectedPreset(
-  store: ProjectStorage | null = pageStorage(),
-): SelectedPreset | null {
-  return readStore(store).selected;
-}
-
-/** Forgets the preset chosen, so that new projects start from the default look again. */
-export function forgetPreset(store: ProjectStorage | null = pageStorage()): void {
-  writeStore(store, { ...readStore(store), selected: null });
-}
-
-/**
- * Remembers that the user chose `selected` (applied it to a project, or saved the look as it):
- * the projects made from now on start from it, as it is in the library then.
- */
-export function rememberPreset(
-  selected: SelectedPreset,
-  store: ProjectStorage | null = pageStorage(),
-): void {
-  writeStore(store, { ...readStore(store), selected });
 }
 
 /**

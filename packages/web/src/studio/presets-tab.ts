@@ -55,7 +55,8 @@ import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
-import { presetFallbacks, presetLook, rememberPreset } from './project.ts';
+import { rememberPreset } from '../prefs-store.ts';
+import { presetFallbacks, presetLook } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 

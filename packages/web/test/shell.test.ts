@@ -3,7 +3,8 @@ import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } f
 import { IpcCallError, onLibraryChanged } from '../src/ipc.ts';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/export-prefs.ts';
-import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
+import { DEFAULT_PREFS, parsePrefs, withNaturalPart } from '../src/prefs.ts';
+import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
 import type { Prefs } from '../src/prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/studio/layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
@@ -142,6 +143,7 @@ describe('remembered choices', () => {
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
+    expect(parsePrefs([1, 2])).toEqual(DEFAULT_PREFS);
   });
 
   // Auto's settings are kept as one value, `auto`.
@@ -152,13 +154,11 @@ describe('remembered choices', () => {
   it('keep each valid field and default the rest', () => {
     const auto = nested;
     expect(
-      parsePrefs(
-        JSON.stringify({
-          skinId: 'imported:mine',
-          ...auto({ style: 'dancer', keys: 'single' }),
-          showHit300: 1,
-        }),
-      ),
+      parsePrefs({
+        skinId: 'imported:mine',
+        ...auto({ style: 'dancer', keys: 'single' }),
+        showHit300: 1,
+      }),
     ).toEqual({
       ...DEFAULT_PREFS,
       skinId: 'imported:mine',
@@ -168,17 +168,15 @@ describe('remembered choices', () => {
       },
       showHit300: false,
     });
-    expect(
-      parsePrefs(JSON.stringify({ skinId: '', ...auto({ style: 'danser', keys: 'both' }) })),
-    ).toEqual(DEFAULT_PREFS);
+    expect(parsePrefs({ skinId: '', ...auto({ style: 'danser', keys: 'both' }) })).toEqual(
+      DEFAULT_PREFS,
+    );
   });
 
   it("keep the natural cursor's seed, preset and options, clamped", () => {
     const auto = nested;
     const parsed = parsePrefs(
-      JSON.stringify(
-        auto({ seed: 3.4, tuning: { scatter: 99, jumpArc: 'x', kindBias: [2] } }, 'snappy'),
-      ),
+      auto({ seed: 3.4, tuning: { scatter: 99, jumpArc: 'x', kindBias: [2] } }, 'snappy'),
     ).auto;
     expect(parsed.cursor.seed).toBe(3);
     expect(parsed.naturalPreset).toBe('snappy');
@@ -187,7 +185,7 @@ describe('remembered choices', () => {
       scatter: 1.8,
       kindBias: [2, 1, 1, 1],
     });
-    const fallback = parsePrefs(JSON.stringify(auto({ seed: -5, tuning: 4 }, 'fast'))).auto;
+    const fallback = parsePrefs(auto({ seed: -5, tuning: 4 }, 'fast')).auto;
     expect(fallback.cursor.seed).toBe(1);
     expect(fallback.naturalPreset).toBe('conservative');
     expect(fallback.cursor.tuning).toEqual(NATURAL_TUNING_DEFAULTS);
@@ -195,13 +193,13 @@ describe('remembered choices', () => {
 
   it('default Auto when `auto` is missing or not an object, whatever else is stored', () => {
     for (const auto of [undefined, null, 'natural', 3, ['lazer']]) {
-      const parsed = parsePrefs(JSON.stringify({ auto, autoCursorStyle: 'dancer' }));
+      const parsed = parsePrefs({ auto, autoCursorStyle: 'dancer' });
       expect(parsed.auto).toEqual(DEFAULT_PREFS.auto);
     }
   });
 
   it('keep a skin id of any source, and default anything that is not a library id', () => {
-    const skinOf = (skinId: unknown): string => parsePrefs(JSON.stringify({ skinId })).skinId;
+    const skinOf = (skinId: unknown): string => parsePrefs({ skinId }).skinId;
     expect(skinOf('builtin:neon')).toBe('builtin:neon');
     expect(skinOf('imported:My Skin [v2]')).toBe('imported:My Skin [v2]');
     expect(skinOf('lazer:abc')).toBe('lazer:abc');
@@ -230,12 +228,7 @@ describe('remembered choices', () => {
     });
   });
 
-  it('round-trip through storage, and survive storage that fails', () => {
-    const store = new Map<string, string>();
-    const storage = {
-      getItem: (name: string) => store.get(name) ?? null,
-      setItem: (name: string, value: string) => void store.set(name, value),
-    };
+  it('come back from their two halves in the same form', () => {
     const prefs: Prefs = {
       skinId: 'imported:mine',
       auto: {
@@ -298,19 +291,15 @@ describe('remembered choices', () => {
       keymap: 'resolve',
       studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true },
     };
-    savePrefs(prefs, storage);
-    expect(loadPrefs(storage)).toEqual(prefs);
-    const broken = {
-      getItem: (): string | null => {
-        throw new Error('denied');
-      },
-      setItem: () => {
-        throw new Error('full');
-      },
-    };
-    expect(loadPrefs(broken)).toEqual(DEFAULT_PREFS);
-    expect(() => savePrefs(prefs, broken)).not.toThrow();
-    expect(loadPrefs(null)).toEqual(DEFAULT_PREFS);
+    const { portable, machine } = splitPrefs(prefs);
+    // Through the files: JSON text.
+    const read = (half: object): unknown => JSON.parse(JSON.stringify(half));
+    expect(parsePrefs(joinPrefs(read(portable), read(machine)))).toEqual(prefs);
+    // Either half alone is read as far as it goes: the other fields take their defaults.
+    expect(parsePrefs(joinPrefs(read(portable), null)).skinId).toBe('imported:mine');
+    expect(parsePrefs(joinPrefs(read(portable), null)).volume).toEqual(DEFAULT_PREFS.volume);
+    expect(parsePrefs(joinPrefs(null, read(machine))).volume).toEqual(prefs.volume);
+    expect(parsePrefs(joinPrefs(null, null))).toEqual(DEFAULT_PREFS);
   });
 });
 

@@ -27,7 +27,7 @@ import { openProjectExport } from '../export-ui/export-host.ts';
 import type { StudioLayoutPrefs } from '../studio/layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError } from '../ipc.ts';
-import { loadPrefs } from '../prefs.ts';
+import { loadPrefs } from '../prefs-store.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import { openSettings } from '../settings/settings-screen.ts';

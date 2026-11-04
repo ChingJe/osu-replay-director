@@ -7,6 +7,10 @@
 html {
   background: var(--color-bg);
 }
+/* Until the settings are read the page is not drawn, so that it never shows in the defaults. */
+html[data-booting] {
+  visibility: hidden;
+}
 body {
   margin: 0;
   background: var(--color-bg);

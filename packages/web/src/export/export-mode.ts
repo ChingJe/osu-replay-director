@@ -20,7 +20,7 @@ import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { timelineNeedsScenes } from './job-online.ts';
-import { loadPrefs } from '../prefs.ts';
+import { initPrefs, loadPrefs } from '../prefs-store.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
 import { loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
@@ -180,6 +180,8 @@ export async function startExportMode(): Promise<void> {
   const ord = bridge();
   window.ordExportPage = {
     replayJob: async ({ replayId, beatmap, profile, fps }) => {
+      // The settings are read again: the main window may have changed them since the last job.
+      await initPrefs();
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.

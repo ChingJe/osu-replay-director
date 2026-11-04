@@ -12,12 +12,12 @@ import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
 
 describe('prefs saved before the settings screen', () => {
   it('load with the default playback, export and shortcut settings and keep the rest', () => {
-    const old = JSON.stringify({
+    const old = {
       skinId: 'builtin:neon',
       showHit300: true,
       volume: { master: 10, music: 20, effects: 30 },
       appearance: { theme: 'a' },
-    });
+    };
     const prefs = parsePrefs(old);
     expect(prefs.skinId).toBe('builtin:neon');
     expect(prefs.appearance.theme).toBe('a');

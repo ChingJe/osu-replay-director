@@ -69,11 +69,13 @@ describe('stored volumes', () => {
     expect(normalizePercent(250)).toBe(100);
     expect(normalizePercent(-1)).toBe(0);
     expect(normalizePercent('50')).toBeNull();
-    expect(
-      parsePrefs(JSON.stringify({ volume: { master: 20, music: 'loud', effects: 120 } })).volume,
-    ).toEqual({ master: 20, music: 80, effects: 100 });
-    expect(parsePrefs(JSON.stringify({ volume: 7 })).volume).toEqual(DEFAULT_PREFS.volume);
+    expect(parsePrefs({ volume: { master: 20, music: 'loud', effects: 120 } }).volume).toEqual({
+      master: 20,
+      music: 80,
+      effects: 100,
+    });
+    expect(parsePrefs({ volume: 7 }).volume).toEqual(DEFAULT_PREFS.volume);
     // Prefs saved before there was a volume.
-    expect(parsePrefs(JSON.stringify({ showHit300: true })).volume).toEqual(DEFAULT_VOLUME);
+    expect(parsePrefs({ showHit300: true }).volume).toEqual(DEFAULT_VOLUME);
   });
 });

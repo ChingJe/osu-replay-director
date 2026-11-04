@@ -5,12 +5,8 @@ import type { Profile } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newProfile } from '../src/profiles-ui/profile-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import {
-  openProject,
-  rememberPreset,
-  selectedPreset,
-  settingsScenes,
-} from '../src/studio/project.ts';
+import { rememberPreset, selectedPreset } from '../src/prefs-store.ts';
+import { openProject, settingsScenes } from '../src/studio/project.ts';
 import { startStudioProject } from '../src/studio/project-start.ts';
 
 function memory(): Storage {
@@ -38,6 +34,8 @@ function page(chosen: Profile | null): { reads: string[] } {
   const reads: string[] = [];
   const ord = {
     invoke: async (channel: string, request: { id: string }) => {
+      // Keeping the settings is not what is looked at here.
+      if (channel.startsWith('settings.')) return { ok: true, value: null };
       if (channel !== 'profiles.get') throw new Error(channel);
       reads.push(request.id);
       if (chosen === null) return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
@@ -45,9 +43,8 @@ function page(chosen: Profile | null): { reads: string[] } {
     },
     on: () => () => {},
   };
-  const store = memory();
-  (globalThis as unknown as { window: unknown }).window = { ord, localStorage: store };
-  rememberPreset({ id: 'profile:7', name: 'Studio choice' }, store);
+  (globalThis as unknown as { window: unknown }).window = { ord, localStorage: memory() };
+  rememberPreset({ id: 'profile:7', name: 'Studio choice' });
   return { reads };
 }
 

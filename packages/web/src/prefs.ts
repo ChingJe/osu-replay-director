@@ -3,8 +3,9 @@
  * (its cursor's style, the natural cursor's keys, seed and options, and its mods),
  * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
  * selection, the interface's theme and layout, the player's look (background dim, cursor size,
- * audio offset), the export defaults and the rebound shortcut keys. Stored in `localStorage`;
- * anything missing or malformed falls back to the default.
+ * audio offset), the export defaults and the rebound shortcut keys. What is stored and where is
+ * in `prefs-split.ts` and `prefs-store.ts`; anything missing or malformed falls back to the
+ * default.
  */
 
 import {
@@ -139,19 +140,6 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   studio: DEFAULT_STUDIO_LAYOUT,
 });
 
-const STORAGE_KEY = 'ord.prefs';
-
-/** Minimal `Storage` so that tests can pass a fake. */
-export type PrefsStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-function storage(): PrefsStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
 function parseSkinId(value: unknown): string {
   return typeof value === 'string' && parseLibraryId(value) !== null ? value : DEFAULT_PREFS.skinId;
@@ -188,14 +176,11 @@ function parseVolume(value: unknown): VolumeSettings {
   return volume;
 }
 
-/** Reads stored prefs, keeping each valid field and defaulting the rest. */
-export function parsePrefs(text: string | null): Prefs {
-  let raw: unknown = null;
-  try {
-    raw = text === null ? null : JSON.parse(text);
-  } catch {
-    raw = null;
-  }
+/**
+ * Reads prefs from their stored form (the portable and the machine halves put together, see
+ * `prefs-split.ts`), keeping each valid field and defaulting the rest.
+ */
+export function parsePrefs(raw: unknown): Prefs {
   const source = asRecord(raw);
   return {
     skinId: parseSkinId(source.skinId),
@@ -211,20 +196,4 @@ export function parsePrefs(text: string | null): Prefs {
     keymap: parseKeymap(source.keymap),
     studio: parseStudioLayout(source.studio),
   };
-}
-
-export function loadPrefs(store: PrefsStorage | null = storage()): Prefs {
-  try {
-    return parsePrefs(store?.getItem(STORAGE_KEY) ?? null);
-  } catch {
-    return { ...DEFAULT_PREFS };
-  }
-}
-
-export function savePrefs(prefs: Prefs, store: PrefsStorage | null = storage()): void {
-  try {
-    store?.setItem(STORAGE_KEY, JSON.stringify(prefs));
-  } catch {
-    // Storage may be full or disabled; the choice then only lasts this session.
-  }
 }

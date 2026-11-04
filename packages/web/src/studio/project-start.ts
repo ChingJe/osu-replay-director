@@ -12,14 +12,10 @@ import type { Profile } from '@ord/core';
 import { lookFromParts, projectScenesOf } from '../profiles-ui/profile-look.ts';
 import { profileIdOf, readProfile } from '../profiles-ui/profile-library.ts';
 import type { Prefs } from '../prefs.ts';
-import { defaultLook, forgetPreset, presetLook, selectedPreset, withStart } from './project.ts';
-import type {
-  OpenedProject,
-  ProjectStorage,
-  SceneDefaults,
-  SelectedPreset,
-  Start,
-} from './project.ts';
+import { forgetPreset, selectedPreset } from '../prefs-store.ts';
+import type { SelectedPreset } from '../prefs-store.ts';
+import { defaultLook, presetLook, withStart } from './project.ts';
+import type { OpenedProject, SceneDefaults, Start } from './project.ts';
 
 /** Reads the profile of the library with this id; null when the library has none. */
 export type ProfileSource = (id: string) => Promise<Profile | null>;
@@ -110,10 +106,9 @@ export async function startOf(
     : { start: startFromProfile(selected.id, profile, inputs), gone: false };
 }
 
-/** Where a new project starts from besides the choice: a profile given for it, or the store. */
+/** Where a new project starts from besides the choice: a profile given for it. */
 export interface StartSources {
   readonly source: ProfileSource;
-  readonly store?: ProjectStorage | null;
   /**
    * A profile the project is made in on purpose (a command line job's): a new project starts
    * from it and the choice of the studio is not read.
@@ -134,14 +129,14 @@ export interface StartSources {
 export async function startNewProject(
   opened: OpenedProject,
   inputs: StartInputs,
-  { source, store, given, forgetsGone }: StartSources,
+  { source, given, forgetsGone }: StartSources,
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
   if (given !== undefined) return withStart(opened, startFromProfile(null, given, inputs));
-  const selected = selectedPreset(store);
+  const selected = selectedPreset();
   if (selected === null) return opened;
   const resolved = await startOf(selected, inputs, source);
-  if (resolved.gone && forgetsGone === true) forgetPreset(store);
+  if (resolved.gone && forgetsGone === true) forgetPreset();
   return withStart(opened, resolved.start);
 }
 

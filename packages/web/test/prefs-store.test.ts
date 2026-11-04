@@ -1,0 +1,209 @@
+/** Where each pref is kept, and how the prefs are read at start and written back. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PREFS } from '../src/prefs.ts';
+import {
+  flushPrefs,
+  forgetPreset,
+  initPrefs,
+  loadPrefs,
+  onPrefsSaveError,
+  rememberPreset,
+  savePrefs,
+  selectedPreset,
+} from '../src/prefs-store.ts';
+import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
+import type { StoredSettings } from '@ord/core';
+
+describe('the two halves of the prefs', () => {
+  const { portable, machine } = splitPrefs(DEFAULT_PREFS);
+  const keys = (value: unknown): string[] => Object.keys(value as object).sort();
+
+  it('keep what goes with the user apart from what belongs to this computer', () => {
+    expect(keys(portable)).toEqual(
+      [
+        'appearance',
+        'auto',
+        'export',
+        'keymap',
+        'playback',
+        'shortcuts',
+        'showHit300',
+        'skinId',
+      ].sort(),
+    );
+    expect(keys(machine)).toEqual(['export', 'library', 'playback', 'studio', 'volume']);
+  });
+
+  it('put the encoder, the output folder and the audio offset on this computer only', () => {
+    expect(keys((portable.export as Record<string, unknown>).video)).not.toContain('encoder');
+    expect(keys((portable.export as Record<string, unknown>).output)).toEqual(['fileNameTemplate']);
+    expect(keys(portable.playback)).not.toContain('audioOffsetMs');
+    expect(machine.export).toEqual({
+      video: { encoder: DEFAULT_PREFS.export.video.encoder },
+      output: { folder: null },
+    });
+    expect(machine.playback).toEqual({ audioOffsetMs: 0 });
+  });
+
+  it('are put together again, the computer’s over the portable', () => {
+    expect(joinPrefs({ a: { x: 1, y: 2 } }, { a: { y: 3 } })).toEqual({ a: { x: 1, y: 3 } });
+    expect(joinPrefs('text', 5)).toBe(5);
+    expect(joinPrefs(undefined, undefined)).toEqual({});
+  });
+});
+
+/** A page whose main process keeps the settings; `fail` makes its writes fail. */
+function page(initial: StoredSettings) {
+  const writes: Array<{ channel: string; settings: Record<string, unknown> }> = [];
+  const state = { fail: false };
+  const ord = {
+    invoke: async (channel: string, request: { settings: Record<string, unknown> }) => {
+      if (channel === 'settings.read') return { ok: true, value: initial };
+      writes.push({ channel, settings: request.settings });
+      if (state.fail) return { ok: false, error: { code: 'INTERNAL', message: 'disk full' } };
+      return { ok: true, value: null };
+    },
+    on: () => () => {},
+  };
+  const listeners: Array<() => void> = [];
+  (globalThis as unknown as { window: unknown }).window = {
+    ord,
+    addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
+  };
+  return { writes, state, listeners };
+}
+
+const NONE: StoredSettings = { portable: null, machine: null, notices: [] };
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  delete (globalThis as unknown as { window?: unknown }).window;
+});
+
+describe('the prefs at start', () => {
+  it('are the defaults when nothing is stored, and the stored ones when something is', async () => {
+    page(NONE);
+    expect(await initPrefs()).toEqual([]);
+    expect(loadPrefs()).toEqual(DEFAULT_PREFS);
+    expect(selectedPreset()).toBeNull();
+    const { portable, machine } = splitPrefs({
+      ...DEFAULT_PREFS,
+      skinId: 'builtin:neon',
+      volume: { master: 10, music: 20, effects: 30 },
+    });
+    page({
+      portable: { ...portable, selectedPreset: { id: 'profile:7', name: 'Mine' } },
+      machine,
+      notices: ['x'],
+    });
+    expect(await initPrefs()).toEqual(['x']);
+    expect(loadPrefs().skinId).toBe('builtin:neon');
+    expect(loadPrefs().volume).toEqual({ master: 10, music: 20, effects: 30 });
+    expect(selectedPreset()).toEqual({ id: 'profile:7', name: 'Mine' });
+  });
+
+  it('take no preset that is not a choice', async () => {
+    for (const choice of [5, 'x', { id: 3, name: 'x' }, { id: '', name: 'x' }, { id: 'a' }]) {
+      page({ portable: { selectedPreset: choice }, machine: null, notices: [] });
+      await initPrefs();
+      expect(selectedPreset()).toBeNull();
+    }
+  });
+
+  it('are the defaults, told, when the settings cannot be read, and need no bridge in a browser', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    (globalThis as unknown as { window: unknown }).window = {
+      ord: { invoke: async () => ({ ok: false, error: { code: 'INTERNAL', message: 'no' } }) },
+      addEventListener: () => {},
+    };
+    expect(await initPrefs()).toHaveLength(1);
+    expect(loadPrefs()).toEqual(DEFAULT_PREFS);
+    (globalThis as unknown as { window: unknown }).window = {};
+    expect(await initPrefs()).toEqual([]);
+  });
+});
+
+describe('writing the prefs', () => {
+  it('writes a run of changes once, a moment after the last, and only the half that changed', async () => {
+    const { writes } = page(NONE);
+    await initPrefs();
+    savePrefs({ ...loadPrefs(), volume: { master: 1, music: 2, effects: 3 } });
+    savePrefs({ ...loadPrefs(), volume: { master: 4, music: 5, effects: 6 } });
+    expect(writes).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(writes.map((write) => write.channel)).toEqual(['settings.writeMachine']);
+    expect(writes[0]!.settings.volume).toEqual({ master: 4, music: 5, effects: 6 });
+    savePrefs({ ...loadPrefs(), skinId: 'builtin:neon' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(writes.map((write) => write.channel)).toEqual([
+      'settings.writeMachine',
+      'settings.writePortable',
+    ]);
+    // Nothing changed: nothing is written.
+    savePrefs({ ...loadPrefs() });
+    await flushPrefs();
+    expect(writes).toHaveLength(2);
+  });
+
+  it('keeps the chosen preset with the portable settings', async () => {
+    const { writes } = page(NONE);
+    await initPrefs();
+    rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    await flushPrefs();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      channel: 'settings.writePortable',
+      settings: { selectedPreset: { id: 'builtin:showcase', name: 'Showcase' } },
+    });
+    forgetPreset();
+    await flushPrefs();
+    expect(writes[1]!.settings).not.toHaveProperty('selectedPreset');
+  });
+
+  it('writes at once when asked to, and when the page is hidden', async () => {
+    const { writes, listeners } = page(NONE);
+    await initPrefs();
+    savePrefs({ ...loadPrefs(), showHit300: true });
+    for (const listener of listeners) listener();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writes).toHaveLength(1);
+    savePrefs({ ...loadPrefs(), showHit300: false });
+    await flushPrefs();
+    expect(writes).toHaveLength(2);
+  });
+
+  it('tells a failed write once, keeps the prefs, and writes them again with the next change', async () => {
+    const { writes, state } = page(NONE);
+    await initPrefs();
+    const told: string[] = [];
+    onPrefsSaveError((message) => told.push(message));
+    state.fail = true;
+    savePrefs({ ...loadPrefs(), showHit300: true });
+    await flushPrefs();
+    savePrefs({ ...loadPrefs(), skinId: 'builtin:neon' });
+    await flushPrefs();
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatch(/could not be saved.*disk full/);
+    expect(loadPrefs().showHit300).toBe(true);
+    state.fail = false;
+    writes.length = 0;
+    savePrefs({ ...loadPrefs(), keymap: 'resolve' });
+    await flushPrefs();
+    // The portable half holds all three changes.
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.settings).toMatchObject({
+      showHit300: true,
+      skinId: 'builtin:neon',
+      keymap: 'resolve',
+    });
+    // Told again by a failure after a success.
+    state.fail = true;
+    savePrefs({ ...loadPrefs(), keymap: 'premiere' });
+    await flushPrefs();
+    expect(told).toHaveLength(2);
+  });
+});
