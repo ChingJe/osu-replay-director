@@ -15,8 +15,11 @@ import { ProjectsTab } from './projects-tab.ts';
 
 export interface LibraryProjectsOptions {
   index(): Pick<LibraryIndex, 'sets' | 'replays'>;
-  /** Plays a difficulty with Auto (`replay` null) or with a replay: opens the studio. */
-  play(difficulty: IndexedDifficulty, replay: IndexedReplay | null): void;
+  /**
+   * Plays a difficulty with Auto (`replay` null) or with a replay: opens the studio, on the
+   * project `projectKey`.
+   */
+  play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectKey: string): void;
   onError(error: unknown): void;
 }
 
@@ -82,7 +85,7 @@ export class LibraryProjects {
         'warning',
       );
     } else {
-      this.options.play(play.difficulty, play.replay);
+      this.options.play(play.difficulty, play.replay, play.key);
     }
   }
 

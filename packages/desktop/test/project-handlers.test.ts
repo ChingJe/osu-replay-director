@@ -22,7 +22,9 @@ const META = {
   subtitle: 'Replay by someone',
   beatmapMd5: 'a'.repeat(32),
 };
-const KEY = 'replay:imported:0123456789abcdef0123456789abcdef';
+const hex = (n: number): string => n.toString(16).padStart(32, '0');
+const replayKey = (n: number): string => `replay:${hex(n)}`;
+const KEY = replayKey(0xabc);
 
 function setup() {
   const changes: number[] = [];
@@ -74,10 +76,10 @@ describe('project files', () => {
   it('are as many as the user makes: none is dropped', async () => {
     const { handlers } = setup();
     for (let i = 0; i < 120; i++) {
-      await handlers['projects.save']({ key: `replay:imported:${i}`, meta: META, project: { i } });
+      await handlers['projects.save']({ key: replayKey(i), meta: META, project: { i } });
     }
     expect(await handlers['projects.list']({})).toHaveLength(120);
-    expect(await handlers['projects.get']({ key: 'replay:imported:0' })).toMatchObject({
+    expect(await handlers['projects.get']({ key: replayKey(0) })).toMatchObject({
       status: 'ok',
       project: { i: 0 },
     });
@@ -85,9 +87,9 @@ describe('project files', () => {
 
   it('are listed with what the list shows, the most recently saved first', async () => {
     const { handlers } = setup();
-    await handlers['projects.save']({ key: 'replay:imported:a', meta: META, project: {} });
+    await handlers['projects.save']({ key: replayKey(1), meta: META, project: {} });
     await handlers['projects.save']({
-      key: 'auto:imported:set/Song [Easy].osu',
+      key: `auto:${hex(2)}`,
       meta: { title: 'B', subtitle: 'Auto', beatmapMd5: null },
       project: {},
     });
@@ -105,7 +107,7 @@ describe('project files', () => {
       ['replay', META.title, false],
     ]);
     expect(again[1]).toMatchObject({
-      key: 'replay:imported:a',
+      key: replayKey(1),
       subtitle: META.subtitle,
       beatmapMd5: META.beatmapMd5,
     });
@@ -116,7 +118,7 @@ describe('project files', () => {
     const { handlers, warnings } = setup();
     await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
     await handlers['projects.save']({
-      key: 'replay:imported:other',
+      key: replayKey(3),
       meta: META,
       project: { b: 2 },
     });
@@ -126,7 +128,7 @@ describe('project files', () => {
     await writeFile(file, '{"format":"x"');
     const broken = (await handlers['projects.list']({})).find((entry) => entry.id === mine.id)!;
     expect(broken).toMatchObject({ damaged: true, key: null });
-    expect(await handlers['projects.get']({ key: 'replay:imported:other' })).toMatchObject({
+    expect(await handlers['projects.get']({ key: replayKey(3) })).toMatchObject({
       status: 'ok',
       project: { b: 2 },
     });
@@ -148,7 +150,7 @@ describe('project files', () => {
     await writeFile(file, text.replace('"version":1', '"version":2'));
     expect(await handlers['projects.get']({ key: KEY })).toEqual({ status: 'damaged' });
     await handlers['projects.save']({ key: KEY, meta: META, project: { a: 1 } });
-    await writeFile(file, text.replace(KEY, 'replay:imported:elsewhere'));
+    await writeFile(file, text.replace(KEY, replayKey(4)));
     expect(await handlers['projects.get']({ key: KEY })).toEqual({ status: 'damaged' });
   });
 
@@ -195,6 +197,7 @@ describe('project files', () => {
     };
     expect(await code('projects.get', { key: 'nonsense' })).toBe('BAD_REQUEST');
     expect(await code('projects.get', { key: 'replay:' })).toBe('BAD_REQUEST');
+    expect(await code('projects.get', { key: 'replay:imported:abc' })).toBe('BAD_REQUEST');
     expect(await code('projects.delete', { id: '../x' })).toBe('BAD_REQUEST');
     expect(await code('projects.delete', { id: 'g'.repeat(32) })).toBe('BAD_REQUEST');
     for (const project of [[], 'text', { f: () => 1 }, { n: Number.NaN }]) {
@@ -217,7 +220,7 @@ describe('project files', () => {
       warn: () => {},
     });
     await projects.save(KEY, META, { picture: { sha256: 'c'.repeat(64) } });
-    await projects.save('replay:imported:z', META, { other: 'd'.repeat(64) });
+    await projects.save(replayKey(5), META, { other: 'd'.repeat(64) });
     expect([...(await projects.assetHashes())].sort()).toEqual(['c'.repeat(64), 'd'.repeat(64)]);
     if (process.platform === 'win32' || process.getuid?.() === 0) return;
     const [first] = await projects.list();

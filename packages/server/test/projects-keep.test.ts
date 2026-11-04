@@ -18,6 +18,8 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+const KEY_A = `replay:${'a'.repeat(32)}`;
+const KEY_B = `auto:${'b'.repeat(32)}`;
 const META = { title: 'T', subtitle: 'S', beatmapMd5: null };
 
 async function setup() {
@@ -47,12 +49,12 @@ describe('removing the files nothing uses', () => {
   it('removes a file no project names, and keeps one that a project names', async () => {
     const { projects, assets } = await setup();
     expect(await assets.unusedSize([])).toMatchObject({ files: 1 });
-    await projects.save('replay:imported:a', META, { layout: { picture: TINY_PNG_SHA256 } });
+    await projects.save(KEY_A, META, { layout: { picture: TINY_PNG_SHA256 } });
     expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
     expect(await assets.removeUnused([])).toBe(0);
     // Whatever the shape that names it, and in a project of any key.
-    await projects.save('replay:imported:a', META, { other: 1 });
-    await projects.save('auto:imported:s/f.osu', META, {
+    await projects.save(KEY_A, META, { other: 1 });
+    await projects.save(KEY_B, META, {
       deep: [[{ x: `ord://asset/${TINY_PNG_SHA256}` }]],
     });
     expect(await assets.removeUnused([])).toBe(0);
@@ -69,7 +71,7 @@ describe('removing the files nothing uses', () => {
   it('refuses to remove anything when a project file cannot be read', async () => {
     if (process.platform === 'win32' || process.getuid?.() === 0) return;
     const { projects, assets } = await setup();
-    await projects.save('replay:imported:a', META, { a: 1 });
+    await projects.save(KEY_A, META, { a: 1 });
     const [entry] = await projects.list();
     const { chmod } = await import('node:fs/promises');
     const file = path.join(root, 'projects', `${entry!.id}.json`);

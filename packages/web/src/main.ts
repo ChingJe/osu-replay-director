@@ -119,6 +119,7 @@ function showLibrary(): void {
         request.filename,
         request.title,
         request.beatmapMd5,
+        request.projectKey,
         request.replay,
       );
     },
@@ -131,6 +132,7 @@ function showPlayback(
   filename: string,
   title: string,
   beatmapMd5: string,
+  projectKey: string | undefined,
   replay: ReplayInfo | null,
 ): void {
   dispose();
@@ -143,6 +145,7 @@ function showPlayback(
     replay,
     title,
     beatmapMd5,
+    projectKey,
     auto: prefs.auto,
     onAutoChange(auto) {
       // Only what the player changed: the settings may have changed the rest meanwhile.

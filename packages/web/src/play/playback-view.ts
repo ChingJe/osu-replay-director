@@ -46,6 +46,7 @@ import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from '../studio/mount-studio.ts';
+import { projectKey } from '../studio/project.ts';
 import { flushProjects } from '../studio/project-files.ts';
 import { ProjectHost } from '../studio/project-host.ts';
 import { startStudioProject } from '../studio/project-start.ts';
@@ -71,6 +72,11 @@ export interface PlaybackOptions {
   readonly title: string;
   /** The MD5 of the beatmap's difficulty (lower-case hex). */
   readonly beatmapMd5: string;
+  /**
+   * The key of the project to open (a copy of the play's project, say); by default the play's
+   * own.
+   */
+  readonly projectKey?: string | undefined;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
@@ -185,8 +191,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // The rules a new join and a new project follow, read again when the settings change.
   let timelineRules = options.timelineRules;
   const studio = new ProjectHost(
-    options.target,
-    options.replay?.id ?? null,
+    options.projectKey ??
+      (options.replay === null
+        ? projectKey.auto(options.beatmapMd5)
+        : projectKey.replay(options.replay.id)),
     options.scenes,
     () => timelineRules,
     () => frameMs,

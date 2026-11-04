@@ -3,10 +3,13 @@
  * `api.ts`).
  *
  * The main process keeps the projects in the library folder, one file each in `projects`. A
- * project is named by its key: `replay:<library id of the replay>` or
- * `auto:<library id of the set>/<difficulty file>`. The page defines what a project holds; the
- * main process stores it as plain JSON (with the few facts it needs to list the project) and
- * reads which files of the asset folder it names, so that removing unused files keeps them.
+ * project is named by its key, which says what it was made for and is the same on every
+ * computer: `replay:<hash of the replay file>` (the id every source gives the replay, without
+ * the source) or `auto:<MD5 of the difficulty>`, with `~<n>` after it for a copy of the project
+ * (made when a project was imported over one the library has). The page defines what a project
+ * holds; the main process stores it as plain JSON (with the few facts it needs to list the
+ * project) and reads which files of the asset folder it names, so that removing unused files
+ * keeps them.
  */
 
 import type { EmptyRequest } from './api.ts';
@@ -14,23 +17,17 @@ import type { EmptyRequest } from './api.ts';
 /** What every project file's `format` says. */
 export const PROJECT_FORMAT = 'osu-replay-director/project';
 
-/** The longest key a project may have. */
-export const MAX_PROJECT_KEY = 600;
-
 /** The largest project accepted, as JSON text, bytes. */
 export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 
 /** Longest title and subtitle a project keeps, characters. */
 export const MAX_PROJECT_TEXT = 200;
 
+const PROJECT_KEY = /^(?:replay|auto):[0-9a-f]{32}(?:~[0-9a-z]{1,8})?$/;
+
 /** Whether `key` has the form of a project key. */
 export function isProjectKey(key: unknown): key is string {
-  return (
-    typeof key === 'string' &&
-    key.length <= MAX_PROJECT_KEY &&
-    !key.includes('\0') &&
-    (/^replay:.+$/s.test(key) || /^auto:.+\/.+$/s.test(key))
-  );
+  return typeof key === 'string' && PROJECT_KEY.test(key);
 }
 
 /** What the project list shows of a project, kept with it by the page. */

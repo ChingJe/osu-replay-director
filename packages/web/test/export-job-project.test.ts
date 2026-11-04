@@ -9,6 +9,9 @@ import { rememberPreset, selectedPreset } from '../src/prefs-store.ts';
 import { openProject, settingsScenes } from '../src/studio/project.ts';
 import { startStudioProject } from '../src/studio/project-start.ts';
 
+/** The id of a replay: its file's hash after the source. */
+const REPLAY = `imported:${'ab'.repeat(16)}`;
+
 function layoutMoved(dx: number) {
   const layout = defaultLayout();
   const element = layout.elements.find(
@@ -54,7 +57,7 @@ describe('the project of a job for a replay never opened', () => {
 
   it('starts from the preset chosen in the studio when the job names no profile', async () => {
     const { reads } = page(studio);
-    const opened = await openJobProject('r1', DEFAULT_PREFS, undefined);
+    const opened = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(reads).toEqual(['7']);
     expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(10)));
     expect(opened.look.presetId).toBe('profile:7');
@@ -62,7 +65,7 @@ describe('the project of a job for a replay never opened', () => {
 
   it('starts from the job’s own profile, and does not read the choice of the studio', async () => {
     const { reads } = page(studio);
-    const opened = await openJobProject('r1', DEFAULT_PREFS, own);
+    const opened = await openJobProject(REPLAY, DEFAULT_PREFS, own);
     expect(reads).toEqual([]);
     expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(90)));
     expect(opened.look.presetId).toBeNull();
@@ -72,7 +75,7 @@ describe('the project of a job for a replay never opened', () => {
 describe('a choice that is gone', () => {
   it('is told but kept by a job, and forgotten once told by the studio', async () => {
     page(null);
-    const job = await openJobProject('r1', DEFAULT_PREFS, undefined);
+    const job = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(job.notice).toContain('is not available');
     expect(selectedPreset()).not.toBeNull();
     const scenes = settingsScenes(DEFAULT_PREFS.export);

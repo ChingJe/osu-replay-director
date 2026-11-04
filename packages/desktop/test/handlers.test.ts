@@ -577,9 +577,9 @@ describe('library files', () => {
         name: null,
       },
       'projects.list': {},
-      'projects.get': { key: 'replay:imported:a' },
+      'projects.get': { key: `replay:${'a'.repeat(32)}` },
       'projects.save': {
-        key: 'replay:imported:a',
+        key: `replay:${'a'.repeat(32)}`,
         meta: { title: 'T', subtitle: 'S', beatmapMd5: null },
         project: {},
       },

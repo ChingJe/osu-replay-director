@@ -73,6 +73,8 @@ interface PlayRequest {
   readonly title: string;
   /** The difficulty's MD5 (lower-case hex). */
   readonly beatmapMd5: string;
+  /** The key of the project to open; undefined opens the play's own. */
+  readonly projectKey: string | undefined;
   /** The replay to play; null plays Auto. */
   readonly replay: IndexedReplay['info'] | null;
 }
@@ -267,7 +269,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
 
   const projects = new LibraryProjects({
     index: () => data.index,
-    play: (difficulty, replay) => play(difficulty, replay),
+    play: (difficulty, replay, projectKey) => play(difficulty, replay, projectKey),
     onError: reportError,
   });
 
@@ -552,6 +554,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   function play(
     difficulty: IndexedDifficulty | null = null,
     replay: IndexedReplay | null = null,
+    projectKey?: string,
   ): void {
     const target = difficulty ?? selectedDifficulty(data.beatmaps, state.selection);
     if (target === null || data.moving) return;
@@ -561,6 +564,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       filename: info.filename,
       title: `${info.artist} - ${info.title} [${info.version}]`,
       beatmapMd5: info.md5,
+      projectKey,
       replay: replay?.info ?? null,
     });
   }

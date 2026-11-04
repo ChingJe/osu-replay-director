@@ -13,6 +13,7 @@ import { settingsScenes } from '../src/studio/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';
 
+const AUTO_KEY = `auto:${'b'.repeat(32)}`;
 const META: ProjectMeta = { title: 'Song', subtitle: 'Auto', beatmapMd5: null };
 
 interface Call {
@@ -151,8 +152,7 @@ describe('reading projects', () => {
 describe('a project host', () => {
   const host = () =>
     new ProjectHost(
-      { setId: 'imported:s', filename: 'f.osu' },
-      null,
+      AUTO_KEY,
       settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
       () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
@@ -167,8 +167,8 @@ describe('a project host', () => {
     await projects.ready();
     projects.attach(FACTS, context);
     await flushProjects();
-    expect(files.has('auto:imported:s/f.osu')).toBe(true);
-    expect(saves(calls)[0]!.request).toMatchObject({ key: 'auto:imported:s/f.osu', meta: META });
+    expect(files.has(AUTO_KEY)).toBe(true);
+    expect(saves(calls)[0]!.request).toMatchObject({ key: AUTO_KEY, meta: META });
   });
 
   it('opens what was saved, and tells when the saved file could not be read', async () => {

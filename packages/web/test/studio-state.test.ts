@@ -191,8 +191,7 @@ describe('the edits of the time line', () => {
 describe('the project of a replay', () => {
   const host = (fade: boolean) =>
     new ProjectHost(
-      { setId: 's', filename: 'f.osu' },
-      'r1',
+      'replay:' + 'a'.repeat(32),
       {} as never,
       () => ({
         ...DEFAULT_TIMELINE_RULES,

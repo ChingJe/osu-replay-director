@@ -10,7 +10,7 @@
 import type { ProjectMeta } from '@ord/core';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ProjectVideo } from '../playback/video-look.ts';
-import { openProject, projectOf, projectKey } from './project.ts';
+import { openProject, projectOf } from './project.ts';
 import { loadStoredProject, saveProject } from './project-files.ts';
 import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
@@ -43,8 +43,7 @@ export class ProjectHost {
    * project is read when the look is first asked for ({@link ready}).
    */
   constructor(
-    target: { readonly setId: string; readonly filename: string },
-    replayId: string | null,
+    key: string,
     scenes: SceneDefaults,
     rules: () => Readonly<TimelineRules>,
     frameMs: () => number,
@@ -56,10 +55,7 @@ export class ProjectHost {
     this.scenes = scenes;
     this.rules = rules;
     this.frameLength = frameMs;
-    this.key =
-      replayId === null
-        ? projectKey.auto(target.setId, target.filename)
-        : projectKey.replay(replayId);
+    this.key = key;
     this.opened = openProject(scenes);
   }
 

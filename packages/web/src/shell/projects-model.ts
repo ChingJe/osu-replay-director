@@ -23,15 +23,18 @@ export function matchingProjects(
   });
 }
 
-/** The play a project opens: its difficulty, and its replay (null for Auto). */
+/** The play a project opens: its difficulty, its replay (null for Auto) and its key. */
 export interface ProjectPlay {
   readonly difficulty: IndexedDifficulty;
   readonly replay: IndexedReplay | null;
+  /** The project's key: a copy of a play's project is opened by it, not by the play's own. */
+  readonly key: string;
 }
 
 /**
  * The play `project` opens, or why it cannot be opened yet: `damaged` (its file cannot be read),
- * or `missing` (the replay or the beatmap it was made for is not in the library).
+ * or `missing` (the replay or the beatmap it was made for is not in the library). A replay is
+ * found by its hash whatever source lists it; Auto's difficulty by its MD5 in any set.
  */
 export function playOfProject(
   project: Pick<ProjectSummary, 'key' | 'damaged'>,
@@ -41,10 +44,16 @@ export function playOfProject(
   const target = parseProjectKey(project.key);
   if (target === null) return 'damaged';
   if (target.kind === 'replay') {
-    const replay = index.replays.find((entry) => entry.id === target.replayId);
-    return replay?.difficulty ? { difficulty: replay.difficulty, replay } : 'missing';
+    const replay = index.replays.find((entry) =>
+      [entry.id, ...(entry.info.alsoIn ?? [])].some((id) => id.endsWith(`:${target.hash}`)),
+    );
+    return replay?.difficulty
+      ? { difficulty: replay.difficulty, replay, key: project.key }
+      : 'missing';
   }
-  const set = index.sets.find((entry) => entry.id === target.setId);
-  const difficulty = set?.difficulties.find((entry) => entry.info.filename === target.filename);
-  return difficulty === undefined ? 'missing' : { difficulty, replay: null };
+  for (const set of index.sets) {
+    const difficulty = set.difficulties.find((entry) => entry.info.md5 === target.md5);
+    if (difficulty !== undefined) return { difficulty, replay: null, key: project.key };
+  }
+  return 'missing';
 }

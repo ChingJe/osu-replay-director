@@ -27,6 +27,7 @@ import {
   checkYoutubeTemplates,
   defaultLayout,
   keptThumbnailDesign,
+  parseLibraryId,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
@@ -486,25 +487,37 @@ export function projectOf(
   }
 }
 
-/** The keys projects are kept under: a replay's id, or the difficulty Auto plays. */
+/** The 32 hex digits of a replay's file hash, which follow the source in its library id. */
+const REPLAY_HASH = /^[0-9a-f]{32}$/;
+
+/**
+ * The keys projects are kept under. A key says what the project was made for, in a form that is
+ * the same on every computer and in every source: `replay:<hash of the replay file>`, or
+ * `auto:<MD5 of the difficulty Auto plays>`. A copy of a project (an imported one that was kept
+ * beside the one the library has) adds `~<n>`.
+ */
 export const projectKey = {
-  replay: (replayId: string): string => `replay:${replayId}`,
-  auto: (setId: string, filename: string): string => `auto:${setId}/${filename}`,
+  replay: (replayId: string): string => {
+    const hash = parseLibraryId(replayId)?.id ?? '';
+    if (!REPLAY_HASH.test(hash)) throw new Error(`Not a replay id: ${JSON.stringify(replayId)}`);
+    return `replay:${hash}`;
+  },
+  auto: (beatmapMd5: string): string => `auto:${beatmapMd5}`,
 };
 
-/** What a project key names: a replay, or a difficulty played by Auto; null for no key of either. */
+/** What a project key names: a replay, or a difficulty played by Auto; and which copy of it. */
 export type ProjectTarget =
-  | { readonly kind: 'replay'; readonly replayId: string }
-  | { readonly kind: 'auto'; readonly setId: string; readonly filename: string };
+  | { readonly kind: 'replay'; readonly hash: string; readonly copy: string | null }
+  | { readonly kind: 'auto'; readonly md5: string; readonly copy: string | null };
 
-/** The play a project key names (the inverse of {@link projectKey}). */
+/** The play a project key names (the inverse of {@link projectKey}); null for no key of either. */
 export function parseProjectKey(key: string): ProjectTarget | null {
-  if (key.startsWith('replay:') && key.length > 'replay:'.length) {
-    return { kind: 'replay', replayId: key.slice('replay:'.length) };
-  }
-  // A file name has no slash, so the difficulty's file is what follows the last one.
-  const match = /^auto:(.+)\/([^/]+)$/s.exec(key);
-  return match === null ? null : { kind: 'auto', setId: match[1]!, filename: match[2]! };
+  const match = /^(replay|auto):([0-9a-f]{32})(?:~([0-9a-z]{1,8}))?$/.exec(key);
+  if (match === null) return null;
+  const copy = match[3] ?? null;
+  return match[1] === 'replay'
+    ? { kind: 'replay', hash: match[2]!, copy }
+    : { kind: 'auto', md5: match[2]!, copy };
 }
 
 /**
