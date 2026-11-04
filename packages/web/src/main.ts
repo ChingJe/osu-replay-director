@@ -16,6 +16,7 @@ import './shell/detail-tabs.css';
 import './shell/library-detail-themes.css';
 import './shell/replays-tab.css';
 import './shell/projects-tab.css';
+import './shell/save-indicator.css';
 import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
@@ -39,6 +40,7 @@ import './settings/settings.css';
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
+import { call, onEvent } from './ipc.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
@@ -51,6 +53,9 @@ import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
 import { applyAppearance } from './ui/appearance.ts';
+import { settleSaves } from './save-guard.ts';
+import { mountSaveIndicator } from './shell/save-indicator.ts';
+import { askUnsaved } from './shell/unsaved-dialog.ts';
 import { showToast } from './ui/toast.ts';
 import { installTooltips } from './ui/tooltip.ts';
 
@@ -97,6 +102,39 @@ function dispose(): void {
   screen = null;
   // What the studio changed last is written now, before the library lists projects.
   void flushProjects();
+}
+
+/**
+ * Whether the player may be left: what the studio changed is written first, and when it cannot
+ * be written the user is asked (the changes then stay in memory, with the Not saved mark).
+ */
+async function canLeavePlayer(): Promise<boolean> {
+  if (await settleSaves()) return true;
+  return askUnsaved({
+    title: 'Changes are not saved',
+    consequence:
+      'If you leave, they stay in memory and are written when saving works again, but they are lost if the app closes first.',
+    stay: 'Stay',
+    goOn: 'Leave anyway',
+  });
+}
+
+/** The window is being closed: what is held is written; when it cannot be, the user decides. */
+async function answerCloseRequest(): Promise<void> {
+  const answer = (value: 'close' | 'asking' | 'stay'): Promise<unknown> =>
+    call('window.closeAnswer', { answer: value });
+  if (await settleSaves()) {
+    await answer('close');
+    return;
+  }
+  await answer('asking');
+  const quit = await askUnsaved({
+    title: 'Quit with changes not saved?',
+    consequence: 'Closing now loses them.',
+    stay: 'Cancel',
+    goOn: 'Quit anyway',
+  });
+  await answer(quit ? 'close' : 'stay');
 }
 
 /** Remembers `next` and applies what the whole page follows: the theme and the shortcut keys. */
@@ -188,6 +226,7 @@ function showPlayback(
       savePrefs(prefs);
     },
     profiles,
+    canLeave: canLeavePlayer,
     onExit: showLibrary,
   });
   screen = { kind: 'playback', view };
@@ -255,6 +294,8 @@ async function start(): Promise<void> {
   setTimelineKeymap(prefs.keymap);
   void profiles.refresh();
   installTooltips();
+  mountSaveIndicator();
+  onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest());
   showLibrary();
   for (const notice of notices) showToast(notice, 'error');
 }

@@ -9,6 +9,7 @@
 
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { call } from '../ipc.ts';
+import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 
 /** How long a change may wait before it is written. */
 const WRITE_INTERVAL_MS = 1000;
@@ -24,6 +25,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
 let failing = false;
+/** Things to finish before the next write: a file set aside, so that the write does not replace it. */
+const barriers: Promise<unknown>[] = [];
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
 let listeningOn: unknown = null;
 let reportError: (message: string) => void = (message) => console.error(message);
@@ -39,24 +42,36 @@ function hasBridge(): boolean {
 }
 
 async function writePending(): Promise<void> {
+  // What must happen to a file before a project is written over it (setting it aside).
+  await Promise.allSettled(barriers.splice(0));
   for (const [key, entry] of [...pending]) {
     try {
       await call('projects.save', { key, meta: entry.meta, project: entry.project });
       // Kept if it changed while it was written.
       if (pending.get(key) === entry) pending.delete(key);
-      failing = false;
     } catch (error) {
+      const problem = problemOfFailedWrite('The project', error);
+      setSaveProblem('projects', problem);
       if (!failing) {
         failing = true;
-        const why = error instanceof Error ? error.message : 'unknown error';
-        reportError(
-          `The project could not be saved (${why}). Your changes are kept while the app is open, and saved with the next change.`,
-        );
+        reportError(problem.short);
       }
       // The others are not tried again before the next change: they would fail the same way.
       return;
     }
   }
+  failing = false;
+  setSaveProblem('projects', null);
+}
+
+/** Has the next write wait for `done` (a file that must be set aside first). */
+export function holdProjectWrites(done: Promise<unknown>): void {
+  barriers.push(done);
+}
+
+/** The projects waiting to be written (a failed write's included), as plain data. */
+export function pendingProjects(): unknown[] {
+  return [...pending.values()].map((entry) => entry.project);
 }
 
 /** Writes what is waiting; resolves when it has been tried (never rejects). */
@@ -83,15 +98,18 @@ export function saveProject(key: string, meta: ProjectMeta, project: unknown): v
 }
 
 /**
- * The project stored under `key`: what is waiting to be written when there is such a change (a
+ * The project stored under `key` (`peek`: a damaged file is left where it is, for the window that changes nothing): what is waiting to be written when there is such a change (a
  * failed write included), else what the main process has.
  */
-export async function loadStoredProject(key: string): Promise<StoredProject> {
+export async function loadStoredProject(
+  key: string,
+  options: { peek?: boolean } = {},
+): Promise<StoredProject> {
   const waiting = pending.get(key);
   if (waiting !== undefined) {
     return { status: 'ok', project: waiting.project, meta: waiting.meta, modifiedAt: Date.now() };
   }
   // A write under way may be this project's.
   await writing;
-  return call('projects.get', { key });
+  return call('projects.get', options.peek === true ? { key, peek: true } : { key });
 }

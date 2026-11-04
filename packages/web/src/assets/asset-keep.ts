@@ -3,14 +3,17 @@
  * (`assets.removeUnused`) never takes one of them. The main process itself keeps the files the
  * projects, the settings, the style profiles and the export queue name (it reads them from their
  * files); the page adds what is open (`keepWhileOpen`): a studio's undo history, which can bring
- * back an element whose file is no longer in the project as saved. A file removed by mistake is
+ * back an element whose file is no longer in the project as saved, and the projects and settings it
+ * holds without having written them. A file removed by mistake is
  * a user's picture lost, so more is kept rather than less: every SHA-256 written anywhere in what
  * is open, read as text whatever its shape.
  */
 
 import { call } from '../ipc.ts';
-import { flushPrefs } from '../prefs-store.ts';
-import { flushProjects } from '../studio/project-files.ts';
+import { portableSettings } from '../prefs-store.ts';
+import { settleSaves } from '../save-guard.ts';
+import { saveProblem } from '../save-problems.ts';
+import { pendingProjects } from '../studio/project-files.ts';
 import { refreshAssets } from './asset-catalogue.ts';
 
 /** A file's hash as the asset folder names it. */
@@ -39,6 +42,9 @@ export function keepWhileOpen(source: () => unknown): () => void {
 export function pageAssetKeep(): Set<string> {
   const keep = new Set<string>();
   for (const source of open) addHashes(JSON.stringify(source()) ?? '', keep);
+  // What the page holds and has not written (the main process reads only the files).
+  for (const project of pendingProjects()) addHashes(JSON.stringify(project) ?? '', keep);
+  addHashes(JSON.stringify(portableSettings()), keep);
   return keep;
 }
 
@@ -50,10 +56,14 @@ export async function unusedAssetSize(): Promise<{ files: number; bytes: number 
 
 /**
  * Writes the projects and the settings still waiting, so that the main process, which reads the
- * files that name the pictures in use, sees the latest of them.
+ * files that name the pictures in use, sees the latest of them. Refuses (throws) when something
+ * cannot be written: files could be taken for unused that the unwritten changes use.
  */
 async function savePending(): Promise<void> {
-  await Promise.all([flushProjects(), flushPrefs()]);
+  if (await settleSaves()) return;
+  throw new Error(
+    `${saveProblem()?.short ?? 'Changes are not saved.'} Unused files cannot be told while changes are not written; fix saving first.`,
+  );
 }
 
 /** Removes the files nothing uses (see the module's notes); how many were removed. */

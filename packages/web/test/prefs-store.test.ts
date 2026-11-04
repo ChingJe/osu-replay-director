@@ -6,6 +6,7 @@ import {
   forgetPreset,
   initPrefs,
   loadPrefs,
+  prefsBlocked,
   onPrefsSaveError,
   rememberPreset,
   savePrefs,
@@ -13,6 +14,7 @@ import {
 } from '../src/prefs-store.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
 import type { StoredSettings } from '@ord/core';
+import { saveProblem } from '../src/save-problems.ts';
 
 describe('the two halves of the prefs', () => {
   const { portable, machine } = splitPrefs(DEFAULT_PREFS);
@@ -187,12 +189,15 @@ describe('writing the prefs', () => {
     savePrefs({ ...loadPrefs(), skinId: 'builtin:neon' });
     await flushPrefs();
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatch(/could not be saved.*disk full/);
+    expect(told[0]).toMatch(/^Not saved — /);
+    // And for as long as it lasts, the page shows it, with the details.
+    expect(saveProblem()?.detail).toMatch(/could not be saved.*disk full/);
     expect(loadPrefs().showHit300).toBe(true);
     state.fail = false;
     writes.length = 0;
     savePrefs({ ...loadPrefs(), keymap: 'resolve' });
     await flushPrefs();
+    expect(saveProblem()).toBeNull();
     // The portable half holds all three changes.
     expect(writes).toHaveLength(1);
     expect(writes[0]!.settings).toMatchObject({
@@ -205,5 +210,50 @@ describe('writing the prefs', () => {
     savePrefs({ ...loadPrefs(), keymap: 'premiere' });
     await flushPrefs();
     expect(told).toHaveLength(2);
+  });
+});
+
+describe('settings that could not be read', () => {
+  it('are not replaced by the defaults: nothing is written, and the page says so until it loads again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const writes: string[] = [];
+    (globalThis as unknown as { window: unknown }).window = {
+      ord: {
+        invoke: async (channel: string) => {
+          writes.push(channel);
+          return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
+        },
+      },
+      addEventListener: () => {},
+    };
+    expect(await initPrefs()).toHaveLength(1);
+    expect(prefsBlocked()).toBe(true);
+    expect(saveProblem()?.short).toMatch(/^Settings not loaded/);
+    // The first change of a preference writes nothing over the stored settings.
+    writes.length = 0;
+    savePrefs({ ...loadPrefs(), showHit300: true });
+    await flushPrefs();
+    expect(writes).toEqual([]);
+    expect(saveProblem()).not.toBeNull();
+    // A later load that works unblocks and clears it.
+    page(NONE);
+    await initPrefs();
+    expect(prefsBlocked()).toBe(false);
+    expect(saveProblem()).toBeNull();
+  });
+
+  it('are read by the render window without a change of any file', async () => {
+    const calls: unknown[] = [];
+    (globalThis as unknown as { window: unknown }).window = {
+      ord: {
+        invoke: async (channel: string, request: unknown) => {
+          calls.push([channel, request]);
+          return { ok: true, value: NONE };
+        },
+      },
+      addEventListener: () => {},
+    };
+    await initPrefs({ peek: true });
+    expect(calls).toEqual([['settings.read', { peek: true }]]);
   });
 });

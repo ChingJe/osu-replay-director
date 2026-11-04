@@ -16,7 +16,10 @@ import {
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
 import { newState, newTimeline } from './project-fixtures.ts';
 
-vi.mock('../src/ipc.ts', () => ({ call: vi.fn() }));
+vi.mock('../src/ipc.ts', async (original) => ({
+  ...(await original<typeof import('../src/ipc.ts')>()),
+  call: vi.fn(),
+}));
 
 const { keepWhileOpen, pageAssetKeep } = await import('../src/assets/asset-keep.ts');
 const { addCustomElement, setOption } = await import('../src/studio/layout-edit.ts');

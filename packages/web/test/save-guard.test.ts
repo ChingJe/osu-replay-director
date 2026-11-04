@@ -1,0 +1,54 @@
+/** Finding out whether everything the page holds is written, and what is said while it is not. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { retrySaves, settleSaves } from '../src/save-guard.ts';
+import { onSaveProblem, saveProblem } from '../src/save-problems.ts';
+import { loadPrefs, savePrefs } from '../src/prefs-store.ts';
+import { flushProjects, saveProject } from '../src/studio/project-files.ts';
+
+const META = { title: 'T', subtitle: 'S', beatmapMd5: null };
+const KEY = `auto:${'1'.repeat(32)}`;
+
+function page(state: { fail: boolean }): void {
+  (globalThis as unknown as { window: unknown }).window = {
+    ord: {
+      invoke: async () =>
+        state.fail
+          ? { ok: false, error: { code: 'NO_SPACE', message: 'full' } }
+          : { ok: true, value: null },
+    },
+    addEventListener: () => {},
+  };
+}
+
+afterEach(async () => {
+  page({ fail: false });
+  await flushProjects();
+  delete (globalThis as unknown as { window?: unknown }).window;
+  vi.restoreAllMocks();
+});
+
+describe('saves settled', () => {
+  it('say whether everything is written, and a failing write shows until it is written', async () => {
+    const state = { fail: true };
+    page(state);
+    const seen: Array<string | null> = [];
+    const stop = onSaveProblem(() => seen.push(saveProblem()?.short ?? null));
+    saveProject(KEY, META, { a: 1 });
+    expect(await settleSaves()).toBe(false);
+    expect(saveProblem()?.short).toBe('Not saved — the drive is full.');
+    // Settings and projects both fail: the mark shows one reason; retrying still fails.
+    savePrefs({ ...loadPrefs(), showHit300: true });
+    expect(await retrySaves()).toBe(false);
+    state.fail = false;
+    expect(await retrySaves()).toBe(true);
+    expect(saveProblem()).toBeNull();
+    stop();
+    expect(seen.at(-1)).toBeNull();
+    expect(seen.some((entry) => entry !== null)).toBe(true);
+  });
+
+  it('are settled at once when there is nothing to write', async () => {
+    page({ fail: false });
+    expect(await settleSaves()).toBe(true);
+  });
+});

@@ -8,7 +8,8 @@ import {
   onProjectSaveError,
   saveProject,
 } from '../src/studio/project-files.ts';
-import { ProjectHost } from '../src/studio/project-host.ts';
+import { saveProblem } from '../src/save-problems.ts';
+import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';
@@ -25,7 +26,7 @@ interface Call {
 function page() {
   const calls: Call[] = [];
   const files = new Map<string, unknown>();
-  const state = { fail: false, damaged: false };
+  const state = { fail: false, damaged: false, failGet: false };
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
       calls.push({ channel, request });
@@ -34,7 +35,12 @@ function page() {
         files.set(request.key, request.project);
         return { ok: true, value: null };
       }
+      if (channel === 'projects.setAside') {
+        files.delete(request.key);
+        return { ok: true, value: { fileName: 'abc.json.damaged' } };
+      }
       if (channel === 'projects.get') {
+        if (state.failGet) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
         if (state.damaged) return { ok: true, value: { status: 'damaged' } };
         return files.has(request.key)
           ? {
@@ -112,7 +118,10 @@ describe('writing projects', () => {
     saveProject('replay:a', META, { v: 2 });
     await flushProjects();
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatch(/could not be saved \(read-only\)/);
+    expect(told[0]).toBe('Not saved — the library folder cannot be written.');
+    expect(saveProblem()?.detail).toMatch(/could not be saved \(read-only\)/);
+    // Shown for as long as it lasts, and gone once it is written.
+    expect(saveProblem()).not.toBeNull();
     // Opening it again gives what was not written.
     const reopened = await loadStoredProject('replay:a');
     expect(reopened).toMatchObject({ status: 'ok', project: { v: 2 } });
@@ -121,6 +130,7 @@ describe('writing projects', () => {
     saveProject('replay:a', META, { v: 3 });
     await flushProjects();
     expect(files.get('replay:a')).toEqual({ v: 3 });
+    expect(saveProblem()).toBeNull();
     expect(saves(calls).length).toBeGreaterThanOrEqual(3);
     // A failure after a success is told again.
     state.fail = true;
@@ -188,5 +198,61 @@ describe('a project host', () => {
     const attached = third.attach(FACTS, context);
     expect(attached.origin).toBe('new');
     expect(attached.notes.join(' ')).toMatch(/could not be read/);
+  });
+
+  it('sets an unusable saved project aside before a new one is written over it', async () => {
+    const { calls, files } = page();
+    files.set(AUTO_KEY, { layout: 5 });
+    const projects = host();
+    await projects.ready();
+    const attached = projects.attach(FACTS, context);
+    await flushProjects();
+    expect(attached.origin).toBe('new');
+    expect(attached.notes.join(' ')).toMatch(/could not be used.*kept as abc\.json\.damaged/);
+    const order = calls.map((call) => call.channel);
+    expect(order.indexOf('projects.setAside')).toBeGreaterThan(-1);
+    expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
+  });
+
+  it('sets the file aside before writing over a time line that could not be used', async () => {
+    const { calls, files } = page();
+    const first = host();
+    await first.ready();
+    first.attach(FACTS, context);
+    await flushProjects();
+    const stored = files.get(AUTO_KEY) as { timeline: unknown };
+    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    calls.length = 0;
+    const second = host();
+    await second.ready();
+    expect(second.attach(FACTS, context).origin).toBe('rebuilt');
+    await flushProjects();
+    const order = calls.map((call) => call.channel);
+    expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
+  });
+
+  it('does not keep a failed start: asking again tries again', async () => {
+    const { state } = page();
+    const projects = host();
+    state.failGet = true;
+    await expect(projects.ready()).rejects.toThrow();
+    state.failGet = false;
+    await projects.ready();
+    expect(projects.attach(FACTS, context).origin).toBe('new');
+  });
+});
+
+describe('the project of a play', () => {
+  it('is the play’s own, or a copy opened by its key, titled as such in the list', () => {
+    const own = projectOfPlay({ replay: null, beatmapMd5: 'c'.repeat(32), title: 'Song' });
+    expect(own.key).toBe(`auto:${'c'.repeat(32)}`);
+    expect(own.describe().title).toBe('Song');
+    const copy = projectOfPlay({
+      replay: null,
+      beatmapMd5: 'c'.repeat(32),
+      title: 'Song',
+      projectKey: `auto:${'c'.repeat(32)}~3`,
+    });
+    expect(copy.describe()).toMatchObject({ title: 'Song (copy 3)', subtitle: 'Auto' });
   });
 });

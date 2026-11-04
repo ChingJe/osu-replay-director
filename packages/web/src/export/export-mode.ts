@@ -181,7 +181,7 @@ export async function startExportMode(): Promise<void> {
   window.ordExportPage = {
     replayJob: async ({ replayId, beatmap, profile, fps }) => {
       // The settings are read again: the main window may have changed them since the last job.
-      await initPrefs();
+      await initPrefs({ peek: true });
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.

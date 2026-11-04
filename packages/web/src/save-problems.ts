@@ -1,0 +1,62 @@
+/**
+ * What the page could not keep, as one state for the whole page: the prefs and the projects each
+ * report a problem while they hold changes they could not write (or, for the prefs, settings
+ * they could not read, so that writing would replace them with defaults), and clear it when the
+ * write succeeds. The page shows it for as long as it lasts (`ui/save-indicator.ts`), and
+ * whatever would lose or leave behind the changes (leaving the player, switching library,
+ * exporting a project, closing the window) asks `settleSaves` first.
+ */
+
+import { IpcCallError } from './ipc.ts';
+
+/** Why something is not saved: a short line first, the details after. */
+export interface SaveProblem {
+  /** "Not saved — the library folder cannot be written." */
+  readonly short: string;
+  readonly detail: string;
+}
+
+export type SaveSource = 'prefs' | 'projects';
+
+const problems = new Map<SaveSource, SaveProblem>();
+const listeners = new Set<() => void>();
+
+/** The reason in a few words, from the failure of a write. */
+function reasonOf(error: unknown): string {
+  if (error instanceof IpcCallError) {
+    if (error.code === 'WRITE_FAILED') return 'the library folder cannot be written';
+    if (error.code === 'NO_SPACE') return 'the drive is full';
+    if (error.code === 'LIBRARY_MOVING') return 'the library is being moved';
+  }
+  return 'it could not be written';
+}
+
+/** The problem of a failed write of `what` ("The project"), kept in memory until it is written. */
+export function problemOfFailedWrite(what: string, error: unknown): SaveProblem {
+  const why = error instanceof Error ? error.message : 'unknown error';
+  return {
+    short: `Not saved — ${reasonOf(error)}.`,
+    detail: `${what} could not be saved (${why}). The changes are kept until you close the app; they are written when the problem is gone.`,
+  };
+}
+
+/** Sets (or, with null, clears) what `source` could not keep. */
+export function setSaveProblem(source: SaveSource, problem: SaveProblem | null): void {
+  if (problem === null) {
+    if (!problems.delete(source)) return;
+  } else {
+    problems.set(source, problem);
+  }
+  for (const listener of listeners) listener();
+}
+
+/** What is not saved now (the prefs' problem first); null when everything is. */
+export function saveProblem(): SaveProblem | null {
+  return problems.get('prefs') ?? problems.get('projects') ?? null;
+}
+
+/** Calls `listener` whenever the problem appears, changes or goes; returns what stops it. */
+export function onSaveProblem(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

@@ -102,6 +102,8 @@ export interface PlaybackOptions {
   onPrefsChange(prefs: Prefs): void;
   /** The user's style profiles. */
   readonly profiles: ProfileLibrary;
+  /** Asks whether the player may be left (what it changed is written first); false stays. */
+  canLeave(): Promise<boolean>;
   onExit(): void;
 }
 
@@ -356,8 +358,11 @@ function mountOnce(
   setToastSlot(toastSlot);
 
   function exit(): void {
-    dispose();
-    options.onExit();
+    void options.canLeave().then((leave) => {
+      if (!leave) return;
+      dispose();
+      options.onExit();
+    });
   }
 
   let exporting = false;

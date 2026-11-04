@@ -7,13 +7,15 @@
  * state to the facts it has now. Every change is kept as a file of the library (`project-files.ts`).
  */
 
+import { parseProjectKey } from '@ord/core';
 import type { ProjectMeta } from '@ord/core';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
 import { openProject, projectKey, projectOf } from './project.ts';
-import { loadStoredProject, saveProject } from './project-files.ts';
+import { call } from '../ipc.ts';
+import { holdProjectWrites, loadStoredProject, saveProject } from './project-files.ts';
 import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
 
@@ -27,12 +29,14 @@ export function projectOfPlay(play: {
   readonly title: string;
   readonly projectKey?: string | undefined;
 }): { key: string; describe: () => ProjectMeta } {
+  const key =
+    play.projectKey ??
+    (play.replay === null ? projectKey.auto(play.beatmapMd5) : projectKey.replay(play.replay.id));
+  const copy = parseProjectKey(key)?.copy ?? null;
   return {
-    key:
-      play.projectKey ??
-      (play.replay === null ? projectKey.auto(play.beatmapMd5) : projectKey.replay(play.replay.id)),
+    key,
     describe: () => ({
-      title: play.title,
+      title: copy === null ? play.title : `${play.title} (copy ${copy})`,
       subtitle: play.replay === null ? 'Auto' : `Replay by ${playerLabel(play.replay)}`,
       beatmapMd5: play.beatmapMd5,
     }),
@@ -88,14 +92,27 @@ export class ProjectHost {
    * new one the style profile it starts from. Asked for before the playback loads.
    */
   ready(): Promise<void> {
-    this.starting ??= this.start();
+    // A failed start is not kept: asking again tries again.
+    this.starting ??= this.start().catch((error: unknown) => {
+      this.starting = null;
+      throw error;
+    });
     return this.starting;
   }
 
   private async start(): Promise<void> {
     const stored = await loadStoredProject(this.key);
     const damaged = stored.status === 'damaged';
-    const opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
+    let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
+    if (stored.status === 'ok' && opened.kept === null) {
+      // The file is there but its look cannot be used: it is set aside before a new project is
+      // written over it.
+      const { fileName } = await call('projects.setAside', { key: this.key });
+      opened = {
+        ...opened,
+        notice: `The saved project of this play could not be used, so it starts afresh${fileName === null ? '' : ` (the old file was kept as ${fileName})`}`,
+      };
+    }
     this.opened = await this.begin(
       damaged
         ? {
@@ -149,6 +166,10 @@ export class ProjectHost {
         }
       });
       this.current = state;
+      // A time line made again replaces one that could not be used: that file is set aside first.
+      if (origin === 'rebuilt') {
+        holdProjectWrites(call('projects.setAside', { key: this.key }));
+      }
       // A time line made new or fitted is kept at once, so that it is the one exported later.
       if (origin !== 'kept') saveProject(this.key, this.describe(), state.committed);
       return { state, origin, notes };

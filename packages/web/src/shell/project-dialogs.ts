@@ -9,6 +9,8 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import { describeError, formatBytes } from '../messages.ts';
+import { settleSaves } from '../save-guard.ts';
+import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
@@ -30,6 +32,23 @@ function button(
 }
 
 // ---- Exporting ----------------------------------------------------------------------------------
+
+/**
+ * Exports the project after what is waiting has been written; when it cannot be, nothing is
+ * exported (the file would hold an older version of the project than the page has).
+ */
+export async function exportProject(
+  project: Pick<ProjectSummary, 'id' | 'title' | 'subtitle'>,
+): Promise<void> {
+  if (await settleSaves()) {
+    openExportProjectDialog(project);
+    return;
+  }
+  showToast(
+    `${saveProblem()?.short ?? 'Not saved.'} The file would hold an older version of the project, so it was not exported.`,
+    'error',
+  );
+}
 
 /** Asks what the file is to hold, then writes it where the user chooses. */
 export function openExportProjectDialog(

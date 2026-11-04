@@ -10,6 +10,7 @@
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
 import { call } from './ipc.ts';
+import { problemOfFailedWrite, setSaveProblem } from './save-problems.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { joinPrefs, splitPrefs } from './prefs-split.ts';
@@ -33,6 +34,11 @@ const written = { portable: '', machine: '' };
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
+/**
+ * The settings could not be read: what the page holds is the defaults, which writing would put in
+ * place of the stored settings, so nothing is written until the page loads again.
+ */
+let blocked = false;
 let failing = false;
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
 let listeningOn: unknown = null;
@@ -111,7 +117,7 @@ function halves(): { portable: string; machine: string } {
 
 async function writeChanged(): Promise<void> {
   // Without the desktop app (a plain browser) nothing is kept.
-  if (typeof window === 'undefined' || !window.ord) return;
+  if (typeof window === 'undefined' || !window.ord || blocked) return;
   const now = halves();
   try {
     if (now.portable !== written.portable) {
@@ -123,16 +129,22 @@ async function writeChanged(): Promise<void> {
       written.machine = now.machine;
     }
     failing = false;
+    setSaveProblem('prefs', null);
   } catch (error) {
-    // The prefs stay in memory; the next change writes them again. Told once per run of failures.
+    // The prefs stay in memory; the next change writes them again. Told once per run of failures,
+    // and shown for as long as they are not written.
+    const problem = problemOfFailedWrite('The settings', error);
+    setSaveProblem('prefs', problem);
     if (!failing) {
       failing = true;
-      const why = error instanceof Error ? error.message : 'unknown error';
-      reportError(
-        `The settings could not be saved (${why}). They are kept until you close the app.`,
-      );
+      reportError(problem.short);
     }
   }
+}
+
+/** Whether the settings were not read, so that nothing is written (see `initPrefs`). */
+export function prefsBlocked(): boolean {
+  return blocked;
 }
 
 /** Writes what has not been written yet; resolves when it has been tried. */
@@ -152,17 +164,28 @@ export function onPrefsSaveError(report: (message: string) => void): void {
  * Reads the stored settings into memory; what is missing or not valid takes its default. Resolves
  * to what the user is to be told (a settings file that was damaged). Without the desktop app
  * (a plain browser), the defaults are used and nothing is kept. May be called again to read the
- * settings anew (the render window does for each job).
+ * settings anew (the render window does for each job, with `peek`: it changes no file). Settings
+ * that cannot be read are not replaced by the defaults: nothing is written, and the page says so.
  */
-export async function initPrefs(): Promise<string[]> {
+export async function initPrefs(options: { peek?: boolean } = {}): Promise<string[]> {
   if (!window.ord) return [];
   let stored: StoredSettings;
   try {
-    stored = await call('settings.read', {});
+    stored = await call('settings.read', options.peek === true ? { peek: true } : {});
   } catch (error) {
     console.error('The settings could not be read:', error);
-    return ['The settings could not be read; the defaults are used.'];
+    if (options.peek !== true) {
+      // The defaults must not replace what could not be read: nothing is written until a reload.
+      blocked = true;
+      setSaveProblem('prefs', {
+        short: 'Settings not loaded — changes will not be saved.',
+        detail: `The settings could not be read (${error instanceof Error ? error.message : 'unknown error'}). The defaults are used, and nothing is written over the stored settings until the page is loaded again.`,
+      });
+    }
+    return ['The settings could not be read; the defaults are used and nothing is saved.'];
   }
+  blocked = false;
+  setSaveProblem('prefs', null);
   current = parsePrefs(joinPrefs(stored.portable, stored.machine));
   selected = readSelected(stored.portable?.[SELECTED_KEY]);
   const now = halves();

@@ -3,7 +3,7 @@
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { openExportProjectDialog } from '../shell/project-dialogs.ts';
+import { exportProject } from '../shell/project-dialogs.ts';
 import { flushProjects } from '../studio/project-files.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
@@ -60,7 +60,7 @@ export function projectMenuButton(key: string): HTMLButtonElement {
             if (found === undefined) {
               showToast('The project has not been saved yet; try again in a moment.', 'warning');
             } else {
-              openExportProjectDialog(found);
+              void exportProject(found);
             }
           })().catch((error: unknown) => showToast(describeError(error), 'error'));
         },

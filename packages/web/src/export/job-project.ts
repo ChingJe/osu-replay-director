@@ -19,7 +19,7 @@ export async function openJobProject(
   profile: Profile | undefined,
 ): Promise<OpenedProject> {
   const scenes = settingsScenes(prefs.export);
-  const stored = await loadStoredProject(projectKey.replay(replayId));
+  const stored = await loadStoredProject(projectKey.replay(replayId), { peek: true });
   return startNewProject(
     openProject(scenes, stored.status === 'ok' ? stored.project : null),
     { scenes, prefs },

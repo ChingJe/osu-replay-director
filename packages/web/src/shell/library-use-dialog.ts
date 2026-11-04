@@ -9,8 +9,8 @@ import type { OfferedUseCheck } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
-import { flushPrefs } from '../prefs-store.ts';
-import { flushProjects } from '../studio/project-files.ts';
+import { settleSaves } from '../save-guard.ts';
+import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -55,7 +55,12 @@ function confirmUse(check: OfferedUseCheck, folderPath: string): void {
     use.disabled = true;
     // What is waiting is written to the library it was made in, before the page leaves it.
     void (async () => {
-      await Promise.all([flushPrefs(), flushProjects()]);
+      if (!(await settleSaves())) {
+        // The changes would be lost with this page: not while they cannot be written.
+        throw new Error(
+          `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
+        );
+      }
       await call('library.use', { token: check.token });
       window.location.reload();
     })().catch((error: unknown) => {

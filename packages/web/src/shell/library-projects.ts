@@ -10,11 +10,7 @@ import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
 import { confirmDelete } from './library-dialogs.ts';
-import {
-  openExportProjectDialog,
-  openImportProjectDialog,
-  pickAndImportProject,
-} from './project-dialogs.ts';
+import { exportProject, openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
 import { playOfProject } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 
@@ -111,7 +107,7 @@ export class LibraryProjects {
         icon: 'upload',
         name: 'export-project',
         disabled: project.damaged,
-        run: () => openExportProjectDialog(project),
+        run: () => void exportProject(project),
       },
       {
         label: 'Delete project',
