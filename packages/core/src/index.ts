@@ -20,6 +20,13 @@ export type * from './api-osu.ts';
 export type * from './api-window.ts';
 export type * from './api-profiles.ts';
 export type * from './api-assets.ts';
+export type * from './api-projects.ts';
+export {
+  MAX_PROJECT_BYTES,
+  MAX_PROJECT_TEXT,
+  PROJECT_FORMAT,
+  isProjectKey,
+} from './api-projects.ts';
 export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';

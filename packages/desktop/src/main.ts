@@ -402,6 +402,7 @@ app
       exports: started.exports,
       storage: started.storage,
       profiles: started.profiles,
+      projects: started.projects,
       assets: started.assets,
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },

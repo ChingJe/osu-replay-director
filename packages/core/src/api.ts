@@ -45,6 +45,8 @@ import { ASSET_IPC_CHANNELS } from './api-assets.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { PROFILE_IPC_CHANNELS } from './api-profiles.ts';
 import type { ProfileChannels, ProfileEvents } from './api-profiles.ts';
+import { PROJECT_IPC_CHANNELS } from './api-projects.ts';
+import type { ProjectChannels, ProjectEvents } from './api-projects.ts';
 import { SETTINGS_IPC_CHANNELS } from './api-settings.ts';
 import type { SettingsChannels } from './api-settings.ts';
 import { THUMBNAIL_IPC_CHANNELS } from './api-thumbnail.ts';
@@ -109,6 +111,8 @@ export const API_ERROR_CODES = [
   'OLD_LIBRARY_LEFT',
   /** The helper program that computes star ratings and pp is missing or does not work. */
   'HELPER_UNAVAILABLE',
+  /** A file could not be written (permission denied, a read-only folder, a failing drive). */
+  'WRITE_FAILED',
   /** The osu! API is not set up (no client id and secret stored). */
   'API_NOT_CONFIGURED',
   /** The osu! website refused the client id and secret (or the token they gave). */
@@ -160,6 +164,7 @@ export interface IpcContract
     OsuApiChannels,
     WindowChannels,
     ProfileChannels,
+    ProjectChannels,
     AssetChannels,
     SettingsChannels,
     ThumbnailChannels {
@@ -334,6 +339,7 @@ export const IPC_CHANNELS = [
   ...OSU_API_IPC_CHANNELS,
   ...WINDOW_IPC_CHANNELS,
   ...PROFILE_IPC_CHANNELS,
+  ...PROJECT_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
   ...SETTINGS_IPC_CHANNELS,
   ...THUMBNAIL_IPC_CHANNELS,
@@ -358,7 +364,8 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * Events the main process sends to the page, with their payloads. Like
  * channels, events may be added but an existing payload must not change.
  */
-export interface IpcEvents extends ExportEvents, OsuApiEvents, WindowEvents, ProfileEvents {
+export interface IpcEvents
+  extends ExportEvents, OsuApiEvents, WindowEvents, ProfileEvents, ProjectEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -386,6 +393,7 @@ export const IPC_EVENTS = [
   'exportWorker.wake',
   'osuApi.changed',
   'profiles.changed',
+  'projects.changed',
 ] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.

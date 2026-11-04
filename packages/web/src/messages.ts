@@ -48,6 +48,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
     'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',
   FFMPEG_UNAVAILABLE: 'No working ffmpeg was found. Choose it in Settings → Video export.',
   ENCODER_UNAVAILABLE: 'The chosen video encoder does not work on this computer.',
+  WRITE_FAILED:
+    'A file could not be saved. Check that the library folder can be written to and has free space.',
   CANCELLED: 'The export was cancelled.',
 };
 

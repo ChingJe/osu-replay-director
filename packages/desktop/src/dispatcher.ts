@@ -18,6 +18,7 @@ import { EXPORT_VALIDATORS } from './validate-export.ts';
 import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
 import { ASSET_VALIDATORS } from './validate-assets.ts';
 import { PROFILE_VALIDATORS } from './validate-profiles.ts';
+import { PROJECT_VALIDATORS } from './validate-projects.ts';
 import { SETTINGS_VALIDATORS } from './validate-settings.ts';
 import { THUMBNAIL_VALIDATORS } from './validate-thumbnail.ts';
 import { isOfferToken } from './offered-paths.ts';
@@ -252,6 +253,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   ...EXPORT_VALIDATORS,
   ...OSU_API_VALIDATORS,
   ...PROFILE_VALIDATORS,
+  ...PROJECT_VALIDATORS,
   ...ASSET_VALIDATORS,
   ...SETTINGS_VALIDATORS,
   ...THUMBNAIL_VALIDATORS,

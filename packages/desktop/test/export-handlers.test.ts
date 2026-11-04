@@ -10,6 +10,7 @@ import type {
   OsuApiService,
   AssetLibrary,
   ProfileService,
+  ProjectService,
   SettingsStore,
   StorageService,
 } from '@ord/server';
@@ -74,6 +75,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     profiles: {} as ProfileService,
+    projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     settings: {} as SettingsStore,
     showSaveDialog: async () => null,

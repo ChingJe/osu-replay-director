@@ -38,6 +38,8 @@ import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createProfileHandlers } from './profile-handlers.ts';
 import type { ProfileHandlerContext } from './profile-handlers.ts';
+import { createProjectHandlers } from './project-handlers.ts';
+import type { ProjectHandlerContext } from './project-handlers.ts';
 import { createSettingsHandlers } from './settings-handlers.ts';
 import type { SettingsHandlerContext } from './settings-handlers.ts';
 import { createThumbnailHandlers } from './thumbnail-handlers.ts';
@@ -62,7 +64,12 @@ export interface PerformanceRequests {
 }
 
 export interface HandlerContext
-  extends ExportHandlerContext, ProfileHandlerContext, AssetHandlerContext, SettingsHandlerContext {
+  extends
+    ExportHandlerContext,
+    ProfileHandlerContext,
+    ProjectHandlerContext,
+    AssetHandlerContext,
+    SettingsHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
@@ -153,6 +160,11 @@ export const REFUSED_WHILE_MOVING = [
   'profiles.exportFile',
   'profiles.previewImport',
   'profiles.import',
+  // So are the studio's projects.
+  'projects.list',
+  'projects.get',
+  'projects.save',
+  'projects.delete',
   // So are the files of the elements the user adds.
   'assets.list',
   'dialog.pickAsset',
@@ -369,6 +381,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createOsuApiHandlers(context),
     // Style profiles (ProfileChannels).
     ...createProfileHandlers(context),
+    // The studio's projects (ProjectChannels).
+    ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
     // The settings (SettingsChannels).

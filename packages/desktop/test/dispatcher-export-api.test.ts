@@ -8,6 +8,7 @@ import type {
   OsuApiService,
   AssetLibrary,
   ProfileService,
+  ProjectService,
   SettingsStore,
   StorageService,
 } from '@ord/server';
@@ -266,6 +267,7 @@ function setup() {
     osuApi: notConfiguredApi,
     avatars: { download: notConfiguredApi.status } as unknown as HandlerContext['avatars'],
     profiles: {} as ProfileService,
+    projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     settings: {} as SettingsStore,
     showSaveDialog: async () => null,

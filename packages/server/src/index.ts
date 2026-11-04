@@ -28,3 +28,5 @@ export { ProfileService } from './profiles/service.ts';
 export { AssetLibrary } from './assets/asset-library.ts';
 /** The settings; the desktop tests make one of their own. */
 export { SettingsStore } from './settings/store.ts';
+/** The projects; the desktop tests make one of their own. */
+export { ProjectService } from './projects/service.ts';
