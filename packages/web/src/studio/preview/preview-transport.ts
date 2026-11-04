@@ -264,7 +264,10 @@ export class PreviewTransport {
     if (time !== null) {
       // The sound turned back to a loop's start: the picture goes there too.
       if (this.loop !== null && time < this.lastClock - this.config.frameMs() * 2) this.seeks++;
-      this.lastClock = Math.min(time, duration);
+      // A late tick lets the extrapolated clock run past a loop's end before the turn is seen:
+      // inside the loop, the clock stops at its end.
+      const out = this.loop !== null && this.lastClock <= this.loop.out ? this.loop.out : Infinity;
+      this.lastClock = Math.min(time, duration, out);
       if (this.loop === null && (time >= duration - 1e-6 || sound?.drained === true)) {
         this.position = duration;
         this.isPlaying = false;
@@ -313,8 +316,6 @@ export class PreviewTransport {
           exact: jump === 'restart' ? !quick : continues,
           jump,
         };
-        if (skipped > 0 && this.isPlaying)
-          this.drops.push({ at: this.config.now(), count: skipped });
         this.config.changed();
       },
       (error: unknown) => {
