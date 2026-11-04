@@ -52,7 +52,15 @@ import { buildToolbar } from './toolbar.ts';
 import type { StudioTools, Toolbar } from './toolbar.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
-import { HEAD_W, keepRuler, laneWidth, renderRows, rulerLane, setCompactRows } from './view.ts';
+import {
+  HEAD_W,
+  keepRows,
+  laneWidth,
+  placeChildren,
+  renderRows,
+  rulerLane,
+  setCompactRows,
+} from './view.ts';
 import type { LaneMarks, ViewModel } from './view-model.ts';
 
 /** The beatmap's breaks, beatmap ms. */
@@ -507,8 +515,8 @@ export class StudioTimeline {
     this.rendering = true;
     this.hoverTargets.clear();
     const rows = renderRows(model);
-    keepRuler(rows, this.grid);
-    this.grid.replaceChildren(...rows, this.playheadLine, this.guideLine, this.dropLine);
+    keepRows(rows, this.grid);
+    placeChildren(this.grid, [...rows, this.playheadLine, this.guideLine, this.dropLine]);
     this.rendering = false;
     this.placePlayhead();
     this.order.update();
@@ -518,8 +526,10 @@ export class StudioTimeline {
     this.drawWaves();
     if (this.renaming !== null) {
       const input = this.grid.querySelector<HTMLInputElement>('input.tl-rename');
-      input?.focus();
-      input?.select();
+      if (input !== null && input !== document.activeElement) {
+        input.focus();
+        input.select();
+      }
     }
   }
 

@@ -434,21 +434,43 @@ function row(
 }
 
 /**
- * Draws the ruler row of `rows` (as {@link renderRows} made it) into the ruler row `current`
- * that is already on screen, and puts `current` in its place. The row the user sees, and the
- * lane a press or a measurement is aimed at, then stay the same elements through every redraw
- * of the grid: a lane taken out of the page while it is being pressed would lose the press.
+ * Puts the rows of `current` that `rows` would draw the same back in the place of the new ones,
+ * so that a redraw touches only what changed. A row the user is pressing a button of, or a lane a
+ * press or a measurement is aimed at, is then still the same element when it is released: a row
+ * taken out of the page in between would lose the press. The ruler row, whose marks and ticks
+ * change without the row being another, keeps its element and gets the new ones drawn into it.
  */
-export function keepRuler(rows: HTMLElement[], current: ParentNode): void {
-  const kept = current.querySelector<HTMLElement>(':scope > [data-row="ruler"]');
-  const drawn = rows[0];
-  if (kept === null || drawn === undefined || drawn.dataset.row !== 'ruler') return;
-  const lane = kept.querySelector<HTMLElement>('.tl-lane');
-  const fresh = drawn.querySelector<HTMLElement>('.tl-lane');
-  if (lane === null || fresh === null) return;
-  lane.replaceChildren(...fresh.children);
-  lane.style.width = fresh.style.width;
-  rows[0] = kept;
+export function keepRows(rows: HTMLElement[], current: ParentNode): void {
+  const old = Array.from(current.children).filter((child) => child.classList.contains('tl-row'));
+  rows.forEach((row, index) => {
+    const kept = old[index];
+    if (kept === undefined) return;
+    if (kept.outerHTML === row.outerHTML) {
+      rows[index] = kept as HTMLElement;
+      return;
+    }
+    if (row.dataset.row !== 'ruler' || (kept as HTMLElement).dataset.row !== 'ruler') return;
+    const lane = kept.querySelector<HTMLElement>('.tl-lane');
+    const fresh = row.querySelector<HTMLElement>('.tl-lane');
+    if (lane === null || fresh === null) return;
+    lane.replaceChildren(...fresh.children);
+    lane.style.width = fresh.style.width;
+    rows[index] = kept as HTMLElement;
+  });
+}
+
+/**
+ * Makes the children of `parent` be `nodes`, in that order, moving only what is not in its
+ * place (a node that stays is not taken out of the page, so it keeps its focus and its press).
+ */
+export function placeChildren(parent: HTMLElement, nodes: readonly Node[]): void {
+  const wanted = new Set<Node>(nodes);
+  for (const child of Array.from(parent.childNodes)) if (!wanted.has(child)) child.remove();
+  let cursor = parent.firstChild;
+  for (const node of nodes) {
+    if (node === cursor) cursor = cursor.nextSibling;
+    else parent.insertBefore(node, cursor);
+  }
 }
 
 /** The rows of the grid (the ruler and the marker lane first). */
