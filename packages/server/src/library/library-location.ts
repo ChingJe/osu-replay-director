@@ -40,7 +40,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord/core';
+import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress, UseCheck } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { isLockError, retryWhileLocked } from '../file-locks.ts';
@@ -61,6 +61,7 @@ import {
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 
 /**
  * The free space a move leaves on the target's drive, beyond the library's size: 5% of it, at
@@ -457,6 +458,66 @@ export class LibraryLocationService {
     if (!(await isWritable(target))) return 'notWritable';
     if (freeBytes !== null && freeBytes < bytes + spaceMargin(bytes)) return 'noSpace';
     return null;
+  }
+
+  /** See `library.checkUse`. */
+  async checkUse(target: string): Promise<UseCheck> {
+    return this.#checkUse(normaliseTarget(target));
+  }
+
+  #checkUse = (target: string): Promise<UseCheck> =>
+    checkUse(target, {
+      ...this.#options,
+      libraryPath: this.path,
+      same: (a, b) => this.#same(a, b),
+    });
+
+  /**
+   * See `library.use`: `target` is the folder `library.checkUse` answered with. Nothing is
+   * copied, moved or deleted: the setting names the folder and the library opens it.
+   */
+  async use(target: string): Promise<LibraryLocation> {
+    return this.#useFolder(normaliseTarget(target));
+  }
+
+  async #useFolder(target: string): Promise<LibraryLocation> {
+    if (this.#moving) {
+      throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
+    }
+    this.#moving = true;
+    try {
+      return await this.#options.library.exclusively(async () => {
+        await this.#cleaning;
+        await this.#refuseWithLeftover();
+        const resume = await this.#options.pauseBackground?.();
+        try {
+          const check = await this.#checkUse(target);
+          if (check.problem !== null) {
+            throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
+          }
+          const { settingsFile } = this.#options;
+          const previous = await readLibrarySettings(settingsFile);
+          const isDefault = await this.#same(check.target, this.#options.defaultDir);
+          // The default folder under another spelling is used under its own, as a move does.
+          const dir = isDefault ? null : check.target;
+          await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
+          try {
+            this.#options.onSwitch(await this.#options.library.relocate(check.target));
+          } catch (error) {
+            // The library stays where it was, and so does the setting.
+            await writeLibrarySetting(settingsFile, previous).catch((restoreError: unknown) =>
+              this.#options.warn('The library setting could not be restored.', restoreError),
+            );
+            throw error;
+          }
+          return await this.location();
+        } finally {
+          resume?.();
+        }
+      });
+    } finally {
+      this.#moving = false;
+    }
   }
 
   async #moveTo(target: string): Promise<LibraryLocation> {

@@ -34,6 +34,7 @@ import type {
   LibraryLocation,
   MoveProgress,
   OfferedMoveCheck,
+  OfferedUseCheck,
   PickedFolder,
 } from './api-operations.ts';
 import { isPlainObject } from './field-checks.ts';
@@ -297,6 +298,22 @@ export interface IpcContract
   /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */
   'library.resetLocation': { request: EmptyRequest; response: LibraryLocation };
   /**
+   * Checks whether the folder `folder` names (a `dialog.pickFolder` token) can be used as the
+   * library folder: it must already be a library (made by this application, on this computer or
+   * another). Changes nothing. The answer's `token` names its `target`, for `library.use`.
+   */
+  'library.checkUse': { request: { folder: string }; response: OfferedUseCheck };
+  /**
+   * Points the application at the existing library folder `token` names
+   * (`OfferedUseCheck.token`; NOT_FOUND for a token the main process does not know): the
+   * setting is changed and the library opens that folder. Nothing is copied, moved or deleted,
+   * in the old folder or the new one; the projects, style profiles, asset files and portable
+   * settings of that folder are the ones in use from then on. Fails with BAD_REQUEST when
+   * `library.checkUse` would report a problem, `LIBRARY_MOVING` while the library moves. The
+   * renderer reloads its page afterwards, as it reads its settings once when it starts.
+   */
+  'library.use': { request: { token: string }; response: LibraryLocation };
+  /**
    * Star rating, SS pp, strain graph and the build-up of the star rating of a difficulty under
    * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
    */
@@ -333,6 +350,8 @@ export const IPC_CHANNELS = [
   'library.checkMove',
   'library.move',
   'library.resetLocation',
+  'library.checkUse',
+  'library.use',
   'pp.difficulty',
   'pp.play',
   ...EXPORT_IPC_CHANNELS,

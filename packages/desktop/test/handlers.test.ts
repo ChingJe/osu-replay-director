@@ -100,6 +100,12 @@ function setup(results: ImportResult[] = []) {
     })),
     move: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
     resetLocation: vi.fn(async () => location),
+    checkUse: vi.fn(async (target: string) => ({
+      target,
+      problem: null,
+      holds: { songs: 1, skins: 0, replays: 2, projects: 3, profiles: 0 },
+    })),
+    use: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
   } satisfies HandlerContext['libraryLocation'];
   const performance = {
     difficulty: vi.fn(async () => ({
@@ -543,6 +549,25 @@ describe('library files', () => {
     expect(library.configureSource).not.toHaveBeenCalled();
   });
 
+  it('uses only a folder library.checkUse answered, never one that was only picked', async () => {
+    const { handlers, libraryLocation } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    const picked = await handlers['dialog.pickFolder']({ title: 'Use' });
+    const skipped = await dispatch('library.use', { token: picked!.token });
+    expect(skipped.ok ? 'ok' : skipped.error.code).toBe('NOT_FOUND');
+    expect(libraryLocation.use).not.toHaveBeenCalled();
+    const check = await handlers['library.checkUse']({ folder: picked!.token });
+    expect(check).toMatchObject({ target: '/picked', problem: null });
+    expect(libraryLocation.checkUse).toHaveBeenCalledWith('/picked');
+    const used = await handlers['library.use']({ token: check.token });
+    expect(used.path).toBe('/picked');
+    expect(libraryLocation.use).toHaveBeenCalledWith('/picked');
+    // A token for a move is not one for use, and the other way round.
+    const move = await handlers['library.checkMove']({ folder: picked!.token });
+    const mixed = await dispatch('library.use', { token: move.token });
+    expect(mixed.ok ? 'ok' : mixed.error.code).toBe('NOT_FOUND');
+  });
+
   it('refuses the channels that list or change the library while it moves', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
@@ -560,6 +585,8 @@ describe('library files', () => {
       'shell.openLibraryFolder': {},
       'library.move': { token: UNKNOWN_TOKEN },
       'library.resetLocation': {},
+      'library.checkUse': { folder: UNKNOWN_TOKEN },
+      'library.use': { token: UNKNOWN_TOKEN },
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
       'profiles.list': {},

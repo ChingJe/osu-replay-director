@@ -72,6 +72,13 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'library.move': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'library.resetLocation': async () => location,
+    'library.checkUse': async ({ folder }) => ({
+      target: folder,
+      token: folder,
+      problem: null,
+      holds: { songs: 0, skins: 0, replays: 0, projects: 0, profiles: 0 },
+    }),
+    'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
       points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1 })),

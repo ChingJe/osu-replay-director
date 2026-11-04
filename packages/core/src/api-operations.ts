@@ -100,6 +100,44 @@ export interface OfferedMoveCheck extends MoveCheck {
   token: string;
 }
 
+/**
+ * Why a folder cannot be used as the existing library folder (`library.checkUse`). The checks
+ * run in this order and the first that fails is reported.
+ */
+export type UseProblem =
+  /** The location is fixed (`LibraryLocation.fixed`). */
+  | 'fixed'
+  /** The folder is the current library folder. */
+  | 'same'
+  /** The folder does not exist or is not a folder. */
+  | 'notFolder'
+  /** The folder cannot be read. */
+  | 'unreadable'
+  /** The folder is not a library: it lacks the folders a library has (songs, skins, replays). */
+  | 'notLibrary'
+  /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
+  | 'overlapsOsu'
+  /** The folder overlaps the application's cache folder. */
+  | 'overlapsCache'
+  /** The folder is inside the current library folder, or contains it. */
+  | 'overlapsLibrary';
+
+/** The answer of `library.checkUse`: whether a folder can be used as the library, and what it holds. */
+export interface UseCheck {
+  /** The folder, absolute and normalised. */
+  target: string;
+  /** Null when the folder can be used. */
+  problem: UseProblem | null;
+  /** What the folder holds, when it is a library (zeros otherwise). */
+  holds: { songs: number; skins: number; replays: number; projects: number; profiles: number };
+}
+
+/** The answer of `library.checkUse` over IPC: the check, and a token for `library.use`. */
+export interface OfferedUseCheck extends UseCheck {
+  /** Names `target` for `library.use`. */
+  token: string;
+}
+
 /** A folder chosen in `dialog.pickFolder`. */
 export interface PickedFolder {
   /** Names the folder for the channels that use it. */

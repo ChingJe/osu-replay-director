@@ -74,7 +74,7 @@ export interface HandlerContext
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
     LibraryLocationService,
-    'path' | 'moving' | 'location' | 'checkMove' | 'move' | 'resetLocation'
+    'path' | 'moving' | 'location' | 'checkMove' | 'move' | 'resetLocation' | 'checkUse' | 'use'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
@@ -148,6 +148,8 @@ export const REFUSED_WHILE_MOVING = [
   'shell.openLibraryFolder',
   'library.move',
   'library.resetLocation',
+  'library.checkUse',
+  'library.use',
   'pp.difficulty',
   'pp.play',
   // Style profiles and their files are kept in the library folder.
@@ -203,6 +205,7 @@ const MAX_OFFERED_IMPORTS = 4000;
  */
 const MAX_OFFERED_FOLDERS = 32;
 const MAX_OFFERED_MOVE_TARGETS = 8;
+const MAX_OFFERED_USE_TARGETS = 8;
 const MAX_OFFERED_EXECUTABLES = 8;
 
 /** The file name at the end of `file`, either platform's separators, for the user. */
@@ -263,6 +266,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
   // Only a target `library.checkMove` answered may be moved to.
   const moveTargets = createOfferedPaths(
     MAX_OFFERED_MOVE_TARGETS,
+    'That folder is no longer at hand; choose it again.',
+  );
+  // Only a folder `library.checkUse` answered may be used as the library.
+  const useTargets = createOfferedPaths(
+    MAX_OFFERED_USE_TARGETS,
     'That folder is no longer at hand; choose it again.',
   );
   const executables = createOfferedPaths(
@@ -362,6 +370,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     'library.move': ({ token }) => libraryLocation.move(moveTargets.path(token)),
     'library.resetLocation': () => libraryLocation.resetLocation(),
+    'library.checkUse': async ({ folder }) => {
+      const check = await libraryLocation.checkUse(folders.path(folder));
+      return { ...check, token: useTargets.offer(check.target) };
+    },
+    'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     'window.isFullScreen': async () => context.isFullScreen(),

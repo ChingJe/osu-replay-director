@@ -246,6 +246,8 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.checkMove': isTokenRequest('folder'),
   'library.move': isTokenRequest('token'),
   'library.resetLocation': isEmptyRequest,
+  'library.checkUse': isTokenRequest('folder'),
+  'library.use': isTokenRequest('token'),
   'pp.difficulty': isDifficultyPerformanceRequest,
   'pp.play': isPlayPerformanceRequest,
   'window.isFullScreen': isEmptyRequest,
