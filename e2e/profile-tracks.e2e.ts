@@ -223,7 +223,10 @@ describeWithLocalData(
         await page.locator(`[data-lane="${lane}"]`).scrollIntoViewIfNeeded();
         await page.keyboard.press('KeyC');
         for (const at of [span.start + 8000, span.start + 5000]) {
-          const box = (await page.locator(`[data-lane="${lane}"]`).boundingBox())!;
+          // The time line is drawn again after the cut: the lane is waited for.
+          const laneBox = page.locator(`[data-lane="${lane}"]`);
+          await laneBox.waitFor({ state: 'visible' });
+          const box = (await laneBox.boundingBox())!;
           await page.mouse.click(await xOfTime(page, at), box.y + box.height / 2);
         }
         await page.keyboard.press('KeyV');

@@ -169,7 +169,11 @@ describe('the studio’s preview', () => {
     expect(slow.audio.starved).toBe(false);
     // The picture goes on being drawn while it skips: it is not black.
     for (let i = 0; i < 5; i++) {
-      expect((await snapshot(page)).lit, 'the share of the picture that is lit').toBeGreaterThan(0);
+      const shown = await snapshot(page);
+      expect(
+        shown.lit,
+        `the share of the picture that is lit (${JSON.stringify(shown)})`,
+      ).toBeGreaterThan(0);
       await page.waitForTimeout(150);
     }
     await page.waitForSelector('[data-studio="dropped"]:not([hidden])');
