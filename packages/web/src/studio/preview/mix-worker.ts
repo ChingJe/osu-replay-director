@@ -18,18 +18,23 @@ const PUMP_MS = 10;
 const assets = { music: null as Pcm | null, samples: new Map<string, Pcm>() };
 const feeder = new MixFeeder(assets);
 let stream: MessagePort | null = null;
-/** What the worklet held at its last tick, and what was sent since. */
+/** What the worklet held at its last tick, and the chunks sent that it had not taken in by then. */
 let held = 0;
-let sent = 0;
+let sentSeq = 0;
+let inFlight: { seq: number; frames: number }[] = [];
 let ended = false;
+
+const onTheWay = (): number => inFlight.reduce((sum, chunk) => sum + chunk.frames, 0);
 
 function pump(): void {
   if (stream === null || feeder.gen === null || ended) return;
   const port = stream;
-  const more = feeder.fill(held + sent, TARGET_FRAMES, (chunk) => {
-    const message: ToStream = { type: 'chunk', ...chunk };
+  const more = feeder.fill(held + onTheWay(), TARGET_FRAMES, (chunk) => {
+    const frames = chunk.left.length;
+    const seq = ++sentSeq;
+    const message: ToStream = { type: 'chunk', seq, ...chunk };
     port.postMessage(message, [chunk.left.buffer, chunk.right.buffer]);
-    sent += chunk.left.length;
+    inFlight.push({ seq, frames });
   });
   if (!more) {
     ended = true;
@@ -47,14 +52,16 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
     case 'link':
       stream = message.port;
       stream.onmessage = (tick: MessageEvent<Tick>) => {
+        // What the tick holds includes the chunks up to its `seq`; the later ones are still on their way
+        // (counting them keeps a late tick from having them sent twice).
         held = tick.data.buffered;
-        sent = 0;
+        inFlight = inFlight.filter((chunk) => chunk.seq > tick.data.seq);
       };
       return;
     case 'begin':
       feeder.begin(message.start);
       held = 0;
-      sent = 0;
+      inFlight = [];
       ended = false;
       pump();
       return;

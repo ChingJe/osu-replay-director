@@ -21,6 +21,8 @@ class PreviewProcessor extends AudioWorkletProcessor {
   private readonly stream = new PreviewStream();
   private link: MessagePort | null = null;
   private sinceTick = 0;
+  /** The `seq` of the last chunk taken in. */
+  private seq = 0;
 
   constructor() {
     super();
@@ -36,8 +38,10 @@ class PreviewProcessor extends AudioWorkletProcessor {
   }
 
   private receive(message: ToStream): void {
-    if (message.type === 'chunk') this.stream.push(message);
-    else this.stream.finish();
+    if (message.type === 'chunk') {
+      this.stream.push(message);
+      this.seq = message.seq;
+    } else this.stream.finish();
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
@@ -53,6 +57,7 @@ class PreviewProcessor extends AudioWorkletProcessor {
         video: this.stream.video,
         gen: this.stream.gen,
         buffered: this.stream.buffered,
+        seq: this.seq,
         playing: this.stream.isPlaying,
         starved: this.stream.starved,
         drained: this.stream.drained,

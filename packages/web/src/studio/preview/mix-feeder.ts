@@ -146,8 +146,9 @@ export class MixFeeder {
     while (held < target) {
       const chunk = this.next();
       if (chunk === null) return false;
-      emit(chunk);
+      // Counted before `emit`: handing a chunk over can detach its buffers (a transfer).
       held += chunk.left.length;
+      emit(chunk);
     }
     return true;
   }

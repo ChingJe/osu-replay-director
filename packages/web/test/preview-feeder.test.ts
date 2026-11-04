@@ -240,4 +240,27 @@ describe('MixFeeder', () => {
       worst = Math.max(worst, Math.abs(heard[i]! - heard[i - 1]!));
     expect(worst).toBeLessThan(1.5 * 0.4 * 2 * Math.PI * (330 / PREVIEW_RATE));
   });
+
+  it('stops at the target even when handing a chunk over empties its buffers', () => {
+    const feeder = new MixFeeder(ASSETS);
+    feeder.begin({
+      gen: 1,
+      mode: 'seek',
+      first: { plan: plan(10, true), fromFrame: 0 },
+      loop: null,
+    });
+    let frames = 0;
+    let chunks = 0;
+    // A message to a worker transfers the buffers: the chunk is empty afterwards.
+    const more = feeder.fill(0, 20_000, (chunk) => {
+      frames += chunk.left.length;
+      chunks++;
+      structuredClone(chunk, { transfer: [chunk.left.buffer, chunk.right.buffer] });
+    });
+    expect(more).toBe(true);
+    expect(frames).toBeGreaterThanOrEqual(20_000);
+    expect(frames).toBeLessThan(20_000 + 8192);
+    expect(feeder.ended).toBe(false);
+    expect(chunks).toBeGreaterThan(0);
+  });
 });

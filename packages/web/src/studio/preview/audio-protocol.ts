@@ -39,6 +39,8 @@ export interface Tick {
   readonly gen: number | null;
   /** Frames it holds ready to play. */
   readonly buffered: number;
+  /** The `seq` of the last chunk it took in (those after it are still on their way). */
+  readonly seq: number;
   readonly playing: boolean;
   /** It has nothing to play although it should: the sound stopped, and the clock with it. */
   readonly starved: boolean;
@@ -49,4 +51,5 @@ export interface Tick {
 }
 
 /** What the worker sends the worklet over the linked port. */
-export type ToStream = ({ readonly type: 'chunk' } & Chunk) | { readonly type: 'end' };
+export type ToStream =
+  ({ readonly type: 'chunk'; readonly seq: number } & Chunk) | { readonly type: 'end' };
