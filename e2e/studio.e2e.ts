@@ -3,8 +3,8 @@
 // is selected and moved on the monitor (Esc takes a drag back), nudged with the arrows, given
 // another style and option in the inspector; a preset is applied and marked edited after a
 // change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a transition is
-// chosen, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is previewed and
-// stopped with Esc; the Showcase preset is applied with every element in its own style and its
+// chosen, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
+// paused with Esc; the Showcase preset is applied with every element in its own style and its
 // key trail selected, and the map info bar, hidden, is added back from the elements. Every step
 // is checked in the export job the player queues (the render window is stood in for, as in
 // export.e2e.ts), so that what the studio shows is what is exported.
@@ -316,12 +316,11 @@ describe('the studio', () => {
   });
 
   it("shows a scene clip's scene on the monitor and changes its style", async () => {
-    const canvas = '.playback-stage canvas';
     await page.click('[data-clip="results"]');
     await page.waitForSelector('[data-studio="scene-styles"]');
-    // The scene renderer draws the results in place of the gameplay.
-    await page.waitForSelector(`${canvas}[data-covered="true"]`);
+    // The preview draws the results in place of the gameplay.
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
     await shot('studio-scene-results');
     const pressed = (style: string) =>
       `[data-studio="scene-styles"] [data-style="${style}"][aria-pressed="true"]`;
@@ -336,12 +335,13 @@ describe('the studio', () => {
       options: { strain: false, ranking: true, corners: true, ppSource: true },
     });
     expect(project.edited).toBe(true);
-    await page.waitForSelector(`${canvas}[data-covered="true"]`);
+    await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
     await shot('studio-scene-showcase');
     // Back to the gameplay: the playhead goes into the play and the monitor shows it again.
     await page.keyboard.press('Escape');
     await seek(10_000);
-    await page.waitForSelector(`${canvas}[data-covered="false"]`);
+    await page.waitForSelector('[data-studio="monitor"]:not([data-scene])');
     // The export takes the scenes as the studio left them.
     const job = await exportedJob();
     expect(job.look.scenes.results.styleId).toBe('builtin:results.showcase');
@@ -439,13 +439,18 @@ describe('the studio', () => {
     expect(kept[0]).toMatchObject({ followsPlay: { start: true, end: true } });
   });
 
-  it('previews the whole video with P and stops with Esc where it was', async () => {
+  it('plays the whole video with P, and Esc pauses it where it is', async () => {
     await seek(5000);
     await page.keyboard.press('KeyP');
-    await page.waitForSelector('[data-preview="preview-tag"]:not([hidden])');
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === true);
+    // The video plays from its start, on the sound's clock: its time moves on.
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().time > 600);
     await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-preview="preview-tag"]', { state: 'hidden' });
-    await waitForPlayback(page, (state) => Math.abs(state.time - 5000) < 150);
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === false);
+    const paused = await page.evaluate(() => window.__ordTestPreview!.snapshot().time);
+    expect(paused).toBeGreaterThan(600);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__ordTestPreview!.snapshot().time)).toBe(paused);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
   });
 

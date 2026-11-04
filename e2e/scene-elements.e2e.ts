@@ -78,8 +78,9 @@ import {
 } from './test-videos.ts';
 import type { ProgramClip } from '../test-support/program-settings.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { rulerBox } from './timeline-parts.ts';
 
-const CANVAS = '.playback-stage canvas.game-canvas';
+const CANVAS = '.playback-stage canvas.preview-canvas';
 const MONITOR = '[data-studio="monitor"]';
 /** The ids the synthetic map's `.osu` gives: made up, for the page's link. */
 const IDS = { BeatmapID: 4321, BeatmapSetID: 1234 };
@@ -191,7 +192,12 @@ async function positionOfClip(id: string): Promise<[number, number]> {
 async function showScene(clip: string, name: string): Promise<void> {
   await page.click(`[data-clip="${clip}"]`);
   await page.waitForSelector(`${MONITOR}[data-scene="${name}"]`);
-  await page.waitForSelector(`${CANVAS}[data-covered="true"]`);
+  await previewIsExact();
+}
+
+/** Waits until the preview's picture is exactly the video's frame at the playhead. */
+async function previewIsExact(): Promise<void> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
 }
 
 /**
@@ -503,19 +509,26 @@ describeWithFfmpeg('the elements of the scenes', () => {
   it('are drawn over the scenes in the preview of the whole video', async () => {
     // The gameplay again, nothing selected, then the whole video from its start: the player card.
     await page.keyboard.press('Escape');
-    await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
+    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyP');
-    await page.waitForSelector('[data-preview="preview-tag"]:not([hidden])');
-    await page.waitForSelector(`${CANVAS}[data-covered="true"]`);
-    // The picture shows over the card (the preview hides the gameplay's HUD there, not this).
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === true);
+    await page.waitForSelector(`${MONITOR}[data-scene="Player card"]`);
+    // The picture shows over the card (the preview draws the gameplay's HUD only in the gameplay, not this).
     await expect
       .poll(async () => (await pixelsUnder(introMiddle)).equals(introScene), { timeout: 4000 })
       .toBe(false);
     await shot('scene-elements-preview-player-card');
+    // Esc pauses it where it is.
     await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-preview="preview-tag"]', { state: 'hidden' });
-    await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === false);
+    // The playhead back into the gameplay, where the next tests expect it: a click on the ruler.
+    const ruler = await rulerBox(page);
+    const scale = Number(
+      await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
+    );
+    await page.mouse.click(ruler.x + 15_000 * scale, ruler.y + ruler.height / 2);
+    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
     expect(launched.consoleErrors).toEqual([]);
   });
 
@@ -667,7 +680,7 @@ describe('the tokens of the text in the gameplay', () => {
   it('write the date, the skin, the status and the page, as the thumbnail does', async () => {
     // Back to the gameplay (Esc drops the scene's clip with the selection).
     await page.keyboard.press('Escape');
-    await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
+    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
     const id = await addText('{date} · {skin} · {status} · {beatmap_url}', 360, 980);
     await setField('transform-width', 1200);
     await waitForElement(id, (element) => element.rect?.width === 1200);

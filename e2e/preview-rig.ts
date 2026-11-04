@@ -1,0 +1,278 @@
+// What the end-to-end tests of the studio's preview share: the time line of the scenarios the
+// preview and the export are compared on (a crossfade, a fade through black, a time skip, a play
+// in a group over the crossfade), how the preview is read through its test hook, and the
+// comparison of what the preview draws with what an export of the same project draws.
+import { spawnSync } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { applyEdit } from '@ord/core/edit';
+import type {
+  EditContext,
+  EditTimeline,
+  GameplayClip,
+  PlayFacts,
+  TimelineEdit,
+} from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { FFMPEG } from '../test-support/ffmpeg.ts';
+import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
+import { invoke, screenshotDir } from './launch.ts';
+
+/** The frame rate the preview and the export are compared at: the video's default. */
+export const FPS = 60;
+export const FRAME_MS = 1000 / FPS;
+/** How long of the video is exported (video ms from the start of the play). */
+export const SPAN = 14_000;
+
+/** What each scenario shows, by its offset from the start of the play (ms; multiples of 100). */
+export const SCENARIOS = [
+  { name: 'play', at: 1000 },
+  { name: 'crossfade window', at: 2500 },
+  { name: 'crossfade middle, three plays', at: 3000 },
+  { name: 'group with a play in it', at: 4500 },
+  { name: 'before the fade', at: 6700 },
+  { name: 'through black', at: 7000 },
+  { name: 'after the fade', at: 7400 },
+  { name: 'time skip card', at: 10_000 },
+  { name: 'time skip window', at: 9500 },
+  { name: 'play again', at: 12_000 },
+] as const;
+
+export type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTestPreview']>['snapshot']>>;
+
+export const snapshot = (page: Page): Promise<Snapshot> =>
+  page.evaluate(() => window.__ordTestPreview!.snapshot());
+
+/** Waits until the preview's state satisfies `done`. */
+export async function waitForPreview(
+  page: Page,
+  done: (state: Snapshot) => boolean,
+  timeout = 60_000,
+): Promise<Snapshot> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const state = await page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null);
+    if (state && done(state)) return state;
+    if (Date.now() > deadline) {
+      throw new Error(`Timed out waiting for the preview: ${JSON.stringify(state)}`);
+    }
+    await page.waitForTimeout(100);
+  }
+}
+
+/** The preview's pixels at video time `ms`, once the frame is exactly the video's. */
+export async function previewHash(page: Page, ms: number): Promise<string> {
+  const index = Math.round(ms / FRAME_MS);
+  await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
+  const state = await waitForPreview(page, (now) => now.exact && now.frame === index);
+  return state.hash!;
+}
+
+/** How two pictures of the same size differ. */
+interface Difference {
+  /** How many pixels differ at all, and by how much (levels of 255) the worst does. */
+  readonly pixels: number;
+  readonly worst: number;
+  readonly box: string;
+}
+
+/** Where and by how much two PNGs of the same size differ (decoded as RGBA through ffmpeg). */
+function differenceOf(a: Buffer, b: Buffer): Difference {
+  const rgba = (png: Buffer): Buffer => {
+    const result = spawnSync(
+      FFMPEG,
+      ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
+      { input: png, maxBuffer: 256 * 1024 * 1024 },
+    );
+    if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
+    return result.stdout;
+  };
+  const x = rgba(a);
+  const y = rgba(b);
+  if (x.length !== y.length) return { pixels: Infinity, worst: 255, box: 'sizes differ' };
+  const width = 1920;
+  let pixels = 0;
+  let worst = 0;
+  let box = { left: Infinity, top: Infinity, right: -1, bottom: -1 };
+  for (let i = 0; i < x.length; i += 4) {
+    let most = 0;
+    for (let k = 0; k < 4; k++) most = Math.max(most, Math.abs(x[i + k]! - y[i + k]!));
+    if (most === 0) continue;
+    pixels++;
+    worst = Math.max(worst, most);
+    const pixel = i / 4;
+    const px = pixel % width;
+    const py = Math.floor(pixel / width);
+    box = {
+      left: Math.min(box.left, px),
+      top: Math.min(box.top, py),
+      right: Math.max(box.right, px),
+      bottom: Math.max(box.bottom, py),
+    };
+  }
+  return { pixels, worst, box: `(${box.left},${box.top})–(${box.right},${box.bottom})` };
+}
+
+/**
+ * What two pictures of the same frame may differ by and still be the same picture: the preview and
+ * the export draw with the same code on a graphics context each, and a context may round a blend
+ * of two pictures one level of 255 the other way in a few pixels. More than a few levels in a
+ * few thousandths of the pixels is another picture.
+ */
+export const TOLERANCE = { pixels: 2000, worst: 3 } as const;
+
+/** The play's facts as the saved time line says them. */
+export function factsOf(timeline: EditTimeline): PlayFacts {
+  const play = timeline.video
+    .find((track) => track.id === 'main')!
+    .clips.find((clip): clip is GameplayClip => clip.kind === 'gameplay')!;
+  return {
+    play: {
+      start: play.inPoint,
+      end: play.outPoint,
+      failTime: null,
+      clockRate: timeline.clockRate,
+    },
+    previewTime: -1,
+    songLength: 46_000,
+  };
+}
+
+/**
+ * The time line of the scenarios: the play split in four, joined by a crossfade, a fade and a
+ * time skip, with a play in a group of its own over the crossfade (three plays at once), scaled
+ * and turned.
+ */
+export function scenarioTimeline(
+  base: EditTimeline,
+  layout: Parameters<typeof applyEdit>[1],
+): EditTimeline {
+  const facts = factsOf(base);
+  const ctx: EditContext = {
+    facts,
+    frameMs: FRAME_MS,
+    mediaLengths: new Map(),
+    resolvedRects: new Map(),
+  };
+  let timeline = base;
+  const run = (edit: TimelineEdit): void => {
+    const result = applyEdit(timeline, layout, edit, ctx);
+    if (!result.ok) throw new Error(`${edit.op}: ${result.reason}`);
+    timeline = result.timeline;
+  };
+  const play = () =>
+    timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.filter((clip) => clip.kind === 'gameplay');
+  const start = play()[0]!.start;
+  run({ op: 'split', clips: [play()[0]!.id], at: start + 3000, alone: false });
+  run({ op: 'split', clips: [play()[1]!.id], at: start + 7000, alone: false });
+  run({ op: 'split', clips: [play()[2]!.id], at: start + 10_000, alone: false });
+  run({ op: 'split', clips: [play()[3]!.id], at: start + 12_500, alone: false });
+  run({
+    op: 'setTransition',
+    clip: play()[1]!.id,
+    transition: { kind: 'crossfade', durationMs: 1500 },
+  });
+  run({ op: 'setTransition', clip: play()[2]!.id, transition: { kind: 'fade', durationMs: 1200 } });
+  // The part between 10 s and 12.5 s is cut out, and the join skips ahead: the time skip card has something to say.
+  run({ op: 'rippleDelete', clips: [play()[3]!.id], alone: false });
+  run({
+    op: 'setTransition',
+    clip: play()[3]!.id,
+    transition: { kind: 'timeJump', durationMs: 1500 },
+  });
+  // A play of its own in a group of two tracks, above the main track.
+  const tracks = timeline.video.length;
+  run({ op: 'addTrack', kind: 'video', index: tracks, group: null });
+  run({ op: 'addTrack', kind: 'video', index: tracks + 1, group: null });
+  const [pip, spare] = timeline.video.slice(-2).map((track) => track.id) as [string, string];
+  const source = play()[0]!;
+  run({
+    op: 'addClip',
+    track: pip,
+    clip: {
+      kind: 'gameplay',
+      start: start + 2000,
+      disabled: false,
+      name: null,
+      inPoint: source.inPoint + 12_000,
+      outPoint: source.inPoint + 16_000,
+      transitionIn: null,
+      followsPlay: { start: false, end: false },
+      transform: structuredClone(source.transform),
+    },
+  });
+  const added = timeline.video.find((track) => track.id === pip)!.clips[0]!;
+  run({ op: 'setProperty', clip: added.id, property: 'scale', at: null, value: 0.4 });
+  run({ op: 'setProperty', clip: added.id, property: 'position', at: null, value: [420, -250] });
+  run({ op: 'group', tracks: [pip, spare], name: 'Corner' });
+  const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.name === 'Corner')!;
+  run({ op: 'setGroupProperty', group: group.id, property: 'scale', at: null, value: 1.3 });
+  run({ op: 'setGroupProperty', group: group.id, property: 'rotation', at: null, value: 12 });
+  return timeline;
+}
+
+/** The video time of the first frame of the play of `timeline`. */
+export function playStart(timeline: EditTimeline): number {
+  return timeline.video
+    .find((track) => track.id === 'main')!
+    .clips.find((clip) => clip.kind === 'gameplay')!.start;
+}
+
+/**
+ * Exports the part of the project the studio has open from `start` for `SPAN` ms (In to Out: its
+ * marks are set by the caller) and compares every scenario's frame with what the preview draws
+ * of it: bit for bit, or, where the hashes differ, within `TOLERANCE`. Resolves to the scenarios
+ * whose frames differ more, with how many frames were bit for bit the export's.
+ */
+export async function comparePreviewWithExport(
+  page: Page,
+  start: number,
+): Promise<{ unequal: string[]; identical: number }> {
+  const first = Math.round(start / FRAME_MS);
+  await keepExportFrames(
+    page,
+    SCENARIOS.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
+  );
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await page.click('[data-segmented="export-range"] [data-value="marks"]');
+  await page.click('#export-start');
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+  if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + SPAN) {
+    throw new Error(`The job exports ${JSON.stringify(queued.job.output.range)}`);
+  }
+  const item = await exportEnd(page, queued.id);
+  if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
+  const exported = await drawnFrameHashes(page, item);
+  const unequal: string[] = [];
+  let identical = 0;
+  for (const scenario of SCENARIOS) {
+    const ms = start + scenario.at;
+    const hash = await previewHash(page, ms);
+    const index = Math.round(ms / FRAME_MS);
+    if (hash === exported[index - first]) identical++;
+    else {
+      // What the two drew: where and by how much they differ.
+      const url = await page.evaluate(() => window.__ordTestPreview!.png());
+      const mine = Buffer.from(url!.split(',')[1]!, 'base64');
+      const theirs = await exportedPicture(page, item, index - first);
+      const name = `preview-differs-${index}`;
+      await writeFile(path.join(screenshotDir, `${name}-preview.png`), mine);
+      await writeFile(path.join(screenshotDir, `${name}-export.png`), theirs);
+      const difference = differenceOf(mine, theirs);
+      console.info(
+        `${scenario.name}: ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`,
+      );
+      if (difference.pixels > TOLERANCE.pixels || difference.worst > TOLERANCE.worst) {
+        unequal.push(`${scenario.name} (frame ${index})`);
+      }
+    }
+    await page.screenshot({
+      path: path.join(screenshotDir, `preview-${scenario.name.replaceAll(' ', '-')}.png`),
+    });
+  }
+  return { unequal, identical };
+}

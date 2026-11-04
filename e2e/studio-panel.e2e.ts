@@ -378,7 +378,7 @@ describe('putting things on tracks', () => {
 });
 
 describe('a file that is gone', () => {
-  it('shows the clip red, the monitor draws the card, and Replace file brings it back', async () => {
+  it('shows the clip red, the preview draws the card, and Replace file brings it back', async () => {
     const assets = path.join(launched.dataDir, 'assets');
     const files = (await readdir(assets)).filter((name) => name.endsWith('.png'));
     expect(files.length).toBeGreaterThan(0);
@@ -404,12 +404,31 @@ describe('a file that is gone', () => {
     expect(await page.textContent('.studio-problem')).toContain('Media offline: other.png');
     // The playhead on the clip: the monitor draws the card.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.waitForSelector('[data-offline-card="other.png"]');
+    const exactHash = async (): Promise<string> => {
+      // The preview follows the project from its next frames.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+          ),
+      );
+      await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
+      return page.evaluate(() => window.__ordTestPreview!.snapshot().hash!);
+    };
+    const withCard = await exactHash();
     await shot('panel-offline');
     await answerImportDialog(launched.app, [stash]);
     await page.click('.studio-problem [data-studio="replace-file"]');
     await page.waitForSelector(`[data-clip="${made.id}"]:not([data-offline])`);
     expect(await page.locator('.studio-problem').count()).toBe(0);
+    // The picture is back where the card was: the frame is another.
+    await page.waitForFunction(
+      (before) => window.__ordTestPreview?.snapshot().hash !== before,
+      withCard,
+    );
+    expect(await exactHash()).not.toBe(withCard);
   });
 });
 

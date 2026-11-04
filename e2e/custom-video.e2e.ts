@@ -263,11 +263,17 @@ describeWithFfmpeg('the video element', () => {
     expect(launched.consoleErrors).toEqual([]);
   });
 
-  it('plays in the player', async () => {
+  it('plays in the preview', async () => {
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => now.playing && now.time > 1000);
+    await page.waitForFunction(
+      () =>
+        window.__ordTestPreview?.snapshot().playing &&
+        window.__ordTestPreview.snapshot().time > 1000,
+      undefined,
+      { timeout: 60_000 },
+    );
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => !now.playing);
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === false);
     await shot('custom-video-playing');
     expect(launched.consoleErrors).toEqual([]);
   });

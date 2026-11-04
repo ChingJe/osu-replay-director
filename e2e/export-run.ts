@@ -357,6 +357,30 @@ async function keepDrawnHashes(page: Page, item: ExportQueueItem): Promise<void>
   await writeFile(path.join(folder, `${item.fileName}.json`), `${JSON.stringify(hashes)}\n`);
 }
 
+/**
+ * Has the render window keep the pictures of the frames `indexes` (places among those the next
+ * jobs draw): the list goes in the storage the two windows share.
+ */
+export async function keepExportFrames(page: Page, indexes: readonly number[]): Promise<void> {
+  await page.evaluate((list) => {
+    localStorage.setItem('ordTestKeepFrames', JSON.stringify(list));
+  }, indexes);
+}
+
+/** The picture of frame `index` of the export `item`, as PNG bytes (see `keepExportFrames`). */
+export async function exportedPicture(
+  page: Page,
+  item: ExportQueueItem,
+  index: number,
+): Promise<Buffer> {
+  const url = await renderWindowOf(page).evaluate(
+    ([id, at]) => window.__ordTestExports?.exports[id as string]?.pictures?.[at as number] ?? null,
+    [item.id, index] as const,
+  );
+  if (url === null) throw new Error(`The export kept no picture of frame ${index}`);
+  return Buffer.from(url.split(',')[1]!, 'base64');
+}
+
 /** The file a finished job wrote, in `folder`. */
 export function videoFile(folder: string, item: ExportQueueItem): string {
   return path.join(folder, item.fileName);

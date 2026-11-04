@@ -86,7 +86,8 @@ function colourCounts(picture: Buffer, colours: readonly Rgba[]): Promise<number
 
 /** A screenshot of the leaderboard's box on the playback's canvas, written to `name`. */
 async function boardShot(name: string): Promise<Buffer> {
-  const canvas = page.locator('canvas.game-canvas');
+  // The one shown: the studio's preview draws in place of the player's own.
+  const canvas = page.locator('canvas.game-canvas:visible');
   await canvas.screenshot({ path: path.join(screenshotDir, `${name}-frame.png`) });
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
