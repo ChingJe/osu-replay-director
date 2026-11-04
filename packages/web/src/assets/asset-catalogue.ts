@@ -129,12 +129,14 @@ export function layoutAssets(
 /**
  * The files `parts` name (the layout's, the saved sound tracks' and the thumbnail's), as a style
  * profile lists them (with their sizes, and whether the file is packed or, being too large for
- * a profile file, only named: `planPacking`); null when one is not in the library (the profile
+ * a profile file, or left out by the user, only named: `planPacking`); null when one is not in the library (the profile
  * cannot be saved then).
  */
 export function profileAssets(
   parts: Readonly<ProfileParts>,
   assets: ReadonlyMap<string, AssetInfo> = known,
+  /** Files the user chose not to pack (they are only named, like those over the limits). */
+  unpacked: ReadonlySet<string> = new Set(),
 ): ProfileAsset[] | null {
   const listed: ProfileAsset[] = [];
   for (const sha256 of [...partsAssetHashes(parts, BUILTIN_STYLES)].sort()) {
@@ -142,6 +144,6 @@ export function profileAssets(
     if (asset === undefined) return null;
     listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes, packed: true });
   }
-  const { named } = planPacking(listed);
+  const { named } = planPacking(listed, { exclude: unpacked });
   return listed.map((asset) => ({ ...asset, packed: !named.has(asset.sha256) }));
 }

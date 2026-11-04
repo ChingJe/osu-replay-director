@@ -294,7 +294,8 @@
   color: var(--color-text-2);
 }
 .save-files .profile-file {
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
 }
 .save-keep__hint {
   display: block;

@@ -11,6 +11,7 @@ import { profileTracksOf, savableTree } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import type { StudioProject } from '../studio/project.ts';
+import { packBlocks } from '../shell/pack-model.ts';
 import { orderedParts } from './profile-look.ts';
 import { askSaveProfile } from './save-dialog.ts';
 import type { SavePreview, SaveSelection } from './save-dialog.ts';
@@ -58,7 +59,7 @@ function worked(
     layout: layoutWithout(project.layout, choice.leftOut),
     tracks: saved.tracks,
   });
-  const files = profileAssets(parts, catalogue);
+  const files = profileAssets(parts, catalogue, choice.unpacked);
   if (files === null) {
     const problem =
       'A file of the look is not in the library any more; choose it again, or leave out the element that uses it.';
@@ -69,7 +70,17 @@ function worked(
       problem: null,
       dissolved: saved.dissolved.map((group) => group.name),
       droppedLinks: saved.droppedLinks,
-      files: files.map(({ name, bytes, packed }) => ({ name, bytes, packed })),
+      files: files.map(({ sha256, name, bytes, packed }) => ({
+        sha256,
+        name,
+        bytes,
+        packed,
+        block:
+          packBlocks(
+            files,
+            new Set(files.filter((file) => file.packed).map((file) => file.sha256)),
+          ).get(sha256) ?? null,
+      })),
     },
     parts,
     files,

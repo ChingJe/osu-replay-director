@@ -19,6 +19,8 @@ export interface SaveSelection {
   keepKeyframes: boolean;
   /** Elements of the layout left out of the profile (their clips go with them). */
   leftOut: ReadonlySet<string>;
+  /** Files (by hash) the user chose not to pack: the profile only names them. */
+  unpacked: ReadonlySet<string>;
 }
 
 /** What saving a selection would do, for the notes below the tree. */
@@ -28,7 +30,14 @@ export interface SavePreview {
   /** The names of the groups saved as plain tracks. */
   dissolved: string[];
   droppedLinks: number;
-  files: { name: string; bytes: number; packed: boolean }[];
+  files: {
+    sha256: string;
+    name: string;
+    bytes: number;
+    packed: boolean;
+    /** Why it cannot be ticked to be packed; null when it can (a packed file always can be unticked). */
+    block: string | null;
+  }[];
 }
 
 export interface SaveDialogInput {
@@ -77,6 +86,8 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
     const tracks = new Set<string>();
     const clips = new Set<string>();
     const leftOut = new Set<string>();
+    /** Files the user unticked: only named in the profile. */
+    const unpacked = new Set<string>();
     /** Clips the user turned off themselves (by their own tick, or their track's or group's). */
     const manual = new Set<string>();
     const allTracks = input.entries.flatMap((entry) => entry.tracks);
@@ -261,6 +272,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
       selection: { tracks: new Set(tracks), clips: new Set(clips) },
       keepKeyframes: keep.checked,
       leftOut: new Set(leftOut),
+      unpacked: new Set(unpacked),
     });
     const note = (kind: string, text: string, warn = false): HTMLElement =>
       el(
@@ -307,16 +319,28 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
             el('b', {
               text: `Files: ${packed.length} packed (${formatBytes(total)})${named.length > 0 ? `, ${named.length} only referred to` : ''}`,
             }),
-            ...preview.files.map((file) =>
-              el('div', { class: 'profile-file' }, [
-                el('span', {
-                  class: 'profile-file__type',
-                  text: file.packed ? 'packed' : 'not packed',
-                }),
+            ...preview.files.map((file) => {
+              const box = el('input', {
+                attrs: { type: 'checkbox', 'data-save-pack': file.sha256 },
+              });
+              box.checked = file.packed;
+              box.disabled = !file.packed && file.block !== null;
+              box.addEventListener('change', () => {
+                if (box.checked) unpacked.delete(file.sha256);
+                else unpacked.add(file.sha256);
+                changed();
+              });
+              return el('label', { class: 'profile-file' }, [
+                box,
                 el('span', { class: 'profile-file__name', text: file.name }),
+                el('span', {
+                  class: 'faint',
+                  text: file.packed ? 'packed' : (file.block ?? 'not packed'),
+                  attrs: { 'data-save-pack-note': file.sha256 },
+                }),
                 el('span', { text: formatBytes(file.bytes) }),
-              ]),
-            ),
+              ]);
+            }),
           ]),
         );
       }
@@ -324,7 +348,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
         lines.push(
           note(
             'named',
-            'Files over 300 MB, or past 1 GB in all, are only referred to: they show as missing after the profile is imported, and Replace file… points them to a file.',
+            'A file that is not ticked is only referred to: it shows as missing after the profile is imported, and Replace file… points it to a file. Files over 300 MB, or past 1 GB in all, cannot be ticked.',
             true,
           ),
         );

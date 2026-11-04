@@ -160,4 +160,18 @@ describe('the files of a layout', () => {
     expect(saved.assets).toEqual([]);
     expect(profileSavedTo(profile, { layout }, assets).assets).toEqual(assets);
   });
+
+  it('are only named when the user unticks them, by the same rule as a project’s: the profile stays valid', () => {
+    const layout = withPicture();
+    const none = profileAssets({ layout }, LIBRARY, new Set([PICTURE.sha256]))!;
+    expect(none.map((asset) => asset.packed)).toEqual([false]);
+    const profile = newProfile('Mine', { layout }, '0.1.0', null, none);
+    expect(checkProfile(profile)).toBeNull();
+    // A file over the limit is named whether or not it was left out; a hash not used changes nothing.
+    const big = new Map([[PICTURE.sha256, { ...PICTURE, bytes: 301 * 1024 * 1024 }]]);
+    expect(profileAssets({ layout }, big)!.map((asset) => asset.packed)).toEqual([false]);
+    expect(
+      profileAssets({ layout }, LIBRARY, new Set(['z'.repeat(64)]))!.map((a) => a.packed),
+    ).toEqual([true]);
+  });
 });
