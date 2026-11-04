@@ -1,6 +1,6 @@
 /**
  * The welcome shown instead of the empty list when no osu! installation was
- * found and nothing was imported: three ways to start. Pasting a score link
+ * found and nothing was imported: four ways to start. Pasting a score link
  * needs the osu! API; until it is set up, its card says so (and the dialog it
  * opens shows how to set it up).
  */
@@ -15,6 +15,7 @@ export interface OnboardingOptions {
   /** Whether the osu! API is set up. */
   apiUsable: boolean;
   onLocateOsu(): void;
+  onUseLibrary(): void;
 }
 
 function card(options: {
@@ -69,6 +70,13 @@ export function onboarding(options: OnboardingOptions): HTMLElement {
         title: 'Locate osu! folder',
         text: 'If osu! is in a non-default place or on an external drive',
         onClick: options.onLocateOsu,
+      }),
+      card({
+        name: 'use-library',
+        iconName: 'folder-open',
+        title: 'Use an existing library',
+        text: 'On a new computer: take the projects, style profiles and settings from a library folder you made before',
+        onClick: options.onUseLibrary,
       }),
     ]),
     el('div', { class: 'onboarding__note' }, [

@@ -62,6 +62,7 @@ import {
   usageControl,
   versionControl,
 } from './system-rows.ts';
+import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
   audioCodecControl,
   codecControl,
@@ -108,6 +109,8 @@ const BUILDERS: Readonly<
     build: () => el('span', { class: 'setting-lock faint' }, [icon('lock'), 'Always']),
   },
   'library-location': { build: locationControl },
+  'library-use': { build: libraryUseControl },
+  'settings-file': { build: settingsFileControl },
   'disk-usage': { build: usageControl },
   'unused-files': { build: unusedFilesControl },
   api: { build: apiControl },

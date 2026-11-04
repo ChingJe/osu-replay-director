@@ -139,6 +139,27 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'library-use',
+    category: 'library',
+    group: 'Location',
+    label: 'Use an existing library folder',
+    description:
+      'Points the app at a library folder made on another computer or kept from before. Nothing is copied, moved or deleted: its projects, style profiles, files and portable settings are the ones used from then on.',
+    keywords: 'folder path existing another computer new machine take along restore backup',
+    help: 'library-location',
+    wide: true,
+  },
+  {
+    id: 'settings-file',
+    category: 'library',
+    group: 'Settings file',
+    label: 'Settings file',
+    description:
+      'The settings that go with you (the shortcuts, Auto, the looks, the export defaults) are kept in the library folder. Export them to a file, or import such a file here. The settings of this computer (the encoder, the folders, the volume) are not in it.',
+    keywords: 'export import backup shortcuts transfer portable settings',
+    help: 'settings-general',
+  },
+  {
     id: 'disk-usage',
     category: 'library',
     group: 'Disk usage',

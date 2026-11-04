@@ -8,6 +8,7 @@ import type {
   MoveProblem,
   MoveProgress,
   PerformanceProgress,
+  UseProblem,
 } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
 import type { ToastKind } from './ui/toast.ts';
@@ -129,6 +130,20 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
     'The folder holds other things, and so does its osu-replay-director folder. Choose an empty folder, or one without an osu-replay-director folder that holds things.',
   notWritable: 'The folder cannot be written to.',
   noSpace: 'There is not enough free space on that drive.',
+};
+
+/** Why a folder cannot be used as the existing library folder, for the dialog that uses one. */
+export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
+  fixed:
+    'The library folder is set by the ORD_DATA_DIR environment variable, so it cannot be changed here.',
+  same: 'This already is the library folder in use.',
+  notFolder: 'This is not a folder.',
+  unreadable: 'The folder cannot be read.',
+  notLibrary:
+    'This folder is not a library: it lacks the songs, skins and replays folders a library has. Choose the folder an osu-replay-director library was kept in.',
+  overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  overlapsCache: 'The library cannot overlap the app’s cache folder.',
+  overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };
 
 /** `1.5 GB`, `320 KB`, `12 bytes`: a size for people, in powers of 1,024. */

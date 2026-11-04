@@ -60,6 +60,7 @@ import { describeError, importSummary } from '../messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { LibraryProjects } from './library-projects.ts';
+import { openUseLibraryDialog } from './library-use-dialog.ts';
 import { ReplaysTab } from './replays-tab.ts';
 import { SetList, difficultyBackgroundUrl } from './set-list.ts';
 import { showsOnboarding } from '../library/source-model.ts';
@@ -508,6 +509,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
           onScoreLink: () => online.openScoreLink(),
           apiUsable: online.api.usable,
           onLocateOsu: () => openSettings('folders'),
+          onUseLibrary: () => openUseLibraryDialog(),
         }),
       );
     }

@@ -8,7 +8,7 @@
  * Also kept with the portable settings: the preset or style profile new projects start from.
  */
 
-import type { StoredSettings } from '@ord/core';
+import type { SettingsObject, StoredSettings } from '@ord/core';
 import { call } from './ipc.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
@@ -84,14 +84,29 @@ function scheduleWrite(): void {
   timer = setTimeout(() => void flushPrefs(), WRITE_DELAY_MS);
 }
 
+/** The portable settings as they are written to the library folder (and to an exported file). */
+export function portableSettings(): SettingsObject {
+  const { portable } = splitPrefs(current);
+  return selected === null ? portable : { ...portable, [SELECTED_KEY]: selected };
+}
+
+/**
+ * The prefs with the portable settings `imported` (from a settings file) in place of the
+ * portable half; the settings of this computer stay. The preset new projects start from is
+ * taken too. Kept once the caller saves the prefs it gets.
+ */
+export function importPortableSettings(imported: SettingsObject): Prefs {
+  selected = readSelected(imported[SELECTED_KEY]);
+  scheduleWrite();
+  return parsePrefs(joinPrefs(imported, splitPrefs(current).machine));
+}
+
 /** The text of each half as it would be written. */
 function halves(): { portable: string; machine: string } {
-  const split = splitPrefs(current);
-  const portable = {
-    ...split.portable,
-    ...(selected === null ? {} : { [SELECTED_KEY]: selected }),
+  return {
+    portable: JSON.stringify(portableSettings()),
+    machine: JSON.stringify(splitPrefs(current).machine),
   };
-  return { portable: JSON.stringify(portable), machine: JSON.stringify(split.machine) };
 }
 
 async function writeChanged(): Promise<void> {
