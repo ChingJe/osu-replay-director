@@ -200,6 +200,7 @@ describe('the project of a replay', () => {
       }),
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),
+      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 

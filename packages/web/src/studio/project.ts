@@ -5,13 +5,12 @@
  * templates. The preview draws it and an export of it renders it, so that what the studio shows
  * is the video.
  *
- * Projects are kept in the page's storage, one per replay or difficulty (the most recently
- * edited {@link MAX_PROJECTS}). A new project starts from the preset or style profile the user
- * chose last (`prefs-store.ts`) as it is in the library, never from the look of another project,
- * so that what one project is edited into stays with that project. What
- * was stored is checked again when read; a project that no longer passes (made by another
- * version, missing a field, edited by hand) is dropped and the project starts afresh. The stored
- * projects have a format version: another one is dropped whole.
+ * Projects are kept by the main process, one file per replay or difficulty in the library folder
+ * (see `project-files.ts`). A new project starts from the preset or style profile the user chose
+ * last (`prefs-store.ts`) as it is in the library, never from the look of another project, so
+ * that what one project is edited into stays with that project. What was stored is checked again
+ * when read; a project that no longer passes (made by another version, missing a field, edited
+ * by hand) is dropped and the project starts afresh, which the user is told.
  */
 
 import {
@@ -100,25 +99,6 @@ export type SceneDefaults = Readonly<ProjectScenes>;
 /** A copy of `scenes` that shares nothing with it. */
 function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
   return structuredClone(scenes) as ProjectScenes;
-}
-
-/** Most projects kept; the least recently edited go first. */
-export const MAX_PROJECTS = 50;
-
-const PROJECTS_KEY = 'ord.projects';
-
-/** The format of the stored projects; what was stored in another is dropped, not converted. */
-export const PROJECTS_VERSION = 1;
-
-/** Minimal `Storage`, so that tests can pass a fake. */
-export type ProjectStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-function pageStorage(): ProjectStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /** `layout` resolved against the application's styles, or null when it is not a stored layout. */
@@ -276,45 +256,6 @@ function readKept(value: unknown): KeptProject | null {
   };
 }
 
-interface StoredProjects {
-  /** By project key, the most recently saved last. */
-  projects: [string, unknown][];
-}
-
-function readStore(store: ProjectStorage | null): StoredProjects {
-  const none: StoredProjects = { projects: [] };
-  try {
-    const raw: unknown = JSON.parse(store?.getItem(PROJECTS_KEY) ?? 'null');
-    if (typeof raw !== 'object' || raw === null) return none;
-    const { version, projects } = raw as Record<string, unknown>;
-    if (version !== PROJECTS_VERSION) return none;
-    return {
-      projects: Array.isArray(projects)
-        ? projects.filter(
-            (entry): entry is [string, unknown] =>
-              Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string',
-          )
-        : [],
-    };
-  } catch {
-    return none;
-  }
-}
-
-function writeStore(store: ProjectStorage | null, stored: StoredProjects): void {
-  try {
-    store?.setItem(
-      PROJECTS_KEY,
-      JSON.stringify({
-        version: PROJECTS_VERSION,
-        projects: stored.projects.slice(-MAX_PROJECTS),
-      }),
-    );
-  } catch {
-    // Storage may be full or disabled; the project then only lasts this session.
-  }
-}
-
 /**
  * The scenes the export settings give: the intro cards centred or to the left, the classic
  * results, and the failure card following the failure effect.
@@ -376,21 +317,16 @@ export interface OpenedProject {
 }
 
 /**
- * The project stored under `key`; for one that is not stored (or no longer passes), a new one
- * with the default look (with `scenes`), which {@link withStart} gives the look of the preset the
- * user chose last. Nothing but its own storage is read for a stored project: a style profile
- * that was deleted, renamed or changed since does not change it. Its time line is made by
- * {@link projectOf} once the play is known.
+ * The project the main process stored (`stored`: the project as it was saved; null or undefined
+ * when there is none); for one that is not stored (or no longer passes), a new one with the
+ * default look (with `scenes`), which {@link withStart} gives the look of the preset the user
+ * chose last. A stored project that does not pass is told in the new one's `notice`. Nothing
+ * but the stored project is read: a style profile that was deleted, renamed or changed since does
+ * not change it. Its time line is made by {@link projectOf} once the play is known.
  */
-export function openProject(
-  key: string,
-  scenes: SceneDefaults,
-  store: ProjectStorage | null = pageStorage(),
-): OpenedProject {
-  const stored = readStore(store);
-  const found = stored.projects.find(([entry]) => entry === key);
-  const look = found === undefined ? null : readLook(found[1]);
-  const kept = look === null ? null : readKept(found![1]);
+export function openProject(scenes: SceneDefaults, stored: unknown = null): OpenedProject {
+  const look = stored === null || stored === undefined ? null : readLook(stored);
+  const kept = look === null ? null : readKept(stored);
   if (look !== null && kept !== null) {
     return {
       look,
@@ -407,7 +343,10 @@ export function openProject(
     thumbnailSource: { kind: 'project' },
     rules: null,
     tracks: null,
-    notice: null,
+    notice:
+      stored === null || stored === undefined
+        ? null
+        : 'The saved project of this play could not be used, so it starts afresh',
   };
 }
 
@@ -418,7 +357,8 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     look: start.look,
     rules: start.rules,
     tracks: start.tracks,
-    notice: start.notice,
+    // What the stored project's reading told stays told.
+    notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
   };
 }
 
@@ -544,18 +484,6 @@ export function projectOf(
     const project = fresh();
     return { project, origin: 'rebuilt', notes };
   }
-}
-
-/** Keeps `project` under `key`. */
-export function saveProject(
-  key: string,
-  project: Readonly<StudioProject>,
-  store: ProjectStorage | null = pageStorage(),
-): void {
-  const stored = readStore(store);
-  const projects = stored.projects.filter(([entry]) => entry !== key);
-  projects.push([key, project]);
-  writeStore(store, { ...stored, projects });
 }
 
 /** The keys projects are kept under: a replay's id, or the difficulty Auto plays. */

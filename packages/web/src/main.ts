@@ -19,6 +19,7 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
+import { onProjectSaveError } from './studio/project-files.ts';
 import { ProfileLibrary } from './profiles-ui/profile-library.ts';
 import './studio/plan-preview.css';
 import './play/natural-panel.css';
@@ -112,7 +113,13 @@ function showLibrary(): void {
     },
     onPrefsChange: rememberPrefs,
     onPlay(request) {
-      showPlayback(request.setId, request.filename, request.title, request.replay);
+      showPlayback(
+        request.setId,
+        request.filename,
+        request.title,
+        request.beatmapMd5,
+        request.replay,
+      );
     },
   });
   screen = { kind: 'library', view };
@@ -122,6 +129,7 @@ function showPlayback(
   setId: string,
   filename: string,
   title: string,
+  beatmapMd5: string,
   replay: ReplayInfo | null,
 ): void {
   dispose();
@@ -133,6 +141,7 @@ function showPlayback(
     target: { setId, filename, skinId: prefs.skinId },
     replay,
     title,
+    beatmapMd5,
     auto: prefs.auto,
     onAutoChange(auto) {
       // Only what the player changed: the settings may have changed the rest meanwhile.
@@ -198,11 +207,25 @@ setSettingsHost({
 });
 
 /**
+ * The prefs and projects used to be kept in the page's storage: they are files now, and what an
+ * earlier version left there is not read (nor converted), so it is removed.
+ */
+function forgetOldStorage(): void {
+  try {
+    for (const key of ['ord.prefs', 'ord.projects']) window.localStorage.removeItem(key);
+  } catch {
+    // Storage may be disabled: there is nothing to remove then.
+  }
+}
+
+/**
  * Reads the settings, then shows the library: the page stays hidden (see `base.css`) until the
  * theme and the shortcut keys are the user's, so that nothing is drawn in the defaults first.
  */
 async function start(): Promise<void> {
+  forgetOldStorage();
   onPrefsSaveError((message) => showToast(message, 'error'));
+  onProjectSaveError((message) => showToast(message, 'error'));
   let notices: string[];
   try {
     notices = await initPrefs();

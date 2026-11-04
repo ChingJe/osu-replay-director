@@ -70,6 +70,8 @@ interface PlayRequest {
   readonly filename: string;
   /** "Artist - Title [Version]", for the playback's title while it loads. */
   readonly title: string;
+  /** The difficulty's MD5 (lower-case hex). */
+  readonly beatmapMd5: string;
   /** The replay to play; null plays Auto. */
   readonly replay: IndexedReplay['info'] | null;
 }
@@ -547,6 +549,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       setId: target.setId,
       filename: info.filename,
       title: `${info.artist} - ${info.title} [${info.version}]`,
+      beatmapMd5: info.md5,
       replay: replay?.info ?? null,
     });
   }

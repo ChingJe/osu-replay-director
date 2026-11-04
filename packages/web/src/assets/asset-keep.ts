@@ -1,35 +1,23 @@
 /**
  * Which files of the asset folder the page refers to, so that removing the files nothing uses
- * (`assets.removeUnused`, which itself keeps those of the style profiles and the export queue)
- * never takes one of them. A file removed by mistake is a user's picture lost, so the page keeps
- * more rather than less:
- *
- * - every SHA-256 written anywhere in the page's storage, read as text whatever its shape (the
- *   kept projects with their layouts and thumbnails, the settings), so that a reference of a
- *   shape this version does not know is kept too;
- * - every one held by what is open (`keepWhileOpen`): a studio's undo history, which can bring
- *   back an element whose file is no longer in the project as saved.
+ * (`assets.removeUnused`) never takes one of them. The main process itself keeps the files the
+ * projects, the settings, the style profiles and the export queue name (it reads them from their
+ * files); the page adds what is open (`keepWhileOpen`): a studio's undo history, which can bring
+ * back an element whose file is no longer in the project as saved. A file removed by mistake is
+ * a user's picture lost, so more is kept rather than less: every SHA-256 written anywhere in what
+ * is open, read as text whatever its shape.
  */
 
 import { call } from '../ipc.ts';
+import { flushPrefs } from '../prefs-store.ts';
+import { flushProjects } from '../studio/project-files.ts';
 import { refreshAssets } from './asset-catalogue.ts';
-
-/** Minimal `Storage`, so that tests can pass a fake. */
-export type KeepStorage = Pick<Storage, 'getItem' | 'key' | 'length'>;
 
 /** A file's hash as the asset folder names it. */
 const HASH = /[0-9a-f]{64}/g;
 
 /** What is open and refers to files, read again at every removal. */
 const open = new Set<() => unknown>();
-
-function pageStorage(): KeepStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** Adds every hash written in `text` to `into`. */
 function addHashes(text: string, into: Set<string>): void {
@@ -47,28 +35,30 @@ export function keepWhileOpen(source: () => unknown): () => void {
   return () => open.delete(entry);
 }
 
-/** The hashes of the files the page refers to (see the module's notes). */
-export function pageAssetKeep(store: KeepStorage | null = pageStorage()): Set<string> {
+/** The hashes of the files what is open refers to (see the module's notes). */
+export function pageAssetKeep(): Set<string> {
   const keep = new Set<string>();
-  try {
-    for (let index = 0; index < (store?.length ?? 0); index++) {
-      const key = store!.key(index);
-      if (key !== null) addHashes(store!.getItem(key) ?? '', keep);
-    }
-  } catch {
-    // Storage may be disabled: it holds nothing then.
-  }
   for (const source of open) addHashes(JSON.stringify(source()) ?? '', keep);
   return keep;
 }
 
 /** How many files removing the unused ones would remove now, and their bytes. */
-export function unusedAssetSize(): Promise<{ files: number; bytes: number }> {
+export async function unusedAssetSize(): Promise<{ files: number; bytes: number }> {
+  await savePending();
   return call('assets.unusedSize', { keep: [...pageAssetKeep()] });
+}
+
+/**
+ * Writes the projects and the settings still waiting, so that the main process, which reads the
+ * files that name the pictures in use, sees the latest of them.
+ */
+async function savePending(): Promise<void> {
+  await Promise.all([flushProjects(), flushPrefs()]);
 }
 
 /** Removes the files nothing uses (see the module's notes); how many were removed. */
 export async function removeUnusedAssets(): Promise<number> {
+  await savePending();
   const { removed } = await call('assets.removeUnused', { keep: [...pageAssetKeep()] });
   await refreshAssets();
   return removed;

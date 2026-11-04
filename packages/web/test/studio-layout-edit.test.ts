@@ -27,8 +27,14 @@ import {
 } from '../src/studio/layout-edit.ts';
 import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/studio/snapping.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { presetLook, settingsScenes, saveProject } from '../src/studio/project.ts';
-import { loadProject, newState, newTimeline } from './project-fixtures.ts';
+import { presetLook, settingsScenes } from '../src/studio/project.ts';
+import {
+  loadProject,
+  newState,
+  newTimeline,
+  projectMemory,
+  saveProject,
+} from './project-fixtures.ts';
 
 describe('snapping', () => {
   it('pulls an edge or the centre onto the frame, a safe area or another element', () => {
@@ -270,18 +276,9 @@ describe('the studio’s state', () => {
   });
 });
 
-/** A storage in memory. */
-function memory(): Storage {
-  const map = new Map<string, string>();
-  return {
-    getItem: (key: string) => map.get(key) ?? null,
-    setItem: (key: string, value: string) => void map.set(key, value),
-  } as Storage;
-}
-
 describe('projects and presets kept', () => {
   it('keeps a project per replay, and does not start a new one from its look', () => {
-    const store = memory();
+    const store = projectMemory();
     const fresh = loadProject('replay:1', SCENES, store);
     expect(fresh.layout).toEqual(defaultLayout());
     const edited = { ...fresh, layout: updateElement(fresh.layout, 'pp', { rotation: 12 }) };
@@ -292,13 +289,10 @@ describe('projects and presets kept', () => {
   });
 
   it('drops a stored project that no longer passes', () => {
-    const store = memory();
-    store.setItem(
-      'ord.projects',
-      JSON.stringify({ version: 1, projects: [['replay:1', { layout: 5 }]], last: 'x' }),
-    );
+    const store = projectMemory();
+    store.set('replay:1', { layout: 5 });
     expect(loadProject('replay:1', SCENES, store).layout).toEqual(defaultLayout());
-    store.setItem('ord.projects', '{nope');
+    store.set('replay:1', 'nope');
     expect(loadProject('replay:1', SCENES, store).layout).toEqual(defaultLayout());
   });
 });

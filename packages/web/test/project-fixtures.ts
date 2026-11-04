@@ -4,8 +4,8 @@ import { defaultLayout } from '@ord/core';
 import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import { openProject, projectOf } from '../src/studio/project.ts';
-import type { ProjectStorage, SceneDefaults, StudioProject } from '../src/studio/project.ts';
+import { openProject as openStoredProject, projectOf } from '../src/studio/project.ts';
+import type { OpenedProject, SceneDefaults, StudioProject } from '../src/studio/project.ts';
 import { StudioState } from '../src/studio/studio-state.ts';
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */
@@ -15,11 +15,32 @@ export const FACTS: PlayFacts = {
   songLength: 60_000,
 };
 
+/** The projects as the main process keeps them, by key: each as the JSON it was saved as. */
+export type ProjectMemory = Map<string, unknown>;
+
+export function projectMemory(): ProjectMemory {
+  return new Map();
+}
+
+/** Keeps `project` under `key` in `store`, as a saved file would hold it. */
+export function saveProject(key: string, project: unknown, store: ProjectMemory): void {
+  store.set(key, JSON.parse(JSON.stringify(project)) as unknown);
+}
+
+/** The project of `key` in `store` (none: a new one), read as the studio reads it. */
+export function openProject(
+  key: string,
+  scenes: SceneDefaults,
+  store?: ProjectMemory | null,
+): OpenedProject {
+  return openStoredProject(scenes, store?.get(key) ?? null);
+}
+
 /** The project of `key` for the play `facts`, as the studio opens it. */
 export function loadProject(
   key: string,
   scenes: SceneDefaults,
-  store?: ProjectStorage | null,
+  store?: ProjectMemory | null,
   facts: PlayFacts = FACTS,
 ): StudioProject {
   return projectOf(openProject(key, scenes, store), DEFAULT_TIMELINE_RULES, facts).project;

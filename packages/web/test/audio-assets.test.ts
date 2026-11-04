@@ -10,7 +10,6 @@ import type { EditTimeline } from '@ord/core/edit';
 
 vi.mock('../src/ipc.ts', () => ({ call: vi.fn() }));
 
-const { pageAssetKeep } = await import('../src/assets/asset-keep.ts');
 const { layoutAssets } = await import('../src/assets/asset-catalogue.ts');
 const { isAudioType } = await import('../src/assets/audio-files.ts');
 
@@ -45,16 +44,5 @@ describe('sound files on the page', () => {
     // The library's name wins; a file the library lost keeps the type and name its clip gave.
     expect(listed).toEqual([{ ...TONE, name: 'Tone' }, MUSIC]);
     expect(layoutAssets(defaultLayout(), known)).toEqual([]);
-  });
-
-  it('are kept from removal when a stored time line plays them', () => {
-    const stored = JSON.stringify({ projects: [['play', { timeline: timeline(TONE, MUSIC) }]] });
-    const data = new Map([['ord.projects', stored]]);
-    const keep = pageAssetKeep({
-      getItem: (key) => data.get(key) ?? null,
-      key: (index) => [...data.keys()][index] ?? null,
-      length: data.size,
-    });
-    expect([...keep].sort()).toEqual([TONE.sha256, MUSIC.sha256]);
   });
 });

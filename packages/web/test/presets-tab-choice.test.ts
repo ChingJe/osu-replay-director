@@ -11,25 +11,16 @@ import { DEFAULT_PREFS } from '../src/prefs.ts';
 import { forgetPreset, selectedPreset } from '../src/prefs-store.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import { PresetsTab } from '../src/studio/presets-tab.ts';
-import { loadProject, newState } from './project-fixtures.ts';
+import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
-
-function memory(): Storage {
-  const map = new Map<string, string>();
-  return {
-    getItem: (key: string) => map.get(key) ?? null,
-    setItem: (key: string, value: string) => void map.set(key, value),
-  } as Storage;
-}
 
 function profileOf(id: string, name: string, parts: ProfileParts): StoredProfile {
   return { id, modifiedAt: 0, profile: newProfile(name, parts, '1.0.0', null) };
 }
 
-/** A page with a bridge that answers what the tab asks, and the storage the choice goes to. */
-function page(): { store: Storage; saved: unknown[] } {
-  const store = memory();
+/** A page with a bridge that answers what the tab asks. */
+function page(): { saved: unknown[] } {
   const saved: unknown[] = [];
   const answers: Record<string, unknown> = {
     'app.info': { version: '1.0.0' },
@@ -50,8 +41,8 @@ function page(): { store: Storage; saved: unknown[] } {
     },
     on: () => () => {},
   };
-  (globalThis as unknown as { window: unknown }).window = { ord, localStorage: store };
-  return { store, saved };
+  (globalThis as unknown as { window: unknown }).window = { ord };
+  return { saved };
 }
 
 afterEach(() => {
@@ -67,7 +58,7 @@ interface Actions {
 }
 
 function tab(): Actions {
-  const state = newState(loadProject('replay:1', SCENES, memory()));
+  const state = newState(loadProject('replay:1', SCENES, projectMemory()));
   return new PresetsTab({
     state,
     profiles: new ProfileLibrary(),

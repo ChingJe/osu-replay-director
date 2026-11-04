@@ -25,20 +25,12 @@ import {
   profileSavedTo,
   projectFromParts,
 } from '../src/profiles-ui/profile-look.ts';
-import { saveProject, settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { profileTracksOf, savableTree } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { ProfileTracks, TimelineRules } from '@ord/core/edit';
-import { FACTS, loadProject, newState } from './project-fixtures.ts';
-
-function memory(): Storage {
-  const map = new Map<string, string>();
-  return {
-    getItem: (key: string) => map.get(key) ?? null,
-    setItem: (key: string, value: string) => void map.set(key, value),
-  } as Storage;
-}
+import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
 const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
 const SKINS: SkinInfo[] = [
@@ -47,7 +39,7 @@ const SKINS: SkinInfo[] = [
 ];
 
 function project(): StudioProject {
-  return loadProject('replay:1', SCENES, memory());
+  return loadProject('replay:1', SCENES, projectMemory());
 }
 
 /** The project and the settings after applying every part of `profile`. */
@@ -220,7 +212,7 @@ describe('a profile with tracks applied to a project', () => {
     const profile = profileOf(base, savedTracks(base));
     expect(checkProfile(profile)).toBeNull();
     // A longer play that failed: another structure.
-    const other = loadProject('replay:2', SCENES, memory(), {
+    const other = loadProject('replay:2', SCENES, projectMemory(), {
       ...FACTS,
       play: { start: 0, end: 40_000, failTime: 30_000, clockRate: 1 },
     });
@@ -396,7 +388,7 @@ describe('a profile with tracks applied to a project', () => {
 
 describe('the profile a project names', () => {
   it('is kept with the project, and only profile ids name a profile', () => {
-    const store = memory();
+    const store = projectMemory();
     saveProject('replay:1', { ...project(), presetId: profilePresetId('p2') }, store);
     const read = loadProject('replay:1', SCENES, store);
     expect(profileIdOf(read.presetId)).toBe('p2');

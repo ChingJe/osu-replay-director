@@ -11,19 +11,19 @@ import type { PlayFacts, ProfileTracks, TimelineRules } from '@ord/core/edit';
 import { newProfile } from '../src/profiles-ui/profile-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import { forgetPreset, rememberPreset, selectedPreset } from '../src/prefs-store.ts';
-import { openProject, projectOf, saveProject, settingsScenes } from '../src/studio/project.ts';
+import { projectOf, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { startNewProject } from '../src/studio/project-start.ts';
 import type { ProfileSource } from '../src/studio/project-start.ts';
-import { FACTS, loadProject, newState } from './project-fixtures.ts';
-
-function memory(): Storage {
-  const map = new Map<string, string>();
-  return {
-    getItem: (key: string) => map.get(key) ?? null,
-    setItem: (key: string, value: string) => void map.set(key, value),
-  } as Storage;
-}
+import {
+  FACTS,
+  loadProject,
+  newState,
+  openProject,
+  projectMemory,
+  saveProject,
+} from './project-fixtures.ts';
+import type { ProjectMemory } from './project-fixtures.ts';
 
 beforeEach(() => forgetPreset());
 
@@ -69,9 +69,9 @@ function movedLayout(dx: number) {
 /** A profile with a moved layout, a folder renamed "My HUD" and rules without the player card. */
 function profileWith(rules: TimelineRules = DEFAULT_TIMELINE_RULES as TimelineRules): Profile {
   const layout = movedLayout(40);
-  const base = loadProject('replay:0', SCENES, memory());
+  const base = loadProject('replay:0', SCENES, projectMemory());
   const project = { ...base, layout };
-  const timeline = loadProject('replay:0', SCENES, memory()).timeline;
+  const timeline = loadProject('replay:0', SCENES, projectMemory()).timeline;
   timeline.groups.find((group) => group.id === 'skin-hud')!.name = 'My HUD';
   const parts: ProfileParts = {
     layout,
@@ -96,7 +96,7 @@ const MINE = { id: 'profile:7', name: 'Mine' };
 /** The project of a play for `key` as the studio opens it, in `store`. */
 async function opened(
   key: string,
-  store: Storage,
+  store: ProjectMemory,
   source: ProfileSource,
   facts: PlayFacts = FACTS,
 ) {
@@ -119,17 +119,17 @@ function edited(project: StudioProject): StudioProject {
 describe('the look of a new project', () => {
   it('is the default look when no preset was chosen', async () => {
     const { source, held } = library(profileWith());
-    const made = await opened('replay:1', memory(), source);
+    const made = await opened('replay:1', projectMemory(), source);
     expect(made.origin).toBe('new');
     expect(made.notes).toEqual([]);
-    expect(made.project).toEqual(loadProject('replay:1', SCENES, memory()));
+    expect(made.project).toEqual(loadProject('replay:1', SCENES, projectMemory()));
     expect(made.project.presetId).toBeNull();
     expect(held.reads).toBe(0);
   });
 
   it('is the chosen profile as saved: layout, tracks, rules', async () => {
     const profile = profileWith();
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const made = await opened('replay:1', store, library(profile).source);
     expect(made.notes).toEqual([]);
@@ -142,7 +142,7 @@ describe('the look of a new project', () => {
   it('is the profile’s rules, which lay out the cards', async () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     rules.intro.playerCard.enabled = false;
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const made = await opened('replay:1', store, library(profileWith(rules)).source);
     const main = made.project.timeline.video.find((track) => track.id === 'main')!;
@@ -152,7 +152,7 @@ describe('the look of a new project', () => {
   });
 
   it('is the same for every play never opened, whatever was edited in another one', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const { source } = library(profileWith());
     const a = await opened('replay:1', store, source);
@@ -171,7 +171,7 @@ describe('the look of a new project', () => {
   });
 
   it('takes what A saved back to the profile, from then on', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const profile = profileWith();
     const { source, held } = library(profile);
@@ -187,20 +187,20 @@ describe('the look of a new project', () => {
   });
 
   it('is the default look, with a notice, when the chosen profile is gone', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const made = await opened('replay:1', store, library(null).source);
     expect(made.notes).toEqual([
       'The profile ‘Mine’ is not available (deleted or unreadable); the new project starts from Default',
     ]);
     expect(made.project).toEqual({
-      ...loadProject('replay:1', SCENES, memory()),
+      ...loadProject('replay:1', SCENES, projectMemory()),
     });
     expect(made.project.presetId).toBeNull();
   });
 
   it('is the default look, with a notice, when the profile cannot be read', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const failing: ProfileSource = () => Promise.reject(new Error('disk on fire'));
     const made = await opened('replay:1', store, failing);
@@ -210,7 +210,7 @@ describe('the look of a new project', () => {
   });
 
   it('is a built-in preset’s look when one was chosen', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
     const { source, held } = library(profileWith());
     const made = await opened('replay:1', store, source);
@@ -237,7 +237,7 @@ describe('the look of a new project', () => {
         end: { duration: 1000 },
       };
     }
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const made = await opened('replay:1', store, library(profile).source);
     expect(made.notes).toEqual(['1 clip could not be placed and is disabled']);
@@ -246,7 +246,7 @@ describe('the look of a new project', () => {
 
 describe('a project that is stored', () => {
   it('never reads a profile, and is not changed by it being deleted or overwritten', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const profile = profileWith();
     const { source, held } = library(profile);
@@ -269,20 +269,15 @@ describe('a project that is stored', () => {
   });
 
   it('keeps its own look when only its time line has to be made again', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const { source } = library(profileWith());
     const a = await opened('replay:1', store, source);
     const changed = edited(a.project);
-    store.setItem(
-      'ord.projects',
-      JSON.stringify({
-        version: 1,
-        projects: [
-          ['replay:1', { ...changed, timeline: { ...changed.timeline, video: [{ id: 'x' }] } }],
-        ],
-      }),
-    );
+    store.set('replay:1', {
+      ...changed,
+      timeline: { ...changed.timeline, video: [{ id: 'x' }] },
+    });
     const made = await opened('replay:1', store, source);
     expect(made.origin).toBe('rebuilt');
     expect(made.project.layout).toEqual(changed.layout);
@@ -293,7 +288,7 @@ describe('a project that is stored', () => {
 
 describe('a new project made for a command line job', () => {
   it('starts from the profile given and never reads the choice of the studio', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
     const { source, held } = library(profileWith());
     const given = profileWith();
@@ -320,7 +315,7 @@ describe('a new project made for a command line job', () => {
 
 describe('a choice that is gone', () => {
   it('is not forgotten by a background job, which shows the user no notice', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const open = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
       source: library(null).source,
@@ -330,7 +325,7 @@ describe('a choice that is gone', () => {
   });
 
   it('is told once and then forgotten, so that the next project starts from Default silently', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const { source } = library(null);
     expect((await opened('replay:1', store, source)).notes).toHaveLength(1);
@@ -339,7 +334,7 @@ describe('a choice that is gone', () => {
   });
 
   it('is kept when the profile could not be read now (it may be there next time)', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const failing: ProfileSource = () => Promise.reject(new Error('busy'));
     expect((await opened('replay:1', store, failing)).notes).toHaveLength(1);
@@ -353,20 +348,14 @@ describe('a choice that is gone', () => {
 
 describe('a stored project whose time line is missing', () => {
   it('keeps its own look and lays the time line out again, without reading a profile', async () => {
-    const store = memory();
+    const store = projectMemory();
     rememberPreset(MINE);
     const { source, held } = library(profileWith());
     const a = await opened('replay:1', store, source);
     const changed = edited(a.project);
     const { timeline: _gone, ...withoutTimeline } = changed;
     for (const broken of [withoutTimeline, { ...changed, timeline: 'not a time line' }]) {
-      store.setItem(
-        'ord.projects',
-        JSON.stringify({
-          version: 1,
-          projects: [['replay:1', broken]],
-        }),
-      );
+      store.set('replay:1', broken);
       held.reads = 0;
       const made = await opened('replay:1', store, source);
       expect(made.origin).toBe('rebuilt');
@@ -380,27 +369,16 @@ describe('a stored project whose time line is missing', () => {
 
 describe('the preset chosen last', () => {
   it('is none until one is chosen, and survives saving projects', () => {
-    const store = memory();
+    const store = projectMemory();
     expect(selectedPreset()).toBeNull();
-    saveProject('replay:1', loadProject('replay:1', SCENES, memory()), store);
+    saveProject('replay:1', loadProject('replay:1', SCENES, projectMemory()), store);
     expect(selectedPreset()).toBeNull();
     rememberPreset(MINE);
-    saveProject('replay:2', loadProject('replay:2', SCENES, memory()), store);
+    saveProject('replay:2', loadProject('replay:2', SCENES, projectMemory()), store);
     expect(selectedPreset()).toEqual(MINE);
     rememberPreset({ id: 'builtin:no-hud', name: 'No HUD' });
     expect(selectedPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
     // The projects are kept.
     expect(openProject('replay:1', SCENES, store).kept).not.toBeNull();
-  });
-
-  it('is not the look of a project saved before: an old last look is ignored', async () => {
-    const store = memory();
-    const project = loadProject('replay:1', SCENES, memory());
-    store.setItem(
-      'ord.projects',
-      JSON.stringify({ version: 1, projects: [], last: { ...project, layout: movedLayout(5) } }),
-    );
-    const made = await opened('replay:2', store, library(null).source);
-    expect(made.project).toEqual(loadProject('replay:2', SCENES, memory()));
   });
 });

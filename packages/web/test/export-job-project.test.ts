@@ -9,14 +9,6 @@ import { rememberPreset, selectedPreset } from '../src/prefs-store.ts';
 import { openProject, settingsScenes } from '../src/studio/project.ts';
 import { startStudioProject } from '../src/studio/project-start.ts';
 
-function memory(): Storage {
-  const map = new Map<string, string>();
-  return {
-    getItem: (key: string) => map.get(key) ?? null,
-    setItem: (key: string, value: string) => void map.set(key, value),
-  } as Storage;
-}
-
 function layoutMoved(dx: number) {
   const layout = defaultLayout();
   const element = layout.elements.find(
@@ -34,8 +26,9 @@ function page(chosen: Profile | null): { reads: string[] } {
   const reads: string[] = [];
   const ord = {
     invoke: async (channel: string, request: { id: string }) => {
-      // Keeping the settings is not what is looked at here.
+      // Keeping the settings is not what is looked at here, and no project is stored.
       if (channel.startsWith('settings.')) return { ok: true, value: null };
+      if (channel === 'projects.get') return { ok: true, value: { status: 'missing' } };
       if (channel !== 'profiles.get') throw new Error(channel);
       reads.push(request.id);
       if (chosen === null) return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
@@ -43,7 +36,7 @@ function page(chosen: Profile | null): { reads: string[] } {
     },
     on: () => () => {},
   };
-  (globalThis as unknown as { window: unknown }).window = { ord, localStorage: memory() };
+  (globalThis as unknown as { window: unknown }).window = { ord };
   rememberPreset({ id: 'profile:7', name: 'Studio choice' });
   return { reads };
 }
@@ -83,7 +76,7 @@ describe('a choice that is gone', () => {
     expect(job.notice).toContain('is not available');
     expect(selectedPreset()).not.toBeNull();
     const scenes = settingsScenes(DEFAULT_PREFS.export);
-    const studio = await startStudioProject(openProject('r1', scenes), {
+    const studio = await startStudioProject(openProject(scenes), {
       scenes,
       prefs: DEFAULT_PREFS,
     });

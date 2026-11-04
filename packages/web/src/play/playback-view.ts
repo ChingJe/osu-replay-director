@@ -46,6 +46,7 @@ import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from '../studio/mount-studio.ts';
+import { flushProjects } from '../studio/project-files.ts';
 import { ProjectHost } from '../studio/project-host.ts';
 import { startStudioProject } from '../studio/project-start.ts';
 import type { SceneDefaults } from '../studio/project.ts';
@@ -68,6 +69,8 @@ export interface PlaybackOptions {
   readonly replay: ReplayInfo | null;
   /** Shown in the top bar while loading. */
   readonly title: string;
+  /** The MD5 of the beatmap's difficulty (lower-case hex). */
+  readonly beatmapMd5: string;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
@@ -188,6 +191,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     () => timelineRules,
     () => frameMs,
     (opened) => startStudioProject(opened, { scenes: options.scenes, prefs: loadPrefs() }),
+    () => ({
+      title: options.title,
+      subtitle: options.replay === null ? 'Auto' : `Replay by ${playerLabel(options.replay)}`,
+      beatmapMd5: options.beatmapMd5,
+    }),
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
@@ -218,7 +226,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
   let mounted = mountOnce(root, tracked(), null, reload, studio, applyPrefs);
   return {
-    dispose: () => mounted.dispose(),
+    dispose: () => {
+      mounted.dispose();
+      // What the studio changed last is written now, before the library lists projects.
+      void flushProjects();
+    },
     setPrefs(playback, volume) {
       const { export: exported } = loadPrefs();
       frameMs = 1000 / exported.video.fps;

@@ -4,12 +4,14 @@
  * to be made (a new project reads the style profile it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
- * state to the facts it has now. Every change is kept in the page's storage.
+ * state to the facts it has now. Every change is kept as a file of the library (`project-files.ts`).
  */
 
+import type { ProjectMeta } from '@ord/core';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ProjectVideo } from '../playback/video-look.ts';
-import { openProject, projectOf, projectKey, saveProject } from './project.ts';
+import { openProject, projectOf, projectKey } from './project.ts';
+import { loadStoredProject, saveProject } from './project-files.ts';
 import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
 
@@ -33,7 +35,13 @@ export class ProjectHost {
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
   private readonly frameLength: () => number;
+  private readonly scenes: SceneDefaults;
+  private readonly describe: () => ProjectMeta;
 
+  /**
+   * `describe` gives what the project list shows of the project (read at every save). The stored
+   * project is read when the look is first asked for ({@link ready}).
+   */
   constructor(
     target: { readonly setId: string; readonly filename: string },
     replayId: string | null,
@@ -41,26 +49,42 @@ export class ProjectHost {
     rules: () => Readonly<TimelineRules>,
     frameMs: () => number,
     begin: Begin,
+    describe: () => ProjectMeta,
   ) {
     this.begin = begin;
+    this.describe = describe;
+    this.scenes = scenes;
     this.rules = rules;
     this.frameLength = frameMs;
     this.key =
       replayId === null
         ? projectKey.auto(target.setId, target.filename)
         : projectKey.replay(replayId);
-    this.opened = openProject(this.key, scenes);
+    this.opened = openProject(scenes);
   }
 
   /**
-   * Resolves once the project's look is known: at once for a stored project, after the style
-   * profile it starts from has been read for a new one. Asked for before the playback loads.
+   * Resolves once the project's look is known: after the stored project has been read, and for a
+   * new one the style profile it starts from. Asked for before the playback loads.
    */
   ready(): Promise<void> {
-    this.starting ??= this.begin(this.opened).then((opened) => {
-      this.opened = opened;
-    });
+    this.starting ??= this.start();
     return this.starting;
+  }
+
+  private async start(): Promise<void> {
+    const stored = await loadStoredProject(this.key);
+    const damaged = stored.status === 'damaged';
+    const opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
+    this.opened = await this.begin(
+      damaged
+        ? {
+            ...opened,
+            notice:
+              'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
+          }
+        : opened,
+    );
   }
 
   /** The look the video is drawn with: the state's project once there is one. */
@@ -100,11 +124,13 @@ export class ProjectHost {
       const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
-        if (change === 'project' && !state.dragging) saveProject(this.key, state.committed);
+        if (change === 'project' && !state.dragging) {
+          saveProject(this.key, this.describe(), state.committed);
+        }
       });
       this.current = state;
       // A time line made new or fitted is kept at once, so that it is the one exported later.
-      if (origin !== 'kept') saveProject(this.key, state.committed);
+      if (origin !== 'kept') saveProject(this.key, this.describe(), state.committed);
       return { state, origin, notes };
     }
     const state = this.current;

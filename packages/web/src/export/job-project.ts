@@ -9,17 +9,19 @@ import type { Profile } from '@ord/core';
 import type { Prefs } from '../prefs.ts';
 import { readProfile } from '../profiles-ui/profile-library.ts';
 import { openProject, projectKey, settingsScenes } from '../studio/project.ts';
+import { loadStoredProject } from '../studio/project-files.ts';
 import type { OpenedProject } from '../studio/project.ts';
 import { startNewProject } from '../studio/project-start.ts';
 
-export function openJobProject(
+export async function openJobProject(
   replayId: string,
   prefs: Pick<Prefs, 'export'>,
   profile: Profile | undefined,
 ): Promise<OpenedProject> {
   const scenes = settingsScenes(prefs.export);
+  const stored = await loadStoredProject(projectKey.replay(replayId));
   return startNewProject(
-    openProject(projectKey.replay(replayId), scenes),
+    openProject(scenes, stored.status === 'ok' ? stored.project : null),
     { scenes, prefs },
     { source: readProfile, given: profile },
   );
