@@ -167,7 +167,6 @@ function openExportProjectDialog(
       text: 'Tick what the file takes along. What is not ticked is only named in it: a picture, video or sound shows as missing where the project is opened, and can be pointed to a file with Replace file….',
     }),
     ...sections,
-    total,
   );
   const cancel = el('button', { class: 'btn', text: 'Cancel', attrs: { type: 'button' } });
   cancel.addEventListener('click', close);
@@ -201,7 +200,8 @@ function openExportProjectDialog(
       },
     );
   });
-  footer.append(cancel, exportButton);
+  // The total stays in view while the list scrolls.
+  footer.append(total, el('span', { class: 'toolbar__spacer' }), cancel, exportButton);
   changed();
   exportButton.focus();
 }

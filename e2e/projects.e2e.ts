@@ -158,8 +158,10 @@ describe('projects kept as files', () => {
     await page.click('#project-list [data-action="project-menu"]');
     await page.click('.menu [data-item="export-project"]');
     await page.waitForSelector('dialog[data-dialog="export-project"]');
-    await page.check('[data-field="include-beatmap-set"]');
+    // The beatmap set is not ticked to start with (the replay and the files are).
+    expect(await page.isChecked('[data-field="include-beatmap-set"]')).toBe(false);
     await shot('export-dialog');
+    await page.check('[data-field="include-beatmap-set"]');
     await page.click('dialog[data-dialog="export-project"] [data-action="export"]');
     await page.waitForSelector('.toast:has-text("Exported my-video.ordproject")');
     expect((await stat(exported)).size).toBeGreaterThan(1000);
@@ -198,33 +200,61 @@ describe('projects kept as files', () => {
     await page.click('dialog[data-dialog="import-project"] [data-action="import"]');
     await page.waitForSelector('#project-list[data-count="2"]');
     const titles = await page.locator('#project-list [data-project] b').allTextContents();
-    expect(titles.filter((title) => title.endsWith('(copy)'))).toHaveLength(1);
+    expect(titles.filter((title) => /\(copy \d+\)$/.test(title))).toHaveLength(1);
     // The copy opens by its own key; the original is still the play's own.
     const list = await invoke(page, 'projects.list', {});
     expect(list.map((entry) => entry.key).sort()).toEqual([before.key, `${before.key}~2`].sort());
   });
 
-  it('tells a project that could not be saved, keeps it, and saves it with the next change', async () => {
+  it('says what is not saved for as long as it lasts, asks before leaving, and saves with a retry', async () => {
     await openRow(0);
     const folder = path.join(library, 'projects');
     await chmod(folder, 0o555);
     try {
       const second = await addElement(page, 'text');
-      await page.waitForSelector('.toast--error:has-text("could not be saved")', {
-        timeout: 10_000,
-      });
-      await shot('save-failed');
-      await chmod(folder, 0o755);
-      await addElement(page, 'text');
-      await savedProjectWhen(
-        page,
-        (saved) =>
-          saved.project.layout.elements.length > 0 &&
-          JSON.stringify(saved.project).includes(second),
+      await page.waitForSelector('.toast--error:has-text("Not saved")', { timeout: 10_000 });
+      // The mark stays after the toast is gone, with the reason on it.
+      await page.waitForSelector('[data-save-indicator]:not([hidden])');
+      expect(await page.textContent('[data-save-indicator]')).toContain(
+        'the library folder cannot be written',
       );
+      await shot('save-failed');
+      // Leaving the player asks: the changes would be left behind.
+      await page.click('button:has-text("Library")');
+      await page.waitForSelector('dialog[data-dialog="unsaved"]');
+      await shot('unsaved-dialog');
+      await page.click('dialog[data-dialog="unsaved"] [data-action="stay"]');
+      await page.waitForSelector('.playback[data-state="ready"]');
+      // Exporting would write the old file's version: refused.
+      await chmod(folder, 0o755);
+      await page.click('[data-save-indicator]');
+      await page.waitForSelector('[data-save-indicator]', { state: 'hidden' });
+      await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes(second));
     } finally {
       await chmod(folder, 0o755);
     }
+    await backToLibrary();
+  });
+
+  it('writes what was changed a moment before the window is closed', async () => {
+    await projectsTab();
+    await openRow(0);
+    const text = await addElement(page, 'text');
+    // Closed at once, as a user does: the page is asked to write before the window goes.
+    const ended = launched.app.waitForEvent('close');
+    await launched.app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((window) => window.isVisible())
+        ?.close();
+    });
+    await ended;
+    launched = await launched.restart();
+    page = launched.page;
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.waitForSelector('.library-top');
+    await projectsTab();
+    await openRow(0);
+    await page.waitForSelector(`[data-clip][data-element="${text}"]`);
     await backToLibrary();
   });
 

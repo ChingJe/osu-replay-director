@@ -188,7 +188,8 @@ async function start(
       await rm(tempDir, { recursive: true, force: true });
     },
     async restart() {
-      await app.close();
+      // Already closed when the test closed the window itself.
+      await app.close().catch(() => {});
       return start(tempDir, env);
     },
   };

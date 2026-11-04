@@ -33,7 +33,7 @@ function reasonOf(error: unknown): string {
 
 /** The problem of a failed write of `what` ("The project"), kept in memory until it is written. */
 export function problemOfFailedWrite(what: string, error: unknown): SaveProblem {
-  const why = error instanceof Error ? error.message : 'unknown error';
+  const why = (error instanceof Error ? error.message : 'unknown error').replace(/\.$/, '');
   return {
     short: `Not saved — ${reasonOf(error)}.`,
     detail: `${what} could not be saved (${why}). The changes are kept until you close the app; they are written when the problem is gone.`,

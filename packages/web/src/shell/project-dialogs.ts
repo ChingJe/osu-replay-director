@@ -54,7 +54,7 @@ function assetsLine(assets: ProjectImportPreview['assets']): string | null {
   const files = `${assets.total} picture, video or sound file${assets.total === 1 ? '' : 's'}`;
   return assets.named === 0
     ? `${files} used by the project, all in the file.`
-    : `${files} used by the project; ${assets.named} too large to pack, shown as missing until replaced.`;
+    : `${files} used by the project; ${assets.named} not packed (left out, or too large), shown as missing until replaced.`;
 }
 
 /** What importing the project file `token` names did, in words for the user. */
