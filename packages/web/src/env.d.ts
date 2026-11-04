@@ -88,6 +88,8 @@ declare global {
     ord?: OrdBridge;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
+    __ordTestFlush?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
     __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }

@@ -21,6 +21,7 @@ import {
   clickTrackWav,
   syntheticOsuFile,
 } from './synthetic-map.ts';
+import { savedPrefs } from './saved.ts';
 
 const SHORT = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const LONG = 'Synthetic Artist - Synthetic Song (Test Mapper) [Marathon].osu';
@@ -461,13 +462,13 @@ describe("The natural cursor's options", () => {
       menu: document.querySelector('[data-select="player-cursor"] .val')?.textContent,
       buttonHidden: document.querySelector<HTMLElement>('[data-player="auto-options"]')?.hidden,
       panelOpen: document.querySelector('.natural-panel-host')?.hasAttribute('data-open'),
-      stored: JSON.parse(localStorage.getItem('ord.prefs') ?? '{}').auto?.cursor,
     }));
+    const stored = ((await savedPrefs(page)).auto as { cursor: unknown }).cursor;
+    expect(stored).toMatchObject({ style: 'natural', keys: 'single' });
     expect(state).toMatchObject({
       menu: 'Natural',
       buttonHidden: false,
       panelOpen: true,
-      stored: { style: 'natural', keys: 'single' },
     });
   });
 

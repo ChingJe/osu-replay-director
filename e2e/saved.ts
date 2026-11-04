@@ -1,0 +1,97 @@
+// Helpers of the end-to-end tests that read what the app saved: the projects (files of the
+// library) and the prefs (the settings files). The page writes them a moment after a change; a
+// helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
+import type { PlacedElement, ProjectMeta, ProjectSummary } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { invoke } from './launch.ts';
+
+/** Has the page write the projects and prefs that are still waiting. */
+export async function flushSaves(page: Page): Promise<void> {
+  await page.evaluate(() => window.__ordTestFlush?.());
+}
+
+/** The parts of a saved project the tests read. */
+export interface SavedProjectData {
+  layout: { elements: PlacedElement[] };
+  timeline: EditTimeline;
+  inOut: { in: number | null; out: number | null };
+  [field: string]: unknown;
+}
+
+/** A saved project: its key, what the list shows of it, and the project as the page saved it. */
+export interface SavedProject {
+  key: string;
+  meta: ProjectMeta;
+  project: SavedProjectData;
+  summary: ProjectSummary;
+}
+
+/** The project saved last, or null when none is. */
+export async function lastSavedProject(page: Page): Promise<SavedProject | null> {
+  await flushSaves(page);
+  const [latest] = await invoke(page, 'projects.list', {});
+  if (latest?.key == null) return null;
+  const stored = await invoke(page, 'projects.get', { key: latest.key });
+  if (stored.status !== 'ok') return null;
+  return {
+    key: latest.key,
+    meta: stored.meta,
+    project: stored.project as SavedProjectData,
+    summary: latest,
+  };
+}
+
+/** The project saved last; throws when none is. */
+export async function savedProject(page: Page): Promise<SavedProject> {
+  const saved = await lastSavedProject(page);
+  if (saved === null) throw new Error('No project is saved');
+  return saved;
+}
+
+/**
+ * Waits until `check` takes the project saved last (the page writes a moment after a change),
+ * and returns it.
+ */
+export async function savedProjectWhen(
+  page: Page,
+  check: (saved: SavedProject) => boolean,
+  timeoutMs = 10_000,
+): Promise<SavedProject> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const saved = await lastSavedProject(page);
+    if (saved !== null && check(saved)) return saved;
+    if (Date.now() > deadline) throw new Error('The saved project never matched');
+    await page.waitForTimeout(50);
+  }
+}
+
+/** Changes the project saved last with `patch`, as a file edited by hand would be. */
+export async function patchSavedProject(
+  page: Page,
+  patch: (project: SavedProjectData) => void,
+): Promise<void> {
+  const saved = await savedProject(page);
+  patch(saved.project);
+  await invoke(page, 'projects.save', {
+    key: saved.key,
+    meta: saved.meta,
+    project: saved.project,
+  });
+}
+
+/** The prefs as the app saved them: the portable and the machine settings put together. */
+export async function savedPrefs(page: Page): Promise<Record<string, unknown>> {
+  await flushSaves(page);
+  const { portable, machine } = await invoke(page, 'settings.read', {});
+  const overlay = (base: unknown, over: unknown): unknown => {
+    const isObject = (value: unknown): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null && !Array.isArray(value);
+    if (!isObject(base) || !isObject(over)) return over === undefined ? base : over;
+    const merged: Record<string, unknown> = { ...base };
+    for (const [key, value] of Object.entries(over)) merged[key] = overlay(base[key], value);
+    return merged;
+  };
+  return overlay(portable ?? {}, machine ?? {}) as Record<string, unknown>;
+}

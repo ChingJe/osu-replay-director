@@ -44,7 +44,7 @@ import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
 import { DEFAULT_PREFS, mergeAutoChange } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
-import { initPrefs, loadPrefs, onPrefsSaveError, savePrefs } from './prefs-store.ts';
+import { flushPrefs, initPrefs, loadPrefs, onPrefsSaveError, savePrefs } from './prefs-store.ts';
 import type { ReplayInfo } from '@ord/core';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
@@ -57,6 +57,14 @@ import { installTooltips } from './ui/tooltip.ts';
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
+
+declare const __ORD_TEST_HOOKS__: boolean;
+// The end-to-end tests read what the page saved from its files: they have it written first.
+if (__ORD_TEST_HOOKS__) {
+  window.__ordTestFlush = async () => {
+    await Promise.all([flushProjects(), flushPrefs()]);
+  };
+}
 
 /** The screen currently shown. */
 let screen:

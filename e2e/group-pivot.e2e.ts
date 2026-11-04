@@ -16,6 +16,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { addElement, openAutoStudio, placeElement, savedLayout } from './studio-elements.ts';
 import { savedTimeline, xOfTime } from './timeline-parts.ts';
+import { savedProjectWhen } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -287,13 +288,10 @@ describe('the pivot of a group', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type('800');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(async () => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects: [string, { timeline: EditTimeline }][];
-      };
-      const group = stored.projects
-        .at(-1)![1]
-        .timeline.groups.find((entry) => entry.name === 'Group') as VideoGroup;
+    await savedProjectWhen(page, (saved) => {
+      const group = saved.project.timeline.groups.find(
+        (entry) => entry.name === 'Group',
+      ) as VideoGroup;
       return group.adjust.pivot?.[0] === 700 && group.adjust.pivot[1] === 800;
     });
     const typed = await groupOf();
@@ -302,13 +300,10 @@ describe('the pivot of a group', () => {
     expectSame(centres, await memberCentres());
     // Y was the last step: one Ctrl+Z takes back Y, another X.
     await page.keyboard.press('Control+KeyZ');
-    await page.waitForFunction(async () => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects: [string, { timeline: EditTimeline }][];
-      };
-      const group = stored.projects
-        .at(-1)![1]
-        .timeline.groups.find((entry) => entry.name === 'Group') as VideoGroup;
+    await savedProjectWhen(page, (saved) => {
+      const group = saved.project.timeline.groups.find(
+        (entry) => entry.name === 'Group',
+      ) as VideoGroup;
       return group.adjust.pivot?.[1] !== 800;
     });
     expect((await groupOf()).adjust.pivot![0]).toBe(700);

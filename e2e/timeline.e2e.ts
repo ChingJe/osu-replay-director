@@ -13,6 +13,7 @@ import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -29,12 +30,7 @@ async function shot(name: string): Promise<void> {
 
 /** The time line the page keeps for the play. */
 async function saved(): Promise<EditTimeline> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, { timeline: never }][];
-    };
-    return stored.projects.at(-1)![1].timeline;
-  });
+  return (await savedProject(page)).project.timeline;
 }
 
 const clip = async (id: string): Promise<{ start: number }> => {
@@ -129,12 +125,10 @@ describe('the timeline', () => {
     await page.mouse.down();
     await page.mouse.move(target.x + 120, target.y + target.height + 1, { steps: 8 });
     await page.mouse.up();
-    await page.waitForFunction((id) => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
-        projects: [string, { timeline: EditTimeline }][];
-      };
-      return stored.projects.at(-1)![1].timeline.video.find((t) => t.id === id)?.group !== null;
-    }, loose.id);
+    await savedProjectWhen(
+      page,
+      (project) => project.project.timeline.video.find((t) => t.id === loose.id)?.group !== null,
+    );
     await page.keyboard.press('Control+KeyZ');
   });
 
@@ -289,13 +283,7 @@ describe('the timeline', () => {
   });
 
   it('keeps the In and Out flags and their band when the ruler is drawn again', async () => {
-    const inOutOf = () =>
-      page.evaluate(() => {
-        const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-          projects: [string, { inOut: { in: number | null; out: number | null } }][];
-        };
-        return stored.projects.at(-1)![1].inOut;
-      });
+    const inOutOf = async () => (await savedProject(page)).project.inOut;
     await page.click('[data-studio="fit"]');
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
     const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
@@ -378,14 +366,10 @@ describe('the timeline', () => {
   });
 
   it('makes a new timeline, and says so, for a stored one that is badly shaped', async () => {
-    await page.evaluate(() => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
-        projects: [string, { timeline: { audio?: unknown } }][];
-      };
-      for (const [, project] of stored.projects) delete project.timeline.audio;
-      localStorage.setItem('ord.projects', JSON.stringify(stored));
-    });
     await page.click('button:has-text("Library")');
+    await patchSavedProject(page, (project) => {
+      delete (project.timeline as { audio?: unknown }).audio;
+    });
     await page.click('#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.waitForSelector('.toast:has-text("could not be used")');

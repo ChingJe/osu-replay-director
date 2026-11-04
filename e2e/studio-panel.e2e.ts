@@ -18,6 +18,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { savedProject } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -91,12 +92,7 @@ describe('the property panel', () => {
       await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
       await page.click(`[data-studio="${button}"]`);
     }
-    const marks = await page.evaluate(() => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects: [string, { inOut: { in: number | null; out: number | null } }][];
-      };
-      return stored.projects.at(-1)![1].inOut;
-    });
+    const marks = (await savedProject(page)).project.inOut;
     expect(marks.in!).toBeGreaterThan(11_950);
     expect(marks.in!).toBeLessThan(12_050);
     expect(marks.out!).toBeGreaterThan(13_950);
@@ -385,16 +381,9 @@ describe('a file that is gone', () => {
       .flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
-    const shown = await page.evaluate(() => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects: [
-          string,
-          { layout: { elements: { id: string; options: { file?: string } }[] } },
-        ][];
-      };
-      return stored.projects.at(-1)![1].layout.elements.find((e) => e.id.startsWith('custom-'))!
-        .options.file!;
-    });
+    const shown = (await savedProject(page)).project.layout.elements.find((e) =>
+      e.id.startsWith('custom-'),
+    )!.options.file as string;
     const stash = path.join(launched.tempDir, 'stash.png');
     await copyFile(path.join(assets, `${shown}.png`), stash);
     await rm(path.join(assets, `${shown}.png`));

@@ -14,6 +14,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { savedPrefs } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -181,9 +182,7 @@ function openedFolders(): Promise<string[]> {
 
 /** The prefs as stored. */
 function stored(): Promise<Record<string, unknown>> {
-  return page.evaluate(
-    () => JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as Record<string, unknown>,
-  );
+  return savedPrefs(page);
 }
 
 async function openSettings(category: string): Promise<void> {

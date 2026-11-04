@@ -26,6 +26,7 @@ import {
   quickJob,
   savedLayout,
 } from './studio-elements.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 
 const framesDir = exportFramesDir('custom-elements');
 
@@ -101,8 +102,8 @@ describeWithFfmpeg('elements of the user', () => {
     await place(text, 760, 300);
     await page.fill('[data-field="option-text"]', 'Played by {player} · {acc}%');
     await page.locator('[data-field="option-text"]').blur();
-    await page.waitForFunction(() =>
-      (localStorage.getItem('ord.projects') ?? '').includes('Played by {player}'),
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Played by {player}'),
     );
     await shot('custom-text');
 
@@ -145,13 +146,13 @@ describeWithFfmpeg('elements of the user', () => {
     expect(typed).toEqual({ value: 'Typed before the redraw', focused: true });
     // Committed as it would have been without the redraw.
     await page.press('[data-field="option-channel"]', 'Enter');
-    await page.waitForFunction(() =>
-      (localStorage.getItem('ord.projects') ?? '').includes('Typed before the redraw'),
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Typed before the redraw'),
     );
     await page.fill('[data-field="option-channel"]', 'Synthetic Channel');
     await page.press('[data-field="option-channel"]', 'Enter');
-    await page.waitForFunction(() =>
-      (localStorage.getItem('ord.projects') ?? '').includes('Synthetic Channel'),
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Synthetic Channel'),
     );
     await shot('custom-logo');
 
@@ -172,17 +173,17 @@ describeWithFfmpeg('elements of the user', () => {
     // Counted by the project kept (the timeline is drawn on the next frame).
     while ((await savedLayout(page)).some((element) => element.id === logo)) {
       expect(undone).toBeLessThan(10);
-      const before = await page.evaluate(() => localStorage.getItem('ord.projects'));
+      const before = JSON.stringify((await savedProject(page)).project);
       await page.keyboard.press('Control+KeyZ');
-      await page.waitForFunction((last) => localStorage.getItem('ord.projects') !== last, before);
+      await savedProjectWhen(page, (saved) => JSON.stringify(saved.project) !== before);
       undone++;
     }
     expect(undone).toBe(6);
     await page.waitForSelector(`[data-clip][data-element="${logo}"]`, { state: 'detached' });
     for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForSelector(`[data-clip][data-element="${logo}"]`);
-    await page.waitForFunction(() =>
-      (localStorage.getItem('ord.projects') ?? '').includes('Synthetic Channel'),
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Synthetic Channel'),
     );
     expect(launched.consoleErrors).toEqual([]);
   });

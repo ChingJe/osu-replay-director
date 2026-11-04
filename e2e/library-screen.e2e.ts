@@ -13,6 +13,7 @@ import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { savedPrefs } from './saved.ts';
 
 const SET_COUNT = 60;
 /** The fake library's sets plus the stable one. */
@@ -282,9 +283,8 @@ describe('the library screen', () => {
     await page.click('.menu [data-item="delete"]');
     await page.waitForSelector('#beatmap-sets[data-count="0"]');
     expect(await page.$('dialog[data-dialog="confirm-delete"]')).toBeNull();
-    const stored = await page.evaluate(
-      () => JSON.parse(localStorage.getItem('ord.prefs') ?? '{}').library?.confirmDelete,
-    );
+    const stored = ((await savedPrefs(page)).library as { confirmDelete?: boolean } | undefined)
+      ?.confirmDelete;
     expect(stored).toBe(false);
     expect(await readdir(path.join(launched.tempDir, 'trash'))).toHaveLength(2);
     await page.fill('#library-search', '');

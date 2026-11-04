@@ -13,7 +13,7 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import type { PlayFacts } from '@ord/core/edit';
 import { SYNTHETIC_FACTS, editTimelineOf, syntheticFacts } from '../test-support/edit-timeline.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -43,6 +43,7 @@ import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
 import { DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 import type { ProgramSettings } from '../test-support/program-settings.ts';
+import { savedProject } from './saved.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -465,13 +466,15 @@ describeWithFfmpeg('Exporting real videos', () => {
 
   it("exports the studio's gameplay clip and hidden HUD from the export dialog", async () => {
     // Short export defaults: no cards, 720p at 30 fps, into the test's folder.
-    await page.evaluate(
-      ([video, folder, failure]) => {
-        const stored = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}');
-        stored.export = {
-          ...stored.export,
-          video,
-          output: { folder, fileNameTemplate: 'player-segments' },
+    const failure = PROGRAM.failure;
+    const video = { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } };
+    // The encoder and the output folder are the computer's; the rest goes with the user.
+    const { encoder, ...portableVideo } = video;
+    await invoke(page, 'settings.writePortable', {
+      settings: {
+        export: {
+          video: portableVideo,
+          output: { fileNameTemplate: 'player-segments' },
           timeline: {
             hudContinuity: 'continue',
             intro: {
@@ -488,16 +491,13 @@ describeWithFfmpeg('Exporting real videos', () => {
             },
             transition: { kind: 'cut' },
           },
-        };
-        localStorage.setItem('ord.prefs', JSON.stringify(stored));
+        },
       },
-      [
-        { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } },
-        videos,
-        PROGRAM.failure,
-      ] as const,
-    );
-    // The page keeps its prefs while it runs: it reads them again when it loads.
+    });
+    await invoke(page, 'settings.writeMachine', {
+      settings: { export: { video: { encoder }, output: { folder: videos } } },
+    });
+    // The page reads its settings when it loads.
     await page.reload();
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click(`[data-difficulty="${DIFFICULTY}"]`);
@@ -514,16 +514,12 @@ describeWithFfmpeg('Exporting real videos', () => {
     await page.click('[data-studio="snap"]');
     // The play's clip, trimmed from its edges on the timeline to 1.5 s and 4.5 s of the beatmap.
     const trimEdge = async (edge: 'start' | 'end', time: number): Promise<void> => {
-      const play = await page.evaluate(() => {
-        const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
-          projects: [string, { timeline: EditTimeline }][];
-        };
-        const clip = stored.projects
-          .at(-1)![1]
-          .timeline.video.flatMap((track) => track.clips)
-          .find((entry) => entry.kind === 'gameplay')!;
-        return clip as { start: number; inPoint: number };
-      });
+      const play = (await savedProject(page)).project.timeline.video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.kind === 'gameplay')! as unknown as {
+        start: number;
+        inPoint: number;
+      };
       await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
       const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
       const scale = Number(

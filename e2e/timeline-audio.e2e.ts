@@ -14,6 +14,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { patchSavedProject } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -239,50 +240,45 @@ describe('a long sound file', () => {
     const info: AssetInfo | null = await invoke(page, 'dialog.pickAsset', { types: ['wav'] });
     expect(info).not.toBeNull();
     // A track with a short clip of the file, in the stored project; the studio opens it again.
-    await page.evaluate(
-      (asset) => {
-        const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
-          projects: [string, { timeline: EditTimeline }][];
-        };
-        const timeline = stored.projects.at(-1)![1].timeline;
-        timeline.audio.push({
-          kind: 'audio',
-          id: 'a-long',
-          name: 'Long sound',
-          group: null,
-          locked: false,
-          muted: false,
-          volumeDb: 0,
-          clips: [
-            {
-              kind: 'media',
-              id: 'long-1',
-              start: 10_000,
-              disabled: false,
-              name: null,
-              gainDb: 0,
-              fadeInMs: 0,
-              fadeOutMs: 0,
-              volume: [],
-              source: { kind: 'asset', asset },
-              inPoint: 30_000,
-              duration: 8000,
-              loop: false,
-            },
-          ],
-        } as never);
-        localStorage.setItem('ord.projects', JSON.stringify(stored));
-        // Long tasks of the page, with when they began.
-        const tasks: { start: number; duration: number }[] = [];
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) {
-            tasks.push({ start: entry.startTime, duration: entry.duration });
-          }
-        }).observe({ entryTypes: ['longtask'] });
-        (window as unknown as { __longTasks: typeof tasks }).__longTasks = tasks;
-      },
-      { sha256: info!.sha256, type: info!.type, name: info!.name },
-    );
+    const asset = { sha256: info!.sha256, type: info!.type, name: info!.name };
+    await patchSavedProject(page, ({ timeline }) => {
+      timeline.audio.push({
+        kind: 'audio',
+        id: 'a-long',
+        name: 'Long sound',
+        group: null,
+        locked: false,
+        muted: false,
+        volumeDb: 0,
+        clips: [
+          {
+            kind: 'media',
+            id: 'long-1',
+            start: 10_000,
+            disabled: false,
+            name: null,
+            gainDb: 0,
+            fadeInMs: 0,
+            fadeOutMs: 0,
+            volume: [],
+            source: { kind: 'asset', asset },
+            inPoint: 30_000,
+            duration: 8000,
+            loop: false,
+          },
+        ],
+      } as never);
+    });
+    await page.evaluate(() => {
+      // Long tasks of the page, with when they began.
+      const tasks: { start: number; duration: number }[] = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          tasks.push({ start: entry.startTime, duration: entry.duration });
+        }
+      }).observe({ entryTypes: ['longtask'] });
+      (window as unknown as { __longTasks: typeof tasks }).__longTasks = tasks;
+    });
     await page.click('button:has-text("Library")');
     await page.click('#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });

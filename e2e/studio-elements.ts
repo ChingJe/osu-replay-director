@@ -11,6 +11,7 @@ import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -49,12 +50,7 @@ export async function openAutoStudio(
 
 /** The layout the page keeps for the play (its storage), as the studio last saved it. */
 export async function savedLayout(page: Page): Promise<PlacedElement[]> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, { layout: { elements: PlacedElement[] } }][];
-    };
-    return stored.projects.at(-1)![1].layout.elements;
-  });
+  return (await savedProject(page)).project.layout.elements;
 }
 
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
@@ -109,18 +105,10 @@ export async function placeElement(page: Page, id: string, x: number, y: number)
     },
     [x, y] as const,
   );
-  await page.waitForFunction(
-    ([id, x, y]) => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects?: [string, { layout: { elements: PlacedElement[] } }][];
-      };
-      const rect = stored.projects
-        ?.at(-1)?.[1]
-        .layout.elements.find((element) => element.id === id)?.rect;
-      return rect?.x === x && rect.y === y;
-    },
-    [id, x, y] as const,
-  );
+  await savedProjectWhen(page, (saved) => {
+    const rect = saved.project.layout.elements.find((element) => element.id === id)?.rect;
+    return rect?.x === x && rect.y === y;
+  });
 }
 
 /**

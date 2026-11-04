@@ -38,6 +38,7 @@ import {
   makeVideo,
   pixelAt,
 } from './test-videos.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -89,26 +90,15 @@ async function openStudio(app: LaunchedApp): Promise<void> {
 
 /** The elements of the layout the page keeps for the play, as the studio last saved it. */
 async function savedLayout(): Promise<PlacedElement[]> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, { layout: { elements: PlacedElement[] } }][];
-    };
-    return stored.projects.at(-1)![1].layout.elements;
-  });
+  return (await savedProject(page)).project.layout.elements;
 }
 
 /** Waits until the project keeps element `id` matching `check`. */
 async function savedElement(id: string, check: string): Promise<void> {
-  await page.waitForFunction(
-    ([id, check]) => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects?: [string, { layout: { elements: PlacedElement[] } }][];
-      };
-      const element = stored.projects?.at(-1)?.[1].layout.elements.find((entry) => entry.id === id);
-      return element !== undefined && JSON.stringify(element).includes(check);
-    },
-    [id, check] as const,
-  );
+  await savedProjectWhen(page, (saved) => {
+    const element = saved.project.layout.elements.find((entry) => entry.id === id);
+    return element !== undefined && JSON.stringify(element).includes(check);
+  });
 }
 
 /** Sets the selected element's box with the inspector's fields, then waits for the project. */

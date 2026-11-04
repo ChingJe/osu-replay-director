@@ -12,6 +12,7 @@ import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { savedPrefs } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -51,9 +52,7 @@ async function savedLayout(): Promise<{
   timeline: number | null;
   compact: boolean;
 }> {
-  return page.evaluate(
-    () => (JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as { studio: never }).studio,
-  );
+  return (await savedPrefs(page)).studio as never;
 }
 
 beforeAll(async () => {

@@ -11,7 +11,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { probe } from './export-run.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
-import { answerImportDialog, appEnvironment, appLaunch, launchApp } from './launch.ts';
+import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
@@ -43,20 +43,20 @@ beforeAll(async () => {
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   // The user's export settings: a file name of their own, no intro cards, no results.
-  await page.evaluate(() => {
-    const prefs = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as Record<string, unknown>;
-    prefs.export = {
-      output: { folder: null, fileNameTemplate: 'mine {player}' },
-      timeline: {
-        intro: {
-          playerCard: { enabled: false, duration: 5000 },
-          beatmapCard: { enabled: false, duration: 5000 },
-          music: 'none',
+  await invoke(page, 'settings.writePortable', {
+    settings: {
+      export: {
+        output: { fileNameTemplate: 'mine {player}' },
+        timeline: {
+          intro: {
+            playerCard: { enabled: false, duration: 5000 },
+            beatmapCard: { enabled: false, duration: 5000 },
+            music: 'none',
+          },
+          outro: { results: { enabled: false, duration: 9000 }, music: 'none' },
         },
-        outro: { results: { enabled: false, duration: 9000 }, music: 'none' },
       },
-    };
-    localStorage.setItem('ord.prefs', JSON.stringify(prefs));
+    },
   });
   // Closed so that the command line has the library to itself; the folders stay.
   await launched.app.close();

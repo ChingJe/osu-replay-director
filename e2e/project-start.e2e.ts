@@ -25,6 +25,7 @@ import { waitForPlayback } from './player.ts';
 import { addElement, choosePicture, placeElement, selectElement } from './studio-elements.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
+import { flushSaves, savedPrefs } from './saved.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -79,13 +80,12 @@ interface Stored {
 
 /** The project the page keeps for `play`'s replay. */
 async function stored(play: ImportedPlay): Promise<Stored> {
-  const key = `replay:${play.replay.id}`;
-  return page.evaluate((key) => {
-    const store = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, never][];
-    };
-    return store.projects.find(([entry]) => entry === key)![1];
-  }, key);
+  // A project is named by the hash of its replay file, the same in every source.
+  const key = `replay:${play.replay.id.slice(play.replay.id.indexOf(':') + 1)}`;
+  await flushSaves(page);
+  const found = await invoke(page, 'projects.get', { key });
+  if (found.status !== 'ok') throw new Error(`The project ${key} is not saved`);
+  return found.project as Stored;
 }
 
 /** Waits until `play`'s project is kept (a new project is kept as soon as it is made). */
@@ -264,13 +264,7 @@ describeWithLocalData(
           ),
         );
         // Told once: the choice is forgotten, so the next new project starts from Default silently.
-        expect(
-          await page.evaluate(
-            () =>
-              (JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as { selected: unknown })
-                .selected,
-          ),
-        ).toBeNull();
+        expect((await savedPrefs(page)).selectedPreset ?? null).toBeNull();
         await shot('project-start-third');
         expect(launched.consoleErrors).toEqual([]);
       });

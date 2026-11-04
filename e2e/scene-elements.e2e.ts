@@ -77,6 +77,7 @@ import {
   pixelAt,
 } from './test-videos.ts';
 import type { ProgramClip } from '../test-support/program-settings.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 
 const CANVAS = '.playback-stage canvas.game-canvas';
 const MONITOR = '[data-studio="monitor"]';
@@ -731,9 +732,8 @@ describe('removing the unused files', () => {
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
     await answerImportDialog(launched.app, [path.join(pictures, 'Thumb.png')]);
     await page.click('[data-thumb-add="image"]');
-    await page.waitForFunction(
-      (hash) => (localStorage.getItem('ord.projects') ?? '').includes(hash),
-      hashOf('Thumb.png'),
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes(hashOf('Thumb.png')),
     );
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     // A picture nothing keeps.
@@ -741,7 +741,7 @@ describe('removing the unused files', () => {
     await invoke(page, 'dialog.pickAsset', { types: ['png'] });
 
     // Each is kept by its own source only.
-    const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    const storage = JSON.stringify((await savedProject(page)).project);
     expect(storage).not.toContain(hashOf('Profile.png'));
     expect(storage).toContain(hashOf('Project.png'));
     expect(storage).toContain(hashOf('Thumb.png'));

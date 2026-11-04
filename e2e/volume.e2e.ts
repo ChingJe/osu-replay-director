@@ -9,6 +9,7 @@ import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { savedPrefs } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -24,10 +25,8 @@ afterAll(async () => {
 });
 
 /** The volumes as stored in the prefs. */
-function storedVolume(): Promise<unknown> {
-  return page.evaluate(
-    () => (JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as { volume?: unknown }).volume,
-  );
+async function storedVolume(): Promise<unknown> {
+  return (await savedPrefs(page)).volume;
 }
 
 describe('the volume popover', () => {

@@ -2,15 +2,11 @@
 // play, the video times of the lanes in pixels, and a drag with the mouse.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
+import { savedProject } from './saved.ts';
 
-/** The time line the page keeps for the play (its storage), as the studio last saved it. */
+/** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, { timeline: never }][];
-    };
-    return stored.projects.at(-1)![1].timeline;
-  });
+  return (await savedProject(page)).project.timeline;
 }
 
 /** Waits until the saved time line satisfies `check`, and returns it. */

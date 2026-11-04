@@ -24,6 +24,7 @@ import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
+import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -70,12 +71,7 @@ async function savedProject(): Promise<{
   edited: boolean;
   scenes: ExportJob['look']['scenes'];
 }> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, never][];
-    };
-    return stored.projects.at(-1)![1];
-  });
+  return (await lastProject(page)).project as never;
 }
 
 function elementOf(layout: VideoLayout, id: string): PlacedElement {
@@ -253,31 +249,15 @@ describe('the studio', () => {
     // The arrows move it by 1 px, Shift by 10, while the monitor has the keyboard.
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Shift+ArrowDown');
-    await page.waitForFunction(
-      ([x, y]) => {
-        const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-          projects: [string, EditedProject][];
-        };
-        interface EditedProject {
-          timeline: {
-            video: {
-              clips: {
-                kind: string;
-                elementId?: string;
-                transform: { position: { value: [number, number] } };
-              }[];
-            }[];
-          };
-        }
-        const clip = stored.projects
-          .at(-1)![1]
-          .timeline.video.flatMap((track) => track.clips)
-          .find((entry) => entry.kind === 'element' && entry.elementId === 'pp')!;
-        const [px, py] = clip.transform.position.value;
-        return Math.abs(px - x) < 0.01 && Math.abs(py - y) < 0.01;
-      },
-      [moved[0] + 1, moved[1] + 10] as const,
-    );
+    await savedProjectWhen(page, (saved) => {
+      const clip = saved.project.timeline.video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.kind === 'element' && entry.elementId === 'pp') as unknown as {
+        transform: { position: { value: [number, number] } };
+      };
+      const [px, py] = clip.transform.position.value;
+      return Math.abs(px - (moved[0] + 1)) < 0.01 && Math.abs(py - (moved[1] + 10)) < 0.01;
+    });
     // The safe areas show over the picture while their button is on.
     await page.click('[data-studio="safe"]');
     expect(await page.isVisible('[data-studio="safe-areas"]')).toBe(true);
@@ -296,16 +276,10 @@ describe('the studio', () => {
     await selectLayer('leaderboard');
     await page.fill('[data-field="option-rows"]', '8');
     await page.press('[data-field="option-rows"]', 'Enter');
-    await page.waitForFunction(() =>
-      (
-        JSON.parse(localStorage.getItem('ord.projects')!) as {
-          projects: [string, VideoLayout & { layout: VideoLayout }][];
-        }
-      ).projects
-        .at(-1)![1]
-        .layout.elements.some(
-          (element) => element.id === 'leaderboard' && element.options.rows === 8,
-        ),
+    await savedProjectWhen(page, (saved) =>
+      saved.project.layout.elements.some(
+        (element) => element.id === 'leaderboard' && element.options.rows === 8,
+      ),
     );
     await shot('studio-inspector');
     const job = await exportedJob();
