@@ -613,7 +613,11 @@ describe('library files', () => {
         project: {},
       },
       'projects.delete': { id: 'a'.repeat(32) },
-      'projects.exportFile': { id: 'a'.repeat(32), includeBeatmapSet: false },
+      'projects.exportPlan': { id: 'a'.repeat(32) },
+      'projects.exportFile': {
+        id: 'a'.repeat(32),
+        pack: { assets: [], replay: true, beatmapSet: false },
+      },
       'projects.previewImport': { token: 'a'.repeat(32) },
       'projects.import': { token: 'a'.repeat(32), sha256: 'b'.repeat(64), onExisting: 'replace' },
       'assets.list': {},

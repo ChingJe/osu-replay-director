@@ -177,7 +177,7 @@ export {
 } from './profile/profile.ts';
 export type { Profile, ProfileAsset, ProfilePart, ProfileParts } from './profile/profile.ts';
 export { checkProfile } from './profile/check-profile.ts';
-export { planPacking } from './profile/packing.ts';
+export { packingBlock, packingBlockText, planPacking } from './profile/packing.ts';
 export { readProfileJson } from './profile/read-profile.ts';
 export {
   PROFILE_FILE_EXTENSION,

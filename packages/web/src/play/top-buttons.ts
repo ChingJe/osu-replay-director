@@ -3,7 +3,7 @@
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { exportProject } from '../shell/project-dialogs.ts';
+import { exportProject } from '../shell/export-project-dialog.ts';
 import { flushProjects } from '../studio/project-files.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';

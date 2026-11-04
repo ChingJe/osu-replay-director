@@ -4,7 +4,7 @@
  * is plain JSON within the size a project may have, tokens of files offered for import, and local
  * paths of dropped files.
  */
-import { MAX_PROJECT_BYTES, isMd5Hex, isProjectKey } from '@ord/core';
+import { MAX_ASSETS, MAX_PROJECT_BYTES, SHA256_HEX, isMd5Hex, isProjectKey } from '@ord/core';
 import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isEmptyRequest, isJsonObject } from './request-shapes.ts';
@@ -29,6 +29,20 @@ function isProjectId(value: unknown): boolean {
   return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
 }
 
+/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and two flags. */
+function isPack(value: unknown): boolean {
+  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet'])) return false;
+  const { assets } = value;
+  return (
+    Array.isArray(assets) &&
+    assets.length <= MAX_ASSETS &&
+    assets.every((hash) => typeof hash === 'string' && SHA256_HEX.test(hash)) &&
+    new Set(assets).size === assets.length &&
+    typeof value.replay === 'boolean' &&
+    typeof value.beatmapSet === 'boolean'
+  );
+}
+
 export const PROJECT_VALIDATORS: {
   readonly [C in keyof ProjectChannels]: (request: unknown) => boolean;
 } = {
@@ -44,10 +58,9 @@ export const PROJECT_VALIDATORS: {
     isMeta(value.meta) &&
     isJsonObject(value.project, MAX_PROJECT_BYTES),
   'projects.delete': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
+  'projects.exportPlan': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.exportFile': (value) =>
-    hasExactKeys(value, ['id', 'includeBeatmapSet']) &&
-    isProjectId(value.id) &&
-    typeof value.includeBeatmapSet === 'boolean',
+    hasExactKeys(value, ['id', 'pack']) && isProjectId(value.id) && isPack(value.pack),
   'projects.pickFile': isEmptyRequest,
   'projects.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
   'projects.previewImport': (value) => hasExactKeys(value, ['token']) && isOfferToken(value.token),

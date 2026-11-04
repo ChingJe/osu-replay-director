@@ -100,7 +100,11 @@ describeWithLocalData(
           );
           const [entry] = (await source.projects.list()).filter((project) => project.key === key);
           const file = path.join(root, `${origin}.ordproject`);
-          const result = await source.projects.exportFile(entry!.id, true, file);
+          const result = await source.projects.exportFile(
+            entry!.id,
+            { assets: [], replay: true, beatmapSet: true },
+            file,
+          );
           expect(result).toMatchObject({ replay: true, beatmapSet: true, notices: [] });
 
           const target = await start(`target-${origin}`, null);

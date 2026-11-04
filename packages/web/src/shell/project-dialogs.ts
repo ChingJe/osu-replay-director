@@ -1,16 +1,13 @@
 /**
- * The dialogs that take a project to another computer: exporting one as a `.ordproject` file
- * (with or without its beatmap set) and importing one (what the file holds, and what to do with
- * a project the library has for the same play).
+ * The dialogs that import a project taken from another computer (what the file holds, and what
+ * to do with a project the library has for the same play); exporting one is `export-project-dialog.ts`.
  */
 
-import type { ProjectBeatmapState, ProjectImportPreview, ProjectSummary } from '@ord/core';
+import type { ProjectBeatmapState, ProjectImportPreview } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import { describeError, formatBytes } from '../messages.ts';
-import { settleSaves } from '../save-guard.ts';
-import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
@@ -29,70 +26,6 @@ function button(
   );
   element.addEventListener('click', onClick);
   return element;
-}
-
-// ---- Exporting ----------------------------------------------------------------------------------
-
-/**
- * Exports the project after what is waiting has been written; when it cannot be, nothing is
- * exported (the file would hold an older version of the project than the page has).
- */
-export async function exportProject(
-  project: Pick<ProjectSummary, 'id' | 'title' | 'subtitle'>,
-): Promise<void> {
-  if (await settleSaves()) {
-    openExportProjectDialog(project);
-    return;
-  }
-  showToast(
-    `${saveProblem()?.short ?? 'Not saved.'} The file would hold an older version of the project, so it was not exported.`,
-    'error',
-  );
-}
-
-/** Asks what the file is to hold, then writes it where the user chooses. */
-export function openExportProjectDialog(
-  project: Pick<ProjectSummary, 'id' | 'title' | 'subtitle'>,
-): void {
-  const { body, footer, close } = openDialog({
-    title: 'Export project',
-    name: 'export-project',
-    size: 'sm',
-  });
-  const box = el('input', { attrs: { type: 'checkbox', 'data-field': 'include-beatmap-set' } });
-  body.append(
-    el('p', {}, [el('b', { text: project.title }), el('br'), project.subtitle]),
-    el('p', {
-      class: 'faint',
-      text: 'The file holds the project, the pictures, videos and sounds it uses, and the replay it was made for. A file over 300 MB (or past 1 GB in all) is listed by name only, and shows as missing where the project is opened.',
-    }),
-    el('label', { class: 'check-row' }, [box, 'Include the beatmap set']),
-    el('p', {
-      class: 'faint',
-      text: 'Without it, the computer that opens the project looks for the beatmap by its MD5 in its library and osu! folders, and tells you if it is missing.',
-    }),
-  );
-  const cancel = button(['Cancel'], 'btn', 'cancel', close);
-  const exportButton = button([icon('upload'), 'Export…'], 'btn btn--primary', 'export', () => {
-    exportButton.disabled = true;
-    call('projects.exportFile', { id: project.id, includeBeatmapSet: box.checked }).then(
-      (result) => {
-        if (result === null) {
-          exportButton.disabled = false;
-          return;
-        }
-        close();
-        showToast(`Exported ${result.fileName}.`, 'success');
-        for (const notice of result.notices) showToast(notice, 'warning');
-      },
-      (error: unknown) => {
-        exportButton.disabled = false;
-        showToast(describeError(error), 'error');
-      },
-    );
-  });
-  footer.append(cancel, exportButton);
-  exportButton.focus();
 }
 
 // ---- Importing ----------------------------------------------------------------------------------

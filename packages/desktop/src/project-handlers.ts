@@ -18,7 +18,15 @@ import type { SaveDialogOptions } from './save-files.ts';
 export interface ProjectHandlerContext {
   projects: Pick<
     ProjectService,
-    'list' | 'get' | 'setAside' | 'save' | 'delete' | 'exportFile' | 'previewImport' | 'import'
+    | 'list'
+    | 'get'
+    | 'setAside'
+    | 'save'
+    | 'delete'
+    | 'exportFile'
+    | 'exportPlan'
+    | 'previewImport'
+    | 'import'
   >;
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
@@ -65,7 +73,8 @@ export function createProjectHandlers(
       await projects.delete(id, context.trashItem);
       return null;
     },
-    'projects.exportFile': async ({ id, includeBeatmapSet }) => {
+    'projects.exportPlan': ({ id }) => projects.exportPlan(id),
+    'projects.exportFile': async ({ id, pack }) => {
       const title = (await projects.list()).find((entry) => entry.id === id)?.title ?? '';
       const chosen = await context.showSaveDialog({
         title: 'Export a project',
@@ -77,7 +86,7 @@ export function createProjectHandlers(
       });
       if (chosen === null) return null;
       const file = await withExtension(chosen, PROJECT_FILE_EXTENSION);
-      return projects.exportFile(id, includeBeatmapSet, file);
+      return projects.exportFile(id, pack, file);
     },
     'projects.pickFile': async () => {
       const [file] = await context.showOpenDialog(PROJECT_OPEN_DIALOG);

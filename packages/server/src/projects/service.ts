@@ -6,7 +6,9 @@
 import path from 'node:path';
 import { isProjectKey } from '@ord/core';
 import type {
+  ProjectExportPlan,
   ProjectExportResult,
+  ProjectPack,
   ProjectImportPreview,
   ProjectImportResult,
   ProjectMeta,
@@ -88,8 +90,13 @@ export class ProjectService {
   }
 
   /** Writes the project file `id` as the `.ordproject` file `file` (see `projects.exportFile`). */
-  exportFile(id: string, includeBeatmapSet: boolean, file: string): Promise<ProjectExportResult> {
-    return this.#transfer.exportFile(id, includeBeatmapSet, file);
+  exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
+    return this.#transfer.exportFile(id, pack, file);
+  }
+
+  /** What the project `id` can take along in a `.ordproject` file. */
+  exportPlan(id: string): Promise<ProjectExportPlan> {
+    return this.#transfer.exportPlan(id);
   }
 
   /** What the `.ordproject` file `file` holds; writes nothing. */

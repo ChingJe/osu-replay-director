@@ -155,6 +155,7 @@ function rejectingServiceHandlers() {
     'projects.setAside': reject,
     'projects.save': reject,
     'projects.delete': reject,
+    'projects.exportPlan': reject,
     'projects.exportFile': reject,
     'projects.pickFile': reject,
     'projects.dropFile': reject,

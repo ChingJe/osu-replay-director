@@ -10,7 +10,8 @@ import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
 import { confirmDelete } from './library-dialogs.ts';
-import { exportProject, openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
+import { exportProject } from './export-project-dialog.ts';
+import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
 import { playOfProject } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 

@@ -6,7 +6,7 @@
 import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ProjectMeta } from '@ord/core';
+import type { ProjectExportPlan, ProjectMeta, ProjectPack } from '@ord/core';
 import { PROJECT_ARCHIVE_LIMITS, projectArchiveProblem } from '@ord/core';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -105,12 +105,22 @@ async function exportProject(
   key: string,
   includeBeatmapSet: boolean,
   fileName = 'out.ordproject',
+  choose?: (plan: ProjectExportPlan) => ProjectPack,
 ) {
   const [entry] = (await computer.projects.list()).filter((project) => project.key === key);
   const file = path.join(root, 'files', fileName);
   await mkdir(path.dirname(file), { recursive: true });
-  const result = await computer.projects.exportFile(entry!.id, includeBeatmapSet, file);
-  return { file, result };
+  const plan = await computer.projects.exportPlan(entry!.id);
+  // By default, as the dialog starts: the files that can be packed and the replay, the beatmap set as asked.
+  const pack = choose?.(plan) ?? {
+    assets: plan.assets
+      .filter((asset) => asset.bytes <= PROJECT_ARCHIVE_LIMITS.assetBytes)
+      .map((asset) => asset.sha256),
+    replay: true,
+    beatmapSet: includeBeatmapSet,
+  };
+  const result = await computer.projects.exportFile(entry!.id, pack, file);
+  return { file, result, plan };
 }
 
 const PROJECT = { layout: { elements: [{ picture: TINY_PNG_SHA256 }] }, edited: true };
@@ -316,6 +326,128 @@ describe('a project taken to another computer', () => {
     expect(await b.projects.list()).toEqual([]);
     expect(await b.assets.list()).toEqual([]);
     expect(await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => [])).toEqual([]);
+  });
+});
+
+describe('what an export packs', () => {
+  const KEY = `auto:${'2'.repeat(32)}`;
+  const OTHER = 'f'.repeat(64);
+
+  it('tells what the project can take along: files with where they are used and their sizes, the replay, the beatmap set', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    await addPicture(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await a.projects.save(key, META(play.md5), {
+      layout: { elements: [{ id: 'logo-1', name: 'My logo', options: { file: TINY_PNG_SHA256 } }] },
+    });
+    const [entry] = await a.projects.list();
+    const plan = await a.projects.exportPlan(entry!.id);
+    expect(plan.assets).toEqual([
+      {
+        sha256: TINY_PNG_SHA256,
+        type: 'png',
+        name: 'logo.png',
+        bytes: TINY_PNG.length,
+        usedBy: ['Element My logo'],
+      },
+    ]);
+    expect(plan.replay!.bytes).toBe(play.replayBytes.length);
+    expect(plan.beatmapSet!.bytes).toBeGreaterThan(0);
+    // Auto's project has no replay; a play without a beatmap set in the library has none to take.
+    await a.projects.save(`auto:${'9'.repeat(32)}`, META(null), {});
+    const other = (await a.projects.list()).find((project) => project.key?.startsWith('auto:'))!;
+    expect(await a.projects.exportPlan(other.id)).toEqual({
+      assets: [],
+      replay: null,
+      beatmapSet: null,
+    });
+  });
+
+  it('packs the files the user ticked, and only names the others, which show as missing', async () => {
+    const a = await start('a');
+    await addPicture(a, 'play-a');
+    await a.projects.save(KEY, META(null), { files: [TINY_PNG_SHA256] });
+    const { file, result } = await exportProject(a, KEY, false, 'none.ordproject', () => ({
+      assets: [],
+      replay: false,
+      beatmapSet: false,
+    }));
+    expect(result.assets).toEqual({ packed: 0, named: 1 });
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview.assets).toEqual({ total: 1, packed: 0, named: 1 });
+    const imported = await b.projects.import(file, preview.sha256, 'replace');
+    expect(imported.assets).toEqual({ added: 0, missing: 1 });
+    expect(await b.assets.list()).toEqual([]);
+    expect(await b.projects.get(KEY)).toMatchObject({ project: { files: [TINY_PNG_SHA256] } });
+  });
+
+  it('refuses, whatever the page asks, a file that is not the project’s or cannot be packed', async () => {
+    const a = await start('a');
+    await addPicture(a, 'play-a');
+    await a.projects.save(KEY, META(null), { files: [TINY_PNG_SHA256, OTHER] });
+    const [entry] = await a.projects.list();
+    const out = path.join(root, 'files', 'x.ordproject');
+    await mkdir(path.dirname(out), { recursive: true });
+    await expect(
+      a.projects.exportFile(entry!.id, { assets: [OTHER], replay: false, beatmapSet: false }, out),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    // A file over the limit of one file, and files that together pass the total.
+    const mb = 1024 * 1024;
+    a.assets.list = async () => [
+      { sha256: TINY_PNG_SHA256, type: 'png', name: 'a', bytes: 301 * mb, durationMs: null },
+      { sha256: OTHER, type: 'png', name: 'b', bytes: 10, durationMs: null },
+    ];
+    await expect(
+      a.projects.exportFile(
+        entry!.id,
+        { assets: [TINY_PNG_SHA256], replay: false, beatmapSet: false },
+        out,
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: expect.stringMatching(/300 MB/) });
+    a.assets.list = async () =>
+      ['1', '2', '3', '4'].map((c) => ({
+        sha256: c.repeat(64),
+        type: 'png' as const,
+        name: c,
+        bytes: 300 * mb,
+        durationMs: null,
+      }));
+    await a.projects.save(KEY, META(null), {
+      files: ['1', '2', '3', '4'].map((c) => c.repeat(64)),
+    });
+    await expect(
+      a.projects.exportFile(
+        entry!.id,
+        { assets: ['1', '2', '3', '4'].map((c) => c.repeat(64)), replay: false, beatmapSet: false },
+        out,
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: expect.stringMatching(/1 GB/) });
+  });
+
+  it('leaves the replay out when unticked: the other computer looks for it by its hash, and says when it has none', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await a.projects.save(key, META(play.md5), { a: 1 });
+    const { file, result } = await exportProject(a, key, true, 'norep.ordproject', () => ({
+      assets: [],
+      replay: false,
+      beatmapSet: true,
+    }));
+    expect(result).toMatchObject({ replay: false, beatmapSet: true });
+    const without = await start('without');
+    const preview = await without.projects.previewImport(file);
+    expect(preview).toMatchObject({ replay: 'missing', beatmap: 'included' });
+    // The project still arrives; opening it will say the replay is missing.
+    const imported = await without.projects.import(file, preview.sha256, 'replace');
+    expect(imported.key).toBe(key);
+    expect(await without.library.listReplays()).toEqual([]);
+    // A computer that has the replay finds it by its hash.
+    const has = await start('has');
+    await withPlay(has, 'play-has');
+    expect((await has.projects.previewImport(file)).replay).toBe('in-library');
   });
 });
 

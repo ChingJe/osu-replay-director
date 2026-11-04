@@ -22,7 +22,7 @@ import { createStyleRegistry } from '../src/styles/registry.ts';
 import { templateDesign } from '../src/thumbnail/templates.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { ProfileTracks } from '../src/edit/profile-tracks.ts';
-import { planPacking } from '../src/profile/packing.ts';
+import { packingBlock, packingBlockText, planPacking } from '../src/profile/packing.ts';
 import { transform } from './edit-fixtures.ts';
 
 const HASH_A = 'a'.repeat(64);
@@ -559,6 +559,29 @@ describe('files that are only named', () => {
     expect([...plan.packed].sort()).toEqual(['a', 'b', 'd', 'f']);
     expect([...plan.named].sort()).toEqual(['c', 'e']);
     expect(planPacking([])).toEqual({ packed: new Set(), named: new Set() });
+  });
+
+  it('leave out what the user chose not to pack, which then takes no room', () => {
+    const file = (sha256: string, mb: number) => ({ sha256, bytes: mb * 1024 * 1024 });
+    const files = [file('a', 300), file('b', 300), file('c', 300), file('d', 200)];
+    // Alone, 300 + 300 + 200 = 800 MB are packed and the third 300 MB file does not fit.
+    expect([...planPacking(files).named]).toEqual(['c']);
+    // Leaving 'a' out makes room for 'c', and 'a' is only named.
+    const plan = planPacking(files, { exclude: new Set(['a']) });
+    expect([...plan.packed].sort()).toEqual(['b', 'c', 'd']);
+    expect([...plan.named]).toEqual(['a']);
+    // Leaving everything out packs nothing; a hash that is not a file changes nothing.
+    expect(planPacking(files, { exclude: new Set(['a', 'b', 'c', 'd', 'z']) }).packed.size).toBe(0);
+  });
+
+  it('say why a file cannot be ticked: too large for one file, or no room left in the total', () => {
+    const mb = 1024 * 1024;
+    expect(packingBlock(300 * mb, 0)).toBeNull();
+    expect(packingBlock(301 * mb, 0)).toBe('too-large');
+    expect(packingBlock(300 * mb, 724 * mb)).toBeNull();
+    expect(packingBlock(300 * mb, 725 * mb)).toBe('no-room');
+    expect(packingBlockText('too-large')).toMatch(/300 MB/);
+    expect(packingBlockText('no-room')).toMatch(/1 GB/);
   });
 });
 

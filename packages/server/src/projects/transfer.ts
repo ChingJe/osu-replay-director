@@ -34,7 +34,9 @@ import type {
   ProfileAsset,
   ProjectArchive,
   ProjectBeatmapState,
+  ProjectExportPlan,
   ProjectExportResult,
+  ProjectPack,
   ProjectImportPreview,
   ProjectImportResult,
   ProjectSummary,
@@ -46,6 +48,7 @@ import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../file-hash.ts';
 import { ZipStream } from '../zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
+import { usesOf } from './uses.ts';
 import { projectIdOf } from './store.ts';
 import type { ProjectStore } from './store.ts';
 
@@ -137,53 +140,55 @@ export class ProjectTransfer {
     return null;
   }
 
+  /** The files of the beatmap set `set` as the library keeps them: their names in the set and where they are. */
+  async #beatmapSetFiles(
+    set: BeatmapSetInfo,
+  ): Promise<{ name: string; file: string; bytes: number }[]> {
+    const { files } = await this.#options.library.beatmapSetManifest(set.id);
+    const found: { name: string; file: string; bytes: number }[] = [];
+    const seen = new Set<string>();
+    for (const actual of Object.values(files)) {
+      if (seen.has(actual) || !actual.split('/').every(isSafeSegment)) continue;
+      seen.add(actual);
+      const file = await this.#options.resolveFile(ordUrl('songs', set.id, actual));
+      if (file === null) continue;
+      found.push({ name: actual, file, bytes: (await stat(file)).size });
+    }
+    return found;
+  }
+
   /**
    * Writes the beatmap set `set` as an archive (an `.osz`) to `target`: every file of the set,
    * read from where the library keeps it. BAD_REQUEST when the set is larger than a project file
    * may hold.
    */
   async #writeBeatmapSet(set: BeatmapSetInfo, target: string): Promise<void> {
-    const { files } = await this.#options.library.beatmapSetManifest(set.id);
+    const files = await this.#beatmapSetFiles(set);
+    if (
+      files.reduce((sum, entry) => sum + entry.bytes, 0) > PROJECT_ARCHIVE_LIMITS.beatmapSetBytes
+    ) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The beatmap set is larger than a project file may hold; export without it.',
+      );
+    }
     const handle = await open(target, 'wx');
     try {
       const zip = new ZipStream(handle);
-      let total = 0;
-      const seen = new Set<string>();
-      for (const actual of Object.values(files)) {
-        const segments = actual.split('/');
-        if (seen.has(actual) || !segments.every(isSafeSegment)) continue;
-        seen.add(actual);
-        const file = await this.#options.resolveFile(ordUrl('songs', set.id, actual));
-        if (file === null) continue;
-        total += (await stat(file)).size;
-        if (total > PROJECT_ARCHIVE_LIMITS.beatmapSetBytes) {
-          throw new OrdError(
-            'BAD_REQUEST',
-            'The beatmap set is larger than a project file may hold; export without it.',
-          );
-        }
-        await zip.addStoredFile(actual, file);
-      }
+      for (const entry of files) await zip.addStoredFile(entry.name, entry.file);
       await zip.finish();
     } finally {
       await handle.close();
     }
   }
 
-  /**
-   * Writes the project file `id` as the `.ordproject` file `file`, with the beatmap set when
-   * `includeBeatmapSet`. What cannot be included (a replay that cannot be read, a beatmap set
-   * the library does not have) is left out and told in the result's notices.
-   */
-  async exportFile(
-    id: string,
-    includeBeatmapSet: boolean,
-    file: string,
-  ): Promise<ProjectExportResult> {
+  /** The stored project `id`, and the asset files it names that the library has. */
+  async #forExport(id: string) {
     const { store, assets } = this.#options;
     const key = await store.keyOf(id);
-    if (key === null)
+    if (key === null) {
       throw new OrdError('NOT_FOUND', 'That project is not there (or cannot be read).');
+    }
     const stored = await store.get(key);
     if (stored.status !== 'ok') {
       throw new OrdError(
@@ -191,11 +196,70 @@ export class ProjectTransfer {
         'That project file cannot be read, so it cannot be exported.',
       );
     }
-    const notices: string[] = [];
     // The files of the asset folder the project names (the hashes written anywhere in it).
     const named = new Set(JSON.stringify(stored.project).match(/[0-9a-f]{64}/g) ?? []);
     const present = (await assets.list()).filter((asset) => named.has(asset.sha256));
-    const plan = planPacking(present);
+    return { key, stored, present };
+  }
+
+  /** What project `id` can take along, with sizes and where each file is used. */
+  async exportPlan(id: string): Promise<ProjectExportPlan> {
+    const { key, stored, present } = await this.#forExport(id);
+    let replay: { bytes: number } | null = null;
+    if (key.startsWith('replay:')) {
+      const found = await this.#replayFile(key);
+      replay = found === null ? null : { bytes: found.bytes };
+    }
+    const md5 = await this.#md5Of(key, stored.meta);
+    const set =
+      md5 === null ? undefined : setWith(await this.#options.library.listBeatmapSets(), md5);
+    const beatmapSet =
+      set === undefined
+        ? null
+        : {
+            bytes: (await this.#beatmapSetFiles(set)).reduce((sum, entry) => sum + entry.bytes, 0),
+          };
+    return {
+      assets: present.map(({ sha256, type, name, bytes }) => ({
+        sha256,
+        type,
+        name,
+        bytes,
+        usedBy: usesOf(stored.project, sha256),
+      })),
+      replay,
+      beatmapSet,
+    };
+  }
+
+  /**
+   * Writes the project file `id` as the `.ordproject` file `file` with what `pack` chooses. The
+   * choice is checked here, not trusted: a file that is not the project's, or that cannot be
+   * packed within the limits, is refused. What cannot be included (a replay that cannot be read,
+   * a beatmap set the library does not have) is left out and told in the result's notices.
+   */
+  async exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
+    const { assets } = this.#options;
+    const { key, stored, present } = await this.#forExport(id);
+    const notices: string[] = [];
+    const chosen = new Set(pack.assets);
+    const known = new Set(present.map((asset) => asset.sha256));
+    for (const sha256 of chosen) {
+      if (!known.has(sha256)) {
+        throw new OrdError('BAD_REQUEST', 'A file to pack is not one the project uses.');
+      }
+    }
+    const plan = planPacking(present, {
+      exclude: new Set(present.filter((a) => !chosen.has(a.sha256)).map((a) => a.sha256)),
+    });
+    for (const sha256 of chosen) {
+      if (!plan.packed.has(sha256)) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'A file chosen to be packed is over the limit of one file (300 MB) or would take the files past 1 GB in all.',
+        );
+      }
+    }
     const archived: ProfileAsset[] = present.map(({ sha256, type, name, bytes }) => ({
       sha256,
       type,
@@ -204,7 +268,7 @@ export class ProjectTransfer {
       packed: plan.packed.has(sha256),
     }));
     let replay: { file: string; bytes: number; sha256: string } | null = null;
-    if (key.startsWith('replay:')) {
+    if (pack.replay && key.startsWith('replay:')) {
       replay = await this.#replayFile(key);
       if (replay === null) {
         notices.push('The replay could not be read, so it is not in the file.');
@@ -214,7 +278,7 @@ export class ProjectTransfer {
     try {
       let beatmapSet: string | null = null;
       let beatmapSetFile: { bytes: number; sha256: string } | null = null;
-      if (includeBeatmapSet) {
+      if (pack.beatmapSet) {
         const md5 = await this.#md5Of(key, stored.meta);
         const set =
           md5 === null ? undefined : setWith(await this.#options.library.listBeatmapSets(), md5);

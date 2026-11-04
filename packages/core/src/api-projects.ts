@@ -14,6 +14,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { LibraryKind } from './api-library.ts';
+import type { AssetType } from './asset-refs.ts';
 
 /** What every project file's `format` says. */
 export const PROJECT_FORMAT = 'osu-replay-director/project';
@@ -108,15 +109,22 @@ export interface ProjectChannels {
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
   'projects.delete': { request: { id: string }; response: null };
   /**
-   * Shows the save dialog and writes the project `id` as a `.ordproject` file: the project, the
-   * asset files it names (those that fit the limits of a style profile's files), the replay it
-   * was made for, and with `includeBeatmapSet` the beatmap set too (read from the library or
-   * the osu! folders, never written). Resolves to what was written, or null when the dialog was
-   * cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project file that
-   * cannot be read, or a beatmap set larger than a file may hold.
+   * What the project `id` can take along in a `.ordproject` file, for the export dialog: its asset
+   * files (each with where it is used), its replay and the beatmap set, with their sizes.
+   */
+  'projects.exportPlan': { request: { id: string }; response: ProjectExportPlan };
+  /**
+   * Shows the save dialog and writes the project `id` as a `.ordproject` file with what `pack`
+   * says: the asset files whose hashes it lists, the replay it was made for, the whole beatmap set
+   * (read from the library or the osu! folders, never written). What is not packed is only named
+   * and shows as missing where the project is opened (the replay is looked for by its hash, the
+   * beatmap by its MD5). BAD_REQUEST for a file that cannot be packed (over the limit of one file,
+   * or past the total) or that the project does not use. Resolves to what was written, or null when
+   * the dialog was cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project
+   * file that cannot be read, or a beatmap set larger than a file may hold.
    */
   'projects.exportFile': {
-    request: { id: string; includeBeatmapSet: boolean };
+    request: { id: string; pack: ProjectPack };
     response: ProjectExportResult | null;
   };
   /**
@@ -146,6 +154,31 @@ export interface ProjectChannels {
     request: { token: string; sha256: string; onExisting: 'replace' | 'copy' };
     response: ProjectImportResult;
   };
+}
+
+/** What the user chose to pack in an exported project. */
+export interface ProjectPack {
+  /** The SHA-256 of each asset file to pack (the others are only named). */
+  assets: string[];
+  replay: boolean;
+  beatmapSet: boolean;
+}
+
+/** A file the project could take along. */
+export interface ProjectExportPlan {
+  assets: {
+    sha256: string;
+    type: AssetType;
+    /** The name the asset folder shows for it. */
+    name: string;
+    bytes: number;
+    /** Where the project uses it ("Element Logo", "Clip Long sound"), at most a few. */
+    usedBy: string[];
+  }[];
+  /** The replay file; null for the project of Auto, or when it cannot be read. */
+  replay: { bytes: number } | null;
+  /** The whole beatmap set; null when the library has none for the project. */
+  beatmapSet: { bytes: number } | null;
 }
 
 /** What an export wrote. */
@@ -210,6 +243,7 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.setAside',
   'projects.save',
   'projects.delete',
+  'projects.exportPlan',
   'projects.exportFile',
   'projects.pickFile',
   'projects.dropFile',
