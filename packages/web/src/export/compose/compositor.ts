@@ -144,6 +144,11 @@ export class Compositor {
     this.hasFailCard = failCard;
   }
 
+  /** How many playbacks the compositor made so far (see `ShotPool.size`). */
+  get sessions(): number {
+    return this.pool.size;
+  }
+
   /** The textures and drawing helpers, for the frame renderer's own steps (the motion blur). */
   get drawing(): DrawKit {
     return this.kit;

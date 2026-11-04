@@ -1,0 +1,331 @@
+/**
+ * Draws the frames of a video from its time line: `framePlanAt` says what each frame shows, the
+ * compositor (`compose/compositor.ts`) draws it with the same renderer, widgets and scenes as the
+ * player, at the video's size, on the canvas of a fixed-size `GameRenderer`. The export draws its
+ * frames with it, and so does the studio's preview, which is why what the monitor shows is the
+ * video: both go through this class, with the frame clock (`frameTime`, `subframeTimes`) instead
+ * of the audio clock.
+ *
+ * - **Gameplay**: one `PlaybackSession` for each play the plan draws at once, whose music is a
+ *   manual clock (`ManualMusic`: set per subframe, no sound: the hit sounds are in the mix).
+ *   Sessions only go forward in time; one moved backwards is brought up to the time silently
+ *   (`prepare`).
+ * - **Real-time animations** (the cursor trail, short fades) read the frame's video time instead
+ *   of `performance.now()` (`RenderFrame.wallTime`), so a frame is the same in every run.
+ * - **Motion blur**: the subframes of a frame are drawn to a render texture and averaged with
+ *   equal weights (in the sRGB values as drawn), then copied to the output canvas.
+ * - **Starting in the middle**: what a frame draws depends on the frames before it only through
+ *   the playbacks that go on from one frame to the next (the cursor's trail, the shakes, the
+ *   HUD's animations), so a render that starts at frame `k` first goes through the frames its
+ *   playbacks have been running since without drawing them (`warmUp`), which gives the frames
+ *   the whole video would.
+ * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
+ */
+
+import { frameTime, jobElements, subframeTimes } from '@ord/core';
+import type {
+  AssetRef,
+  ComponentTheme,
+  LayoutRect,
+  MotionBlurSettings,
+  SceneData,
+  SceneKind,
+  SceneLook,
+  VideoLayout,
+  WidgetSources,
+} from '@ord/core';
+import { framePlanAt } from '@ord/core/edit';
+import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
+import { createPlaySession } from '../playback/playback-setup.ts';
+import type { PlayParts } from '../playback/playback-setup.ts';
+import { describeStyleWarning } from '../render/hud/hud.ts';
+import { styleDefaultBox } from '../render/hud/hud-styles.ts';
+import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
+import type { GameRenderer } from '../render/renderer.ts';
+import type { HudState } from '../render/types.ts';
+import type { SceneView } from '../scenes/scene-view.ts';
+import { Compositor } from './compose/compositor.ts';
+import type { Shot } from './compose/shot-pool.ts';
+import { ExportFailure } from './export-failure.ts';
+import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
+import { capturingRenderer } from './shot-capture.ts';
+import { continuingKeys, warmUpStart } from './warm-up.ts';
+
+/** What a renderer draws frames of: the play and the renderer the compositor draws with. */
+export interface PlanRenderSetup {
+  /** A fixed-size renderer at the video's size; the caller owns it. */
+  readonly game: GameRenderer;
+  /** What sessions of the play are made from. */
+  readonly play: PlayParts;
+  /** What the information widgets show. */
+  readonly widgets: WidgetSources;
+  /** What the time line is drawn from. */
+  readonly facts: PlayFacts;
+  /** The video's size in pixels: the renderer's frame. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly fps: number;
+  readonly motionBlur: MotionBlurSettings;
+  /**
+   * Makes the playback of the play for the renderer's shot `index`, on its own clock. Absent:
+   * a new one each time. A caller that makes more renderers over the same play keeps them
+   * (each is made again from the start by the next frame, so they need not be new).
+   */
+  readonly makeShot?: (index: number, game: GameRenderer) => Shot;
+}
+
+/** What the time line and the look of the video are, which an edit of the project changes. */
+export interface PlanProject {
+  readonly timeline: EditTimeline;
+  readonly layout: VideoLayout;
+  readonly theme: Readonly<ComponentTheme>;
+  readonly sceneLooks: Readonly<Record<SceneKind, SceneLook>>;
+  /** The files of the layout's elements (names the elements' files by hash). */
+  readonly assets: readonly AssetRef[];
+  /** The hashes of the files the library does not have: their elements draw the placeholder. */
+  readonly absent: ReadonlySet<string>;
+  /** Missing files by hash, with the name the placeholder shows (`PlanInput.offline`). */
+  readonly offline: ReadonlyMap<string, string>;
+  /** The scenes' views by kind (none without scene data); the caller owns them. */
+  readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  /** What the failure effect reads; null without it (a failure shows the play only). */
+  readonly sceneData: SceneData | null;
+  /** What elements show where the play's result is (cards, or no play). */
+  readonly result: Readonly<HudState>;
+  /** Whether the plan leaves out the tracks and groups the user hid (the preview does). */
+  readonly preview: boolean;
+}
+
+/** How `PlanRenderer.render` gets to a frame that does not follow the last one. */
+export interface RenderOptions {
+  /**
+   * `restart` (default): the frames the playbacks have been running over are gone through
+   * first, so the frame is the one the whole video has. `follow`: the playbacks go on from where
+   * the last frame left them, whatever the distance (a frame clock that skips frames when the
+   * computer is behind).
+   */
+  readonly jump?: 'restart' | 'follow';
+  /** With `restart`: the most frames of warm-up (fewer than the exact one is quick, and may differ slightly). */
+  readonly warmUpFrames?: number;
+  /**
+   * Whether to wait for the frames of the pictures and videos the frame shows to be decoded
+   * (default). False draws what is decoded, and the media asks for a new frame when more is.
+   */
+  readonly waitForMedia?: boolean;
+  /** With `restart`: stops the warm-up when it returns true (the caller moved on); the frame is then not drawn. */
+  readonly abandon?: () => boolean;
+}
+
+/** A frame was not drawn because the caller moved on (`RenderOptions.abandon`). */
+export class Abandoned extends Error {}
+
+export class PlanRenderer {
+  /** The elements' parts and the compositor of the project, made once for it. */
+  private compositor: Compositor;
+  private input: PlanInput;
+  private readonly setup: PlanRenderSetup;
+  /** The index of the frame drawn last; `-2` before the first. */
+  private last = -2;
+  private disposed = false;
+  readonly warnings: readonly string[];
+  /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
+  readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
+
+  constructor(setup: PlanRenderSetup, project: PlanProject) {
+    this.setup = setup;
+    const { game } = setup;
+    const { timeline, layout } = project;
+    const files = jobElements(layout, project.assets);
+    // The elements some clip shows, but not those whose file the library lacks: nothing is made
+    // of them (a part would ask for the file), their clips draw the placeholder.
+    const clipped = new Set<string>();
+    const lost = new Set<string>();
+    for (const track of timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind !== 'element') continue;
+        const asset = files.get(clip.elementId)?.asset;
+        if (asset == null || !project.absent.has(asset.sha256)) clipped.add(clip.elementId);
+        else lost.add(clip.elementId);
+      }
+    }
+    const elements = game.elementLayers({ layout, theme: project.theme }, clipped);
+    elements.layout(game.frameLayout);
+    this.warnings = elements.warnings.map(describeStyleWarning);
+    // The boxes of the clips that have none of their own, worked out once.
+    const resolvedRects = new Map<string, LayoutRect>();
+    for (const id of clipped) if (elements.has(id)) resolvedRects.set(id, elements.box(id, null));
+    // An element whose file is missing has no part, but its clips draw the placeholder in the
+    // box the style gives (and a group's pivot is worked out from it).
+    for (const element of layout.elements) {
+      const box = lost.has(element.id) ? styleDefaultBox(element) : null;
+      if (box !== null) resolvedRects.set(element.id, box);
+    }
+    const playfield = layout.elements.find((element) => element.type === 'playfield');
+    const playfieldBox = game
+      .elementBoxes(playfield?.id ?? 'playfield')
+      .get(playfield?.id ?? 'playfield');
+    if (playfieldBox !== undefined) resolvedRects.set('playfield', playfieldBox);
+    this.resolvedRects = resolvedRects;
+    this.input = {
+      timeline,
+      facts: setup.facts,
+      frameMs: 1000 / setup.fps,
+      preview: project.preview,
+      offline: project.offline,
+      elements: files,
+      resolvedRects,
+    };
+    this.compositor = new Compositor({
+      game,
+      timeline,
+      facts: setup.facts,
+      size: setup.size,
+      makeShot: (index) => this.makeShot(index),
+      scenes: project.scenes,
+      sceneLooks: project.sceneLooks,
+      sceneData: project.sceneData,
+      theme: project.theme,
+      elements,
+      result: project.result,
+      playfieldAnchor: playfield?.anchor ?? 'auto',
+      resolvedRects,
+    });
+  }
+
+  /** A playback of the play on its own manual clock, drawing with the renderer's shot `index`. */
+  private makeShot(index: number): Shot {
+    const { setup } = this;
+    if (setup.makeShot !== undefined) return setup.makeShot(index, setup.game);
+    return createShot(setup.play, setup.widgets, setup.game, index);
+  }
+
+  /** The plan of the frame `time` (video ms) of the project. */
+  planAt(time: number, whole: number = time): ReturnType<typeof framePlanAt> {
+    return framePlanAt(this.input, time, whole);
+  }
+
+  /**
+   * Draws frame `index` of the video (with its subframes). Frames are drawn in increasing
+   * order; a first frame, or one that does not follow the last, is a start (see `RenderOptions`).
+   */
+  async render(index: number, options: RenderOptions = {}): Promise<void> {
+    if (this.disposed) throw new Error('The frame renderer was disposed.');
+    const follow = options.jump === 'follow' && this.last >= -1;
+    if (index !== this.last + 1 && !follow) {
+      this.last = -2;
+      await this.warmUp(index, options);
+    }
+    const wait = options.waitForMedia !== false;
+    await this.drawFrame(index, false, wait);
+    this.last = index;
+  }
+
+  /** The keys of what frame `index` draws that goes on from one frame to the next. */
+  private continuing(index: number): Set<string> {
+    const { fps, motionBlur } = this.setup;
+    const keys = new Set<string>();
+    const whole = frameTime(index, fps);
+    for (const time of subframeTimes(index, fps, motionBlur)) {
+      for (const key of continuingKeys(framePlanAt(this.input, time, whole).layers)) keys.add(key);
+    }
+    return keys;
+  }
+
+  /**
+   * Starts afresh at frame `index`: goes through the frames before it that the playbacks and
+   * elements it draws have been running over, drawing nothing.
+   */
+  private async warmUp(index: number, options: RenderOptions): Promise<void> {
+    this.compositor.restart();
+    const start = warmUpStart(index, (at) => this.continuing(at), options.warmUpFrames);
+    for (let at = start; at < index; at++) {
+      if (options.abandon?.() === true) throw new Abandoned();
+      await this.drawFrame(at, true, true);
+    }
+  }
+
+  /** Draws frame `index`, or with `dry` only goes through it (see the compositor). */
+  private async drawFrame(index: number, dry: boolean, wait: boolean): Promise<void> {
+    const { fps, motionBlur } = this.setup;
+    const whole = frameTime(index, fps);
+    const times = subframeTimes(index, fps, motionBlur);
+    const plans = times.map((time) => framePlanAt(this.input, time, whole));
+    const compositor = this.compositor;
+    compositor.beginFrame();
+    if (!dry)
+      await this.prepareMedia(
+        plans.flatMap((plan) => plan.layers),
+        wait,
+      );
+    if (dry) {
+      for (const [i, plan] of plans.entries()) compositor.compose(plan, times[i]!, null, true);
+    } else if (plans.length === 1) {
+      compositor.compose(plans[0]!, times[0]!, null, false);
+    } else {
+      // Every subframe is drawn into `frame` and added into `sum` at 1/N of its value.
+      const kit = compositor.drawing;
+      const sum = kit.texture('sum', kit.floatTargets());
+      const frame = kit.texture('frame');
+      kit.clearTransparent(sum);
+      plans.forEach((plan, i) => {
+        compositor.compose(plan, times[i]!, frame, false);
+        kit.addInto(frame, sum, 1 / plans.length);
+      });
+      kit.present(sum);
+    }
+    compositor.endFrame();
+  }
+
+  /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
+  private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
+    const clocks = new Set<number>();
+    for (const layer of layers) {
+      if (layer.kind === 'element' && layer.clock !== null && layer.offline === null) {
+        clocks.add(layer.clock);
+      }
+    }
+    if (clocks.size === 0) return;
+    const prepared = windowAssetMedia().prepare([...clocks]);
+    if (!wait) {
+      // Drawn as it is; the media tells the page when the frames are there.
+      prepared.catch(() => {});
+      return;
+    }
+    try {
+      await prepared;
+    } catch (error) {
+      if (error instanceof MissingPicture) throw new ExportFailure(error.message);
+      throw error;
+    }
+  }
+
+  /** The number of playbacks made so far (see `ShotPool`). */
+  get sessions(): number {
+    return this.compositor.sessions;
+  }
+
+  /** Lets go of what was made for the project (the renderer, the scenes' views are the caller's). */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.compositor.dispose();
+  }
+}
+
+/** A playback of `play` on its own manual clock, drawing with `game`'s shot `index`. */
+export function createShot(
+  play: PlayParts,
+  widgets: WidgetSources,
+  game: GameRenderer,
+  index: number,
+): Shot {
+  const music = new ManualMusic();
+  // The session's frames are kept and drawn by the compositor, into the target it chooses.
+  const { renderer, captured } = capturingRenderer(() => game.resetShot(index));
+  const session = createPlaySession(play, {
+    renderer,
+    music,
+    hitSounds: SILENT_HIT_SOUNDS,
+    widgets: { sources: widgets },
+  });
+  return { session, music, captured, index, time: Number.NaN };
+}

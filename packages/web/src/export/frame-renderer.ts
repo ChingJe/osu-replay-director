@@ -1,47 +1,19 @@
 /**
- * Draws the frames of an export. The job's time line says what each frame shows
- * (`framePlanAt`); the compositor (`compose/compositor.ts`) draws it with the same renderer,
- * widgets and scenes as the player, at the video's size, on a canvas of its own (not the
- * window's), driven by the export's frame clock (`frameTime`, `subframeTimes`) instead of the
- * audio clock.
- *
- * - **Gameplay**: one `PlaybackSession` for each play the plan draws at once, whose music is a
- *   manual clock (`ManualMusic`: set per subframe, no sound: the hit sounds are in the offline
- *   mix). Sessions only go forward in time; one moved backwards is brought up to the time
- *   silently (`prepare`).
- * - **Real-time animations** (the cursor trail, short fades) read the frame's video time instead
- *   of `performance.now()` (`RenderFrame.wallTime`), so a frame is the same in every run.
- * - **Motion blur**: the subframes of a frame are drawn to a render texture and averaged with
- *   equal weights (in the sRGB values as drawn), then copied to the output canvas.
- * - **Starting in the middle**: what a frame draws depends on the frames before it only through
- *   the playbacks that go on from one frame to the next (the cursor's trail, the shakes, the
- *   HUD's animations), so a render that starts at frame `k` first goes through the frames its
- *   playbacks have been running since without drawing them (`warmUp`), which gives the frames
- *   the whole video would.
- * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
+ * Draws the frames of an export: `PlanRenderer` (the job's time line through the compositor, as
+ * the studio's preview draws it too) on a canvas of its own at the video's size (not the
+ * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import { frameTime, hasMod, jobElements, resolveComboColours, subframeTimes } from '@ord/core';
-import type { LayoutRect, SceneKind } from '@ord/core';
-import { framePlanAt } from '@ord/core/edit';
-import type { Layer, PlanInput } from '@ord/core/edit';
+import { hasMod, resolveComboColours } from '@ord/core';
+import type { SceneKind } from '@ord/core';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
-import { createPlaySession } from '../playback/playback-setup.ts';
 import { resultHud } from '../playback/result-hud.ts';
 import { loadHudFont } from '../render/hud/font.ts';
-import { describeStyleWarning } from '../render/hud/hud.ts';
-import { styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
-import { Compositor } from './compose/compositor.ts';
-import type { Shot } from './compose/shot-pool.ts';
-import { ExportFailure } from './export-failure.ts';
 import type { LoadedExport } from './export-load.ts';
-import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
-import { capturingRenderer } from './shot-capture.ts';
-import { continuingKeys, warmUpStart } from './warm-up.ts';
+import { PlanRenderer } from './plan-renderer.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -67,16 +39,11 @@ export interface FrameRenderer {
 
 class ExportFrameRenderer implements FrameRenderer {
   readonly canvas: HTMLCanvasElement;
-  private readonly loaded: LoadedExport;
   private readonly host: HTMLElement;
   private readonly game: GameRenderer;
-  private readonly compositor: Compositor;
-  private readonly input: PlanInput;
+  private readonly renderer: PlanRenderer;
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
-  private readonly styleWarnings: readonly string[];
-  /** The index of the frame drawn last; `-2` before the first. */
-  private last = -2;
   /** The readback's buffers (see `readPixels`): WebGL's rows, and the two frames turn about. */
   private readback: { read: Uint8Array; frames: [Uint8Array, Uint8Array]; next: 0 | 1 } | null =
     null;
@@ -88,7 +55,6 @@ class ExportFrameRenderer implements FrameRenderer {
     game: GameRenderer,
     scenes: ReadonlyMap<SceneKind, SceneView>,
   ) {
-    this.loaded = loaded;
     this.host = host;
     this.game = game;
     this.canvas = game.canvas;
@@ -96,155 +62,39 @@ class ExportFrameRenderer implements FrameRenderer {
     const { width, height } = job.video;
     this.size = { width, height };
     this.scenes = scenes;
-    // The elements some clip shows, but not those whose file the library lacks: nothing is made
-    // of them (a part would ask for the file), their clips draw the placeholder.
-    const files = jobElements(job.look.layout, job.look.assets);
-    const clipped = new Set<string>();
-    const lost = new Set<string>();
-    for (const track of job.timeline.video) {
-      for (const clip of track.clips) {
-        if (clip.kind !== 'element') continue;
-        const asset = files.get(clip.elementId)?.asset;
-        if (asset == null || !loaded.absent.has(asset.sha256)) clipped.add(clip.elementId);
-        else lost.add(clip.elementId);
-      }
-    }
-    const elements = game.elementLayers(
-      { layout: job.look.layout, theme: job.look.theme },
-      clipped,
+    this.renderer = new PlanRenderer(
+      {
+        game,
+        play: loaded.play.play,
+        widgets: loaded.widgets,
+        facts: loaded.facts,
+        size: this.size,
+        fps: job.video.fps,
+        motionBlur: job.video.motionBlur,
+      },
+      {
+        timeline: job.timeline,
+        layout: job.look.layout,
+        theme: job.look.theme,
+        sceneLooks: job.look.scenes,
+        assets: job.look.assets,
+        absent: loaded.absent,
+        offline: loaded.offline.names,
+        scenes,
+        sceneData: loaded.scenes,
+        result: resultHud(loaded.play.result, loaded.widgets, loaded.facts.play.end),
+        preview: false,
+      },
     );
-    elements.layout(game.frameLayout);
-    this.styleWarnings = elements.warnings.map(describeStyleWarning);
-    // The boxes of the clips that have none of their own, worked out once.
-    const resolvedRects = new Map<string, LayoutRect>();
-    for (const id of clipped) if (elements.has(id)) resolvedRects.set(id, elements.box(id, null));
-    // An element whose file is missing has no part, but its clips draw the placeholder in the
-    // box the style gives (and a group's pivot is worked out from it).
-    for (const element of job.look.layout.elements) {
-      const box = lost.has(element.id) ? styleDefaultBox(element) : null;
-      if (box !== null) resolvedRects.set(element.id, box);
-    }
-    const playfield = job.look.layout.elements.find((element) => element.type === 'playfield');
-    const playfieldBox = game
-      .elementBoxes(playfield?.id ?? 'playfield')
-      .get(playfield?.id ?? 'playfield');
-    if (playfieldBox !== undefined) resolvedRects.set('playfield', playfieldBox);
-    this.input = {
-      timeline: job.timeline,
-      facts: loaded.facts,
-      frameMs: 1000 / job.video.fps,
-      preview: false,
-      offline: loaded.offline.names,
-      elements: jobElements(job.look.layout, job.look.assets),
-      resolvedRects,
-    };
-    this.compositor = new Compositor({
-      game,
-      timeline: job.timeline,
-      facts: loaded.facts,
-      size: this.size,
-      makeShot: (index) => this.makeShot(index),
-      scenes,
-      sceneLooks: job.look.scenes,
-      sceneData: loaded.scenes,
-      theme: job.look.theme,
-      elements,
-      result: resultHud(loaded.play.result, loaded.widgets, loaded.facts.play.end),
-      playfieldAnchor: playfield?.anchor ?? 'auto',
-      resolvedRects,
-    });
   }
 
-  /** A playback of the play on its own manual clock, drawing with the renderer's shot `index`. */
-  private makeShot(index: number): Shot {
-    const music = new ManualMusic();
-    // The session's frames are kept and drawn by the compositor, into the target it chooses.
-    const { renderer, captured } = capturingRenderer(() => this.game.resetShot(index));
-    const session = createPlaySession(this.loaded.play.play, {
-      renderer,
-      music,
-      hitSounds: SILENT_HIT_SOUNDS,
-      widgets: { sources: this.loaded.widgets },
-    });
-    return { session, music, captured, index, time: Number.NaN };
-  }
-
-  async render(index: number): Promise<void> {
+  render(index: number): Promise<void> {
     if (this.disposed) throw new Error('The frame renderer was disposed.');
-    if (index !== this.last + 1) await this.warmUp(index);
-    await this.drawFrame(index, false);
-    this.last = index;
-  }
-
-  /** The keys of what frame `index` draws that goes on from one frame to the next. */
-  private continuing(index: number): Set<string> {
-    const { fps, motionBlur } = this.loaded.job.video;
-    const keys = new Set<string>();
-    const whole = frameTime(index, fps);
-    for (const time of subframeTimes(index, fps, motionBlur)) {
-      for (const key of continuingKeys(framePlanAt(this.input, time, whole).layers)) keys.add(key);
-    }
-    return keys;
-  }
-
-  /**
-   * Starts afresh at frame `index`: goes through the frames before it that the playbacks and
-   * elements it draws have been running over, drawing nothing.
-   */
-  private async warmUp(index: number): Promise<void> {
-    this.compositor.restart();
-    const start = warmUpStart(index, (at) => this.continuing(at));
-    for (let at = start; at < index; at++) await this.drawFrame(at, true);
-  }
-
-  /** Draws frame `index`, or with `dry` only goes through it (see the compositor). */
-  private async drawFrame(index: number, dry: boolean): Promise<void> {
-    const { job } = this.loaded;
-    const { fps, motionBlur } = job.video;
-    const whole = frameTime(index, fps);
-    const times = subframeTimes(index, fps, motionBlur);
-    const plans = times.map((time) => framePlanAt(this.input, time, whole));
-    const compositor = this.compositor;
-    compositor.beginFrame();
-    if (!dry) await this.prepareMedia(plans.flatMap((plan) => plan.layers));
-    if (dry) {
-      for (const [i, plan] of plans.entries()) compositor.compose(plan, times[i]!, null, true);
-    } else if (plans.length === 1) {
-      compositor.compose(plans[0]!, times[0]!, null, false);
-    } else {
-      // Every subframe is drawn into `frame` and added into `sum` at 1/N of its value.
-      const kit = compositor.drawing;
-      const sum = kit.texture('sum', kit.floatTargets());
-      const frame = kit.texture('frame');
-      kit.clearTransparent(sum);
-      plans.forEach((plan, i) => {
-        compositor.compose(plan, times[i]!, frame, false);
-        kit.addInto(frame, sum, 1 / plans.length);
-      });
-      kit.present(sum);
-    }
-    compositor.endFrame();
-  }
-
-  /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
-  private async prepareMedia(layers: readonly Layer[]): Promise<void> {
-    const clocks = new Set<number>();
-    for (const layer of layers) {
-      if (layer.kind === 'element' && layer.clock !== null && layer.offline === null) {
-        clocks.add(layer.clock);
-      }
-    }
-    if (clocks.size === 0) return;
-    try {
-      await windowAssetMedia().prepare([...clocks]);
-    } catch (error) {
-      if (error instanceof MissingPicture) throw new ExportFailure(error.message);
-      throw error;
-    }
+    return this.renderer.render(index);
   }
 
   get warnings(): readonly string[] {
-    return this.styleWarnings;
+    return this.renderer.warnings;
   }
 
   readPixels(): Uint8Array {
@@ -277,7 +127,7 @@ class ExportFrameRenderer implements FrameRenderer {
     if (this.disposed) return;
     this.disposed = true;
     this.readback = null;
-    this.compositor.dispose();
+    this.renderer.dispose();
     for (const view of this.scenes.values()) view.destroy();
     this.game.destroy();
     this.host.remove();

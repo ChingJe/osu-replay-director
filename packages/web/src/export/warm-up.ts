@@ -26,12 +26,18 @@ export function continuingKeys(layers: readonly Layer[]): Set<string> {
 /**
  * The first frame to go through (without drawing it) before drawing frame `index`: the earliest
  * frame from which every key of `index` is in every frame up to `index`. `keysAt` gives the keys
- * of a frame (see `continuingKeys`).
+ * of a frame (see `continuingKeys`). `limit` stops the search that many frames before `index`: a
+ * quicker start for a caller that can do with a frame that may differ a little from the exact one.
  */
-export function warmUpStart(index: number, keysAt: (frame: number) => ReadonlySet<string>): number {
+export function warmUpStart(
+  index: number,
+  keysAt: (frame: number) => ReadonlySet<string>,
+  limit: number = Number.POSITIVE_INFINITY,
+): number {
   const remaining = new Set(keysAt(index));
   let start = index;
-  for (let at = index - 1; at >= 0 && remaining.size > 0; at--) {
+  const earliest = Math.max(0, index - limit);
+  for (let at = index - 1; at >= earliest && remaining.size > 0; at--) {
     const present = keysAt(at);
     for (const key of [...remaining]) if (!present.has(key)) remaining.delete(key);
     start = remaining.size === 0 ? at + 1 : at;
