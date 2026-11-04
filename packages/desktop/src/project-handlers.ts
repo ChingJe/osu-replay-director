@@ -1,20 +1,58 @@
 /**
- * The `projects.*` channels: the project service answers them. A project is deleted into the
- * system's trash.
+ * The `projects.*` channels: the project service answers them; the main process adds the open
+ * and save dialogs. A project is deleted into the system's trash. The page never sees a path: a
+ * file to import is named by a random token the main process gave for it, for a file the user
+ * picked in the open dialog or dropped on the page (whose path the preload gave the page, as
+ * for any dropped file; only absolute paths on this computer are taken). A project is exported
+ * under its own title, made safe for a file name.
  */
-import type { ProjectChannels } from '@ord/core';
+import { PROJECT_FILE_EXTENSION } from '@ord/core';
+import type { IpcEventName, IpcEvents, LibraryKind, ProjectChannels } from '@ord/core';
 import type { ProjectService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import type { OpenDialogOptions } from './handlers.ts';
+import { createOfferedPaths } from './offered-paths.ts';
+import { offeredFileName, withExtension } from './save-files.ts';
+import type { SaveDialogOptions } from './save-files.ts';
 
 export interface ProjectHandlerContext {
-  projects: Pick<ProjectService, 'list' | 'get' | 'save' | 'delete'>;
+  projects: Pick<
+    ProjectService,
+    'list' | 'get' | 'save' | 'delete' | 'exportFile' | 'previewImport' | 'import'
+  >;
   trashItem: TrashItem;
+  /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
+  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
+  showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
+  /** Tells the page that lists changed (`library.changed` after an import added to the library). */
+  emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
 }
+
+const PROJECT_FILTER = { name: 'Projects', extensions: [PROJECT_FILE_EXTENSION.slice(1)] };
+
+export const PROJECT_OPEN_DIALOG: OpenDialogOptions = {
+  title: 'Import a project',
+  properties: ['openFile'],
+  filters: [PROJECT_FILTER, { name: 'All files', extensions: ['*'] }],
+};
+
+/** The file name a project titled `title` is offered under. */
+export function projectFileName(title: string): string {
+  return offeredFileName(title, PROJECT_FILE_EXTENSION, 'project');
+}
+
+/** Most files offered for import whose tokens are kept; older tokens are forgotten. */
+const MAX_OFFERED_FILES = 32;
 
 export function createProjectHandlers(
   context: ProjectHandlerContext,
 ): Pick<IpcHandlers, keyof ProjectChannels> {
   const { projects } = context;
+  const offered = createOfferedPaths(
+    MAX_OFFERED_FILES,
+    'That project file is no longer at hand; choose it again.',
+  );
   return {
     'projects.list': () => projects.list(),
     'projects.get': ({ key }) => projects.get(key),
@@ -25,6 +63,34 @@ export function createProjectHandlers(
     'projects.delete': async ({ id }) => {
       await projects.delete(id, context.trashItem);
       return null;
+    },
+    'projects.exportFile': async ({ id, includeBeatmapSet }) => {
+      const title = (await projects.list()).find((entry) => entry.id === id)?.title ?? '';
+      const chosen = await context.showSaveDialog({
+        title: 'Export a project',
+        defaultPath: projectFileName(title),
+        // Only the project filter, so that the dialog itself adds the extension (where the
+        // system's dialog does) and asks before replacing a file of that name.
+        filters: [PROJECT_FILTER],
+        properties: ['showOverwriteConfirmation'],
+      });
+      if (chosen === null) return null;
+      const file = await withExtension(chosen, PROJECT_FILE_EXTENSION);
+      return projects.exportFile(id, includeBeatmapSet, file);
+    },
+    'projects.pickFile': async () => {
+      const [file] = await context.showOpenDialog(PROJECT_OPEN_DIALOG);
+      return file === undefined ? null : offered.offer(file);
+    },
+    'projects.dropFile': async ({ path: file }) => offered.offer(file),
+    'projects.previewImport': async ({ token }) => projects.previewImport(offered.path(token)),
+    'projects.import': async ({ token, sha256, onExisting }) => {
+      const result = await projects.import(offered.path(token), sha256, onExisting);
+      // Sent once the library already holds what the file brought, so a page that refreshes on
+      // the event lists it.
+      const kinds: LibraryKind[] = result.changed;
+      if (kinds.length > 0) context.emit('library.changed', { kinds });
+      return result;
     },
   };
 }

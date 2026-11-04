@@ -60,6 +60,8 @@ export interface AppServicesOptions {
   webDist?: string | null;
   /** Whether the test overrides of the osu! folders apply (development builds only). */
   pathOverrides: boolean;
+  /** The application's version, written to the files it exports. */
+  appVersion: string;
   /** The keychain (Electron's `safeStorage`). */
   encryption: Encryption;
   /** `<Videos>/osu-replay-director`. */
@@ -275,11 +277,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
     )
     .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
-  const projects = new ProjectService({
-    libraryDir: () => libraryLocation.path,
-    onChange: () => emit('projects.changed', {}),
-    warn: (message, error) => log.warn(message, error),
-  });
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
     machineFile: settingsFile('machineSettings'),
@@ -300,6 +297,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   void assets
     .removeStaleTemporaries()
     .catch((error: unknown) => log.warn('The asset folder could not be tidied.', error));
+  const projects = new ProjectService({
+    libraryDir: () => libraryLocation.path,
+    assets,
+    library,
+    resolveFile: async (url) => {
+      const resolution = await resolveOrdUrl(url, roots, listings);
+      return resolution.ok ? resolution.filePath : null;
+    },
+    appVersion: options.appVersion,
+    onChange: () => emit('projects.changed', {}),
+    warn: (message, error) => log.warn(message, error),
+  });
   const profiles = new ProfileService({
     assets,
     libraryDir: () => libraryLocation.path,

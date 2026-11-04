@@ -56,6 +56,13 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
         OrdBridge['dropProfileFile']
       >;
     },
+    dropProjectFile(file) {
+      const path = pathOf(file);
+      if (path === '') return badRequest('That file is not on this computer.');
+      return ipc.invoke(DROP_CHANNEL, 'projects.dropFile', { path }) as ReturnType<
+        OrdBridge['dropProjectFile']
+      >;
+    },
     on<E extends IpcEventName>(event: E, listener: (payload: IpcEvents[E]) => void): () => void {
       // The page is not trusted to pass what the types say.
       if (!isIpcEventName(event)) throw new TypeError('Unknown event.');

@@ -5,17 +5,23 @@
 
 import path from 'node:path';
 import { isProjectKey } from '@ord/core';
-import type { ProjectMeta, ProjectSummary, StoredProject } from '@ord/core';
+import type {
+  ProjectExportResult,
+  ProjectImportPreview,
+  ProjectImportResult,
+  ProjectMeta,
+  ProjectSummary,
+  StoredProject,
+} from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { ProjectStore, checkedMeta } from './store.ts';
+import { ProjectTransfer } from './transfer.ts';
+import type { ProjectTransferOptions } from './transfer.ts';
 
-export interface ProjectServiceOptions {
+export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
   /** The library folder (it can move): projects go in `projects`. */
   libraryDir(): string;
-  /** A project was deleted or added: lists of them are stale. */
-  onChange(): void;
-  warn(message: string, error?: unknown): void;
 }
 
 function checkedKey(key: string): string {
@@ -26,6 +32,7 @@ function checkedKey(key: string): string {
 export class ProjectService {
   readonly #options: ProjectServiceOptions;
   readonly #store: ProjectStore;
+  readonly #transfer: ProjectTransfer;
 
   constructor(options: ProjectServiceOptions) {
     this.#options = options;
@@ -33,6 +40,7 @@ export class ProjectService {
       () => path.join(options.libraryDir(), 'projects'),
       (message, error) => options.warn(message, error),
     );
+    this.#transfer = new ProjectTransfer({ ...options, store: this.#store });
   }
 
   list(): Promise<ProjectSummary[]> {
@@ -60,5 +68,24 @@ export class ProjectService {
    */
   assetHashes(): Promise<Set<string>> {
     return this.#store.hashes();
+  }
+
+  /** Writes the project file `id` as the `.ordproject` file `file` (see `projects.exportFile`). */
+  exportFile(id: string, includeBeatmapSet: boolean, file: string): Promise<ProjectExportResult> {
+    return this.#transfer.exportFile(id, includeBeatmapSet, file);
+  }
+
+  /** What the `.ordproject` file `file` holds; writes nothing. */
+  previewImport(file: string): Promise<ProjectImportPreview> {
+    return this.#transfer.previewImport(file);
+  }
+
+  /** Imports the `.ordproject` file `file` (see `projects.import`). */
+  import(
+    file: string,
+    sha256: string,
+    onExisting: 'replace' | 'copy',
+  ): Promise<ProjectImportResult> {
+    return this.#transfer.import(file, sha256, onExisting);
   }
 }

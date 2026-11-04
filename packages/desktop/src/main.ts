@@ -364,6 +364,7 @@ app
       webDist: devServer ? null : appPaths.webDist,
       // The test overrides of the osu! folders are for development builds only.
       pathOverrides: !packaged,
+      appVersion: app.getVersion(),
       encryption,
       defaultVideoFolder: defaultVideoFolder(),
       // Chromium's network stack, so that the system's proxy settings apply.

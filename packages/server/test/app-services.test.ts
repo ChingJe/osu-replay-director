@@ -27,6 +27,7 @@ async function start(): Promise<AppServices> {
     helperExecutable: null,
     builtinSkins,
     pathOverrides: false,
+    appVersion: '0.0.0-test',
     encryption: {
       available: false,
       keychainName: 'none',

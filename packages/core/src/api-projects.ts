@@ -13,6 +13,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
+import type { LibraryKind } from './api-library.ts';
 
 /** What every project file's `format` says. */
 export const PROJECT_FORMAT = 'osu-replay-director/project';
@@ -84,6 +85,100 @@ export interface ProjectChannels {
   };
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
   'projects.delete': { request: { id: string }; response: null };
+  /**
+   * Shows the save dialog and writes the project `id` as a `.ordproject` file: the project, the
+   * asset files it names (those that fit the limits of a style profile's files), the replay it
+   * was made for, and with `includeBeatmapSet` the beatmap set too (read from the library or
+   * the osu! folders, never written). Resolves to what was written, or null when the dialog was
+   * cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project file that
+   * cannot be read, or a beatmap set larger than a file may hold.
+   */
+  'projects.exportFile': {
+    request: { id: string; includeBeatmapSet: boolean };
+    response: ProjectExportResult | null;
+  };
+  /**
+   * Shows the open dialog for one `.ordproject` file; a token that names the file chosen, or null
+   * when cancelled.
+   */
+  'projects.pickFile': { request: EmptyRequest; response: string | null };
+  /**
+   * A token for a file dropped on the page, by the path the preload read from it (only
+   * `OrdBridge.dropProjectFile` calls it): an absolute path on this computer.
+   */
+  'projects.dropFile': { request: { path: string }; response: string };
+  /**
+   * Reads and checks the `.ordproject` file `token` names and writes nothing. INVALID_ARCHIVE
+   * (with what is wrong) for anything that is not a valid project file; NOT_FOUND for a token
+   * the main process no longer knows.
+   */
+  'projects.previewImport': { request: { token: string }; response: ProjectImportPreview };
+  /**
+   * Reads and checks the file again, then adds what it holds: its asset files to the asset
+   * folder, its replay and beatmap set to the library (through the checks of an import), and
+   * the project. If the library has a project for the same play, `onExisting` says whether the
+   * imported one replaces it or is kept beside it as a copy. BAD_REQUEST, writing nothing,
+   * when the file is no longer the one previewed (`sha256` is the preview's).
+   */
+  'projects.import': {
+    request: { token: string; sha256: string; onExisting: 'replace' | 'copy' };
+    response: ProjectImportResult;
+  };
+}
+
+/** What an export wrote. */
+export interface ProjectExportResult {
+  /** The file's name (without its folder). */
+  fileName: string;
+  /** The asset files packed, and those only named (too large to pack). */
+  assets: { packed: number; named: number };
+  /** Whether the replay is in the file (a project made for Auto has none to be in it). */
+  replay: boolean;
+  /** Whether the beatmap set is in the file. */
+  beatmapSet: boolean;
+  /** What the user is told: a replay or beatmap set that could not be included. */
+  notices: string[];
+}
+
+/** Where the beatmap of an imported project is. */
+export type ProjectBeatmapState = 'in-library' | 'included' | 'missing';
+
+/** What a `.ordproject` file holds, read and checked, for the user to decide on the import. */
+export interface ProjectImportPreview {
+  /** The file's name (without its folder). */
+  fileName: string;
+  /** The file's size, bytes. */
+  bytes: number;
+  /** The SHA-256 of the whole file, hex: the import checks the file is still this one. */
+  sha256: string;
+  /** The project's key; its play is what the key names. */
+  key: string;
+  meta: ProjectMeta;
+  /** The library's project for the same play; null when it has none. */
+  existing: ProjectSummary | null;
+  /** The asset files it lists: how many, how many are in the file, how many are only named. */
+  assets: { total: number; packed: number; named: number };
+  /** The replay: in the file, or already in the library (or neither: not for Auto). */
+  replay: 'included' | 'in-library' | 'missing' | 'none';
+  /** The beatmap: in the library or the osu! folders (by MD5), in the file, or neither. */
+  beatmap: ProjectBeatmapState;
+}
+
+/** What an import wrote. */
+export interface ProjectImportResult {
+  /** The key the project was stored under (a copy has another than the file's). */
+  key: string;
+  /** Whether it replaced the library's project for the same play. */
+  replaced: boolean;
+  /** Whether it was stored as a copy. */
+  copied: boolean;
+  beatmap: ProjectBeatmapState;
+  /** The asset files that were added to the asset folder, and those left missing. */
+  assets: { added: number; missing: number };
+  /** The kinds of library lists the import changed (the replay, the beatmap set). */
+  changed: LibraryKind[];
+  /** What the user is told: a replay or beatmap set that could not be imported. */
+  notices: string[];
 }
 
 /** The names of {@link ProjectChannels}; `IPC_CHANNELS` includes them. */
@@ -92,6 +187,11 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.get',
   'projects.save',
   'projects.delete',
+  'projects.exportFile',
+  'projects.pickFile',
+  'projects.dropFile',
+  'projects.previewImport',
+  'projects.import',
 ] as const satisfies readonly (keyof ProjectChannels)[];
 
 /** The `projects.*` events; part of `IpcEvents`. */

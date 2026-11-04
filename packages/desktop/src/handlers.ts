@@ -165,6 +165,9 @@ export const REFUSED_WHILE_MOVING = [
   'projects.get',
   'projects.save',
   'projects.delete',
+  'projects.exportFile',
+  'projects.previewImport',
+  'projects.import',
   // So are the files of the elements the user adds.
   'assets.list',
   'dialog.pickAsset',

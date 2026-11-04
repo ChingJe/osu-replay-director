@@ -225,6 +225,20 @@ export class ProjectStore {
     return { status: 'damaged' };
   }
 
+  /**
+   * The key of the project file `id`; null when there is no such file or its first line cannot
+   * be read.
+   */
+  async keyOf(id: string): Promise<string | null> {
+    try {
+      const header = await readHeader(this.#file(id));
+      return header !== null && projectIdOf(header.key) === id ? header.key : null;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+
   /** Writes `project` under `key`, replacing the one there. */
   async save(key: string, meta: ProjectMeta, project: unknown): Promise<void> {
     const text = projectFileText(key, meta, project);

@@ -1,0 +1,511 @@
+/**
+ * Taking projects to another computer: `.ordproject` files written by one set of services and
+ * imported by another (two libraries, each with its own folders), and the files the importer
+ * refuses.
+ */
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ProjectMeta } from '@ord/core';
+import { PROJECT_ARCHIVE_LIMITS, projectArchiveProblem } from '@ord/core';
+import { createAppServices } from '../src/app-services.ts';
+import type { AppServices } from '../src/app-services.ts';
+import { osrFile } from '../../../test-support/osr.ts';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
+import {
+  projectArchiveBytes,
+  sampleProjectArchive,
+  sha256Hex,
+} from '../../../test-support/project-archives.ts';
+import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
+
+let root: string;
+const services: AppServices[] = [];
+
+/** Starts services on the folders `name` under the test's root. */
+async function start(name: string): Promise<AppServices> {
+  const base = path.join(root, name);
+  const builtinSkins = path.join(base, 'builtin');
+  await mkdir(path.join(builtinSkins, 'clean'), { recursive: true });
+  await writeFile(path.join(builtinSkins, 'clean', 'skin.ini'), '[General]\nName: Clean\n');
+  const started = await createAppServices({
+    dataDir: path.join(base, 'library'),
+    cacheDir: path.join(base, 'cache'),
+    settingsDir: path.join(base, 'settings'),
+    helperExecutable: null,
+    builtinSkins,
+    pathOverrides: false,
+    appVersion: '0.0.0-test',
+    encryption: {
+      available: false,
+      keychainName: 'none',
+      encrypt: () => Buffer.alloc(0),
+      decrypt: () => '',
+    },
+    defaultVideoFolder: path.join(base, 'Videos'),
+    fetch: async () => {
+      throw new Error('No network in tests.');
+    },
+    emit: () => {},
+    log: { info: () => {}, warn: () => {}, error: () => {} },
+  });
+  services.push(started);
+  return started;
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+});
+
+afterEach(async () => {
+  for (const started of services.splice(0)) await started.close();
+  await removeTempRoot(root);
+});
+
+/** What a computer has: a beatmap set and a replay of its difficulty, imported. */
+async function withPlay(computer: AppServices, folder: string) {
+  const dir = path.join(root, folder);
+  await mkdir(dir, { recursive: true });
+  const set = await importBytes(
+    computer.library,
+    dir,
+    'set.osz',
+    makeZip([{ name: 'Easy.osu', data: sampleOsuFile() }]),
+  );
+  const [info] = await computer.library.listBeatmapSets();
+  const md5 = info!.difficulties[0]!.md5;
+  const bytes = osrFile({
+    beatmapMd5: md5,
+    playerName: 'somebody',
+    counts: { n300: 3, n100: 1, n50: 0, miss: 0 },
+  });
+  const replay = await importBytes(computer.library, dir, 'play.osr', bytes);
+  if (!set.ok || !replay.ok) throw new Error('import failed');
+  return { md5, replayId: replay.id, setId: set.id, replayBytes: bytes };
+}
+
+const META = (md5: string | null, title = 'Artist - Song [Easy]'): ProjectMeta => ({
+  title,
+  subtitle: 'Replay by somebody',
+  beatmapMd5: md5,
+});
+
+const hashOf = (replayId: string): string => replayId.slice(replayId.indexOf(':') + 1);
+
+/** An asset file added to the computer's asset folder. */
+async function addPicture(computer: AppServices, folder: string): Promise<void> {
+  const file = path.join(root, folder, 'logo.png');
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, TINY_PNG);
+  await computer.assets.addFile(file, ['png']);
+}
+
+async function exportProject(
+  computer: AppServices,
+  key: string,
+  includeBeatmapSet: boolean,
+  fileName = 'out.ordproject',
+) {
+  const [entry] = (await computer.projects.list()).filter((project) => project.key === key);
+  const file = path.join(root, 'files', fileName);
+  await mkdir(path.dirname(file), { recursive: true });
+  const result = await computer.projects.exportFile(entry!.id, includeBeatmapSet, file);
+  return { file, result };
+}
+
+const PROJECT = { layout: { elements: [{ picture: TINY_PNG_SHA256 }] }, edited: true };
+
+describe('a project taken to another computer', () => {
+  it('arrives with its asset files, its replay and, when included, its beatmap set', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    await addPicture(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await a.projects.save(key, META(play.md5), PROJECT);
+    const { file, result } = await exportProject(a, key, true);
+    expect(result).toMatchObject({
+      fileName: 'out.ordproject',
+      assets: { packed: 1, named: 0 },
+      replay: true,
+      beatmapSet: true,
+      notices: [],
+    });
+
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview).toMatchObject({
+      key,
+      existing: null,
+      assets: { total: 1, packed: 1, named: 0 },
+      replay: 'included',
+      beatmap: 'included',
+      meta: META(play.md5),
+    });
+    // Nothing is written by a preview.
+    expect(await b.projects.list()).toEqual([]);
+    expect(await b.library.listReplays()).toEqual([]);
+
+    const imported = await b.projects.import(file, preview.sha256, 'replace');
+    expect(imported).toMatchObject({
+      key,
+      replaced: false,
+      copied: false,
+      beatmap: 'in-library',
+      assets: { added: 1, missing: 0 },
+      notices: [],
+    });
+    expect([...imported.changed].sort()).toEqual(['replays', 'songs']);
+    expect(await b.projects.get(key)).toMatchObject({ status: 'ok', project: PROJECT });
+    expect((await b.assets.list()).map((asset) => asset.sha256)).toEqual([TINY_PNG_SHA256]);
+    const [replay] = await b.library.listReplays();
+    expect(replay!.id.endsWith(hashOf(play.replayId))).toBe(true);
+    const [set] = await b.library.listBeatmapSets();
+    expect(set!.difficulties[0]!.md5).toBe(play.md5);
+  });
+
+  it('arrives without the beatmap set unless it was included; the beatmap is looked for by MD5', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await a.projects.save(key, META(play.md5), PROJECT);
+    const { file, result } = await exportProject(a, key, false);
+    expect(result.beatmapSet).toBe(false);
+
+    const without = await start('without');
+    const preview = await without.projects.previewImport(file);
+    expect(preview).toMatchObject({ replay: 'included', beatmap: 'missing' });
+    const imported = await without.projects.import(file, preview.sha256, 'replace');
+    expect(imported.beatmap).toBe('missing');
+    expect(imported.changed).toEqual(['replays']);
+    expect(await without.library.listBeatmapSets()).toEqual([]);
+    expect(await without.projects.get(key)).toMatchObject({ status: 'ok' });
+
+    // A computer that has the beatmap already (in its library, or in an osu! folder) finds it.
+    const has = await start('has');
+    await withPlay(has, 'play-has');
+    const again = await has.projects.previewImport(file);
+    expect(again).toMatchObject({ beatmap: 'in-library', replay: 'included' });
+  });
+
+  it('is not given a beatmap set the computer has already: the one it has stays', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await a.projects.save(key, META(play.md5), PROJECT);
+    const { file } = await exportProject(a, key, true);
+    const b = await start('b');
+    await withPlay(b, 'play-b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview.beatmap).toBe('in-library');
+    const imported = await b.projects.import(file, preview.sha256, 'replace');
+    // The replay was there too: nothing of the library changed.
+    expect(imported.changed).toEqual([]);
+    expect(await b.library.listBeatmapSets()).toHaveLength(1);
+  });
+
+  it('is made for Auto without a replay, named by the difficulty’s MD5', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `auto:${play.md5}`;
+    await a.projects.save(key, { title: 'Auto', subtitle: 'Auto', beatmapMd5: play.md5 }, PROJECT);
+    const { file, result } = await exportProject(a, key, false);
+    expect(result.replay).toBe(false);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview).toMatchObject({ key, replay: 'none', beatmap: 'missing' });
+    await b.projects.import(file, preview.sha256, 'replace');
+    expect(await b.projects.get(key)).toMatchObject({ status: 'ok' });
+  });
+
+  it('asks what to do with a project for the same play: replace it, or keep both as copies', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `auto:${play.md5}`;
+    await a.projects.save(key, META(play.md5, 'From A'), { from: 'a' });
+    const { file } = await exportProject(a, key, false);
+
+    const b = await start('b');
+    await b.projects.save(key, META(play.md5, 'Mine'), { from: 'b' });
+    const preview = await b.projects.previewImport(file);
+    expect(preview.existing).toMatchObject({ key, title: 'Mine' });
+
+    const copy = await b.projects.import(file, preview.sha256, 'copy');
+    expect(copy).toMatchObject({ key: `${key}~2`, copied: true, replaced: false });
+    expect(await b.projects.get(key)).toMatchObject({ project: { from: 'b' } });
+    expect(await b.projects.get(`${key}~2`)).toMatchObject({
+      project: { from: 'a' },
+      meta: { title: 'From A (copy)' },
+    });
+    expect((await b.projects.import(file, preview.sha256, 'copy')).key).toBe(`${key}~3`);
+
+    const replaced = await b.projects.import(file, preview.sha256, 'replace');
+    expect(replaced).toMatchObject({ key, replaced: true, copied: false });
+    expect(await b.projects.get(key)).toMatchObject({
+      project: { from: 'a' },
+      meta: { title: 'From A' },
+    });
+    expect(await b.projects.list()).toHaveLength(3);
+  });
+
+  it('keeps only the name of an asset file too large to pack, which then shows as missing', async () => {
+    const a = await start('a');
+    const big = {
+      sha256: 'e'.repeat(64),
+      type: 'mp4' as const,
+      name: 'big.mp4',
+      bytes: PROJECT_ARCHIVE_LIMITS.assetBytes + 1,
+      durationMs: 1000,
+    };
+    const listed = [
+      { ...big },
+      {
+        sha256: TINY_PNG_SHA256,
+        type: 'png' as const,
+        name: 'logo.png',
+        bytes: TINY_PNG.length,
+        durationMs: null,
+      },
+    ];
+    a.assets.list = async () => listed;
+    await addPicture(a, 'play-a');
+    const key = `auto:${'1'.repeat(32)}`;
+    await a.projects.save(key, META(null), { files: [big.sha256, TINY_PNG_SHA256] });
+    const { file, result } = await exportProject(a, key, false);
+    expect(result.assets).toEqual({ packed: 1, named: 1 });
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview.assets).toEqual({ total: 2, packed: 1, named: 1 });
+    const imported = await b.projects.import(file, preview.sha256, 'replace');
+    expect(imported.assets).toEqual({ added: 1, missing: 1 });
+    expect((await b.assets.list()).map((asset) => asset.sha256)).toEqual([TINY_PNG_SHA256]);
+    expect(await b.projects.get(key)).toMatchObject({
+      project: { files: [big.sha256, TINY_PNG_SHA256] },
+    });
+  });
+
+  it('tells what could not be included: a replay or beatmap set the library does not have', async () => {
+    const a = await start('a');
+    const key = `replay:${'c'.repeat(32)}`;
+    await a.projects.save(key, META('d'.repeat(32)), PROJECT);
+    const { file, result } = await exportProject(a, key, true);
+    expect(result).toMatchObject({ replay: false, beatmapSet: false });
+    expect(result.notices).toHaveLength(2);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    expect(preview).toMatchObject({ replay: 'missing', beatmap: 'missing' });
+    expect((await b.projects.import(file, preview.sha256, 'replace')).key).toBe(key);
+  });
+
+  it('is refused when the file changed after its preview, and nothing is written', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `auto:${play.md5}`;
+    await a.projects.save(key, META(play.md5), PROJECT);
+    await addPicture(a, 'play-a');
+    const { file } = await exportProject(a, key, false);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    // Another valid project file takes the file's place before the import.
+    await a.projects.save(key, META(play.md5), { changed: 1 });
+    const other = await exportProject(a, key, false, 'other.ordproject');
+    await writeFile(file, await readFile(other.file));
+    await expect(b.projects.import(file, preview.sha256, 'replace')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await b.projects.list()).toEqual([]);
+    expect(await b.assets.list()).toEqual([]);
+    expect(await readdir(path.join(root, 'b', 'library', 'assets')).catch(() => [])).toEqual([]);
+  });
+});
+
+describe('a project file that is not usable', () => {
+  const KEY = `auto:${'a'.repeat(32)}`;
+  const preview = async (bytes: Uint8Array | string, name = 'in.ordproject') => {
+    const b = await start('b');
+    const file = path.join(root, 'files', name);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    return { b, file, run: () => b.projects.previewImport(file) };
+  };
+  const refused = (code = 'INVALID_ARCHIVE') => ({ code });
+
+  it('is refused when it is not a zip archive, or not there', async () => {
+    const { b, run } = await preview('hello');
+    await expect(run()).rejects.toMatchObject(refused());
+    await expect(
+      b.projects.previewImport(path.join(root, 'nothing.ordproject')),
+    ).rejects.toMatchObject(refused('NOT_FOUND'));
+  });
+
+  it('is refused for names that have no place in a project: paths, folders, other files', async () => {
+    const archive = sampleProjectArchive(KEY);
+    for (const name of ['../evil.txt', '/abs.txt', 'dir/', 'assets/x.png', 'notes.txt', 'a\\b']) {
+      const bytes = projectArchiveBytes(archive, {}, [{ name, data: 'x' }]);
+      const { run } = await preview(bytes);
+      await expect(run(), name).rejects.toMatchObject(refused());
+    }
+    // Twice the same name; symbolic links.
+    await expect(
+      (
+        await preview(projectArchiveBytes(archive, {}, [{ name: 'project.json', data: '{}' }]))
+      ).run(),
+    ).rejects.toMatchObject(refused());
+    await expect(
+      (
+        await preview(
+          projectArchiveBytes(archive, {}, [
+            { name: 'replay.osr', data: 'x', externalAttributes: (0o120777 << 16) >>> 0 },
+          ]),
+        )
+      ).run(),
+    ).rejects.toMatchObject(refused());
+  });
+
+  it('is refused for a project.json that is missing, not JSON, or not a project', async () => {
+    await expect(
+      (await preview(makeZip([{ name: 'other.txt', data: 'x' }]))).run(),
+    ).rejects.toMatchObject(refused());
+    await expect(
+      (await preview(makeZip([{ name: 'project.json', data: 'not json' }]))).run(),
+    ).rejects.toMatchObject(refused());
+    const bad: unknown[] = [
+      { ...sampleProjectArchive(KEY), key: 'replay:imported:abc' },
+      { ...sampleProjectArchive(KEY), version: 2 },
+      { ...sampleProjectArchive(KEY), format: 'other' },
+      { ...sampleProjectArchive(KEY), extra: 1 },
+      { ...sampleProjectArchive(KEY), meta: { title: 'x' } },
+      { ...sampleProjectArchive(KEY), meta: { title: 'x', subtitle: 'y', beatmapMd5: 'zz' } },
+      {
+        ...sampleProjectArchive(KEY),
+        assets: [{ sha256: 'x', type: 'png', name: 'a', bytes: 1, packed: true }],
+      },
+      { ...sampleProjectArchive(KEY), replay: { bytes: 5, sha256: 'a'.repeat(64) } },
+    ];
+    for (const archive of bad) {
+      await expect(
+        (await preview(projectArchiveBytes(archive))).run(),
+        JSON.stringify(archive),
+      ).rejects.toMatchObject(refused());
+    }
+  });
+
+  it('is refused when its files are not the files it lists', async () => {
+    const asset = {
+      sha256: TINY_PNG_SHA256,
+      type: 'png' as const,
+      name: 'logo.png',
+      bytes: TINY_PNG.length,
+      packed: true,
+    };
+    const listed = sampleProjectArchive(KEY, { assets: [asset] });
+    const files = new Map([[TINY_PNG_SHA256, TINY_PNG]]);
+    // The good one passes.
+    await expect(
+      (await preview(projectArchiveBytes(listed, { assets: files }))).run(),
+    ).resolves.toMatchObject({
+      assets: { packed: 1 },
+    });
+    // Missing, extra, other size, other content, not a picture.
+    await expect((await preview(projectArchiveBytes(listed))).run()).rejects.toMatchObject(
+      refused(),
+    );
+    await expect(
+      (
+        await preview(
+          projectArchiveBytes(sampleProjectArchive(KEY), { assets: files }, [
+            { name: `assets/${TINY_PNG_SHA256}.png`, data: TINY_PNG },
+          ]),
+        )
+      ).run(),
+    ).rejects.toMatchObject(refused());
+    const wrong = Buffer.from(TINY_PNG);
+    wrong[40] = (wrong[40]! + 1) % 256;
+    await expect(
+      (
+        await preview(projectArchiveBytes(listed, { assets: new Map([[TINY_PNG_SHA256, wrong]]) }))
+      ).run(),
+    ).rejects.toMatchObject(refused());
+    const text = Buffer.from('this is not a picture at all!!');
+    const fake = { ...asset, sha256: sha256Hex(text), bytes: text.length };
+    await expect(
+      (
+        await preview(
+          projectArchiveBytes(sampleProjectArchive(KEY, { assets: [fake] }), {
+            assets: new Map([[fake.sha256, text]]),
+          }),
+        )
+      ).run(),
+    ).rejects.toMatchObject(refused());
+    // A replay or beatmap set whose size or hash is not the one listed.
+    const replay = Buffer.from('replay-bytes');
+    await expect(
+      (
+        await preview(
+          projectArchiveBytes(
+            sampleProjectArchive(`replay:${'b'.repeat(32)}`, {
+              replay: { bytes: replay.length, sha256: 'f'.repeat(64) },
+            }),
+            { replay },
+          ),
+        )
+      ).run(),
+    ).rejects.toMatchObject(refused());
+    await expect(
+      (
+        await preview(
+          projectArchiveBytes(
+            sampleProjectArchive(KEY, { beatmapSet: { bytes: 99, sha256: sha256Hex(replay) } }),
+            { beatmapSet: replay },
+          ),
+        )
+      ).run(),
+    ).rejects.toMatchObject(refused());
+  });
+
+  it('is refused for entries larger than they may be, or that unpack to far more than they hold', async () => {
+    const entries = (size: number, packedSize: number, name = 'replay.osr') => [
+      { name: 'project.json', size: 10, packedSize: 10, kind: 'file' as const },
+      { name, size, packedSize, kind: 'file' as const },
+    ];
+    expect(
+      projectArchiveProblem(entries(PROJECT_ARCHIVE_LIMITS.replayBytes + 1, 50_000_000)),
+    ).toMatch(/larger/);
+    expect(projectArchiveProblem(entries(1_000_000, 100))).toMatch(/unpacks to more than/);
+    expect(projectArchiveProblem(entries(10, 10, '../x'))).toMatch(/no place/);
+    // A bomb of zeros, deflated: declared small, unpacks to a lot.
+    const zeros = Buffer.alloc(4 * 1024 * 1024);
+    const { run } = await preview(
+      makeZip([
+        {
+          name: 'project.json',
+          data: JSON.stringify(sampleProjectArchive(`replay:${'b'.repeat(32)}`)),
+          deflate: true,
+        },
+        { name: 'replay.osr', data: zeros, deflate: true },
+      ]),
+    );
+    await expect(run()).rejects.toMatchObject(refused());
+    // A header that lies about the size.
+    const lying = makeZip([
+      {
+        name: 'project.json',
+        data: JSON.stringify(sampleProjectArchive(KEY)),
+        deflate: true,
+        declaredSize: 10,
+      },
+    ]);
+    await expect((await preview(lying)).run()).rejects.toMatchObject(refused());
+  });
+
+  it('writes nothing of the computer’s when the import is refused', async () => {
+    const b = await start('b');
+    const file = path.join(root, 'files', 'bad.ordproject');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, 'junk');
+    await expect(b.projects.import(file, 'a'.repeat(64), 'replace')).rejects.toMatchObject({
+      code: 'INVALID_ARCHIVE',
+    });
+    expect(await b.projects.list()).toEqual([]);
+    expect(await b.library.listReplays()).toEqual([]);
+  });
+});

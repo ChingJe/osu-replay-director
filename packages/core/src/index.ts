@@ -265,3 +265,16 @@ export {
 } from './scenes/scene-styles.ts';
 export type { SceneStyle } from './scenes/scene-styles.ts';
 export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';
+export {
+  PROJECT_ARCHIVE_FORMAT,
+  PROJECT_ARCHIVE_LIMITS,
+  PROJECT_ARCHIVE_VERSION,
+  PROJECT_BEATMAP_SET_NAME,
+  PROJECT_FILE_EXTENSION,
+  PROJECT_JSON_NAME,
+  PROJECT_REPLAY_NAME,
+  checkProjectArchive,
+  projectArchiveFilesProblem,
+  projectArchiveProblem,
+} from './project-archive.ts';
+export type { ProjectArchive } from './project-archive.ts';

@@ -1,10 +1,12 @@
 /**
  * Request checks of the project channels (`ProjectChannels` in `@ord/core`): keys of the
  * project form, ids of project files, the few facts a project is listed by, and a project that
- * is plain JSON within the size a project may have.
+ * is plain JSON within the size a project may have, tokens of files offered for import, and local
+ * paths of dropped files.
  */
 import { MAX_PROJECT_BYTES, isMd5Hex, isProjectKey } from '@ord/core';
 import type { ProjectChannels } from '@ord/core';
+import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isEmptyRequest, isJsonObject } from './request-shapes.ts';
 
 /** Longest title or subtitle accepted (the main process keeps fewer characters). */
@@ -38,4 +40,17 @@ export const PROJECT_VALIDATORS: {
     isMeta(value.meta) &&
     isJsonObject(value.project, MAX_PROJECT_BYTES),
   'projects.delete': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
+  'projects.exportFile': (value) =>
+    hasExactKeys(value, ['id', 'includeBeatmapSet']) &&
+    isProjectId(value.id) &&
+    typeof value.includeBeatmapSet === 'boolean',
+  'projects.pickFile': isEmptyRequest,
+  'projects.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
+  'projects.previewImport': (value) => hasExactKeys(value, ['token']) && isOfferToken(value.token),
+  'projects.import': (value) =>
+    hasExactKeys(value, ['token', 'sha256', 'onExisting']) &&
+    isOfferToken(value.token) &&
+    typeof value.sha256 === 'string' &&
+    /^[0-9a-f]{64}$/.test(value.sha256) &&
+    (value.onExisting === 'replace' || value.onExisting === 'copy'),
 };

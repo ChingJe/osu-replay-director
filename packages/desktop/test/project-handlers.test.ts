@@ -30,6 +30,10 @@ function setup() {
   const changes: number[] = [];
   const warnings: string[] = [];
   const projects = new ProjectService({
+    assets: {} as never,
+    library: {} as never,
+    resolveFile: async () => null,
+    appVersion: '0.0.0-test',
     libraryDir: () => root,
     onChange: () => changes.push(1),
     warn: (message) => warnings.push(message),
@@ -39,7 +43,13 @@ function setup() {
     trashed.push(file);
     await rm(file, { force: true });
   });
-  const handlers = createProjectHandlers({ projects, trashItem });
+  const handlers = createProjectHandlers({
+    projects,
+    trashItem,
+    showOpenDialog: async () => [],
+    showSaveDialog: async () => null,
+    emit: () => {},
+  });
   return {
     handlers,
     changes,
@@ -215,6 +225,10 @@ describe('project files', () => {
     const root2 = path.join(root, 'lib');
     await mkdir(root2);
     const projects = new ProjectService({
+      assets: {} as never,
+      library: {} as never,
+      resolveFile: async () => null,
+      appVersion: '0.0.0-test',
       libraryDir: () => root2,
       onChange: () => {},
       warn: () => {},

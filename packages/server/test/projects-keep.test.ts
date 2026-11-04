@@ -24,6 +24,10 @@ const META = { title: 'T', subtitle: 'S', beatmapMd5: null };
 
 async function setup() {
   const projects = new ProjectService({
+    assets: {} as never,
+    library: {} as never,
+    resolveFile: async () => null,
+    appVersion: '0.0.0-test',
     libraryDir: () => root,
     onChange: () => {},
     warn: () => {},
