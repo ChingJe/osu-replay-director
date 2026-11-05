@@ -71,6 +71,23 @@ async function backToLibrary(): Promise<void> {
   await page.waitForSelector('.library-top');
 }
 
+/**
+ * Makes the projects folder refuse the writes of the app. Elsewhere a folder without the write
+ * permission does; on Windows a folder's permission bits mean nothing, and a file marked
+ * read-only is what a replacement (the app writes a temporary file and renames it onto the
+ * project's file) is refused for.
+ */
+async function blockWrites(folder: string): Promise<void> {
+  if (process.platform !== 'win32') return chmod(folder, 0o555);
+  for (const name of await readdir(folder)) await chmod(path.join(folder, name), 0o444);
+}
+
+/** Undoes {@link blockWrites}. */
+async function allowWrites(folder: string): Promise<void> {
+  if (process.platform !== 'win32') return chmod(folder, 0o755);
+  for (const name of await readdir(folder)) await chmod(path.join(folder, name), 0o666);
+}
+
 const rows = (): Promise<number> => page.locator('#project-list [data-project]').count();
 
 beforeAll(async () => {
@@ -209,7 +226,7 @@ describe('projects kept as files', () => {
   it('says what is not saved for as long as it lasts, asks before leaving, and saves with a retry', async () => {
     await openRow(0);
     const folder = path.join(library, 'projects');
-    await chmod(folder, 0o555);
+    await blockWrites(folder);
     try {
       const second = await addElement(page, 'text');
       // The mark shows, with the reason on it, and stays; no toast says it a second time.
@@ -239,12 +256,12 @@ describe('projects kept as files', () => {
       await page.waitForSelector('dialog[data-dialog="unsaved"]', { state: 'detached' });
       expect(await page.locator('.playback[data-state="ready"]').count()).toBe(1);
       // Exporting would write the old file's version: refused.
-      await chmod(folder, 0o755);
+      await allowWrites(folder);
       await page.click('[data-save-indicator]');
       await page.waitForSelector('[data-save-indicator]', { state: 'hidden' });
       await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes(second));
     } finally {
-      await chmod(folder, 0o755);
+      await allowWrites(folder);
     }
     await backToLibrary();
   });
