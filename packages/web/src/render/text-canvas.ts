@@ -20,7 +20,7 @@ export function softwareCanvasAdapter(adapter: Adapter): Adapter {
         type: string,
         options?: unknown,
       ) => unknown;
-      // The canvas is pixi's own, made for its text: no one else asks it for a context.
+      // Only 2D contexts change: pixi asks its view canvas, also made here, for WebGL.
       canvas.getContext = ((type: string, options?: Record<string, unknown>) =>
         getContext(
           type,
