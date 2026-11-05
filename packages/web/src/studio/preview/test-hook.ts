@@ -25,6 +25,7 @@ export function exposePreviewHook(
       time: host.time,
       frame: host.frame,
       exact: host.exact,
+      waiting: host.waiting,
       dropped: host.dropped,
       sessions: host.sessions,
       audio: host.audio,

@@ -90,6 +90,11 @@ export class PreviewScreen implements PreviewPicture {
     return this.renderers().reduce((sum, renderer) => sum + renderer.sessions, 0);
   }
 
+  /** Whether the frame on show waits for the data of a card (it is not the final frame yet). */
+  get waiting(): boolean {
+    return this.shown.waiting;
+  }
+
   /** Whether the WebGL context of a renderer was lost. */
   get lost(): boolean {
     return this.renderers().some((renderer) => renderer.lost);

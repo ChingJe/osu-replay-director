@@ -104,6 +104,7 @@ export class PreviewRenderer implements PreviewPicture {
     result: Readonly<HudState>;
   } | null = null;
   private disposed = false;
+  private waitingForScenes = false;
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
   /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
@@ -136,6 +137,11 @@ export class PreviewRenderer implements PreviewPicture {
   /** The lines of the text element `id` as drawn, in its own coordinates; null for none (it is not a text, or not drawn yet). */
   textLines(id: string): LayoutRect[] | null {
     return this.plan?.textLines(id) ?? null;
+  }
+
+  /** Whether the frame drawn last shows a card or a failure effect whose data or views are still on their way. */
+  get waiting(): boolean {
+    return this.waitingForScenes;
   }
 
   /** Whether the WebGL context was lost: nothing can be drawn with this renderer any more. */
@@ -281,12 +287,12 @@ export class PreviewRenderer implements PreviewPicture {
     if (this.disposed) return;
     this.apply();
     const plan = this.plan!;
-    // The scene data (the website's answers) is asked for when a frame first shows a scene.
-    if (this.currentScenes === null) {
-      const shown = plan.planAt((index * 1000) / this.input.fps).layers;
-      if (shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail'))
-        this.onNeedScenes();
-    }
+    // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
+    // and the views made from it are there, the frame shows a card as missing: it is not final.
+    const shown = plan.planAt((index * 1000) / this.input.fps).layers;
+    const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
+    this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
+    if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;
     await plan.render(index, {
       jump: how.jump,

@@ -93,6 +93,7 @@ function setUp(options: { sound?: boolean } = {}) {
     frameMs: () => FRAME_MS,
     changed: () => void changes++,
     soundFailed: (error) => void failures.push(error),
+    drawFailed: () => {},
   });
   /** One animation frame `ms` after the last, then the draw it started. */
   const frame = async (ms = FRAME_MS): Promise<void> => {
@@ -425,6 +426,7 @@ describe('the preview transport', () => {
         frameMs: () => FRAME_MS,
         changed: () => {},
         soundFailed: () => {},
+        drawFailed: () => {},
       });
       failing.seek(1000);
       failing.tick();

@@ -151,7 +151,12 @@ export class PreviewHost {
 
   /** Whether the picture is exactly the video's frame (it is paused and drawn in full). */
   get exact(): boolean {
-    return this.transport?.exact ?? false;
+    return (this.transport?.exact ?? false) && this.renderer?.waiting === false;
+  }
+
+  /** Whether the picture shows a card whose data is still on its way. */
+  get waiting(): boolean {
+    return this.renderer?.waiting ?? false;
   }
 
   /** Frames not drawn in the last second because the computer was behind. */
@@ -271,6 +276,9 @@ export class PreviewHost {
         duration: () => timelineEnd(this.config.state.timeline),
         frameMs: () => 1000 / this.config.prefs().export.video.fps,
         changed: () => this.config.changed(),
+        drawFailed: () => {
+          this.config.toast('The preview could not draw this frame.', 'error');
+        },
         soundFailed: (error) => {
           console.error('The preview could not mix the sound:', error);
           this.config.toast(
@@ -419,12 +427,6 @@ export class PreviewHost {
     const transport = this.transport;
     const renderer = this.renderer;
     if (transport === null || renderer === null || !this.visible) return;
-    if (renderer.lost && !this.lostReported) {
-      this.lostReported = true;
-      transport.pause();
-      console.error('The preview lost its WebGL context.');
-      this.config.toast('The preview lost the graphics driver; it is made again.', 'warning');
-    }
     const now = performance.now();
     const hidden = this.config.hudHidden();
     if (hidden !== this.lastHidden) {
@@ -512,10 +514,17 @@ export class PreviewHost {
     const playback = this.config.playback();
     const made = this.made;
     if (made === null || playback === null) return false;
+    if (this.renderer?.lost === true) {
+      if (!this.lostReported) {
+        this.lostReported = true;
+        this.transport?.pause();
+        console.error('The preview lost its WebGL context.');
+        this.config.toast('The preview lost the graphics driver; it is made again.', 'warning');
+      }
+      return true;
+    }
     return (
-      this.renderer?.lost === true ||
-      made.video !== videoKey(this.config.prefs().export.video) ||
-      made.session !== playback.session
+      made.video !== videoKey(this.config.prefs().export.video) || made.session !== playback.session
     );
   }
 

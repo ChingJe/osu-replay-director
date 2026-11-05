@@ -59,6 +59,8 @@ export interface TransportConfig {
   frameMs(): number;
   /** The position, the state or what is on show changed: the page shows it. */
   changed(): void;
+  /** A frame could not be drawn (not one the caller moved on from). */
+  drawFailed(): void;
   /** The sound could not be mixed: the transport goes on without it, on the real clock. */
   soundFailed(error: unknown): void;
 }
@@ -367,6 +369,7 @@ export class PreviewTransport {
         this.busy = false;
         if (!(error instanceof Error && error.name === 'Abandoned')) {
           console.error('The preview could not draw the frame:', error);
+          this.config.drawFailed();
           // Not drawn again until something changes (else the same error every frame).
           this.drawn = { index, seeks, redraws, exact: true, jump, full };
         }

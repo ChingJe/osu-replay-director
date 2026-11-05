@@ -94,6 +94,8 @@ interface OrdPreviewSnapshot {
   readonly frame: number;
   /** Whether the picture is exactly the video's frame at the position. */
   readonly exact: boolean;
+  /** Whether the picture shows a card whose data is still on its way. */
+  readonly waiting: boolean;
   /** Frames not drawn in the last second because the computer was behind. */
   readonly dropped: number;
   /** The playbacks the preview holds. */
