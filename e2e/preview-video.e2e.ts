@@ -129,14 +129,27 @@ interface Sample {
 }
 
 /** Plays from a little before the element's clip for `ms`, reading the box now and then. */
-async function playReading(clip: ElementClip, box: Box, ms: number): Promise<Sample[]> {
+async function playReading(
+  clip: ElementClip,
+  box: Box,
+  ms: number,
+  shots: string,
+): Promise<Sample[]> {
   await seekVideo(clip.start - 300);
   await waitForPreview(page, (now) => now.exact && !now.playing);
   await page.keyboard.press('Space');
   await waitForPreview(page, (now) => now.playing);
   const seen: Sample[] = [];
-  const until = Date.now() + ms;
+  const started = Date.now();
+  const until = started + ms;
+  const shotAt = [started + ms * 0.35, started + ms * 0.7];
   while (Date.now() < until) {
+    if (shotAt.length > 0 && Date.now() >= shotAt[0]!) {
+      shotAt.shift();
+      await page.screenshot({
+        path: path.join(screenshotDir, `preview-video-${shots}-${2 - shotAt.length}.png`),
+      });
+    }
     const read = await readBox(box);
     seen.push({ ...read, before: read.before - clip.start, after: read.after - clip.start });
   }
@@ -237,6 +250,7 @@ beforeAll(async () => {
     path.join(videos, 'Heavy.mp4'),
   ]);
   await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1920, height: 1080 });
   id = await addElement(page, 'video');
 }, 180_000);
 
@@ -249,8 +263,7 @@ describeWithFfmpeg('a video element in the preview', () => {
     await useVideo('Colours.mp4');
     await setBox(FIRST);
     const clip = await clipOf();
-    const seen = await playReading(clip, FIRST, 3200);
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-video-playing.png') });
+    const seen = await playReading(clip, FIRST, 3200, 'colours');
     // A sample is read some frames after the time it is stamped with, and the picture itself a
     // frame or two behind the clock: a colour counts when the video has it within a quarter of a
     // second around the sample.
@@ -282,8 +295,7 @@ describeWithFfmpeg('a video element in the preview', () => {
     await useVideo('Heavy.mp4');
     await setBox(FIRST);
     const clip = await clipOf();
-    const seen = await playReading(clip, FIRST, 4000);
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-video-heavy.png') });
+    const seen = await playReading(clip, FIRST, 4000, 'heavy');
     // Its counter changes every frame: the picture is not the one frame it started on.
     console.info(seen.map((s) => `${Math.round(s.before)}:${s.sum}`).join(' '));
     const pictures = new Set(seen.filter((sample) => sample.before >= 300).map((s) => s.sum));

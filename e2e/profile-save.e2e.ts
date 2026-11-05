@@ -48,6 +48,16 @@ function clipsOf(timeline: EditTimeline, id: string): ElementClip[] {
   );
 }
 
+/** A screenshot of the page at 1920×1080, the window it is otherwise run at put back. */
+async function shotAtFullHd(name: string): Promise<void> {
+  const before = page.viewportSize()!;
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await waitForStableLayout(page, ['.playback-stage canvas']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await page.setViewportSize(before);
+  await waitForStableLayout(page, ['.playback-stage canvas']);
+}
+
 /** Opens Auto on difficulty `file` in the player, paused. */
 async function openPlay(file: string): Promise<void> {
   if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
@@ -147,7 +157,7 @@ describeWithFfmpeg('a style profile saved with a video left out', () => {
     await waitForStableLayout(page, ['.playback-stage canvas']);
     moved = (await drawn(BAR)).box;
     expect(Math.abs(moved.x - bar.x) + Math.abs(moved.y - bar.y)).toBeGreaterThan(50);
-    await page.screenshot({ path: path.join(screenshotDir, 'profile-save-player-moved.png') });
+    await shotAtFullHd('profile-save-player-moved');
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
   });
@@ -205,7 +215,7 @@ describeWithFfmpeg('a style profile saved with a video left out', () => {
       expect((await waitForPlayback(page, () => true)).elements.map((e) => e.id)).not.toContain(
         video,
       );
-      await page.screenshot({ path: path.join(screenshotDir, 'profile-save-new-player.png') });
+      await shotAtFullHd('profile-save-new-player');
     });
   });
 
