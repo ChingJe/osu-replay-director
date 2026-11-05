@@ -4,7 +4,9 @@
  * goes on whatever the page is busy with.
  */
 
-import type { Pcm } from '../../export/audio/mix-types.ts';
+import { measureLoudness, normalizationGain } from '../../export/audio/loudness.ts';
+import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
+import { mix } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
 import type { Tick, ToStream, ToWorker } from './audio-protocol.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
@@ -42,6 +44,32 @@ function pump(): void {
   }
 }
 
+/** The measuring being done, so that a newer one can give it up. */
+let measuring: AbortController | null = null;
+
+/**
+ * Mixes the whole of `plan` as the export does (in blocks, between the pumps), measures it, and
+ * tells the worklet the gain that normalises it to `target` LUFS: what the export multiplies its
+ * mix by. Nothing is told if a newer measuring came meanwhile.
+ */
+async function measure(plan: MixPlan | null, target: number | null): Promise<void> {
+  measuring?.abort();
+  const control = new AbortController();
+  measuring = control;
+  let gain = 1;
+  if (plan !== null && target !== null) {
+    try {
+      const pcm = await mix(plan, assets, { signal: control.signal });
+      gain = normalizationGain(measureLoudness(pcm), target);
+    } catch (error) {
+      if (control.signal.aborted) return;
+      console.error('The preview could not measure the loudness:', error);
+    }
+  }
+  if (control.signal.aborted || stream === null) return;
+  stream.postMessage({ type: 'gain', gain } satisfies ToStream);
+}
+
 self.onmessage = (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   switch (message.type) {
@@ -65,8 +93,12 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       ended = false;
       pump();
       return;
+    case 'measure':
+      void measure(message.plan, message.target);
+      return;
     case 'stop':
       ended = true;
+      measuring?.abort();
       return;
   }
 };

@@ -50,6 +50,7 @@ function setUp() {
     addAssets: (music: Pcm | null | undefined, samples: readonly [string, Pcm][]) =>
       added.push({ music, keys: samples.map(([key]) => key) }),
     begin: (start: FeedStart) => begun.push(start),
+    measure: () => {},
   };
   const project: MixProject = {
     timeline: newTimeline(defaultLayout()),

@@ -9,7 +9,7 @@
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
 
-import type { Pcm } from '../../export/audio/mix-types.ts';
+import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import type { FeedStart } from './mix-feeder.ts';
 import type { Chunk } from './preview-stream.ts';
 
@@ -21,6 +21,11 @@ export type ToWorker =
     }
   | { readonly type: 'link'; readonly port: MessagePort }
   | { readonly type: 'begin'; readonly start: FeedStart }
+  /**
+   * Measures the whole mix of `plan` as the export does and tells the worklet the gain that
+   * brings it to `target` LUFS (1 without a plan); a newer `measure` gives the older one up.
+   */
+  | { readonly type: 'measure'; readonly plan: MixPlan | null; readonly target: number | null }
   | { readonly type: 'stop' };
 
 export type ToWorklet =
@@ -52,4 +57,7 @@ export interface Tick {
 
 /** What the worker sends the worklet over the linked port. */
 export type ToStream =
-  ({ readonly type: 'chunk'; readonly seq: number } & Chunk) | { readonly type: 'end' };
+  | ({ readonly type: 'chunk'; readonly seq: number } & Chunk)
+  | { readonly type: 'end' }
+  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped). */
+  | { readonly type: 'gain'; readonly gain: number };

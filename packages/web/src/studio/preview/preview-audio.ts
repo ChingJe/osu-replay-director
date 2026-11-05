@@ -6,7 +6,7 @@
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
-import type { Pcm } from '../../export/audio/mix-types.ts';
+import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
 import type { Tick, ToWorker, ToWorklet } from './audio-protocol.ts';
 import type { FeedStart } from './mix-feeder.ts';
@@ -18,6 +18,11 @@ export interface PreviewSound {
   addAssets(music: Pcm | null | undefined, samples: readonly [string, Pcm][]): void;
   /** Mixes `start` from now on. */
   begin(start: FeedStart): void;
+  /**
+   * Has the whole mix of `plan` measured in the background and the sound normalised to `target`
+   * LUFS once it is known, as the export normalises; without a plan, the sound is not normalised.
+   */
+  measure(plan: MixPlan | null, target: number | null): void;
   setPlaying(playing: boolean): void;
   /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
   discard(): void;
@@ -109,6 +114,10 @@ export class PreviewAudio implements PreviewSound {
   discard(): void {
     this.tick = null;
     this.toWorklet({ type: 'clear' });
+  }
+
+  measure(plan: MixPlan | null, target: number | null): void {
+    this.toWorker({ type: 'measure', plan, target });
   }
 
   setPlaying(playing: boolean): void {

@@ -4,9 +4,10 @@
  * the decoded sound the plans refer to handed to the mix worker once. It makes the mixing that the
  * worker is told to begin (`FeedStart`), for a seek, an edit or a loop.
  *
- * The preview's mix is the export's, with two differences: the user's solo applies, and the
- * loudness normalisation does not (it is one gain over the whole mix, which only a whole mix can
- * measure).
+ * The preview's mix is the export's, with one difference: the user's solo applies. The loudness
+ * normalisation is one gain over the whole mix, so the worker measures the whole mix of the
+ * project in the background (`measure`) and the sound is multiplied by the gain once it is known:
+ * the same gain the export of the whole video applies (an export of a part measures that part).
  */
 
 import type { AssetRef, GameEvent, VideoLayout } from '@ord/core';
@@ -15,7 +16,7 @@ import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
 import { mixMediaOf } from '../../export/audio/media-sources.ts';
-import type { MediaDecodeCache } from '../../export/audio/media-sources.ts';
+import type { MediaDecodeCache, MixedMedia } from '../../export/audio/media-sources.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -70,6 +71,8 @@ export class PreviewMix {
   private readonly sent = new Set<string>();
   private readonly media: MediaDecodeCache = new Map();
   private generation = 0;
+  /** What the loudness was last measured for (see `measureLoudness`), to measure it again only when it changed. */
+  private measured: { timeline: unknown; layout: unknown; key: string } | null = null;
   /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
   private readonly decoded = new Map<string, Promise<Pcm | null>>();
 
@@ -133,6 +136,10 @@ export class PreviewMix {
     if (gen !== this.generation) return;
     this.sound.addAssets(assets.music, assets.samples);
     this.handedOver(assets);
+    this.measure(project, sounds, media).catch((error: unknown) => {
+      // The sound plays, as loud as the mix is.
+      console.error('The preview could not measure the loudness:', error);
+    });
     if (first === null) return;
     this.sound.begin({
       gen,
@@ -143,6 +150,55 @@ export class PreviewMix {
           ? null
           : { inFrame: frameOfMs(turn.in), outFrame: frameOfMs(turn.out), plan: lap },
     });
+  }
+
+  /**
+   * Has the loudness of the whole mix measured and applied, when the project is not the one it was
+   * last measured for. Until it is known the sound is not normalised; a measure that a newer
+   * mixing came before is not applied (the newer one measures again).
+   */
+  private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
+    const key = JSON.stringify([
+      project.volume,
+      project.fades,
+      project.normalize,
+      [...project.offline],
+    ]);
+    const last = this.measured;
+    if (
+      last !== null &&
+      last.timeline === project.timeline &&
+      last.layout === project.layout &&
+      last.key === key
+    ) {
+      return;
+    }
+    const mine = { timeline: project.timeline, layout: project.layout, key };
+    this.measured = mine;
+    if (project.normalize === null) {
+      this.sound.measure(null, null);
+      return;
+    }
+    // The export's plan: the whole video, no solo.
+    const plan = mixPlanOf({
+      timeline: project.timeline,
+      facts: project.facts,
+      layout: project.layout,
+      assets: project.assets,
+      frameMs: project.frameMs,
+      offline: project.offline,
+      sounds,
+      media,
+      volume: project.volume,
+      fades: project.fades,
+      solo: { preview: false, tracks: new Set() },
+      range: null,
+    });
+    const assets = await this.assetsFor([plan], media.sounds);
+    if (this.measured !== mine) return;
+    this.sound.addAssets(assets.music, assets.samples);
+    this.handedOver(assets);
+    this.sound.measure(plan, project.normalize);
   }
 
   /** `url` decoded, once however often it is asked for (a mixing that is given up leaves it decoded for the next). */

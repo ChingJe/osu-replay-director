@@ -24,6 +24,9 @@ export const PREVIEW_RATE = 48_000;
 /** The length of every join and ramp, in frames: 10 ms. */
 export const SEAM_FRAMES = 480;
 
+/** The length of the ramp to a new normalisation gain, in frames: 100 ms. */
+const NORM_RAMP_FRAMES = 4800;
+
 /** How a chunk joins the sound already in the stream. */
 export type JoinMode = 'append' | 'seek' | 'splice' | 'loop';
 
@@ -69,6 +72,10 @@ export class PreviewStream {
   private finished = false;
   /** How long the sound takes from the stream to the speakers, in frames. */
   private latency = 0;
+  /** The loudness normalisation's gain the output is at, and the one it ramps to (1: none). */
+  private norm = 1;
+  private normTarget = 1;
+  private normStep = 0;
   /** Frames of the stream's data that were dropped for want of room. */
   overflow = 0;
 
@@ -81,6 +88,15 @@ export class PreviewStream {
   /** Whether the stream plays (moves on) or is paused. */
   setPlaying(playing: boolean): void {
     this.playing = playing;
+  }
+
+  /**
+   * Multiplies the sound by `gain` from now on: the loudness normalisation the export applies to
+   * its mix, known once the whole mix is measured. The output ramps to it, so that it is not heard.
+   */
+  setNormalization(gain: number): void {
+    this.normTarget = gain;
+    this.normStep = (gain - this.norm) / NORM_RAMP_FRAMES;
   }
 
   get isPlaying(): boolean {
@@ -286,9 +302,15 @@ export class PreviewStream {
         starved = this.playing && !this.finished;
         continue;
       }
+      if (this.norm !== this.normTarget) {
+        this.norm += this.normStep;
+        if (this.normStep > 0 ? this.norm >= this.normTarget : this.norm <= this.normTarget) {
+          this.norm = this.normTarget;
+        }
+      }
       const slot = this.slot(this.readIndex++);
-      left[i] = this.left[slot]! * this.gain;
-      right[i] = this.right[slot]! * this.gain;
+      left[i] = this.left[slot]! * this.gain * this.norm;
+      right[i] = this.right[slot]! * this.gain * this.norm;
       played++;
     }
     this.starving = starved;
