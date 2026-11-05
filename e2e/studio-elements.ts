@@ -151,7 +151,10 @@ export async function selectElement(page: Page, id: string): Promise<void> {
   const clip = page.locator(`[data-clip][data-element="${id}"]`).first();
   // The skin's and the widgets' groups start collapsed: their member tracks are opened first.
   const closed = page.locator('[data-act="collapse"][aria-label^="Expand"]');
-  while ((await clip.count()) === 0 && (await closed.count()) > 0) await closed.first().click();
+  while ((await clip.count()) === 0 && (await closed.count()) > 0) {
+    // Pressed in the page: the timeline draws its rows again as a group opens.
+    await closed.first().evaluate((button) => (button as HTMLElement).click());
+  }
   await clip.click();
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="selection"]:not([hidden])');

@@ -2,6 +2,7 @@ import type {
   AvatarRef,
   OrdBridge,
   PlayExtent,
+  ProjectMeta,
   SceneData,
   TextValues,
   WidgetFrame,
@@ -132,6 +133,8 @@ declare global {
     };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: the project of the play opened last, as the studio has it now (a file only once it is changed). */
+    __ordTestProject?: () => { key: string; meta: ProjectMeta; project: unknown } | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
     __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }

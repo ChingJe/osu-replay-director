@@ -5,7 +5,7 @@
  * removed as dead code.
  */
 
-import type { GameFrame, ProcessedBeatmap } from '@ord/core';
+import type { GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/custom-text.ts';
@@ -81,4 +81,15 @@ export function exposePlaybackHook(
       window.__ordTest = { playback: () => null };
     }
   });
+}
+
+/**
+ * Exposes the project of the play on screen as `window.__ordTestProject`: the studio's state
+ * as it is now, which is a file only once it has been changed. Does nothing outside test builds.
+ */
+export function exposeProjectHook(
+  read: () => { key: string; meta: ProjectMeta; project: unknown } | null,
+): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  window.__ordTestProject = () => read();
 }

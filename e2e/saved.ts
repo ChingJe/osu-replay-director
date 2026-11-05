@@ -1,7 +1,7 @@
 // Helpers of the end-to-end tests that read what the app saved: the projects (files of the
 // library) and the prefs (the settings files). The page writes them a moment after a change; a
 // helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
-import type { PlacedElement, ProjectMeta, ProjectSummary } from '@ord/core';
+import type { PlacedElement, ProjectMeta } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { invoke } from './launch.ts';
@@ -19,27 +19,33 @@ export interface SavedProjectData {
   [field: string]: unknown;
 }
 
-/** A saved project: its key, what the list shows of it, and the project as the page saved it. */
+/** A project the page keeps: its key, what the list shows of it, and the project. */
 export interface SavedProject {
   key: string;
   meta: ProjectMeta;
   project: SavedProjectData;
-  summary: ProjectSummary;
 }
 
-/** The project saved last, or null when none is. */
+/**
+ * The project of the play open now (what the page keeps for it: its file, or, while it has none
+ * because it was not changed, the project as the studio has it), else the project saved last;
+ * null when there is none.
+ */
 export async function lastSavedProject(page: Page): Promise<SavedProject | null> {
   await flushSaves(page);
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  if (live !== null) {
+    const kept = await invoke(page, 'projects.get', { key: live.key });
+    if (kept.status === 'ok') {
+      return { key: live.key, meta: kept.meta, project: kept.project as SavedProjectData };
+    }
+    return { key: live.key, meta: live.meta, project: live.project as SavedProjectData };
+  }
   const [latest] = await invoke(page, 'projects.list', {});
   if (latest?.key == null) return null;
   const stored = await invoke(page, 'projects.get', { key: latest.key });
   if (stored.status !== 'ok') return null;
-  return {
-    key: latest.key,
-    meta: stored.meta,
-    project: stored.project as SavedProjectData,
-    summary: latest,
-  };
+  return { key: latest.key, meta: stored.meta, project: stored.project as SavedProjectData };
 }
 
 /** The project saved last; throws when none is. */

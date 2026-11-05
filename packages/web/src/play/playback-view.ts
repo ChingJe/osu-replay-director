@@ -55,7 +55,7 @@ import { SkinMenu } from './skin-menu.ts';
 import { overridesChanged } from '../playback/beatmap-overrides.ts';
 import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
-import { exposePlaybackHook } from './test-hook.ts';
+import { exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 import { failTime, markersBeforeFail, timelineMarkers } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from './timeline-markers-view.ts';
@@ -674,6 +674,7 @@ function mountOnce(
         panel: result.panel,
         autoSession: setup.autoSession,
       });
+      exposeProjectHook(() => project.snapshot());
       watchContext(setup.renderer);
       const { data } = result;
       const general = data.parsed.metadata;

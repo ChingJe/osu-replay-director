@@ -218,6 +218,16 @@ export class ProjectHost {
     return flushProjects();
   }
 
+  /** The project as the studio has it now, as plain data (what a file of it would hold), with its key and what the list shows of it; null before the playback has loaded. */
+  snapshot(): { key: string; meta: ProjectMeta; project: unknown } | null {
+    if (this.current === null) return null;
+    return {
+      key: this.key,
+      meta: this.describe(),
+      project: JSON.parse(JSON.stringify(this.current.committed)) as unknown,
+    };
+  }
+
   private write(state: StudioState): void {
     saveProject(this.key, this.describe(), state.committed);
   }
