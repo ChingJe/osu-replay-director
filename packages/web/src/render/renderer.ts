@@ -52,6 +52,7 @@ import { FlashlightOverlay } from './flashlight.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
+import type { DrawnElement } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
@@ -337,6 +338,11 @@ export class GameRenderer {
    */
   elementBoxes(playfieldId: string): Map<string, LayoutRect> {
     return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.layout));
+  }
+
+  /** What each element is drawn as now (see `Hud.drawn`). */
+  drawnElements(): DrawnElement[] {
+    return this.hud.drawn(this.layout);
   }
 
   /**

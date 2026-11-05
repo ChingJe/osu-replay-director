@@ -12,7 +12,8 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { placeAnchored, placeInBox } from '../src/render/hud/placement.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
-import type { HudState } from '../src/render/types.ts';
+import type { ElementShown, HudState } from '../src/render/types.ts';
+import type { Placement } from '@ord/core/edit';
 
 const TEXTURES = {
   image: () => null,
@@ -310,5 +311,118 @@ describe('the HUD from a layout', () => {
     // it stays aligned by its right edge.
     expect(score.height).toBe(60);
     expect(score.x + score.width).toBeCloseTo(1500 + 999);
+  });
+});
+
+describe('an element as the time line shows it', () => {
+  const REST: Placement = {
+    rect: null,
+    position: [0, 0],
+    scale: 1,
+    rotation: 0,
+    opacity: 1,
+    crop: [0, 0, 0, 0],
+    group: null,
+  };
+  const frame = computeLayout(1920, 1080);
+
+  /** A HUD of the default layout over a time line that shows `at(time)`. */
+  function followed(at: (time: number) => ReadonlyMap<string, ElementShown> | null): Hud {
+    const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, {
+      layout: defaultLayout(),
+      theme: CLASSIC_THEME,
+      shown: at,
+    });
+    hud.layout({ frame, resolution: 1 });
+    hud.update({ ...STATE, widgets: null }, 0);
+    return hud;
+  }
+  const drawnOf = (hud: Hud, id: string) => hud.drawn(frame).find((element) => element.id === id)!;
+
+  it('draws an element where its clip puts it, and hides the ones without a clip', () => {
+    const shown = new Map<string, ElementShown>([
+      [
+        'pp',
+        {
+          placement: {
+            ...REST,
+            rect: { x: 100, y: 200, width: 300, height: 60 },
+            position: [40, -20],
+            scale: 2,
+          },
+          opacity: 0.5,
+        },
+      ],
+    ]);
+    const hud = followed(() => shown);
+    const pp = drawnOf(hud, 'pp');
+    // The clip's box, scaled by 2 about its centre (250, 230) and moved by (40, -20).
+    expect(pp.box.width).toBeCloseTo(600);
+    expect(pp.box.height).toBeCloseTo(120);
+    expect(pp.box.x + pp.box.width / 2).toBeCloseTo(290);
+    expect(pp.box.y + pp.box.height / 2).toBeCloseTo(210);
+    expect(pp.opacity).toBe(0.5);
+    expect(pp.visible).toBe(true);
+    // An element the time line has no clip of there is not drawn, whatever the layout says.
+    expect(drawnOf(hud, 'judgements').visible).toBe(false);
+  });
+
+  it('follows the clip’s turn and a group’s similarity, and takes the layout’s box for a clip without one', () => {
+    const shown = new Map<string, ElementShown>([
+      [
+        'pp',
+        {
+          placement: {
+            ...REST,
+            rotation: 10,
+            group: { pivot: [0, 0], position: [100, 0], scale: 2, rotation: 90 },
+          },
+          opacity: 1,
+        },
+      ],
+    ]);
+    const hud = followed(() => shown);
+    const pp = drawnOf(hud, 'pp');
+    // The layout's box (1710, 134, 190x40), centre (1805, 154): the group turns it a quarter about
+    // (0, 0) (to (-154, 1805)), doubles its distance and moves it by (100, 0).
+    expect(pp.box.width).toBeCloseTo(380);
+    expect(pp.box.height).toBeCloseTo(80);
+    expect(pp.box.x + pp.box.width / 2).toBeCloseTo(-308 + 100);
+    expect(pp.box.y + pp.box.height / 2).toBeCloseTo(3610);
+    expect(pp.rotation).toBeCloseTo(100);
+  });
+
+  it('is the layout’s own where the time line has nothing to say, and when the look has none', () => {
+    const layout = defaultLayout();
+    for (const hud of [followed(() => null), hudOf(layout)]) {
+      const pp = drawnOf(hud, 'pp');
+      expect(pp.box).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
+      expect(pp.visible).toBe(true);
+      expect(pp.opacity).toBe(1);
+    }
+  });
+
+  it('keeps the box the studio works the clips’ places out of (`boxes`) the layout’s', () => {
+    const shown = new Map<string, ElementShown>([
+      ['pp', { placement: { ...REST, position: [500, 0] }, opacity: 1 }],
+    ]);
+    const hud = followed(() => shown);
+    expect(hud.boxes(frame).get('pp')).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
+    expect(drawnOf(hud, 'pp').box.x).toBeCloseTo(2210);
+  });
+
+  it('moves the part it placed, and back when the clip is gone', () => {
+    let shown: ReadonlyMap<string, ElementShown> | null = new Map([
+      ['pp', { placement: { ...REST, position: [100, 50] }, opacity: 1 }],
+    ]);
+    const hud = followed(() => shown);
+    const holder = holderOf(hud, 'pp');
+    const at = holder.position.x;
+    shown = new Map([['pp', { placement: { ...REST, position: [300, 50] }, opacity: 1 }]]);
+    hud.update({ ...STATE, widgets: null }, 16);
+    expect(holder.position.x).toBeCloseTo(at + 200);
+    shown = null;
+    hud.update({ ...STATE, widgets: null }, 32);
+    expect(holder.position.x).toBeCloseTo(at - 100);
   });
 });

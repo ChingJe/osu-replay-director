@@ -23,6 +23,7 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
+import type { Placement } from '@ord/core/edit';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
 import type { FrameSize } from './layout.ts';
@@ -333,10 +334,26 @@ export interface VideoLook {
    * Frames that carry their own `videoTime` (an export's) keep it.
    */
   readonly clock?: ElementClock;
+  /**
+   * What the time line shows of each element at beatmap time `time`: the elements with a clip
+   * there, each as that clip places it. The HUD draws the elements so (an element without a
+   * clip there is not drawn) instead of by the layout's own place, turn, opacity and visibility.
+   * Null, or no function: the layout's own.
+   */
+  readonly shown?: ElementsShown;
 }
 
 /** See `VideoLook.clock`. */
 export type ElementClock = (time: number) => number | null;
+
+/** An element as a clip of the time line shows it: its placement and its opacity as drawn. */
+export interface ElementShown {
+  readonly placement: Placement;
+  readonly opacity: number;
+}
+
+/** See `VideoLook.shown`. */
+export type ElementsShown = (time: number) => ReadonlyMap<string, ElementShown> | null;
 
 /**
  * What an effect over the whole gameplay picture may change of it (`GameRenderer.stageLook`):

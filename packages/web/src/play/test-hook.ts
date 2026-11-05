@@ -9,6 +9,7 @@ import type { GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/custom-text.ts';
+import type { DrawnElement } from '../render/hud/hud.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 
@@ -34,6 +35,7 @@ export function exposePlaybackHook(
   range: TimelineRange,
   beatmap: ProcessedBeatmap,
   gains: () => { master: number; music: number; effects: number },
+  elements: () => readonly DrawnElement[],
   signal: AbortSignal,
 ): void {
   if (!__ORD_TEST_HOOKS__) return;
@@ -70,6 +72,7 @@ export function exposePlaybackHook(
           },
         },
         widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,
+        elements: elements().map((element) => ({ ...element, box: { ...element.box } })),
         text: liveTextValues(current.hud),
         avatars: current.widgetSources?.avatars.map((avatar) => ({ ...avatar })) ?? null,
       };

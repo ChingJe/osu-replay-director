@@ -14,7 +14,6 @@ import type { PlayerPanel } from '../play/player-panel.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
-import type { ElementClock } from '../render/types.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
@@ -112,9 +111,8 @@ export function mountStudio(host: StudioHost): Studio {
       }),
     source: () => controller.current?.session ?? null,
   });
-  // The studio's element clock, once there is a studio (it draws the video while it is made).
+  // The studio, once there is one (it draws the video while it is made).
   let made: Studio | null = null;
-  const clock: ElementClock = (time) => made?.elementTime(time) ?? null;
   const studio: Studio = new Studio({
     screen: host.screen,
     view: host.view,
@@ -146,7 +144,7 @@ export function mountStudio(host: StudioHost): Studio {
     thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
       controller.current?.renderer.setVideo(
-        projectVideoLook(project.project, host.videoPrefs(), clock),
+        projectVideoLook(project.project, host.videoPrefs(), made?.timing),
       ),
     boxes: (): ReadonlyMap<string, LayoutRect> => {
       const playfield = project.layout.elements.find((element) => element.type === 'playfield');

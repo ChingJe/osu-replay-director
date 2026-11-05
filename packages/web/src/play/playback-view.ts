@@ -23,6 +23,7 @@ import { playFactsOf } from '../export/play-facts.ts';
 import { previewOnline } from '../export/job-online.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
+import type { VideoTiming } from '../playback/video-look.ts';
 import { openProjectExport } from '../export-ui/export-host.ts';
 import type { StudioLayoutPrefs } from '../studio/layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
@@ -467,11 +468,16 @@ function mountOnce(
 
   // ---- Loading -----------------------------------------------------------------
 
+  // What the renderer reads of the time line: the studio's, once the play is loaded.
+  const timing: VideoTiming = {
+    clock: (time) => loaded?.studio.timing.clock(time) ?? null,
+    shown: (time) => loaded?.studio.timing.shown(time) ?? null,
+  };
   const rendererSettings: RendererSettings = {
     stage,
     showHit300: options.showHit300,
     look: () => look,
-    video: () => projectVideoLook(project.video, videoPrefs, loaded?.studio.clock),
+    video: () => projectVideoLook(project.video, videoPrefs, timing),
     hudHidden: () => controller.hudHidden,
   };
 
@@ -674,6 +680,9 @@ function mountOnce(
         panel: result.panel,
         autoSession: setup.autoSession,
       });
+      // The time line is there now: the renderer draws the video by it (the playfield, the
+      // elements), which it was made without.
+      setup.renderer.setVideo(projectVideoLook(project.video, videoPrefs, timing));
       exposeProjectHook(() => project.snapshot());
       watchContext(setup.renderer);
       const { data } = result;
@@ -714,6 +723,7 @@ function mountOnce(
         result.range,
         data.beatmap,
         () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
+        () => controller.current?.renderer.drawnElements() ?? [],
         lifetime.signal,
       );
       if (resume?.studio) result.studio.toggle();
@@ -748,9 +758,7 @@ function mountOnce(
     dispose,
     setPrefs(next, nextVolume) {
       videoPrefs = loadPrefs();
-      controller.current?.renderer.setVideo(
-        projectVideoLook(project.video, videoPrefs, loaded?.studio.clock),
-      );
+      controller.current?.renderer.setVideo(projectVideoLook(project.video, videoPrefs, timing));
       // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
       // studio (which the intro skip changes), are set when a playback loads: it loads again,
       // where it was.

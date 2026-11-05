@@ -51,6 +51,19 @@ interface OrdPlaybackSnapshot {
       readonly counts: number[];
     };
   };
+  /** What each element of the layout is drawn as (its box before the turn, reference pixels). */
+  readonly elements: readonly {
+    readonly id: string;
+    readonly visible: boolean;
+    readonly box: {
+      readonly x: number;
+      readonly y: number;
+      readonly width: number;
+      readonly height: number;
+    };
+    readonly rotation: number;
+    readonly opacity: number;
+  }[];
   /** What the information widgets show (`HudState.widgets`); null until their sources load. */
   readonly widgets: WidgetFrame | null;
   /** What the tokens of the text elements write as of the last drawn frame (`{date}`, `{skin}`…). */

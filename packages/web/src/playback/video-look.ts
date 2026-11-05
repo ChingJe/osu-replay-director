@@ -10,7 +10,7 @@ import { builtinSceneLooks, classicThemeWithAccent } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneKind, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs.ts';
-import type { ElementClock, VideoLook } from '../render/types.ts';
+import type { ElementClock, ElementsShown, VideoLook } from '../render/types.ts';
 
 /**
  * Each scene's style and options; the failure card's is null while it follows the failure
@@ -84,19 +84,51 @@ export function projectTheme(
   return project.theme ?? classicThemeWithAccent(prefs.export.scenes.accent);
 }
 
+/** What the player's renderer reads of the time line: the element clock and what each element shows. */
+export interface VideoTiming {
+  readonly clock: ElementClock;
+  readonly shown: ElementsShown;
+}
+
 /**
- * The look the preview draws for `project`, its pictures and videos on `clock` when given (see
- * `VideoLook.clock`). The layout says which elements show in which scene; the time line's
- * element clips are not read by this preview.
+ * `layout` with the playfield where the time line's first play puts it, when that clip has a box
+ * of its own: the time line, not the layout, says where the playfield is drawn (the layout's
+ * place is only the default of a new clip). The same layout when there is no such clip.
+ */
+function playfieldAtClip(
+  layout: Readonly<VideoLayout>,
+  timeline: EditTimeline | null,
+): Readonly<VideoLayout> {
+  let rect = null;
+  for (const track of timeline?.video ?? []) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'gameplay' && !clip.disabled && rect === null) rect = clip.transform.rect;
+    }
+  }
+  if (rect === null) return layout;
+  const box = rect;
+  return {
+    elements: layout.elements.map((element) =>
+      element.type === 'playfield' ? { ...element, rect: { ...box } } : element,
+    ),
+  };
+}
+
+/**
+ * The look the preview draws for `project`, as the time line has it when `timing` is given: the
+ * playfield where its play is, and (`VideoLook.shown`) each element as its clips place it at the
+ * time shown, with their pictures and videos on `timing.clock` (see `VideoLook.clock`). Without
+ * `timing` the layout alone says which elements show where.
  */
 export function projectVideoLook(
   project: ProjectVideo,
   prefs: Pick<Prefs, 'export'>,
-  clock?: ElementClock,
+  timing?: VideoTiming,
 ): VideoLook {
   return {
-    layout: project.layout,
+    layout:
+      timing === undefined ? project.layout : playfieldAtClip(project.layout, project.timeline),
     theme: projectTheme(project, prefs),
-    ...(clock === undefined ? {} : { clock }),
+    ...(timing === undefined ? {} : { clock: timing.clock, shown: timing.shown }),
   };
 }
