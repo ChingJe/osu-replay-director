@@ -106,9 +106,13 @@ async function preview(field: 'title' | 'description'): Promise<string> {
   return (await page.textContent(`[data-yt-preview="${field}"]`)) ?? '';
 }
 
-/** The text on the clipboard of the system (the main process's). */
+/**
+ * The text on the clipboard of the system (the main process's), with line breaks as `\n`:
+ * Windows keeps text on its clipboard with `\r\n`, and what a paste gives back is the same lines.
+ */
 async function clipboardText(): Promise<string> {
-  return launched.app.evaluate(({ clipboard }) => clipboard.readText());
+  const text = await launched.app.evaluate(({ clipboard }) => clipboard.readText());
+  return text.replaceAll('\r\n', '\n');
 }
 
 /** Exports the thumbnail to `file` (the save dialog answered), waiting for it to be saved. */
