@@ -149,11 +149,24 @@ export function quickJob(job: ExportJob, folder: string, name: string): ExportJo
  */
 export async function selectElement(page: Page, id: string): Promise<void> {
   const clip = page.locator(`[data-clip][data-element="${id}"]`).first();
-  // The skin's and the widgets' groups start collapsed: their member tracks are opened first.
-  const closed = page.locator('[data-act="collapse"][aria-label^="Expand"]');
-  while ((await clip.count()) === 0 && (await closed.count()) > 0) {
-    // Pressed in the page: the timeline draws its rows again as a group opens.
-    await closed.first().evaluate((button) => (button as HTMLElement).click());
+  // The skin's and the widgets' groups start collapsed: their member tracks are opened first. One
+  // closed group is looked for and pressed in the page in one step: the timeline draws its rows
+  // again as a group opens, so a button counted a moment ago may already be gone.
+  for (let tries = 0; tries < 100 && (await clip.count()) === 0; tries++) {
+    const pressed = await page.evaluate(() => {
+      const button = document.querySelector<HTMLElement>(
+        '[data-act="collapse"][aria-label^="Expand"]',
+      );
+      button?.click();
+      return button !== null;
+    });
+    if (!pressed) break;
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
   }
   await clip.click();
   await page.click('[data-studio="select-element"]');
