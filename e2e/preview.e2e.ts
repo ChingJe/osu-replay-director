@@ -1,14 +1,10 @@
 // End-to-end check of the studio's preview: it draws the video's frames as the export does
 // (the same pixels), plays them on the sound's clock, loops, and keeps a bounded number of
 // playbacks. A synthetic map of about 40 s with a break is played by Auto.
-import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
-import { osuFile } from '../test-support/osu-file.ts';
-import { watchRenderWindow } from './export-run.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import {
@@ -24,83 +20,31 @@ import {
   waitForPreview,
 } from './preview-rig.ts';
 import type { Snapshot } from './preview-rig.ts';
-import { patchSavedProject, savedProject } from './saved.ts';
-import { waitForPlayback } from './player.ts';
-import { clickTrackWav } from './synthetic-map.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-
-/** Circles every 400 ms from 1 s to 40 s, with a break from 18 s to 24 s. */
-function longOsuFile(): string {
-  const hitObjects: string[] = [];
-  for (let time = 1000; time <= 40_000; time += 400) {
-    if (time > 17_000 && time < 24_000) continue;
-    const k = hitObjects.length;
-    hitObjects.push(`${80 + ((k * 97) % 350)},${80 + ((k * 61) % 220)},${time},1,0`);
-  }
-  return osuFile({
-    general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0 },
-    metadata: {
-      Title: 'Preview Song',
-      Artist: 'Synthetic Artist',
-      Creator: 'Test Mapper',
-      Version: 'Long',
-    },
-    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
-    events: ['2,18000,24000'],
-    timingPoints: ['0,500,4,1,0,70,1,0'],
-    hitObjects,
-  });
-}
 
 let render: { log: string[]; errors: string[] };
 let start = 0;
 
 beforeAll(async () => {
-  launched = await launchApp();
-  page = launched.page;
-  render = watchRenderWindow(launched);
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
-  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Preview Song.osz');
-  await mkdir(path.dirname(archive), { recursive: true });
-  await writeFile(
-    archive,
-    makeZip([
-      { name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu', data: longOsuFile() },
-      { name: 'click.wav', data: clickTrackWav(46_000), deflate: true },
-    ]),
-  );
-  await answerImportDialog(launched.app, [archive]);
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await page.click('#import-button');
-  await page.click('[data-item="import-files"]');
-  await page.waitForSelector('#beatmap-sets[data-count="1"]');
-  await openPlay();
+  ({ launched, page, render } = await launchWithLongMap());
   // The project the play now has is changed to the scenarios, and the play opened again.
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  const saved = await savedProject(page);
-  const timeline = scenarioTimeline(saved.project.timeline, saved.project.layout);
-  start = playStart(timeline);
-  await patchSavedProject(page, (project) => {
-    project.timeline = timeline;
-    project.inOut = { in: start, out: start + SPAN };
-  });
-  await openPlay();
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
+  await openStudioWith(
+    page,
+    true,
+    (saved) => {
+      const timeline = scenarioTimeline(saved.project.timeline, saved.project.layout);
+      start = playStart(timeline);
+      return timeline;
+    },
+    (project, timeline) => {
+      project.timeline = timeline;
+      project.inOut = { in: start, out: start + SPAN };
+    },
+  );
 });
-
-/** Opens the play of the only beatmap in the library, paused at its start. */
-async function openPlay(): Promise<void> {
-  await page.click('#play-button');
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await waitForPlayback(page, (now) => now.playing);
-  await page.keyboard.press('Space');
-  await waitForPlayback(page, (now) => !now.playing);
-}
 
 afterAll(async () => {
   await launched?.close();
@@ -237,5 +181,20 @@ describe('the studio’s preview', () => {
     // the HUD's own (`numbers`), are all that are made; the count settles.
     expect(Math.max(...counts)).toBeLessThanOrEqual(8);
     expect(counts.at(-1)).toBe(counts[19]);
+  });
+
+  it('is made again, with a message, after the graphics driver is lost', async () => {
+    await showFrame(start + 1000);
+    const before = await snapshot(page);
+    await page.evaluate(() => window.__ordTestPreview!.loseContext());
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.toast')].some((toast) =>
+        toast.textContent?.includes('lost the graphics driver'),
+      ),
+    );
+    // A new picture is made, and shows the same frame once it is drawn.
+    const again = await waitForPreview(page, (now) => now.ready && now.exact && now.lit! > 0);
+    expect(again.size).toEqual(before.size);
+    expect(await page.isVisible('.preview-canvas')).toBe(true);
   });
 });

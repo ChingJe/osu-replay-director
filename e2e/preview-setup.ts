@@ -1,0 +1,107 @@
+// How the end-to-end tests of the studio's preview get to a studio open on a play: a synthetic
+// map of about 40 s with a break is imported and played by Auto, the project of the play is
+// changed, and the play opened again in the studio.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { makeZip } from '../test-support/archives.ts';
+import { osuFile } from '../test-support/osu-file.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { patchSavedProject, savedProject } from './saved.ts';
+import type { SavedProject, SavedProjectData } from './saved.ts';
+import { clickTrackWav } from './synthetic-map.ts';
+import { watchRenderWindow } from './export-run.ts';
+
+/** Circles every 400 ms from 1 s to 40 s, with a break from 18 s to 24 s. */
+function longOsuFile(): string {
+  const hitObjects: string[] = [];
+  for (let time = 1000; time <= 40_000; time += 400) {
+    if (time > 17_000 && time < 24_000) continue;
+    const k = hitObjects.length;
+    hitObjects.push(`${80 + ((k * 97) % 350)},${80 + ((k * 61) % 220)},${time},1,0`);
+  }
+  return osuFile({
+    general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0 },
+    metadata: {
+      Title: 'Preview Song',
+      Artist: 'Synthetic Artist',
+      Creator: 'Test Mapper',
+      Version: 'Long',
+    },
+    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
+    events: ['2,18000,24000'],
+    timingPoints: ['0,500,4,1,0,70,1,0'],
+    hitObjects,
+  });
+}
+
+export interface PreviewApp {
+  readonly launched: LaunchedApp;
+  readonly page: Page;
+  readonly render: { log: string[]; errors: string[] };
+}
+
+/** Launches the app with the long synthetic map in its library. `before` runs on the fresh page first (to set the user's settings). */
+export async function launchWithLongMap(
+  before: (launched: LaunchedApp) => Promise<void> = async () => {},
+): Promise<PreviewApp> {
+  const launched = await launchApp();
+  const { page } = launched;
+  const render = watchRenderWindow(launched);
+  await before(launched);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await mkdir(screenshotDir, { recursive: true });
+  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Preview Song.osz');
+  await mkdir(path.dirname(archive), { recursive: true });
+  await writeFile(
+    archive,
+    makeZip([
+      { name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu', data: longOsuFile() },
+      { name: 'click.wav', data: clickTrackWav(46_000), deflate: true },
+    ]),
+  );
+  await answerImportDialog(launched.app, [archive]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  return { launched, page, render };
+}
+
+/** Opens the play of the only beatmap in the library, paused at its start. */
+export async function openPlay(page: Page): Promise<void> {
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+}
+
+/**
+ * Gets the project the play has changed and the play opened in the studio. The first time
+ * (`first`) the play is opened once to make its project; later the open play is left for the
+ * library. `change` reads the project saved now and gives what `patch` needs to change it.
+ * Resolves to the project the studio has open.
+ */
+export async function openStudioWith<T>(
+  page: Page,
+  first: boolean,
+  change: (saved: SavedProject) => T,
+  patch: (project: SavedProjectData, made: T) => void,
+): Promise<SavedProject> {
+  if (first) {
+    await openPlay(page);
+    await page.keyboard.press('Escape');
+  } else if (await page.isVisible('.playback')) {
+    await page.click('[data-tip="Back to the library"]');
+  }
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  const made = change(await savedProject(page));
+  await patchSavedProject(page, (project) => patch(project, made));
+  await openPlay(page);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  return savedProject(page);
+}

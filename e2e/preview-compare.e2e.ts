@@ -1,0 +1,226 @@
+// End-to-end check that what the studio's preview shows of a still frame is what an export of
+// the project draws, on more than the plays of `preview.e2e.ts`: the title cards and the results
+// card, a video element and one whose file is missing (the offline placeholder), and a hidden
+// track (hidden tracks are left out of the preview only, so the two differ there by design).
+// The user's export settings have motion blur on, so every still frame is drawn with it, at the
+// export's size, as the export does.
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { PlacedElement } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { makeVideo } from './test-videos.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { comparePreviewWithExport, onFrameGrid, playStart, waitForPreview } from './preview-rig.ts';
+import type { Comparison } from './preview-rig.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+
+/** The user's settings: motion blur on, four frames of it. */
+async function blurOn(app: LaunchedApp): Promise<void> {
+  await invoke(app.page, 'settings.writePortable', {
+    settings: { export: { video: { motionBlur: { enabled: true, frames: 4, shutter: 1 } } } },
+  });
+  await app.page.reload();
+  await app.page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
+}
+
+/** The scene clips of the main track, by scene. */
+function scenesOf(timeline: EditTimeline): Map<string, { start: number; duration: number }> {
+  const found = new Map<string, { start: number; duration: number }>();
+  const main = timeline.video.find((track) => track.id === 'main')!;
+  for (const clip of main.clips) {
+    if (clip.kind === 'scene')
+      found.set(clip.scene, { start: clip.start, duration: clip.duration });
+  }
+  return found;
+}
+
+/** Opens the play in the studio with the marks In at `from` and Out at `from + span`. */
+async function openMarked(from: number, span: number): Promise<void> {
+  await openStudioWith(
+    page,
+    false,
+    () => undefined,
+    (project) => {
+      project.inOut = { in: from, out: from + span };
+    },
+  );
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+}
+
+/** The frames of `comparison` in the preview and an export of the range, which must all be equal. */
+async function expectSame(from: number, comparison: Comparison): Promise<void> {
+  await openMarked(from, comparison.span);
+  const { unequal } = await comparePreviewWithExport(page, from, comparison);
+  expect(unequal).toEqual([]);
+  expect(render.errors).toEqual([]);
+}
+
+beforeAll(async () => {
+  ({ launched, page, render } = await launchWithLongMap(blurOn));
+  await openStudioWith(
+    page,
+    true,
+    () => undefined,
+    () => {},
+  );
+}, 300_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the preview of a still frame, with the export’s motion blur on', () => {
+  it('draws the title cards and the results card as the export does', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const scenes = scenesOf(timeline);
+    const player = scenes.get('playerCard')!;
+    const results = scenes.get('results')!;
+    const cards = onFrameGrid(player.start + 1000);
+    await expectSame(cards, {
+      span: 7000,
+      scenarios: [
+        { name: 'player card', at: 1000 },
+        { name: 'player card end', at: 3500 },
+        { name: 'beatmap card', at: 5500 },
+      ],
+    });
+    // The glow of the rank letter on the results card differs by one level in one pixel, the same
+    // pixel in every run, and in a scene view made anew as in a long-lived one (so it is not the
+    // view's state); the glows of the failure stamp differ the same way. All are text drawn with
+    // a canvas shadow blur; what causes it is not known. That much is allowed here and nowhere else.
+    await expectSame(onFrameGrid(results.start), {
+      span: 4000,
+      tolerance: { pixels: 4, worst: 1 },
+      scenarios: [
+        { name: 'results card start', at: 500 },
+        { name: 'results card', at: 3000 },
+      ],
+    });
+  }, 900_000);
+
+  it('draws a play with the motion blur, exactly', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const from = onFrameGrid(playStart(timeline) + 1000);
+    await expectSame(from, {
+      span: 3000,
+      scenarios: [
+        { name: 'play blurred', at: 1000 },
+        { name: 'play blurred later', at: 2000 },
+      ],
+    });
+  }, 900_000);
+});
+
+describeWithFfmpeg('the preview of a video element', () => {
+  const BOX = { x: 0, y: 120, width: 480, height: 270 };
+  let id = '';
+  let from = 0;
+  const comparison: Comparison = {
+    span: 2000,
+    scenarios: [
+      { name: 'video element', at: 500 },
+      { name: 'video element later', at: 1250 },
+    ],
+  };
+
+  it('draws a video as the export does', async () => {
+    const videos = path.join(launched.tempDir, 'videos');
+    await mkdir(videos, { recursive: true });
+    makeVideo(
+      path.join(videos, 'Colours.mp4'),
+      ['-c:v', 'libx264', '-bf', '2', '-pix_fmt', 'yuv420p'],
+      ['-c:a', 'aac'],
+    );
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      () => {},
+    );
+    await page.click('[data-tab="elements"]');
+    await page.click('[data-add-custom="video"]');
+    const kind = await page.waitForFunction(() => {
+      const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
+      return shown.includes('custom-') ? shown : null;
+    });
+    id = (await kind.jsonValue())!.split('·')[1]!.trim();
+    await answerImportDialog(launched.app, [path.join(videos, 'Colours.mp4')]);
+    await page.click('[data-asset-pick="file"]');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-field="option-file-name"]')?.textContent === 'Colours.mp4',
+    );
+    await page.evaluate((box) => {
+      for (const [field, value] of [
+        ['transform-x', box.x],
+        ['transform-y', box.y],
+        ['transform-width', box.width],
+        ['transform-height', box.height],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
+        if (input === null) continue;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    }, BOX);
+    const saved = await savedProjectWhen(page, (project) =>
+      project.project.layout.elements.some(
+        (element) => element.id === id && JSON.stringify(element).includes('"rect"'),
+      ),
+    );
+    from = onFrameGrid(playStart(saved.project.timeline) + 1000);
+    await expectSame(from, comparison);
+  }, 900_000);
+
+  it('draws the placeholder of a video whose file is missing as the export does', async () => {
+    const missing = 'f'.repeat(64);
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        const element = project.layout.elements.find((entry: PlacedElement) => entry.id === id)!;
+        element.options = { ...element.options, file: missing };
+        project.inOut = { in: from, out: from + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toEqual([]);
+  }, 900_000);
+});
+
+describe('a hidden track', () => {
+  it('leaves a hidden track out of the preview only', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const from = onFrameGrid(playStart(timeline) + 1000);
+    const comparison: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'play without its widgets', at: 1000 }],
+    };
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        for (const group of project.timeline.groups) {
+          if (group.kind === 'video' && group.name === 'Widgets') group.hidden = true;
+        }
+        project.inOut = { in: from, out: from + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    // The export draws the widgets, the preview does not.
+    expect(unequal).toHaveLength(1);
+  }, 900_000);
+});

@@ -217,28 +217,55 @@ export function playStart(timeline: EditTimeline): number {
     .clips.find((clip) => clip.kind === 'gameplay')!.start;
 }
 
+/** What a comparison of the preview with an export looks at. */
+export interface Comparison {
+  /** The frames to compare, by their offset from the start of the range (ms). */
+  readonly scenarios: readonly { readonly name: string; readonly at: number }[];
+  /** How long the range is, ms. */
+  readonly span: number;
+  /** What a frame may differ by and still count as equal; none by default: bit for bit. */
+  readonly tolerance?: { readonly pixels: number; readonly worst: number };
+}
+
+/** The scenarios of the time line `scenarioTimeline` makes. */
+export const SCENARIO_COMPARISON: Comparison = { scenarios: SCENARIOS, span: SPAN };
+
 /**
- * Exports the part of the project the studio has open from `start` for `SPAN` ms (In to Out: its
- * marks are set by the caller) and compares every scenario's frame with what the preview draws
- * of it: bit for bit. Resolves to the scenarios whose frames differ, with how many frames were
- * bit for bit the export's.
+ * The first moment at or after `ms` that is on the frame grid, as the export dialog puts the start of a range on it.
+ */
+export function onFrameGrid(ms: number): number {
+  return (Math.ceil(ms / FRAME_MS - 1e-6) * 1000) / FPS;
+}
+
+/**
+ * Exports the part of the project the studio has open from `start` for `comparison.span` ms (In
+ * to Out: its marks are set by the caller) and compares every scenario's frame with what the
+ * preview draws of it: bit for bit. Resolves to the scenarios whose frames differ, with how many
+ * frames were bit for bit the export's.
  */
 export async function comparePreviewWithExport(
   page: Page,
   start: number,
+  comparison: Comparison = SCENARIO_COMPARISON,
 ): Promise<{ unequal: string[]; identical: number }> {
+  const { scenarios, span } = comparison;
   const first = Math.round(start / FRAME_MS);
   await keepExportFrames(
     page,
-    SCENARIOS.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
+    scenarios.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
   );
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   await page.click('#export-start');
+  // A project with a missing file asks first: it is exported anyway (the video draws "Media offline").
+  const warned = await page
+    .waitForSelector('dialog[data-dialog="offline"][open]', { timeout: 10_000 })
+    .catch(() => null);
+  if (warned !== null) await page.click('[data-offline-action="export"]');
   await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + SPAN) {
+  if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + span) {
     throw new Error(`The job exports ${JSON.stringify(queued.job.output.range)}`);
   }
   const item = await exportEnd(page, queued.id);
@@ -246,7 +273,7 @@ export async function comparePreviewWithExport(
   const exported = await drawnFrameHashes(page, item);
   const unequal: string[] = [];
   let identical = 0;
-  for (const scenario of SCENARIOS) {
+  for (const scenario of scenarios) {
     const ms = start + scenario.at;
     const hash = await previewHash(page, ms);
     const index = Math.round(ms / FRAME_MS);
@@ -263,7 +290,10 @@ export async function comparePreviewWithExport(
       const line = `${scenario.name} (frame ${index}): ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`;
       console.info(line);
       await appendFile(path.join(screenshotDir, 'preview-differences.txt'), `${line}\n`);
-      unequal.push(`${scenario.name} (frame ${index}): ${line}`);
+      const allowed = comparison.tolerance ?? { pixels: 0, worst: 0 };
+      if (difference.pixels > allowed.pixels || difference.worst > allowed.worst) {
+        unequal.push(`${scenario.name} (frame ${index}): ${line}`);
+      }
     }
     await page.screenshot({
       path: path.join(screenshotDir, `preview-${scenario.name.replaceAll(' ', '-')}.png`),
