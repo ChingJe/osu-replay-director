@@ -56,7 +56,28 @@
 .playback[data-studio] .player-ctl {
   padding: var(--space-1-5) var(--space-3);
 }
+/* Auto's cursor options float over the monitor's right edge (the studio's grid has no column
+   for a panel, and the narrow-window sheet of the player does not apply). */
 .playback[data-studio] .natural-panel-host {
+  position: static;
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  align-self: stretch;
+  z-index: var(--z-sticky);
+  width: 360px;
+  max-width: calc(100% - 2 * var(--space-2));
+  max-height: none;
+  margin: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+.playback[data-studio] .natural-panel-host:not([data-open]) {
   display: none;
 }
 

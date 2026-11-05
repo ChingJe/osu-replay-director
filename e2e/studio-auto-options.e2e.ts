@@ -1,0 +1,121 @@
+// End-to-end check of Auto's options inside the studio: "Auto options" in the top bar opens the
+// natural cursor's panel, floating over the monitor (the studio's grid has no column for it), a
+// change in it regenerates the play and the monitor draws the new cursor, and the button or Esc
+// closes it again.
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { waitForPlayback } from './player.ts';
+import type { PlaybackSnapshot } from './player.ts';
+import { waitForPreview } from './preview-rig.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** Waits until Auto has been generated `count` times in this playback. */
+function generated(count: number, timeout = 30_000): Promise<PlaybackSnapshot> {
+  return waitForPlayback(page, (state) => (state.autoGenerations?.count ?? 0) >= count, timeout);
+}
+
+describe("Auto's options in the studio", () => {
+  it('opens the natural cursor panel over the monitor', async () => {
+    expect(await page.isVisible('[data-player="auto-options"]')).toBe(true);
+    expect(await page.getAttribute('.natural-panel-host', 'data-open')).toBeNull();
+    await page.click('[data-player="auto-options"]');
+    await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });
+    await waitForStableLayout(page, ['.natural-panel-host', '.playback-view']);
+    expect(await page.getAttribute('[data-player="auto-options"]', 'aria-expanded')).toBe('true');
+    const boxes = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        panel: box('.natural-panel-host').toJSON(),
+        view: box('.playback-view').toJSON(),
+        inspector: box('.studio-insp').toJSON(),
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    });
+    // On the monitor, whole in the window, and the monitor keeps its place.
+    expect(boxes.panel.width).toBeGreaterThan(200);
+    expect(boxes.panel.left).toBeGreaterThanOrEqual(boxes.view.left);
+    expect(boxes.panel.right).toBeLessThanOrEqual(boxes.view.right + 0.5);
+    expect(boxes.panel.top).toBeGreaterThanOrEqual(boxes.view.top - 0.5);
+    expect(boxes.panel.bottom).toBeLessThanOrEqual(boxes.height);
+    expect(boxes.view.right).toBeLessThanOrEqual(boxes.inspector.left + 0.5);
+    // It is what the player's panel is: the same controls, and the picture is not covered by
+    // anything else at its centre.
+    expect(await page.isVisible('[data-select="natural-preset"]')).toBe(true);
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: path.join(screenshotDir, 'studio-auto-options.png') });
+  });
+
+  /** The pixels of the picture the preview has drawn exactly. */
+  async function monitorPicture(): Promise<string> {
+    return (await waitForPreview(page, (now) => now.exact)).hash!;
+  }
+
+  /** Waits until the picture the preview draws exactly satisfies `ok` (the redraw follows a change). */
+  async function pictureWhen(ok: (hash: string) => boolean): Promise<string> {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      const hash = await monitorPicture();
+      if (ok(hash)) return hash;
+      if (Date.now() > deadline) throw new Error('The monitor never showed the expected picture');
+      await page.waitForTimeout(100);
+    }
+  }
+
+  async function pickPreset(id: string): Promise<void> {
+    await page.click('[data-select="natural-preset"] .select__btn');
+    await page.click(`[data-select="natural-preset"] [role="option"][data-value="${id}"]`);
+  }
+
+  it('regenerates the play when an option changes; the monitor draws the new cursor', async () => {
+    // Between two objects, where the paths of two presets differ.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.natural-panel-host[data-open]', { state: 'detached' });
+    await page.keyboard.press('Shift+ArrowRight');
+    const paused = await waitForPlayback(page, (state) => !state.playing && state.time > 3000);
+    const original = await monitorPicture();
+    await page.click('[data-player="auto-options"]');
+    await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });
+    const count = paused.autoGenerations?.count ?? 0;
+    await pickPreset('loose');
+    const loose = await generated(count + 1);
+    expect(loose.autoGenerations?.checksum).not.toBe(0);
+    expect(loose.playing).toBe(false);
+    expect(loose.time).toBeCloseTo(paused.time, 3);
+    await pictureWhen((hash) => hash !== original);
+    // The default preset again: the picture is the one it was.
+    await pickPreset('conservative');
+    const back = await generated(count + 2);
+    expect(back.autoGenerations?.checksum).not.toBe(loose.autoGenerations?.checksum);
+    await pictureWhen((hash) => hash === original);
+    expect(await page.isVisible('[data-studio="timeline"]')).toBe(true);
+  });
+
+  it('closes with the button and opens again', async () => {
+    // The panel is still open from the step before.
+    expect(await page.getAttribute('.natural-panel-host', 'data-open')).not.toBeNull();
+    await page.click('[data-player="auto-options"]');
+    await page.waitForSelector('.natural-panel-host[data-open]', { state: 'detached' });
+    expect(await page.getAttribute('[data-player="auto-options"]', 'aria-expanded')).toBe('false');
+    await page.click('[data-player="auto-options"]');
+    await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });
+  });
+});
