@@ -17,7 +17,7 @@ import type { PlaySounds } from '../../export/audio/audio-plan.ts';
 import { mixMediaOf } from '../../export/audio/media-sources.ts';
 import type { MediaDecodeCache } from '../../export/audio/media-sources.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
-import { decode } from '../../export/export-audio.ts';
+import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import { frameOfMs } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
@@ -47,6 +47,8 @@ export interface MixProject {
   readonly fades: { readonly inMs: number; readonly outMs: number };
   /** The audio tracks soloed in the timeline. */
   readonly solo: ReadonlySet<string>;
+  /** The loudness the export normalises to (LUFS); null when it does not normalise. */
+  readonly normalize: number | null;
 }
 
 /** A loop of the video, ms. */
@@ -68,6 +70,8 @@ export class PreviewMix {
   private readonly sent = new Set<string>();
   private readonly media: MediaDecodeCache = new Map();
   private generation = 0;
+  /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
+  private readonly decoded = new Map<string, Promise<Pcm | null>>();
 
   constructor(sound: PreviewSound, play: MixPlay, project: () => MixProject) {
     this.sound = sound;
@@ -79,6 +83,12 @@ export class PreviewMix {
   async begin(ms: number, mode: FeedStart['mode'], loop: MixLoop | null): Promise<void> {
     const gen = ++this.generation;
     const project = this.project();
+    // An edit mixed again from a point at or after the loop's end is mixed from just before it,
+    // so the loop goes on (the sound turns at its end as it did).
+    const startAt =
+      mode === 'splice' && loop !== null && ms >= loop.out
+        ? Math.max(loop.in, loop.out - project.frameMs)
+        : ms;
     const total = timelineEnd(project.timeline);
     this.sounds ??= playSounds(this.play.play, this.play.events, this.play.look);
     const sounds = this.sounds;
@@ -112,8 +122,9 @@ export class PreviewMix {
       return { plan, fromFrame };
     };
     // The span is on the frame grid of the sound, so that the plan's time 0 is a whole sample.
-    const first = planFrom(ms);
-    const turn = loop !== null && ms < loop.out && loop.out - loop.in >= MIN_LOOP_MS ? loop : null;
+    const first = planFrom(startAt);
+    const turn =
+      loop !== null && startAt < loop.out && loop.out - loop.in >= MIN_LOOP_MS ? loop : null;
     const lap = turn === null ? null : planFrom(turn.in);
     const assets = await this.assetsFor(
       [first, lap].flatMap((entry) => (entry === null ? [] : [entry.plan])),
@@ -121,6 +132,7 @@ export class PreviewMix {
     );
     if (gen !== this.generation) return;
     this.sound.addAssets(assets.music, assets.samples);
+    this.handedOver(assets);
     if (first === null) return;
     this.sound.begin({
       gen,
@@ -133,29 +145,74 @@ export class PreviewMix {
     });
   }
 
-  /** The song (once) and the samples the plans use that the worker does not have yet, decoded. */
+  /** `url` decoded, once however often it is asked for (a mixing that is given up leaves it decoded for the next). */
+  private decodeOnce(url: string): Promise<Pcm | null> {
+    let decoded = this.decoded.get(url);
+    if (decoded === undefined) {
+      decoded = decode(url);
+      this.decoded.set(url, decoded);
+    }
+    return decoded;
+  }
+
+  /**
+   * The song (until the worker has it) and the samples the plans use that the worker does not
+   * have yet, decoded; what comes back is not counted as the worker's until `handedOver`.
+   */
   private async assetsFor(
     plans: readonly MixPlan[],
     media: ReadonlyMap<string, Pcm>,
-  ): Promise<{ music: Pcm | null | undefined; samples: [string, Pcm][] }> {
-    let music: Pcm | null | undefined;
-    if (!this.songSent) {
-      music = this.play.songUrl === null ? null : await decode(this.play.songUrl);
-      this.songSent = true;
-    }
-    const wanted = new Set(plans.flatMap((plan) => plan.sounds.map((cue) => cue.sample)));
+  ): Promise<Assets> {
+    const wanted = sampleUrls(plans).filter((key) => !this.sent.has(key) && !media.has(key));
+    const [music, decoded] = await Promise.all([
+      this.songSent || this.play.songUrl === null
+        ? Promise.resolve(this.songSent ? undefined : null)
+        : this.decodeOnce(this.play.songUrl),
+      mapLimit(wanted, DECODES_AT_ONCE, (key) => this.decodeOnce(key)),
+    ]);
     const samples: [string, Pcm][] = [];
-    for (const key of wanted) {
-      if (this.sent.has(key) || media.has(key)) continue;
-      const pcm = await decode(key);
-      this.sent.add(key);
-      if (pcm !== null) samples.push([key, pcm]);
-    }
-    for (const [key, pcm] of media) {
-      if (this.sent.has(key)) continue;
-      this.sent.add(key);
-      samples.push([key, pcm]);
-    }
-    return { music, samples };
+    wanted.forEach((key, i) => {
+      const pcm = decoded[i];
+      if (pcm !== null && pcm !== undefined) samples.push([key, pcm]);
+    });
+    for (const [key, pcm] of media) if (!this.sent.has(key)) samples.push([key, pcm]);
+    // A sample that cannot be decoded is not asked for again.
+    return { music, samples, keys: [...wanted, ...media.keys()] };
   }
+
+  /** The worker has `assets`: they are not sent again. */
+  private handedOver(assets: Assets): void {
+    if (assets.music !== undefined) this.songSent = true;
+    for (const key of assets.keys) this.sent.add(key);
+  }
+}
+
+/** What `assetsFor` found to hand to the worker. */
+interface Assets {
+  /** The song; null when there is none; undefined when the worker has it already. */
+  readonly music: Pcm | null | undefined;
+  readonly samples: [string, Pcm][];
+  /** The keys the worker will have once it is handed over. */
+  readonly keys: readonly string[];
+}
+
+/** How many files are decoded at once. */
+const DECODES_AT_ONCE = 4;
+
+/** `work` over `items`, at most `limit` at a time; the results in the items' order. */
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const run = async (): Promise<void> => {
+    while (next < items.length) {
+      const at = next++;
+      results[at] = await work(items[at]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return results;
 }

@@ -30,9 +30,14 @@ export async function decode(url: string): Promise<Pcm | null> {
   }
 }
 
+/** The sample files `plans` play, each once. */
+export function sampleUrls(plans: readonly MixPlan[]): string[] {
+  return [...new Set(plans.flatMap((plan) => plan.sounds.map((sound) => sound.sample)))];
+}
+
 /** Every sample file the plan plays, decoded, by URL (a file that cannot be read is left out). */
 export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
-  const urls = [...new Set(plan.sounds.map((sound) => sound.sample))];
+  const urls = sampleUrls([plan]);
   const decoded = await Promise.all(urls.map(async (url) => [url, await decode(url)] as const));
   const samples = new Map<string, Pcm>();
   for (const [url, pcm] of decoded) if (pcm !== null) samples.set(url, pcm);
