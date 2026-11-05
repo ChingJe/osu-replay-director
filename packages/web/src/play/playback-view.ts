@@ -335,7 +335,7 @@ function mountOnce(
     title,
     toastSlot,
     exportButton,
-    projectMenuButton(project.key),
+    projectMenuButton(project.key, () => project.keep()),
     queuePanel.button,
     skinMenu.element,
     settings,

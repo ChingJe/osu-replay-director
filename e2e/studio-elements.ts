@@ -17,9 +17,9 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].
 
 /**
  * Imports the synthetic map (its `.osu` text `osu`) into `app`'s library and opens Auto on it in
- * the studio, paused.
+ * the player, paused.
  */
-export async function openAutoStudio(
+export async function openAutoPlay(
   app: LaunchedApp,
   osu = syntheticOsuFile('click.wav'),
 ): Promise<void> {
@@ -44,8 +44,16 @@ export async function openAutoStudio(
   await waitForPlayback(target, (now) => now.playing);
   await target.keyboard.press('Space');
   await waitForPlayback(target, (now) => !now.playing);
-  await target.keyboard.press('KeyE');
-  await target.waitForSelector('.playback[data-studio]');
+}
+
+/** `openAutoPlay`, then the studio opened on the play. */
+export async function openAutoStudio(
+  app: LaunchedApp,
+  osu = syntheticOsuFile('click.wav'),
+): Promise<void> {
+  await openAutoPlay(app, osu);
+  await app.page.keyboard.press('KeyE');
+  await app.page.waitForSelector('.playback[data-studio]');
 }
 
 /** The layout the page keeps for the play (its storage), as the studio last saved it. */

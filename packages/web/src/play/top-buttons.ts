@@ -4,7 +4,6 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { exportProject } from '../shell/export-project-dialog.ts';
-import { flushProjects } from '../studio/project-files.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -29,10 +28,10 @@ export function settingsButton(onClick: () => void): HTMLButtonElement {
 }
 
 /**
- * The project's menu: export the project as a file. The project is written first, so that the
- * file holds what the studio shows.
+ * The project's menu: export the project as a file. The project is written first (`keep`, which
+ * also makes the file of a play not changed yet), so that the file holds what the studio shows.
  */
-export function projectMenuButton(key: string): HTMLButtonElement {
+export function projectMenuButton(key: string, keep: () => Promise<void>): HTMLButtonElement {
   const button = el(
     'button',
     {
@@ -55,7 +54,7 @@ export function projectMenuButton(key: string): HTMLButtonElement {
         name: 'export-project',
         run: () => {
           void (async () => {
-            await flushProjects();
+            await keep();
             const found = (await call('projects.list', {})).find((entry) => entry.key === key);
             if (found === undefined) {
               showToast('The project has not been saved yet; try again in a moment.', 'warning');

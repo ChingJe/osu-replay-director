@@ -171,14 +171,43 @@ describe('a project host', () => {
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
-  it('keeps a new project when the play is attached, described as the list shows it', async () => {
+  it('keeps nothing of a play only watched; its first change is kept, described as the list shows it', async () => {
     const { calls, files } = page();
     const projects = host();
     await projects.ready();
     projects.attach(FACTS, context);
     await flushProjects();
+    expect(files.has(AUTO_KEY)).toBe(false);
+    expect(saves(calls)).toHaveLength(0);
+    projects.state!.commit({ edited: true }, 'Edit');
+    await flushProjects();
     expect(files.has(AUTO_KEY)).toBe(true);
     expect(saves(calls)[0]!.request).toMatchObject({ key: AUTO_KEY, meta: META });
+  });
+
+  it('keeps the project of a play not changed when asked to', async () => {
+    const { files } = page();
+    const projects = host();
+    await projects.ready();
+    await projects.keep();
+    expect(files.has(AUTO_KEY)).toBe(false);
+    projects.attach(FACTS, context);
+    await projects.keep();
+    expect(files.has(AUTO_KEY)).toBe(true);
+  });
+
+  it('does not keep the time line fitted again to a play that changed', async () => {
+    const { files } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ edited: true }, 'Edit');
+    await flushProjects();
+    const written = JSON.stringify(files.get(AUTO_KEY));
+    const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 5000 } };
+    expect(projects.attach(longer, context).origin).toBe('fitted');
+    await flushProjects();
+    expect(JSON.stringify(files.get(AUTO_KEY))).toBe(written);
   });
 
   it('opens what was saved, and tells when the saved file could not be read', async () => {
@@ -206,6 +235,7 @@ describe('a project host', () => {
     const projects = host();
     await projects.ready();
     const attached = projects.attach(FACTS, context);
+    projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     expect(attached.origin).toBe('new');
     expect(attached.notes.join(' ')).toMatch(/could not be used.*kept as abc\.json\.damaged/);
@@ -219,6 +249,7 @@ describe('a project host', () => {
     const first = host();
     await first.ready();
     first.attach(FACTS, context);
+    first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const stored = files.get(AUTO_KEY) as { timeline: unknown };
     files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
@@ -226,6 +257,7 @@ describe('a project host', () => {
     const second = host();
     await second.ready();
     expect(second.attach(FACTS, context).origin).toBe('rebuilt');
+    second.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
@@ -240,6 +272,7 @@ describe('a project host', () => {
     const first = host();
     await first.ready();
     first.attach(FACTS, context);
+    first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const stored = files.get(AUTO_KEY) as { timeline: unknown };
     files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
@@ -247,6 +280,7 @@ describe('a project host', () => {
     await second.ready();
     calls.length = 0;
     second.attach(FACTS, context);
+    second.state!.commit({ edited: true }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
     // The file is being set aside: the new project is not sent yet.
@@ -262,6 +296,7 @@ describe('a project host', () => {
     await third.ready();
     calls.length = 0;
     third.attach(FACTS, context);
+    third.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
     expect(saveProblem()).not.toBeNull();

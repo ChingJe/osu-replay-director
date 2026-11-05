@@ -4,7 +4,9 @@
  * to be made (a new project reads the style profile it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
- * state to the facts it has now. Every change is kept as a file of the library (`project-files.ts`).
+ * state to the facts it has now. The project is kept as a file of the library (`project-files.ts`)
+ * from its first change on, or when it is asked to be kept (`keep`): a play only watched leaves
+ * no file, and what it would export is the time line the rules lay out again.
  */
 
 import { parseProjectKey } from '@ord/core';
@@ -15,7 +17,12 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
 import { openProject, projectKey, projectOf } from './project.ts';
 import { call } from '../ipc.ts';
-import { holdProjectWrites, loadStoredProject, saveProject } from './project-files.ts';
+import {
+  flushProjects,
+  holdProjectWrites,
+  loadStoredProject,
+  saveProject,
+} from './project-files.ts';
 import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
 
@@ -60,6 +67,8 @@ export class ProjectHost {
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
   private current: StudioState | null = null;
+  /** Whether the state is being fitted to the play again: that is not a change to keep. */
+  private fitting = false;
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
   private readonly frameLength: () => number;
@@ -161,17 +170,13 @@ export class ProjectHost {
       const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
-        if (change === 'project' && !state.dragging) {
-          saveProject(this.key, this.describe(), state.committed);
-        }
+        if (change === 'project' && !state.dragging && !this.fitting) this.write(state);
       });
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
         holdProjectWrites(() => call('projects.setAside', { key: this.key }));
       }
-      // A time line made new or fitted is kept at once, so that it is the one exported later.
-      if (origin !== 'kept') saveProject(this.key, this.describe(), state.committed);
       return { state, origin, notes };
     }
     const state = this.current;
@@ -192,7 +197,28 @@ export class ProjectHost {
       facts,
     );
     state.rebase(edit);
-    if (origin !== 'kept') state.reset(project);
+    if (origin !== 'kept') {
+      this.fitting = true;
+      try {
+        state.reset(project);
+      } finally {
+        this.fitting = false;
+      }
+    }
     return { state, origin, notes };
+  }
+
+  /**
+   * Writes the project as it is now, though it was not changed (it is exported as a file), and
+   * resolves when the write has been tried. Nothing before the playback has loaded.
+   */
+  keep(): Promise<void> {
+    if (this.current === null) return Promise.resolve();
+    this.write(this.current);
+    return flushProjects();
+  }
+
+  private write(state: StudioState): void {
+    saveProject(this.key, this.describe(), state.committed);
   }
 }
