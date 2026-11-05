@@ -62,6 +62,7 @@ import type { SkinTextures } from './skin-textures.ts';
 import { RendererShots } from './shots.ts';
 import type { ShotIndex } from './shots.ts';
 import { SliderBodyFactory } from './slider-body.ts';
+import { useSoftwareTextCanvases } from './text-canvas.ts';
 import { createObjectPlayState } from './types.ts';
 import type {
   LookOptions,
@@ -157,6 +158,7 @@ export class GameRenderer {
    * @throws When WebGL 2 is not available.
    */
   static async create(config: RendererConfig): Promise<GameRenderer> {
+    useSoftwareTextCanvases();
     const renderer = new WebGLRenderer();
     // Started first and kept as promises: when something else fails while
     // they are still loading, what they load later is released too.
