@@ -145,12 +145,17 @@ export function attachScrub(
         if (!dragged) {
           // A click: the cursor goes into the field, with its text selected to be typed over.
           input.focus();
+          // Only until the user types: a frame that comes late (the page is busy drawing) must
+          // not select what is already typed, or the next key would replace it.
+          let typedIn = false;
+          input.addEventListener('input', () => (typedIn = true), { once: true });
           // After the click that follows this press, which would put the caret in the text.
           const select = (): void => {
+            if (typedIn) return;
             input.select();
             // The browser's own handling of the release may come later still.
             requestAnimationFrame(() => {
-              if (document.activeElement === input) input.select();
+              if (!typedIn && document.activeElement === input) input.select();
             });
           };
           input.addEventListener('click', select, { once: true });
