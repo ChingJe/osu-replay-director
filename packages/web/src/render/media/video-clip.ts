@@ -110,6 +110,8 @@ export type VideoStatus = 'loading' | 'ready' | 'missing' | 'failed';
 const MAX_AHEAD = 8;
 /** The frames of a step of a decoder that is behind the clock (see `VideoClip.decodeToward`). */
 const CATCH_UP_STEP = 6;
+/** How long the player may not ask for a frame, ms, before the next one it asks for is a jump and not a step. */
+const CATCH_UP_IDLE_MS = 300;
 /** How much media time behind the clock, ms, a decoder goes on in steps rather than jumping to the clock's frame. */
 const CATCH_UP_MS = 2000;
 
@@ -135,8 +137,10 @@ export class VideoClip implements FrameOwner {
   private wanted: number | null = null;
   private busy = false;
   private shown: number | null = null;
-  /** The latest frame the player's decodes reached (a step's last, or the one asked for). */
+  /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode. */
   private head: number | null = null;
+  /** When `head` was reached (`performance.now`). */
+  private headAt = 0;
   /** When each decoded frame was handed over (a count): the latest one not past the clock is shown. */
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
@@ -331,7 +335,9 @@ export class VideoClip implements FrameOwner {
     const head = this.head;
     let index = target;
     let keep = this.ahead;
-    if (head !== null && head < target && this.track !== null) {
+    // Only while the player keeps asking: a frame asked for after a pause is a jump.
+    const playing = performance.now() - this.headAt < CATCH_UP_IDLE_MS;
+    if (head !== null && playing && head < target && this.track !== null) {
       const behind = target - head;
       const range = Math.ceil(
         (this.track.order.length * CATCH_UP_MS) / (this.track.durationUs / 1000),
@@ -343,6 +349,7 @@ export class VideoClip implements FrameOwner {
     }
     const texture = await this.ensure(index, keep);
     this.head = index;
+    this.headAt = performance.now();
     return texture;
   }
 
@@ -379,9 +386,9 @@ export class VideoClip implements FrameOwner {
   async prepare(time: number, loop: boolean): Promise<void> {
     if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
     if (this.track === null) return;
-    const index = this.frameAt(time, loop);
-    await this.ensure(index);
-    this.head = index;
+    await this.ensure(this.frameAt(time, loop));
+    // The decoder is where the exact frame is, not where the player's steps were.
+    this.head = null;
   }
 
   /** The first frame, decoded (for a thumbnail); null when the video cannot be shown. */

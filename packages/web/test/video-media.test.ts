@@ -343,6 +343,22 @@ describe('videos in the asset media', () => {
     media.releaseVideo(video, false);
   });
 
+  it('decodes the frame the player asks for itself, not in steps, when exact decodes keep moving the decoder', async () => {
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const video = media.useVideo(HASH, false);
+    await video.loaded;
+    // The player asks for frame 9, and an exact draw (another renderer's, say) takes the decoder
+    // back to frame 0 before the answer is drawn, again and again: the frame must still come.
+    await media.prepare([0]);
+    for (let round = 0; round < 3; round++) {
+      video.textureAt(9 * 40 + 5, false);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await media.prepare([0]);
+    }
+    expect(label(video.textureAt(9 * 40 + 5, false))).toBe('frame 9');
+    media.releaseVideo(video, false);
+  });
+
   it('fail an export naming the file when the video is gone, not decodable or damaged', async () => {
     const gone = new AssetMedia(NO_PICTURES, 1024, fakeBackend().backend);
     await expect(
