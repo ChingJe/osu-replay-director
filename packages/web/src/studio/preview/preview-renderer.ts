@@ -184,6 +184,8 @@ export class PreviewRenderer implements PreviewPicture {
           }
           view.layout(this.input.size);
           this.sceneViews.set(key, view);
+          // The plan draws the views it was made with: it is made again with this one.
+          this.pending ??= { project: this.current, scenes: this.currentScenes };
           this.onViews();
         },
         (error: unknown) => {
