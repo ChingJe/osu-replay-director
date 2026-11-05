@@ -108,6 +108,8 @@ export class PreviewTransport {
   private lastClock = 0;
   private drawn: Drawn | null = null;
   private busy = false;
+  /** The mixings told to begin so far: only the last one's failure loses the sound. */
+  private begins = 0;
   private seeks = 0;
   private redraws = 0;
   /** When the picture or the position last changed (for the exact draw of a still frame). */
@@ -199,8 +201,10 @@ export class PreviewTransport {
 
   /** Tells the mix to begin; a failure leaves the video playing without sound, on the real clock. */
   private begin(ms: number, mode: 'seek' | 'splice'): void {
+    const mine = ++this.begins;
     this.config.mixing.begin(ms, mode, this.loop).catch((error: unknown) => {
-      if (this.soundLost || this.disposed) return;
+      // A mixing given up for a newer one failing says nothing of the newer one.
+      if (mine !== this.begins || this.soundLost || this.disposed) return;
       this.soundLost = true;
       this.wall = { from: this.lastClock, at: this.config.now() };
       this.config.sound?.setPlaying(false);

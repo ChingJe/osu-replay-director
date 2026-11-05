@@ -77,11 +77,14 @@ function setUp(options: { sound?: boolean } = {}) {
   let changes = 0;
   const failures: unknown[] = [];
   const mixFails = { on: false };
+  /** The mixings held (not over until the test fails them). */
+  const held = { on: false, fail: [] as ((error: Error) => void)[] };
   const transport = new PreviewTransport({
     picture,
     mixing: {
       begin: async (ms, mode, loop) => {
         if (mixFails.on) throw new Error('no mix');
+        if (held.on) await new Promise<void>((_, fail) => held.fail.push(fail));
         begun.push({ ms, mode, loop });
         // The sound's clock waits for the new place after a move, as the real one does.
         if (mode === 'seek' && sound !== null) sound.ms = null;
@@ -112,6 +115,7 @@ function setUp(options: { sound?: boolean } = {}) {
     frame,
     failures,
     mixFails,
+    held,
     changes: () => changes,
   };
 }
@@ -296,6 +300,23 @@ describe('the preview transport', () => {
     await frame(500);
     expect(transport.time).toBeGreaterThan(1500);
     expect(clock.t).toBeGreaterThan(0);
+  });
+
+  it('keeps the sound when a mixing given up for a newer one fails', async () => {
+    const { transport, sound, failures, held, frame } = setUp();
+    held.on = true;
+    transport.seek(1000);
+    transport.play();
+    held.on = false;
+    // The playhead is moved: a newer mixing begins, and the held one fails afterwards.
+    transport.seek(5000);
+    await settle();
+    for (const fail of held.fail) fail(new Error('given up'));
+    await settle();
+    sound!.ms = 5000;
+    await frame();
+    expect(failures).toHaveLength(0);
+    expect(sound!.playing).toBe(true);
   });
 
   it('turns a loop on the real clock when there is no sound', async () => {
