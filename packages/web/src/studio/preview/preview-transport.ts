@@ -25,6 +25,11 @@ export interface DrawHow {
   readonly quick: boolean;
   /** Whether to wait for the frames of pictures and videos to be decoded (a still frame does; a playing video does not). */
   readonly wait: boolean;
+  /**
+   * Whether the frame is drawn exactly as the export draws it (its size, its motion blur): a
+   * still frame that has stood still. False is the quick picture the preview plays with.
+   */
+  readonly full: boolean;
   /** A draw of a moved-to frame stops when this says the caller has moved on. */
   readonly abandon: () => boolean;
 }
@@ -86,6 +91,8 @@ interface Drawn {
   readonly exact: boolean;
   /** How it was drawn: going on from the frame before, or starting over. */
   readonly jump: 'follow' | 'restart';
+  /** Whether it was drawn as the export draws it (`DrawHow.full`). */
+  readonly full: boolean;
 }
 
 export class PreviewTransport {
@@ -313,14 +320,26 @@ export class PreviewTransport {
     }
   }
 
-  private draw(index: number, jump: 'follow' | 'restart', quick: boolean): void {
+  private draw(index: number, wanted: 'follow' | 'restart', quick: boolean): void {
     const { picture } = this.config;
     const seeks = this.seeks;
     const redraws = this.redraws;
     const before = this.drawn;
+    // Going on from an exact frame to the next keeps it exact; the same frame drawn again does not
+    // (the playbacks take it in a second time), and nor does one with frames skipped.
+    const continues =
+      wanted === 'follow' &&
+      !this.isPlaying &&
+      before?.exact === true &&
+      index === before.index + 1;
+    // What is drawn exactly is drawn as the export draws it; what is played, quickly.
+    const full = !this.isPlaying && (wanted === 'restart' ? !quick : continues);
+    // The playbacks of the other kind of picture are not where this one goes on from.
+    const jump = wanted === 'follow' && before?.full !== full ? 'restart' : wanted;
     const how: DrawHow = {
       jump,
-      quick,
+      quick: jump === 'restart' && wanted === 'follow' ? true : quick,
+      full,
       wait: !this.isPlaying,
       // A moved-to frame is not finished when the caller has moved on; an exact one gives way to any change.
       abandon: () =>
@@ -334,15 +353,13 @@ export class PreviewTransport {
     picture.draw(index, how).then(
       () => {
         this.busy = false;
-        // Going on from an exact frame to the next keeps it exact; the same frame drawn again does not
-        // (the playbacks take it in a second time), and nor does one with frames skipped.
-        const continues = jump === 'follow' && before?.exact === true && index === before.index + 1;
         this.drawn = {
           index,
           seeks,
           redraws,
-          exact: jump === 'restart' ? !quick : continues,
+          exact: jump === 'restart' ? !quick && full : continues,
           jump,
+          full,
         };
         this.config.changed();
       },
@@ -351,7 +368,7 @@ export class PreviewTransport {
         if (!(error instanceof Error && error.name === 'Abandoned')) {
           console.error('The preview could not draw the frame:', error);
           // Not drawn again until something changes (else the same error every frame).
-          this.drawn = { index, seeks, redraws, exact: true, jump };
+          this.drawn = { index, seeks, redraws, exact: true, jump, full };
         }
       },
     );

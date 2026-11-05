@@ -1,0 +1,151 @@
+/**
+ * What the monitor shows of the video: one or two renderers of its frames (`PreviewRenderer`),
+ * each with a canvas of its own.
+ *
+ * - The quick one draws what the preview plays: at most `PREVIEW_MAX_HEIGHT` tall, without motion
+ *   blur, from a quick warm-up.
+ * - The full one draws a frame exactly as the export does: at the export's size, with its motion
+ *   blur, from the frame the playbacks started at. A still frame is drawn by it once the preview
+ *   has stood still (`DrawHow.full`).
+ *
+ * The full one is made (the first time a frame is drawn by it) only when it would draw differently
+ * from the quick one: a video taller than the preview's limit, or one the export blurs. Otherwise
+ * the quick one draws both and nothing is made twice. The canvas of the renderer that drew the
+ * frame last is the one shown.
+ */
+
+import type { MotionBlurSettings } from '@ord/core';
+import { PreviewRenderer } from './preview-renderer.ts';
+import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
+import type { DrawHow, PreviewPicture } from './preview-transport.ts';
+
+export interface PreviewScreenInput extends Omit<PreviewRendererInput, 'size' | 'motionBlur'> {
+  /** The size the preview plays at. */
+  readonly size: { readonly width: number; readonly height: number };
+  /** The video's size: what a still frame is drawn at. */
+  readonly videoSize: { readonly width: number; readonly height: number };
+  /** The export's motion blur: what a still frame is drawn with. */
+  readonly motionBlur: MotionBlurSettings;
+}
+
+export class PreviewScreen implements PreviewPicture {
+  private readonly input: PreviewScreenInput;
+  private readonly quick: PreviewRenderer;
+  private full: Promise<PreviewRenderer> | null = null;
+  private fullMade: PreviewRenderer | null = null;
+  /** Whether a still frame needs a renderer of its own. */
+  private readonly separate: boolean;
+  private shown: PreviewRenderer;
+  private project: PreviewProject;
+  private scenes: PreviewScenes | null = null;
+  private disposed = false;
+  onViews: () => void = () => {};
+  onNeedScenes: () => void = () => {};
+
+  private constructor(input: PreviewScreenInput, quick: PreviewRenderer) {
+    this.input = input;
+    this.quick = quick;
+    this.shown = quick;
+    this.project = input.project;
+    this.separate =
+      input.motionBlur.enabled ||
+      input.videoSize.width !== input.size.width ||
+      input.videoSize.height !== input.size.height;
+    quick.canvas.classList.add('preview-canvas');
+    this.hook(quick);
+  }
+
+  static async create(input: PreviewScreenInput): Promise<PreviewScreen> {
+    const quick = await PreviewRenderer.create({
+      ...input,
+      motionBlur: { enabled: false, frames: 1, shutter: 1 },
+    });
+    return new PreviewScreen(input, quick);
+  }
+
+  private hook(renderer: PreviewRenderer): void {
+    renderer.onViews = () => this.onViews();
+    renderer.onNeedScenes = () => this.onNeedScenes();
+  }
+
+  /** The canvas of the renderer that drew the frame on show. */
+  get canvas(): HTMLCanvasElement {
+    return this.shown.canvas;
+  }
+
+  private renderers(): PreviewRenderer[] {
+    return this.fullMade === null ? [this.quick] : [this.quick, this.fullMade];
+  }
+
+  get resolvedRects(): PreviewRenderer['resolvedRects'] {
+    return this.shown.resolvedRects;
+  }
+
+  textLines(id: string): ReturnType<PreviewRenderer['textLines']> {
+    return this.shown.textLines(id);
+  }
+
+  /** The playbacks the renderers hold in all. */
+  get sessions(): number {
+    return this.renderers().reduce((sum, renderer) => sum + renderer.sessions, 0);
+  }
+
+  /** Whether the WebGL context of a renderer was lost. */
+  get lost(): boolean {
+    return this.renderers().some((renderer) => renderer.lost);
+  }
+
+  sync(project: PreviewProject, scenes: PreviewScenes | null): void {
+    this.project = project;
+    this.scenes = scenes;
+    for (const renderer of this.renderers()) renderer.sync(project, scenes);
+  }
+
+  /** The renderer of the exact frames, made when first asked for. */
+  private async exactRenderer(): Promise<PreviewRenderer> {
+    this.full ??= PreviewRenderer.create({
+      ...this.input,
+      size: this.input.videoSize,
+      project: this.project,
+    }).then((renderer) => {
+      if (this.disposed) {
+        renderer.dispose();
+        return renderer;
+      }
+      this.fullMade = renderer;
+      renderer.canvas.classList.add('preview-canvas');
+      this.hook(renderer);
+      renderer.sync(this.project, this.scenes);
+      return renderer;
+    });
+    return this.full;
+  }
+
+  async draw(index: number, how: DrawHow): Promise<void> {
+    if (this.disposed) return;
+    const renderer = how.full && this.separate ? await this.exactRenderer() : this.quick;
+    if (this.disposed) return;
+    await renderer.draw(index, how);
+    this.show(renderer);
+  }
+
+  private show(renderer: PreviewRenderer): void {
+    if (renderer === this.shown) return;
+    // The canvas that takes over fills the monitor as the one before did.
+    const { width, height } = this.shown.canvas.style;
+    this.shown = renderer;
+    renderer.canvas.style.width = width;
+    renderer.canvas.style.height = height;
+    for (const other of this.renderers()) {
+      other.canvas.style.display = other === renderer ? '' : 'none';
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.quick.dispose();
+    this.fullMade?.dispose();
+    void this.full?.then((renderer) => renderer.dispose());
+  }
+}

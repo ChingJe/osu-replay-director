@@ -33,8 +33,8 @@ import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
-import { PreviewRenderer } from './preview-renderer.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
+import { PreviewScreen } from './preview-screen.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
@@ -84,17 +84,22 @@ export function previewSize(video: { width: number; height: number }): {
   return { width: Math.round((video.width * scale) / 2) * 2, height: PREVIEW_MAX_HEIGHT };
 }
 
+/** What of the export's video settings the picture is made for (a change of any of these makes it again). */
+function videoKey(video: Prefs['export']['video']): string {
+  return JSON.stringify([video.width, video.height, video.fps, video.motionBlur]);
+}
+
 export class PreviewHost {
   private readonly config: PreviewHostConfig;
   private readonly holder: HTMLElement;
-  private renderer: PreviewRenderer | null = null;
+  private renderer: PreviewScreen | null = null;
   private transport: PreviewTransport | null = null;
   private sound: PreviewSound | null = null;
   private starting = false;
   private dirty = true;
   private visible = false;
   /** What the picture was made for: a change of any of these makes it again. */
-  private made: { fps: number; session: unknown; height: number } | null = null;
+  private made: { video: string; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
   private asking = false;
   private lastHidden = false;
@@ -111,6 +116,7 @@ export class PreviewHost {
   private volumeAt = 0;
   private volumeKey = '';
   private disposed = false;
+  private lostReported = false;
 
   constructor(config: PreviewHostConfig) {
     this.config = config;
@@ -156,6 +162,11 @@ export class PreviewHost {
   /** Makes every draw take `ms` more (the end-to-end tests use it to stand in for a slow computer). */
   slowDraw(ms: number): void {
     this.slowedBy = ms;
+  }
+
+  /** Loses the WebGL context of the picture (the end-to-end tests check that it is made again). */
+  loseContext(): void {
+    this.canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   /** The lines of the text element `id` as the picture drew them; null for none. */
@@ -206,17 +217,18 @@ export class PreviewHost {
       const size = previewSize(video);
       const project = this.projectOf();
       const feed = playback.session.widgetFeed;
-      const renderer = await PreviewRenderer.create({
+      const renderer = await PreviewScreen.create({
         container: this.holder,
         play: playback.parts,
         widgets: feed ?? { sources: playback.session.widgetSources },
         facts: this.config.facts,
         look: gameplayLook(prefs),
         size,
+        videoSize: { width: video.width, height: video.height },
+        motionBlur: video.motionBlur,
         fps: video.fps,
         project,
       });
-      renderer.canvas.classList.add('preview-canvas');
       if (this.disposed) {
         renderer.dispose();
         return;
@@ -276,7 +288,7 @@ export class PreviewHost {
       this.renderer = renderer;
       this.transport = transport;
       this.sound = sound;
-      this.made = { fps: video.fps, session: playback.session, height: size.height };
+      this.made = { video: videoKey(video), session: playback.session };
       this.unexpose = exposePreviewHook(
         this,
         () => 1000 / this.config.prefs().export.video.fps,
@@ -407,6 +419,12 @@ export class PreviewHost {
     const transport = this.transport;
     const renderer = this.renderer;
     if (transport === null || renderer === null || !this.visible) return;
+    if (renderer.lost && !this.lostReported) {
+      this.lostReported = true;
+      transport.pause();
+      console.error('The preview lost its WebGL context.');
+      this.config.toast('The preview lost the graphics driver; it is made again.', 'warning');
+    }
     const now = performance.now();
     const hidden = this.config.hudHidden();
     if (hidden !== this.lastHidden) {
@@ -489,15 +507,15 @@ export class PreviewHost {
     if (canvas.style.height !== height) canvas.style.height = height;
   }
 
-  /** Whether what the preview was made for no longer holds (the frame rate or the playback changed). */
+  /** Whether what the preview was made for no longer holds (the video's size, rate or blur, the playback, or the graphics). */
   stale(): boolean {
     const playback = this.config.playback();
     const made = this.made;
     if (made === null || playback === null) return false;
     return (
-      made.fps !== this.config.prefs().export.video.fps ||
-      made.session !== playback.session ||
-      made.height !== previewSize(this.config.prefs().export.video).height
+      this.renderer?.lost === true ||
+      made.video !== videoKey(this.config.prefs().export.video) ||
+      made.session !== playback.session
     );
   }
 

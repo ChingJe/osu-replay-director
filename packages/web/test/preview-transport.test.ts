@@ -143,6 +143,31 @@ describe('the preview transport', () => {
     expect(picture.drawn).toHaveLength(2);
   });
 
+  it('draws a still frame as the export does, and what plays quickly, starting over between them', async () => {
+    const { transport, sound, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    expect(picture.drawn.map((entry) => entry.how.full)).toEqual([false, true]);
+    // The next frame, stepped to from the exact one, is the export's kind too.
+    transport.seek(2000 + FRAME_MS);
+    await frame();
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'follow', full: true });
+    // Playing draws the quick kind, from a start of its own (the playbacks of the other kind are elsewhere).
+    transport.play();
+    sound!.ms = 2200;
+    await frame(100);
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: true, full: false });
+    sound!.ms = 2300;
+    await frame(100);
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'follow', full: false });
+    // Pausing and standing still draws the exact one again.
+    transport.pause();
+    await frame();
+    await frame(SETTLE_MS);
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: false, full: true });
+  });
+
   it('gives up an exact draw when the user moves on, and a quick one when moved again', async () => {
     const { transport, picture, frame } = setUp();
     transport.seek(2000);

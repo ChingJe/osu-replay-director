@@ -15,6 +15,7 @@ import type {
   AssetRef,
   ComponentTheme,
   LayoutRect,
+  MotionBlurSettings,
   SceneData,
   SceneKind,
   SceneLook,
@@ -67,6 +68,8 @@ export interface PreviewRendererInput {
   readonly look: PlanGameInput['look'];
   readonly size: { readonly width: number; readonly height: number };
   readonly fps: number;
+  /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
+  readonly motionBlur: MotionBlurSettings;
   readonly project: PreviewProject;
 }
 
@@ -133,6 +136,11 @@ export class PreviewRenderer implements PreviewPicture {
   /** The lines of the text element `id` as drawn, in its own coordinates; null for none (it is not a text, or not drawn yet). */
   textLines(id: string): LayoutRect[] | null {
     return this.plan?.textLines(id) ?? null;
+  }
+
+  /** Whether the WebGL context was lost: nothing can be drawn with this renderer any more. */
+  get lost(): boolean {
+    return this.game.contextLost;
   }
 
   /** The renderer's own count of playbacks made (the bound of what a preview holds). */
@@ -244,7 +252,7 @@ export class PreviewRenderer implements PreviewPicture {
         facts: this.input.facts,
         size: this.input.size,
         fps: this.input.fps,
-        motionBlur: { enabled: false, frames: 1, shutter: 1 },
+        motionBlur: this.input.motionBlur,
         makeShot: (index, game) => this.shotOf(index, game),
       },
       planProject,

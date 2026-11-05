@@ -35,6 +35,7 @@ export function exposePreviewHook(
     png: () => (host.canvas === null ? null : host.canvas.toDataURL('image/png')),
     seekFrame: (index) => seek(index * frameMs()),
     slowDraw: (ms) => host.slowDraw(ms),
+    loseContext: () => host.loseContext(),
     play: () => host.play(),
     pause: () => host.pause(),
   };

@@ -121,6 +121,8 @@ declare global {
       seekFrame(index: number): void;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;
+      /** Loses the WebGL context of the preview's canvas. */
+      loseContext(): void;
       play(): void;
       pause(): void;
     };
