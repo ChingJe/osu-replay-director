@@ -50,6 +50,47 @@ function followLayout(
   if (transform.opacity.keys.length === 0) transform.opacity.value = element.opacity;
 }
 
+/** The elements some clip of `timeline` shows or plays (pictures and media sounds). */
+function elementsInUse(timeline: Readonly<EditTimeline>): Set<string> {
+  const used = new Set<string>();
+  for (const track of timeline.video) {
+    for (const clip of track.clips) if (clip.kind === 'element') used.add(clip.elementId);
+  }
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'media' && clip.source.kind === 'element') used.add(clip.source.elementId);
+    }
+  }
+  return used;
+}
+
+/**
+ * `layout` after an edit took the last clip of some element off the time line (`before` to
+ * `after`): the layout then says what the time line shows, so that an element the video does not
+ * show is not "in the video" anywhere else (the library, a saved profile). One of the user's own
+ * (text, a picture, a video, a logo) is deleted, as the monitor's Delete does; a built-in one is
+ * hidden, so that the library offers it again. `layout` itself when no element lost its last
+ * clip.
+ */
+export function layoutAfterClipsLeft(
+  layout: Readonly<VideoLayout>,
+  before: Readonly<EditTimeline>,
+  after: Readonly<EditTimeline>,
+): VideoLayout {
+  const was = elementsInUse(before);
+  const now = elementsInUse(after);
+  const left = (element: Readonly<PlacedElement>): boolean =>
+    element.type !== 'playfield' && was.has(element.id) && !now.has(element.id);
+  if (!layout.elements.some(left)) return layout as VideoLayout;
+  return {
+    elements: layout.elements.flatMap((element) => {
+      if (!left(element)) return [element];
+      if (ELEMENT_TYPE_INFO[element.type].userAdded) return [];
+      return [element.visible ? { ...element, visible: false } : element];
+    }),
+  };
+}
+
 /** The sound clips of an element (media sounds that take their file from it). */
 function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAudioClip[] {
   return timeline.audio.flatMap((track) =>

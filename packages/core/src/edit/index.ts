@@ -10,7 +10,7 @@ export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
-export { reconcileElementClips } from './reconcile.ts';
+export { layoutAfterClipsLeft, reconcileElementClips } from './reconcile.ts';
 export { withoutProfileTracks, withProfileTracks } from './profile-place.ts';
 export { profileTracksOf, savableTree } from './profile-save.ts';
 export type { SavableClip, SavableEntry, SavableTrack, TracksSelection } from './profile-save.ts';

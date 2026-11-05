@@ -7,7 +7,7 @@
  * `applyEdit`; a refused one leaves the project as it was and says why in the status line.
  */
 
-import { applyEdit, clipEnd, reconcileElementClips } from '@ord/core/edit';
+import { applyEdit, clipEnd, layoutAfterClipsLeft, reconcileElementClips } from '@ord/core/edit';
 import type {
   AudioClip,
   EditContext,
@@ -326,7 +326,9 @@ export class StudioState {
       this.notify('project');
       return { ok: true, label: result.label };
     }
-    this.history.push({ ...base, timeline: result.timeline }, result.label);
+    // An element that lost its last clip is no longer in the video: the layout says so too.
+    const layout = layoutAfterClipsLeft(base.layout, base.timeline, result.timeline);
+    this.history.push({ ...base, layout, timeline: result.timeline }, result.label);
     this.say(result.label);
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.dropMissingSelection();

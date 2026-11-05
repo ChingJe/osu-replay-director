@@ -4,7 +4,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
-import { reconcileElementClips } from '../src/edit/reconcile.ts';
+import { layoutAfterClipsLeft, reconcileElementClips } from '../src/edit/reconcile.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
@@ -334,5 +334,81 @@ describe('applyTimelineRules', () => {
     const result = applyTimelineRules(timeline, layout, changed, CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(timelineRulesOf(result.timeline, rules())).toEqual(changed);
+  });
+});
+
+describe('layoutAfterClipsLeft', () => {
+  /** `timeline` without the clips (and sounds) of element `id`. */
+  function without(timeline: EditTimeline, id: string): EditTimeline {
+    const copy = structuredClone(timeline);
+    for (const track of copy.video) {
+      track.clips = track.clips.filter(
+        (clip) => !(clip.kind === 'element' && clip.elementId === id),
+      );
+    }
+    for (const track of copy.audio) {
+      track.clips = track.clips.filter(
+        (clip) =>
+          !(
+            clip.kind === 'media' &&
+            clip.source.kind === 'element' &&
+            clip.source.elementId === id
+          ),
+      );
+    }
+    return copy;
+  }
+
+  it('deletes an element of the user’s own that lost its last clip', () => {
+    const layout = withElement(defaultLayout(), addedElement('custom-1', 'text'));
+    const before = build(layout);
+    expect(elementClips(before, 'custom-1').length).toBeGreaterThan(0);
+    const after = without(before, 'custom-1');
+    const next = layoutAfterClipsLeft(layout, before, after);
+    expect(next.elements.some((element) => element.id === 'custom-1')).toBe(false);
+    expect(next.elements.length).toBe(layout.elements.length - 1);
+  });
+
+  it('hides a built-in element that lost its last clip, and keeps it in the layout', () => {
+    const layout = defaultLayout();
+    const before = build(layout);
+    const shown = layout.elements.find(
+      (element) => element.type !== 'playfield' && element.visible,
+    )!;
+    const after = without(before, shown.id);
+    const next = layoutAfterClipsLeft(layout, before, after);
+    const kept = next.elements.find((element) => element.id === shown.id)!;
+    expect(kept.visible).toBe(false);
+    expect(next.elements.length).toBe(layout.elements.length);
+    // The others are as they were.
+    expect(next.elements.filter((element) => element.id !== shown.id)).toEqual(
+      layout.elements.filter((element) => element.id !== shown.id),
+    );
+  });
+
+  it('keeps an element a clip still shows, or a sound of it still plays', () => {
+    const layout = withElement(
+      defaultLayout(),
+      addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
+    );
+    const before = reconcileElementClips(build(defaultLayout()), layout, defaultLayout());
+    expect(layoutAfterClipsLeft(layout, before, before)).toBe(layout);
+    // Its picture is gone, its sound is not: it stays.
+    const pictureless = structuredClone(before);
+    for (const track of pictureless.video) {
+      track.clips = track.clips.filter(
+        (clip) => !(clip.kind === 'element' && clip.elementId === 'custom-v'),
+      );
+    }
+    expect(layoutAfterClipsLeft(layout, before, pictureless)).toBe(layout);
+  });
+
+  it('leaves the layout alone when no element lost a clip, or never had one', () => {
+    const layout = defaultLayout();
+    const timeline = build(layout);
+    expect(layoutAfterClipsLeft(layout, timeline, timeline)).toBe(layout);
+    // An element hidden from the start had no clip to lose.
+    const hidden = layout.elements.find((element) => !element.visible)!;
+    expect(layoutAfterClipsLeft(layout, timeline, without(timeline, hidden.id))).toBe(layout);
   });
 });
