@@ -13,6 +13,21 @@ export interface FieldDrag {
   readonly locked: boolean;
 }
 
+/**
+ * The middle of `field` on the page. The inspector is drawn again when a file or picture it shows
+ * becomes known, so a box asked for at that moment is the one of a field that is gone: it asks
+ * again until the field drawn in its place has one.
+ */
+export async function fieldCentre(field: Locator): Promise<{ x: number; y: number }> {
+  let box = null;
+  for (let attempt = 0; attempt < 50 && box === null; attempt++) {
+    box = await field.boundingBox();
+    if (box === null) await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (box === null) throw new Error('the field has no box on the page');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 const shownValue = async (field: Locator): Promise<number> => Number(await field.inputValue());
 
 /**
@@ -29,9 +44,7 @@ export async function dragField(
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  const box = (await field.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const { x, y } = await fieldCentre(field);
   const before = await shownValue(field);
   await page.mouse.move(x, y);
   for (const key of keys) await page.keyboard.down(key);

@@ -5,7 +5,7 @@
 // the field.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dragField, largestPerPixel } from './field-drag.ts';
+import { dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addElement, openAutoStudio, savedLayout } from './studio-elements.ts';
@@ -81,10 +81,10 @@ describe('dragging a number field', () => {
 
   it('is taken back by Esc', async () => {
     const before = (await savedRect()).x;
-    const box = (await field('transform-x').boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const { x, y } = await fieldCentre(field('transform-x'));
+    await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.move(x + 30, y, { steps: 5 });
     await page.keyboard.press('Escape');
     await page.mouse.up();
     // The field was not left with the caret in it.
@@ -95,8 +95,8 @@ describe('dragging a number field', () => {
 
   it('lets a shortcut with Ctrl through while a field is typed in (Ctrl+E exports)', async () => {
     const x = field('transform-x');
-    const box = (await x.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const centre = await fieldCentre(x);
+    await page.mouse.click(centre.x, centre.y);
     expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');
@@ -107,8 +107,8 @@ describe('dragging a number field', () => {
 
   it('only focuses the field for a press that does not move', async () => {
     const x = field('transform-x');
-    const box = (await x.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const centre = await fieldCentre(x);
+    await page.mouse.click(centre.x, centre.y);
     expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
     await page.keyboard.type('123');
 
