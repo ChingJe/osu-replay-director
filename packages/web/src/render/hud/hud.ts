@@ -25,8 +25,7 @@ import type {
 } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
-import { placementMap } from '../../geometry/affine.ts';
-import { centreOf } from '../../geometry/layer-place.ts';
+import { placedBox } from '../../geometry/affine.ts';
 import type { ElementClock, ElementShown, ElementsShown, HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
@@ -72,22 +71,27 @@ function shownOf(
   if (clip === undefined) {
     return { visible: false, rect: base, rotation: own.rotation, opacity: own.opacity };
   }
-  const { placement } = clip;
-  const box = placement.rect ?? base;
-  const centre = centreOf(box);
-  const map = placementMap(placement, centre, 1);
-  const x = map.a * centre[0] + map.c * centre[1] + map.tx;
-  const y = map.b * centre[0] + map.d * centre[1] + map.ty;
-  const scale = Math.hypot(map.a, map.b);
-  const width = box.width * scale;
-  const height = box.height * scale;
-  const turn = (Math.atan2(map.b, map.a) * 180) / Math.PI;
+  const moved = placedBox(clip.placement.rect ?? base, clip.placement);
   return {
     visible: clip.opacity > 0,
-    rect: { x: x - width / 2, y: y - height / 2, width, height },
-    rotation: turn,
+    rect: moved.rect,
+    rotation: moved.rotation,
     opacity: clip.opacity,
   };
+}
+
+/** Whether `a` and `b` show an element the same (compared number by number, once per frame). */
+function sameShown(a: Readonly<Shown> | null, b: Readonly<Shown> | null): boolean {
+  if (a === null || b === null) return a === b;
+  return (
+    a.visible === b.visible &&
+    a.rotation === b.rotation &&
+    a.opacity === b.opacity &&
+    a.rect.x === b.rect.x &&
+    a.rect.y === b.rect.y &&
+    a.rect.width === b.rect.width &&
+    a.rect.height === b.rect.height
+  );
 }
 
 /** The box `element` is drawn in (see `Hud.boxes`). */
@@ -432,7 +436,7 @@ export class Hud {
     for (const placed of this.parts) {
       const next =
         shown === null ? null : shownOf(placed, shown.get(placed.element.id), frame.frame);
-      if (JSON.stringify(next) === JSON.stringify(placed.shown)) continue;
+      if (sameShown(next, placed.shown)) continue;
       placed.shown = next;
       this.place(placed, frame);
     }

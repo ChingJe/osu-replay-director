@@ -121,6 +121,27 @@ export function placementMap(
 }
 
 /**
+ * Where `placement` puts a layer whose box is `box` (reference pixels): the box's centre moved, its
+ * size scaled and its turn (degrees), by the same map the export draws the layer with. A group's
+ * similarity is included; a crop is not.
+ */
+export function placedBox(
+  box: Readonly<{ x: number; y: number; width: number; height: number }>,
+  placement: Readonly<Placement>,
+): { rect: { x: number; y: number; width: number; height: number }; rotation: number } {
+  const centre: [number, number] = [box.x + box.width / 2, box.y + box.height / 2];
+  const map = placementMap(placement, centre, 1);
+  const [x, y] = apply(map, centre);
+  const scale = Math.hypot(map.a, map.b);
+  const width = box.width * scale;
+  const height = box.height * scale;
+  return {
+    rect: { x: x - width / 2, y: y - height / 2, width, height },
+    rotation: (Math.atan2(map.b, map.a) * 180) / Math.PI,
+  };
+}
+
+/**
  * The part of a box `{x, y, width, height}` (reference pixels) a crop `[left, top, right,
  * bottom]` (fractions of the box) leaves, in frame pixels; null when nothing is cropped.
  */

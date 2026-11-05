@@ -6,6 +6,7 @@ import {
   croppedBox,
   IDENTITY,
   isRest,
+  placedBox,
   placementMap,
   chain,
 } from '../src/geometry/affine.ts';
@@ -80,6 +81,30 @@ describe('placementMap', () => {
       group: { pivot: [0, 0], position: [0, 0], scale: 1, rotation: 90 },
     });
     near(apply(placementMap(grouped, [0, 0], 1), [10, 0]), [0, 10]);
+  });
+});
+
+describe('placedBox', () => {
+  it('moves the box’s centre, scales its size and reports the turn, as the map draws it', () => {
+    const box = { x: 100, y: 100, width: 200, height: 100 };
+    const placed = placedBox(box, placement({ position: [30, -10], scale: 2, rotation: 90 }));
+    near(
+      [placed.rect.x, placed.rect.y, placed.rect.width, placed.rect.height, placed.rotation],
+      [100 + 100 + 30 - 200, 150 - 10 - 100, 400, 200, 90],
+    );
+  });
+
+  it('includes the group’s similarity about its pivot', () => {
+    const box = { x: 0, y: 0, width: 20, height: 20 };
+    const grouped = placement({
+      group: { pivot: [0, 0], position: [5, 0], scale: 2, rotation: 0 },
+    });
+    // The centre (10, 10) doubles about (0, 0) to (20, 20), then moves by (5, 0).
+    const placed = placedBox(box, grouped);
+    near(
+      [placed.rect.x, placed.rect.y, placed.rect.width, placed.rect.height],
+      [25 - 20, 20 - 20, 40, 40],
+    );
   });
 });
 
