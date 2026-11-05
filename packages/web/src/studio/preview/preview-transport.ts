@@ -54,6 +54,8 @@ export interface TransportConfig {
   frameMs(): number;
   /** The position, the state or what is on show changed: the page shows it. */
   changed(): void;
+  /** The sound could not be mixed: the transport goes on without it, on the real clock. */
+  soundFailed(error: unknown): void;
 }
 
 /** How long a moved-to frame has to stand before it is drawn exactly, ms. */
@@ -102,6 +104,8 @@ export class PreviewTransport {
   /** When the picture or the position last changed (for the exact draw of a still frame). */
   private changedAt = 0;
   private replanAt: number | null = null;
+  /** The sound could not be mixed: the clock is the real one until the next play. */
+  private soundLost = false;
   private drops: { at: number; count: number }[] = [];
   private disposed = false;
 
@@ -170,6 +174,7 @@ export class PreviewTransport {
       this.seeks++;
     }
     this.isPlaying = true;
+    this.soundLost = false;
     this.lastClock = this.position;
     // What the sound holds is from where the playhead was when it was paused (it may have been moved since).
     this.config.sound?.discard();
@@ -180,7 +185,18 @@ export class PreviewTransport {
 
   private startMixing(): void {
     this.wall = { from: this.position, at: this.config.now() };
-    void this.config.mixing.begin(this.position, 'seek', this.loop);
+    this.begin(this.position, 'seek');
+  }
+
+  /** Tells the mix to begin; a failure leaves the video playing without sound, on the real clock. */
+  private begin(ms: number, mode: 'seek' | 'splice'): void {
+    this.config.mixing.begin(ms, mode, this.loop).catch((error: unknown) => {
+      if (this.soundLost || this.disposed) return;
+      this.soundLost = true;
+      this.wall = { from: this.lastClock, at: this.config.now() };
+      this.config.sound?.setPlaying(false);
+      this.config.soundFailed(error);
+    });
   }
 
   pause(): void {
@@ -214,9 +230,16 @@ export class PreviewTransport {
   /** The sound's clock, ms; null while it has not reached the position (after a move). */
   private clockTime(): number | null {
     const { sound } = this.config;
-    if (sound !== null) return sound.videoMs();
+    if (sound !== null && !this.soundLost) return sound.videoMs();
     const wall = this.wall ?? { from: this.position, at: this.config.now() };
-    return wall.from + (this.config.now() - wall.at);
+    let time = wall.from + (this.config.now() - wall.at);
+    // Without the sound the clock turns the loop itself.
+    const loop = this.loop;
+    if (loop !== null && time >= loop.out && this.lastClock <= loop.out) {
+      this.wall = { from: loop.in, at: this.config.now() };
+      time = loop.in;
+    }
+    return time;
   }
 
   private targetIndex(): number {
@@ -270,7 +293,10 @@ export class PreviewTransport {
       // inside the loop, the clock stops at its end.
       const out = this.loop !== null && this.lastClock <= this.loop.out ? this.loop.out : Infinity;
       this.lastClock = Math.min(time, duration, out);
-      if (this.loop === null && (time >= duration - 1e-6 || sound?.drained === true)) {
+      if (
+        this.loop === null &&
+        (time >= duration - 1e-6 || (!this.soundLost && sound?.drained === true))
+      ) {
         this.position = duration;
         this.isPlaying = false;
         sound?.setPlaying(false);
@@ -283,7 +309,7 @@ export class PreviewTransport {
     if (this.replanAt !== null && now >= this.replanAt) {
       this.replanAt = null;
       const lead = Math.min(duration, this.lastClock + SPLICE_LEAD_MS);
-      void this.config.mixing.begin(lead, 'splice', this.loop);
+      this.begin(lead, 'splice');
     }
   }
 

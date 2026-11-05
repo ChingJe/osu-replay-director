@@ -11,7 +11,7 @@
  */
 
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
-import type { AssetInfo, LayoutRect, SceneKind, SceneLook } from '@ord/core';
+import type { LayoutRect, SceneKind, SceneLook } from '@ord/core';
 import { reconcileElementClips, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type { VolumeSettings } from '../../audio/volume.ts';
@@ -222,6 +222,11 @@ export class PreviewHost {
         return;
       }
       const sound = await this.makeSound();
+      if (this.disposed) {
+        sound?.dispose();
+        renderer.dispose();
+        return;
+      }
       const mix =
         sound === null
           ? null
@@ -254,6 +259,13 @@ export class PreviewHost {
         duration: () => timelineEnd(this.config.state.timeline),
         frameMs: () => 1000 / this.config.prefs().export.video.fps,
         changed: () => this.config.changed(),
+        soundFailed: (error) => {
+          console.error('The preview could not mix the sound:', error);
+          this.config.toast(
+            'The sound of the preview could not be mixed; it plays without.',
+            'error',
+          );
+        },
       });
       renderer.onViews = () => transport.invalidate();
       // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
@@ -288,6 +300,10 @@ export class PreviewHost {
       return await PreviewAudio.create();
     } catch (error) {
       console.warn('The preview has no sound:', error);
+      this.config.toast(
+        'The preview has no sound: this computer has no audio output to play it on.',
+        'warning',
+      );
       return null;
     }
   }
@@ -315,12 +331,22 @@ export class PreviewHost {
     return { layout, timeline };
   }
 
+  /** The video's look and the files of its elements, and which of them the library lacks. */
+  private lookOf(): {
+    layout: PreviewProject['layout'];
+    timeline: EditTimeline;
+    assets: ReturnType<typeof layoutAssets>;
+    absent: Set<string>;
+  } {
+    const { layout, timeline } = this.videoOf();
+    const assets = layoutAssets(layout, knownAssets(), timeline);
+    const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
+    return { layout, timeline, assets, absent };
+  }
+
   private projectOf(): PreviewProject {
     const { state } = this.config;
-    const { layout, timeline } = this.videoOf();
-    const known: ReadonlyMap<string, AssetInfo> = knownAssets();
-    const assets = layoutAssets(layout, known, timeline);
-    const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
+    const { layout, timeline, assets, absent } = this.lookOf();
     return {
       timeline,
       layout,
@@ -353,15 +379,14 @@ export class PreviewHost {
 
   private mixProject(): MixProject {
     const prefs = this.config.prefs();
-    const { layout, timeline } = this.videoOf();
-    const assets = layoutAssets(layout, knownAssets(), timeline);
+    const { layout, timeline, assets, absent } = this.lookOf();
     return {
       timeline,
       facts: this.config.facts,
       layout,
       assets,
       frameMs: 1000 / prefs.export.video.fps,
-      offline: new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256)),
+      offline: absent,
       volume: prefs.volume,
       fades: { inMs: prefs.export.audio.fadeInMs, outMs: prefs.export.audio.fadeOutMs },
       solo: this.config.solo(),

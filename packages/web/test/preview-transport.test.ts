@@ -75,10 +75,13 @@ function setUp(options: { sound?: boolean } = {}) {
   const picture = fakePicture(clock);
   const begun: { ms: number; mode: string; loop: MixLoop | null }[] = [];
   let changes = 0;
+  const failures: unknown[] = [];
+  const mixFails = { on: false };
   const transport = new PreviewTransport({
     picture,
     mixing: {
       begin: async (ms, mode, loop) => {
+        if (mixFails.on) throw new Error('no mix');
         begun.push({ ms, mode, loop });
         // The sound's clock waits for the new place after a move, as the real one does.
         if (mode === 'seek' && sound !== null) sound.ms = null;
@@ -89,6 +92,7 @@ function setUp(options: { sound?: boolean } = {}) {
     duration: () => DURATION,
     frameMs: () => FRAME_MS,
     changed: () => void changes++,
+    soundFailed: (error) => void failures.push(error),
   });
   /** One animation frame `ms` after the last, then the draw it started. */
   const frame = async (ms = FRAME_MS): Promise<void> => {
@@ -98,7 +102,17 @@ function setUp(options: { sound?: boolean } = {}) {
     transport.tick();
     await settle();
   };
-  return { transport, clock, sound, picture, begun, frame, changes: () => changes };
+  return {
+    transport,
+    clock,
+    sound,
+    picture,
+    begun,
+    frame,
+    failures,
+    mixFails,
+    changes: () => changes,
+  };
 }
 
 describe('the frame at a time', () => {
@@ -241,6 +255,37 @@ describe('the preview transport', () => {
     expect(sound!.events).toEqual(['discard', 'play']);
   });
 
+  it('goes on without the sound, on the real clock, when the mix fails, and says so once', async () => {
+    const { transport, sound, failures, mixFails, clock, frame } = setUp();
+    mixFails.on = true;
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame(300);
+    await frame(300);
+    expect(failures).toHaveLength(1);
+    expect(sound!.playing).toBe(false);
+    // The sound's clock is ignored: the video moves with real time.
+    sound!.ms = 1000;
+    await frame(500);
+    expect(transport.time).toBeGreaterThan(1500);
+    expect(clock.t).toBeGreaterThan(0);
+  });
+
+  it('turns a loop on the real clock when there is no sound', async () => {
+    const { transport, frame } = setUp({ sound: false });
+    transport.setLoop({ in: 2000, out: 3000 });
+    transport.seek(2500);
+    transport.play();
+    const seen: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      await frame(50);
+      seen.push(transport.time);
+    }
+    expect(Math.max(...seen)).toBeLessThanOrEqual(3000);
+    expect(seen.some((time, i) => i > 0 && time < seen[i - 1]! - 500)).toBe(true);
+  });
+
   it('starts the picture over when the playhead is moved while playing, and mixes the sound again from there', async () => {
     const { transport, sound, picture, begun, frame } = setUp();
     transport.seek(1000);
@@ -354,6 +399,7 @@ describe('the preview transport', () => {
         duration: () => DURATION,
         frameMs: () => FRAME_MS,
         changed: () => {},
+        soundFailed: () => {},
       });
       failing.seek(1000);
       failing.tick();

@@ -17,8 +17,8 @@ import type { StudioPlayhead } from './studio-playhead.ts';
 import type { StudioState } from './studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
-/** What the studio's preview needs of the studio. */
-export interface StudioPreviewHost {
+/** What the studio's preview needs of the studio that owns it. */
+export interface PreviewOwner {
   readonly config: StudioConfig;
   readonly state: StudioState;
   readonly plans: PlanSource;
@@ -36,7 +36,7 @@ export interface StudioPreviewHost {
 }
 
 export class StudioPreview {
-  private readonly studio: StudioPreviewHost;
+  private readonly studio: PreviewOwner;
   private host: PreviewHost;
   /** Whether it has the player's commands (it is made and the studio is open). */
   private delegated = false;
@@ -44,7 +44,7 @@ export class StudioPreview {
   private beatmapTime: number;
   private readonly delegate: TransportDelegate;
 
-  constructor(studio: StudioPreviewHost) {
+  constructor(studio: PreviewOwner) {
     this.studio = studio;
     this.beatmapTime = studio.config.range.start;
     this.host = this.make();
