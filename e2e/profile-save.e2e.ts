@@ -249,4 +249,48 @@ describeWithFfmpeg('a style profile saved with a video left out', () => {
     ).toBe(false);
     expect(profile.profile.assets.map((asset) => asset.name)).not.toContain('Colours.mp4');
   });
+
+  it('draws the play where its clip puts it, scaled and moved, in the player with the studio closed', async () => {
+    // The studio is open on the play of the second difficulty.
+    const timeline = (await savedProject(page)).project.timeline;
+    const play = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'gameplay')!;
+    const field = async (name: string, value: number): Promise<void> => {
+      await page.fill(`[data-field="${name}"]`, String(value));
+      await page.keyboard.press('Enter');
+    };
+    // The playhead is where the play is, so that the inspector shows the clip's fields.
+    await page.click(`[data-clip="${play.id}"]`);
+    await page.waitForSelector('[data-field="prop-scale"]');
+    const layout = (await savedProject(page)).project.layout;
+    const playfield = layout.elements.find((element) => element.type === 'playfield')!.id;
+    await page.click('[data-player="studio"]');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await waitForStableLayout(page, ['.playback-stage canvas']);
+    const rest = (await drawn(playfield)).box;
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.click(`[data-clip="${play.id}"]`);
+    await page.waitForSelector('[data-field="prop-scale"]');
+    await field('prop-scale', 50);
+    await field('prop-position-x', 200);
+    await field('prop-position-y', 100);
+    await savedProjectWhen(page, (saved) => {
+      const clip = saved.project.timeline.video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.id === play.id);
+      return clip?.kind === 'gameplay' && clip.transform.scale.value === 0.5;
+    });
+    await page.click('[data-player="studio"]');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await waitForStableLayout(page, ['.playback-stage canvas']);
+    // The playfield of the player: half the size about its centre, moved by (200, 100).
+    const moved = (await drawn(playfield)).box;
+    expect(moved.width).toBeCloseTo(rest.width / 2, 3);
+    expect(moved.height).toBeCloseTo(rest.height / 2, 3);
+    expect(moved.x + moved.width / 2).toBeCloseTo(rest.x + rest.width / 2 + 200, 3);
+    expect(moved.y + moved.height / 2).toBeCloseTo(rest.y + rest.height / 2 + 100, 3);
+    await shotAtFullHd('profile-save-player-scaled-play');
+  });
 });
