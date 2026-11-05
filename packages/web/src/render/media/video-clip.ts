@@ -313,10 +313,13 @@ export class VideoClip implements FrameOwner {
   /**
    * Playing forward, asks for the frames after the decoded ones while a few are still ahead of
    * `index`, so that they come out before the clock reaches them (what is decoded is not decoded
-   * again: the decoder goes on from where it stopped).
+   * again: the decoder goes on from where it stopped). Not while an export holds the video: it
+   * asks for exactly the frames it draws (`prepare`), and decoding past them in the background
+   * would only compete with those decodes.
    */
   private prefetch(index: number): void {
-    if (this.status !== 'ready' || this.wanted !== null || this.track === null) return;
+    if (this.holds > 0 || this.status !== 'ready' || this.wanted !== null || this.track === null)
+      return;
     let last = index;
     while (this.frames.has(last + 1)) last++;
     if (last - index >= this.ahead / 2 || last + 1 >= this.track.order.length) return;

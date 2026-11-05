@@ -275,6 +275,23 @@ describe('videos in the asset media', () => {
     expect(media.frameBytes).toBe(0);
   });
 
+  it('decodes no more than an export asks for: showing a prepared frame prefetches nothing', async () => {
+    const { backend, codec } = fakeBackend();
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);
+    const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
+    const video = media.useVideo(HASH, false);
+    for (const time of [0, 130, 300]) {
+      await media.prepare([time]);
+      const asked = [...codec.fed];
+      expect(label(video.textureAt(time, false))).toBe(`frame ${Math.floor(time / 40)}`);
+      // A prefetch would be started in the background: give it time to feed the decoder.
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(codec.fed).toEqual(asked);
+    }
+    media.releaseVideo(video, false);
+    release();
+  });
+
   it('let go of the frames an export pinned once the export is done', async () => {
     const frame = 16 * 8 * 4;
     const media = new AssetMedia(NO_PICTURES, frame * 2, fakeBackend().backend);
