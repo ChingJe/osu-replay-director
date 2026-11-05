@@ -33,6 +33,7 @@ export function exposePreviewHook(
       hash: host.canvas === null ? null : hashCanvas(host.canvas),
       lit: host.canvas === null ? null : litShare(host.canvas),
     }),
+    time: () => host.time,
     png: () => (host.canvas === null ? null : host.canvas.toDataURL('image/png')),
     rects: () => Object.fromEntries(host.resolvedRects),
     seekFrame: (index) => seek(index * frameMs()),

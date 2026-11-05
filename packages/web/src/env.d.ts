@@ -119,6 +119,8 @@ declare global {
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */
     __ordTestPreview?: {
       snapshot(): OrdPreviewSnapshot;
+      /** Where the preview is, video ms (cheap, unlike `snapshot`, which reads the canvas). */
+      time(): number;
       /** The canvas as a PNG data URL; null without one. */
       png(): string | null;
       /** The boxes the frame on show draws its elements in, by element id (reference pixels). */

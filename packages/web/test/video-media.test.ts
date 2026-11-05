@@ -299,10 +299,47 @@ describe('videos in the asset media', () => {
     await video.loaded;
     expect(video.textureAt(0, false)).toBeNull();
     await expect.poll(() => label(video.textureAt(0, false))).toBe('frame 0');
-    expect(label(video.textureAt(250, false))).toBe('frame 0');
+    // Until frame 6 is decoded, the latest frame decoded before it is shown (a few are, by then).
+    const waiting = Number(label(video.textureAt(250, false)).slice('frame '.length));
+    expect(waiting).toBeLessThan(6);
     await expect.poll(() => label(video.textureAt(250, false))).toBe('frame 6');
     expect(changes).toBeGreaterThan(1);
     expect(label(await video.firstFrame())).toBe('frame 0');
+    media.releaseVideo(video, false);
+  });
+
+  it('show the nearest decoded frame before the one asked for, so a decode behind the clock goes on', async () => {
+    const frameBytes = 16 * 8 * 4;
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const video = media.useVideo(HASH, false);
+    await video.loaded;
+    await expect.poll(() => label(video.textureAt(0, false))).toBe('frame 0');
+    await expect.poll(() => media.frameBytes).toBeGreaterThanOrEqual(2 * frameBytes);
+    // The clock is far past what is decoded (frame 11): the picture is the latest frame decoded,
+    // not the one it stood on.
+    const shown = label(video.textureAt(450, false));
+    expect(shown).not.toBe('frame 0');
+    expect(shown).not.toBe('frame 11');
+    expect(Number(shown.slice('frame '.length))).toBeLessThan(11);
+    await expect.poll(() => label(video.textureAt(450, false))).toBe('frame 11');
+    media.releaseVideo(video, false);
+  });
+
+  it('decode the frames after the decoded ones before the clock reaches them, playing forward', async () => {
+    const frameBytes = 16 * 8 * 4;
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const video = media.useVideo(HASH, false);
+    await video.loaded;
+    // Frame 3 is shown; only the frames the decode that gave it came out with are decoded after
+    // it, and showing it asks for more, by itself, until half a window of them is ahead of it
+    // (frames 3 to 7).
+    await expect.poll(() => label(video.textureAt(3 * 40 + 5, false))).toBe('frame 3');
+    await expect
+      .poll(() => {
+        video.textureAt(3 * 40 + 5, false);
+        return media.frameBytes;
+      })
+      .toBeGreaterThanOrEqual(5 * frameBytes);
     media.releaseVideo(video, false);
   });
 

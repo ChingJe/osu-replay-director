@@ -108,6 +108,10 @@ export type VideoStatus = 'loading' | 'ready' | 'missing' | 'failed';
 
 /** The most frames decoded ahead of the one asked for and kept (fewer for large frames). */
 const MAX_AHEAD = 8;
+/** The frames of a step of a decoder that is behind the clock (see `VideoClip.decodeToward`). */
+const CATCH_UP_STEP = 6;
+/** How much media time behind the clock, ms, a decoder goes on in steps rather than jumping to the clock's frame. */
+const CATCH_UP_MS = 2000;
 
 /** One video of the asset folder, loaded once for every element that shows it. */
 export class VideoClip implements FrameOwner {
@@ -131,6 +135,11 @@ export class VideoClip implements FrameOwner {
   private wanted: number | null = null;
   private busy = false;
   private shown: number | null = null;
+  /** The latest frame the player's decodes reached (a step's last, or the one asked for). */
+  private head: number | null = null;
+  /** When each decoded frame was handed over (a count): the latest one not past the clock is shown. */
+  private readonly handedAt = new Map<number, number>();
+  private handed = 0;
   private closed = false;
   private readonly backend: VideoBackend;
   private readonly changed: () => void;
@@ -221,6 +230,7 @@ export class VideoClip implements FrameOwner {
         return texture;
       }
       this.frames.set(index, texture);
+      this.handedAt.set(index, ++this.handed);
       this.cache.add(this, index, this.frameBytes);
       return texture;
     });
@@ -228,8 +238,11 @@ export class VideoClip implements FrameOwner {
     this.converting.set(index, pending);
   }
 
-  /** Decodes frame `index` (one decode at a time); resolves to its texture once it is kept. */
-  private ensure(index: number): Promise<Texture | null> {
+  /**
+   * Decodes frame `index` (one decode at a time), handing over it and the frames after it up to
+   * `keep` in all; resolves to its texture once it is kept.
+   */
+  private ensure(index: number, keep = this.ahead): Promise<Texture | null> {
     const known = this.frames.get(index);
     if (known !== undefined) return Promise.resolve(known);
     const run = this.queue.then(async () => {
@@ -239,7 +252,7 @@ export class VideoClip implements FrameOwner {
       if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
       if (!this.converting.has(index)) {
         try {
-          await this.decoder!.decode(index, this.ahead);
+          await this.decoder!.decode(index, keep);
         } catch (error) {
           if (!this.closed) this.fail(error);
           throw error;
@@ -255,8 +268,9 @@ export class VideoClip implements FrameOwner {
 
   /**
    * What to draw `time` ms after the element began: the frame of that time once decoded; until
-   * then the frame shown last (its decoding is started, unless the video failed). Null while
-   * nothing can be drawn.
+   * then the nearest decoded frame before it (its decoding is started, unless the video failed),
+   * so that a decode that runs behind the clock shows the video going on, late, and not standing
+   * on the frame it was on. Null while nothing can be drawn.
    */
   textureAt(time: number, loop: boolean): Texture | null {
     if (this.track === null) return null;
@@ -265,10 +279,71 @@ export class VideoClip implements FrameOwner {
     if (frame !== undefined) {
       this.cache.touch(this, index);
       this.shown = index;
+      this.prefetch(index);
       return frame;
     }
     if (this.status === 'ready') this.want(index);
+    const earlier = this.latestUpTo(index);
+    if (earlier !== null) this.shown = earlier;
     return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
+  }
+
+  /**
+   * The frame decoded last among those at or before `index`; null when there is none. (Not the
+   * highest: a frame kept from an earlier visit, past where the decoder is now, would stand in
+   * for every frame the decoder reaches after it.)
+   */
+  private latestUpTo(index: number): number | null {
+    let found: number | null = null;
+    let at = 0;
+    for (const decoded of this.frames.keys()) {
+      const when = this.handedAt.get(decoded) ?? 0;
+      if (decoded <= index && when > at) {
+        found = decoded;
+        at = when;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Playing forward, asks for the frames after the decoded ones while a few are still ahead of
+   * `index`, so that they come out before the clock reaches them (what is decoded is not decoded
+   * again: the decoder goes on from where it stopped).
+   */
+  private prefetch(index: number): void {
+    if (this.status !== 'ready' || this.wanted !== null || this.track === null) return;
+    let last = index;
+    while (this.frames.has(last + 1)) last++;
+    if (last - index >= this.ahead / 2 || last + 1 >= this.track.order.length) return;
+    this.want(last + 1);
+  }
+
+  /**
+   * Decodes for the player towards frame `target`, the clock's. A decoder that is behind the
+   * clock (a video it cannot decode as fast as it plays) goes on in steps from the frame it
+   * reached, each step's last frame handed over, so that the picture moves on at the pace the
+   * decoder has, the frames decoded on the way closed: asked for the clock's frame in one go, it
+   * would be further away by the time it is there, and the picture would stand still. Far behind
+   * (a seek, a loop), the clock's frame is decoded from its key frame, as for an export.
+   */
+  private async decodeToward(target: number): Promise<Texture | null> {
+    const head = this.head;
+    let index = target;
+    let keep = this.ahead;
+    if (head !== null && head < target && this.track !== null) {
+      const behind = target - head;
+      const range = Math.ceil(
+        (this.track.order.length * CATCH_UP_MS) / (this.track.durationUs / 1000),
+      );
+      if (behind > CATCH_UP_STEP && behind <= range) {
+        index = head + CATCH_UP_STEP;
+        keep = 1;
+      }
+    }
+    const texture = await this.ensure(index, keep);
+    this.head = index;
+    return texture;
   }
 
   /** Starts decoding `index` for the player, or after the decode that runs. */
@@ -283,7 +358,7 @@ export class VideoClip implements FrameOwner {
         this.busy = false;
         return;
       }
-      void this.ensure(target).then(
+      void this.decodeToward(target).then(
         () => {
           this.changed();
           next();
@@ -304,7 +379,9 @@ export class VideoClip implements FrameOwner {
   async prepare(time: number, loop: boolean): Promise<void> {
     if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
     if (this.track === null) return;
-    await this.ensure(this.frameAt(time, loop));
+    const index = this.frameAt(time, loop);
+    await this.ensure(index);
+    this.head = index;
   }
 
   /** The first frame, decoded (for a thumbnail); null when the video cannot be shown. */
@@ -317,6 +394,7 @@ export class VideoClip implements FrameOwner {
   forget(index: number): void {
     this.frames.get(index)?.destroy(true);
     this.frames.delete(index);
+    this.handedAt.delete(index);
   }
 
   close(): void {
@@ -325,6 +403,7 @@ export class VideoClip implements FrameOwner {
     this.decoder = null;
     for (const texture of this.frames.values()) texture.destroy(true);
     this.frames.clear();
+    this.handedAt.clear();
     this.cache.drop(this);
   }
 }
