@@ -165,3 +165,47 @@ describe('what the preview mix hands the sound', () => {
     errors.mockRestore();
   });
 });
+
+describe('when the loudness is measured', () => {
+  it('measures a project once however often it is mixed, and again when it changed', async () => {
+    reset();
+    const { mix, measured, current, project } = setUp({ normalize: -14 });
+    const first = mix.begin(0, 'seek', null);
+    await settle();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await first;
+    await settle();
+    expect(measured).toHaveLength(1);
+    // The same time line and layout in a project made anew (as the page makes it each time).
+    current.project = { ...project, offline: new Set(), solo: new Set(['track']) };
+    await mix.begin(500, 'seek', null);
+    await mix.begin(900, 'splice', null);
+    await settle();
+    expect(measured).toHaveLength(1);
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    await mix.begin(900, 'splice', null);
+    await settle();
+    expect(measured).toHaveLength(2);
+  });
+
+  it('measures the project again after a measure that failed', async () => {
+    reset();
+    const { mix, measured } = setUp({ normalize: -14 });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    decoding.failWhole = true;
+    const first = mix.begin(100, 'seek', null);
+    await settle();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await first;
+    await settle();
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(measured).toHaveLength(0);
+    decoding.failWhole = false;
+    await mix.begin(200, 'seek', null);
+    await settle();
+    expect(measured).toHaveLength(1);
+    errors.mockRestore();
+  });
+});

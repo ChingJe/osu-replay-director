@@ -174,6 +174,21 @@ export class PreviewMix {
     }
     const mine = { timeline: project.timeline, layout: project.layout, key };
     this.measured = mine;
+    try {
+      await this.measureWhole(mine, project, sounds, media);
+    } catch (error) {
+      // Not measured: the same project is measured again by the next mixing.
+      if (this.measured === mine) this.measured = null;
+      throw error;
+    }
+  }
+
+  private async measureWhole(
+    mine: object,
+    project: MixProject,
+    sounds: PlaySounds,
+    media: MixedMedia,
+  ): Promise<void> {
     if (project.normalize === null) {
       this.sound.measure(null, null);
       return;

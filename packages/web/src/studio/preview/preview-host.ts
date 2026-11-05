@@ -12,7 +12,7 @@
 
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { LayoutRect, SceneKind, SceneLook } from '@ord/core';
-import { reconcileElementClips, timelineEnd } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type { VolumeSettings } from '../../audio/volume.ts';
 import { volumeGain } from '../../audio/volume.ts';
@@ -24,7 +24,7 @@ import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
-import { projectScenes, projectTheme, shownLayout } from '../../playback/video-look.ts';
+import { projectScenes, projectTheme } from '../../playback/video-look.ts';
 import type { Prefs } from '../../prefs.ts';
 import type { ToastKind } from '../../ui/toast.ts';
 import type { PlayScenes } from '../play-scenes.ts';
@@ -36,6 +36,7 @@ import type { MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { PreviewTransport } from './preview-transport.ts';
+import { ShownVideoCache } from './shown-video.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
 /** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
@@ -103,6 +104,7 @@ export class PreviewHost {
   private scenes: PreviewScenes | null = null;
   private asking = false;
   private lastHidden = false;
+  private readonly shown = new ShownVideoCache();
   private looks: {
     scenes: unknown;
     timeline: unknown;
@@ -343,12 +345,7 @@ export class PreviewHost {
   /** The video as the export would make its job of the project: the HUD as the player shows it. */
   private videoOf(): { layout: PreviewProject['layout']; timeline: EditTimeline } {
     const { state } = this.config;
-    const hidden = this.config.hudHidden();
-    const layout = shownLayout(state.layout, hidden);
-    const timeline = hidden
-      ? reconcileElementClips(state.timeline, layout, state.layout)
-      : state.timeline;
-    return { layout, timeline };
+    return this.shown.of(state.layout, state.timeline, this.config.hudHidden());
   }
 
   /** The video's look and the files of its elements, and which of them the library lacks. */
