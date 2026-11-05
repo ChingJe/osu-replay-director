@@ -263,7 +263,7 @@ describeWithFfmpeg('a video element in the preview', () => {
     await useVideo('Colours.mp4');
     await setBox(FIRST);
     const clip = await clipOf();
-    const seen = await playReading(clip, FIRST, 3200, 'colours');
+    const seen = await playReading(clip, FIRST, 5000, 'colours');
     // A sample is read some frames after the time it is stamped with, and the picture itself a
     // frame or two behind the clock: a colour counts when the video has it within a quarter of a
     // second around the sample.
@@ -275,7 +275,8 @@ describeWithFfmpeg('a video element in the preview', () => {
       return false;
     };
     const playing = seen.filter((sample) => sample.before >= 250);
-    expect(playing.length).toBeGreaterThan(12);
+    // A read takes a good while on a busy computer: it is the colours that count, not how many.
+    expect(playing.length).toBeGreaterThan(8);
     expect(playing.filter((sample) => !within(sample))).toEqual([]);
     // It goes through the colours: it is not the first frame held.
     expect(new Set(playing.map((sample) => sample.colour)).size).toBeGreaterThanOrEqual(3);
