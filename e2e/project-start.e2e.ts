@@ -78,17 +78,22 @@ interface Stored {
   presetId: string | null;
 }
 
-/** The project the page keeps for `play`'s replay. */
+/**
+ * The project the page keeps for `play`'s replay: its file, or while a play that was not changed
+ * has none, the project as the studio of that play has it.
+ */
 async function stored(play: ImportedPlay): Promise<Stored> {
   // A project is named by the hash of its replay file, the same in every source.
   const key = `replay:${play.replay.id.slice(play.replay.id.indexOf(':') + 1)}`;
   await flushSaves(page);
   const found = await invoke(page, 'projects.get', { key });
-  if (found.status !== 'ok') throw new Error(`The project ${key} is not saved`);
-  return found.project as Stored;
+  if (found.status === 'ok') return found.project as Stored;
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  if (live?.key === key) return live.project as Stored;
+  throw new Error(`The project ${key} is not saved`);
 }
 
-/** Waits until `play`'s project is kept (a new project is kept as soon as it is made). */
+/** Waits until `play`'s project is there to read (the studio of the play has made it). */
 async function keptProject(play: ImportedPlay): Promise<Stored> {
   await expect
     .poll(() =>
@@ -180,10 +185,11 @@ describeWithLocalData(
       /** The element `id` of the profile's layout. */
       const profiled = (id: string) => textOf(base.profile.parts.layout!.elements, id);
 
-      it('edits the first play: the text moves and its clip is deleted', async () => {
+      it('edits the first play: the text moves and its clip is deleted, which takes it out of the layout', async () => {
         await selectElement(page, text);
         await placeElement(page, text, 111, 222);
         const before = await stored(first);
+        expect(textOf(before.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
         const clip = before.timeline.video
           .flatMap((track) => track.clips)
           .find((entry) => entry.kind === 'element' && entry.elementId === text)!;
@@ -194,8 +200,9 @@ describeWithLocalData(
           (timeline) =>
             !timeline.video.some((track) => track.clips.some((entry) => entry.id === clip.id)),
         );
+        // With its last clip the element left the layout (it is not "in the video" any more).
         const edited = await stored(first);
-        expect(textOf(edited.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
+        expect(edited.layout.elements.some((element) => element.id === text)).toBe(false);
         expect(profiled(text).rect).not.toMatchObject({ x: 111, y: 222 });
       });
 
@@ -221,7 +228,7 @@ describeWithLocalData(
       it('keeps the first play as it was edited when it is opened again', async () => {
         await openStudio(first);
         const project = await stored(first);
-        expect(textOf(project.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
+        expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
         expect(await page.textContent('[data-studio="status"]')).toContain('edited');
       });
 
