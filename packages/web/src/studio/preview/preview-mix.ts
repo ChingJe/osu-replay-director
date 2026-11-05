@@ -134,8 +134,7 @@ export class PreviewMix {
       media.sounds,
     );
     if (gen !== this.generation) return;
-    this.sound.addAssets(assets.music, assets.samples);
-    this.handedOver(assets);
+    this.handOver(assets);
     this.measure(project, sounds, media).catch((error: unknown) => {
       // The sound plays, as loud as the mix is.
       console.error('The preview could not measure the loudness:', error);
@@ -196,8 +195,7 @@ export class PreviewMix {
     });
     const assets = await this.assetsFor([plan], media.sounds);
     if (this.measured !== mine) return;
-    this.sound.addAssets(assets.music, assets.samples);
-    this.handedOver(assets);
+    this.handOver(assets);
     this.sound.measure(plan, project.normalize);
   }
 
@@ -213,7 +211,9 @@ export class PreviewMix {
 
   /**
    * The song (until the worker has it) and the samples the plans use that the worker does not
-   * have yet, decoded; what comes back is not counted as the worker's until `handedOver`.
+   * have yet, decoded. Another mixing may hand the same files over while these are decoded (they
+   * share the decoded sound), so what comes back goes through `handOver`, which sends only what
+   * the worker still lacks at that moment.
    */
   private async assetsFor(
     plans: readonly MixPlan[],
@@ -231,14 +231,21 @@ export class PreviewMix {
       const pcm = decoded[i];
       if (pcm !== null && pcm !== undefined) samples.push([key, pcm]);
     });
-    for (const [key, pcm] of media) if (!this.sent.has(key)) samples.push([key, pcm]);
+    for (const [key, pcm] of media) samples.push([key, pcm]);
     // A sample that cannot be decoded is not asked for again.
     return { music, samples, keys: [...wanted, ...media.keys()] };
   }
 
-  /** The worker has `assets`: they are not sent again. */
-  private handedOver(assets: Assets): void {
-    if (assets.music !== undefined) this.songSent = true;
+  /**
+   * Gives the worker what of `assets` it does not have, and counts it as the worker's. It is
+   * synchronous from the check to the send: sending moves the sound's buffers to the worker, so
+   * a second mixing that decoded the same files must find them sent already, not send them again.
+   */
+  private handOver(assets: Assets): void {
+    const music = assets.music !== undefined && !this.songSent ? assets.music : undefined;
+    const samples = assets.samples.filter(([key]) => !this.sent.has(key));
+    if (music !== undefined || samples.length > 0) this.sound.addAssets(music, samples);
+    if (music !== undefined) this.songSent = true;
     for (const key of assets.keys) this.sent.add(key);
   }
 }
@@ -248,7 +255,7 @@ interface Assets {
   /** The song; null when there is none; undefined when the worker has it already. */
   readonly music: Pcm | null | undefined;
   readonly samples: [string, Pcm][];
-  /** The keys the worker will have once it is handed over. */
+  /** The keys the worker will have once it is handed over (also those that could not be decoded). */
   readonly keys: readonly string[];
 }
 
