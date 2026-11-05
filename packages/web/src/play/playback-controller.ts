@@ -71,7 +71,10 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly range: TimelineRange;
   /** Where skipping the intro lands (`skipTargetTime`); null when there is nothing to skip to. */
   readonly skipTarget: number | null;
-  readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'>;
+  readonly panel: Pick<
+    PlayerPanel,
+    'setSpeed' | 'lockSpeed' | 'setHudHidden' | 'update' | 'markerJump'
+  >;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
 }
@@ -95,6 +98,9 @@ export interface TransportDelegate {
   /** Called on every animation frame; says what the panel shows. */
   frame(): { readonly time: number; readonly playing: boolean };
 }
+
+/** Why the speed control does nothing while the studio plays the video. */
+const STUDIO_SPEED_NOTE = 'The studio previews at 1×';
 
 /** Schedules the frame loop; the browser's animation frames by default. */
 export interface FrameScheduler {
@@ -195,6 +201,7 @@ export class PlaybackController<
   /** Starts driving `playback` (loaded); from now on `current` is the one to read. */
   attach(playback: ControlledPlayback<S, R>): void {
     this.playback = { ...playback };
+    playback.panel.lockSpeed(this.delegate === null ? null : STUDIO_SPEED_NOTE);
   }
 
   /** Starts the frame loop. */
@@ -216,6 +223,7 @@ export class PlaybackController<
   /** Hands the commands and the frame loop to `delegate` (the studio's preview), or takes them back (null). */
   setDelegate(delegate: TransportDelegate | null): void {
     this.delegate = delegate;
+    this.playback?.panel.lockSpeed(delegate === null ? null : STUDIO_SPEED_NOTE);
     this.pendingScrub = null;
     this.resumeAfterScrub = false;
     this.wake();
@@ -238,6 +246,10 @@ export class PlaybackController<
         this.step(action);
         return;
       case 'speed':
+        if (this.delegate !== null) {
+          this.config.toast(STUDIO_SPEED_NOTE);
+          return;
+        }
         this.setSpeed(action.speed);
         this.config.toast(`Speed ${action.speed}×`);
         return;
@@ -519,7 +531,6 @@ export class PlaybackController<
     }
     const { session, range, panel } = playback;
     if (this.delegate !== null) {
-      this.wake();
       const shown = this.delegate.frame();
       panel.update(clampToTimeline(shown.time, range), shown.playing);
       return;

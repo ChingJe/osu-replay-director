@@ -111,8 +111,12 @@ function setUp(skipIntro = false) {
     speed: 1,
     hudHidden: false,
     updates: [] as [number, boolean][],
+    speedLock: null as string | null,
     setSpeed(speed: number) {
       this.speed = speed;
+    },
+    lockSpeed(reason: string | null) {
+      this.speedLock = reason;
     },
     setHudHidden(hidden: boolean) {
       this.hudHidden = hidden;
@@ -421,6 +425,29 @@ describe('the playback controller', () => {
     pending?.();
     expect(playback.session.calls).toEqual([]);
     expect(scheduler.pending).toBe(false);
+  });
+
+  it('greys the speed control out while a delegate plays the video, and gives it back after', () => {
+    const { controller, playback, panel } = setUp();
+    controller.attach(playback);
+    const delegate = {
+      playing: () => false,
+      beatmapTime: () => 0,
+      playPause() {},
+      pause() {},
+      step() {},
+      seekTo() {},
+      scrubStart() {},
+      scrub() {},
+      scrubEnd() {},
+      frame: () => ({ time: 0, playing: false }),
+    };
+    controller.setDelegate(delegate);
+    expect(panel.speedLock).toBe('The studio previews at 1×');
+    controller.run({ type: 'speed', speed: 2 });
+    expect(panel.speed).toBe(1);
+    controller.setDelegate(null);
+    expect(panel.speedLock).toBeNull();
   });
 
   it('stops its loop when disposed', () => {

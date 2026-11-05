@@ -41,6 +41,13 @@ export class Select<T extends string> {
   /** Ends the listeners that close the open list; null while closed. */
   private dismiss: AbortController | null = null;
 
+  /** Greys the button out, with `reason` as its tooltip; `null` makes it usable again. */
+  disable(reason: string | null): void {
+    this.button.disabled = reason !== null;
+    if (reason === null) this.button.removeAttribute('title');
+    else this.button.title = reason;
+  }
+
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
     this.onChange = config.onChange;
