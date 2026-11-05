@@ -8,7 +8,7 @@ import {
   SPLICE_LEAD_MS,
   frameIndexAt,
 } from '../src/studio/preview/preview-transport.ts';
-import type { DrawHow } from '../src/studio/preview/preview-transport.ts';
+import type { DrawHow, DrawOutcome } from '../src/studio/preview/preview-transport.ts';
 
 const FRAME_MS = 1000 / 60;
 const DURATION = 20_000;
@@ -50,13 +50,19 @@ function fakeSound() {
 function fakePicture(clock: { t: number }, cost = { ms: 0 }) {
   const drawn: { index: number; how: DrawHow; at: number }[] = [];
   const waiting: { until: number; done: () => void }[] = [];
+  const approximate = { on: false };
   return {
     drawn,
     cost,
-    draw(index: number, how: DrawHow): Promise<void> {
+    /** Whether the exact picture cannot be made: a full draw comes out the quick way. */
+    approximate,
+    draw(index: number, how: DrawHow): Promise<DrawOutcome | undefined> {
       drawn.push({ index, how, at: clock.t });
-      if (!(cost.ms > 0)) return Promise.resolve();
-      return new Promise((done) => waiting.push({ until: clock.t + cost.ms, done }));
+      if (approximate.on && how.full) return Promise.resolve('approximate');
+      if (!(cost.ms > 0)) return Promise.resolve(undefined);
+      return new Promise((done) =>
+        waiting.push({ until: clock.t + cost.ms, done: () => done(undefined) }),
+      );
     },
     /** Ends the draws the clock has passed the end of. */
     release(): void {
@@ -171,6 +177,26 @@ describe('the preview transport', () => {
     await frame();
     await frame(SETTLE_MS);
     expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: false, full: true });
+  });
+
+  it('does not call a frame exact that could only be drawn the quick way, and does not retry it while it stands', async () => {
+    const { transport, picture, frame } = setUp();
+    picture.approximate.on = true;
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    expect(picture.drawn.at(-1)!.how.full).toBe(true);
+    expect(transport.exact).toBe(false);
+    const drawn = picture.drawn.length;
+    await frame(SETTLE_MS);
+    await frame(SETTLE_MS);
+    expect(picture.drawn).toHaveLength(drawn);
+    // A change draws it again, and the exact picture is tried again.
+    picture.approximate.on = false;
+    transport.invalidate();
+    await frame();
+    await frame(SETTLE_MS);
+    expect(transport.exact).toBe(true);
   });
 
   it('gives up an exact draw when the user moves on, and a quick one when moved again', async () => {

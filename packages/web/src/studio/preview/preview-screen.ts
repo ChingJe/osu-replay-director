@@ -17,7 +17,7 @@
 import type { MotionBlurSettings } from '@ord/core';
 import { PreviewRenderer } from './preview-renderer.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
-import type { DrawHow, PreviewPicture } from './preview-transport.ts';
+import type { DrawHow, DrawOutcome, PreviewPicture } from './preview-transport.ts';
 
 export interface PreviewScreenInput extends Omit<PreviewRendererInput, 'size' | 'motionBlur'> {
   /** The size the preview plays at. */
@@ -106,8 +106,8 @@ export class PreviewScreen implements PreviewPicture {
     for (const renderer of this.renderers()) renderer.sync(project, scenes);
   }
 
-  /** The renderer of the exact frames, made when first asked for. */
-  private async exactRenderer(): Promise<PreviewRenderer> {
+  /** The renderer of the exact frames, made when first asked for; null when it cannot be made. */
+  private async exactRenderer(): Promise<PreviewRenderer | null> {
     this.full ??= PreviewRenderer.create({
       ...this.input,
       size: this.input.videoSize,
@@ -123,15 +123,26 @@ export class PreviewScreen implements PreviewPicture {
       renderer.sync(this.project, this.scenes);
       return renderer;
     });
-    return this.full;
+    try {
+      return await this.full;
+    } catch (error) {
+      // Made again the next time an exact frame is asked for.
+      this.full = null;
+      console.warn('The preview could not make the renderer of exact frames:', error);
+      return null;
+    }
   }
 
-  async draw(index: number, how: DrawHow): Promise<void> {
-    if (this.disposed) return;
-    const renderer = how.full && this.separate ? await this.exactRenderer() : this.quick;
-    if (this.disposed) return;
-    await renderer.draw(index, how);
+  async draw(index: number, how: DrawHow): Promise<DrawOutcome | undefined> {
+    if (this.disposed) return undefined;
+    const exact = how.full && this.separate ? await this.exactRenderer() : null;
+    if (this.disposed) return undefined;
+    // Without the exact renderer the quick one draws, and the frame is not the video's own.
+    const failed = how.full && this.separate && exact === null;
+    const renderer = exact ?? this.quick;
+    await renderer.draw(index, failed ? { ...how, full: false } : how);
     this.show(renderer);
+    return failed ? 'approximate' : undefined;
   }
 
   private show(renderer: PreviewRenderer): void {
@@ -151,6 +162,9 @@ export class PreviewScreen implements PreviewPicture {
     this.disposed = true;
     this.quick.dispose();
     this.fullMade?.dispose();
-    void this.full?.then((renderer) => renderer.dispose());
+    void this.full?.then(
+      (renderer) => renderer.dispose(),
+      () => {},
+    );
   }
 }

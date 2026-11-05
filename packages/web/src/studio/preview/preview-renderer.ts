@@ -31,7 +31,7 @@ import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView } from '../../scenes/scene-view.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
-import type { DrawHow, PreviewPicture } from './preview-transport.ts';
+import type { DrawHow } from './preview-transport.ts';
 
 /** The frames a quick draw of a moved-to frame goes through before it, in seconds of video. */
 export const QUICK_WARM_SECONDS = 1.5;
@@ -82,7 +82,7 @@ function sceneKinds(timeline: Readonly<EditTimeline>): Set<SceneKind> {
   return kinds;
 }
 
-export class PreviewRenderer implements PreviewPicture {
+export class PreviewRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly input: PreviewRendererInput;
   private readonly game: GameRenderer;
@@ -284,7 +284,7 @@ export class PreviewRenderer implements PreviewPicture {
     return shot;
   }
 
-  /** Draws frame `index` as `how` says (the transport's `PreviewPicture`). */
+  /** Draws frame `index` as `how` says (`PreviewScreen.draw` is the transport's `PreviewPicture`). */
   async draw(index: number, how: DrawHow): Promise<void> {
     if (this.disposed) return;
     this.apply();

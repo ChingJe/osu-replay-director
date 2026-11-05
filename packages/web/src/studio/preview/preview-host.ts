@@ -269,10 +269,11 @@ export class PreviewHost {
       const transport = new PreviewTransport({
         picture: {
           draw: async (index, how) => {
-            await renderer.draw(index, how);
+            const outcome = await renderer.draw(index, how);
             // The tests make the computer slow to see what the preview does when it is.
             const until = performance.now() + this.slowedBy;
             while (performance.now() < until);
+            return outcome;
           },
         },
         mixing: {

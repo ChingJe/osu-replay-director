@@ -37,8 +37,14 @@ export interface DrawHow {
 /** What the transport draws frames with. */
 export interface PreviewPicture {
   /** Draws frame `index` of the video; rejects with an error named `Abandoned` when `how.abandon` says so. */
-  draw(index: number, how: DrawHow): Promise<void>;
+  draw(index: number, how: DrawHow): Promise<DrawOutcome | undefined>;
 }
+
+/**
+ * `approximate`: a frame asked for exactly was drawn the quick way (the exact picture could not
+ * be made), so it is not the video's frame and is not drawn again until something changes.
+ */
+export type DrawOutcome = 'approximate';
 
 /** What the transport asks of the mix. */
 export interface PreviewMixing {
@@ -91,6 +97,8 @@ interface Drawn {
   readonly redraws: number;
   /** Whether it is exactly the video's frame. */
   readonly exact: boolean;
+  /** Whether it was asked for exactly but could only be drawn the quick way (not asked for again). */
+  readonly approximate?: boolean;
   /** How it was drawn: going on from the frame before, or starting over. */
   readonly jump: 'follow' | 'restart';
   /** Whether it was drawn as the export draws it (`DrawHow.full`). */
@@ -290,7 +298,7 @@ export class PreviewTransport {
       this.draw(index, 'restart', true);
     } else if (index !== drawn.index || redrawn) {
       this.draw(index, 'follow', true);
-    } else if (!drawn.exact && now - this.changedAt >= SETTLE_MS) {
+    } else if (!drawn.exact && drawn.approximate !== true && now - this.changedAt >= SETTLE_MS) {
       this.draw(index, 'restart', false);
     }
   }
@@ -357,15 +365,17 @@ export class PreviewTransport {
     if (skipped > 0 && this.isPlaying) this.drops.push({ at: this.config.now(), count: skipped });
     this.busy = true;
     picture.draw(index, how).then(
-      () => {
+      (outcome) => {
         this.busy = false;
+        const approximate = outcome === 'approximate';
         this.drawn = {
           index,
           seeks,
           redraws,
-          exact: jump === 'restart' ? !quick && full : continues,
+          exact: !approximate && (jump === 'restart' ? !quick && full : continues),
+          approximate,
           jump,
-          full,
+          full: full && !approximate,
         };
         this.config.changed();
       },
