@@ -227,6 +227,36 @@ describe('a hidden track', () => {
       span: 2000,
       scenarios: [{ name: 'play without its widgets', at: 1000 }],
     };
+    const widgets = timeline.groups.find(
+      (group) => group.kind === 'video' && group.name === 'Widgets',
+    )!;
+    const elementIds = new Set(
+      timeline.video
+        .filter((track) => track.group === widgets.id)
+        .flatMap((track) => track.clips)
+        .flatMap((clip) => (clip.kind === 'element' ? [clip.elementId] : [])),
+    );
+    // Where the widgets are drawn, from the preview with the track shown.
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.inOut = { in: from, out: from + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
+    const boxes = [...elementIds].flatMap((id) => (rects[id] === undefined ? [] : [rects[id]]));
+    expect(boxes.length).toBeGreaterThan(0);
+    // The widgets draw a little beyond their boxes (shadows, ticks).
+    const margin = 48;
+    const area = {
+      left: Math.min(...boxes.map((box) => box.x)) - margin,
+      top: Math.min(...boxes.map((box) => box.y)) - margin,
+      right: Math.max(...boxes.map((box) => box.x + box.width)) + margin,
+      bottom: Math.max(...boxes.map((box) => box.y + box.height)) + margin,
+    };
     await openStudioWith(
       page,
       false,
@@ -239,8 +269,14 @@ describe('a hidden track', () => {
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
-    // The export draws the widgets, the preview does not.
+    const { unequal, differing } = await comparePreviewWithExport(page, from, comparison);
+    // The export draws the widgets, the preview does not: they differ there and nowhere else.
     expect(unequal).toHaveLength(1);
+    const bounds = differing[0]!.bounds!;
+    expect(bounds).not.toBeNull();
+    expect(bounds.left).toBeGreaterThanOrEqual(area.left);
+    expect(bounds.top).toBeGreaterThanOrEqual(area.top);
+    expect(bounds.right).toBeLessThanOrEqual(area.right);
+    expect(bounds.bottom).toBeLessThanOrEqual(area.bottom);
   }, 900_000);
 });

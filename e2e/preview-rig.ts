@@ -79,6 +79,16 @@ interface Difference {
   readonly pixels: number;
   readonly worst: number;
   readonly box: string;
+  /** The same box as numbers; null when nothing differs or the sizes do. */
+  readonly bounds: Bounds | null;
+}
+
+/** A rectangle of pixels, edges included. */
+export interface Bounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 /** Where and by how much two PNGs of the same size differ (decoded as RGBA through ffmpeg). */
@@ -94,7 +104,8 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
   };
   const x = rgba(a);
   const y = rgba(b);
-  if (x.length !== y.length) return { pixels: Infinity, worst: 255, box: 'sizes differ' };
+  if (x.length !== y.length)
+    return { pixels: Infinity, worst: 255, box: 'sizes differ', bounds: null };
   const width = 1920;
   let pixels = 0;
   let worst = 0;
@@ -115,7 +126,12 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
       bottom: Math.max(box.bottom, py),
     };
   }
-  return { pixels, worst, box: `(${box.left},${box.top})–(${box.right},${box.bottom})` };
+  return {
+    pixels,
+    worst,
+    box: `(${box.left},${box.top})–(${box.right},${box.bottom})`,
+    bounds: pixels === 0 ? null : box,
+  };
 }
 
 /** The play's facts as the saved time line says them. */
@@ -247,7 +263,12 @@ export async function comparePreviewWithExport(
   page: Page,
   start: number,
   comparison: Comparison = SCENARIO_COMPARISON,
-): Promise<{ unequal: string[]; identical: number }> {
+): Promise<{
+  unequal: string[];
+  identical: number;
+  /** Where each frame that differs at all differs, by its scenario's name (null when the sizes differ). */
+  differing: { scenario: string; bounds: Bounds | null }[];
+}> {
   const { scenarios, span } = comparison;
   const first = Math.round(start / FRAME_MS);
   await keepExportFrames(
@@ -280,6 +301,7 @@ export async function comparePreviewWithExport(
   if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
   const exported = await drawnFrameHashes(page, item);
   const unequal: string[] = [];
+  const differing: { scenario: string; bounds: Bounds | null }[] = [];
   let identical = 0;
   for (const scenario of scenarios) {
     const ms = start + scenario.at;
@@ -298,6 +320,7 @@ export async function comparePreviewWithExport(
       const line = `${scenario.name} (frame ${index}): ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`;
       console.info(line);
       await appendFile(path.join(screenshotDir, 'preview-differences.txt'), `${line}\n`);
+      differing.push({ scenario: scenario.name, bounds: difference.bounds });
       const allowed = comparison.tolerance ?? { pixels: 0, worst: 0 };
       if (difference.pixels > allowed.pixels || difference.worst > allowed.worst) {
         unequal.push(`${scenario.name} (frame ${index}): ${line}`);
@@ -307,5 +330,5 @@ export async function comparePreviewWithExport(
       path: path.join(screenshotDir, `preview-${scenario.name.replaceAll(' ', '-')}.png`),
     });
   }
-  return { unequal, identical };
+  return { unequal, identical, differing };
 }

@@ -120,6 +120,8 @@ declare global {
       snapshot(): OrdPreviewSnapshot;
       /** The canvas as a PNG data URL; null without one. */
       png(): string | null;
+      /** The boxes the frame on show draws its elements in, by element id (reference pixels). */
+      rects(): Record<string, { x: number; y: number; width: number; height: number }>;
       seekFrame(index: number): void;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;
