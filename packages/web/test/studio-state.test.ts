@@ -305,3 +305,30 @@ describe('the note on keyframed values', () => {
     expect(state.status).toBeNull();
   });
 });
+
+describe('an element whose last clip is deleted', () => {
+  const clipsOf = (state: ReturnType<typeof newState>, id: string): string[] =>
+    state.timeline.video.flatMap((track) =>
+      track.clips.flatMap((clip) =>
+        clip.kind === 'element' && clip.elementId === id ? [clip.id] : [],
+      ),
+    );
+
+  it('is hidden in the layout (a built-in one), with the same step, which an undo takes back', () => {
+    const state = newState(project());
+    const clips = clipsOf(state, 'pp');
+    expect(clips.length).toBeGreaterThan(0);
+    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
+    // Not the last one: the element stays as it was.
+    if (clips.length > 1) {
+      state.edit({ op: 'delete', clips: [clips[0]!], alone: false });
+      expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
+    }
+    state.edit({ op: 'delete', clips: clipsOf(state, 'pp'), alone: false });
+    expect(clipsOf(state, 'pp')).toEqual([]);
+    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(false);
+    state.undo();
+    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
+    expect(clipsOf(state, 'pp').length).toBeGreaterThan(0);
+  });
+});
