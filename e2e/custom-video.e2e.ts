@@ -218,8 +218,10 @@ describeWithFfmpeg('the video element', () => {
     // A codec not taken is refused, saying why.
     await answerImportDialog(launched.app, [path.join(videos, 'h265.mp4')]);
     await page.click('[data-asset-pick="file"]');
-    await page.waitForSelector('.toast', { timeout: 10_000 });
-    expect(await page.textContent('.toast')).toContain('(hvc1) is not supported');
+    // By its words: an earlier toast (the import of the map) can still be on the screen.
+    await page
+      .locator('.toast', { hasText: '(hvc1) is not supported' })
+      .waitFor({ timeout: 10_000 });
     expect(await page.textContent('[data-field="option-file-name"]')).toBe('None');
 
     await answerImportDialog(launched.app, [path.join(videos, 'Colours.mp4')]);
