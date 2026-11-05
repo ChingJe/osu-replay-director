@@ -10,7 +10,7 @@
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
-import type { PlacedElement } from '@ord/core';
+import type { LayoutRect, PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { matchTimelineKey } from '../keys/shortcuts.ts';
@@ -93,6 +93,7 @@ export class Studio {
   readonly timing: VideoTiming = {
     clock: (time) => this.elementTime(time),
     shown: (time) => this.elementsShown(time),
+    playfield: (time) => this.playfieldShown(time),
   };
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
@@ -425,10 +426,19 @@ export class Studio {
       // Of two layers of an element, the one in front is drawn.
       shown.set(layer.elementId, {
         placement: layer.placement,
-        opacity: elementOpacity(layer, () => 1),
+        opacity: elementOpacity(layer, (card) => this.scenes.fade(card)),
       });
     }
     return shown;
+  }
+
+  /**
+   * Where the video puts the playfield at the video time that beatmap time `time` is shown at (the
+   * player's renderer draws it there); null where the layout's place stands.
+   */
+  playfieldShown(time: number): LayoutRect | null {
+    const at = videoTimeOfBeatmap(this.state.timeline, time);
+    return at === null ? null : this.plans.playfieldAt(at);
   }
 
   /** Why the project cannot be exported now; null when it can. */

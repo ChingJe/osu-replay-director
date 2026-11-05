@@ -51,7 +51,7 @@ interface OrdPlaybackSnapshot {
       readonly counts: number[];
     };
   };
-  /** What each element of the layout is drawn as (its box before the turn, reference pixels). */
+  /** What each element of the layout, and the playfield, is drawn as (its box before the turn, reference pixels). */
   readonly elements: readonly {
     readonly id: string;
     readonly visible: boolean;

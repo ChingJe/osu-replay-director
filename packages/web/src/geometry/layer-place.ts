@@ -6,7 +6,8 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import type { Layer } from '@ord/core/edit';
+import type { FramePlan, Layer } from '@ord/core/edit';
+import { isRest, placedBox } from './affine.ts';
 
 /** The frame in reference pixels: the box of what has none of its own (cards, covers, a play's picture). */
 export const REFERENCE_FRAME: Readonly<LayoutRect> = Object.freeze({
@@ -46,4 +47,24 @@ export function elementOpacity(
   const blend = layer.data.kind === 'live' ? layer.data.hud.opacity : 1;
   const opacity = layer.placement.opacity * blend;
   return layer.card === null ? opacity : opacity * cardFade(layer.card);
+}
+
+/**
+ * Where a frame's play puts the playfield (a rectangle of the reference frame): the play's box
+ * (its clip's rectangle, else the playfield's) moved, scaled and grouped as the compositor draws
+ * its picture. Of two plays (a crossfade) the front one. Null where the layout's playfield is
+ * where it is drawn: no play, a play at rest without a rectangle of its own, or no playfield known.
+ * A turn and a crop of the play are not drawn by the live player, so they are not in the result.
+ */
+export function playfieldOfPlan(
+  plan: Readonly<FramePlan>,
+  resolvedRects: ReadonlyMap<string, LayoutRect>,
+): LayoutRect | null {
+  let front: Extract<Layer, { kind: 'play' }> | null = null;
+  for (const layer of plan.layers) if (layer.kind === 'play') front = layer;
+  if (front === null) return null;
+  const { placement } = front;
+  const box = placement.rect ?? resolvedRects.get('playfield');
+  if (box === undefined || (placement.rect === null && isRest(placement))) return null;
+  return placedBox(box, placement).rect;
 }

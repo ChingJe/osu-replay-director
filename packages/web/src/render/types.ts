@@ -16,6 +16,7 @@ import type {
   HitResult,
   HitWindows,
   KeyRecord,
+  LayoutRect,
   ProcessedBeatmap,
   Rgb,
   SliderState,
@@ -341,7 +342,16 @@ export interface VideoLook {
    * Null, or no function: the layout's own.
    */
   readonly shown?: ElementsShown;
+  /**
+   * Where the time line puts the playfield at beatmap time `time` (a rectangle of the 1920x1080
+   * reference frame, as a play clip's box is). The playfield is drawn there instead of where the
+   * layout's own playfield element is. Null, or no function: the layout's.
+   */
+  readonly playfield?: PlayfieldAt;
 }
+
+/** See `VideoLook.playfield`. */
+export type PlayfieldAt = (time: number) => LayoutRect | null;
 
 /** See `VideoLook.clock`. */
 export type ElementClock = (time: number) => number | null;

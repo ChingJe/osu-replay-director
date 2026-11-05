@@ -9,6 +9,7 @@ import type { LayoutRect, SceneKind } from '@ord/core';
 import { framePlanAt, groupPivot } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
+import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
 import type { StudioState } from './studio-state.ts';
@@ -120,6 +121,12 @@ export class PlanSource {
   /** The plan of video time `ms`; null when the time line cannot be drawn there. */
   at(ms: number): FramePlan | null {
     return this.planned(ms).plan;
+  }
+
+  /** Where the frame at video time `ms` puts the playfield (`playfieldOfPlan`); null where the layout's place stands. */
+  playfieldAt(ms: number): LayoutRect | null {
+    const plan = this.planned(ms).plan;
+    return plan === null ? null : playfieldOfPlan(plan, this.resolvedRects());
   }
 
   private make(ms: number): FramePlan | null {

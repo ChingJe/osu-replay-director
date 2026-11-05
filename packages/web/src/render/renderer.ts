@@ -66,6 +66,7 @@ import { createObjectPlayState } from './types.ts';
 import type {
   LookOptions,
   ObjectPlayState,
+  PlayfieldAt,
   RenderFrame,
   RendererConfig,
   StageLook,
@@ -117,8 +118,15 @@ export class GameRenderer {
   private readonly frame: FrameSize;
   /** The canvas is the frame's size at resolution 1 (`RendererConfig.fixedSize`). */
   private readonly fixed: boolean;
-  /** The layout of the frame's contents; the video's layout places the playfield. */
+  /** The layout of the frame's contents as drawn now: `base`, or with the playfield where the time line puts it. */
   private layout: Layout;
+  /** The layout the video's own playfield element gives (what the elements' boxes are worked out in). */
+  private base: Layout;
+  /** Where the time line puts the playfield at a time, and the anchor its box is placed by (see `followPlayfield`). */
+  private playfieldAt: PlayfieldAt | null;
+  private playfieldAnchor: Anchor | undefined;
+  /** How the frame was last fitted in its container (see `resize`). */
+  private fit = { resolution: 1, scale: 1 };
   /** How the frame is shown in the container, from the last `resize`. */
 
   private readonly objectWindows: LifetimeWindows;
@@ -217,7 +225,9 @@ export class GameRenderer {
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
     const video: VideoLook = config.video ?? defaultVideoLook();
-    this.layout = this.layoutOf(video);
+    this.layout = this.base = this.layoutOf(video);
+    this.playfieldAt = video.playfield ?? null;
+    this.playfieldAnchor = playfieldOf(video)?.anchor;
     this.skinIni = skin.ini;
     this.hitWindows = config.hitWindows;
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
@@ -303,7 +313,7 @@ export class GameRenderer {
 
   /** The layout of the frame for `video`, whose playfield element places the playfield. */
   private layoutOf(video: Readonly<VideoLook>): Layout {
-    const playfield = video.layout.elements.find((element) => element.type === 'playfield');
+    const playfield = playfieldOf(video);
     return computeLayout(
       this.frame.width,
       this.frame.height,
@@ -319,7 +329,9 @@ export class GameRenderer {
    */
   setVideo(video: Readonly<VideoLook>): void {
     if (this.destroyed || this.lost) return;
-    this.layout = this.layoutOf(video);
+    this.layout = this.base = this.layoutOf(video);
+    this.playfieldAt = video.playfield ?? null;
+    this.playfieldAnchor = playfieldOf(video)?.anchor;
     if (!this.hud.retarget(video)) {
       const old = this.hud;
       const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video);
@@ -337,12 +349,18 @@ export class GameRenderer {
    * (see `Hud.boxes`), and the playfield's: what the studio selects and moves.
    */
   elementBoxes(playfieldId: string): Map<string, LayoutRect> {
-    return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.layout));
+    return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.base));
   }
 
-  /** What each element is drawn as now (see `Hud.drawn`). */
-  drawnElements(): DrawnElement[] {
-    return this.hud.drawn(this.layout);
+  /**
+   * What each element is drawn as now (see `Hud.drawn`), and the playfield (named `playfieldId`) as
+   * the frame has it now.
+   */
+  drawnElements(playfieldId: string): DrawnElement[] {
+    return [
+      ...this.hud.drawn(this.layout),
+      { id: playfieldId, visible: true, box: playfieldBox(this.layout), rotation: 0, opacity: 1 },
+    ];
   }
 
   /**
@@ -360,6 +378,7 @@ export class GameRenderer {
     const resolution = this.fixed ? 1 : deviceResolution();
     const resolutionChanged = resolution !== this.renderer.resolution;
     this.renderer.resize(fit.width, fit.height, resolution);
+    this.fit = { resolution, scale: fit.scale };
     this.stage.scale.set(fit.scale);
     this.placeLayout(resolution, fit.scale, resolutionChanged);
   }
@@ -391,6 +410,23 @@ export class GameRenderer {
   }
 
   /**
+   * Puts the playfield where the time line has it at beatmap time `time` (`VideoLook.playfield`),
+   * or back where the layout has it. Only the live renderer does this: an export's composition
+   * moves the playfield by the clip's box (`setPlayfield`).
+   */
+  private followPlayfield(time: number): void {
+    if (this.playfieldAt === null) return;
+    const rect = this.playfieldAt(time);
+    const next =
+      rect === null
+        ? this.base
+        : computeLayout(this.frame.width, this.frame.height, rect, this.playfieldAnchor);
+    if (sameLayout(next, this.layout)) return;
+    this.layout = next;
+    this.placeLayout(this.fit.resolution, this.fit.scale, false);
+  }
+
+  /**
    * Draws the playfield in `rect` (reference pixels; null: where the layout puts it) from the next
    * draw on, as a play clip's box does. Fixed-size renderers only; nothing happens when it is
    * already there.
@@ -399,8 +435,7 @@ export class GameRenderer {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer moves its playfield');
     const next = computeLayout(this.frame.width, this.frame.height, rect, anchor);
-    if ((Object.keys(next) as (keyof Layout)[]).every((key) => next[key] === this.layout[key]))
-      return;
+    if (sameLayout(next, this.layout)) return;
     this.layout = next;
     this.placeLayout(1, 1, false);
   }
@@ -433,6 +468,7 @@ export class GameRenderer {
    */
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
+    this.followPlayfield(frame.time);
     this.prepare(frame);
     this.renderer.render(this.root);
   }
@@ -703,6 +739,18 @@ export class GameRenderer {
     // Also loses the WebGL context, which frees whatever is left on the GPU.
     this.renderer.destroy({ removeView: true });
   }
+}
+
+/** The video's playfield element, if its layout has one. */
+function playfieldOf(
+  video: Readonly<VideoLook>,
+): VideoLook['layout']['elements'][number] | undefined {
+  return video.layout.elements.find((element) => element.type === 'playfield');
+}
+
+/** Whether two layouts put everything in the same place. */
+function sameLayout(a: Readonly<Layout>, b: Readonly<Layout>): boolean {
+  return (Object.keys(a) as (keyof Layout)[]).every((key) => a[key] === b[key]);
 }
 
 function deviceResolution(): number {

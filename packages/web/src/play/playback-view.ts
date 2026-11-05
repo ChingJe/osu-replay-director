@@ -472,6 +472,7 @@ function mountOnce(
   const timing: VideoTiming = {
     clock: (time) => loaded?.studio.timing.clock(time) ?? null,
     shown: (time) => loaded?.studio.timing.shown(time) ?? null,
+    playfield: (time) => loaded?.studio.timing.playfield(time) ?? null,
   };
   const rendererSettings: RendererSettings = {
     stage,
@@ -723,7 +724,11 @@ function mountOnce(
         result.range,
         data.beatmap,
         () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
-        () => controller.current?.renderer.drawnElements() ?? [],
+        () =>
+          controller.current?.renderer.drawnElements(
+            project.video.layout.elements.find((element) => element.type === 'playfield')?.id ??
+              'playfield',
+          ) ?? [],
         lifetime.signal,
       );
       if (resume?.studio) result.studio.toggle();
