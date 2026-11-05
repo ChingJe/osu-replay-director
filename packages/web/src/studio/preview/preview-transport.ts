@@ -171,6 +171,8 @@ export class PreviewTransport {
     }
     this.isPlaying = true;
     this.lastClock = this.position;
+    // What the sound holds is from where the playhead was when it was paused (it may have been moved since).
+    this.config.sound?.discard();
     this.startMixing();
     this.config.sound?.setPlaying(true);
     this.config.changed();

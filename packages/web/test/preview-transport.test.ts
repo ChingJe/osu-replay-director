@@ -28,7 +28,10 @@ function fakeSound() {
     begun: [] as { gen: number }[],
     addAssets: () => void sound.added++,
     begin: (start: { gen: number }) => void sound.begun.push(start),
+    events: [] as string[],
+    discard: () => void sound.events.push('discard'),
     setPlaying: (playing: boolean) => {
+      sound.events.push(playing ? 'play' : 'pause');
       sound.playing = playing;
     },
     setVolume: (volume: number) => {
@@ -228,6 +231,14 @@ describe('the preview transport', () => {
     picture.cost.ms = 0;
     clock.t += 2000;
     expect(transport.dropped).toBe(0);
+  });
+
+  it('drops the sound held from before the playhead was moved while paused, before playing', async () => {
+    const { transport, sound } = setUp();
+    transport.seek(1000);
+    transport.seek(9000);
+    transport.play();
+    expect(sound!.events).toEqual(['discard', 'play']);
   });
 
   it('starts the picture over when the playhead is moved while playing, and mixes the sound again from there', async () => {

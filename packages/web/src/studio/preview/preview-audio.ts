@@ -19,6 +19,8 @@ export interface PreviewSound {
   /** Mixes `start` from now on. */
   begin(start: FeedStart): void;
   setPlaying(playing: boolean): void;
+  /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
+  discard(): void;
   /** The master volume, 0–1 (the player's volume control). */
   setVolume(volume: number): void;
   /**
@@ -102,6 +104,11 @@ export class PreviewAudio implements PreviewSound {
   begin(start: FeedStart): void {
     if (start.mode === 'seek') this.seeking = start.gen;
     this.toWorker({ type: 'begin', start });
+  }
+
+  discard(): void {
+    this.tick = null;
+    this.toWorklet({ type: 'clear' });
   }
 
   setPlaying(playing: boolean): void {
