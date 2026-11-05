@@ -4,13 +4,14 @@
 // track (hidden tracks are left out of the preview only, so the two differ there by design).
 // The user's export settings have motion blur on, so every still frame is drawn with it, at the
 // export's size, as the export does.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -120,9 +121,54 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
   }, 900_000);
 });
 
+/** Where the added elements go (reference pixels): the left of the frame, below the health bar. */
+const BOX = { x: 0, y: 120, width: 480, height: 270 };
+
+/**
+ * Adds a custom element of `kind` in the studio, chooses `file` for it through the open dialog
+ * (shown as `name`) and gives it a box; resolves to its id and the project saved with it.
+ */
+async function addElement(
+  kind: 'video' | 'image',
+  file: string,
+  name: string,
+): Promise<{ id: string; timeline: EditTimeline; sha: string }> {
+  await page.click('[data-tab="elements"]');
+  await page.click(`[data-add-custom="${kind}"]`);
+  const shown = await page.waitForFunction(() => {
+    const text = document.querySelector('.studio-insp__kind')?.textContent ?? '';
+    return text.includes('custom-') ? text : null;
+  });
+  const id = (await shown.jsonValue())!.split('·')[1]!.trim();
+  await answerImportDialog(launched.app, [file]);
+  await page.click('[data-asset-pick="file"]');
+  await page.waitForFunction(
+    (wanted) => document.querySelector('[data-field="option-file-name"]')?.textContent === wanted,
+    name,
+  );
+  await page.evaluate((box) => {
+    for (const [field, value] of [
+      ['transform-x', box.x],
+      ['transform-y', box.y],
+      ['transform-width', box.width],
+      ['transform-height', box.height],
+    ] as const) {
+      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
+      if (input === null) continue;
+      input.value = String(value);
+      input.dispatchEvent(new Event('change'));
+    }
+  }, BOX);
+  const saved = await savedProjectWhen(page, (project) =>
+    project.project.layout.elements.some(
+      (element) => element.id === id && JSON.stringify(element).includes('"rect"'),
+    ),
+  );
+  const element = saved.project.layout.elements.find((entry: PlacedElement) => entry.id === id)!;
+  return { id, timeline: saved.project.timeline, sha: String(element.options.file) };
+}
+
 describeWithFfmpeg('the preview of a video element', () => {
-  const BOX = { x: 0, y: 120, width: 480, height: 270 };
-  let id = '';
   let from = 0;
   const comparison: Comparison = {
     span: 2000,
@@ -146,50 +192,24 @@ describeWithFfmpeg('the preview of a video element', () => {
       () => undefined,
       () => {},
     );
-    await page.click('[data-tab="elements"]');
-    await page.click('[data-add-custom="video"]');
-    const kind = await page.waitForFunction(() => {
-      const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
-      return shown.includes('custom-') ? shown : null;
-    });
-    id = (await kind.jsonValue())!.split('·')[1]!.trim();
-    await answerImportDialog(launched.app, [path.join(videos, 'Colours.mp4')]);
-    await page.click('[data-asset-pick="file"]');
-    await page.waitForFunction(
-      () =>
-        document.querySelector('[data-field="option-file-name"]')?.textContent === 'Colours.mp4',
-    );
-    await page.evaluate((box) => {
-      for (const [field, value] of [
-        ['transform-x', box.x],
-        ['transform-y', box.y],
-        ['transform-width', box.width],
-        ['transform-height', box.height],
-      ] as const) {
-        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
-        if (input === null) continue;
-        input.value = String(value);
-        input.dispatchEvent(new Event('change'));
-      }
-    }, BOX);
-    const saved = await savedProjectWhen(page, (project) =>
-      project.project.layout.elements.some(
-        (element) => element.id === id && JSON.stringify(element).includes('"rect"'),
-      ),
-    );
-    from = onFrameGrid(playStart(saved.project.timeline) + 1000);
+    const saved = await addElement('video', path.join(videos, 'Colours.mp4'), 'Colours.mp4');
+    from = onFrameGrid(playStart(saved.timeline) + 1000);
     await expectSame(from, comparison);
   }, 900_000);
 
-  it('draws the placeholder of a video whose file is missing as the export does', async () => {
-    const missing = 'f'.repeat(64);
+  it('draws the placeholder of a picture whose file is missing as the export does', async () => {
+    const png = path.join(launched.tempDir, 'banner.png');
+    await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
+    const added = await addElement('image', png, 'banner.png');
+    // The file is taken out of the library, as when the folder is cleaned outside the application.
+    await rm(path.join(launched.dataDir, 'assets', `${added.sha}.png`));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(2000);
     await openStudioWith(
       page,
       false,
       () => undefined,
       (project) => {
-        const element = project.layout.elements.find((entry: PlacedElement) => entry.id === id)!;
-        element.options = { ...element.options, file: missing };
         project.inOut = { in: from, out: from + comparison.span };
       },
     );

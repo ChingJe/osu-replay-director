@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
+import { makePng } from '../test-support/images.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -13,6 +14,18 @@ import { patchSavedProject, savedProject } from './saved.ts';
 import type { SavedProject, SavedProjectData } from './saved.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { watchRenderWindow } from './export-run.ts';
+
+/** The map's background: bands of colour, so that blurring it changes it. */
+function backgroundPng(): Uint8Array {
+  const width = 320;
+  const height = 180;
+  return makePng(width, height, (x, y) => [
+    (x * 255) / width,
+    (y * 255) / height,
+    ((x + y) % 64) * 4,
+    255,
+  ]);
+}
 
 /** Circles every 400 ms from 1 s to 40 s, with a break from 18 s to 24 s. */
 function longOsuFile(): string {
@@ -31,7 +44,7 @@ function longOsuFile(): string {
       Version: 'Long',
     },
     difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
-    events: ['2,18000,24000'],
+    events: ['0,0,"bg.png",0,0', '2,18000,24000'],
     timingPoints: ['0,500,4,1,0,70,1,0'],
     hitObjects,
   });
@@ -60,6 +73,7 @@ export async function launchWithLongMap(
     makeZip([
       { name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu', data: longOsuFile() },
       { name: 'click.wav', data: clickTrackWav(46_000), deflate: true },
+      { name: 'bg.png', data: backgroundPng() },
     ]),
   );
   await answerImportDialog(launched.app, [archive]);

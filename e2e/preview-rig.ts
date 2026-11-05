@@ -263,7 +263,15 @@ export async function comparePreviewWithExport(
     .waitForSelector('dialog[data-dialog="offline"][open]', { timeout: 10_000 })
     .catch(() => null);
   if (warned !== null) await page.click('[data-offline-action="export"]');
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  try {
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  } catch (error) {
+    const shown = await page.textContent('dialog[data-dialog="export"]');
+    await page.screenshot({ path: path.join(screenshotDir, 'preview-export-dialog.png') });
+    throw new Error(`The export dialog stayed open (offline dialog ${warned !== null}): ${shown}`, {
+      cause: error,
+    });
+  }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
   if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + span) {
     throw new Error(`The job exports ${JSON.stringify(queued.job.output.range)}`);

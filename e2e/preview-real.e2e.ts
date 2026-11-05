@@ -157,8 +157,9 @@ describeWithLocalData(
   () => {
     let real: Real;
     let start = 0;
-    // The failure effect (the play's picture grayed, the stamp landing) differs by one level in
-    // about a hundred pixels: what causes it is not known. A different picture is far beyond it.
+    // The glow of the FAILED stamp (text drawn with a canvas shadow blur), on the effect and on the
+    // card, differs by one level in about a hundred pixels: what causes it is not known. A
+    // different picture is far beyond it.
     const effect: Comparison = {
       span: 6000,
       tolerance: { pixels: 200, worst: 1 },
@@ -169,6 +170,7 @@ describeWithLocalData(
     };
     const card: Comparison = {
       span: 6000,
+      tolerance: { pixels: 200, worst: 1 },
       scenarios: [{ name: 'failure card', at: 3500 }],
     };
 
@@ -200,10 +202,7 @@ describeWithLocalData(
         TIMEOUT,
       );
 
-      // KNOWN DEFECT: the preview draws the failure card of a real play (a beatmap background, so
-      // a blurred one) as a black frame, though its scene view exists and is not destroyed.
-      // `it.fails` passes while that holds and fails when it is fixed: then make this `it`.
-      it.fails(
+      it(
         'draws its failure card in the preview as the export does',
         async () => {
           const { page } = real;

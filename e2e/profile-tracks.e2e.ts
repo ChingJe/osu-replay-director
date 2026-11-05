@@ -226,7 +226,12 @@ describeWithLocalData(
           // The time line is drawn again after the cut: the lane is waited for.
           const laneBox = page.locator(`[data-lane="${lane}"]`);
           await laneBox.waitFor({ state: 'visible' });
-          const box = (await laneBox.boundingBox())!;
+          let box = await laneBox.boundingBox();
+          for (let tries = 0; box === null && tries < 50; tries++) {
+            await page.waitForTimeout(100);
+            box = await laneBox.boundingBox();
+          }
+          if (box === null) throw new Error('The lane has no box');
           await page.mouse.click(await xOfTime(page, at), box.y + box.height / 2);
         }
         await page.keyboard.press('KeyV');
