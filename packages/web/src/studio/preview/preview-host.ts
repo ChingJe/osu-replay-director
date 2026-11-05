@@ -218,6 +218,11 @@ export class PreviewHost {
     const playback = this.config.playback();
     if (playback === null) return;
     this.starting = true;
+    // What is made on the way, to be released when the start fails before the host holds it.
+    const made: { screen: PreviewScreen | null; sound: PreviewSound | null } = {
+      screen: null,
+      sound: null,
+    };
     try {
       const prefs = this.config.prefs();
       const video = prefs.export.video;
@@ -236,11 +241,13 @@ export class PreviewHost {
         fps: video.fps,
         project,
       });
+      made.screen = renderer;
       if (this.disposed) {
         renderer.dispose();
         return;
       }
       const sound = await this.makeSound();
+      made.sound = sound;
       if (this.disposed) {
         sound?.dispose();
         renderer.dispose();
@@ -298,6 +305,9 @@ export class PreviewHost {
       this.renderer = renderer;
       this.transport = transport;
       this.sound = sound;
+      // The host holds them from here on (`dispose` releases them).
+      made.screen = null;
+      made.sound = null;
       this.made = { video: videoKey(video), session: playback.session };
       this.unexpose = exposePreviewHook(
         this,
@@ -309,6 +319,8 @@ export class PreviewHost {
       this.dirty = true;
       this.config.changed();
     } catch (error) {
+      made.sound?.dispose();
+      made.screen?.dispose();
       console.error('The preview could not be started:', error);
       this.config.toast('The preview could not be started.', 'error');
     } finally {
