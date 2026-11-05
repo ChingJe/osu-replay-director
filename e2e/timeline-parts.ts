@@ -47,10 +47,19 @@ export async function xOfTime(page: Page, ms: number): Promise<number> {
   return ruler.x + ms * px;
 }
 
-/** Drags from (`fromX`, `fromY`) to `toX` on the same height, in small steps. */
-export async function dragTo(page: Page, fromX: number, fromY: number, toX: number): Promise<void> {
+/**
+ * Drags from (`fromX`, `fromY`) to `toX` on the same height, in `steps` moves (8 by default; 1 is
+ * a single jump, which leaves no places in between that the drag could stop at).
+ */
+export async function dragTo(
+  page: Page,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  steps = 8,
+): Promise<void> {
   await page.mouse.move(fromX, fromY);
   await page.mouse.down();
-  await page.mouse.move(toX, fromY, { steps: 8 });
+  await page.mouse.move(toX, fromY, { steps });
   await page.mouse.up();
 }

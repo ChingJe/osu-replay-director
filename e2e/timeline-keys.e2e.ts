@@ -63,7 +63,10 @@ describe('the keyframe rows of a clip', () => {
         `[data-row="keys"][data-key-of="main"][data-key-prop="${property}"]`,
       );
     }
-    // The playhead is at the start of the play: on the gameplay clip.
+    // The playhead goes to a fixed place on the gameplay clip, half a second in (where the Auto
+    // play left it depends on timing: a key within a few pixels of the clip's start would be
+    // snapped onto the start when another key is dragged onto it, in a few tests below).
+    await page.mouse.click(await xOfTime(page, 10_500), (await rulerBox(page)).y + 8);
     const toggle = page.locator(
       '[data-row="keys"][data-key-prop="opacity"] [data-act="key-toggle"]',
     );
@@ -75,9 +78,9 @@ describe('the keyframe rows of a clip', () => {
       (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity')).length === 1,
     );
     const key = keysOf(clipKeys(timeline, 'gameplay-1', 'opacity'))[0]!;
-    // Where the playhead is on the clip (it was paused a few frames in).
-    expect(key.at).toBeGreaterThanOrEqual(0);
-    expect(key.at).toBeLessThan(1000);
+    // Where the playhead is on the clip: about 500 ms in (a pixel is about 20 ms here).
+    expect(key.at).toBeGreaterThan(400);
+    expect(key.at).toBeLessThan(600);
     // The value the property had there (a card is opaque), and a linear curve.
     expect(key.value).toBe(1);
     expect(key.curve).toEqual([0, 0, 1, 1]);
@@ -136,11 +139,13 @@ describe('the keyframe rows of a clip', () => {
     const box = (await keyNode.boundingBox())!;
     const other = (await page.locator('.tl-key[data-key-prop="opacity"]').nth(0).boundingBox())!;
     const before = keysOf(clipKeys(await savedTimeline(page), 'gameplay-1', 'opacity'));
-    await dragTo(page, box.x + box.width / 2, box.y + box.height / 2, other.x + other.width / 2);
+    // One jump onto the other key: the places in between would each be accepted (the last of
+    // them left the two diamonds overlapping, which the next tests cannot click).
+    await dragTo(page, box.x + box.width / 2, box.y + box.height / 2, other.x + other.width / 2, 1);
     const after = keysOf(clipKeys(await savedTimeline(page), 'gameplay-1', 'opacity'));
-    // Not on the first one's frame: the two stay different.
+    // Not on the first one's frame: the two stay different, and each where it was.
     expect(new Set(after.map((key) => key.at)).size).toBe(2);
-    expect(after[0]!.at).toBe(before[0]!.at);
+    expect(after.map((key) => key.at)).toEqual(before.map((key) => key.at));
   });
 
   it('shows the curve editor for the selected keyframe and sets the presets', async () => {
