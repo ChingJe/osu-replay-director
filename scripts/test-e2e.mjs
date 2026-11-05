@@ -69,6 +69,10 @@ if (buildCode !== 0) {
 } else {
   const vitest = path.join(path.dirname(resolveFrom(root, 'vitest/package.json')), 'vitest.mjs');
   const args = [vitest, 'run', '--config', 'vitest.e2e.config.ts', ...process.argv.slice(2)];
+  // One test file at a time, so one app (and one GPU user) at a time. `VITEST_MAX_WORKERS` (set
+  // to share the machine in other runs) takes precedence over the config's `fileParallelism:
+  // false`, and several apps drawing at once make timing-sensitive tests fail.
+  const env = { ...process.env, VITEST_MAX_WORKERS: '1' };
 
   // Only an X display counts: the app is started on X11 (see test-support/e2e-display.ts), which a
   // Wayland-only desktop does not offer.
@@ -88,7 +92,7 @@ if (buildCode !== 0) {
     );
     process.exitCode = 1;
   } else if (wantXvfb) {
-    const env = { ...process.env, ORD_E2E_XVFB_ACTIVE: '1' };
+    env.ORD_E2E_XVFB_ACTIVE = '1';
     // Chromium would choose Wayland, and the desktop, over the virtual X server.
     delete env.WAYLAND_DISPLAY;
     if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
@@ -98,7 +102,7 @@ if (buildCode !== 0) {
       { cwd: root, env },
     );
   } else {
-    process.exitCode = await run(process.execPath, args, { cwd: root });
+    process.exitCode = await run(process.execPath, args, { cwd: root, env });
   }
 }
 const rebuildCode = await rebuildWithoutHook();
