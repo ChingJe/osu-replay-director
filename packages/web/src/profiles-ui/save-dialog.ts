@@ -85,24 +85,46 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
     });
     const tracks = new Set<string>();
     const clips = new Set<string>();
+    /** Elements left out: those the user unticked, and those none of whose clips is ticked. */
     const leftOut = new Set<string>();
+    /** The elements the user unticked, and those the user ticked while none of their clips is. */
+    const userLeft = new Set<string>();
+    const userKept = new Set<string>();
     /** Files the user unticked: only named in the profile. */
     const unpacked = new Set<string>();
     /** Clips the user turned off themselves (by their own tick, or their track's or group's). */
     const manual = new Set<string>();
     const allTracks = input.entries.flatMap((entry) => entry.tracks);
     const clipById = new Map<string, SavableClip>();
+    /** The clips of each element of the layout that has any. */
+    const clipsOfElement = new Map<string, SavableClip[]>();
     for (const track of allTracks) {
       tracks.add(track.id);
       for (const clip of track.clips) {
         clips.add(clip.id);
         clipById.set(clip.id, clip);
+        if (clip.elementId !== null) {
+          clipsOfElement.set(clip.elementId, [...(clipsOfElement.get(clip.elementId) ?? []), clip]);
+        }
       }
     }
 
     /** Redraws the ticks and the notes from the sets. */
     const redraw: (() => void)[] = [];
+    /**
+     * An element none of whose clips is ticked is left out with them (else a new project would
+     * lay its default clip: the video the user left out would come back); ticking one of its
+     * clips takes it back in, unless the user left it out.
+     */
+    const syncElements = (): void => {
+      for (const [id, own] of clipsOfElement) {
+        const any = own.some((clip) => clips.has(clip.id));
+        if (!any && !userKept.has(id)) leftOut.add(id);
+        else if (any && !userLeft.has(id)) leftOut.delete(id);
+      }
+    };
     const changed = (): void => {
+      syncElements();
       for (const run of redraw) run();
     };
     const trackOn = (track: SavableTrack): void => {
@@ -118,8 +140,9 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
       for (const clip of track.clips) {
         if (on) manual.delete(clip.id);
         else manual.add(clip.id);
-        // A clip of an element that is left out cannot be ticked.
-        if (on && clip.elementId !== null && leftOut.has(clip.elementId)) continue;
+        if (clip.elementId !== null) userKept.delete(clip.elementId);
+        // A clip of an element the user left out cannot be ticked.
+        if (on && clip.elementId !== null && userLeft.has(clip.elementId)) continue;
         if (on) clips.add(clip.id);
         else clips.delete(clip.id);
       }
@@ -188,6 +211,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
           ]);
           rows.push(cell);
           clipBox.addEventListener('change', () => {
+            if (clip.elementId !== null) userKept.delete(clip.elementId);
             if (clipBox.checked) {
               clips.add(clip.id);
               manual.delete(clip.id);
@@ -200,7 +224,7 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
           });
           redraw.push(() => {
             clipBox.checked = clips.has(clip.id);
-            const blocked = clip.elementId !== null && leftOut.has(clip.elementId);
+            const blocked = clip.elementId !== null && userLeft.has(clip.elementId);
             clipBox.disabled = blocked;
             cell.classList.toggle('is-off', !clipBox.checked);
             partner.replaceChildren();
@@ -225,9 +249,19 @@ export function askSaveProfile(input: SaveDialogInput): Promise<SaveChoice | nul
     const elementRows = input.elements.map((element) => {
       const { box, row } = tick('data-save-element', element.id, element.name);
       box.checked = true;
+      redraw.push(() => {
+        box.checked = !leftOut.has(element.id);
+      });
       box.addEventListener('change', () => {
-        if (box.checked) leftOut.delete(element.id);
-        else leftOut.add(element.id);
+        if (box.checked) {
+          leftOut.delete(element.id);
+          userLeft.delete(element.id);
+          userKept.add(element.id);
+        } else {
+          leftOut.add(element.id);
+          userLeft.add(element.id);
+          userKept.delete(element.id);
+        }
         for (const track of allTracks) {
           for (const clip of track.clips) {
             if (clip.elementId !== element.id) continue;
