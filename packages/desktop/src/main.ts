@@ -33,6 +33,7 @@ import type { AppServices, Encryption } from '@ord/server';
 import type { IpcMainInvokeEvent } from 'electron';
 import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
 import { isPackagedBuild, resolveAppPaths } from './app-paths.ts';
+import { devToolsEnabled, stopWarningScript } from './devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, interruptListener } from './cli-export.ts';
@@ -66,6 +67,8 @@ const appPaths = resolveAppPaths({
 });
 
 const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
+/** Whether the developer tools exist: in development, or with `--devtools`. */
+const devTools = devToolsEnabled(process.argv, devServer);
 
 // Windows groups the taskbar button and names notifications by this id.
 if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
@@ -252,7 +255,7 @@ function createWindow(): BrowserWindow {
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: '#15151c',
-    webPreferences: secureWebPreferences(preload),
+    webPreferences: secureWebPreferences(preload, { devTools }),
   });
   window.once('ready-to-show', () => window.show());
 
@@ -263,13 +266,20 @@ function createWindow(): BrowserWindow {
 
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
-    const action = windowKeyAction(input, process.platform, !packaged);
+    const action = windowKeyAction(input, devTools);
     if (!action) return;
     event.preventDefault();
     if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
-    else if (action === 'toggleDevTools') window.webContents.toggleDevTools();
-    else window.webContents.reload();
+    else window.webContents.toggleDevTools();
   });
+  // Whoever opens the developer tools first reads why pasting there is dangerous.
+  window.webContents.on('devtools-opened', () => {
+    window.webContents.executeJavaScript(stopWarningScript()).catch(() => {});
+  });
+  // No menu bar either (Alt alone would show it): the app has its own controls. Nor does a pinch
+  // gesture zoom the page.
+  if (process.platform !== 'darwin') window.removeMenu();
+  void window.webContents.setVisualZoomLevelLimits(1, 1);
 
   // Navigation away from the app is never allowed; https links open in the browser.
   window.webContents.on('will-navigate', (event, url) => {

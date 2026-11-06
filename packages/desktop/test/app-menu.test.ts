@@ -6,7 +6,6 @@ function press(key: string, modifiers: Partial<KeyInput> = {}): KeyInput {
   return {
     type: 'keyDown',
     key,
-    code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key,
     control: false,
     meta: false,
     shift: false,
@@ -37,57 +36,74 @@ describe('applicationMenuTemplate', () => {
   });
 });
 
+/** Roles of Electron's default menus whose accelerators would take keys from the page. */
+const DEFAULT_MENU_ROLES = [
+  'reload',
+  'forceReload',
+  'toggleDevTools',
+  'zoomIn',
+  'zoomOut',
+  'resetZoom',
+  'close',
+  'closeWindow',
+  'togglefullscreen',
+  'viewMenu',
+  'windowMenu',
+  'back',
+  'forward',
+];
+
+describe('the macOS menu', () => {
+  it('has none of the roles that give Chromium or Electron its own keys', () => {
+    const roles = JSON.stringify(applicationMenuTemplate('darwin'));
+    for (const role of DEFAULT_MENU_ROLES) expect(roles).not.toContain(`"${role}"`);
+  });
+});
+
 describe('windowKeyAction', () => {
-  it('toggles full screen with F11 in every build', () => {
-    for (const platform of ['win32', 'linux', 'darwin'] as const) {
-      for (const dev of [true, false]) {
-        expect(windowKeyAction(press('F11'), platform, dev)).toBe('toggleFullScreen');
-      }
+  it('toggles full screen with F11, with the developer tools on or off', () => {
+    for (const devTools of [true, false]) {
+      expect(windowKeyAction(press('F11'), devTools)).toBe('toggleFullScreen');
     }
-    expect(windowKeyAction(press('F11', { type: 'keyUp' }), 'win32', false)).toBeNull();
-    expect(windowKeyAction(press('F11', { control: true }), 'win32', false)).toBeNull();
+    expect(windowKeyAction(press('F11', { type: 'keyUp' }), false)).toBeNull();
+    expect(windowKeyAction(press('F11', { control: true }), false)).toBeNull();
   });
 
-  it('opens the developer tools and reloads in development builds only', () => {
-    const cases = [
-      {
-        input: press('I', { control: true, shift: true }),
-        platform: 'win32',
-        action: 'toggleDevTools',
-      },
-      { input: press('F12'), platform: 'linux', action: 'toggleDevTools' },
-      {
-        input: press('i', { meta: true, alt: true }),
-        platform: 'darwin',
-        action: 'toggleDevTools',
-      },
-      { input: press('r', { control: true }), platform: 'win32', action: 'reload' },
-      { input: press('R', { control: true, shift: true }), platform: 'linux', action: 'reload' },
-      { input: press('r', { meta: true }), platform: 'darwin', action: 'reload' },
-    ] as const;
-    for (const { input, platform, action } of cases) {
-      expect(windowKeyAction(input, platform, true)).toBe(action);
-      expect(windowKeyAction(input, platform, false)).toBeNull();
-    }
+  it('opens the developer tools with F12 only when they are on', () => {
+    expect(windowKeyAction(press('F12'), true)).toBe('toggleDevTools');
+    expect(windowKeyAction(press('F12'), false)).toBeNull();
+    expect(windowKeyAction(press('F12', { shift: true }), true)).toBeNull();
   });
 
-  it('leaves every other key to the page', () => {
-    for (const input of [
-      press('r'),
-      press('i', { control: true }),
+  it('leaves every chord of the page’s shortcuts to the page, developer tools on or off', () => {
+    const chords = [
+      // Clear In (Premiere), clear Out, clear both.
+      press('I', { control: true, shift: true }),
+      press('O', { control: true, shift: true }),
+      press('X', { control: true, shift: true }),
+      // Cmd+Alt+I on macOS, Alt+I (clear In in Resolve).
+      press('i', { meta: true, alt: true }),
+      press('i', { alt: true }),
+      // What a browser or Electron's menu would take.
+      press('r', { control: true }),
+      press('R', { control: true, shift: true }),
       press('r', { meta: true }),
-      press('r', { control: true, alt: true }),
+      press('w', { control: true }),
+      press('+', { control: true }),
+      press('=', { control: true }),
+      press('-', { control: true }),
+      press('0', { control: true }),
+      press('Alt'),
+      press('ArrowLeft', { alt: true }),
+      press('ArrowRight', { alt: true }),
+      press('F5'),
       press('F1'),
       press('f'),
-      press('F12', { shift: true }),
-    ]) {
-      expect(windowKeyAction(input, 'win32', true)).toBeNull();
+    ];
+    for (const input of chords) {
+      for (const devTools of [true, false]) {
+        expect(windowKeyAction(input, devTools), JSON.stringify(input)).toBeNull();
+      }
     }
-    // Option on macOS changes the character; the physical key still counts.
-    expect(
-      windowKeyAction({ ...press('i', { meta: true, alt: true }), key: 'ˆ' }, 'darwin', true),
-    ).toBe('toggleDevTools');
-    // On macOS the command key is Cmd, not Ctrl.
-    expect(windowKeyAction(press('r', { control: true }), 'darwin', true)).toBeNull();
   });
 });

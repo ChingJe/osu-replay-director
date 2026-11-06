@@ -75,7 +75,7 @@ and the rest of the application works as before.
 ```sh
 npm ci              # install dependencies (Electron is downloaded on first launch)
 npm run dev         # run the app with hot reload (Vite dev server + Electron)
-npm start           # build and run the production version
+npm start           # build and run the production version (add `-- --devtools` for F12's developer tools)
 npm test            # every Vitest test, the real-data suites included
 npm run test:unit   # the same without the slow real-data suites (*-real.test.ts, *-real-data.test.ts)
 npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)

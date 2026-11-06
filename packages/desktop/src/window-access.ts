@@ -135,7 +135,7 @@ export function permissionAllowed(
  */
 export function secureWebPreferences(
   preload: string,
-  extra: Pick<WebPreferences, 'backgroundThrottling'> = {},
+  extra: Pick<WebPreferences, 'backgroundThrottling' | 'devTools'> = {},
 ): WebPreferences {
   return {
     ...extra,

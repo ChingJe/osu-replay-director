@@ -112,15 +112,17 @@ export interface LaunchedApp {
  * folder, e.g. to put files into the library; `env` gives more environment
  * variables for the app (for example `ORD_STABLE_PATH`). The app never sees
  * the machine's own osu! folders: unless `env` names others, the osu!
- * folders point at a folder that does not exist, and the cache is temporary.
+ * folders point at a folder that does not exist, and the cache is temporary. `args` are more
+ * command-line switches for the app (for example `--devtools`).
  */
 export async function launchApp(
   prepare?: (paths: { tempDir: string; dataDir: string }) => Promise<void>,
   env: (paths: { tempDir: string; dataDir: string }) => Record<string, string> = () => ({}),
+  args: string[] = [],
 ): Promise<LaunchedApp> {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
   await prepare?.({ tempDir, dataDir: path.join(tempDir, 'library') });
-  return start(tempDir, env);
+  return start(tempDir, env, args);
 }
 
 /** The app's executable (Electron) and the folder of its package, for starting it. */
@@ -164,6 +166,7 @@ export function appEnvironment(
 async function start(
   tempDir: string,
   env: (paths: { tempDir: string; dataDir: string }) => Record<string, string>,
+  extraArgs: string[],
 ): Promise<LaunchedApp> {
   const dataDir = path.join(tempDir, 'library');
   const { executablePath } = appLaunch;
@@ -171,7 +174,7 @@ async function start(
 
   const app = await electron.launch({
     executablePath,
-    args: [...displaySwitches(), '--mute-audio', desktopDir],
+    args: [...displaySwitches(), '--mute-audio', ...extraArgs, desktopDir],
     env: appEnv,
     cwd: root,
   });
@@ -190,7 +193,7 @@ async function start(
     async restart() {
       // Already closed when the test closed the window itself.
       await app.close().catch(() => {});
-      return start(tempDir, env);
+      return start(tempDir, env, extraArgs);
     },
   };
   page.on('console', (message) => {

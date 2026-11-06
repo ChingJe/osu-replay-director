@@ -1,0 +1,152 @@
+// End-to-end check that Electron's and Chromium's own keys do nothing in a normal run (no reload,
+// no closing of the window, no zoom, no developer tools: Ctrl+Shift+I belongs to the page's
+// shortcuts), and that the developer tools exist only with --devtools, open with F12 and start
+// the console with the warning about pasting.
+import type { Page } from 'playwright';
+import { afterEach, describe, expect, it } from 'vitest';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+
+let launched: LaunchedApp | null = null;
+
+afterEach(async () => {
+  await launched?.close();
+  launched = null;
+});
+
+/** What the main process says about the window: its zoom, its developer tools, how many there are. */
+async function windowState(app: LaunchedApp): Promise<{
+  windows: number;
+  zoom: number;
+  devTools: boolean;
+  menu: boolean;
+}> {
+  return app.app.evaluate(({ BrowserWindow, Menu }) => {
+    const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed());
+    const main = windows.find((window) => window.isVisible()) ?? windows[0]!;
+    return {
+      windows: windows.length,
+      zoom: main.webContents.getZoomFactor(),
+      devTools: main.webContents.isDevToolsOpened(),
+      menu: Menu.getApplicationMenu() !== null,
+    };
+  });
+}
+
+/** Presses `chords` on the page. */
+async function pressAll(page: Page, chords: string[]): Promise<void> {
+  for (const chord of chords) {
+    await page.keyboard.press(chord);
+    await page.waitForTimeout(150);
+  }
+}
+
+/**
+ * Presses a key the way the system delivers it, through the window's input handling in the main
+ * process (where Electron's menu accelerators and `before-input-event` see it); the page's own
+ * `keyboard` goes straight to the page.
+ */
+async function nativeKey(
+  app: LaunchedApp,
+  keyCode: string,
+  modifiers: string[] = [],
+): Promise<void> {
+  await app.app.evaluate(
+    ({ BrowserWindow }, { code, mods }) => {
+      const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed());
+      const main = windows.find((window) => window.isVisible()) ?? windows[0]!;
+      const modifiers = mods as ('control' | 'shift' | 'alt' | 'meta')[];
+      main.webContents.sendInputEvent({ type: 'keyDown', keyCode: code, modifiers });
+      main.webContents.sendInputEvent({ type: 'keyUp', keyCode: code, modifiers });
+    },
+    { code: keyCode, mods: modifiers },
+  );
+  await app.page.waitForTimeout(150);
+}
+
+describe('the window’s keys in a normal run', () => {
+  it('leave reloading, closing, zooming, the menu bar and the developer tools alone', async () => {
+    launched = await launchApp();
+    const { page } = launched;
+    await page.waitForSelector('#beatmap-sets');
+    // A mark on the page's window, which a reload would take away.
+    await page.evaluate(() => {
+      (window as unknown as { __kept: boolean }).__kept = true;
+    });
+    const before = await windowState(launched);
+    expect(before.zoom).toBe(1);
+    expect(before.devTools).toBe(false);
+    await pressAll(page, [
+      'Control+Shift+KeyI',
+      'F12',
+      'Control+KeyR',
+      'Control+Shift+KeyR',
+      'F5',
+      'Control+KeyW',
+      'Control+Equal',
+      'Control+Shift+Equal',
+      'Control+Minus',
+      'Control+Digit0',
+      'Alt',
+      'Alt+ArrowLeft',
+      'Alt+ArrowRight',
+    ]);
+    // F12 opens the developer tools of a development run; this is not one.
+    await nativeKey(launched, 'F12');
+    // Opening the tools takes a moment when they do open.
+    await page.waitForTimeout(2000);
+    expect((await windowState(launched)).devTools).toBe(false);
+    for (const [key, mods] of [
+      ['I', ['control', 'shift']],
+      ['R', ['control']],
+      ['R', ['control', 'shift']],
+      ['W', ['control']],
+      ['=', ['control']],
+      ['-', ['control']],
+      ['0', ['control']],
+      ['Left', ['alt']],
+      ['Right', ['alt']],
+    ] as const) {
+      await nativeKey(launched, key, [...mods]);
+    }
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(
+      true,
+    );
+    const after = await windowState(launched);
+    expect(after).toEqual(before);
+    expect(after.windows).toBe(1);
+    expect(after.zoom).toBe(1);
+    expect(after.devTools).toBe(false);
+    // No menu bar to show on Windows and Linux.
+    if (process.platform !== 'darwin') expect(after.menu).toBe(false);
+  });
+});
+
+describe('the developer tools', () => {
+  it('open with F12 and --devtools, start with the warning, and never with Ctrl+Shift+I', async () => {
+    launched = await launchApp(undefined, undefined, ['--devtools']);
+    const { page } = launched;
+    await page.waitForSelector('#beatmap-sets');
+    const logged: string[] = [];
+    page.on('console', (message) => logged.push(message.text()));
+    await nativeKey(launched, 'I', ['control', 'shift']);
+    await page.waitForTimeout(2000);
+    expect((await windowState(launched)).devTools).toBe(false);
+    await nativeKey(launched, 'F12');
+    await expect
+      .poll(async () => (await windowState(launched!)).devTools, { timeout: 10_000 })
+      .toBe(true);
+    await expect
+      .poll(() => logged.some((line) => line.includes('Stop!')), { timeout: 10_000 })
+      .toBe(true);
+    expect(logged.some((line) => line.includes('scam'))).toBe(true);
+    expect(logged.findIndex((line) => line.includes('Stop!'))).toBeLessThan(
+      logged.findIndex((line) => line.includes('scam')),
+    );
+    await nativeKey(launched, 'F12');
+    await expect
+      .poll(async () => (await windowState(launched!)).devTools, { timeout: 10_000 })
+      .toBe(false);
+  });
+});

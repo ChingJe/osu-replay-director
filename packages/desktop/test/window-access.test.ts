@@ -202,4 +202,11 @@ describe('secureWebPreferences', () => {
       { ...secure, backgroundThrottling: false },
     );
   });
+
+  it('lets a window go without developer tools, and leaves them to Electron otherwise', () => {
+    expect(secureWebPreferences('/app/preload.cjs', { devTools: false })).toMatchObject({
+      devTools: false,
+    });
+    expect(secureWebPreferences('/app/preload.cjs')).not.toHaveProperty('devTools');
+  });
 });
