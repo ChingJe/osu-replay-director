@@ -1,8 +1,10 @@
 /**
  * The song progress pie as pixels: the coverage of each texel by a disk, a ring or a sector is
- * worked out from signed distances, so the edge is a one-texel ramp of alpha. The result depends on
- * the inputs alone, not on the GPU (the renderer draws without multisampling, so vector shapes
- * drawn the usual way have hard, jagged edges).
+ * worked out from signed distances, so the edge is a one-texel ramp of alpha. The pixels computed
+ * here depend on the inputs alone, never on the GPU (the renderer draws without multisampling, so
+ * vector shapes drawn the usual way have hard, jagged edges). Showing the texture at the output's
+ * size is a bilinear minification by the GPU, which is not specified to the bit; on the machines
+ * tried it gave the same pixels for the same frame every time.
  */
 
 /** The coverage of a texel whose centre is `distance` inside an edge (negative: outside), 0..1. */

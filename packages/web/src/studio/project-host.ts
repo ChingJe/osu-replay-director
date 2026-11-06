@@ -66,11 +66,6 @@ export class ProjectHost {
   private opened: OpenedProject;
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
-  /** The project's name as the project list shows it. */
-  get name(): string {
-    return this.describe().title;
-  }
-
   /** When the file the play had at opening was written; null when it had none. */
   private storedModifiedAt: number | null = null;
   private current: StudioState | null = null;
@@ -145,6 +140,11 @@ export class ProjectHost {
   get video(): ProjectVideo {
     if (this.current !== null) return this.current.project;
     return { ...this.opened.look, timeline: null };
+  }
+
+  /** The project's name as the project list shows it. */
+  get name(): string {
+    return this.describe().title;
   }
 
   /** When the file the play had at opening was written; null when it had none (a draft). */

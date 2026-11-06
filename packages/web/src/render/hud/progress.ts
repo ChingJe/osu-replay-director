@@ -33,7 +33,8 @@ export const PIE_INTRO_COLOUR = { color: 0xc7ff2f, alpha: 153 / 255 } as const;
 export const PIE_PLAY_COLOUR = { color: 0xffffff, alpha: 153 / 255 } as const;
 /**
  * Texels of the pie's textures per output pixel: twice, so that the smooth edge of the pixels
- * (see `progress-raster.ts`) is averaged by the texture's minification, not sampled at a point.
+ * (see `progress-raster.ts`) is averaged by the GPU's bilinear minification, not sampled at a
+ * point. The texture's pixels are the same on every machine; the minified result is the GPU's.
  */
 const TEXELS_PER_PIXEL = 2;
 /** Texels added around the pie's textures, so that the ramp of its edge is not cut. */
