@@ -161,6 +161,18 @@ function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
  */
 export const LOCAL_FILES = {
   /**
+   * A video as a screen recorder writes it (the first `.mp4` of `test-videos`): large, with
+   * B-frames and a data stream next to the sound, the kind of file the synthetic test videos
+   * are not.
+   */
+  recordedVideo: localFile(
+    '.mp4',
+    '',
+    'A recorded video (an .mp4 file in test-videos)',
+    false,
+    'test-videos',
+  ),
+  /**
    * The beatmap set "Real Artist - Real Map" (beatmapset 0000000),
    * with the difficulties Normal, MapperA's Hard, MapperB's Insane,
    * MapperD's Special, MapperC's DiffC and DiffD.

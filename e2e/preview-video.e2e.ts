@@ -3,7 +3,9 @@
 // the picture), and one that takes real work to decode (1080p at 60 fps, a key frame every five
 // seconds, a counter on every frame). For each: it plays with the video (its picture follows the
 // media time instead of standing on the first frame), and a change of its box while paused shows
-// at once on the picture that stands still, which is the export's frame bit for bit.
+// at once on the picture that stands still, which is the export's frame bit for bit. The same
+// two checks run on a real recording (from the local data folder), whose encoder made the
+// choices the synthetic videos do not.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
@@ -11,6 +13,7 @@ import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { drawnFrameHashes, runExport } from './export-run.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -128,14 +131,16 @@ interface Sample {
   sum: number;
 }
 
-/** Plays from a little before the element's clip for `ms`, reading the box now and then. */
+/** Plays from a little before the element's clip (or `from`) for `ms`, reading the box now and then. */
 async function playReading(
   clip: ElementClip,
   box: Box,
   ms: number,
   shots: string,
+  /** Where to start, ms into the clip. */
+  from = -300,
 ): Promise<Sample[]> {
-  await seekVideo(clip.start - 300);
+  await seekVideo(clip.start + from);
   await waitForPreview(page, (now) => now.exact && !now.playing);
   await page.keyboard.press('Space');
   await waitForPreview(page, (now) => now.playing);
@@ -305,5 +310,22 @@ describeWithFfmpeg('a video element in the preview', () => {
 
   it('shows a change of the box of a video that takes work to decode at once while paused', async () => {
     await editedBoxIsTheExports(await clipOf(), 'heavy', () => setBox(MOVED), 4500);
+  }, 300_000);
+});
+
+describeWithLocalData('a recorded video in the preview', [LOCAL_FILES.recordedVideo], () => {
+  it('plays a recording: the picture goes on through its first seconds', async () => {
+    const file = localPath(LOCAL_FILES.recordedVideo);
+    await choosePicture(launched.app, page, file, path.basename(file));
+    await setBox(FIRST);
+    const clip = await clipOf();
+    const seen = await playReading(clip, FIRST, 4000, 'recorded');
+    // The picture of a recording changes every frame where something moves: not one frame held.
+    const pictures = new Set(seen.filter((sample) => sample.before >= 300).map((s) => s.sum));
+    expect(pictures.size).toBeGreaterThanOrEqual(8);
+  }, 120_000);
+
+  it('shows a change of the box of a recording at once while paused, as the export draws it', async () => {
+    await editedBoxIsTheExports(await clipOf(), 'recorded', () => setBox(MOVED), 5200);
   }, 300_000);
 });
