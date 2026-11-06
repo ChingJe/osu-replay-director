@@ -166,6 +166,19 @@ describe('the studio playhead', () => {
     result.dispose();
   });
 
+  it('counts the playhead as unmoved when the studio opens, even with the player outside every play', () => {
+    const seen: number[] = [];
+    const { result, state } = playhead({ seek: (ms) => seen.push(ms) });
+    // The studio was open before: the playhead was moved, then it closed.
+    result.seek(2000);
+    // It opens again with the player where no play is.
+    result.fromPlayer(9_999_999);
+    seen.length = 0;
+    result.adoptPlayer(1500);
+    expect(result.time).toBe(videoTimeOfBeatmap(state.timeline, 1500));
+    result.dispose();
+  });
+
   it('puts the playhead where the player is when it was not moved', () => {
     const seen: number[] = [];
     const { result, state } = playhead({ seek: (ms) => seen.push(ms) });

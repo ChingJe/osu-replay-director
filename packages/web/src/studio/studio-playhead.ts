@@ -87,9 +87,10 @@ export class StudioPlayhead {
 
   /** Puts the playhead where the player's playback is, beatmap ms (the studio opens). */
   fromPlayer(time: number): void {
+    // The studio just opened: nothing has been moved since, even when the player stands outside every play.
+    this.moved = false;
     const at = videoTimeOfBeatmap(this.config.state.timeline, time);
     if (at === null) return;
-    this.moved = false;
     this.videoTime = at;
     this.config.setPlayhead(at, 'jump');
     this.config.preview()?.seek(at);
