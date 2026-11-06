@@ -1,0 +1,221 @@
+// End-to-end check of the box dragged on the timeline from empty space: it selects the clips it
+// touches (not only those it holds whole); Shift adds, Ctrl toggles; a box over nothing clears the
+// selection; a click without a drag still puts the playhead there and clears the selection; the
+// lanes scroll while the pointer is held at their edge; Esc takes the box back. Screenshots go to
+// test-results/e2e.
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const selected = (): Promise<string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-clip][aria-selected="true"]')].map(
+      (node) => (node as HTMLElement).dataset.clip!,
+    ),
+  );
+
+async function shot(name: string): Promise<void> {
+  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const clipBox = async (id: string): Promise<Box> =>
+  (await page.locator(`[data-clip="${id}"]`).first().boundingBox())!;
+const laneBox = async (id: string): Promise<Box> =>
+  (await page.locator(`[data-lane="${id}"]`).first().boundingBox())!;
+
+/** Drags a box from `from` to `to` (page px), holding `keys`; leaves the button down when `hold`. */
+async function drag(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  keys: string[] = [],
+  hold = false,
+): Promise<void> {
+  for (const key of keys) await page.keyboard.down(key);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  if (!hold) {
+    await page.mouse.up();
+    for (const key of keys) await page.keyboard.up(key);
+  }
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the box dragged from empty space', () => {
+  it('selects the clips it touches, though it holds none whole, and draws a dashed box', async () => {
+    const card = await clipBox('player-card');
+    const second = await clipBox('beatmap-card');
+    const music = await laneBox('card-music');
+    const main = await laneBox('main');
+    // From empty space in the music lane under the first card to the middle of the second one.
+    await drag(
+      { x: card.x + card.width / 2, y: music.y + music.height / 2 },
+      { x: second.x + second.width / 2, y: main.y + main.height / 2 },
+      [],
+      true,
+    );
+    expect(await page.locator('.tl-marquee').count()).toBe(1);
+    await shot('timeline-marquee-drag');
+    await page.mouse.up();
+    expect(await page.locator('.tl-marquee').count()).toBe(0);
+    expect((await selected()).sort()).toEqual(['beatmap-card', 'player-card']);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await shot('timeline-marquee-selected-720');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
+  });
+
+  it('does not move the playhead', async () => {
+    // A card selected on the timeline takes the playhead to it; clear that first.
+    await page.keyboard.press('Control+Shift+KeyA');
+    await expect.poll(selected).toEqual([]);
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
+    const before = await page.locator('[data-studio="playhead"]').boundingBox();
+    const card = await clipBox('player-card');
+    const music = await laneBox('card-music');
+    // A box over empty space: it selects nothing and the playhead stays (a click there moves it).
+    await drag(
+      { x: card.x + 120, y: music.y + music.height / 2 - 2 },
+      { x: card.x + 200, y: music.y + music.height / 2 + 2 },
+    );
+    await expect.poll(selected).toEqual([]);
+    expect(await page.locator('[data-studio="playhead"]').boundingBox()).toEqual(before);
+  });
+
+  it('adds with Shift: what was selected stays and what the box touches joins it', async () => {
+    const first = await clipBox('player-card');
+    await page.mouse.click(first.x + 10, first.y + first.height / 2);
+    expect(await selected()).toEqual(['player-card']);
+    const results = await clipBox('results');
+    const audio = await laneBox('gameplay-audio');
+    const main = await laneBox('main');
+    // From empty space under the results (the play's sound ends where they begin) up into it.
+    await drag(
+      { x: results.x + 30, y: audio.y + audio.height / 2 },
+      { x: results.x + 60, y: main.y + main.height / 2 },
+      ['Shift'],
+    );
+    // Only touching clips of the results are added; the cards of before are still selected.
+    const now = await selected();
+    expect(now).toContain('results');
+    expect(now).toEqual(expect.arrayContaining(['player-card']));
+  });
+
+  it('toggles with Ctrl: a selected clip it touches leaves the selection', async () => {
+    const results = await clipBox('results');
+    const audio = await laneBox('gameplay-audio');
+    const main = await laneBox('main');
+    await drag(
+      { x: results.x + 30, y: audio.y + audio.height / 2 },
+      { x: results.x + 60, y: main.y + main.height / 2 },
+      ['Control'],
+    );
+    const now = await selected();
+    expect(now).not.toContain('results');
+    expect(now).toContain('player-card');
+  });
+
+  it('selects the units of a collapsed group row as what they hold', async () => {
+    const row = page.locator('[data-row="group"] .tl-lane').first();
+    const unit = row.locator('.tl-unit').first();
+    await unit.waitFor();
+    const box = (await unit.boundingBox())!;
+    const rowBox = (await row.boundingBox())!;
+    await drag(
+      { x: box.x + box.width - 4, y: rowBox.y + rowBox.height + 1 },
+      { x: box.x + box.width - 14, y: rowBox.y + rowBox.height / 2 },
+    );
+    // A collapsed group's clips are not on screen: the inspector counts what the box took.
+    await page.waitForFunction(() =>
+      /\d+ items/i.test(document.querySelector('[data-studio="inspector"]')?.textContent ?? ''),
+    );
+  });
+
+  it('over nothing it clears the selection, and a click clears it and puts the playhead there', async () => {
+    const music = await laneBox('card-music');
+    const x = music.x + music.width - 60;
+    await drag(
+      { x, y: music.y + music.height / 2 - 2 },
+      { x: x - 30, y: music.y + music.height / 2 + 2 },
+    );
+    expect(await selected()).toEqual([]);
+    const card = await clipBox('player-card');
+    await page.mouse.click(card.x + 10, card.y + card.height / 2);
+    expect(await selected()).toEqual(['player-card']);
+    const before = (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
+    await page.mouse.click(x, music.y + music.height / 2);
+    expect(await selected()).toEqual([]);
+    await page.waitForFunction((old) => {
+      const line = document.querySelector('[data-studio="playhead"]')!.getBoundingClientRect();
+      return Math.abs(line.x - old) > 20;
+    }, before);
+  });
+
+  it('Esc takes the box back and leaves the selection as it was', async () => {
+    const card = await clipBox('player-card');
+    await page.mouse.click(card.x + 10, card.y + card.height / 2);
+    expect(await selected()).toEqual(['player-card']);
+    const second = await clipBox('beatmap-card');
+    const music = await laneBox('card-music');
+    const main = await laneBox('main');
+    await drag(
+      { x: second.x + 20, y: music.y + music.height / 2 },
+      { x: second.x + 60, y: main.y + main.height / 2 },
+      [],
+      true,
+    );
+    expect(await selected()).toEqual(['beatmap-card']);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await page.locator('.tl-marquee').count()).toBe(0);
+    expect(await selected()).toEqual(['player-card']);
+  });
+
+  it('scrolls the lanes while the pointer is held at their right edge, and selects what comes into the box', async () => {
+    for (let i = 0; i < 5; i += 1) await page.click('[data-studio="zoom-in"]');
+    const scroller = page.locator('[data-studio="timeline-scroll"]');
+    await scroller.evaluate((node) => {
+      node.scrollLeft = 0;
+    });
+    const area = (await scroller.boundingBox())!;
+    const main = await laneBox('main');
+    const music = await laneBox('card-music');
+    const start = { x: area.x + 260, y: music.y + music.height / 2 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width - 10, main.y + main.height / 2, { steps: 6 });
+    await expect
+      .poll(() => scroller.evaluate((node) => node.scrollLeft), { timeout: 8000 })
+      .toBeGreaterThan(300);
+    await shot('timeline-marquee-scrolling');
+    await page.mouse.up();
+    // The box grew while it scrolled: it touches the cards and the play, as far as it reached.
+    expect((await selected()).length).toBeGreaterThanOrEqual(1);
+  });
+});

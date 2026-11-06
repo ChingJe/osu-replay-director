@@ -14,6 +14,7 @@ import { fadeDrag, pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
+import { marqueeDrag, marqueeMode } from './marquee.ts';
 import {
   clickDrag,
   flagDrag,
@@ -26,10 +27,13 @@ import {
 } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
+import { HEAD_W } from './view.ts';
 
 export interface RouterHost {
   readonly state: StudioState;
   readonly grid: HTMLElement;
+  /** The scrolling element the grid is in (the box of a drag from empty space is drawn in it). */
+  readonly scroller: HTMLElement;
   readonly dropLine: HTMLElement;
   readonly scrub: TimelineDrag;
   readonly pointer: PointerHost;
@@ -147,18 +151,36 @@ export class PointerRouter {
     }
     // What is left is empty space: a lane's (or a gap's) empty part, the ruler and the marker
     // lane, the rows between the tracks, and beyond them. A click that moves nothing selects
-    // nothing (Ctrl keeps the selection); a drag from there is not a click, and in a lane it moves
-    // the playhead.
+    // nothing (Ctrl and Shift keep the selection), and in a lane it puts the playhead there; a
+    // drag from the lanes' empty space draws a box that selects the clips it touches, a drag from
+    // the ruler or the marker lane moves the playhead.
     const lane = target.closest<HTMLElement>('.tl-lane');
     const scale =
       head?.classList.contains('tl-head--ruler') === true ||
       lane?.dataset.lane === 'ruler' ||
       lane?.dataset.lane === 'markers';
+    const mode = marqueeMode(event);
     const deselect = (): void => {
-      if (!additive && !scale) state.deselectAll();
+      if (mode === 'replace' && !scale) state.deselectAll();
     };
+    const beyondHeads = event.clientX >= this.host.scroller.getBoundingClientRect().left + HEAD_W;
     if (lane === null) {
-      this.host.setDrag(clickDrag(event, deselect));
+      this.host.setDrag(
+        scale || !beyondHeads
+          ? clickDrag(event, deselect)
+          : marqueeDrag(this.marquee(), event, mode, deselect),
+      );
+      return;
+    }
+    if (!scale) {
+      // The playhead goes where a click was; a drag does not move it, it draws a box.
+      const at = pointer.timeAt(event.clientX);
+      this.host.setDrag(
+        marqueeDrag(this.marquee(), event, mode, () => {
+          if (this.host.scrub.press(at)) this.host.scrub.end();
+          deselect();
+        }),
+      );
       return;
     }
     if (!this.host.scrub.press(pointer.timeAt(event.clientX))) return;
@@ -173,6 +195,10 @@ export class PointerRouter {
     });
   }
 
+  private marquee(): { state: StudioState; scroller: HTMLElement } {
+    return { state: this.host.state, scroller: this.host.scroller };
+  }
+
   /**
    * A press on the empty part of `scroller` below the rows: a click there selects nothing (the
    * scrollbars are the scroller's too, but they are not empty space).
@@ -182,10 +208,10 @@ export class PointerRouter {
     const box = scroller.getBoundingClientRect();
     if (event.clientX >= box.left + scroller.clientWidth) return;
     if (event.clientY >= box.top + scroller.clientHeight) return;
-    const additive = event.ctrlKey || event.metaKey;
+    const mode = marqueeMode(event);
     this.host.setDrag(
-      clickDrag(event, () => {
-        if (!additive) this.host.state.deselectAll();
+      marqueeDrag(this.marquee(), event, mode, () => {
+        if (mode === 'replace') this.host.state.deselectAll();
       }),
     );
   }

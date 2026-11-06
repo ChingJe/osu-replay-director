@@ -1,0 +1,210 @@
+/**
+ * The box drawn by a drag from empty space on the lanes: every clip it touches is selected (the
+ * way video editors do it; the box does not have to hold a clip whole). Shift adds what the box
+ * touches to the selection, Ctrl toggles it; without either the selection is what the box
+ * touches. The units of group rows count as what they hold. The box follows the pointer while the
+ * lanes scroll under it when the pointer is held at their edge.
+ */
+
+import { unitsOf } from '@ord/core/edit';
+import { el } from '../../dom.ts';
+import type { StudioState, TimelineSelection } from '../studio-state.ts';
+import { DRAG_PX, isClick } from './pointer.ts';
+import type { Drag } from './pointer.ts';
+import { HEAD_W } from './view.ts';
+
+/** How the box changes the selection. */
+export type MarqueeMode = 'replace' | 'add' | 'toggle';
+
+/** What the box needs of the timeline. */
+export interface MarqueeHost {
+  readonly state: StudioState;
+  /** The scrolling element the lanes are in; the box is drawn in it. */
+  readonly scroller: HTMLElement;
+}
+
+/** The distance from the lanes' edge, px, within which the pointer scrolls them. */
+const EDGE_PX = 32;
+/** The fastest scroll, px per tick. */
+const MAX_SCROLL_PX = 26;
+/** Milliseconds between scroll ticks. */
+const TICK_MS = 16;
+
+/** The mode the modifier keys of `event` ask for. */
+export function marqueeMode(
+  event: Pick<PointerEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>,
+): MarqueeMode {
+  if (event.ctrlKey || event.metaKey) return 'toggle';
+  return event.shiftKey ? 'add' : 'replace';
+}
+
+/** The selection a box that touches `touched` gives, from `base` and the mode. */
+export function selectionAfterBox(
+  base: Readonly<TimelineSelection>,
+  touched: readonly string[],
+  mode: MarqueeMode,
+): Partial<TimelineSelection> | null {
+  if (mode === 'replace') return touched.length === 0 ? null : { clips: [...touched] };
+  const hit = new Set(touched);
+  const clips =
+    mode === 'add'
+      ? [...base.clips, ...touched.filter((id) => !base.clips.includes(id))]
+      : [
+          ...base.clips.filter((id) => !hit.has(id)),
+          ...touched.filter((id) => !base.clips.includes(id)),
+        ];
+  // What else was selected (tracks, a group) stays: the box only changes which clips are.
+  return { clips, tracks: base.tracks, group: base.group };
+}
+
+/** A box of the scroller's content, px. */
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The drag of a box from the press `press` on empty space. A press that does not go on to a drag
+ * is a click: `onClick` runs on release.
+ */
+export function marqueeDrag(
+  host: MarqueeHost,
+  press: PointerEvent,
+  mode: MarqueeMode,
+  onClick: () => void,
+): Drag {
+  const { state, scroller } = host;
+  const base = state.selected;
+  const box = el('div', { class: 'tl-marquee', attrs: { 'data-marquee': 'true' } });
+  let began = false;
+  let pointer = { x: press.clientX, y: press.clientY };
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  /** A point of the page in the scroller's content. */
+  const toContent = (x: number, y: number): { x: number; y: number } => {
+    const rect = scroller.getBoundingClientRect();
+    return {
+      x: x - rect.left + scroller.scrollLeft,
+      y: y - rect.top + scroller.scrollTop,
+    };
+  };
+  const anchor = toContent(press.clientX, press.clientY);
+
+  /** How far down from the scroller's top the lanes show: the rows that stay at the top (the ruler) cover the rest, px. */
+  const stickyHeight = (): number => {
+    const rect = scroller.getBoundingClientRect();
+    let bottom = 0;
+    for (const row of scroller.querySelectorAll<HTMLElement>('.tl-row--sticky')) {
+      bottom = Math.max(bottom, row.getBoundingClientRect().bottom - rect.top);
+    }
+    return bottom;
+  };
+
+  /**
+   * The box from the anchor to the pointer. The pointer's end stays inside the lanes as they show
+   * (not under the heads or the ruler); the anchor may have scrolled out of view, and the box
+   * reaches back to it.
+   */
+  const current = (): Box => {
+    const at = toContent(pointer.x, pointer.y);
+    const minX = scroller.scrollLeft + HEAD_W;
+    const minY = scroller.scrollTop + stickyHeight();
+    const endX = Math.min(Math.max(scroller.scrollWidth, minX), Math.max(minX, at.x));
+    const endY = Math.min(Math.max(scroller.scrollHeight, minY), Math.max(minY, at.y));
+    const startX = Math.max(HEAD_W, anchor.x);
+    return {
+      left: Math.min(startX, endX),
+      top: Math.min(anchor.y, endY),
+      right: Math.max(startX, endX),
+      bottom: Math.max(anchor.y, endY),
+    };
+  };
+
+  /** The ids of the clips whose bars the box touches, in the order of the rows. */
+  const touched = (area: Box): string[] => {
+    const rect = scroller.getBoundingClientRect();
+    const left = rect.left + area.left - scroller.scrollLeft;
+    const top = rect.top + area.top - scroller.scrollTop;
+    const right = rect.left + area.right - scroller.scrollLeft;
+    const bottom = rect.top + area.bottom - scroller.scrollTop;
+    const ids: string[] = [];
+    const add = (id: string): void => {
+      if (!ids.includes(id)) ids.push(id);
+    };
+    for (const node of scroller.querySelectorAll<HTMLElement>('.tl-clip, .tl-unit')) {
+      const r = node.getBoundingClientRect();
+      if (r.right < left || r.left > right || r.bottom < top || r.top > bottom) continue;
+      if (node.dataset.clip !== undefined) {
+        add(node.dataset.clip);
+      } else if (node.dataset.group !== undefined) {
+        const unit = unitsOf(state.timeline, node.dataset.group)[Number(node.dataset.unit)];
+        for (const id of unit?.clips ?? []) add(id);
+      }
+    }
+    return ids;
+  };
+
+  const update = (): void => {
+    const area = current();
+    box.style.left = `${area.left}px`;
+    box.style.top = `${area.top}px`;
+    box.style.width = `${area.right - area.left}px`;
+    box.style.height = `${area.bottom - area.top}px`;
+    const next = selectionAfterBox(base, touched(area), mode);
+    if (next === null) state.deselectAll();
+    else state.select(next);
+  };
+
+  /** Scrolls the lanes while the pointer is at (or past) their edge, then redraws the box. */
+  const tick = (): void => {
+    if (!box.isConnected) {
+      stop();
+      return;
+    }
+    const rect = scroller.getBoundingClientRect();
+    const push = (distance: number): number => {
+      if (distance >= EDGE_PX) return 0;
+      return Math.ceil(Math.min(1, (EDGE_PX - distance) / EDGE_PX + 0.15) * MAX_SCROLL_PX);
+    };
+    // Past the right and bottom edges the scrollbars are (they are not the lanes').
+    const dx =
+      push(rect.left + scroller.clientWidth - pointer.x) - push(pointer.x - (rect.left + HEAD_W));
+    const dy =
+      push(rect.top + scroller.clientHeight - pointer.y) -
+      push(pointer.y - (rect.top + stickyHeight()));
+    if (dx === 0 && dy === 0) return;
+    scroller.scrollLeft += dx;
+    scroller.scrollTop += dy;
+    update();
+  };
+  const stop = (): void => {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    box.remove();
+  };
+
+  return {
+    move(event) {
+      pointer = { x: event.clientX, y: event.clientY };
+      if (!began) {
+        if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < DRAG_PX)
+          return;
+        began = true;
+        scroller.append(box);
+        timer = setInterval(tick, TICK_MS);
+      }
+      update();
+    },
+    finish(event) {
+      stop();
+      if (!began && isClick(press, event)) onClick();
+      return false;
+    },
+    cancel() {
+      stop();
+      if (began) state.select(base);
+    },
+  };
+}

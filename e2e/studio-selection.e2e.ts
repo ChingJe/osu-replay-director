@@ -105,20 +105,20 @@ describe('clicking on nothing', () => {
     expect(await kind()).not.toMatch(/project/i);
   });
 
-  it('on the empty part of a lane clears it too, and a drag from there does not', async () => {
+  it('on the empty part of a lane clears it too, and a drag from there draws a box instead', async () => {
     await selectClip();
-    const lane = (await page
-      .locator('[data-lane="a1"], [data-row="track"] .tl-lane')
-      .last()
-      .boundingBox())!;
-    // Beyond the video, to the right of every clip of the last track.
-    const x = lane.x + lane.width - 40;
+    // The card music lane has nothing under the first seconds.
+    const lane = (await page.locator('[data-lane="card-music"]').boundingBox())!;
+    const x = lane.x + 260;
     const y = lane.y + lane.height / 2;
-    await page.mouse.move(x - 200, y);
+    // A drag there
+    await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 150, y, { steps: 5 });
+    await page.mouse.move(x + 50, y + 3, { steps: 5 });
+    expect(await page.locator('.tl-marquee').count()).toBe(1);
     await page.mouse.up();
-    expect(await kind()).not.toMatch(/project/i);
+    await inspectorShows('project');
+    await selectClip();
     await page.mouse.click(x, y);
     await inspectorShows('project');
   });

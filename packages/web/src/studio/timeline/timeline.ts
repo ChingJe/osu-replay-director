@@ -241,6 +241,7 @@ export class StudioTimeline {
     this.router = new PointerRouter({
       state,
       grid: this.grid,
+      scroller: this.scroller,
       dropLine: this.dropLine,
       scrub: this.scrubDrag,
       pointer: this.pointer,

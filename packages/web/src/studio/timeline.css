@@ -60,6 +60,14 @@
   overflow: auto;
   position: relative;
 }
+.tl-marquee {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px dashed var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  pointer-events: none;
+}
 .tl-grid {
   position: relative;
   min-width: 100%;
