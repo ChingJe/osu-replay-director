@@ -309,6 +309,7 @@ export class StudioTimeline {
       },
       { passive: false, signal },
     );
+    this.playheadView.watchUser(signal);
     this.scroller.addEventListener(
       'scroll',
       () => {

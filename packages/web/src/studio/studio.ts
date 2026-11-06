@@ -221,8 +221,11 @@ export class Studio {
       markers: config.markers,
       breaks: config.breaks,
       scrub: {
-        start: () => config.controller.scrubStart(),
-        move: (ms) => this.playhead.seek(ms, 'drag'),
+        start: () => {
+          this.playhead.scrubStart();
+          config.controller.scrubStart();
+        },
+        move: (ms) => this.playhead.scrubMove(ms),
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },

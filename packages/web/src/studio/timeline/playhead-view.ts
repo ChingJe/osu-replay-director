@@ -18,6 +18,10 @@ export class PlayheadView {
   private readonly following = new FollowState();
   /** The scrollLeft the last scrolling of our own left, to tell it from the user's. */
   private ownScroll: number | null = null;
+  /** Until when (`performance.now`) a scroll is taken to be the user's: a wheel or touch just was. */
+  private userUntil = 0;
+  /** Whether the user holds a scrollbar (dragging it scrolls until it is let go). */
+  private scrollbarHeld = false;
 
   /** `scrolled` is called after the lanes were scrolled to the playhead. */
   constructor(
@@ -42,10 +46,55 @@ export class PlayheadView {
     this.place();
   }
 
-  /** The scroller scrolled: scrolling that is not our own is the user's, and the following waits. */
+  /**
+   * The user is scrolling by hand (a wheel turned, a finger moved): the scrolls that follow within
+   * `ms` are theirs. Zooming and the browser's own clamping scroll the lanes too, and are not.
+   */
+  userScrolling(ms = 250): void {
+    this.userUntil = performance.now() + ms;
+  }
+
+  /**
+   * Listens for what the user scrolls with: the wheel (Ctrl with it zooms), a finger, and a
+   * scrollbar pressed and dragged, until `signal` aborts.
+   */
+  watchUser(signal: AbortSignal): void {
+    const { scroller } = this;
+    scroller.addEventListener(
+      'wheel',
+      (event) => {
+        if (!event.ctrlKey && !event.metaKey) this.userScrolling();
+      },
+      { signal, passive: true },
+    );
+    for (const type of ['touchstart', 'touchmove'] as const) {
+      scroller.addEventListener(type, () => this.userScrolling(), { signal, passive: true });
+    }
+    scroller.addEventListener(
+      'pointerdown',
+      (event) => {
+        const box = scroller.getBoundingClientRect();
+        // The scrollbars lie beyond the part of the scroller that has content.
+        const onBar =
+          event.target === scroller &&
+          (event.clientX >= box.left + scroller.clientWidth ||
+            event.clientY >= box.top + scroller.clientHeight);
+        if (onBar) this.scrollbarHeld = true;
+      },
+      { signal },
+    );
+    window.addEventListener('pointerup', () => (this.scrollbarHeld = false), { signal });
+  }
+
+  /**
+   * The scroller scrolled: only the user's own scrolling (see {@link userScrolling}) makes the
+   * following wait; ours, a zoom's and a clamp's do not.
+   */
   onScroll(): void {
     if (this.ownScroll === this.scroller.scrollLeft) this.ownScroll = null;
-    else this.following.scrolledByHand();
+    else if (this.scrollbarHeld || performance.now() < this.userUntil) {
+      this.following.scrolledByHand();
+    }
     this.place();
   }
 

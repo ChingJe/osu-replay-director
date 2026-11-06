@@ -135,15 +135,36 @@ describe('the playhead on the timeline', () => {
     const past = await pastFirstScreen();
     await scrollTo(0);
     await playFrom();
-    // Scrolled by hand while it plays: it plays on out of view and the lanes stay where they are.
-    await scrollTo(5);
+    // Scrolled by hand (the wheel) while it plays: it plays on out of view and the lanes stay.
+    const lanes = (await page.locator(scroller).boundingBox())!;
+    await page.mouse.move(lanes.x + lanes.width / 2, lanes.y + lanes.height / 2);
+    await page.mouse.wheel(40, 0);
+    await expect.poll(scrollLeft).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    const held = await scrollLeft();
     await page.waitForFunction((to) => window.__ordTestPreview!.snapshot().time > to, past);
     await page.waitForTimeout(300);
     await pause();
-    expect(await scrollLeft()).toBe(5);
+    expect(await scrollLeft()).toBe(held);
     expect(await playheadBox()).toBeNull();
     // The next start follows again.
     await playPast(past);
+    expect(await scrollLeft()).toBeGreaterThan(held);
+    expect(await playheadBox()).not.toBeNull();
+  });
+
+  it('keeps following when the timeline is zoomed during playback', async () => {
+    await scrollTo(0);
+    await playFrom();
+    // Zoom in twice while it plays: the zoom scrolls the lanes too, which is not a scroll by hand.
+    await page.click('[data-studio="zoom-in"]');
+    await page.click('[data-studio="zoom-in"]');
+    await page.waitForTimeout(200);
+    await page.waitForFunction(
+      (to) => window.__ordTestPreview!.snapshot().time > to,
+      await pastFirstScreen(),
+    );
+    await pause();
     expect(await scrollLeft()).toBeGreaterThan(0);
     expect(await playheadBox()).not.toBeNull();
   });
