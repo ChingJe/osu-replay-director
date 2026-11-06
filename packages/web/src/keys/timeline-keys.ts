@@ -38,6 +38,7 @@ export type TimelineAction =
   | { readonly type: 'goToMark'; readonly which: 'in' | 'out' }
   | { readonly type: 'clearMark'; readonly which: 'in' | 'out' | 'both' }
   | { readonly type: 'deselect' }
+  | { readonly type: 'save' }
   | { readonly type: 'loop' }
   | { readonly type: 'link' }
   | { readonly type: 'group' }
@@ -212,6 +213,12 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'clearMark', which: 'both' },
     premiere: [k('C+S+KeyX')],
     resolve: [k('A+KeyX')],
+  },
+  {
+    id: 'studio.save',
+    text: 'Save the project now',
+    action: { type: 'save' },
+    ...same(k('C+KeyS')),
   },
   {
     id: 'studio.deselectAll',

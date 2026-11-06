@@ -29,6 +29,41 @@ const barriers: (() => Promise<unknown>)[] = [];
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
 let listeningOn: unknown = null;
 
+/** What is known of the writes of one project's file (see {@link writeStatusOf}). */
+export interface WriteStatus {
+  /** A change is waiting to be written (or being written). */
+  readonly unwritten: boolean;
+  /** When the last write of this page's session succeeded; null when none has. */
+  readonly savedAt: number | null;
+  /** The last write failed and none has succeeded since. */
+  readonly failed: boolean;
+}
+
+const savedAt = new Map<string, number>();
+const failedKeys = new Set<string>();
+/** The key of the project being written now. */
+let writingKey: string | null = null;
+const statusListeners = new Set<() => void>();
+
+function statusChanged(): void {
+  for (const listener of statusListeners) listener();
+}
+
+/** What is known of the writes of the project under `key`. */
+export function writeStatusOf(key: string): WriteStatus {
+  return {
+    unwritten: pending.has(key) || writingKey === key,
+    savedAt: savedAt.get(key) ?? null,
+    failed: failedKeys.has(key),
+  };
+}
+
+/** Calls `listener` whenever a project's write status changes; returns what stops it. */
+export function onWriteStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  return () => statusListeners.delete(listener);
+}
+
 /** Whether there is a main process to keep projects (a plain browser has none). */
 function hasBridge(): boolean {
   return typeof window !== 'undefined' && window.ord !== undefined;
@@ -43,18 +78,28 @@ async function writePending(): Promise<void> {
       barriers.splice(barriers.indexOf(run), 1);
     } catch (error) {
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
+      for (const key of pending.keys()) failedKeys.add(key);
+      statusChanged();
       return;
     }
   }
   for (const [key, entry] of [...pending]) {
     try {
+      writingKey = key;
+      statusChanged();
       await call('projects.save', { key, meta: entry.meta, project: entry.project });
       // Kept if it changed while it was written.
       if (pending.get(key) === entry) pending.delete(key);
+      savedAt.set(key, Date.now());
+      failedKeys.delete(key);
     } catch (error) {
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
+      failedKeys.add(key);
       // The others are not tried again before the next change: they would fail the same way.
       return;
+    } finally {
+      writingKey = null;
+      statusChanged();
     }
   }
   setSaveProblem('projects', null);
@@ -94,6 +139,7 @@ export function saveProject(key: string, meta: ProjectMeta, project: unknown): v
     window.addEventListener('pagehide', () => void flushProjects());
   }
   timer ??= setTimeout(() => void flushProjects(), WRITE_INTERVAL_MS);
+  statusChanged();
 }
 
 /**

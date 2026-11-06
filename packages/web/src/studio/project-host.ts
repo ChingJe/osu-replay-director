@@ -66,6 +66,13 @@ export class ProjectHost {
   private opened: OpenedProject;
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
+  /** The project's name as the project list shows it. */
+  get name(): string {
+    return this.describe().title;
+  }
+
+  /** When the file the play had at opening was written; null when it had none. */
+  private storedModifiedAt: number | null = null;
   private current: StudioState | null = null;
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
@@ -112,6 +119,7 @@ export class ProjectHost {
   private async start(): Promise<void> {
     const stored = await loadStoredProject(this.key);
     const damaged = stored.status === 'damaged';
+    this.storedModifiedAt = stored.status === 'ok' ? stored.modifiedAt : null;
     let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
     if (stored.status === 'ok' && opened.kept === null) {
       // The file is there but its look cannot be used: it is set aside before a new project is
@@ -137,6 +145,11 @@ export class ProjectHost {
   get video(): ProjectVideo {
     if (this.current !== null) return this.current.project;
     return { ...this.opened.look, timeline: null };
+  }
+
+  /** When the file the play had at opening was written; null when it had none (a draft). */
+  get storedAt(): number | null {
+    return this.storedModifiedAt;
   }
 
   /** The project's frame length now, ms. */

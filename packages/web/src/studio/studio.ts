@@ -29,6 +29,7 @@ import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { IoControls } from './io-controls.ts';
+import { SaveStatusChip } from './save-status.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { runStudioAction, studioKey } from './studio-actions.ts';
@@ -67,6 +68,8 @@ export class Studio {
   readonly button: HTMLButtonElement;
   /** The top bar's project and preset status. */
   readonly status: HTMLElement;
+  /** The header's project name and save state. */
+  readonly saveStatus: HTMLElement;
   /** The In and Out controls for the transport row under the monitor. */
   readonly inOutControls: HTMLElement;
   /** The video's and the thumbnail's workspaces, and the top bar's switch between them. */
@@ -83,6 +86,7 @@ export class Studio {
   private readonly monitorHead: MonitorHeader;
   private readonly preview: StudioPreview;
   private readonly io: IoControls;
+  private readonly saved: SaveStatusChip;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
@@ -136,6 +140,8 @@ export class Studio {
     this.status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
     this.io = new IoControls({ run: (action) => this.runTimeline(action, false) });
     this.inOutControls = this.io.element;
+    this.saved = new SaveStatusChip(config.file);
+    this.saveStatus = this.saved.element;
 
     this.plans = new PlanSource({
       state,
@@ -578,6 +584,7 @@ export class Studio {
       seek: (ms) => this.seekVideo(ms),
       toggleLoop: () => this.toggleLoop(),
       maximize: () => this.layout.toggleMaximize(),
+      save: () => void this.config.file.save().then(() => this.saved.flash()),
     });
     if (!done) this.timeline.run(action, alone);
   }
@@ -749,6 +756,7 @@ export class Studio {
     this.library.destroy();
     this.resizeObserver.disconnect();
     this.layout.dispose();
+    this.saved.dispose();
     this.lifetime.abort();
     cancelAnimationFrame(this.frame);
     this.preview.dispose();

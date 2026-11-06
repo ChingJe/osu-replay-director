@@ -1,6 +1,6 @@
 /**
  * The timeline actions that belong to the studio rather than to the timeline's own edits: stepping
- * a frame, playing and pausing, the In and Out marks, looping, deselecting everything.
+ * a frame, playing and pausing, the In and Out marks, looping, saving, deselecting everything.
  */
 
 import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
@@ -20,6 +20,8 @@ export interface StudioActionHost {
   toggleLoop(): void;
   /** Gives the screen to the panel under the pointer, or back. */
   maximize(): void;
+  /** Writes the project at once. */
+  save(): void;
 }
 
 /** Runs `action` when it is the studio's; false when it is for the timeline. */
@@ -53,6 +55,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       else host.seek(at);
       return true;
     }
+    case 'save':
+      host.save();
+      return true;
     case 'deselect':
       state.deselectAll();
       return true;

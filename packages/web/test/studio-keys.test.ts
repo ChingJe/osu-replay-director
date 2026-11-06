@@ -3,7 +3,7 @@
  * the studio's own timeline actions, and where a beatmap time is in the video.
  */
 import { describe, expect, it } from 'vitest';
-import { matchTimelineKey, shortcutKeyRefusal } from '../src/keys/shortcuts.ts';
+import { matchTimelineKey, setTimelineKeymap, shortcutKeyRefusal } from '../src/keys/shortcuts.ts';
 import { runStudioAction } from '../src/studio/studio-actions.ts';
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { newState, newTimeline, FACTS } from './project-fixtures.ts';
@@ -42,6 +42,33 @@ describe('the timeline keys', () => {
     expect(matchTimelineKey(press('KeyQ'))).toBeNull();
   });
 
+  it('save with Ctrl+S, deselect with Ctrl+Shift+A and go to the marks with Shift+I and Shift+O', () => {
+    for (const preset of ['premiere', 'resolve'] as const) {
+      setTimelineKeymap(preset);
+      expect(matchTimelineKey(press('KeyS', { ctrlKey: true })), preset).toMatchObject({
+        action: { type: 'save' },
+      });
+      expect(
+        matchTimelineKey(press('KeyA', { ctrlKey: true, shiftKey: true })),
+        preset,
+      ).toMatchObject({ action: { type: 'deselect' } });
+      expect(matchTimelineKey(press('KeyI', { shiftKey: true })), preset).toMatchObject({
+        action: { type: 'goToMark', which: 'in' },
+      });
+      expect(matchTimelineKey(press('KeyO', { shiftKey: true })), preset).toMatchObject({
+        action: { type: 'goToMark', which: 'out' },
+      });
+      // The plain keys are still the marks, and S alone is still not a save.
+      expect(matchTimelineKey(press('KeyI')), preset).toMatchObject({
+        action: { type: 'mark', which: 'in' },
+      });
+      expect(matchTimelineKey(press('KeyS')), preset).not.toMatchObject({
+        action: { type: 'save' },
+      });
+    }
+    setTimelineKeymap('premiere');
+  });
+
   it('cannot be bound to what is the program’s', () => {
     const chord = (code: string, ctrl = false) => ({ code, shift: false, ctrl });
     // Ctrl+R reloads nothing now: it is free for a timeline key.
@@ -66,6 +93,7 @@ describe('the studio’s timeline actions', () => {
     let playing = false;
     let loops = 0;
     let maximized = 0;
+    let saves = 0;
     const base = {
       state,
       controller: {
@@ -84,9 +112,11 @@ describe('the studio’s timeline actions', () => {
       seek: (ms: number) => seen.push(ms),
       toggleLoop: () => loops++,
       maximize: () => maximized++,
+      save: () => saves++,
     };
     return {
       base,
+      saves: () => saves,
       seen,
       state,
       loops: () => loops,
@@ -113,6 +143,32 @@ describe('the studio’s timeline actions', () => {
     expect(state.project.inOut).toEqual({ in: null, out: null });
     runStudioAction({ type: 'loop' }, base);
     expect(loops()).toBe(1);
+  });
+
+  it('saves the project with the save action', () => {
+    const { base, saves } = host();
+    expect(runStudioAction({ type: 'save' }, base)).toBe(true);
+    expect(saves()).toBe(1);
+  });
+
+  it('goes to the In and Out points, and says when there is none', () => {
+    const { base, seen, state } = host();
+    runStudioAction({ type: 'goToMark', which: 'in' }, base);
+    expect(seen).toEqual([]);
+    expect(state.status).toBe('There is no In point');
+    state.setInOut({ in: 400, out: 2400 });
+    runStudioAction({ type: 'goToMark', which: 'in' }, base);
+    runStudioAction({ type: 'goToMark', which: 'out' }, base);
+    expect(seen).toEqual([400, 2400]);
+  });
+
+  it('deselects everything, the element too', () => {
+    const { base, state } = host();
+    state.selectElement('element-2');
+    state.select({ clips: ['results'] });
+    runStudioAction({ type: 'deselect' }, base);
+    expect(state.element).toBeNull();
+    expect(state.hasSelection).toBe(false);
   });
 
   it('maximizes the panel under the pointer', () => {

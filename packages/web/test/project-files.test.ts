@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SCENE_STYLE } from '@ord/core';
 import type { ProjectMeta } from '@ord/core';
-import { flushProjects, loadStoredProject, saveProject } from '../src/studio/project-files.ts';
+import {
+  flushProjects,
+  loadStoredProject,
+  onWriteStatus,
+  saveProject,
+  writeStatusOf,
+} from '../src/studio/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
 import { settingsScenes } from '../src/studio/project.ts';
@@ -144,6 +150,44 @@ describe('writing projects', () => {
     (globalThis as unknown as { window: unknown }).window = {};
     saveProject('replay:a', META, { v: 1 });
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('what is known of the writes of a project', () => {
+  it('has a change unwritten until it is written, then dates the write', async () => {
+    page();
+    const key = 'replay:status-a';
+    expect(writeStatusOf(key)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    const seen: boolean[] = [];
+    const stop = onWriteStatus(() => seen.push(writeStatusOf(key).unwritten));
+    saveProject(key, META, { v: 1 });
+    expect(writeStatusOf(key).unwritten).toBe(true);
+    await vi.advanceTimersByTimeAsync(1100);
+    const done = writeStatusOf(key);
+    expect(done.unwritten).toBe(false);
+    expect(done.failed).toBe(false);
+    // Dated when the write was over, a moment before now.
+    expect(done.savedAt).toBeGreaterThanOrEqual(Date.now() - 1100);
+    expect(done.savedAt).toBeLessThanOrEqual(Date.now());
+    // Told when the change came, and when its write was over.
+    expect(seen[0]).toBe(true);
+    expect(seen.at(-1)).toBe(false);
+    stop();
+    // Another project's status is its own.
+    expect(writeStatusOf('replay:status-other').savedAt).toBeNull();
+  });
+
+  it('says a write failed, keeps the change unwritten, and clears it with the next success', async () => {
+    const { state } = page();
+    const key = 'replay:status-b';
+    state.fail = true;
+    saveProject(key, META, { v: 1 });
+    await flushProjects();
+    expect(writeStatusOf(key)).toMatchObject({ failed: true, unwritten: true });
+    state.fail = false;
+    await flushProjects();
+    expect(writeStatusOf(key)).toMatchObject({ failed: false, unwritten: false });
+    expect(writeStatusOf(key).savedAt).not.toBeNull();
   });
 });
 

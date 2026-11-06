@@ -27,6 +27,7 @@ import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-panel.css';
 import './studio/studio-monitor.css';
+import './studio/studio-project.css';
 import './studio/preview/preview.css';
 import './studio/timeline.css';
 import './studio/timeline-keys.css';

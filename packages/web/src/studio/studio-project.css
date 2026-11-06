@@ -1,0 +1,89 @@
+/* The project's name and save state in the studio's top bar. */
+.playback:not([data-studio]) .studio-project {
+  display: none;
+}
+.studio-project {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.studio-project__name {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* No project file yet: the name is the play's, in italics. */
+.studio-project__name[data-draft='true'] {
+  color: var(--color-text-2);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+}
+/* On a narrower window the name goes first (the title beside it says the same). */
+@media (max-width: 1500px) {
+  .studio-project__name {
+    display: none;
+  }
+}
+.studio-save {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--color-text-3);
+  font: var(--weight-medium) 11.5px / 1 var(--font-ui);
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.studio-save .icon {
+  width: 13px;
+  height: 13px;
+}
+.studio-save[data-state='draft'] {
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-2);
+}
+.studio-save[data-state='saving'] {
+  color: var(--color-text-2);
+}
+.studio-save[data-state='saved'] .icon {
+  color: var(--color-success);
+}
+.studio-save[data-state='flash'] {
+  border-color: color-mix(in srgb, var(--color-success) 50%, transparent);
+  background: color-mix(in srgb, var(--color-success) 20%, transparent);
+  color: #fff;
+}
+.studio-save[data-state='flash'] .icon {
+  color: var(--color-success);
+}
+.studio-save[data-state='failed'] {
+  border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger);
+  cursor: pointer;
+}
+.studio-save__spin {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: studio-save-spin 0.7s linear infinite;
+}
+@keyframes studio-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

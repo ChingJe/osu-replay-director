@@ -49,6 +49,8 @@ export interface StudioHost {
   applyPrefs(next: Prefs): void;
   /** The user's style profiles. */
   readonly profiles: ProfileLibrary;
+  /** The project's file, for the header's save state and Ctrl+S. */
+  readonly file: StudioConfig['file'];
   /** How the user sized the studio's panels, and the place to keep a new size. */
   readonly layout: StudioConfig['layout'];
   /** The difficulty played (the scenes look the website's data up by it). */
@@ -165,6 +167,7 @@ export function mountStudio(host: StudioHost): Studio {
     toast: (message, kind) => host.toast(message, kind),
     isFullScreen: () => host.isFullScreen(),
     profiles: host.profiles,
+    file: host.file,
     layout: host.layout,
     prefs: () => host.prefs(),
     applyPrefs: (next) => host.applyPrefs(next),
@@ -178,6 +181,10 @@ export function mountStudio(host: StudioHost): Studio {
   });
   made = studio;
   panel.onTime(() => studio.setTime());
+  // The project's name and save state follow the title.
+  const title = top.querySelector('.playback-title');
+  if (title === null) top.prepend(studio.saveStatus);
+  else title.after(studio.saveStatus);
   top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);
   panel.insertControl(studio.inOutControls);

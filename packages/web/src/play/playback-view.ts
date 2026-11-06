@@ -612,6 +612,12 @@ function mountOnce(
           save: (layout) => options.onStudioLayoutChange(layout),
         },
         profiles: options.profiles,
+        file: {
+          key: project.key,
+          name: project.name,
+          storedAt: () => project.storedAt,
+          save: () => project.keep(),
+        },
         toast: (message, kind) => showToast(message, kind),
         isFullScreen: () => fullScreen.isOn,
         wake,
