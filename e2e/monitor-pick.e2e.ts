@@ -375,7 +375,11 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       await page.mouse.move(at.x, at.y);
       await page.mouse.down();
       await page.mouse.move(at.x + 60, at.y + 30, { steps: 6 });
-      await page.mouse.move(at.x + 2, at.y + 1, { steps: 6 });
+      // Back to 1.5 reference pixels off the centre: nearer to it than to any other box's centre
+      // or edge, whatever the monitor's size (a pixel or two of the page are a few reference
+      // pixels on a small monitor, and another box's centre may be nearer than the frame's).
+      const near = 1.5 * (await monitorScale());
+      await page.mouse.move(at.x + near, at.y + near, { steps: 6 });
       await page.waitForSelector('.studio-guide--x');
       await page.waitForSelector('.studio-guide--y');
       await expectCentred();
