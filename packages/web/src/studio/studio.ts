@@ -28,6 +28,7 @@ import { elementOpacity } from '../geometry/layer-place.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
+import { IoControls } from './io-controls.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { runStudioAction, studioKey } from './studio-actions.ts';
@@ -66,6 +67,8 @@ export class Studio {
   readonly button: HTMLButtonElement;
   /** The top bar's project and preset status. */
   readonly status: HTMLElement;
+  /** The In and Out controls for the transport row under the monitor. */
+  readonly inOutControls: HTMLElement;
   /** The video's and the thumbnail's workspaces, and the top bar's switch between them. */
   readonly workspaces: StudioWorkspaces;
   private readonly config: StudioConfig;
@@ -79,6 +82,7 @@ export class Studio {
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
   private readonly preview: StudioPreview;
+  private readonly io: IoControls;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
@@ -130,6 +134,8 @@ export class Studio {
     );
     this.button.addEventListener('click', () => this.toggle());
     this.status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
+    this.io = new IoControls({ run: (action) => this.runTimeline(action, false) });
+    this.inOutControls = this.io.element;
 
     this.plans = new PlanSource({
       state,
@@ -480,6 +486,7 @@ export class Studio {
 
   /** The monitor header's marks: the range looped, and what the frame and the project make worth saying. */
   private updateMarks(): void {
+    this.io.update(this.state.project.inOut, timelineEnd(this.state.timeline));
     this.monitorHead.update({
       looping: this.looping,
       inOut: this.state.project.inOut,

@@ -47,6 +47,12 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       state.setInOut(marks);
       return true;
     }
+    case 'goToMark': {
+      const at = state.project.inOut[action.which];
+      if (at === null) state.say(`There is no ${action.which === 'in' ? 'In' : 'Out'} point`);
+      else host.seek(at);
+      return true;
+    }
     case 'deselect':
       state.deselectAll();
       return true;

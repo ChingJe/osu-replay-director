@@ -35,6 +35,7 @@ export type TimelineAction =
   | { readonly type: 'snap' }
   | { readonly type: 'shuttle'; readonly direction: 'reverse' | 'pause' | 'forward' }
   | { readonly type: 'mark'; readonly which: 'in' | 'out' }
+  | { readonly type: 'goToMark'; readonly which: 'in' | 'out' }
   | { readonly type: 'clearMark'; readonly which: 'in' | 'out' | 'both' }
   | { readonly type: 'deselect' }
   | { readonly type: 'loop' }
@@ -178,6 +179,18 @@ const ROWS: readonly TimelineRow[] = [
     text: 'Set the Out point at the playhead',
     action: { type: 'mark', which: 'out' },
     ...same(k('KeyO')),
+  },
+  {
+    id: 'studio.goToIn',
+    text: 'Go to the In point',
+    action: { type: 'goToMark', which: 'in' },
+    ...same(k('S+KeyI')),
+  },
+  {
+    id: 'studio.goToOut',
+    text: 'Go to the Out point',
+    action: { type: 'goToMark', which: 'out' },
+    ...same(k('S+KeyO')),
   },
   {
     id: 'studio.clearIn',

@@ -1,18 +1,28 @@
 // End-to-end check of what clears the studio's selection and what the inspector shows then: a
 // click on the black around the picture, on the empty part of a lane, between the tracks or below
 // them (not a drag), and Ctrl+Shift+A; the inspector goes back to the Project (with its In and
-// Out). A double press on a gap selects it ("Empty space").
+// Out). A double press on a gap selects it ("Empty space"). The In and Out buttons under the
+// monitor do what the keys do and show the marks and their length.
 // Screenshots go to test-results/e2e.
+import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp } from './launch.ts';
+import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { savedProjectWhen } from './saved.ts';
+import { rulerBox } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
 const inspector = '[data-studio="inspector"]';
+/** Where the playhead's line is on the page (px): the video time it stands at, on the lanes. */
+const playheadX = async (): Promise<number> =>
+  (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
+/** Where the playhead stood when each mark was set. */
+const markedAt = { in: 0, out: 0 };
 const kind = (): Promise<string> =>
   page.locator(`${inspector} .studio-insp__kind`).first().innerText();
 
@@ -37,6 +47,11 @@ async function inspectorShowsSelection(): Promise<void> {
 async function selectClip(): Promise<void> {
   await page.locator('[data-lane="main"] [data-kind="scene"]').first().click();
   await inspectorShowsSelection();
+}
+
+async function shot(name: string): Promise<void> {
+  await waitForStableLayout(page, ['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
 }
 
 beforeAll(async () => {
@@ -161,5 +176,98 @@ describe('a gap', () => {
     await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
     await inspectorShows('project');
     await page.keyboard.press('Control+KeyZ');
+  });
+});
+
+describe('the In and Out buttons under the monitor', () => {
+  const read = (name: string): Promise<string> =>
+    page.locator(`[data-studio="${name}"]`).first().innerText();
+
+  it('show no marks at first, with the buttons that need one off', async () => {
+    expect(await read('io-in')).toBe('—');
+    expect(await read('io-out')).toBe('—');
+    expect(await read('io-length')).toBe('whole video');
+    for (const name of ['go-in', 'go-out', 'io-clear']) {
+      expect(await page.locator(`[data-studio="${name}"]`).isDisabled()).toBe(true);
+    }
+  });
+
+  it('mark in and out at the playhead, as the keys do, and show them with the length', async () => {
+    const ruler = await rulerBox(page);
+    await page.mouse.click(ruler.x + 200, ruler.y + ruler.height / 2);
+    await page.click('[data-studio="mark-in"]');
+    markedAt.in = await playheadX();
+    await page.mouse.click(ruler.x + 500, ruler.y + ruler.height / 2);
+    await page.click('[data-studio="mark-out"]');
+    markedAt.out = await playheadX();
+    await page.waitForSelector('[data-flag="out"]');
+    const saved = (await savedProjectWhen(page, (now) => now.project.inOut.out !== null)).project
+      .inOut;
+    expect(saved.in).not.toBeNull();
+    expect(saved.out).toBeGreaterThan(saved.in!);
+    expect(await read('io-in')).not.toBe('—');
+    expect(await read('io-out')).not.toBe('—');
+    expect(await read('io-length')).not.toBe('whole video');
+    // The Project panel in the inspector reads the same marks.
+    await page.keyboard.press('Control+Shift+KeyA');
+    await inspectorShows('project');
+    expect(await page.locator(inspector).innerText()).toContain(await read('io-in'));
+    await shot('studio-io-controls');
+  });
+
+  it('go to In and Out move the playhead; Shift+I and Shift+O do too', async () => {
+    const ruler = await rulerBox(page);
+    const goes = async (act: () => Promise<void>, to: number): Promise<void> => {
+      await page.mouse.click(ruler.x + 800, ruler.y + ruler.height / 2);
+      await act();
+      await expect.poll(async () => Math.abs((await playheadX()) - to)).toBeLessThan(2);
+    };
+    await goes(() => page.click('[data-studio="go-in"]'), markedAt.in);
+    await goes(() => page.click('[data-studio="go-out"]'), markedAt.out);
+    await goes(() => page.keyboard.press('Shift+KeyI'), markedAt.in);
+    await goes(() => page.keyboard.press('Shift+KeyO'), markedAt.out);
+  });
+
+  it('fit in the transport row of a 1280 px window', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForTimeout(400);
+    const row = page.locator('[data-player="controls"] .controls');
+    // No control is cut or covered: every one of the row is inside it, and none overlaps the next.
+    const boxes = await row.evaluate((node) =>
+      [...node.querySelectorAll<HTMLElement>(':scope > *')]
+        .filter((child) => child.offsetParent !== null)
+        .map((child) => {
+          const box = child.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        }),
+    );
+    const area = (await row.boundingBox())!;
+    for (const [index, box] of boxes.entries()) {
+      expect(box.left).toBeGreaterThanOrEqual(area.x - 1);
+      expect(box.right).toBeLessThanOrEqual(area.x + area.width + 1);
+      for (const other of boxes.slice(index + 1)) {
+        const apart =
+          other.left >= box.right - 0.5 ||
+          other.right <= box.left + 0.5 ||
+          other.top >= box.bottom - 0.5 ||
+          other.bottom <= box.top + 0.5;
+        expect(apart).toBe(true);
+      }
+    }
+    for (const name of ['mark-in', 'mark-out', 'go-in', 'go-out', 'io-clear']) {
+      expect(await page.locator(`[data-studio="${name}"]`).isVisible()).toBe(true);
+    }
+    await shot('studio-io-controls-1280');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+  });
+
+  it('clear takes both marks away', async () => {
+    await page.click('[data-studio="io-clear"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-studio="io-in"]')?.textContent === '—',
+    );
+    expect(await read('io-length')).toBe('whole video');
+    const saved = await savedProjectWhen(page, (now) => now.project.inOut.in === null);
+    expect(saved.project.inOut).toEqual({ in: null, out: null });
   });
 });

@@ -180,6 +180,7 @@ export function mountStudio(host: StudioHost): Studio {
   panel.onTime(() => studio.setTime());
   top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);
+  panel.insertControl(studio.inOutControls);
   panel.insertControl(studio.button);
   return studio;
 }
