@@ -1,10 +1,7 @@
 /**
- * H.264 sequence parameter sets made in code (no video files of anyone else's), and what ffmpeg
- * reads out of one: the tests of the reordering declaration check a patched SPS against a reader
- * that is not ours.
+ * H.264 sequence parameter sets made in code (no video files of anyone else's), for the tests of
+ * the reordering declaration (`h264-trace.ts` reads them back with ffmpeg).
  */
-import { spawnSync } from 'node:child_process';
-import { FFMPEG } from './ffmpeg.ts';
 
 /** Writes bits, most significant first. */
 class BitWriter {
@@ -55,9 +52,12 @@ export interface SpsVui {
   aspect?: number;
   signal?: { fullRange: boolean; colour: [number, number, number] | null };
   chromaLocation?: boolean;
-  timing?: { unitsInTick: number; timeScale: number };
-  /** Coded picture buffers of a HRD (NAL HRD parameters). */
+  timing?: { unitsInTick: number; timeScale: number; fixedFrameRate?: boolean };
+  /** Overscan information present, with `overscan_appropriate_flag` set to this. */
+  overscan?: boolean;
+  /** Coded picture buffers of the NAL HRD parameters, and of the VCL HRD parameters. */
   hrd?: number;
+  vclHrd?: number;
   picStruct?: boolean;
   /** The stream's own `max_num_reorder_frames` and `max_dec_frame_buffering`. */
   restriction?: { reorder: number; buffering: number };
@@ -71,10 +71,30 @@ export interface SpsOptions {
   frameMbsOnly?: boolean;
   pocType?: 0 | 1 | 2;
   refFrames?: number;
-  /** Scaling lists (high profiles): how many of the 8 are present. */
+  /** The chroma format of a high profile: 1 (4:2:0, the default) or 3 (4:4:4). */
+  chroma?: 1 | 3;
+  /** With 4:4:4: the colour planes are coded apart (`separate_colour_plane_flag`). */
+  separatePlanes?: boolean;
+  /** Scaling lists (high profiles): how many are present (of 8, or 12 for 4:4:4). */
   scalingLists?: number;
   cropping?: boolean;
   vui?: SpsVui;
+}
+
+/** The HRD parameters of `cpbs` coded picture buffers. */
+function writeHrd(w: BitWriter, cpbs: number): void {
+  w.ue(cpbs - 1);
+  w.u(4, 3);
+  w.u(4, 5);
+  for (let cpb = 0; cpb < cpbs; cpb++) {
+    w.ue(1000 + cpb);
+    w.ue(2000 + cpb);
+    w.flag(cpb % 2 === 0);
+  }
+  w.u(5, 23);
+  w.u(5, 23);
+  w.u(5, 23);
+  w.u(5, 24);
 }
 
 const HIGH = new Set([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135]);
@@ -89,6 +109,8 @@ export function buildSps(options: SpsOptions = {}): Uint8Array {
     frameMbsOnly = true,
     pocType = 0,
     refFrames = 4,
+    chroma = 1,
+    separatePlanes = false,
     scalingLists = 0,
     cropping = false,
     vui,
@@ -99,13 +121,14 @@ export function buildSps(options: SpsOptions = {}): Uint8Array {
   w.u(8, level);
   w.ue(0);
   if (HIGH.has(profile)) {
-    w.ue(1);
+    w.ue(chroma);
+    if (chroma === 3) w.flag(separatePlanes);
     w.ue(0);
     w.ue(0);
     w.flag(false);
     w.flag(scalingLists > 0);
     if (scalingLists > 0) {
-      for (let list = 0; list < 8; list++) {
+      for (let list = 0; list < (chroma === 3 ? 12 : 8); list++) {
         const present = list < scalingLists;
         w.flag(present);
         if (!present) continue;
@@ -145,7 +168,8 @@ export function buildSps(options: SpsOptions = {}): Uint8Array {
         w.u(16, 3);
       }
     }
-    w.flag(false);
+    w.flag(vui.overscan !== undefined);
+    if (vui.overscan !== undefined) w.flag(vui.overscan);
     w.flag(vui.signal !== undefined);
     if (vui.signal !== undefined) {
       w.u(3, 5);
@@ -162,25 +186,14 @@ export function buildSps(options: SpsOptions = {}): Uint8Array {
     if (vui.timing !== undefined) {
       w.u(32, vui.timing.unitsInTick);
       w.u(32, vui.timing.timeScale);
-      w.flag(true);
+      w.flag(vui.timing.fixedFrameRate ?? true);
     }
     w.flag(vui.hrd !== undefined);
-    if (vui.hrd !== undefined) {
-      w.ue(vui.hrd - 1);
-      w.u(4, 3);
-      w.u(4, 5);
-      for (let cpb = 0; cpb < vui.hrd; cpb++) {
-        w.ue(1000 + cpb);
-        w.ue(2000 + cpb);
-        w.flag(cpb % 2 === 0);
-      }
-      w.u(5, 23);
-      w.u(5, 23);
-      w.u(5, 23);
-      w.u(5, 24);
-      w.flag(false);
-    }
-    w.flag(false);
+    if (vui.hrd !== undefined) writeHrd(w, vui.hrd);
+    w.flag(vui.vclHrd !== undefined);
+    if (vui.vclHrd !== undefined) writeHrd(w, vui.vclHrd);
+    // low_delay_hrd_flag
+    if (vui.hrd !== undefined || vui.vclHrd !== undefined) w.flag(false);
     w.flag(vui.picStruct === true);
     w.flag(vui.restriction !== undefined);
     if (vui.restriction !== undefined) {
@@ -204,43 +217,19 @@ export function buildAvcC(
   sps: readonly Uint8Array[],
   pps: readonly Uint8Array[] = [PPS],
   tail: readonly number[] = [],
+  /** The bytes of each NAL unit's length in the samples (1 to 4). */
+  lengthSize = 4,
 ): Uint8Array {
-  const out: number[] = [1, sps[0]![1]!, sps[0]![2]!, sps[0]![3]!, 0xff, 0xe0 | sps.length];
+  const out: number[] = [
+    1,
+    sps[0]![1]!,
+    sps[0]![2]!,
+    sps[0]![3]!,
+    0xfc | (lengthSize - 1),
+    0xe0 | sps.length,
+  ];
   for (const unit of sps) out.push(unit.length >> 8, unit.length & 0xff, ...unit);
   out.push(pps.length);
   for (const unit of pps) out.push(unit.length >> 8, unit.length & 0xff, ...unit);
   return Uint8Array.from([...out, ...tail]);
-}
-
-/** The values ffmpeg's header trace reads from `nals`, by syntax element's name, in order. */
-export function traceHeaders(nals: readonly Uint8Array[]): Map<string, number[]> {
-  const stream = Uint8Array.from(nals.flatMap((nal) => [0, 0, 0, 1, ...nal]));
-  const result = spawnSync(
-    FFMPEG,
-    [
-      '-v',
-      'trace',
-      '-f',
-      'h264',
-      '-i',
-      'pipe:0',
-      '-c',
-      'copy',
-      '-bsf:v',
-      'trace_headers',
-      '-f',
-      'null',
-      '-',
-    ],
-    { input: stream, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-  );
-  const values = new Map<string, number[]>();
-  for (const line of result.stderr.split('\n')) {
-    const match = /trace_headers[^\]]*\]\s+\d+\s+(\S+)\s+[01]+ = (-?\d+)/.exec(line);
-    if (match === null) continue;
-    const list = values.get(match[1]!) ?? [];
-    list.push(Number(match[2]));
-    values.set(match[1]!, list);
-  }
-  return values;
 }

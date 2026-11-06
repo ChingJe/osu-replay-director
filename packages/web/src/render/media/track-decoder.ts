@@ -28,7 +28,7 @@
  */
 
 import { declareReorder, decodeStarts } from '@ord/core';
-import type { VideoTrack } from '@ord/core';
+import type { DeclaredReorder, VideoTrack } from '@ord/core';
 
 /** A decoded frame (WebCodecs' `VideoFrame`, or a fake in tests). */
 export interface DecodedFrame {
@@ -61,7 +61,7 @@ export class TrackDecoder {
   private readonly track: VideoTrack;
   private readonly bytes: Uint8Array;
   /** An H.264 stream's reordering as the decoder is told it (`videoDecoderConfig`); null for others. */
-  private readonly reorder: ReturnType<typeof declareReorder>;
+  private readonly reorder: DeclaredReorder | null;
   private readonly codec: FrameCodec;
   private readonly onFrame: (index: number, frame: DecodedFrame) => void;
   /** Presentation index of each sample (decode order). */
@@ -157,9 +157,9 @@ export class TrackDecoder {
     this.codec.decode({
       type: key ? 'key' : 'delta',
       timestamp: this.presentationOf[sample]!,
-      // Parameter sets come with key frames: the decoder takes the stream's own word over the
-      // configuration's, so these say the same as it.
-      data: key && this.reorder !== null ? this.reorder.sample(data) : data,
+      // A parameter set repeated in a sample overrides the configuration's, so it says the same
+      // as it (only a sample that has one is copied).
+      data: this.reorder === null ? data : this.reorder.sample(data),
     });
   }
 

@@ -6,8 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
-import { PPS, buildAvcC, buildSps, traceHeaders } from '../../../test-support/h264-sps.ts';
+import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
 import type { SpsOptions } from '../../../test-support/h264-sps.ts';
+import { traceHeaders } from '../../../test-support/h264-trace.ts';
 import { declareReorder } from '../src/video/h264-reorder.ts';
 import type { VideoTrack } from '../src/video/video-info.ts';
 
@@ -130,6 +131,45 @@ describe('declareReorder without ffmpeg', () => {
   });
 });
 
+/** A sample of `nals`, each after its length of `lengthSize` bytes. */
+function sampleOf(lengthSize: number, ...nals: Uint8Array[]): Uint8Array {
+  return Uint8Array.from(
+    nals.flatMap((nal) => {
+      const size: number[] = [];
+      for (let i = lengthSize - 1; i >= 0; i--) size.push(Math.floor(nal.length / 256 ** i) % 256);
+      return [...size, ...nal];
+    }),
+  );
+}
+
+describe('declareReorder in samples', () => {
+  const slice = Uint8Array.of(0x65, 1, 2, 3, 4, 5);
+
+  it.each([1, 2, 3, 4])('patches the SPS of a sample with lengths of %i bytes', (lengthSize) => {
+    const sps = buildSps();
+    const made = declareReorder(trackOf(buildAvcC([sps], [PPS], [], lengthSize), IPBB))!;
+    const patched = firstSps(made.description);
+    expect(made.sample(sampleOf(lengthSize, sps, PPS, slice))).toEqual(
+      sampleOf(lengthSize, patched, PPS, slice),
+    );
+  });
+
+  it('leaves a sample whose patched SPS no longer fits its length field', () => {
+    // An SPS of 252 to 255 bytes fits one length byte; with the VUI added it does not.
+    for (let cpbs = 1; cpbs <= 31; cpbs++) {
+      const sps = buildSps({ vui: { hrd: 31, vclHrd: cpbs } });
+      if (sps.length < 252 || sps.length > 255) continue;
+      const made = declareReorder(trackOf(buildAvcC([sps], [PPS], [], 1), IPBB))!;
+      const length = (made.description[6]! << 8) | made.description[7]!;
+      expect(length).toBeGreaterThan(255);
+      const given = sampleOf(1, sps, PPS, slice);
+      expect(made.sample(given)).toBe(given);
+      return;
+    }
+    throw new Error('No SPS of that size was made.');
+  });
+});
+
 describeWithFfmpeg('declareReorder against ffmpeg', () => {
   it('adds a VUI to an SPS without one', () => {
     const { after } = declared({}, IPBB);
@@ -205,5 +245,79 @@ describeWithFfmpeg('declareReorder against ffmpeg', () => {
     const { after } = declared({ vui: { timing: { unitsInTick: 0x100, timeScale: 1 } } }, IPBB);
     expect(after.get('time_scale')).toEqual([1]);
     expect(after.get('max_num_reorder_frames')).toEqual([2]);
+  });
+  it('writes emulation prevention bytes where its output needs them', () => {
+    // Thirty-five zero bits (a time scale of 2^31, then flags off) end the part kept and begin what
+    // is written: for some alignments of those bits the written bytes need an escape.
+    let escaped = 0;
+    for (let refFrames = 0; refFrames < 12; refFrames++) {
+      const options: SpsOptions = {
+        refFrames,
+        vui: { timing: { unitsInTick: 1, timeScale: 0x80000000, fixedFrameRate: false } },
+      };
+      const made = declareReorder(trackOf(buildAvcC([buildSps(options)]), IPBB))!;
+      if (firstSps(made.description).join(',').includes('0,0,3')) escaped++;
+      // What follows the zeros is what was written: it reads back whole only when escaped.
+      const { after } = declared(options, IPBB);
+      expect(after.get('max_num_reorder_frames')).toEqual([2]);
+      expect(after.get('max_dec_frame_buffering')).toEqual([Math.max(4, refFrames)]);
+    }
+    expect(escaped).toBeGreaterThan(0);
+  });
+
+  it('holds back enough buffering for the reference frames of a small level', () => {
+    // Level 1.0 holds 396 macroblocks: one frame of 380; the SPS has three reference frames.
+    const { after } = declared({ level: 10, widthMbs: 20, heightMapUnits: 19, refFrames: 3 }, IPB);
+    expect(after.get('max_dec_frame_buffering')).toEqual([3]);
+  });
+
+  it('reads VCL HRD parameters without NAL ones', () => {
+    const { after } = declared({ vui: { vclHrd: 3 } }, IPBB);
+    expect(after.get('max_num_reorder_frames')).toEqual([2]);
+  });
+
+  it('reads both kinds of HRD parameters', () => {
+    const { after } = declared({ vui: { hrd: 2, vclHrd: 1 } }, IPBB);
+    expect(after.get('max_num_reorder_frames')).toEqual([2]);
+  });
+
+  it('reads the overscan information of a VUI', () => {
+    const { after } = declared({ vui: { overscan: true, aspect: 1 } }, IPBB);
+    expect(after.get('max_num_reorder_frames')).toEqual([2]);
+    expect(after.get('overscan_appropriate_flag')).toEqual([1]);
+  });
+
+  it('reads 4:4:4 SPS units, with separate colour planes and twelve scaling lists', () => {
+    for (const separatePlanes of [false, true]) {
+      const { after } = declared(
+        { profile: 244, chroma: 3, separatePlanes, scalingLists: 12 },
+        IPBB,
+      );
+      expect(after.get('separate_colour_plane_flag')).toEqual([separatePlanes ? 1 : 0]);
+      expect(after.get('max_num_reorder_frames')).toEqual([2]);
+    }
+  });
+
+  it('patches every SPS of a record, or none', () => {
+    const first = buildSps();
+    const second = buildSps({ widthMbs: 80, heightMapUnits: 45, level: 31 });
+    const made = declareReorder(trackOf(buildAvcC([first, second]), IPBB))!;
+    const record = made.description;
+    const firstLength = (record[6]! << 8) | record[7]!;
+    const secondAt = 8 + firstLength;
+    const secondLength = (record[secondAt]! << 8) | record[secondAt + 1]!;
+    const patchedSecond = record.subarray(secondAt + 2, secondAt + 2 + secondLength);
+    expect(traceHeaders([firstSps(record), PPS]).get('max_num_reorder_frames')).toEqual([2]);
+    expect(traceHeaders([patchedSecond, PPS]).get('max_num_reorder_frames')).toEqual([2]);
+    // One that has its own word, or cannot be read: the record stays as it is.
+    const own = buildSps({ vui: { restriction: { reorder: 1, buffering: 4 } } });
+    expect(declareReorder(trackOf(buildAvcC([first, own]), IPBB))).toBeNull();
+    expect(declareReorder(trackOf(buildAvcC([first, first.subarray(0, 6)]), IPBB))).toBeNull();
+  });
+
+  it('leaves an SPS that has more after its VUI than the trailing bits', () => {
+    const sps = buildSps({ vui: { aspect: 1 } });
+    const odd = Uint8Array.from([...sps, 0xab]);
+    expect(declareReorder(trackOf(buildAvcC([odd]), IPBB))).toBeNull();
   });
 });

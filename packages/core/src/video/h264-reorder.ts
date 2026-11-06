@@ -80,30 +80,29 @@ function make(track: Readonly<VideoTrack>): DeclaredReorder | null {
   };
 }
 
-/** The `avcC` record `record` with every SPS patched; null when none was (ISO/IEC 14496-15 §5.3.3). */
+/** The `avcC` record `record` with every SPS patched; null unless all of them were (ISO/IEC 14496-15 §5.3.3). */
 function patchConfiguration(record: Uint8Array, depth: number): Uint8Array | null {
   if (record.length < 7) return null;
   const parts: Uint8Array[] = [record.subarray(0, 6)];
   const units = record[5]! & 0x1f;
   let at = 6;
-  let changed = false;
+  if (units === 0) return null;
   for (let unit = 0; unit < units; unit++) {
     if (at + 2 > record.length) return null;
     const length = (record[at]! << 8) | record[at + 1]!;
     if (at + 2 + length > record.length) return null;
     const nal = record.subarray(at + 2, at + 2 + length);
+    // All or nothing: a record with some SPS units patched and some not would say two things.
     const patched = (nal[0]! & 0x1f) === SPS_NAL ? patchSps(nal, depth) : null;
-    const kept = patched ?? nal;
-    changed ||= patched !== null;
-    parts.push(Uint8Array.of(kept.length >> 8, kept.length & 0xff), kept);
+    if (patched === null || patched.length > 0xffff) return null;
+    parts.push(Uint8Array.of(patched.length >> 8, patched.length & 0xff), patched);
     at += 2 + length;
   }
-  if (!changed) return null;
   parts.push(record.subarray(at));
   return concat(parts);
 }
 
-/** The sample `data` (NAL units, each after its length) with every SPS patched; `data` when none was. */
+/** The sample `data` (NAL units, each after its length) with every SPS patched; `data` when none was (or one cannot be). */
 function patchSample(data: Uint8Array, lengthSize: number, depth: number): Uint8Array {
   const parts: Uint8Array[] = [];
   let changed = false;
@@ -118,6 +117,8 @@ function patchSample(data: Uint8Array, lengthSize: number, depth: number): Uint8
     if (patched === null) {
       parts.push(data.subarray(at, end));
     } else {
+      // A patched SPS that no longer fits the length field: the sample stays as it is.
+      if (patched.length >= 2 ** (8 * lengthSize)) return data;
       changed = true;
       const size = new Uint8Array(lengthSize);
       for (let i = 0, rest = patched.length; i < lengthSize; i++, rest = Math.floor(rest / 256)) {
@@ -263,6 +264,8 @@ interface SpsFacts {
   /** Where the VUI's `bitstream_restriction_flag` is (only with a VUI). */
   restrictionFlagAt: number;
   restricted: boolean;
+  /** Where the bits that are read end (what follows should be the trailing bits). */
+  end: number;
   /** The frames its decoded picture buffer may hold. */
   dpbFrames: number;
   refFrames: number;
@@ -319,6 +322,7 @@ function readSps(bits: Uint8Array): SpsFacts {
     hasVui,
     restrictionFlagAt: vuiFlagAt,
     restricted: false,
+    end: reader.at,
     dpbFrames,
     refFrames,
   };
@@ -346,7 +350,15 @@ function readSps(bits: Uint8Array): SpsFacts {
   reader.bit();
   facts.restrictionFlagAt = reader.at;
   facts.restricted = reader.bit() === 1;
+  facts.end = reader.at;
   return facts;
+}
+
+/** Whether `bits` from `at` on are an rbsp_trailing_bits: a one, then zeros. */
+function onlyTrailingBits(bits: Uint8Array, at: number): boolean {
+  if (bits[at] !== 1) return false;
+  for (let i = at + 1; i < bits.length; i++) if (bits[i] !== 0) return false;
+  return true;
 }
 
 /** Appends the Exp-Golomb code of `value` to `bits`. */
@@ -372,6 +384,9 @@ function patchSps(nal: Uint8Array, depth: number): Uint8Array | null {
     throw error;
   }
   if (facts.restricted) return null;
+  // Only the trailing bits (a one, then zeros) may follow what was read: anything else means the
+  // SPS was not read as it is written, and it is better left alone than rewritten.
+  if (!onlyTrailingBits(bits, facts.end)) return null;
   const out = Array.from(
     bits.subarray(0, facts.hasVui ? facts.restrictionFlagAt : facts.vuiFlagAt),
   );
