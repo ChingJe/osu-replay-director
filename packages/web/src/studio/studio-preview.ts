@@ -97,6 +97,11 @@ export class StudioPreview {
     return this.host.canvas;
   }
 
+  /** The element the picture is in (the monitor's zoom scales and moves it). */
+  get picture(): HTMLElement {
+    return this.host.picture;
+  }
+
   /** Frames not drawn in the last second because the computer was behind. */
   get dropped(): number {
     return this.host.dropped;

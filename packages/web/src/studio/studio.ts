@@ -41,6 +41,7 @@ import { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor.ts';
 import { MonitorHeader } from './monitor-header.ts';
+import { MonitorZoom } from './monitor-zoom.ts';
 import { nudgeClips } from './monitor-nudge.ts';
 import { clipsOnPicture } from './monitor-pick.ts';
 import { createPickSurface } from './pick-surface.ts';
@@ -84,6 +85,7 @@ export class Studio {
   private readonly stopProfiles: () => void;
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
+  private readonly zoom: MonitorZoom;
   private readonly preview: StudioPreview;
   private readonly io: IoControls;
   private readonly saved: SaveStatusChip;
@@ -244,10 +246,19 @@ export class Studio {
       },
     });
 
+    this.zoom = new MonitorZoom({
+      view: config.view,
+      stage: config.stage,
+      holder: () => this.preview.picture,
+      videoSize: () => config.prefs().export.video,
+      active: () => this.open,
+      playPause: () => config.controller.playPause(),
+      changed: () => this.place(),
+    });
     this.monitorHead = new MonitorHeader(() => {
       this.monitor.setSafeAreas(!this.monitor.safeAreas);
       return this.monitor.safeAreas;
-    });
+    }, this.zoom);
 
     this.workspaces = new StudioWorkspaces({
       screen: config.screen,
@@ -353,6 +364,7 @@ export class Studio {
   place(): void {
     // The picture is the preview's canvas once it is made, else the player's own.
     this.preview.fit();
+    this.zoom.refresh();
     this.monitor.place(
       this.preview.ready ? this.preview.canvas : this.config.stage.querySelector('canvas'),
     );
@@ -481,6 +493,7 @@ export class Studio {
       this.monitor.refreshHover();
     }
     this.monitorHead.setScene(this.playhead.picture());
+    this.monitorHead.setPlaying(this.preview.playing);
     // The card on the monitor is named on its layer (for the styles and the tests).
     const card = this.playhead.card();
     this.monitor.setScene(card === null ? null : { kind: card, name: sceneName(card) });
@@ -655,6 +668,12 @@ export class Studio {
       event.stopPropagation();
       return;
     }
+    // Space held over a zoomed monitor pans it; Shift+Z over the monitor goes back to Fit.
+    if (this.open && this.zoom.key(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const action = studioKey(event);
     // The timeline's keys (the arrows step a frame only while it has the focus).
     const timelineKey =
@@ -768,6 +787,7 @@ export class Studio {
     this.workspaces.destroy();
     this.config.scenes.destroy();
     this.monitor.dispose();
+    this.zoom.dispose();
     this.timeline.destroy();
     for (const part of [this.library.element, this.monitorHead.element, this.inspector.element]) {
       part.remove();

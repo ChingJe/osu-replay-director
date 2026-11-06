@@ -366,3 +366,9 @@
     display: none;
   }
 }
+
+/* While the picture is panned with Space or the middle button. */
+.playback-view.is-panning,
+.playback-view.is-panning .studio-frame {
+  cursor: grabbing;
+}

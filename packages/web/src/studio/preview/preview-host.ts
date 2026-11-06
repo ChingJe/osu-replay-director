@@ -127,6 +127,11 @@ export class PreviewHost {
     config.stage.append(this.holder);
   }
 
+  /** The element the picture's canvas is in: the monitor scales and moves it to zoom and pan. */
+  get picture(): HTMLElement {
+    return this.holder;
+  }
+
   /** The canvas the video is drawn on; null before the preview is ready. */
   get canvas(): HTMLCanvasElement | null {
     return this.renderer?.canvas ?? null;

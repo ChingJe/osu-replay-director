@@ -6,7 +6,10 @@
 
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { Select } from '../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
+import type { MonitorZoom } from './monitor-zoom.ts';
+import { ZOOM_STEPS, zoomLabel } from './monitor-zoom-model.ts';
 import type { InOut } from './project.ts';
 import { formatTenths } from './timeline/labels.ts';
 
@@ -29,9 +32,19 @@ export class MonitorHeader {
   private readonly loop: HTMLElement;
   private readonly dropped: HTMLElement;
   private readonly badges: HTMLElement;
+  private readonly zoomMenu: Select<string>;
+  private readonly sharp: HTMLElement;
+  private readonly zoom: MonitorZoom;
+  /** What the menu shows now (to touch the page only when it changes). */
+  private zoomShown = '';
+  private playing = false;
 
-  /** `toggleSafeAreas` flips the safe areas on the picture and says whether they are shown now. */
-  constructor(toggleSafeAreas: () => boolean) {
+  /**
+   * `toggleSafeAreas` flips the safe areas on the picture and says whether they are shown now;
+   * `zoom` is the monitor's zoom, which the menu shows and sets.
+   */
+  constructor(toggleSafeAreas: () => boolean, zoom: MonitorZoom) {
+    this.zoom = zoom;
     const safe = el('button', {
       class: 'btn btn--ghost btn--sm',
       text: 'Safe areas',
@@ -59,16 +72,75 @@ export class MonitorHeader {
       },
     });
     this.dropped.hidden = true;
+    this.zoomMenu = new Select<string>({
+      label: 'Zoom the picture',
+      options: this.zoomOptions(),
+      value: 'fit',
+      small: true,
+      name: 'monitor-zoom',
+      onChange: (value) => {
+        this.zoom.zoomTo(value === 'fit' ? null : Number(value));
+        // The menu's button would take the next Space (to play, or to pan); the keys go to the studio.
+        this.zoomMenu.element.querySelector('button')?.blur();
+      },
+    });
+    this.zoomMenu.element.dataset.tip =
+      '100% shows a pixel of the video on a pixel of the screen. Ctrl+wheel zooms at the pointer; Space+drag or the middle button pans; Shift+Z (over the monitor) goes back to Fit.';
+    this.sharp = el('span', {
+      class: 'studio-readout studio-readout--warn',
+      text: 'Playing at lower resolution',
+      attrs: {
+        'data-studio': 'zoom-hint',
+        'data-tip':
+          'While the video plays, the picture is drawn at most 1080 lines tall and without motion blur. Paused, it is the exported picture, at the exported size.',
+      },
+    });
+    this.sharp.hidden = true;
+    zoom.subscribe(() => this.showZoom());
     this.badges = el('span', { class: 'studio-badges', attrs: { 'data-studio': 'badges' } });
     this.element = el('div', { class: 'studio-panel__head studio-monhead' }, [
       el('span', { class: 'studio-panel__title', text: 'Program' }),
       el('span', { class: 'studio-readout' }, [el('span', { text: 'Scene ' }), this.scene]),
-      el('span', { class: 'studio-readout', text: 'Fit 1920×1080' }),
+      this.zoomMenu.element,
+      this.sharp,
       this.loop,
       this.dropped,
       this.badges,
       safe,
     ]);
+  }
+
+  /** The menu's options: Fit with the zoom it comes to now, the steps, and the zoom the picture has when it is none of them. */
+  private zoomOptions(): { value: string; label: string }[] {
+    const fit = this.zoom.fitZoom;
+    const options = [{ value: 'fit', label: `Fit ${zoomLabel(fit)}` }];
+    const current = this.zoom.view.zoom;
+    const steps = [...ZOOM_STEPS];
+    if (current !== null && !steps.some((step) => Math.abs(step - current) < 1e-6)) {
+      steps.push(current);
+      steps.sort((a, b) => a - b);
+    }
+    for (const step of steps) options.push({ value: String(step), label: zoomLabel(step) });
+    return options;
+  }
+
+  /** Says whether the preview plays: a picture zoomed past 100 % plays at a lower resolution than it stands at. */
+  setPlaying(playing: boolean): void {
+    this.playing = playing;
+    this.sharp.hidden = !(playing && this.zoom.zoom > 1 + 1e-9);
+  }
+
+  /** The menu shows the zoom the picture has now. */
+  showZoom(): void {
+    this.setPlaying(this.playing);
+    const options = this.zoomOptions();
+    const current = this.zoom.view.zoom;
+    const value = current === null ? 'fit' : String(current);
+    const shown = `${value}|${options.map((option) => option.label).join('|')}`;
+    if (shown === this.zoomShown) return;
+    this.zoomShown = shown;
+    this.zoomMenu.setOptions(options);
+    this.zoomMenu.setValue(value);
   }
 
   /** Names the scene the picture shows. */
