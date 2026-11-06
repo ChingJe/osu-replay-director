@@ -10,7 +10,7 @@
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
-import type { LayoutRect, PlacedElement } from '@ord/core';
+import type { PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { matchTimelineKey } from '../keys/shortcuts.ts';
@@ -23,8 +23,6 @@ import { createStudioTools } from './studio-tools.ts';
 import type { StudioToolbarParts } from './studio-tools.ts';
 import { StudioPreview } from './studio-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
-import type { ElementShown } from '../render/types.ts';
-import { elementOpacity } from '../geometry/layer-place.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
@@ -34,6 +32,7 @@ import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { runStudioAction, studioKey } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
+import { studioTiming } from './studio-timing.ts';
 import { canDelete, canHide, deleteElement, elementName, updateElement } from './layout-edit.ts';
 import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
@@ -54,7 +53,6 @@ import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { sceneName } from './timeline/labels.ts';
-import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** How often the inspector follows the playhead while it plays, ms. */
 const PANEL_INTERVAL_MS = 120;
@@ -99,12 +97,8 @@ export class Studio {
   private readonly nudging: Nudge<{ at: number; clips: readonly string[] }>;
   private open = false;
   private looping = false;
-  /** What the player's renderer reads of the time line: see {@link elementTime}, {@link elementsShown}. */
-  readonly timing: VideoTiming = {
-    clock: (time) => this.elementTime(time),
-    shown: (time) => this.elementsShown(time),
-    playfield: (time) => this.playfieldShown(time),
-  };
+  /** What the player's renderer reads of the time line (see `studioTiming`). */
+  readonly timing: VideoTiming;
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;
@@ -152,6 +146,7 @@ export class Studio {
       boxes: () => this.preview.boxes(),
       cardFade: (card) => this.scenes.fade(card),
     });
+    this.timing = studioTiming({ state, plans: this.plans, scenes: () => this.scenes });
     this.playhead = new StudioPlayhead({
       state,
       plans: this.plans,
@@ -431,41 +426,6 @@ export class Studio {
       this.status.append(el('span', { class: 'studio-edited', text: 'edited' }));
     }
     this.toolbar.update();
-  }
-
-  /** The element clock at beatmap time `time` (the player's renderer's): the video time it is shown at. */
-  elementTime(time: number): number | null {
-    return videoTimeOfBeatmap(this.state.timeline, time);
-  }
-
-  /**
-   * What the video shows of each element at the video time that beatmap time `time` is shown at
-   * (the player's renderer draws the elements so, as the monitor does); null where the time
-   * line has no play at `time` or cannot be planned.
-   */
-  elementsShown(time: number): ReadonlyMap<string, ElementShown> | null {
-    const at = videoTimeOfBeatmap(this.state.timeline, time);
-    const plan = at === null ? null : this.plans.at(at);
-    if (plan === null) return null;
-    const shown = new Map<string, ElementShown>();
-    for (const layer of plan.layers) {
-      if (layer.kind !== 'element') continue;
-      // Of two layers of an element, the one in front is drawn.
-      shown.set(layer.elementId, {
-        placement: layer.placement,
-        opacity: elementOpacity(layer, (card) => this.scenes.fade(card)),
-      });
-    }
-    return shown;
-  }
-
-  /**
-   * Where the video puts the playfield at the video time that beatmap time `time` is shown at (the
-   * player's renderer draws it there); null where the layout's place stands.
-   */
-  playfieldShown(time: number): LayoutRect | null {
-    const at = videoTimeOfBeatmap(this.state.timeline, time);
-    return at === null ? null : this.plans.playfieldAt(at);
   }
 
   /** Why the project cannot be exported now; null when it can. */
