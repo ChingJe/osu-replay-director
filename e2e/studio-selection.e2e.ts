@@ -158,6 +158,31 @@ describe('clicking on nothing', () => {
   });
 });
 
+describe('Esc in the studio', () => {
+  it('drops the selection and never leaves fullscreen', async () => {
+    const fullScreen = () =>
+      launched.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]!.isFullScreen(),
+      );
+    await launched.app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.setFullScreen(true);
+    });
+    await expect.poll(fullScreen, { timeout: 5000 }).toBe(true);
+    await selectClip();
+    await page.keyboard.press('Escape');
+    await inspectorShows('project');
+    // Nothing left to drop: Esc does nothing at all.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    expect(await fullScreen()).toBe(true);
+    expect(await page.isVisible('.playback[data-studio]')).toBe(true);
+    await launched.app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.setFullScreen(false);
+    });
+    await expect.poll(fullScreen, { timeout: 5000 }).toBe(false);
+  });
+});
+
 describe('a gap', () => {
   it('is empty space for a single press, and "Empty space" for a double press', async () => {
     // The first card deleted leaves a gap before the second.

@@ -56,7 +56,6 @@ export interface StudioHost {
   /** The difficulty played (the scenes look the website's data up by it). */
   readonly target: PlayTarget;
   toast(message: string, kind?: ToastKind): void;
-  isFullScreen(): boolean;
   /** The picture's area changed. */
   wake(): void;
 }
@@ -165,7 +164,6 @@ export function mountStudio(host: StudioHost): Studio {
       end: period.endTime,
     })),
     toast: (message, kind) => host.toast(message, kind),
-    isFullScreen: () => host.isFullScreen(),
     profiles: host.profiles,
     file: host.file,
     layout: host.layout,

@@ -429,11 +429,6 @@ function mountOnce(
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
-      // In the window's fullscreen (F11 or the button), Esc leaves it before the player.
-      if (action.type === 'back' && fullScreen.isOn) {
-        fullScreen.set(false);
-        return;
-      }
       controller.run(action);
     },
     listen,
@@ -619,7 +614,6 @@ function mountOnce(
           save: () => project.keep(),
         },
         toast: (message, kind) => showToast(message, kind),
-        isFullScreen: () => fullScreen.isOn,
         wake,
       }),
       auto: options.replay ? null : autoOptions(setup),

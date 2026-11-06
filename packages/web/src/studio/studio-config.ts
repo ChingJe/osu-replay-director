@@ -82,8 +82,6 @@ export interface StudioConfig {
   readonly markers: MarkersContent;
   readonly breaks: readonly PlaySpan[];
   toast(message: string, kind?: ToastKind): void;
-  /** Whether the window is full screen (Esc then leaves it first). */
-  isFullScreen(): boolean;
   /** The studio opened or closed (the picture's area changed). */
   onToggle(open: boolean): void;
   /** The user's style profiles. */

@@ -648,12 +648,12 @@ describe('the settings screen', () => {
         rows.map((row) => row.getAttribute('data-shortcut')),
       ),
     ).toEqual(['', '']);
-    // The player's Esc, which leaves fullscreen, and the window's F11; neither can change.
+    // The player's Esc, and the window's F11; neither can change.
     expect(
       await page.$$eval('[data-setting="shortcuts"] tr[data-shortcut=""]', (rows) =>
         rows.map((row) => row.textContent),
       ),
-    ).toEqual([expect.stringContaining('leave fullscreen'), expect.stringContaining('F11')]);
+    ).toEqual([expect.stringContaining('Back to the library'), expect.stringContaining('F11')]);
     expect(await page.$('[data-setting="shortcuts"] tr[data-rebindable="true"]')).toBeNull();
     await page.fill('#settings-search', '');
     await page.click('[data-category="shortcuts"]');

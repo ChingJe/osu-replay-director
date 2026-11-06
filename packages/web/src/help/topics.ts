@@ -307,7 +307,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'fullscreen',
     title: 'Fullscreen',
     body: [
-      'F11, or the player’s fullscreen button, puts the window in fullscreen; press either again to leave. It works on every screen, and stays on when you go back to the library. In the player, Esc leaves fullscreen first, instead of going back to the library.',
+      'F11, or the player’s fullscreen button, puts the window in fullscreen; press either again to leave. It works on every screen, and stays on when you go back to the library. Esc never leaves fullscreen: in the player it goes back to the library, and fullscreen stays on.',
     ],
     keywords: ['fullscreen', 'full screen', 'maximize', 'F11', 'Esc'],
     screen: 'player',

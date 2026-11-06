@@ -25,7 +25,7 @@ export const FRAME_STEP_MS = 1000 / 60;
  * | 1 – 6 | playback speed |
  * | H | hide or show the HUD |
  * | N / Shift + N | next / previous timeline marker of the kinds shown |
- * | Esc | back to the library (in the window's fullscreen: leaves fullscreen) |
+ * | Esc | back to the library (it never leaves fullscreen: F11 does) |
  *
  * Nothing with Ctrl, Alt or Meta, which stay the system's.
  */

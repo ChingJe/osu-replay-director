@@ -226,7 +226,7 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
     },
     {
       bindings: [bind(key('Escape', null), { type: 'back' })],
-      text: 'Back to the library (in fullscreen: leave fullscreen; not in the studio)',
+      text: 'Back to the library (not in the studio; it never leaves fullscreen)',
     },
   ],
 };

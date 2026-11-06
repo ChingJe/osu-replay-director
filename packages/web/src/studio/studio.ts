@@ -722,12 +722,13 @@ export class Studio {
   /**
    * Esc in the studio: cancels a drag, pauses the preview, drops the selection. With nothing to
    * cancel it does nothing, so that a press too many loses no work: it neither closes the studio
-   * (E does) nor goes back to the library as the player's Esc does; in fullscreen it still leaves
-   * fullscreen. Returns whether the key is taken from the player.
+   * (E does) nor goes back to the library as the player's Esc does, and it never leaves
+   * fullscreen (F11 does). Returns whether the key is taken from the player.
    */
   private escape(): boolean {
     if (this.open && this.workspaces.thumbnail) {
-      return this.workspaces.escape() || !this.config.isFullScreen();
+      this.workspaces.escape();
+      return true;
     }
     if (this.nudging.cancel()) return true;
     if (this.monitor.cancel() || this.timeline.cancel()) return true;
@@ -745,7 +746,7 @@ export class Studio {
       state.deselectAll();
       return true;
     }
-    return !this.config.isFullScreen();
+    return true;
   }
 
   destroy(): void {
