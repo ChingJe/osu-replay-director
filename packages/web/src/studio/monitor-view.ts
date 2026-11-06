@@ -23,6 +23,12 @@ export interface SelectionShape {
   readonly items: readonly PickTarget[];
   /** The box around them all (several only). */
   readonly shared: LayoutRect | null;
+  /** The box of each of several selected groups: an outline only (no pivot, no handles). */
+  readonly groupBoxes: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly box: LayoutRect;
+  }[];
   /** The selected group's box with its pivot, where the pivot is drawn. */
   readonly group: {
     readonly id: string;
@@ -244,6 +250,25 @@ export class MonitorView {
             handles(),
           ),
         (node) => placeQuad(node, quadOfRect(shared), scale),
+      );
+    }
+    for (const outline of shape.groupBoxes) {
+      take(
+        `outline:${outline.id}`,
+        () =>
+          el(
+            'div',
+            {
+              class: 'studio-sel studio-sel--thin studio-sel--group-outline',
+              attrs: { 'data-studio': 'group-outline', 'data-group': outline.id },
+            },
+            [el('span', { class: 'studio-sel__tag' })],
+          ),
+        (node) => {
+          const tag = node.querySelector('.studio-sel__tag');
+          if (tag !== null) tag.textContent = `Group · ${outline.name}`;
+          placeQuad(node, quadOfRect(outline.box), scale);
+        },
       );
     }
     const { group } = shape;

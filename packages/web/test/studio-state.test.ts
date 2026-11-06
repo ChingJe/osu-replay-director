@@ -170,11 +170,11 @@ describe('the edits of the time line', () => {
     state.edit({ op: 'addTrack', kind: 'video', index: state.timeline.video.length, group: null });
     const tracks = state.timeline.video.slice(-2).map((t) => t.id);
     state.edit({ op: 'group', tracks, name: 'Pair' });
-    expect(state.selected.group).toBe(state.timeline.groups.at(-1)!.id);
+    expect(state.selected.groups).toEqual([state.timeline.groups.at(-1)!.id]);
     expect(state.selected.clips).toHaveLength(0);
     state.edit({ op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false });
     expect(state.selected.clips.length).toBeGreaterThan(0);
-    expect(state.selected.group).toBeNull();
+    expect(state.selected.groups).toEqual([]);
   });
 
   it('drop a gap selection when the time is filled', () => {
@@ -262,7 +262,7 @@ describe('what Delete acts on', () => {
     const main = state.timeline.video[0]!.id;
     const selections = [
       { tracks: [main] },
-      { group: state.timeline.groups[0]!.id },
+      { groups: [state.timeline.groups[0]!.id] },
       { gap: { track: main, start: 100, end: 200 } },
       { unit: ['results'] },
       { clips: ['results'] },
@@ -286,7 +286,7 @@ describe('deselecting everything', () => {
     const main = state.timeline.video[0]!.id;
     const selections = [
       { tracks: [main] },
-      { group: state.timeline.groups[0]!.id },
+      { groups: [state.timeline.groups[0]!.id] },
       { gap: { track: main, start: 100, end: 200 } },
       { unit: ['results'], group: state.timeline.groups[0]!.id },
       { clips: ['results'] },

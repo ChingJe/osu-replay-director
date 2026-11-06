@@ -54,7 +54,7 @@ export function selectionAfterBox(
           ...touched.filter((id) => !base.clips.includes(id)),
         ];
   // What else was selected (tracks, a group) stays: the box only changes which clips are.
-  return { clips, tracks: base.tracks, group: base.group };
+  return { clips, tracks: base.tracks, groups: base.groups };
 }
 
 /** A box of the scroller's content, px. */

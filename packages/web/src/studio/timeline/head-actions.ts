@@ -4,7 +4,7 @@
  */
 
 import type { StudioState } from '../studio-state.ts';
-import { toggleCollapse } from './actions.ts';
+import { groupsActedOn, setGroupsFlag, toggleCollapse } from './actions.ts';
 
 /** Runs the action of the header button `button` (`data-act`, with `data-track` or `data-group`). */
 export function headAction(state: StudioState, button: HTMLElement): void {
@@ -40,19 +40,21 @@ export function headAction(state: StudioState, button: HTMLElement): void {
     case 'collapse':
       if (group) toggleCollapse(state, group);
       break;
+    // On a group row that is one of several selected, the switch is for all of them: they all
+    // take the value the clicked one is switched to.
     case 'group-lock':
-      if (group) state.edit({ op: 'setGroup', group, patch: { locked: !groupOf(group)!.locked } });
+      if (group)
+        setGroupsFlag(state, groupsActedOn(state, group), 'locked', !groupOf(group)!.locked);
       break;
     case 'group-hide': {
       const g = group ? groupOf(group) : undefined;
       if (g?.kind === 'video')
-        state.edit({ op: 'setGroup', group: g.id, patch: { hidden: !g.hidden } });
+        setGroupsFlag(state, groupsActedOn(state, g.id), 'hidden', !g.hidden);
       break;
     }
     case 'group-mute': {
       const g = group ? groupOf(group) : undefined;
-      if (g?.kind === 'audio')
-        state.edit({ op: 'setGroup', group: g.id, patch: { muted: !g.muted } });
+      if (g?.kind === 'audio') setGroupsFlag(state, groupsActedOn(state, g.id), 'muted', !g.muted);
       break;
     }
     case 'add-video':

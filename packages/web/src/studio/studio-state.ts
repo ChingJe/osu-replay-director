@@ -42,8 +42,8 @@ export interface TimelineSelection {
   readonly clips: readonly string[];
   /** The tracks whose headers are selected. */
   readonly tracks: readonly string[];
-  /** The group whose row is selected; null for none. */
-  readonly group: string | null;
+  /** The groups whose rows are selected (Ctrl+click adds one or takes it out). */
+  readonly groups: readonly string[];
   /** The unit of a group row selected: its clips. Null for none. */
   readonly unit: readonly string[] | null;
   /** The gap selected; null for none. */
@@ -53,13 +53,15 @@ export interface TimelineSelection {
 const NO_SELECTION: TimelineSelection = {
   clips: [],
   tracks: [],
-  group: null,
+  groups: [],
   unit: null,
   gap: null,
 };
 
-function hasAnySelected({ clips, tracks, group, unit, gap }: TimelineSelection): boolean {
-  return clips.length > 0 || tracks.length > 0 || group !== null || unit !== null || gap !== null;
+function hasAnySelected({ clips, tracks, groups, unit, gap }: TimelineSelection): boolean {
+  return (
+    clips.length > 0 || tracks.length > 0 || groups.length > 0 || unit !== null || gap !== null
+  );
 }
 
 /** What the state asks of its owner to edit the time line (the play, the frame rate…). */
@@ -363,7 +365,7 @@ export class StudioState {
     const group = ids.find((id) => groups.has(id)) ?? null;
     const selectedTracks = ids.filter((id) => tracks.has(id));
     const clips = ids.filter((id) => !tracks.has(id) && !groups.has(id));
-    if (group !== null) this.select({ group });
+    if (group !== null) this.select({ groups: [group] });
     else if (selectedTracks.length > 0) this.select({ tracks: selectedTracks });
     else this.select({ clips });
   }
@@ -464,7 +466,7 @@ export class StudioState {
     const next: TimelineSelection = {
       clips: selection.clips.filter((id) => clips.has(id)),
       tracks: selection.tracks.filter((id) => trackIds.has(id)),
-      group: selection.group !== null && groups.has(selection.group) ? selection.group : null,
+      groups: selection.groups.filter((id) => groups.has(id)),
       unit:
         selection.unit === null || selection.unit.some((id) => !clips.has(id))
           ? null

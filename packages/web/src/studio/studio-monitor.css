@@ -149,6 +149,11 @@
 .studio-sel--thin {
   box-shadow: 0 0 0 1px var(--color-accent-border);
 }
+/* The box of each of several selected groups: dashed, and the pointer goes through it. */
+.studio-sel--group-outline {
+  border: 1px dashed var(--color-accent);
+  box-shadow: none;
+}
 /* The box around several, and a group's box: they take the pointer (a press moves what is in them). */
 .studio-sel--shared,
 .studio-sel--group {

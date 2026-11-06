@@ -18,6 +18,7 @@ import { actions, button, head, infoRow, note, section } from './parts.ts';
 import { pivotRows } from './pivot-rows.ts';
 import { priorityRow } from './priority-field.ts';
 import { groupPropertyRows } from './property-row.ts';
+import { deleteSelection, setGroupsFlag, ungroupSelection } from '../timeline/actions.ts';
 
 /** A switch for a flag of the group. */
 function flagRow(
@@ -149,6 +150,74 @@ export function groupPanel(ctx: PanelContext, groupId: string): HTMLElement[] {
     ),
     note(
       'Ungroup keeps the picture and the sound as they are: the adjustments are baked into the tracks.',
+    ),
+  );
+  return rows;
+}
+
+/**
+ * The panel's rows for several group rows selected together: what they are, what can be done to
+ * all of them at once, and why the rest (a group's own adjustments, its priority, its pivot, its
+ * name, grouping them) needs a single group.
+ */
+export function groupsPanel(ctx: PanelContext, ids: readonly string[]): HTMLElement[] {
+  const { state } = ctx;
+  const groups = ids.flatMap((id) => state.timeline.groups.find((entry) => entry.id === id) ?? []);
+  if (groups.length === 0) return [];
+  const members = (group: Group): number =>
+    [...state.timeline.video, ...state.timeline.audio].filter((track) => track.group === group.id)
+      .length;
+  const rows: HTMLElement[] = [head('Selection', `${groups.length} groups`)];
+  for (const group of groups) {
+    rows.push(
+      infoRow(
+        group.name,
+        `${group.kind === 'video' ? 'Video' : 'Audio'} · ${members(group)} ${members(group) === 1 ? 'track' : 'tracks'}`,
+      ),
+    );
+  }
+  const flag = (
+    text: string,
+    name: string,
+    key: 'locked' | 'hidden' | 'disabled' | 'muted',
+    value: boolean,
+  ): HTMLElement => button(text, name, () => setGroupsFlag(state, ids, key, value));
+  const video = groups.some((group) => group.kind === 'video');
+  const audio = groups.some((group) => group.kind === 'audio');
+  // Pairs of buttons, one pair to a row: the panel is narrow.
+  const pair = (...buttons: HTMLElement[]): void => {
+    rows.push(actions(...buttons));
+  };
+  if (video) {
+    pair(
+      flag('Disable all', 'groups-disable', 'disabled', true),
+      flag('Enable all', 'groups-enable', 'disabled', false),
+    );
+    pair(
+      flag('Hide all', 'groups-hide', 'hidden', true),
+      flag('Show all', 'groups-show', 'hidden', false),
+    );
+  }
+  if (audio) {
+    pair(
+      flag('Mute all', 'groups-mute', 'muted', true),
+      flag('Unmute all', 'groups-unmute', 'muted', false),
+    );
+  }
+  pair(
+    flag('Lock all', 'groups-lock', 'locked', true),
+    flag('Unlock all', 'groups-unlock', 'locked', false),
+  );
+  rows.push(
+    actions(
+      button('Ungroup all', 'groups-ungroup', () => ungroupSelection(state)),
+      button('Delete all', 'groups-delete', () => deleteSelection(state, false, false), 'danger'),
+    ),
+    note(
+      'Dragging a block of one of these groups on its row moves all of their clips together. Switches on a group row (lock, hide, mute) act on all of them.',
+    ),
+    note(
+      'Not for several groups at once: the name, draw priority, pivot and adjustments (position, scale, rotation, opacity, volume) belong to one group, and a group holds tracks, so groups cannot be grouped into a bigger one. Select a single group for these.',
     ),
   );
   return rows;

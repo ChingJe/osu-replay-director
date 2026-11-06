@@ -61,7 +61,7 @@ export class KeyController {
     const owner = selection?.refs[0]?.owner;
     const { state } = this.host;
     if (owner !== undefined) {
-      state.select(owner.kind === 'clip' ? { clips: [owner.id] } : { group: owner.id });
+      state.select(owner.kind === 'clip' ? { clips: [owner.id] } : { groups: [owner.id] });
     }
     this.host.render();
   }
@@ -85,7 +85,9 @@ export class KeyController {
       const selected = state.selected;
       const ownerSelected =
         owner !== undefined &&
-        (owner.kind === 'clip' ? selected.clips.includes(owner.id) : selected.group === owner.id);
+        (owner.kind === 'clip'
+          ? selected.clips.includes(owner.id)
+          : selected.groups.length === 1 && selected.groups[0] === owner.id);
       this.selection = ownerSelected ? { refs: live } : null;
     }
     this.curve.update();

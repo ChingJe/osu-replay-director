@@ -263,7 +263,27 @@ export class PointerRouter {
     const group = node.dataset.group!;
     const unit: Unit | undefined = unitsOf(state.timeline, group)[Number(node.dataset.unit)];
     if (unit === undefined) return;
-    state.select({ group, unit: unit.clips });
+    const selected = state.selected.groups;
+    if (event.ctrlKey || event.metaKey) {
+      // Ctrl on a block of a group row adds that group to the selection, or takes it out (as on its head).
+      const next = selected.includes(group)
+        ? selected.filter((entry) => entry !== group)
+        : [...selected, group];
+      state.select({ groups: next });
+      return;
+    }
+    if (!this.host.razor() && selected.length > 1 && selected.includes(group)) {
+      // Several groups are selected and a block of one is dragged: the whole groups move together.
+      const clips = selected.flatMap((id) => unitsOf(state.timeline, id).flatMap((u) => u.clips));
+      const starts = selected.flatMap((id) => unitsOf(state.timeline, id));
+      const span = {
+        start: Math.min(...starts.map((u) => u.start)),
+        end: Math.max(...starts.map((u) => u.end)),
+      };
+      this.host.setDrag(moveDrag(pointer, event, clips[0]!, clips, false, false, span));
+      return;
+    }
+    state.select({ groups: [group], unit: unit.clips });
     if (this.host.razor()) {
       const at = snapAt(pointer, event.clientX, event.shiftKey);
       const clips = crossing(state.timeline, unit.clips, at);
@@ -330,7 +350,15 @@ export class PointerRouter {
         : [track];
       state.select({ tracks: next });
     } else if (group !== undefined) {
-      state.select({ group });
+      // Ctrl adds a group row to the selection, or takes it out; a plain press selects it alone.
+      const groups = state.selected.groups;
+      state.select({
+        groups: additive
+          ? groups.includes(group)
+            ? groups.filter((entry) => entry !== group)
+            : [...groups, group]
+          : [group],
+      });
     }
   }
 }

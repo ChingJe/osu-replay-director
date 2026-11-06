@@ -67,7 +67,7 @@ export function groupRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const group = state.timeline.groups.find((entry) => entry.id === place?.track.group);
   if (group === undefined) return [];
   const select = button('Select group', 'select-group', () => {
-    state.select({ group: group.id });
+    state.select({ groups: [group.id] });
   });
   return [
     el('div', { class: 'studio-note studio-note--row' }, [

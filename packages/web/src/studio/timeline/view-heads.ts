@@ -153,7 +153,7 @@ export function groupHead(
   row: Extract<TimelineRow, { kind: 'group' }>,
 ): HTMLElement {
   const { group } = row;
-  const selected = model.selection.group === group.id;
+  const selected = model.selection.groups.includes(group.id);
   const video = group.kind === 'video';
   const head = el('div', {
     class: 'tl-head tl-head--group',

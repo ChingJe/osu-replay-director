@@ -9,6 +9,8 @@ import { frameCard, frameName, playTimeOf } from '../src/studio/frame-name.ts';
 import {
   deleteSelection,
   groupSelection,
+  groupsActedOn,
+  setGroupsFlag,
   splitSelection,
   toggleCollapse,
   toggleEnabled,
@@ -35,7 +37,7 @@ function project(): StudioProject {
 }
 
 const select = (state: ReturnType<typeof newState>, ...clips: string[]) =>
-  state.select({ clips, tracks: [], group: null, unit: null });
+  state.select({ clips, tracks: [], groups: [], unit: null });
 
 describe('the timeline actions of a selection', () => {
   it('split the selected clips and what they are linked to, and say when nothing is selected', () => {
@@ -91,17 +93,111 @@ describe('the timeline actions of a selection', () => {
     const loose = state.timeline.video.filter((track) => track.group === null).map((t) => t.id);
     state.edit({ op: 'addTrack', kind: 'video', index: state.timeline.video.length, group: null });
     const added = state.timeline.video.at(-1)!.id;
-    state.select({ clips: [], tracks: [loose[0]!, added], group: null, unit: null });
+    state.select({ clips: [], tracks: [loose[0]!, added], groups: [], unit: null });
     groupSelection(state);
     const group = state.timeline.groups.at(-1)!;
     expect(state.timeline.video.filter((track) => track.group === group.id)).toHaveLength(2);
-    state.select({ clips: [], tracks: [], group: group.id, unit: null });
+    state.select({ clips: [], tracks: [], groups: [group.id], unit: null });
     toggleCollapse(state);
     expect(state.timeline.groups.find((entry) => entry.id === group.id)!.collapsed).toBe(true);
     // Collapsing is no step of the history.
     expect(state.undoLabel).toContain('Group');
     ungroupSelection(state);
     expect(state.timeline.groups.some((entry) => entry.id === group.id)).toBe(false);
+  });
+});
+
+describe('several group rows selected', () => {
+  /** A time line with two groups of two new video tracks each; returns their ids. */
+  function twoGroups() {
+    const state = newState(project());
+    const ids: string[] = [];
+    for (const name of ['One', 'Two']) {
+      for (let i = 0; i < 2; i += 1) {
+        state.edit({
+          op: 'addTrack',
+          kind: 'video',
+          index: state.timeline.video.length,
+          group: null,
+        });
+      }
+      const tracks = state.timeline.video.slice(-2).map((t) => t.id);
+      state.edit({ op: 'group', tracks, name });
+      ids.push(state.timeline.groups.at(-1)!.id);
+    }
+    state.select({ groups: ids });
+    return { state, ids };
+  }
+
+  it('keeps both selected, and a plain select of one leaves only it', () => {
+    const { state, ids } = twoGroups();
+    expect(state.selected.groups).toEqual(ids);
+    state.select({ groups: [ids[0]!] });
+    expect(state.selected.groups).toEqual([ids[0]]);
+  });
+
+  it('deletes all of them with their tracks in one step', () => {
+    const { state, ids } = twoGroups();
+    const tracks = state.timeline.video.length;
+    deleteSelection(state, false, false);
+    expect(state.timeline.groups.some((group) => ids.includes(group.id))).toBe(false);
+    expect(state.timeline.video).toHaveLength(tracks - 4);
+    expect(state.selected.groups).toEqual([]);
+    state.undo();
+    expect(state.timeline.video).toHaveLength(tracks);
+    expect(ids.every((id) => state.timeline.groups.some((group) => group.id === id))).toBe(true);
+  });
+
+  it('dissolves all of them, keeping the tracks', () => {
+    const { state, ids } = twoGroups();
+    const tracks = state.timeline.video.length;
+    ungroupSelection(state);
+    expect(state.timeline.groups.some((group) => ids.includes(group.id))).toBe(false);
+    expect(state.timeline.video).toHaveLength(tracks);
+  });
+
+  it('locks, hides and disables them together, a flag at a time', () => {
+    const { state, ids } = twoGroups();
+    setGroupsFlag(state, ids, 'locked', true);
+    setGroupsFlag(state, ids, 'hidden', true);
+    setGroupsFlag(state, ids, 'disabled', true);
+    // The rows stay selected together (an edit would otherwise select the first alone).
+    expect(state.selected.groups).toEqual(ids);
+    for (const id of ids) {
+      expect(state.timeline.groups.find((group) => group.id === id)).toMatchObject({
+        locked: true,
+        hidden: true,
+        disabled: true,
+      });
+    }
+    setGroupsFlag(state, ids, 'disabled', false);
+    expect(state.timeline.groups.find((group) => group.id === ids[1])!).toMatchObject({
+      disabled: false,
+      hidden: true,
+    });
+  });
+
+  it('leaves out the groups a flag does not belong to (mute is for sound)', () => {
+    const { state, ids } = twoGroups();
+    const before = state.timeline;
+    setGroupsFlag(state, ids, 'muted', true);
+    expect(state.timeline).toBe(before);
+  });
+
+  it('acts on all of them from the switch of any, and on one alone when it is not selected', () => {
+    const { state, ids } = twoGroups();
+    expect(groupsActedOn(state, ids[1]!)).toEqual(ids);
+    expect(groupsActedOn(state, 'other')).toEqual(['other']);
+    state.select({ groups: [ids[0]!] });
+    expect(groupsActedOn(state, ids[0]!)).toEqual([ids[0]]);
+  });
+
+  it('drops a group that an undo took away from the selection', () => {
+    const { state, ids } = twoGroups();
+    // The last step made the second group.
+    state.undo();
+    expect(state.timeline.groups.some((group) => group.id === ids[1])).toBe(false);
+    expect(state.selected.groups).toEqual([ids[0]]);
   });
 });
 

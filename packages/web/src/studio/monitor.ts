@@ -72,11 +72,14 @@ export class Monitor {
     if (this.shown.place(canvas)) this.draw();
   }
 
-  /** The box of the selected video group and where its pivot is drawn; null when none is selected. */
+  /**
+   * The box of the selected video group and where its pivot is drawn; null when none is selected
+   * and when several are (their boxes are drawn without a pivot or handles, see `groupBoxes`).
+   */
   private groupShown(targets: readonly PickTarget[]): GroupShown | null {
     const { state } = this.config;
-    const id = state.selected.group;
-    if (id === null || state.selected.unit !== null) return null;
+    if (state.selected.groups.length !== 1 || state.selected.unit !== null) return null;
+    const id = state.selected.groups[0]!;
     const group = state.timeline.groups.find((entry) => entry.id === id);
     if (group?.kind !== 'video') return null;
     const members = targets.filter((target) => target.group === id);
@@ -103,6 +106,20 @@ export class Monitor {
     };
   }
 
+  /** The box around each of several selected video groups: the clips of the frame that are in it. */
+  private groupBoxes(
+    targets: readonly PickTarget[],
+  ): { id: string; name: string; box: LayoutRect }[] {
+    const { state } = this.config;
+    if (state.selected.groups.length < 2 || state.selected.unit !== null) return [];
+    return state.selected.groups.flatMap((id) => {
+      const group = state.timeline.groups.find((entry) => entry.id === id);
+      if (group?.kind !== 'video') return [];
+      const box = boundsOf(targets.filter((target) => target.group === id).map((t) => t.quad));
+      return box === null ? [] : [{ id, name: group.name, box }];
+    });
+  }
+
   /** Draws the selection as the state has it. */
   draw(): void {
     this.input.refreshHover();
@@ -114,6 +131,7 @@ export class Monitor {
     this.shown.showSelection({
       items,
       shared: items.length >= 2 ? boundsOf(items.map((item) => item.quad)) : null,
+      groupBoxes: this.groupBoxes(targets),
       group:
         group === null
           ? null

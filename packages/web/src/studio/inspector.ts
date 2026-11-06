@@ -38,7 +38,7 @@ import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
 import { keepTyping } from './keep-typing.ts';
-import { groupPanel, unitPanel } from './panel/group-panel.ts';
+import { groupPanel, groupsPanel, unitPanel } from './panel/group-panel.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
 
@@ -119,7 +119,7 @@ export class Inspector {
     const timeline = element === undefined;
     // The playhead matters where values are read at it: the transform of a clip, a group's
     // adjustments.
-    const valued = timeline && (state.clip !== null || state.selected.group !== null);
+    const valued = timeline && (state.clip !== null || state.selected.groups.length > 0);
     return [
       state.settled,
       state.element,
@@ -198,7 +198,8 @@ export class Inspector {
     let rows: HTMLElement[];
     // A unit of a group row selects its group too: the unit is the more specific.
     if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
-    else if (selected.group !== null) rows = groupPanel(ctx, selected.group);
+    else if (selected.groups.length === 1) rows = groupPanel(ctx, selected.groups[0]!);
+    else if (selected.groups.length > 1) rows = groupsPanel(ctx, selected.groups);
     else if (selected.gap !== null) rows = gapPanel(ctx);
     else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);

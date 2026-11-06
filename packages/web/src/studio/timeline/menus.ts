@@ -118,7 +118,21 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
 export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const group = state.timeline.groups.find((g) => g.id === id)!;
-  state.select({ group: id });
+  const { groups } = state.selected;
+  // A row that is one of several selected keeps the selection: the menu is for all of them.
+  if (groups.length > 1 && groups.includes(id)) {
+    return [
+      item('ungroup', `Ungroup ${groups.length} groups`, 'unlock', () => ungroupSelection(state)),
+      item(
+        'delete-group',
+        `Delete ${groups.length} groups with their tracks`,
+        'trash-2',
+        () => deleteSelection(state, false, false),
+        { danger: true },
+      ),
+    ];
+  }
+  state.select({ groups: [id] });
   return [
     item('rename', 'Rename', 'sliders-horizontal', () => host.rename(id)),
     item('collapse', group.collapsed ? 'Expand' : 'Collapse', 'chevron-down', () =>
