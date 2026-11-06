@@ -48,6 +48,8 @@ export class MonitorZoom {
   private spaceHeld = false;
   /** Whether the Space that is held has panned: it then does not play or pause when released. */
   private spacePanned = false;
+  /** The sizes the menu was last told of. */
+  private sizesKey = '';
   private panning: { id: number; x: number; y: number } | null = null;
 
   constructor(config: MonitorZoomConfig) {
@@ -127,8 +129,13 @@ export class MonitorZoom {
 
   /** Brings the view back inside the area after the area or the video changed size. */
   refresh(): void {
-    this.set(clampPan(this.current, this.sizes()));
-    // Fit's zoom is what the area's size makes of it: the menu says so.
+    const sizes = this.sizes();
+    this.set(clampPan(this.current, sizes));
+    // Fit's zoom is what the area's size makes of it: the menu says so when that changed (this
+    // runs on every frame of the playback, so it says nothing otherwise).
+    const key = `${sizes.stage.width}x${sizes.stage.height}/${sizes.video.width}x${sizes.video.height}@${sizes.pixelRatio}`;
+    if (key === this.sizesKey) return;
+    this.sizesKey = key;
     for (const listener of this.listeners) listener();
   }
 

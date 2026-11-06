@@ -2,8 +2,8 @@
  * The zoom and pan of the monitor's picture, apart from the page: where the picture is in its
  * area for a zoom and a pan, and what a wheel turn or a menu choice makes of them.
  *
- * A zoom is how many of the video's own pixels one screen pixel shows: 1 is "100 %" (a pixel of
- * the video for a pixel of the screen), 2 is 200 %. Fit is no number but the picture as large as
+ * A zoom is how many screen pixels a pixel of the video covers: 1 is "100 %" (a pixel of the
+ * video for a pixel of the screen), 2 is 200 % (two by two). Fit is no number but the picture as large as
  * its area lets it be, drawn at whatever zoom that is. The pan is how far the picture's centre is
  * from the area's centre, in CSS pixels.
  */
@@ -43,7 +43,7 @@ export function fitWidth({ stage, video }: ZoomSizes): number {
   return Math.floor(Math.min(stage.width, (stage.height * video.width) / video.height));
 }
 
-/** The zoom Fit comes to: how many of the video's pixels a screen pixel shows when it fits. */
+/** The zoom Fit comes to: how many screen pixels a pixel of the video covers when it fits. */
 export function fitZoom(sizes: ZoomSizes): number {
   const width = fitWidth(sizes);
   return width > 0 ? (width * sizes.pixelRatio) / sizes.video.width : 1;
@@ -92,7 +92,8 @@ export function canPan(view: ZoomView, sizes: ZoomSizes): boolean {
 
 /**
  * `view` zoomed to `zoom` so that the point of the picture at (`cx`, `cy`), CSS px from the area's
- * centre, stays where it is. A zoom no larger than Fit is Fit; the largest is `MAX_ZOOM`.
+ * centre, stays where it is. The zoom is kept between `MIN_ZOOM` and `MAX_ZOOM`; only the zoom Fit
+ * comes to exactly is Fit (a smaller one is a picture smaller than the area).
  */
 export function zoomAround(
   view: ZoomView,
@@ -139,4 +140,17 @@ export function transformOf(view: ZoomView, sizes: ZoomSizes): string {
   if (view.zoom === null) return '';
   const scale = scaleOf(view, sizes);
   return `translate(${view.panX}px, ${view.panY}px) scale(${scale})`;
+}
+
+/**
+ * Whether a picture at `zoom` is drawn larger on the screen than the picture the preview draws
+ * while it plays (at most `quickHeight` lines tall): each of its pixels then covers more than a
+ * screen pixel, and a paused frame, drawn at the video's own size, is sharper than a playing one.
+ */
+export function exceedsQuickPicture(
+  zoom: number,
+  video: { readonly height: number },
+  quickHeight: number,
+): boolean {
+  return video.height * zoom > Math.min(video.height, quickHeight) * (1 + 1e-9);
 }

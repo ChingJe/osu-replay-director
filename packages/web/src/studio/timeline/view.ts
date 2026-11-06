@@ -165,10 +165,7 @@ function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement
     place(
       el('i', {
         class: 'tl-unseen',
-        attrs: {
-          'data-unseen': 'true',
-          'data-tip': 'Not on screen here: the game does not show this at this time',
-        },
+        attrs: { 'data-unseen': 'true' },
       }),
       axis.x(span.start) - axis.x(clip.start),
       axis.x(span.end) - axis.x(span.start),

@@ -145,11 +145,38 @@ describe('the monitor zoom', () => {
     expect(await page.locator('[data-studio="zoom-hint"]').isVisible()).toBe(false);
   });
 
+  it('plays on the press of Space away from a pannable monitor, and on its release over one', async () => {
+    // Zoomed: the pointer over the timeline, Space is the player's, on the press.
+    const lanes = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    await page.mouse.move(lanes.x + 40, lanes.y + lanes.height / 2);
+    await page.keyboard.down('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === true);
+    await page.keyboard.up('Space');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === false);
+    // Over the zoomed monitor it waits for the release (it might have been a pan).
+    const stage = await stageBox();
+    await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(300);
+    expect(await playing()).toBe(false);
+    await page.keyboard.up('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === true);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === false);
+  });
+
   it('goes back to Fit with its key, Shift+Z', async () => {
     const stage = await stageBox();
     await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
     await page.keyboard.press('Shift+KeyZ');
     await expect.poll(menuText).toMatch(/^Fit /);
+    // At Fit there is nothing to pan: Space over the monitor is the player's, on the press.
+    await page.keyboard.down('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === true);
+    await page.keyboard.up('Space');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === false);
   });
 
   it('moves a clip dragged at 200 % by what the pointer moved in the picture’s own pixels', async () => {

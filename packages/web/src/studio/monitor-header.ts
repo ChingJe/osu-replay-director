@@ -10,7 +10,8 @@ import { shortcutLabel } from '../keys/shortcuts.ts';
 import { Select } from '../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
-import { ZOOM_STEPS, zoomLabel } from './monitor-zoom-model.ts';
+import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
+import { PREVIEW_MAX_HEIGHT } from './preview/preview-host.ts';
 import type { InOut } from './project.ts';
 import { formatTenths } from './timeline/labels.ts';
 
@@ -132,7 +133,10 @@ export class MonitorHeader {
   /** Says whether the preview plays: a picture zoomed past 100 % plays at a lower resolution than it stands at. */
   setPlaying(playing: boolean): void {
     this.playing = playing;
-    this.sharp.hidden = !(playing && this.zoom.zoom > 1 + 1e-9);
+    const { video } = this.zoom.sizes();
+    this.sharp.hidden = !(
+      playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_MAX_HEIGHT)
+    );
   }
 
   /** The menu shows the zoom the picture has now. */

@@ -14,6 +14,7 @@ import {
   wheelZoom,
   zoomAround,
   zoomLabel,
+  exceedsQuickPicture,
 } from '../src/studio/monitor-zoom-model.ts';
 import type { ZoomSizes } from '../src/studio/monitor-zoom-model.ts';
 
@@ -124,5 +125,19 @@ describe('the transform and the label', () => {
     expect(zoomLabel(0.5)).toBe('50%');
     expect(zoomLabel(4)).toBe('400%');
     expect(zoomLabel(1.375)).toBe('137.5%');
+  });
+});
+
+describe('the lower resolution of a playing picture', () => {
+  it('shows only once the picture is drawn larger than the one the preview plays', () => {
+    // A 1080p video: the playing picture is the video's own size, so only a zoom past 100 % shows.
+    expect(exceedsQuickPicture(1, { height: 1080 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(0.5, { height: 1080 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(1.01, { height: 1080 }, 1080)).toBe(true);
+    // A 4K video plays at 1080 lines: from 50 % up a playing pixel covers more than a screen pixel.
+    expect(exceedsQuickPicture(0.5, { height: 2160 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(0.6, { height: 2160 }, 1080)).toBe(true);
+    // A small video plays at its own size.
+    expect(exceedsQuickPicture(1, { height: 720 }, 1080)).toBe(false);
   });
 });
