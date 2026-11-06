@@ -1,9 +1,9 @@
 /**
  * The beatmaps tab's detail panel: the selected set's header (its background, title, artist,
- * sources and the set's menu), the selected difficulty's numbers, every
- * difficulty of the set (those the filter does not match faded, still selectable), the play
- * buttons, and three tabs: the difficulty's local replays, the online leaderboard (from the
- * osu! API) and Auto's mods and cursor.
+ * sources and the set's menu), the selected difficulty's numbers, every difficulty of the set
+ * (those the filter does not match faded, still selectable), the play buttons, and three tabs: the
+ * difficulty's local replays, the online leaderboard (from the osu! API) and Auto's mods and
+ * cursor.
  */
 
 import type { AutoCursorStyle, Beatmap } from '@ord/core';

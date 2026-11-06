@@ -2,10 +2,10 @@
  * The choices that are remembered between sessions: the skin, how Auto plays
  * (its cursor's style, the natural cursor's keys, seed and options, and its mods),
  * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
- * selection, what the library does as the selection moves, the interface's theme and layout, the player's look (background dim, cursor size,
- * audio offset), the export defaults and the rebound shortcut keys. What is stored and where is
- * in `prefs-split.ts` and `prefs-store.ts`; anything missing or malformed falls back to the
- * default.
+ * selection, what the library does as the selection moves, the interface's theme and layout, the
+ * player's look (background dim, cursor size, audio offset), the export defaults and the rebound
+ * shortcut keys. What is stored and where is in `prefs-split.ts` and `prefs-store.ts`; anything
+ * missing or malformed falls back to the default.
  */
 
 import {

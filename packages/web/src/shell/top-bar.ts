@@ -1,8 +1,8 @@
 /**
  * The library screen's top bar: the tabs, the Filters button (with the number of active
  * conditions), the search box (with its syntax "?" and the `/` hint), the song preview's switch,
- * the import menu, the manual and the settings (the gear). Rescan (given by the sources bar) and the export queue's button
- * (given by its panel) sit between them.
+ * the import menu, the manual and the settings (the gear). Rescan (given by the sources bar) and
+ * the export queue's button (given by its panel) sit between them.
  */
 
 import { el } from '../dom.ts';
@@ -30,7 +30,7 @@ export interface TopBarOptions {
   onScoreLink(): void;
   /** Whether the song preview is on when the bar is made. */
   readonly musicPreview: boolean;
-  /** The song preview's switch was turned (by a click; F3 goes through `setMusicPreview`). */
+  /** The song preview's switch was clicked; the owner shows the new state with `setMusicPreview`. */
   onMusicPreview(on: boolean): void;
   /** Whether the osu! API is set up (the score link item notes when it is not). */
   apiUsable(): boolean;
@@ -153,8 +153,7 @@ export class TopBar {
           'aria-checked': String(options.musicPreview),
           'aria-label': 'Music preview',
           'data-action': 'music-preview',
-          'data-tip':
-            'Plays a preview of the selected beatmap’s song. It fades out after about 10 s and starts again, until you select another beatmap or turn this off.',
+          'data-tip': `Music preview (${shortcutLabel('library.musicPreview')}): plays a preview of the selected beatmap’s song. It fades out after about 10 s and starts again, until you select another beatmap or turn this off.`,
         },
       },
       [
@@ -168,12 +167,10 @@ export class TopBar {
           class: 'switch',
           attrs: { 'aria-hidden': 'true', 'aria-checked': String(options.musicPreview) },
         }),
-        el('span', { class: 'kbd', text: shortcutLabel('library.musicPreview') }),
       ],
     );
     this.previewSwitch.addEventListener('click', () => {
       const on = this.previewSwitch.getAttribute('aria-checked') !== 'true';
-      this.setMusicPreview(on);
       options.onMusicPreview(on);
     });
     this.element = el('div', { class: 'toolbar' }, [
