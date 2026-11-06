@@ -91,7 +91,10 @@ function scene(shot: SceneShot): Promise<string> {
   return page.evaluate((s) => window.__sceneHarness!.scene(s), shot);
 }
 
-function compare(a: string, b: string): Promise<{ pixels: number; most: number }> {
+function compare(
+  a: string,
+  b: string,
+): Promise<{ pixels: number; most: number; where: [number, number][] }> {
   return page.evaluate(([x, y]) => window.__sceneHarness!.compare(x!, y!), [a, b]);
 }
 
@@ -243,12 +246,14 @@ describe('scenes', () => {
     });
     const first = await scene(shot);
     const second = await scene(shot);
-    // Chromium's canvas text, which PixiJS draws text with, can differ by a level in a few
-    // anti-aliased edge pixels between two drawings of the same text (seen with SwiftShader);
-    // anything more means the scene is not a function of its time.
+
+    // The scene is a function of its time: two drawings of it are the same picture, pixel for
+    // pixel (the text canvases are drawn in software, as the video draws them; on a canvas the
+    // GPU accelerates, a large letter's edges differ by a level in a few pixels, and how many
+    // depends on what was drawn before).
     const same = await compare(first, second);
-    expect(same.pixels).toBeLessThanOrEqual(20);
-    expect(same.most).toBeLessThanOrEqual(2);
+    expect(same.pixels, JSON.stringify(same.where)).toBe(0);
+    expect(same.most).toBe(0);
     const later = await compare(first, await scene({ ...shot, sceneTime: 3000 }));
     expect(later.pixels).toBeGreaterThan(1000);
   });

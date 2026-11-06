@@ -17,6 +17,7 @@ import type { FailureStyle, SceneKind } from '@ord/core';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
+import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
 
 export interface SceneShot {
@@ -59,7 +60,10 @@ declare global {
     __sceneHarness?: {
       scene(shot: SceneShot): Promise<string>;
       failure(shot: FailureShot): Promise<string>;
-      compare(a: string, b: string): Promise<{ pixels: number; most: number }>;
+      compare(
+        a: string,
+        b: string,
+      ): Promise<{ pixels: number; most: number; where: [number, number][] }>;
     };
   }
 }
@@ -160,10 +164,19 @@ function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionVal
   return resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
 }
 
+// Drawn as the video draws its scenes: with the text canvases in software (the renderer installs
+// this for the page it makes; this page has no renderer). On a canvas the GPU accelerates, the
+// edges of a large letter come out a level off in a few pixels, differently each time.
+useSoftwareTextCanvases();
+
 window.__sceneHarness = {
   async compare(a, b) {
     const [first, second] = await Promise.all([pixels(a), pixels(b)]);
-    if (first.length !== second.length) return { pixels: Number.POSITIVE_INFINITY, most: 255 };
+    if (first.length !== second.length) {
+      return { pixels: Number.POSITIVE_INFINITY, most: 255, where: [] };
+    }
+    const width = Math.round(Math.sqrt((first.length / 4) * (16 / 9)));
+    const where: [number, number][] = [];
     let count = 0;
     let most = 0;
     for (let i = 0; i < first.length; i += 4) {
@@ -173,9 +186,13 @@ window.__sceneHarness = {
         if (d > 0) differs = true;
         most = Math.max(most, d);
       }
-      if (differs) count++;
+      if (differs) {
+        count++;
+        // Where the first few differ (the width of a 16:9 picture), for telling what drew them.
+        if (where.length < 40) where.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+      }
     }
-    return { pixels: count, most };
+    return { pixels: count, most, where };
   },
 
   async scene(shot) {
