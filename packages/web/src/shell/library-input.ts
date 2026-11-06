@@ -49,7 +49,8 @@ export function listenLibraryKeys(
         // The filter panel and the condition chips keep their keys.
         if (target?.closest('#filter-panel, [data-chip]')) return;
       }
-      if (action === 'play' && event.repeat) return;
+      // Held down, a key that plays or switches must not do it over and over.
+      if ((action === 'play' || action === 'musicPreview') && event.repeat) return;
       event.preventDefault();
       run(action);
     },
