@@ -34,26 +34,31 @@ describe('the selection a box gives', () => {
   it('adds what it touches to the selection with Shift, once', () => {
     expect(selectionAfterBox(base(['a', 'b']), ['b', 'c'], 'add')).toEqual({
       clips: ['a', 'b', 'c'],
-      tracks: [],
-      groups: [],
     });
   });
 
   it('toggles what it touches with Ctrl: selected ones leave, the others join', () => {
     expect(selectionAfterBox(base(['a', 'b']), ['b', 'c'], 'toggle')).toEqual({
       clips: ['a', 'c'],
-      tracks: [],
-      groups: [],
     });
   });
 
-  it('keeps the selected tracks and group when it adds', () => {
+  it('drops selected tracks and groups when it touches clips: clips and rows are not mixed', () => {
     const picked = base(['a'], { tracks: ['v2'], groups: ['cam'] });
-    expect(selectionAfterBox(picked, ['b'], 'add')).toEqual({
-      clips: ['a', 'b'],
-      tracks: ['v2'],
-      groups: ['cam'],
-    });
+    for (const mode of ['add', 'toggle'] as const) {
+      expect(selectionAfterBox(picked, ['b'], mode)).toEqual({ clips: ['a', 'b'] });
+    }
+  });
+
+  it('changes nothing when it touches nothing, whatever is selected', () => {
+    const picked = base([], { groups: ['cam'] });
+    for (const mode of ['add', 'toggle'] as const) {
+      expect(selectionAfterBox(picked, [], mode)).toEqual({
+        clips: [],
+        tracks: [],
+        groups: ['cam'],
+      });
+    }
   });
 
   it('gives the same selection again when the box touches the same clips (live updates)', () => {

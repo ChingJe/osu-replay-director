@@ -45,6 +45,8 @@ export function selectionAfterBox(
   mode: MarqueeMode,
 ): Partial<TimelineSelection> | null {
   if (mode === 'replace') return touched.length === 0 ? null : { clips: [...touched] };
+  // A box that touches nothing changes nothing (the rows stay selected).
+  if (touched.length === 0) return { clips: base.clips, tracks: base.tracks, groups: base.groups };
   const hit = new Set(touched);
   const clips =
     mode === 'add'
@@ -53,8 +55,9 @@ export function selectionAfterBox(
           ...base.clips.filter((id) => !hit.has(id)),
           ...touched.filter((id) => !base.clips.includes(id)),
         ];
-  // What else was selected (tracks, a group) stays: the box only changes which clips are.
-  return { clips, tracks: base.tracks, groups: base.groups };
+  // Clips and rows are not selected together (Delete and the panel act on one kind): a box that
+  // adds to or toggles the clips drops any tracks or groups that were selected.
+  return { clips };
 }
 
 /** A box of the scroller's content, px. */

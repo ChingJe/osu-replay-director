@@ -4,6 +4,7 @@
 // of all the selected groups together; Delete takes them with their tracks (one undo brings them
 // back); the monitor outlines each group and shows no pivot. Screenshots go to test-results/e2e.
 import path from 'node:path';
+import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,6 +27,10 @@ async function shot(name: string): Promise<void> {
 
 const groupClips = (timeline: EditTimeline, id: string) =>
   timeline.video.filter((track) => track.group === id).flatMap((track) => track.clips);
+
+/** The ends of the clips of a group. */
+const groupEnds = (timeline: EditTimeline, id: string) =>
+  groupClips(timeline, id).map((clip) => clipEnd(clip, timeline.clockRate));
 
 const selectedHeads = (): Promise<string[]> =>
   page.evaluate(() =>
@@ -134,6 +139,46 @@ describe('several group rows selected', () => {
       page,
       (timeline) =>
         groupClips(timeline, 'widgets')[0]!.start === groupClips(before, 'widgets')[0]!.start,
+    );
+  });
+
+  it('trims one block from its edge instead of moving all the selected groups', async () => {
+    await selectBoth();
+    const before = await savedTimeline(page);
+    const unit = page.locator('[data-lane-group="skin-hud"] .tl-unit').first();
+    const edge = (await unit.locator('[data-edge="end"]').boundingBox())!;
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + edge.width / 2 - 60, edge.y + edge.height / 2, { steps: 8 });
+    await page.mouse.up();
+    const after = await savedWhen(
+      page,
+      (t) => groupEnds(t, 'skin-hud')[0] !== groupEnds(before, 'skin-hud')[0],
+    );
+    // The other group's clips and every start are where they were.
+    expect(groupEnds(after, 'widgets')).toEqual(groupEnds(before, 'widgets'));
+    expect(groupClips(after, 'skin-hud').map((c) => c.start)).toEqual(
+      groupClips(before, 'skin-hud').map((c) => c.start),
+    );
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => groupEnds(t, 'skin-hud')[0] === groupEnds(before, 'skin-hud')[0]);
+  });
+
+  it('a box added with Shift drops the selected groups, so that Delete acts on the clips it took', async () => {
+    await selectBoth();
+    const card = await page.locator('[data-clip="player-card"]').first().boundingBox();
+    const music = (await page.locator('[data-lane="card-music"]').boundingBox())!;
+    const main = (await page.locator('[data-lane="main"]').boundingBox())!;
+    await page.keyboard.down('Shift');
+    await page.mouse.move(card!.x + 30, music.y + music.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(card!.x + 80, main.y + main.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await expect.poll(selectedHeads).toEqual([]);
+    await page.waitForFunction(
+      (selector) => !/groups/.test(document.querySelector(selector)?.textContent ?? ''),
+      inspector,
     );
   });
 

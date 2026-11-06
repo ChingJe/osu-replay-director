@@ -108,6 +108,40 @@ describe('the timeline actions of a selection', () => {
 });
 
 describe('several group rows selected', () => {
+  it('collapses and expands all of them with the collapse key, together', () => {
+    const { state, ids } = twoGroups();
+    const collapsed = (id: string) => state.timeline.groups.find((g) => g.id === id)!.collapsed;
+    toggleCollapse(state);
+    expect(ids.map(collapsed)).toEqual([true, true]);
+    toggleCollapse(state);
+    expect(ids.map(collapsed)).toEqual([false, false]);
+    // A mixed selection ends up alike: collapsed unless all were collapsed.
+    state.edit({ op: 'setGroup', group: ids[0]!, patch: { collapsed: true } });
+    state.select({ groups: ids });
+    toggleCollapse(state);
+    expect(ids.map(collapsed)).toEqual([true, true]);
+  });
+
+  it('takes the flag of all of them in one undo step', () => {
+    const { state, ids } = twoGroups();
+    setGroupsFlag(state, ids, 'locked', true);
+    state.undo();
+    for (const id of ids) {
+      expect(state.timeline.groups.find((g) => g.id === id)!.locked).toBe(false);
+    }
+  });
+
+  it('refuses the deletion of all when one of them is locked, with the reason, and deletes none', () => {
+    const { state, ids } = twoGroups();
+    setGroupsFlag(state, [ids[1]!], 'locked', true);
+    state.select({ groups: ids });
+    const before = state.timeline;
+    deleteSelection(state, false, false);
+    expect(state.timeline).toBe(before);
+    expect(state.status).toMatch(/locked/i);
+    expect(state.selected.groups).toEqual(ids);
+  });
+
   /** A time line with two groups of two new video tracks each; returns their ids. */
   function twoGroups() {
     const state = newState(project());

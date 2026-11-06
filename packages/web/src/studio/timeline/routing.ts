@@ -272,8 +272,15 @@ export class PointerRouter {
       state.select({ groups: next });
       return;
     }
-    if (!this.host.razor() && selected.length > 1 && selected.includes(group)) {
-      // Several groups are selected and a block of one is dragged: the whole groups move together.
+    const edge = edgeOf(event.target as HTMLElement);
+    if (
+      !this.host.razor() &&
+      edge === undefined &&
+      selected.length > 1 &&
+      selected.includes(group)
+    ) {
+      // Several groups are selected and a block of one is dragged: the whole groups move together
+      // (an edge of the block trims that block alone, below).
       const clips = selected.flatMap((id) => unitsOf(state.timeline, id).flatMap((u) => u.clips));
       const starts = selected.flatMap((id) => unitsOf(state.timeline, id));
       const span = {
@@ -291,7 +298,6 @@ export class PointerRouter {
       else state.edit({ op: 'split', clips, at, alone: false });
       return;
     }
-    const edge = edgeOf(event.target as HTMLElement);
     this.host.setDrag(
       edge === undefined
         ? unitMoveDrag(pointer, event, unit)

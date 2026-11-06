@@ -230,16 +230,26 @@ export function setGroupsFlag(
   if (state.edit(edits).ok) state.select({ groups: [...groups] });
 }
 
-/** Collapses or expands the selected group. */
-export function toggleCollapse(
-  state: StudioState,
-  group: string | null = selectedGroup(state),
-): void {
-  if (group === null) {
+/**
+ * Collapses or expands `group`, or the selected group; with several group rows selected, all of
+ * them (they collapse unless every one is collapsed already, then they expand).
+ */
+export function toggleCollapse(state: StudioState, group?: string): void {
+  const chosen =
+    group !== undefined
+      ? [group]
+      : state.selected.groups.length > 1
+        ? [...state.selected.groups]
+        : [selectedGroup(state)];
+  const found = chosen.flatMap(
+    (id) => state.timeline.groups.find((entry) => entry.id === id) ?? [],
+  );
+  if (found.length === 0) {
     state.say('Select a group to collapse or expand it.');
     return;
   }
-  const current = state.timeline.groups.find((entry) => entry.id === group);
-  if (current === undefined) return;
-  state.edit({ op: 'setGroup', group, patch: { collapsed: !current.collapsed } });
+  // One group flips; several go the same way, so that a mixed selection ends up alike.
+  const collapsed =
+    found.length === 1 ? !found[0]!.collapsed : found.some((entry) => !entry.collapsed);
+  state.edit(found.map((entry) => ({ op: 'setGroup', group: entry.id, patch: { collapsed } })));
 }
