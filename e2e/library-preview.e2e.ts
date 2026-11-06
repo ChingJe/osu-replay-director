@@ -140,7 +140,10 @@ describe('the song preview', () => {
   it('has its switch in the top bar, on by default, and no Preview button in the panel', async () => {
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
     expect(await page.textContent(SWITCH)).toContain('Music preview');
-    expect(await page.textContent(SWITCH)).toContain('F3');
+    // The key is in the tooltip, not drawn on the switch.
+    expect(await page.textContent(SWITCH)).not.toContain('F3');
+    expect(await page.getAttribute(SWITCH, 'data-tip')).toContain('(F3)');
+    expect(await page.locator(`${SWITCH} .kbd`).count()).toBe(0);
     expect(await page.locator('#detail [data-action="preview"]').count()).toBe(0);
     expect(await page.locator('#detail .preview').count()).toBe(0);
   });
@@ -232,6 +235,36 @@ describe('the song preview', () => {
     await page.waitForSelector(`${SWITCH}:not([data-phase])`);
     expect(await sounding()).toBeUndefined();
     await page.click('[data-tab="beatmaps"]');
+    await waitForPhase('fade-in');
+  });
+
+  it('plays the song the arrow keys land on, once', async () => {
+    const selected = await page.getAttribute('#beatmap-sets [aria-selected="true"]', 'data-set-id');
+    const before = (await audios()).length;
+    // Two sets back with the key quickly pressed: the set between is only passed (that no stream
+    // is opened for it is checked by the player's own tests; a stream closed before it plays
+    // leaves nothing to see here).
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    const landed = await page.getAttribute('#beatmap-sets [aria-selected="true"]', 'data-set-id');
+    expect(landed).not.toBe(selected);
+    await waitFor((shot) => shot.audios.length > before);
+    await page.waitForTimeout(500);
+    const all = await audios();
+    expect(all).toHaveLength(before + 1);
+    expect(decodeURIComponent(all.at(-1)!.src)).toContain(landed!.replace(/^[a-z]+:/, ''));
+  });
+
+  it('turns over once for an F3 held down', async () => {
+    // The first press, then the auto-repeats of a held key.
+    await page.keyboard.down('F3');
+    await page.keyboard.down('F3');
+    await page.keyboard.up('F3');
+    await page.waitForSelector(`${SWITCH}[aria-checked="false"]`);
+    await page.waitForTimeout(300);
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    await page.keyboard.press('F3');
+    await page.waitForSelector(`${SWITCH}[aria-checked="true"]`);
     await waitForPhase('fade-in');
   });
 
