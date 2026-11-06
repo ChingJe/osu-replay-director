@@ -119,6 +119,7 @@ beforeAll(async () => {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,
       songLength: 8000,
+      appears: {},
     },
   });
 }, 180_000);

@@ -22,6 +22,7 @@ const FACTS: PlayFacts = {
   play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
   previewTime: 30_000,
   songLength: 120_000,
+  appears: {},
 };
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };

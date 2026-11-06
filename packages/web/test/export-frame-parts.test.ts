@@ -134,6 +134,7 @@ describe('exportNeedsPerformance', () => {
     play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
     previewTime: 30_000,
     songLength: 120_000,
+    appears: {},
   };
   const timeline = (layout: VideoLayout, scenes: boolean): EditTimeline =>
     buildEditTimeline({

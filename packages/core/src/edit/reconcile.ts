@@ -10,6 +10,7 @@ import { copyData } from '../field-checks.ts';
 import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { clipPlaces } from './clips.ts';
+import type { Appearances } from './play-facts.ts';
 import type {
   AudioClip,
   EditTimeline,
@@ -192,12 +193,14 @@ function placeTrack(
 
 /**
  * `timeline` after the layout changed from `previous` to `layout` (see the module's notes). The
- * input is not changed. Elements in `layout` that `previous` does not have count as new.
+ * input is not changed. Elements in `layout` that `previous` does not have count as new. A new
+ * element seen only at times (`appears`, the play facts') gets clips only over those times.
  */
 export function reconcileElementClips(
   timeline: Readonly<EditTimeline>,
   layout: Readonly<VideoLayout>,
   previous: Readonly<VideoLayout> | null,
+  appears: Appearances = {},
 ): EditTimeline {
   const result = copyData(timeline) as EditTimeline;
   const rate = result.clockRate;
@@ -287,6 +290,7 @@ export function reconcileElementClips(
       main.clips.filter((clip) => !clip.disabled),
       rate,
       main.id,
+      appears[element.type],
     );
     if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
     for (const clip of made) {

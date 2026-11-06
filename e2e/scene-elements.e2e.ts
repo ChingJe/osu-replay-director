@@ -876,6 +876,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       play: { ...extent },
       previewTime: -1,
       songLength: 8000,
+      appears: {},
     };
     // The failure card is shown after the failure effect.
     const FAILURE_WITH_CARD = {

@@ -27,6 +27,7 @@ describe('@ord/core/edit', () => {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
       songLength: 120_000,
+      appears: {},
     };
     const input: BuildInput = { rules: DEFAULT_TIMELINE_RULES, layout, tracks: null, facts };
     const timeline: EditTimeline = buildEditTimeline(input);
@@ -44,6 +45,7 @@ describe('@ord/core/edit', () => {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
       songLength: 120_000,
+      appears: {},
     };
     const timeline = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
@@ -74,6 +76,7 @@ describe('@ord/core/edit', () => {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
       songLength: 120_000,
+      appears: {},
     };
     const timeline = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,

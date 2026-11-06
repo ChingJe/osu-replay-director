@@ -185,6 +185,7 @@ const _FACTS = {
   play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
   previewTime: 30_000,
   songLength: 120_000,
+  appears: {},
 };
 
 const SOURCE: ExportSource = {

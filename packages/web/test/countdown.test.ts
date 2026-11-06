@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ProcessedBeatmap } from '@ord/core';
-import {
-  BREAK_COUNTDOWN_MIN,
-  COUNTDOWN_FADE,
-  INTRO_COUNTDOWN_MIN,
-  countdownAt,
-  countdownSections,
-} from '../src/playback/countdown.ts';
-import type { CountdownSection } from '../src/playback/countdown.ts';
+import { countdownSections } from '@ord/core';
+import type { CountdownSection, ProcessedBeatmap } from '@ord/core';
+import { COUNTDOWN_FADE, countdownAt } from '../src/playback/countdown.ts';
 import { makeMap } from './play-helpers.ts';
 
 /** A map (AR 9: preempt 600) with its first object at `first` and the given breaks. */
@@ -17,9 +11,7 @@ function map(first: number, breaks: [number, number][] = []): ProcessedBeatmap {
 }
 
 describe('countdownSections', () => {
-  it('has the documented limits', () => {
-    expect(INTRO_COUNTDOWN_MIN).toBe(3000);
-    expect(BREAK_COUNTDOWN_MIN).toBe(1000);
+  it('has the documented fade', () => {
     expect(COUNTDOWN_FADE).toBe(200);
   });
 

@@ -54,7 +54,7 @@ describe('where a playback starts from the beginning', () => {
       rules: DEFAULT_TIMELINE_RULES,
       layout: defaultLayout(),
       tracks: null,
-      facts: { play, previewTime: -1, songLength: 60_000 },
+      facts: { play, previewTime: -1, songLength: 60_000, appears: {} },
     });
     const main = timeline.video.find((track) => track.id === 'main')!.clips;
     const gameplay = main.filter((clip) => clip.kind === 'gameplay');

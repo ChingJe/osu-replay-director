@@ -21,8 +21,16 @@
  * everything before it is played exactly as it would have been.
  */
 
-import { framesWithUpdates, hasMod, musicPitch, recordKeys, recordPlay } from '@ord/core';
+import {
+  countdownSections,
+  framesWithUpdates,
+  hasMod,
+  musicPitch,
+  recordKeys,
+  recordPlay,
+} from '@ord/core';
 import type {
+  CountdownSection,
   FrameIterator,
   FrameSequence,
   Game,
@@ -37,12 +45,11 @@ import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';
-import { countdownAt, countdownSections } from './countdown.ts';
+import { countdownAt } from './countdown.ts';
 import { flashlightAt, flashlightTimeline } from './flashlight.ts';
 import { applyHudRecords } from './hud-records.ts';
 import type { HudRecords } from './hud-records.ts';
 import type { FlashlightTimeline } from './flashlight.ts';
-import type { CountdownSection } from './countdown.ts';
 import { PlayStates } from './play-states.ts';
 import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';

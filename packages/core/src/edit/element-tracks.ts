@@ -8,6 +8,7 @@ import type { PlacedElement } from '../layout/layout.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveStyle } from '../styles/registry.ts';
+import { gameplayVideoSpans } from './appearance.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type {
   AudioClip,
@@ -18,7 +19,8 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { fixed } from './keyframes.ts';
-import { NAME_LIMITS } from './limits.ts';
+import { MIN_CLIP_MS, NAME_LIMITS } from './limits.ts';
+import type { BeatmapSpan } from './play-facts.ts';
 
 /**
  * The folders a new time line puts element tracks in, by category: the skin's HUD (elements drawn
@@ -90,7 +92,10 @@ export function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][numb
 
 /**
  * The video clips an element shows in: one over each run of touching main clips of its scenes,
- * following the track `follows`.
+ * following the track `follows`. An element that is seen only at times (`appears`, the beatmap
+ * times of its type in `Appearances`) has its clips only over those times of the play, none
+ * where the play never shows it, and in no other scene; a stretch shorter than the shortest
+ * clip is left out.
  */
 export function elementClips(
   element: Readonly<PlacedElement>,
@@ -98,15 +103,22 @@ export function elementClips(
   main: readonly VideoClip[],
   rate: number,
   follows: string,
+  appears?: readonly BeatmapSpan[],
 ): ElementClip[] {
   const runs: { start: number; end: number }[] = [];
+  const add = (start: number, end: number): void => {
+    if (appears !== undefined && end - start < MIN_CLIP_MS) return;
+    const last = runs[runs.length - 1];
+    if (last !== undefined && Math.abs(last.end - start) <= TIME_EPSILON) last.end = end;
+    else runs.push({ start, end });
+  };
   for (const clip of main) {
     const scene = sceneOf(clip);
     if (scene === null || !element.scenes.includes(scene)) continue;
-    const end = clipEnd(clip, rate);
-    const last = runs[runs.length - 1];
-    if (last !== undefined && Math.abs(last.end - clip.start) <= TIME_EPSILON) last.end = end;
-    else runs.push({ start: clip.start, end });
+    if (appears === undefined) add(clip.start, clipEnd(clip, rate));
+    else if (clip.kind === 'gameplay') {
+      for (const span of gameplayVideoSpans(clip, rate, appears)) add(span.start, span.end);
+    }
   }
   return runs.map((run, index) => ({
     id: `${key}-${index + 1}`,

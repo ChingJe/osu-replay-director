@@ -148,6 +148,7 @@ export function factsOf(timeline: EditTimeline): PlayFacts {
     },
     previewTime: -1,
     songLength: 46_000,
+    appears: {},
   };
 }
 

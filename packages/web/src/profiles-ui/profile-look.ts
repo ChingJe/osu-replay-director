@@ -154,7 +154,12 @@ export function projectFromParts(
     // old ones are taken out first: they refer to the layout the project had.
     timeline = withoutProfileTracks(timeline);
   } else if (change.layout !== undefined) {
-    timeline = reconcileElementClips(timeline, change.layout, project.layout);
+    timeline = reconcileElementClips(
+      timeline,
+      change.layout,
+      project.layout,
+      context.facts.appears,
+    );
   }
   if (parts.timeline !== undefined) {
     const applied = applyTimelineRules(timeline, layout, parts.timeline, context);
@@ -163,7 +168,7 @@ export function projectFromParts(
   }
   if (parts.tracks !== undefined) {
     try {
-      const laid = withProfileTracks(timeline, parts.tracks, layout);
+      const laid = withProfileTracks(timeline, parts.tracks, layout, context.facts.appears);
       timeline = laid.timeline;
       for (const note of layingNotes(laid)) warn(note);
     } catch (error) {
@@ -171,7 +176,7 @@ export function projectFromParts(
       // The cards and rules applied above stay; the elements, with the tracks that were to
       // replace the old ones, have the tracks a new time line gives them.
       const bare = { ...layout, elements: layout.elements.filter((e) => e.type === 'playfield') };
-      timeline = reconcileElementClips(timeline, layout, bare);
+      timeline = reconcileElementClips(timeline, layout, bare, context.facts.appears);
       warn(
         `The profile's tracks were not applied (${error.message}); the elements have their default tracks.`,
       );

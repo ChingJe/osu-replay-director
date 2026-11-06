@@ -105,6 +105,8 @@ export {
 } from './grades.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
+export { countdownSections } from './game/countdown-sections.ts';
+export type { CountdownSection } from './game/countdown-sections.ts';
 export { framesFromInputs } from './game/frames.ts';
 export { beatmapEndTime, lastObjectEnd } from './game/playback.ts';
 export { framesWithUpdates } from './game/updates.ts';

@@ -10,7 +10,7 @@
  */
 
 import { BUILTIN_STYLES, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { playAppearances, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
   AssetRef,
@@ -231,6 +231,7 @@ async function loadExportParts(
     play: play.extent,
     previewTime: data.parsed.general.previewTime,
     songLength: Math.max(1, play.extent.end),
+    appears: playAppearances(data.beatmap, startTime, play.extent.clockRate),
   };
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
   // What the website told of the play is the job's, with the pictures still kept.

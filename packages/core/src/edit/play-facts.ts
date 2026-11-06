@@ -8,6 +8,8 @@
  * per video ms (1.5 with DT): the play's real speed, never the player's preview speed.
  */
 
+import type { ElementType } from '../styles/element-types.ts';
+
 /**
  * Gameplay after the end of the last object that the whole play keeps, beatmap ms at rate 1
  * (scaled by the clock rate), so that the last judgements and the music's next bars are seen.
@@ -16,6 +18,19 @@ export const PLAY_TAIL_MS = 2000;
 
 /** The shortest gameplay clip, beatmap ms. */
 export const MIN_SEGMENT_MS = 500;
+
+/** A stretch of beatmap time, `[start, end)`. */
+export interface BeatmapSpan {
+  start: number;
+  end: number;
+}
+
+/**
+ * When the elements of a type that is not always on screen can be seen, in beatmap time: the skip
+ * button only while the game offers to skip the intro, the countdown in the intro and the breaks.
+ * A type that is not named here is seen whenever its clip is (`playAppearances` makes it).
+ */
+export type Appearances = Partial<Record<ElementType, readonly BeatmapSpan[]>>;
 
 /** The extent of the play a video is cut from. */
 export interface PlayExtent {
@@ -42,6 +57,8 @@ export interface PlayFacts {
   previewTime: number | null;
   /** The length of the song, ms (> 0). */
   songLength: number;
+  /** When the elements that are not always on screen can be seen (a new time line's clips of them cover only that). */
+  appears: Appearances;
 }
 
 /**

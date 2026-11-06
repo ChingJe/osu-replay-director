@@ -33,6 +33,7 @@ import type {
   ProfileTracks,
   TimelineStructure,
 } from './profile-tracks.ts';
+import type { Appearances } from './play-facts.ts';
 import { reconcileElementClips } from './reconcile.ts';
 import { replaceableTrack, structureTracks } from './structure-tracks.ts';
 
@@ -366,12 +367,14 @@ function coveredElements(tracks: Readonly<ProfileTracks>): Set<string> {
 
 /**
  * `timeline` with the tracks of a profile laid on it (`layProfileTracks`), the elements of the
- * layout that are shown and have no saved clip getting theirs by the rules of a new time line.
+ * layout that are shown and have no saved clip getting theirs by the rules of a new time line
+ * (`appears`: when the ones seen only at times can be seen).
  */
 export function withProfileTracks(
   base: Readonly<EditTimeline>,
   tracks: Readonly<ProfileTracks>,
   layout: Readonly<VideoLayout>,
+  appears: Appearances = {},
 ): LaidTracks {
   const laid = layProfileTracks(base, tracks, layout);
   const covered = coveredElements(tracks);
@@ -381,5 +384,5 @@ export function withProfileTracks(
       (element) => element.type === 'playfield' || covered.has(element.id),
     ),
   };
-  return { ...laid, timeline: reconcileElementClips(laid.timeline, layout, known) };
+  return { ...laid, timeline: reconcileElementClips(laid.timeline, layout, known, appears) };
 }

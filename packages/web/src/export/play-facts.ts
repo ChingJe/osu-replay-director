@@ -5,6 +5,7 @@
  */
 
 import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import { playAppearances } from '@ord/core/edit';
 import type { RuleSet } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { PlayData } from '../playback/load.ts';
@@ -38,5 +39,7 @@ export function playFactsOf(
     previewTime: data.parsed.general.previewTime,
     // Without audio the song is as long as the play: only a new time line's music reads it.
     songLength: Math.max(1, source.songLength ?? play.end),
+    // Seen from where the attempt begins, whether or not the playback then skips the intro.
+    appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
   };
 }

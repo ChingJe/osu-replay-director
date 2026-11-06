@@ -188,7 +188,10 @@ export function buildEditTimeline(
   own.forEach((element, index) => {
     if (!element.visible || element.type === 'playfield') return;
     const key = `element-${index + 1}`;
-    const clips = elementClips(element, key, main, rate, STRUCTURE_IDS.main);
+    const appears = facts.appears[element.type];
+    const clips = elementClips(element, key, main, rate, STRUCTURE_IDS.main, appears);
+    // An element the play never shows has no track.
+    if (appears !== undefined && clips.length === 0) return;
     const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
     const track = videoTrack(key, name, clips);
     if (index < playfieldAt) below.push(track);
@@ -269,7 +272,7 @@ export function buildEditTimeline(
     hudContinuity: rules.hudContinuity,
   };
   if (input.tracks === null) return built;
-  const laid = withProfileTracks(built, input.tracks, layout);
+  const laid = withProfileTracks(built, input.tracks, layout, facts.appears);
   if (report !== undefined) {
     report.unplaced = laid.unplaced;
     report.dropped = laid.dropped;

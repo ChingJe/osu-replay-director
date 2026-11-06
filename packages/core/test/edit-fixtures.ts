@@ -29,6 +29,7 @@ export const FACTS: PlayFacts = Object.freeze({
   play: Object.freeze({ start: 1000, end: 61_000, failTime: null, clockRate: 1 }),
   previewTime: 30_000,
   songLength: 120_000,
+  appears: {},
 }) as PlayFacts;
 
 export function facts(play: Partial<PlayFacts['play']>, rest: Partial<PlayFacts> = {}): PlayFacts {

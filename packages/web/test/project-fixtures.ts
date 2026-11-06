@@ -13,6 +13,7 @@ export const FACTS: PlayFacts = {
   play: { start: -1000, end: 9000, failTime: null, clockRate: 1 },
   previewTime: -1,
   songLength: 60_000,
+  appears: {},
 };
 
 /** The projects as the main process keeps them, by key: each as the JSON it was saved as. */

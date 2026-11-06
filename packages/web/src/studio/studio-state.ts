@@ -298,7 +298,12 @@ export class StudioState {
     const next = { ...base, ...change };
     if (look && change.edited === undefined) next.edited = true;
     if (change.layout !== undefined && change.timeline === undefined) {
-      next.timeline = reconcileElementClips(next.timeline, next.layout, base.layout);
+      next.timeline = reconcileElementClips(
+        next.timeline,
+        next.layout,
+        base.layout,
+        this.context().facts.appears,
+      );
     }
     return next;
   }

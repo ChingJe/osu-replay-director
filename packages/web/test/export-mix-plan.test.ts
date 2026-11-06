@@ -28,6 +28,7 @@ const FACTS: PlayFacts = {
   play: { start: 1000, end: 61_000, failTime: null, clockRate: 1.5 },
   previewTime: 30_000,
   songLength: 120_000,
+  appears: {},
 };
 
 /** A hit sound every 100 ms of beatmap time over the play. */

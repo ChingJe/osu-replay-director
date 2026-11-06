@@ -14,6 +14,7 @@ const FACTS: PlayFacts = {
   play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
   previewTime: null,
   songLength: 120_000,
+  appears: {},
 };
 
 function picture(extra: Partial<PlacedElement> = {}): PlacedElement {

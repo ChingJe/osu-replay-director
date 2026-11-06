@@ -297,7 +297,12 @@ function addElement(
   const base = state.committed;
   const added = withElement(base.layout, item, options.scene);
   if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
-  let timeline = reconcileElementClips(base.timeline, added.layout, base.layout);
+  let timeline = reconcileElementClips(
+    base.timeline,
+    added.layout,
+    base.layout,
+    state.editContext().facts.appears,
+  );
   if (options.drop !== null) {
     const dropped = dropElementClip(state, timeline, added.layout, added.id, options.drop);
     // A drop that cannot be made leaves the clip where the rules put it.

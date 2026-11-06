@@ -48,6 +48,7 @@ export const SAMPLE_FACTS: PlayFacts = Object.freeze({
   play: Object.freeze({ start: 1000, end: 61_000, failTime: null, clockRate: 1.2 }),
   previewTime: 30_000,
   songLength: 120_000,
+  appears: {},
 }) as PlayFacts;
 
 /** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings, the default time line. */

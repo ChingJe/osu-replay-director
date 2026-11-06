@@ -15,6 +15,7 @@
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
 import type { ExportOnline, ExportPageApi, ExportWork } from '@ord/core';
+import { playAppearances } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
@@ -206,6 +207,11 @@ export async function startExportMode(): Promise<void> {
         // The song is not decoded for a job made without a playback: its length is not known,
         // and only the music of new cards reads it.
         songLength: Math.max(1, played.extent.end),
+        appears: playAppearances(
+          played.play.data.beatmap,
+          played.play.startTime,
+          played.extent.clockRate,
+        ),
       };
       let { project } = projectOf(opened, prefs.export.timeline, facts);
       if (profile !== undefined) {

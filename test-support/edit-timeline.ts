@@ -22,6 +22,7 @@ export const SYNTHETIC_FACTS: PlayFacts = Object.freeze({
   play: Object.freeze({ start: -1000, end: 8500, failTime: null, clockRate: 1 }),
   previewTime: -1,
   songLength: 8000,
+  appears: {},
 }) as PlayFacts;
 
 /** `SYNTHETIC_FACTS` for a play that fails at `failTime`, or with mods that change its speed. */
@@ -67,6 +68,7 @@ export function longPlayFacts(clockRate: number, failTime: number | null = null)
     play: { start: 0, end: failTime ?? 3_600_000, failTime, clockRate },
     previewTime: -1,
     songLength: 3_600_000,
+    appears: {},
   };
 }
 
@@ -185,6 +187,7 @@ export function withLayout(
     },
     previewTime: -1,
     songLength: 3_600_000,
+    appears: {},
   };
   const fresh = buildEditTimeline({ rules, layout: copy.look.layout, tracks: null, facts });
   if (options.facts !== undefined) {
