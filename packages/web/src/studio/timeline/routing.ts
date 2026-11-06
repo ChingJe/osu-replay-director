@@ -53,7 +53,9 @@ function edgeOf(target: HTMLElement): 'start' | 'end' | undefined {
 export class PointerRouter {
   private readonly host: RouterHost;
   /** The last press (time, place), for telling a double press. */
-  private lastPress = { time: 0, x: -100, y: -100 };
+  private lastPress = { time: 0, x: -100, y: -100, onGap: false };
+  /** Whether the first press of the double press just told was on a gap. */
+  private pairBeganOnGap = false;
 
   constructor(host: RouterHost) {
     this.host = host;
@@ -62,12 +64,14 @@ export class PointerRouter {
   /** Whether `event` is the second press of a double press (quick, and in nearly the same place). */
   doublePress(event: PointerEvent): boolean {
     const last = this.lastPress;
-    const now = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    const onGap = (event.target as HTMLElement).closest?.('[data-gap]') != null;
+    const now = { time: event.timeStamp, x: event.clientX, y: event.clientY, onGap };
     this.lastPress = now;
     const near = Math.hypot(now.x - last.x, now.y - last.y) <= 5;
     if (!near || now.time - last.time > 450) return false;
+    this.pairBeganOnGap = last.onGap;
     // A third press is the start of a new pair.
-    this.lastPress = { time: 0, x: -100, y: -100 };
+    this.lastPress = { time: 0, x: -100, y: -100, onGap: false };
     return true;
   }
 
@@ -187,12 +191,13 @@ export class PointerRouter {
   }
 
   /**
-   * The second press of a double press: on a gap it selects the gap (Delete then closes it); a
-   * single press on a gap is a press on empty space. Returns whether it was on a gap.
+   * The second press of a double press: on a gap, after a first press on a gap too (a press on a
+   * clip, a quick Delete and a press on the gap it left is not one), it selects the gap (Delete
+   * then closes it); a single press on a gap is a press on empty space. Returns whether it did.
    */
   doublePressOnGap(event: PointerEvent): boolean {
     const gap = (event.target as HTMLElement).closest<HTMLElement>('[data-gap]');
-    if (gap === null) return false;
+    if (gap === null || !this.pairBeganOnGap) return false;
     this.host.focus();
     this.host.state.select({
       gap: {
