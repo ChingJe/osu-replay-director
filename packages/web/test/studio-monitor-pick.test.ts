@@ -6,7 +6,7 @@
 import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
-import { drawOrder, framePlanAt, reconcileElementClips } from '@ord/core/edit';
+import { ALWAYS_SEEN, drawOrder, framePlanAt, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline, FramePlan, Layer, VideoClip } from '@ord/core/edit';
 import type { FollowedCard } from '../src/geometry/layer-place.ts';
 import { describe, expect, it } from 'vitest';
@@ -64,7 +64,7 @@ function withElement(type: 'image' | 'text' | 'video', rect: LayoutRect): World 
   const base = world();
   const added = addCustomElement(base.layout, type)!;
   const layout = setOption(added.layout, added.id, 'file', 'a'.repeat(64));
-  const timeline = reconcileElementClips(base.timeline, layout, base.layout);
+  const timeline = reconcileElementClips(base.timeline, layout, base.layout, ALWAYS_SEEN);
   const found = clipOfElement(timeline, added.id);
   found.transform.rect = rect;
   return { layout, timeline, id: added.id };

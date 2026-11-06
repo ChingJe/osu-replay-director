@@ -16,6 +16,8 @@ import {
   skipTargetTime,
 } from '@ord/core';
 import type { ExportJob, Game, GameEvent, PlayExtent, Replay, ReplayInfo } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
+import { playAppearances } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { autoRules } from '../playback/auto-play.ts';
 import { PlayLoadError, loadPlayData } from '../playback/load.ts';
@@ -96,4 +98,19 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
     clockRate(rules.mods),
   );
   return { job, target, replayInfo, play, events, result, extent };
+}
+
+/**
+ * The facts of a loaded play for a job made without its song decoded: the song is taken to be as
+ * long as the play (only the music of new cards reads it), and the elements seen only at times
+ * have theirs from the beatmap as the player works them out.
+ */
+export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play'>): PlayFacts {
+  const { extent, play } = played;
+  return {
+    play: extent,
+    previewTime: play.data.parsed.general.previewTime,
+    songLength: Math.max(1, extent.end),
+    appears: playAppearances(play.data.beatmap, play.startTime, extent.clockRate),
+  };
 }

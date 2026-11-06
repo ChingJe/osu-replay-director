@@ -1,6 +1,6 @@
 import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
-import { reconcileElementClips } from '@ord/core/edit';
+import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { clipMedia } from '../src/studio/media-status.ts';
@@ -23,7 +23,7 @@ function withVideo(loop: boolean) {
   const added = addCustomElement(base, 'video')!;
   let layout = setOption(added.layout, added.id, 'file', VIDEO);
   layout = setOption(layout, added.id, 'loop', loop);
-  const timeline = reconcileElementClips(newTimeline(base, FACTS), layout, base);
+  const timeline = reconcileElementClips(newTimeline(base, FACTS), layout, base, ALWAYS_SEEN);
   const clip = timeline.video
     .flatMap((track) => track.clips)
     .find((c) => c.kind === 'element' && c.elementId === added.id)!;

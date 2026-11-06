@@ -15,7 +15,6 @@
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
 import type { ExportOnline, ExportPageApi, ExportWork } from '@ord/core';
-import { playAppearances } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
@@ -23,7 +22,7 @@ import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { initPrefs, loadPrefs } from '../prefs-store.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
-import { loadExportPlay } from './export-play.ts';
+import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
 import { projectFromParts, prefsFromParts } from '../profiles-ui/profile-look.ts';
 import { projectOf } from '../studio/project.ts';
@@ -201,18 +200,7 @@ export async function startExportMode(): Promise<void> {
         source,
         look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
       });
-      const facts = {
-        play: played.extent,
-        previewTime: played.play.data.parsed.general.previewTime,
-        // The song is not decoded for a job made without a playback: its length is not known,
-        // and only the music of new cards reads it.
-        songLength: Math.max(1, played.extent.end),
-        appears: playAppearances(
-          played.play.data.beatmap,
-          played.play.startTime,
-          played.extent.clockRate,
-        ),
-      };
+      const facts = exportPlayFacts(played);
       let { project } = projectOf(opened, prefs.export.timeline, facts);
       if (profile !== undefined) {
         project = {

@@ -24,7 +24,7 @@ export { DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, TRANSFORM_LIMITS, VOLUME_LIMITS } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
-export { playAppearances, unseenSpans } from './appearance.ts';
+export { ALWAYS_SEEN, playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { framePlanAt } from './frame-plan.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';

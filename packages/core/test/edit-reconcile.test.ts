@@ -4,6 +4,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
+import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
 import { layoutAfterClipsLeft, reconcileElementClips } from '../src/edit/reconcile.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
@@ -46,7 +47,7 @@ describe('reconcileElementClips', () => {
     const before = defaultLayout();
     const timeline = build(before);
     const layout = withElement(before, addedElement('custom-1', 'text', { scenes: ['gameplay'] }));
-    const next = reconcileElementClips(timeline, layout, before);
+    const next = reconcileElementClips(timeline, layout, before, ALWAYS_SEEN);
     valid(next, layout);
     const clips = elementClips(next, 'custom-1');
     expect(clips).toHaveLength(1);
@@ -58,7 +59,12 @@ describe('reconcileElementClips', () => {
     const before = defaultLayout();
     const timeline = build(before);
     const copy = JSON.stringify(timeline);
-    reconcileElementClips(timeline, withElement(before, addedElement('custom-1', 'text')), before);
+    reconcileElementClips(
+      timeline,
+      withElement(before, addedElement('custom-1', 'text')),
+      before,
+      ALWAYS_SEEN,
+    );
     expect(JSON.stringify(timeline)).toBe(copy);
   });
 
@@ -68,7 +74,7 @@ describe('reconcileElementClips', () => {
       before,
       addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
     );
-    const next = reconcileElementClips(build(before), layout, before);
+    const next = reconcileElementClips(build(before), layout, before, ALWAYS_SEEN);
     valid(next, layout);
     const sound = next.audio
       .flatMap((track) => track.clips)
@@ -83,7 +89,7 @@ describe('reconcileElementClips', () => {
       before,
       addedElement('custom-v', 'video', { options: { audio: 'none' } }),
     );
-    const silent = reconcileElementClips(next, quiet, layout);
+    const silent = reconcileElementClips(next, quiet, layout, ALWAYS_SEEN);
     valid(silent, quiet);
     expect(silent.links.some((link) => link.video === video!.id)).toBe(false);
     expect(silent.audio.length).toBe(next.audio.length - 1);
@@ -96,9 +102,9 @@ describe('reconcileElementClips', () => {
       ...base,
       elements: base.elements.map((e) => (e.id === 'custom-1' ? { ...e, visible: false } : e)),
     };
-    const off = reconcileElementClips(timeline, hidden, base);
+    const off = reconcileElementClips(timeline, hidden, base, ALWAYS_SEEN);
     expect(elementClips(off, 'custom-1').every((clip) => clip.disabled)).toBe(true);
-    const on = reconcileElementClips(off, base, hidden);
+    const on = reconcileElementClips(off, base, hidden, ALWAYS_SEEN);
     expect(elementClips(on, 'custom-1').every((clip) => !clip.disabled)).toBe(true);
     valid(on, base);
   });
@@ -122,7 +128,7 @@ describe('reconcileElementClips', () => {
           : e,
       ),
     };
-    const next = reconcileElementClips(keyed, moved, base);
+    const next = reconcileElementClips(keyed, moved, base, ALWAYS_SEEN);
     const [after] = elementClips(next, 'custom-1');
     expect(after!.transform.rect).toEqual({ x: 7, y: 8, width: 100, height: 50 });
     expect(after!.transform.rotation.value).toBe(30);
@@ -140,7 +146,7 @@ describe('reconcileElementClips', () => {
         e.type === 'playfield' ? { ...e, rect: { x: 10, y: 20, width: 800, height: 600 } } : e,
       ),
     };
-    const next = reconcileElementClips(timeline, moved, base);
+    const next = reconcileElementClips(timeline, moved, base, ALWAYS_SEEN);
     const gameplay = next.video.flatMap((track) => track.clips).find((c) => c.kind === 'gameplay');
     expect(gameplay!.transform.rect).toEqual({ x: 10, y: 20, width: 800, height: 600 });
   });
@@ -152,7 +158,7 @@ describe('reconcileElementClips', () => {
     );
     const timeline = build(base);
     const layout = defaultLayout();
-    const next = reconcileElementClips(timeline, layout, base);
+    const next = reconcileElementClips(timeline, layout, base, ALWAYS_SEEN);
     valid(next, layout);
     expect(elementClips(next, 'custom-v')).toHaveLength(0);
     expect(next.video.length).toBeLessThan(timeline.video.length);
@@ -182,7 +188,7 @@ describe('reconcileElementClips after the user edited the time line', () => {
         (clip) => !(clip.kind === 'element' && clip.elementId === 'custom-other'),
       );
     }
-    const next = reconcileElementClips(stripped, moveOther(base), base);
+    const next = reconcileElementClips(stripped, moveOther(base), base, ALWAYS_SEEN);
     expect(elementClips(next, 'custom-other')).toHaveLength(0);
   });
 
@@ -197,7 +203,7 @@ describe('reconcileElementClips after the user edited the time line', () => {
     );
     silent.audio = silent.audio.filter((track) => !track.clips.some((c) => sounds.has(c.id)));
     silent.links = silent.links.filter((link) => !sounds.has(link.audio));
-    const next = reconcileElementClips(silent, moveOther(base), base);
+    const next = reconcileElementClips(silent, moveOther(base), base, ALWAYS_SEEN);
     expect(next.audio).toHaveLength(silent.audio.length);
     expect(next.links).toHaveLength(silent.links.length);
     valid(next, base);
@@ -208,7 +214,7 @@ describe('reconcileElementClips after the user edited the time line', () => {
     const edited = structuredClone(timeline);
     const [clip] = elementClips(edited, 'custom-v');
     clip!.transform.rect = { x: 1, y: 2, width: 3, height: 4 };
-    const next = reconcileElementClips(edited, moveOther(base), base);
+    const next = reconcileElementClips(edited, moveOther(base), base, ALWAYS_SEEN);
     expect(elementClips(next, 'custom-v')[0]!.transform.rect).toEqual({
       x: 1,
       y: 2,
@@ -226,7 +232,9 @@ describe('reconcileElementClips after the user edited the time line', () => {
       before,
       addedElement('custom-1', 'text', { scenes: ['playerCard'] }),
     );
-    expect(elementClips(reconcileElementClips(off, layout, before), 'custom-1')).toHaveLength(0);
+    expect(
+      elementClips(reconcileElementClips(off, layout, before, ALWAYS_SEEN), 'custom-1'),
+    ).toHaveLength(0);
   });
 });
 
@@ -396,7 +404,12 @@ describe('layoutAfterClipsLeft', () => {
       defaultLayout(),
       addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
     );
-    const before = reconcileElementClips(build(defaultLayout()), layout, defaultLayout());
+    const before = reconcileElementClips(
+      build(defaultLayout()),
+      layout,
+      defaultLayout(),
+      ALWAYS_SEEN,
+    );
     expect(layoutAfterClipsLeft(layout, before, before)).toBe(layout);
     // Its picture is gone, its sound is not: it stays.
     const pictureless = structuredClone(before);

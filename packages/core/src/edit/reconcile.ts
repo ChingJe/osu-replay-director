@@ -200,7 +200,7 @@ export function reconcileElementClips(
   timeline: Readonly<EditTimeline>,
   layout: Readonly<VideoLayout>,
   previous: Readonly<VideoLayout> | null,
-  appears: Appearances = {},
+  appears: Appearances,
 ): EditTimeline {
   const result = copyData(timeline) as EditTimeline;
   const rate = result.clockRate;

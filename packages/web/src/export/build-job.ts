@@ -9,7 +9,7 @@
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import { reconcileElementClips } from '@ord/core/edit';
+import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
@@ -54,10 +54,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
   const layout = shownLayout(project.layout, input.hudHidden === true);
-  // The HUD hidden in the player is hidden in the video: its clips are disabled with the elements.
+  // The HUD hidden in the player is hidden in the video: its clips are disabled with the elements
+  // (no clip is made, so nothing needs to say when an element is seen).
   const timeline =
     input.hudHidden === true
-      ? reconcileElementClips(project.timeline, layout, project.layout)
+      ? reconcileElementClips(project.timeline, layout, project.layout, ALWAYS_SEEN)
       : project.timeline;
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the

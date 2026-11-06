@@ -14,6 +14,12 @@ import type { EditTimeline, ElementClip, GameplayClip } from './edit-timeline.ts
 import type { Appearances, BeatmapSpan } from './play-facts.ts';
 
 /**
+ * Facts for a layout change that makes no new clip (hiding the HUD only disables clips): nothing
+ * says when an element is seen, so none is left out.
+ */
+export const ALWAYS_SEEN: Appearances = Object.freeze({});
+
+/**
  * When the elements that are not always on screen can be seen in an attempt of `beatmap` that
  * starts at `introStart` (beatmap ms) at `rate`: the skip button from the start until the intro's
  * skip target (never when the intro is too short to skip), the countdown through the intro and the

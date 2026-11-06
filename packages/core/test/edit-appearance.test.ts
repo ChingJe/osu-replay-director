@@ -1,6 +1,6 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
 import { describe, expect, it } from 'vitest';
-import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
+import { ALWAYS_SEEN, playAppearances, unseenSpans } from '../src/edit/appearance.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
@@ -135,7 +135,7 @@ describe('the clips of elements seen only at times', () => {
     const next = reconcileElementClips(timeline, hidden, before, APPEARS);
     expect(spans(clipsOf(next, 'skip'))).toEqual([[10_000, 14_000]]);
     // Without the facts' times it is laid over the whole play, as before.
-    const whole = reconcileElementClips(timeline, hidden, before);
+    const whole = reconcileElementClips(timeline, hidden, before, ALWAYS_SEEN);
     expect(spans(clipsOf(whole, 'skip'))).toEqual([[10_000, 70_000]]);
   });
 });

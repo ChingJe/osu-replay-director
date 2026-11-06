@@ -103,7 +103,7 @@ export function elementClips(
   main: readonly VideoClip[],
   rate: number,
   follows: string,
-  appears?: readonly BeatmapSpan[],
+  appears: readonly BeatmapSpan[] | undefined,
 ): ElementClip[] {
   const runs: { start: number; end: number }[] = [];
   const add = (start: number, end: number): void => {

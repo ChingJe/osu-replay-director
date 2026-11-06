@@ -6,7 +6,7 @@
  */
 
 import type { EditTimeline } from '@ord/core/edit';
-import { reconcileElementClips } from '@ord/core/edit';
+import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { VideoLayout } from '@ord/core';
 import { shownLayout } from '../../playback/video-look.ts';
 
@@ -33,10 +33,11 @@ export class ShownVideoCache {
     ) {
       return last.value;
     }
+    // Hiding the HUD only disables clips, so no element needs to know when it is seen.
     const shown = shownLayout(layout, hidden);
     const value = {
       layout: shown,
-      timeline: hidden ? reconcileElementClips(timeline, shown, layout) : timeline,
+      timeline: hidden ? reconcileElementClips(timeline, shown, layout, ALWAYS_SEEN) : timeline,
     };
     this.last = { layout, timeline, hidden, value };
     return value;

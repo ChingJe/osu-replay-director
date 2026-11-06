@@ -10,7 +10,7 @@
  */
 
 import { BUILTIN_STYLES, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
-import { playAppearances, timelineEnd } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
   AssetRef,
@@ -29,7 +29,7 @@ import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { ExportFailure } from './export-failure.ts';
-import { loadExportPlay } from './export-play.ts';
+import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
 
@@ -227,12 +227,7 @@ async function loadExportParts(
     );
   }
   // The song's length is not read by the plan or the schedule (only a new time line is built with it).
-  const facts: PlayFacts = {
-    play: play.extent,
-    previewTime: data.parsed.general.previewTime,
-    songLength: Math.max(1, play.extent.end),
-    appears: playAppearances(data.beatmap, startTime, play.extent.clockRate),
-  };
+  const facts = exportPlayFacts(play);
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
   // What the website told of the play is the job's, with the pictures still kept.
   const online = { ...job.online, avatars };

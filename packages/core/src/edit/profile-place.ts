@@ -374,7 +374,7 @@ export function withProfileTracks(
   base: Readonly<EditTimeline>,
   tracks: Readonly<ProfileTracks>,
   layout: Readonly<VideoLayout>,
-  appears: Appearances = {},
+  appears: Appearances,
 ): LaidTracks {
   const laid = layProfileTracks(base, tracks, layout);
   const covered = coveredElements(tracks);
