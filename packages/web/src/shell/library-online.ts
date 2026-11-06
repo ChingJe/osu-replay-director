@@ -68,6 +68,10 @@ export interface LibraryOnlineOptions {
   play(difficulty: IndexedDifficulty, replay: IndexedReplay): void;
   /** The API was set up or removed: the parts that use it are shown again. */
   onApiChange(): void;
+  /** Whether leaderboards are loaded without being asked for (the setting). */
+  autoLoadLeaderboard(): boolean;
+  /** Opens the settings where that is chosen. */
+  openAutoLoadSetting(): void;
 }
 
 export class LibraryOnline {
@@ -87,6 +91,8 @@ export class LibraryOnline {
         options.replays().find((replay) => replay.info.apiScoreId === scoreId) ?? null,
       replay: (id) => this.find(id),
       onPlay: (difficulty, replay) => options.play(difficulty, replay),
+      autoLoad: () => options.autoLoadLeaderboard(),
+      openAutoLoadSetting: () => options.openAutoLoadSetting(),
     });
     this.lookup = new BeatmapLookup(this.api);
     this.pending = new PendingReveal(

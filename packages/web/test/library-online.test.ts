@@ -13,6 +13,7 @@ import {
   RATE_LIMITED_KEEP_MS,
   SETTLE_MS,
   fetchLeaderboard,
+  peekLeaderboard,
   statusText,
   websiteUrl,
 } from '../src/shell/leaderboard-tab.ts';
@@ -194,49 +195,114 @@ describe('waiting for a downloaded replay to be listed', () => {
 });
 
 describe('asking for leaderboards as the selection moves', () => {
-  function setup(answer: (md5: string) => Promise<LeaderboardState>) {
+  interface Setup {
+    answer?: (md5: string) => Promise<LeaderboardState>;
+    /** What is held (no request needed) by MD5. */
+    held?: Record<string, LeaderboardState>;
+  }
+  function setup({ answer = async () => NOT_ON_WEBSITE, held = {} }: Setup = {}) {
     vi.useFakeTimers();
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     const asked: string[] = [];
     const settled: string[] = [];
-    const loads = new LeaderboardLoads(
-      (md5) => {
+    const loads = new LeaderboardLoads({
+      fetch: (md5) => {
         asked.push(md5);
         return answer(md5);
       },
-      (md5) => settled.push(md5),
-    );
+      peek: async (md5) => held[md5] ?? null,
+      onSettled: (md5) => settled.push(md5),
+    });
     return { loads, asked, settled };
   }
   const NOT_ON_WEBSITE: LeaderboardState = { kind: 'notOnWebsite' };
+  const READY: LeaderboardState = { kind: 'ready', beatmap: beatmap('ranked'), board: BOARD };
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('asks only for the difficulty the selection rests on', async () => {
-    const { loads, asked } = setup(async () => NOT_ON_WEBSITE);
+  it('asks for nothing by itself unless told to', async () => {
+    const { loads, asked } = setup();
+    loads.select('a', false);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS * 10);
+    expect(asked).toEqual([]);
+    expect(loads.state('a')).toBeUndefined();
+    expect(loads.checking('a')).toBe(false);
+  });
+
+  it('asks when it is told to load, and keeps the answer', async () => {
+    const { loads, asked } = setup();
+    loads.select('a', false);
+    loads.reload('a');
+    expect(loads.state('a')).toEqual({ kind: 'loading' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked).toEqual(['a']);
+    expect(loads.state('a')).toEqual(NOT_ON_WEBSITE);
+  });
+
+  it('shows what is held at once, without asking, also when it asks by itself', async () => {
+    for (const auto of [false, true]) {
+      const { loads, asked, settled } = setup({ held: { a: READY } });
+      loads.select('a', auto);
+      expect(loads.checking('a')).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(loads.state('a')).toEqual(READY);
+      expect(settled).toEqual(['a']);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS * 3);
+      expect(asked).toEqual([]);
+    }
+  });
+
+  it('does not let a late look at what is held replace a load that started meanwhile', async () => {
+    let finish: (state: LeaderboardState | null) => void = () => {};
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setTimeout, clearTimeout });
+    const loads = new LeaderboardLoads({
+      fetch: async () => NOT_ON_WEBSITE,
+      peek: () => new Promise((resolve) => (finish = resolve)),
+      onSettled: () => {},
+    });
+    loads.select('a', false);
+    loads.reload('a');
+    finish(READY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(loads.state('a')).toEqual(NOT_ON_WEBSITE);
+  });
+
+  it('with auto-load asks only for the difficulty the selection rests on', async () => {
+    const { loads, asked } = setup();
     // Holding the arrow key: a new difficulty every 50 ms.
     for (const md5 of ['a', 'b', 'c', 'd']) {
-      loads.want(md5);
-      vi.advanceTimersByTime(50);
+      loads.select(md5, true);
+      await vi.advanceTimersByTimeAsync(50);
     }
     expect(asked).toEqual([]);
-    vi.advanceTimersByTime(SETTLE_MS);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(asked).toEqual(['d']);
-    await vi.runAllTimersAsync();
     expect(loads.state('d')).toEqual(NOT_ON_WEBSITE);
     // Back on it later: the answer is kept, nothing is asked again.
-    loads.want('d');
-    vi.advanceTimersByTime(SETTLE_MS);
+    loads.select('d', true);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(asked).toEqual(['d']);
+  });
+
+  it('asks for nothing once the tab is no longer shown', async () => {
+    const { loads, asked } = setup();
+    loads.select('a', true);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS - 1);
+    loads.cancel();
+    await vi.advanceTimersByTimeAsync(SETTLE_MS * 3);
+    expect(asked).toEqual([]);
   });
 
   it('keeps a refusal for too many requests only briefly', async () => {
     const limited = new IpcCallError('API_RATE_LIMITED', 'Too many.');
     const other = new IpcCallError('API_UNREACHABLE', 'Offline.');
-    const { loads, asked } = setup(async (md5) => {
-      throw md5 === 'a' ? limited : other;
+    const { loads, asked } = setup({
+      answer: async (md5) => {
+        throw md5 === 'a' ? limited : other;
+      },
     });
     loads.reload('a');
     loads.reload('b');
@@ -246,8 +312,41 @@ describe('asking for leaderboards as the selection moves', () => {
     expect(loads.state('a')).toBeUndefined();
     // Another failure is kept until Retry.
     expect(loads.state('b')?.kind).toBe('failed');
-    loads.want('a');
-    vi.advanceTimersByTime(SETTLE_MS);
+    loads.select('a', true);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(asked).toEqual(['a', 'b', 'a']);
+  });
+});
+
+describe('peekLeaderboard', () => {
+  it('asks the caches only, and tells nothing from a beatmap or board that is not kept', async () => {
+    let calls = stubBridge({ 'osuApi.beatmap': null });
+    expect(await peekLeaderboard(MD5)).toBeNull();
+    expect(calls).toEqual([{ channel: 'osuApi.beatmap', request: { md5: MD5, cachedOnly: true } }]);
+    calls = stubBridge({ 'osuApi.beatmap': beatmap('ranked'), 'osuApi.cachedLeaderboard': null });
+    expect(await peekLeaderboard(MD5)).toBeNull();
+    expect(calls.map((call) => call.channel)).toEqual([
+      'osuApi.beatmap',
+      'osuApi.cachedLeaderboard',
+    ]);
+    calls = stubBridge({
+      'osuApi.beatmap': beatmap('ranked'),
+      'osuApi.cachedLeaderboard': BOARD,
+    });
+    expect(await peekLeaderboard(MD5)).toEqual({
+      kind: 'ready',
+      beatmap: beatmap('ranked'),
+      board: BOARD,
+    });
+    expect(calls[1]).toEqual({
+      channel: 'osuApi.cachedLeaderboard',
+      request: { beatmapId: 11, mods: [], limit: LEADERBOARD_SIZE },
+    });
+  });
+
+  it('knows a beatmap without a leaderboard from the kept beatmap alone', async () => {
+    const calls = stubBridge({ 'osuApi.beatmap': beatmap('graveyard') });
+    expect(await peekLeaderboard(MD5)).toEqual({ kind: 'unranked', beatmap: beatmap('graveyard') });
+    expect(calls).toHaveLength(1);
   });
 });

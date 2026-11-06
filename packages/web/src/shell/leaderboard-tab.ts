@@ -7,9 +7,12 @@
  * has no leaderboard (not ranked) or the request failed, the tab says so instead.
  *
  * What was fetched is kept for as long as the library screen stays, so that going back to a
- * difficulty shows its leaderboard at once; Retry asks again. A difficulty is asked for only once
- * the selection has rested on it (`SETTLE_MS`), so that going through the list with the arrow
- * keys does not spend the API's requests; a refusal for too many requests is kept only briefly.
+ * difficulty shows its leaderboard at once; Retry asks again. A leaderboard the app already
+ * holds (kept in memory, or in the cache of earlier answers) shows at once and costs no request.
+ * Any other is asked for only when "Load leaderboard" is pressed; with the setting "Auto-load
+ * leaderboards" on, when the selection has rested on the difficulty (`SETTLE_MS`), so that going
+ * through the list with the arrow keys does not spend the API's requests. Nothing is asked for
+ * while the tab is not shown. A refusal for too many requests is kept only briefly.
  */
 
 import { LEADERBOARD_SIZE } from '@ord/core';
@@ -50,28 +53,56 @@ export async function fetchLeaderboard(md5: string): Promise<LeaderboardState> {
   return { kind: 'ready', beatmap, board };
 }
 
+/**
+ * What the app already holds of the leaderboard of the difficulty with `md5`, asked of its caches
+ * only (no request to the website): null when the answer is not (or no longer) kept. A difficulty
+ * the website answered that it does not have is not told apart from one never asked for.
+ */
+export async function peekLeaderboard(md5: string): Promise<LeaderboardState | null> {
+  const beatmap = await call('osuApi.beatmap', { md5, cachedOnly: true });
+  if (beatmap === null) return null;
+  if (!WITH_LEADERBOARD.includes(beatmap.status)) return { kind: 'unranked', beatmap };
+  const board = await call('osuApi.cachedLeaderboard', {
+    beatmapId: beatmap.beatmapId,
+    mods: [],
+    limit: LEADERBOARD_SIZE,
+  });
+  return board === null ? null : { kind: 'ready', beatmap, board };
+}
+
 /** How long the selection must rest on a difficulty before its leaderboard is asked for. */
 export const SETTLE_MS = 400;
 /** How long a refusal for too many requests is shown before the difficulty is asked for again. */
 export const RATE_LIMITED_KEEP_MS = 15_000;
 
+/** What `LeaderboardLoads` asks of the outside. */
+interface LeaderboardSource {
+  /** Asks the website for `md5`'s leaderboard (one or two requests). */
+  fetch(md5: string): Promise<LeaderboardState>;
+  /** What is already held of it, without a request (`peekLeaderboard`); null for nothing. */
+  peek(md5: string): Promise<LeaderboardState | null>;
+  /** An answer (or the start of a load) changed a difficulty's state. */
+  onSettled(md5: string): void;
+}
+
 /**
- * The leaderboards asked for and their answers, by MD5. `want` asks for a difficulty once the
- * selection has rested on it; `reload` asks at once (Retry). `onSettled` runs when an answer
- * (or the start of a load) changes a difficulty's state.
+ * The leaderboards asked for and their answers, by MD5. `select` tells that the selection is on
+ * a difficulty with the tab shown: what is held shows at once, and with `auto` the rest is asked
+ * for once the selection has rested on it. `reload` asks at once ("Load leaderboard", Retry).
+ * `cancel` tells that the tab is no longer shown: nothing waiting is asked for any more.
  */
 export class LeaderboardLoads {
   private readonly states = new Map<string, LeaderboardState>();
   /** When each rate-limited refusal stops being kept (ms since 1970). */
   private readonly expires = new Map<string, number>();
+  /** The looks at what is held that have not come back yet, by MD5. */
+  private readonly looking = new Map<string, Promise<void>>();
   private timer = 0;
   private wanted: string | null = null;
-  private readonly fetch: (md5: string) => Promise<LeaderboardState>;
-  private readonly onSettled: (md5: string) => void;
+  private readonly source: LeaderboardSource;
 
-  constructor(fetch: (md5: string) => Promise<LeaderboardState>, onSettled: (md5: string) => void) {
-    this.fetch = fetch;
-    this.onSettled = onSettled;
+  constructor(source: LeaderboardSource) {
+    this.source = source;
   }
 
   /** What is known of `md5`'s leaderboard; undefined before it is asked for. */
@@ -84,21 +115,36 @@ export class LeaderboardLoads {
     return this.states.get(md5);
   }
 
-  /** The selection is on `md5`: it is asked for once the selection stays there. */
-  want(md5: string): void {
+  /** Whether what is held of `md5` is still being looked at (it has no state yet). */
+  checking(md5: string): boolean {
+    return this.looking.has(md5);
+  }
+
+  /** The selection is on `md5` with the tab shown. */
+  select(md5: string, auto: boolean): void {
+    this.cancel();
     this.wanted = md5;
-    window.clearTimeout(this.timer);
     if (this.state(md5) !== undefined) return;
+    const looked = this.look(md5);
+    if (!auto) return;
     this.timer = window.setTimeout(() => {
-      if (this.wanted === md5 && this.state(md5) === undefined) this.reload(md5);
+      void looked.then(() => {
+        if (this.wanted === md5 && this.state(md5) === undefined) this.reload(md5);
+      });
     }, SETTLE_MS);
+  }
+
+  /** The tab is not shown: what is waiting to be asked for is not asked for. */
+  cancel(): void {
+    window.clearTimeout(this.timer);
+    this.wanted = null;
   }
 
   /** Asks for `md5` now. */
   reload(md5: string): void {
     this.expires.delete(md5);
     this.set(md5, { kind: 'loading' });
-    this.fetch(md5).then(
+    this.source.fetch(md5).then(
       (state) => this.set(md5, state),
       (error: unknown) => {
         if (error instanceof IpcCallError && error.code === 'API_RATE_LIMITED') {
@@ -110,13 +156,32 @@ export class LeaderboardLoads {
   }
 
   dispose(): void {
-    window.clearTimeout(this.timer);
-    this.wanted = null;
+    this.cancel();
+  }
+
+  /** Looks at what is held of `md5`, taking it as its state if there is anything. */
+  private look(md5: string): Promise<void> {
+    const running = this.looking.get(md5);
+    if (running !== undefined) return running;
+    const looked = this.source.peek(md5).then(
+      (held) => {
+        this.looking.delete(md5);
+        // A load started meanwhile (the button) is further on than what was held.
+        if (held !== null && this.state(md5) === undefined) this.set(md5, held);
+        else this.source.onSettled(md5);
+      },
+      () => {
+        this.looking.delete(md5);
+        this.source.onSettled(md5);
+      },
+    );
+    this.looking.set(md5, looked);
+    return looked;
   }
 
   private set(md5: string, state: LeaderboardState): void {
     this.states.set(md5, state);
-    this.onSettled(md5);
+    this.source.onSettled(md5);
   }
 }
 
@@ -127,6 +192,10 @@ export interface LeaderboardTabOptions {
   /** The library's replay with this id, if listed. */
   replay(id: string): IndexedReplay | null;
   onPlay(difficulty: IndexedDifficulty, replay: IndexedReplay): void;
+  /** Whether leaderboards are loaded without being asked for (`SongSelectPrefs`). */
+  autoLoad(): boolean;
+  /** Opens the settings where that is chosen. */
+  openAutoLoadSetting(): void;
 }
 
 export class LeaderboardTab {
@@ -143,19 +212,29 @@ export class LeaderboardTab {
   constructor(options: LeaderboardTabOptions) {
     this.options = options;
     this.element = el('div', { class: 'leaderboard', attrs: { id: 'online-leaderboard' } });
-    this.loads = new LeaderboardLoads(fetchLeaderboard, (md5) => {
-      if (this.difficulty?.info.md5 === md5) this.render();
+    this.loads = new LeaderboardLoads({
+      fetch: fetchLeaderboard,
+      peek: peekLeaderboard,
+      onSettled: (md5) => {
+        if (this.difficulty?.info.md5 === md5) this.render();
+      },
     });
   }
 
   /**
-   * Shows the leaderboard of `difficulty`, asking the website for it the first time once the
-   * selection has rested on it (it shows as loading meanwhile).
+   * Shows the leaderboard of `difficulty`: what the app holds of it at once, otherwise the
+   * "Load leaderboard" button, or, with the setting on, the website's answer once the selection
+   * has rested on it (it shows as loading meanwhile).
    */
   show(difficulty: IndexedDifficulty): void {
     this.difficulty = difficulty;
-    if (this.options.api.usable) this.loads.want(difficulty.info.md5);
+    if (this.options.api.usable) this.loads.select(difficulty.info.md5, this.options.autoLoad());
     this.render();
+  }
+
+  /** The tab is not shown (another tab, or no difficulty): nothing is asked for meanwhile. */
+  hide(): void {
+    this.loads.cancel();
   }
 
   dispose(): void {
@@ -174,8 +253,56 @@ export class LeaderboardTab {
       );
       return;
     }
-    this.element.dataset.state = state === undefined ? 'loading' : state.kind;
-    this.element.replaceChildren(...this.stateBody(difficulty, state ?? { kind: 'loading' }));
+    if (state === undefined) {
+      this.renderUnknown(difficulty);
+      return;
+    }
+    this.element.dataset.state = state.kind;
+    this.element.replaceChildren(...this.stateBody(difficulty, state));
+  }
+
+  /** A difficulty nothing is known of: being looked at, waiting to be loaded, or to be asked for. */
+  private renderUnknown(difficulty: IndexedDifficulty): void {
+    const md5 = difficulty.info.md5;
+    if (this.options.autoLoad()) {
+      this.element.dataset.state = 'loading';
+      this.element.replaceChildren(...this.stateBody(difficulty, { kind: 'loading' }));
+    } else if (this.loads.checking(md5)) {
+      // Held answers show in a moment: no button to flash first.
+      this.element.dataset.state = 'checking';
+      this.element.replaceChildren();
+    } else {
+      this.element.dataset.state = 'idle';
+      this.element.replaceChildren(this.loadPrompt(md5));
+    }
+  }
+
+  private loadPrompt(md5: string): HTMLElement {
+    const load = el(
+      'button',
+      {
+        class: 'btn btn--sm btn--primary',
+        attrs: { type: 'button', 'data-action': 'leaderboard-load' },
+      },
+      [icon('download'), 'Load leaderboard'],
+    );
+    load.addEventListener('click', () => this.loads.reload(md5));
+    const auto = el(
+      'button',
+      {
+        class: 'btn btn--sm btn--ghost',
+        attrs: { type: 'button', 'data-action': 'leaderboard-auto-setting' },
+      },
+      [icon('settings'), 'Auto-load in Settings'],
+    );
+    auto.addEventListener('click', () => this.options.openAutoLoadSetting());
+    return el('div', { class: 'api-note' }, [
+      el('b', { text: 'The leaderboard is not loaded' }),
+      el('span', {
+        text: 'Loading asks the osu! website for this difficulty’s top scores and uses one or two of the 30 requests a minute the app sends at most.',
+      }),
+      el('div', { class: 'api-note__actions' }, [load, auto]),
+    ]);
   }
 
   private stateBody(difficulty: IndexedDifficulty, state: LeaderboardState): HTMLElement[] {

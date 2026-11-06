@@ -121,6 +121,11 @@ export class DetailPanel {
     this.cursorSelect?.destroy();
     this.cursorSelect = null;
     const { match, difficulty } = this;
+    // Only the online tab shown asks for a leaderboard: leaving it (or the selection) cancels one
+    // that was waiting for the selection to rest.
+    if (match === null || difficulty === null || this.tab !== 'online') {
+      this.options.leaderboard.hide();
+    }
     if (match === null || difficulty === null) {
       this.element.dataset.state = 'empty';
       this.scroller.replaceChildren(

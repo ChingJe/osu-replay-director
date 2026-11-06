@@ -130,6 +130,11 @@ interface Fake {
   opened: string[];
   /** How many times `osuApi.scoreLink` was asked. */
   scoreLinks: number;
+  /** The requests the website would have received: beatmap look-ups and leaderboards. */
+  websiteRequests: number;
+  /** What the app's cache would hold: looked-up beatmaps (MD5) and leaderboards (beatmap id). */
+  keptBeatmaps: string[];
+  keptBoards: number[];
 }
 
 /**
@@ -159,6 +164,9 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
         imports: 0,
         opened: [] as string[],
         scoreLinks: 0,
+        websiteRequests: 0,
+        keptBeatmaps: [] as string[],
+        keptBoards: [] as number[],
       };
       (globalThis as unknown as { ordFakeOsuApi: typeof fake }).ordFakeOsuApi = fake;
       shell.openExternal = async (url: string) => {
@@ -185,9 +193,28 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
               ok: true,
               value: { ...data.status, state: fake.state, clientId: data.status.clientId },
             };
-          case 'osuApi.beatmap':
-            return { ok: true, value: data.beatmaps[request.md5 as string] ?? null };
+          case 'osuApi.beatmap': {
+            const md5 = request.md5 as string;
+            const beatmap = data.beatmaps[md5] ?? null;
+            // Like the real cache: a look-up that was made is kept, `cachedOnly` sends nothing.
+            if (request.cachedOnly === true) {
+              return { ok: true, value: fake.keptBeatmaps.includes(md5) ? beatmap : null };
+            }
+            fake.websiteRequests += 1;
+            fake.keptBeatmaps.push(md5);
+            return { ok: true, value: beatmap };
+          }
+          case 'osuApi.cachedLeaderboard': {
+            const id = request.beatmapId as number;
+            return {
+              ok: true,
+              value: fake.keptBoards.includes(id)
+                ? { beatmapId: id, mods: [], scores: data.board, fetchedAt: 0 }
+                : null,
+            };
+          }
           case 'osuApi.leaderboard':
+            fake.websiteRequests += 1;
             if (fake.leaderboard === 'rateLimited')
               return failure('API_RATE_LIMITED', 'Too many requests.');
             if (fake.leaderboard === 'failed')
@@ -196,6 +223,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
               await new Promise<void>((resolve) => {
                 fake.release = resolve;
               });
+            fake.keptBoards.push(request.beatmapId as number);
             return {
               ok: true,
               value: { beatmapId: request.beatmapId, mods: [], scores: data.board, fetchedAt: 0 },
@@ -277,12 +305,17 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
 
 /** Changes the fake, then announces the API's state as the main process does. */
 async function setFake(
-  patch: Partial<Omit<Fake, 'release' | 'imports' | 'opened' | 'scoreLinks'>>,
+  patch: Partial<Pick<Fake, 'state' | 'leaderboard'>> & { forgetCache?: boolean },
 ) {
   await launched.app.evaluate(
     ({ BrowserWindow }, { patch, status }) => {
       const fake = (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi;
-      Object.assign(fake, patch);
+      const { forgetCache, ...changes } = patch;
+      Object.assign(fake, changes);
+      if (forgetCache === true) {
+        fake.keptBeatmaps = [];
+        fake.keptBoards = [];
+      }
       if (patch.state !== undefined) {
         BrowserWindow.getAllWindows()[0]!.webContents.mainFrame.send(
           'ord:event',
@@ -295,12 +328,21 @@ async function setFake(
   );
 }
 
-async function readFake(): Promise<Pick<Fake, 'imports' | 'opened' | 'scoreLinks'>> {
+async function readFake(): Promise<
+  Pick<Fake, 'imports' | 'opened' | 'scoreLinks' | 'websiteRequests'>
+> {
   return launched.app.evaluate(() => {
-    const { imports, opened, scoreLinks } = (globalThis as unknown as { ordFakeOsuApi: Fake })
-      .ordFakeOsuApi;
-    return { imports, opened, scoreLinks };
+    const { imports, opened, scoreLinks, websiteRequests } = (
+      globalThis as unknown as { ordFakeOsuApi: Fake }
+    ).ordFakeOsuApi;
+    return { imports, opened, scoreLinks, websiteRequests };
   });
+}
+
+/** Presses "Load leaderboard" and waits for the answer to show (state `settled`). */
+async function loadLeaderboard(settled: string): Promise<void> {
+  await page.click('#online-leaderboard [data-action="leaderboard-load"]');
+  await page.waitForSelector(`#online-leaderboard[data-state="${settled}"]`);
 }
 
 async function shot(name: string): Promise<void> {
@@ -451,11 +493,17 @@ describe('the osu! API in the library', () => {
     await page.click('[data-tab="beatmaps"]');
   });
 
-  it('shows the leaderboard once the API is set up, loading first', async () => {
+  it('waits for "Load leaderboard" once the API is set up, then loads', async () => {
     await setFake({ state: 'connected', leaderboard: 'held' });
+    await page.waitForSelector('#online-leaderboard[data-state="idle"]');
+    expect(await page.textContent('#online-leaderboard')).toContain('Load leaderboard');
+    await shot('online-leaderboard-idle.png');
+    // Resting on the difficulty sends nothing.
+    await page.waitForTimeout(1200);
+    expect((await readFake()).websiteRequests).toBe(0);
+    await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard[data-state="loading"]');
     await shot('online-leaderboard-loading.png');
-    // The request goes out once the selection has rested on the difficulty.
     await expect
       .poll(() =>
         launched.app.evaluate(
@@ -488,17 +536,22 @@ describe('the osu! API in the library', () => {
   it('says why a difficulty has no leaderboard', async () => {
     await setFake({ leaderboard: 'ok' });
     await selectDifficulty(MD5.graveyard);
-    await page.waitForSelector('#online-leaderboard[data-state="unranked"]');
+    await page.waitForSelector('#online-leaderboard[data-state="idle"]');
+    await loadLeaderboard('unranked');
     expect(await page.textContent('#online-leaderboard')).toContain('graveyarded');
     expect(
       await page.getAttribute('#online-leaderboard [data-action="open-website"]', 'href'),
     ).toBe('https://osu.ppy.sh/beatmapsets/9102#osu/102');
     await selectDifficulty(MD5.local);
-    await page.waitForSelector('#online-leaderboard[data-state="notOnWebsite"]');
+    await page.waitForSelector('#online-leaderboard[data-state="idle"]');
+    await loadLeaderboard('notOnWebsite');
     expect(await page.textContent('#online-leaderboard')).toContain('Not on the osu! website');
     await shot('online-leaderboard-not-on-website.png');
+    // Back on one that was loaded: shown at once, nothing asked.
+    const before = (await readFake()).websiteRequests;
     await selectDifficulty(MD5.ranked);
     await page.waitForSelector('#online-leaderboard[data-state="ready"]');
+    expect((await readFake()).websiteRequests).toBe(before);
   });
 
   it('downloads a score’s replay from the leaderboard and plays it', async () => {
@@ -518,10 +571,24 @@ describe('the osu! API in the library', () => {
     expect(await local.locator('.src--imported').count()).toBe(0);
   });
 
-  it('tells a rate limit and a failure apart, and retries', async () => {
-    // The screen was set up again after the playback: the leaderboard is asked for again.
-    await setFake({ leaderboard: 'rateLimited' });
+  it('shows a leaderboard the app holds from before at once, without a request', async () => {
+    // The screen was set up again after the playback: it remembers nothing, but the cache does.
+    const before = (await readFake()).websiteRequests;
     await openOnlineTab();
+    await page.waitForSelector('#online-leaderboard[data-state="ready"]');
+    expect(await page.locator('#online-leaderboard [data-score]').count()).toBe(3);
+    await page.waitForTimeout(1200);
+    expect((await readFake()).websiteRequests).toBe(before);
+  });
+
+  it('tells a rate limit and a failure apart, and retries', async () => {
+    // A screen that remembers nothing, over a cache that holds nothing.
+    await setFake({ leaderboard: 'rateLimited', forgetCache: true });
+    await page.reload();
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await openOnlineTab();
+    await page.waitForSelector('#online-leaderboard[data-state="idle"]');
+    await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard [data-state="rate-limited"]');
     expect(await page.textContent('#online-leaderboard')).toContain('Too many requests');
     await shot('online-leaderboard-rate-limited.png');
@@ -534,6 +601,36 @@ describe('the osu! API in the library', () => {
     await page.waitForSelector('#online-leaderboard[data-state="ready"]');
     // The replay downloaded before plays at once.
     expect(await page.locator('[data-score="5003"] [data-action="play-score"]').count()).toBe(1);
+  });
+
+  it('loads by itself once "Auto-load leaderboards" is on, and warns about the requests', async () => {
+    // After the reload nothing is loaded and the cache holds nothing for the graveyard one.
+    await selectDifficulty(MD5.graveyard);
+    await page.waitForSelector('#online-leaderboard[data-state="idle"]');
+    await page.click('#online-leaderboard [data-action="leaderboard-auto-setting"]');
+    await page.waitForSelector('.settings__page[data-category="api"]');
+    const row = '[data-setting="auto-load-leaderboard"]';
+    expect(await page.locator(`${row} [data-note="warning"]`).isVisible()).toBe(false);
+    await page.click(`${row} [data-switch="autoLoadLeaderboard"]`);
+    await page.waitForSelector(`${row} [data-note="warning"]`, { state: 'visible' });
+    expect(await page.textContent(`${row} [data-note="warning"]`)).toContain('30 a minute');
+    await shot('settings-auto-load-leaderboard.png');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    // The panel behind it asks by itself now.
+    await page.waitForSelector('#online-leaderboard[data-state="unranked"]');
+  });
+
+  it('asks for nothing when the tab is left before the selection has rested', async () => {
+    const before = (await readFake()).websiteRequests;
+    await selectDifficulty(MD5.local);
+    await page.click('[data-subtab="local"]');
+    await page.waitForTimeout(1200);
+    expect((await readFake()).websiteRequests).toBe(before);
+    // Back on the online tab, it rests there and is asked for.
+    await page.click('[data-subtab="online"]');
+    await page.waitForSelector('#online-leaderboard[data-state="notOnWebsite"]');
+    expect((await readFake()).websiteRequests).toBe(before + 1);
   });
 
   it('downloads the replay of a pasted score link, selects it and plays it', async () => {

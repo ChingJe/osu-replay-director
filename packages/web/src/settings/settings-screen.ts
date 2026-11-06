@@ -62,6 +62,7 @@ import {
   usageControl,
   versionControl,
 } from './system-rows.ts';
+import { autoLoadLeaderboardControl } from './online-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
   audioCodecControl,
@@ -114,6 +115,7 @@ const BUILDERS: Readonly<
   'disk-usage': { build: usageControl },
   'unused-files': { build: unusedFilesControl },
   api: { build: apiControl },
+  'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
   theme: { build: themeControl },
   'list-style': { build: listStyleControl },
   'detail-side': { build: detailSideControl },

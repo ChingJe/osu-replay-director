@@ -190,6 +190,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-api',
     wide: true,
   },
+  {
+    id: 'auto-load-leaderboard',
+    category: 'api',
+    label: 'Auto-load leaderboards',
+    description:
+      'Off: the library’s Online leaderboard tab waits for “Load leaderboard”. On: it loads by itself once the selection rests on a difficulty.',
+    keywords: 'online leaderboard load automatic requests rate limit',
+    help: 'online-leaderboard',
+    wide: true,
+  },
   // ---- Appearance
   {
     id: 'theme',

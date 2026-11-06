@@ -342,6 +342,10 @@
   color: var(--color-text-2);
 }
 
+.setting-note[hidden] {
+  display: none;
+}
+
 .setting-note > .icon {
   flex: none;
   width: var(--icon-sm);

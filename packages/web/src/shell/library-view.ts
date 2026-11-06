@@ -215,6 +215,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       selectReplay(replay.id);
     },
     play: (difficulty, replay) => play(difficulty, replay),
+    autoLoadLeaderboard: () => prefs.songSelect.autoLoadLeaderboard,
+    openAutoLoadSetting: () => openSettings('api'),
     onApiChange: () => {
       detail.refreshOnline();
       replaysTab.refreshPanel();
@@ -543,6 +545,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     if (tab === state.tab) return;
     state = { ...state, tab };
     preview.stop();
+    // The beatmaps tab's detail panel is not shown on the others: nothing it waits for is asked.
+    if (tab !== 'beatmaps') online.leaderboard.hide();
     render();
     // Back where the tab was left, then the selection shown should the list have changed.
     if (tab === 'beatmaps') {
@@ -623,6 +627,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   function setPrefs(next: Prefs): void {
     const appearanceChanged = next.appearance !== prefs.appearance;
     const autoChanged = next.auto !== prefs.auto;
+    const wasAutoLoad = prefs.songSelect.autoLoadLeaderboard;
     prefs = { ...next, library: prefs.library };
     if (appearanceChanged) {
       backdrop.setSettings(currentBackdrop(prefs.appearance));
@@ -631,6 +636,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       setList.revealSelection();
     }
     if (autoChanged) detail.refreshAuto();
+    if (next.songSelect.autoLoadLeaderboard !== wasAutoLoad) detail.refreshOnline();
   }
 
   // ---- Keyboard ----------------------------------------------------------------------------------

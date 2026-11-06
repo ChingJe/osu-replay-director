@@ -132,7 +132,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'The detail panel’s “Online leaderboard” tab shows the top 50 scores of the selected difficulty on the osu! website. Only ranked, approved, qualified and loved beatmaps have one.',
       'The button on each row downloads that score’s replay into the library, where it is labelled API; once it is there, the button plays it. Scores whose replay the website does not keep have the button turned off.',
-      'A leaderboard is asked for once while the library is open; Retry asks again after a failure. This needs the osu! API.',
+      'A leaderboard the app already holds (loaded before, and not older than an hour) shows at once. For any other the tab offers “Load leaderboard”, which asks the website and uses one or two of the 30 requests a minute the app sends at most. Once loaded it stays while the library is open; Retry asks again after a failure.',
+      'Settings → osu! API → “Auto-load leaderboards” loads it by itself once the selection rests on a difficulty with the tab shown. That can use up the requests quickly when you go through many beatmaps. This needs the osu! API.',
     ],
     keywords: ['leaderboard', 'top scores', 'ranking', 'online', 'download', 'api'],
     screen: 'library',
