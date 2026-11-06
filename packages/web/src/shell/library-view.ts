@@ -189,9 +189,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
 
   const preview = new PreviewPlayer({
     volume: () => prefs.volume,
-    onChange: (playing) => detail.setPreviewPlaying(playing),
-    onError: () => {},
+    onChange: (status) => topBar.setPreviewStatus(status),
   });
+  preview.setEnabled(prefs.songSelect.musicPreview);
   const loader = new DifficultyLoader();
   const actions = new ItemActions({
     confirmDelete: () => prefs.library.confirmDelete,
@@ -225,7 +225,6 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     },
   });
   const detail = new DetailPanel({
-    preview,
     loader,
     leaderboard: online.leaderboard,
     ...replayActions,
@@ -316,6 +315,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     onSettings: () => openSettings(),
     onScoreLink: () => online.openScoreLink(),
     apiUsable: () => online.api.usable,
+    musicPreview: prefs.songSelect.musicPreview,
+    onMusicPreview: (musicPreview) => setMusicPreview(musicPreview),
   });
   const { filterButton, searchInput } = topBar;
 
@@ -478,11 +479,26 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
           ? null
           : difficultyBackgroundUrl(match.set, difficulty);
     backdrop.setImage(url);
+    followPreview(difficulty);
+  }
+
+  /** The preview plays the selected beatmap's song (only the beatmaps tab has one selected). */
+  function followPreview(difficulty = selectedDifficulty(data.beatmaps, state.selection)): void {
     const audio = difficulty?.info.audio ?? null;
     preview.follow(
-      difficulty === null || audio === null ? null : beatmapSetFileUrl(difficulty.setId, audio),
+      state.tab !== 'beatmaps' || difficulty === null || audio === null
+        ? null
+        : beatmapSetFileUrl(difficulty.setId, audio),
       difficulty?.info.previewTime ?? -1,
     );
+  }
+
+  /** The preview's switch was turned (the bar's click or F3): remembered, and acted on. */
+  function setMusicPreview(on: boolean): void {
+    topBar.setMusicPreview(on);
+    update({ songSelect: { ...prefs.songSelect, musicPreview: on } });
+    preview.setEnabled(on);
+    followPreview();
   }
 
   function replayBackground(): string | null {
@@ -643,8 +659,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
 
   function runAction(action: LibraryAction): void {
     const replaysShown = state.tab === 'replays';
-    // The projects tab has no selection to move or play: only the search box.
-    if (state.tab === 'projects' && action !== 'search') return;
+    // The projects tab has no selection to move or play: only the search box and the preview's
+    // switch.
+    if (state.tab === 'projects' && action !== 'search' && action !== 'musicPreview') return;
     switch (action) {
       case 'search':
         searchInput.focus();
@@ -674,6 +691,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
         return;
       case 'delete':
         deleteSelected();
+        return;
+      case 'musicPreview':
+        setMusicPreview(!prefs.songSelect.musicPreview);
     }
   }
 

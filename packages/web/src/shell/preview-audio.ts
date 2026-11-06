@@ -1,126 +1,256 @@
 /**
- * The song preview of the detail panel: the selected difficulty's audio, from its preview time
- * (40 % into the song when the beatmap sets none, as osu! does), at the music volume, for about
- * ten seconds and then faded out. Streamed straight from `ord://` (which serves ranges), not
- * decoded whole. Selecting a difficulty of the same song keeps it playing; another song takes
- * over while it plays.
+ * The song preview of the library screen: the selected difficulty's audio, from its preview time
+ * (40 % into the song when the beatmap sets none, as osu! does), at master x music volume.
+ * Streamed straight from `ord://` (which serves ranges), not decoded whole.
+ *
+ * While the preview is switched on, selecting a beatmap plays it, and it goes on until another
+ * song is selected or the switch is turned off: each round fades in, plays, fades out, rests a
+ * moment and starts again from the preview time (`PLAY_MS`, `FADE_IN_MS`, `FADE_OUT_MS`,
+ * `GAP_MS`). Selecting another difficulty of the same song keeps it going.
  */
 
 import type { VolumeSettings } from '../audio/volume.ts';
 import { volumeGain } from '../audio/volume.ts';
 
-/** How long a preview plays before it fades out, ms. */
-export const PREVIEW_MS = 10_000;
-const FADE_MS = 1_000;
-const FADE_STEP_MS = 50;
+/** How long one round of a preview sounds, fades included, ms. */
+export const PLAY_MS = 10_000;
+/** The fade-in at the start of a round, ms. */
+export const FADE_IN_MS = 800;
+/** The fade-out at the end of a round, ms. */
+export const FADE_OUT_MS = 1_500;
+/** The silence between two rounds, ms. */
+export const GAP_MS = 700;
+/** How often the volume follows the round's curve, ms. */
+const TICK_MS = 50;
+
+/** Where in its round a preview is. */
+export type PreviewPhase = 'loading' | 'fade-in' | 'playing' | 'fade-out' | 'gap';
+
+/** The phase `elapsed` ms into a round (the first `PLAY_MS` sound, then `GAP_MS` of silence). */
+export function phaseAt(elapsed: number): Exclude<PreviewPhase, 'loading'> {
+  if (elapsed >= PLAY_MS) return 'gap';
+  if (elapsed >= PLAY_MS - FADE_OUT_MS) return 'fade-out';
+  if (elapsed < FADE_IN_MS) return 'fade-in';
+  return 'playing';
+}
+
+/** The share (0..1) of the volume a preview sounds at `elapsed` ms into its round. */
+export function levelAt(elapsed: number): number {
+  switch (phaseAt(elapsed)) {
+    case 'fade-in':
+      return Math.max(0, elapsed) / FADE_IN_MS;
+    case 'fade-out':
+      return (PLAY_MS - elapsed) / FADE_OUT_MS;
+    case 'playing':
+      return 1;
+    case 'gap':
+      return 0;
+  }
+}
+
+/** What the player needs of an audio stream; `htmlPreviewAudio` is the page's. */
+export interface PreviewAudio {
+  /** 0..1. */
+  volume: number;
+  /** Seconds. */
+  currentTime: number;
+  /** Seconds; NaN until known. */
+  readonly duration: number;
+  /** Starts loading `url`; `ready` is called once the duration is known, `failed` on an error. */
+  open(url: string, handlers: { ready(): void; failed(): void }): void;
+  play(): Promise<void>;
+  pause(): void;
+  /** Lets the stream go (it keeps no file open). */
+  close(): void;
+}
+
+/** A stream of the page's audio element. */
+export function htmlPreviewAudio(): PreviewAudio {
+  const audio = new Audio();
+  audio.preload = 'auto';
+  return {
+    get volume() {
+      return audio.volume;
+    },
+    set volume(value: number) {
+      audio.volume = value;
+    },
+    get currentTime() {
+      return audio.currentTime;
+    },
+    set currentTime(value: number) {
+      audio.currentTime = value;
+    },
+    get duration() {
+      return audio.duration;
+    },
+    open(url, handlers) {
+      audio.addEventListener('loadedmetadata', handlers.ready, { once: true });
+      audio.addEventListener('error', handlers.failed, { once: true });
+      audio.src = url;
+    },
+    play: () => audio.play(),
+    pause: () => audio.pause(),
+    close() {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    },
+  };
+}
+
+/** What a preview is doing. */
+export interface PreviewStatus {
+  readonly phase: PreviewPhase;
+  /** The round, from 1. */
+  readonly round: number;
+}
 
 export interface PreviewOptions {
-  /** The volumes now (master × music applies). */
+  /** The volumes now (master x music applies). */
   volume(): VolumeSettings;
-  /** The preview started or stopped. */
-  onChange(playing: boolean): void;
-  onError(error: unknown): void;
+  /** The preview started, moved to another phase or round, or stopped (null). */
+  onChange(status: PreviewStatus | null): void;
+  /** Makes the stream of a preview; the page's audio element by default. */
+  createAudio?: () => PreviewAudio;
+  /** The clock, ms; `performance.now` by default. */
+  now?: () => number;
+}
+
+/** The preview that plays. */
+interface Run {
+  readonly url: string;
+  readonly audio: PreviewAudio;
+  readonly previewTime: number;
+  /** Where each round starts, seconds; known once the audio's length is. */
+  startAt: number;
+  round: number;
+  phase: PreviewPhase;
+  /** When the current round's sound began (ms on the clock); null until it plays. */
+  roundStart: number | null;
+  timer: number;
 }
 
 export class PreviewPlayer {
   private readonly options: PreviewOptions;
-  private audio: HTMLAudioElement | null = null;
-  private url: string | null = null;
-  private timers: number[] = [];
+  private readonly now: () => number;
+  private run: Run | null = null;
+  private enabled = false;
+  /** The song whose stream failed: not tried again until another is selected. */
+  private failedUrl: string | null = null;
 
   constructor(options: PreviewOptions) {
     this.options = options;
+    this.now = options.now ?? (() => performance.now());
   }
 
-  get playing(): boolean {
-    return this.audio !== null;
+  /** Switches the preview on or off; off stops the one that plays. `follow` starts it on. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) this.stop();
   }
 
-  /** Starts the preview of `url`, or stops it when it is the one playing. */
-  toggle(url: string, previewTime: number): void {
-    if (this.audio !== null && this.url === url) this.stop();
-    else this.play(url, previewTime);
-  }
-
-  /** The selection changed: a preview that plays switches to its song (or goes on). */
+  /**
+   * The selection is on the song at `url` (null for none): with the preview on, it plays unless
+   * it already does; otherwise nothing does.
+   */
   follow(url: string | null, previewTime: number): void {
-    if (this.audio === null || url === this.url) return;
-    if (url === null) this.stop();
-    else this.play(url, previewTime);
-  }
-
-  /** Applies a volume change to the preview that plays. */
-  updateVolume(): void {
-    if (this.audio !== null) this.audio.volume = this.gain();
+    if (url === null || !this.enabled) {
+      this.stop();
+      return;
+    }
+    if (this.run?.url === url || this.failedUrl === url) return;
+    this.failedUrl = null;
+    this.start(url, previewTime);
   }
 
   stop(): void {
-    for (const timer of this.timers) window.clearTimeout(timer);
-    this.timers = [];
-    const audio = this.audio;
-    this.audio = null;
-    this.url = null;
-    if (audio !== null) {
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      this.options.onChange(false);
+    const run = this.run;
+    if (run === null) return;
+    this.run = null;
+    window.clearInterval(run.timer);
+    run.audio.close();
+    this.options.onChange(null);
+  }
+
+  private start(url: string, previewTime: number): void {
+    this.stop();
+    const audio = (this.options.createAudio ?? htmlPreviewAudio)();
+    audio.volume = 0;
+    const run: Run = {
+      url,
+      audio,
+      previewTime,
+      startAt: 0,
+      round: 1,
+      phase: 'loading',
+      roundStart: null,
+      timer: window.setInterval(() => this.tick(run), TICK_MS),
+    };
+    this.run = run;
+    audio.open(url, {
+      ready: () => {
+        if (this.run !== run) return;
+        run.startAt = startOf(run);
+        this.begin(run);
+      },
+      failed: () => {
+        if (this.run !== run) return;
+        this.fail(run);
+      },
+    });
+    this.options.onChange({ phase: run.phase, round: run.round });
+  }
+
+  /** Starts the round `run` is in: from the preview time, silent, fading in once it plays. */
+  private begin(run: Run): void {
+    run.roundStart = null;
+    run.phase = 'fade-in';
+    this.options.onChange({ phase: run.phase, round: run.round });
+    run.audio.volume = 0;
+    run.audio.currentTime = run.startAt;
+    run.audio.play().then(
+      () => {
+        if (this.run === run) run.roundStart = this.now();
+      },
+      () => {
+        if (this.run === run) this.fail(run);
+      },
+    );
+  }
+
+  private tick(run: Run): void {
+    if (this.run !== run || run.roundStart === null) return;
+    const elapsed = this.now() - run.roundStart;
+    if (elapsed >= PLAY_MS + GAP_MS) {
+      run.round += 1;
+      this.begin(run);
+      return;
     }
+    const phase = phaseAt(elapsed);
+    if (phase === 'gap' && run.phase !== 'gap') run.audio.pause();
+    run.audio.volume = this.gain() * levelAt(elapsed);
+    if (phase !== run.phase) {
+      run.phase = phase;
+      this.options.onChange({ phase, round: run.round });
+    }
+  }
+
+  private fail(run: Run): void {
+    this.failedUrl = run.url;
+    this.stop();
   }
 
   private gain(): number {
     const volume = this.options.volume();
     return volumeGain(volume.master) * volumeGain(volume.music);
   }
+}
 
-  private play(url: string, previewTime: number): void {
-    this.stop();
-    const audio = new Audio();
-    audio.preload = 'auto';
-    audio.volume = this.gain();
-    this.audio = audio;
-    this.url = url;
-    audio.addEventListener(
-      'loadedmetadata',
-      () => {
-        const start =
-          previewTime >= 0
-            ? previewTime / 1000
-            : Number.isFinite(audio.duration)
-              ? audio.duration * 0.4
-              : 0;
-        audio.currentTime = Math.min(start, Math.max(0, (audio.duration || start) - 1));
-        audio.play().catch((error: unknown) => {
-          if (this.audio === audio) {
-            this.stop();
-            this.options.onError(error);
-          }
-        });
-      },
-      { once: true },
-    );
-    audio.addEventListener('error', () => {
-      if (this.audio === audio) this.stop();
-    });
-    audio.addEventListener('ended', () => {
-      if (this.audio === audio) this.stop();
-    });
-    audio.src = url;
-    this.options.onChange(true);
-    this.timers.push(window.setTimeout(() => this.fadeOut(audio), PREVIEW_MS - FADE_MS));
-  }
-
-  private fadeOut(audio: HTMLAudioElement): void {
-    const from = audio.volume;
-    const steps = FADE_MS / FADE_STEP_MS;
-    for (let step = 1; step <= steps; step++) {
-      this.timers.push(
-        window.setTimeout(() => {
-          if (this.audio !== audio) return;
-          if (step === steps) this.stop();
-          else audio.volume = from * (1 - step / steps);
-        }, step * FADE_STEP_MS),
-      );
-    }
-  }
+/** Where a preview starts, seconds: the preview time, or 40 % in when the beatmap sets none. */
+function startOf(run: Run): number {
+  const { duration } = run.audio;
+  const start =
+    run.previewTime >= 0 ? run.previewTime / 1000 : Number.isFinite(duration) ? duration * 0.4 : 0;
+  return Math.min(start, Math.max(0, (duration || start) - 1));
 }

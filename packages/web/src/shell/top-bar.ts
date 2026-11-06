@@ -1,7 +1,7 @@
 /**
  * The library screen's top bar: the tabs, the Filters button (with the number of active
- * conditions), the search box (with its syntax "?" and the `/` hint), the import menu, the
- * manual and the settings (the gear). Rescan (given by the sources bar) and the export queue's button
+ * conditions), the search box (with its syntax "?" and the `/` hint), the song preview's switch,
+ * the import menu, the manual and the settings (the gear). Rescan (given by the sources bar) and the export queue's button
  * (given by its panel) sit between them.
  */
 
@@ -11,6 +11,7 @@ import { shortcutLabel } from '../keys/shortcuts.ts';
 import { LIBRARY_TABS } from '../library/filter.ts';
 import type { LibraryTab } from '../library/filter.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
+import type { PreviewStatus } from './preview-audio.ts';
 import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 
@@ -27,6 +28,10 @@ export interface TopBarOptions {
   onSettings(): void;
   /** "Paste score link…". */
   onScoreLink(): void;
+  /** Whether the song preview is on when the bar is made. */
+  readonly musicPreview: boolean;
+  /** The song preview's switch was turned (by a click; F3 goes through `setMusicPreview`). */
+  onMusicPreview(on: boolean): void;
   /** Whether the osu! API is set up (the score link item notes when it is not). */
   apiUsable(): boolean;
 }
@@ -43,6 +48,7 @@ export class TopBar {
   readonly searchInput: HTMLInputElement;
   private readonly tabs: HTMLButtonElement[];
   private readonly filterCount: HTMLElement;
+  private readonly previewSwitch: HTMLButtonElement;
 
   constructor(options: TopBarOptions) {
     this.tabs = LIBRARY_TABS.map((tab) => {
@@ -136,12 +142,47 @@ export class TopBar {
     });
     gearButton.append(icon('settings'));
     gearButton.addEventListener('click', () => options.onSettings());
+    this.previewSwitch = el(
+      'button',
+      {
+        class: 'preview-switch',
+        attrs: {
+          id: 'music-preview-switch',
+          type: 'button',
+          role: 'switch',
+          'aria-checked': String(options.musicPreview),
+          'aria-label': 'Music preview',
+          'data-action': 'music-preview',
+          'data-tip':
+            'Plays a preview of the selected beatmap’s song. It fades out after about 10 s and starts again, until you select another beatmap or turn this off.',
+        },
+      },
+      [
+        el('span', { class: 'preview-switch__eq', attrs: { 'aria-hidden': 'true' } }, [
+          el('i'),
+          el('i'),
+          el('i'),
+        ]),
+        el('span', { class: 'preview-switch__label', text: 'Music preview' }),
+        el('span', {
+          class: 'switch',
+          attrs: { 'aria-hidden': 'true', 'aria-checked': String(options.musicPreview) },
+        }),
+        el('span', { class: 'kbd', text: shortcutLabel('library.musicPreview') }),
+      ],
+    );
+    this.previewSwitch.addEventListener('click', () => {
+      const on = this.previewSwitch.getAttribute('aria-checked') !== 'true';
+      this.setMusicPreview(on);
+      options.onMusicPreview(on);
+    });
     this.element = el('div', { class: 'toolbar' }, [
       el('span', { class: 'brand', text: 'osu-replay-director' }),
       el('nav', { class: 'tabs', attrs: { role: 'tablist', 'aria-label': 'Library' } }, this.tabs),
       this.filterButton,
       search,
       el('span', { class: 'toolbar__spacer' }),
+      this.previewSwitch,
       importButton,
       options.rescan,
       options.queue,
@@ -156,6 +197,29 @@ export class TopBar {
     }
     // The conditions apply to beatmaps and replays; projects are found by the search box's words.
     this.filterButton.hidden = tab === 'projects';
+  }
+
+  /** Shows the song preview's switch on or off. */
+  setMusicPreview(on: boolean): void {
+    this.previewSwitch.setAttribute('aria-checked', String(on));
+    this.previewSwitch.querySelector('.switch')?.setAttribute('aria-checked', String(on));
+    if (!on) this.setPreviewStatus(null);
+  }
+
+  /** Shows what the preview is doing: `phase` and `round` for tests, bars moving while it sounds. */
+  setPreviewStatus(status: PreviewStatus | null): void {
+    const { dataset } = this.previewSwitch;
+    if (status === null) {
+      delete dataset.phase;
+      delete dataset.round;
+    } else {
+      dataset.phase = status.phase;
+      dataset.round = String(status.round);
+    }
+    this.previewSwitch.classList.toggle(
+      'is-sounding',
+      status !== null && status.phase !== 'gap' && status.phase !== 'loading',
+    );
   }
 
   /** The number of active conditions, on the Filters button. */

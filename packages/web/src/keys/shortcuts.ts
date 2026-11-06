@@ -91,7 +91,7 @@ export type CommonAction = 'shortcuts' | 'close' | 'fullScreen';
 
 /** Shortcuts of the library screen. */
 export type LibraryAction =
-  'play' | 'next' | 'previous' | 'nextSet' | 'previousSet' | 'search' | 'delete';
+  'play' | 'next' | 'previous' | 'nextSet' | 'previousSet' | 'search' | 'delete' | 'musicPreview';
 
 /** What a key does in the player. */
 export type PlayerAction =
@@ -158,6 +158,11 @@ export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
       bindings: [bind(key('Enter'), 'play'), bind(key('NumpadEnter'), 'play')],
       text: 'Play the selected difficulty with Auto, or the selected replay',
       label: 'Enter',
+    },
+    {
+      id: 'library.musicPreview',
+      bindings: [bind(key('F3'), 'musicPreview')],
+      text: 'Music preview on / off',
     },
     {
       id: 'library.delete',

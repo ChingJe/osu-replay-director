@@ -1,6 +1,6 @@
 /**
  * The beatmaps tab's detail panel: the selected set's header (its background, title, artist,
- * sources, the song preview and the set's menu), the selected difficulty's numbers, every
+ * sources and the set's menu), the selected difficulty's numbers, every
  * difficulty of the set (those the filter does not match faded, still selectable), the play
  * buttons, and three tabs: the difficulty's local replays, the online leaderboard (from the
  * osu! API) and Auto's mods and cursor.
@@ -8,7 +8,6 @@
 
 import type { AutoCursorStyle, Beatmap } from '@ord/core';
 import { el } from '../dom.ts';
-import { beatmapSetFileUrl } from '../library/files.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { SetMatch } from '../library/query.ts';
 import type { AutoSettings } from '../prefs.ts';
@@ -35,7 +34,6 @@ import type { Selection } from './library-state.ts';
 import { replayRows } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
 import { difficultyBackgroundUrl } from './set-list.ts';
-import type { PreviewPlayer } from './preview-audio.ts';
 import { itemBadges } from './source-badges.ts';
 
 type DetailTab = 'local' | 'online' | 'auto';
@@ -47,7 +45,6 @@ const CURSOR_STYLES: readonly { value: AutoCursorStyle; label: string }[] = [
 ];
 
 export interface DetailPanelOptions extends ReplayActions {
-  readonly preview: PreviewPlayer;
   readonly loader: DifficultyLoader;
   readonly leaderboard: LeaderboardTab;
   auto(): AutoSettings;
@@ -106,11 +103,6 @@ export class DetailPanel {
   /** The osu! API was set up or removed: the leaderboard tab shows what it offers now. */
   refreshOnline(): void {
     if (this.tab === 'online') this.render(false);
-  }
-
-  /** The preview started or stopped. */
-  setPreviewPlaying(playing: boolean): void {
-    this.element.querySelector('[data-action="preview"]')?.classList.toggle('is-playing', playing);
   }
 
   dispose(): void {
@@ -199,10 +191,7 @@ export class DetailPanel {
           dots(),
         ]),
       ]),
-      el('div', { class: 'detail__head-actions' }, [
-        this.previewButton(match, difficulty),
-        menuButton,
-      ]),
+      el('div', { class: 'detail__head-actions' }, [menuButton]),
     ]);
     const top = el('div', { class: fresh ? 'detail__top dfade' : 'detail__top' }, [
       head,
@@ -225,34 +214,6 @@ export class DetailPanel {
     image.src = url;
     this.image = { src: url, element: image };
     return image;
-  }
-
-  private previewButton(match: SetMatch, difficulty: IndexedDifficulty): HTMLElement {
-    const audio = difficulty.info.audio;
-    const preview = el(
-      'button',
-      {
-        class: 'preview',
-        attrs: { type: 'button', 'data-action': 'preview', 'aria-label': 'Preview the song' },
-      },
-      [
-        el('span', { class: 'preview__button' }, [icon('play', 'solid')]),
-        el('span', { class: 'preview__bar' }, [el('i')]),
-        el('span', { text: 'Preview' }),
-      ],
-    );
-    preview.disabled = audio === null;
-    preview.classList.toggle('is-playing', this.options.preview.playing);
-    preview.addEventListener('click', () => {
-      // The protocol finds the file case-insensitively, as stable names it.
-      if (audio !== null) {
-        this.options.preview.toggle(
-          beatmapSetFileUrl(match.set.id, audio),
-          difficulty.info.previewTime,
-        );
-      }
-    });
-    return preview;
   }
 
   private selected(difficulty: IndexedDifficulty): HTMLElement {

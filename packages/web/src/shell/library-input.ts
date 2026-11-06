@@ -40,8 +40,9 @@ export function listenLibraryKeys(
       const action = matchShortcut(LIBRARY_SHORTCUTS, event)?.action;
       if (action === undefined) return;
       if (target === search) {
-        // The search box keeps its own keys, except moving through the list and playing.
-        if (action !== 'next' && action !== 'previous' && action !== 'play') return;
+        // The search box keeps its own keys, except moving through the list, playing and the
+        // preview's switch.
+        if (!['next', 'previous', 'play', 'musicPreview'].includes(action)) return;
       } else {
         if (controlUsesKey(target, event.key)) return;
         if (action === 'play' && target?.closest(ENTER_HANDLED_BY)) return;

@@ -53,6 +53,7 @@ describe('the rebindable rows', () => {
       'player.studio',
       'player.preview',
       'library.search',
+      'library.musicPreview',
       'library.delete',
       'common.shortcuts',
     ]);
