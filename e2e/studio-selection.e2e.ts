@@ -253,36 +253,64 @@ describe('the In and Out buttons under the monitor', () => {
     await goes(() => page.keyboard.press('Shift+KeyO'), markedAt.out);
   });
 
-  it('fit in the transport row of a 1280 px window', async () => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.waitForTimeout(400);
+  it('fit in the transport row, in one row, at the widths of a laptop and below', async () => {
     const row = page.locator('[data-player="controls"] .controls');
-    // No control is cut or covered: every one of the row is inside it, and none overlaps the next.
-    const boxes = await row.evaluate((node) =>
-      [...node.querySelectorAll<HTMLElement>(':scope > *')]
-        .filter((child) => child.offsetParent !== null)
-        .map((child) => {
-          const box = child.getBoundingClientRect();
-          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
-        }),
-    );
-    const area = (await row.boundingBox())!;
-    for (const [index, box] of boxes.entries()) {
-      expect(box.left).toBeGreaterThanOrEqual(area.x - 1);
-      expect(box.right).toBeLessThanOrEqual(area.x + area.width + 1);
-      for (const other of boxes.slice(index + 1)) {
-        const apart =
-          other.left >= box.right - 0.5 ||
-          other.right <= box.left + 0.5 ||
-          other.top >= box.bottom - 0.5 ||
-          other.bottom <= box.top + 0.5;
-        expect(apart).toBe(true);
+    const frame = page.locator('[data-studio="monitor"]');
+    for (const [width, height] of [
+      [1280, 720],
+      [1536, 864],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      // No control is cut or covered: each is inside the row, whole, none overlaps the next, and
+      // all stand in one row.
+      const boxes = await row.evaluate((node) =>
+        [...node.querySelectorAll<HTMLElement>(':scope > *')]
+          .filter((child) => child.offsetParent !== null)
+          .map((child) => {
+            const box = child.getBoundingClientRect();
+            return {
+              left: box.left,
+              right: box.right,
+              top: box.top,
+              bottom: box.bottom,
+              cut: child.scrollWidth > child.clientWidth + 1,
+              name: `${child.className} ${child.scrollWidth}/${child.clientWidth}`,
+            };
+          }),
+      );
+      const area = (await row.boundingBox())!;
+      for (const [index, box] of boxes.entries()) {
+        expect(
+          box.cut,
+          `${width}: a control is cut: ${boxes.map((b) => `${b.name}@${Math.round(b.left)}-${Math.round(b.right)}`).join(' | ')} in ${Math.round(area.x)}-${Math.round(area.x + area.width)}`,
+        ).toBe(false);
+        expect(box.left).toBeGreaterThanOrEqual(area.x - 1);
+        expect(box.right).toBeLessThanOrEqual(area.x + area.width + 1);
+        for (const other of boxes.slice(index + 1)) {
+          const apart = other.left >= box.right - 0.5 || other.right <= box.left + 0.5;
+          expect(apart, `${width}: overlap`).toBe(true);
+        }
       }
+      const tops = boxes.map((box) => (box.top + box.bottom) / 2);
+      expect(Math.max(...tops) - Math.min(...tops), `${width}: more than one row`).toBeLessThan(6);
+      for (const name of ['mark-in', 'mark-out', 'go-in', 'go-out', 'io-clear']) {
+        expect(await page.locator(`[data-studio="${name}"]`).isVisible()).toBe(true);
+      }
+      // The controls take nothing from the picture: with them hidden the monitor is as high.
+      const withControls = (await frame.boundingBox())!.height;
+      const cluster = page.locator('.studio-io');
+      await cluster.evaluate((node: HTMLElement) =>
+        node.style.setProperty('display', 'none', 'important'),
+      );
+      await page.waitForTimeout(400);
+      const without = (await frame.boundingBox())!.height;
+      await cluster.evaluate((node: HTMLElement) => node.style.removeProperty('display'));
+      await page.waitForTimeout(400);
+      expect(Math.abs(withControls - without), `${width}: the monitor shrank`).toBeLessThan(1);
+      await shot(`studio-io-controls-${width}`);
     }
-    for (const name of ['mark-in', 'mark-out', 'go-in', 'go-out', 'io-clear']) {
-      expect(await page.locator(`[data-studio="${name}"]`).isVisible()).toBe(true);
-    }
-    await shot('studio-io-controls-1280');
     await page.setViewportSize({ width: 1920, height: 1080 });
   });
 

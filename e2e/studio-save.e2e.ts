@@ -61,6 +61,43 @@ async function edit(): Promise<void> {
 }
 
 describe('the save state in the header', () => {
+  it('stays readable in full on a narrow window, the title giving way first', async () => {
+    await open();
+    for (const [width, height] of [
+      [1280, 720],
+      [1536, 864],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      // A draft first (once), then saved with Ctrl+S.
+      const states = (width === 1280 ? ['draft', 'saved'] : ['saved']) as ('draft' | 'saved')[];
+      for (const label of states) {
+        const act = label === 'draft' ? async () => {} : () => page.keyboard.press('Control+KeyS');
+        await act();
+        await page.waitForTimeout(label === 'saved' ? 2200 : 0);
+        const box = await page.locator(chip).evaluate((node) => ({
+          cut: node.scrollWidth > node.clientWidth + 1,
+          right: node.getBoundingClientRect().right,
+          text: node.textContent,
+        }));
+        expect(box.cut, `${width} ${label}: the state is cut`).toBe(false);
+        expect(box.right).toBeLessThanOrEqual(width);
+        expect(box.text).toBe(label === 'draft' ? 'Unsaved draft' : 'Saved · just now');
+        // The bar itself does not overflow, and the title is what was shortened.
+        const bar = await page.locator('.playback-top').evaluate((node) => ({
+          over: node.scrollWidth > node.clientWidth + 1,
+          title: (node.querySelector('.playback-title') as HTMLElement).clientWidth,
+        }));
+        expect(bar.over, `${width} ${label}: the bar overflows`).toBe(false);
+        expect(bar.title, `${width} ${label}: the title is gone`).toBeGreaterThan(50);
+        await page.screenshot({
+          path: path.join(screenshotDir, `studio-save-bar-${width}-${label}.png`),
+          clip: { x: 0, y: 0, width, height: 44 },
+        });
+      }
+    }
+  });
+
   it('says "Unsaved draft" for a play with no file, then saves with the first change', async () => {
     await open();
     expect(await state()).toBe('draft');

@@ -256,43 +256,47 @@
   height: 1px;
 }
 
-/* The In and Out controls under the monitor (studio only). The transport row has room for them
-   beside its own controls only on a wide window; on a narrower one they are a row of their own. */
+/* The In and Out controls in the transport row under the monitor (studio only). The row is only as
+   wide as the monitor, so the controls shrink with the window rather than take a row of their own
+   (which would take height from the picture): icons alone on a window under 1500 px (and the
+   "Hide UI" label of the row goes to make room), the short labels and the length from 1500 px, and
+   the full words and marks from 1760 px. */
 .playback:not([data-studio]) .studio-io {
   display: none;
 }
-.playback[data-studio] .player-ctl .controls {
-  flex-wrap: wrap;
-  row-gap: var(--space-1);
-}
 .studio-io {
   display: flex;
-  order: 1;
-  flex: 1 1 100%;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  margin: 0;
-}
-@media (min-width: 1760px) {
-  .studio-io {
-    order: 0;
-    flex: 0 1 auto;
-    margin: 0 var(--space-2);
-    padding-left: var(--space-3);
-    border-left: 1px solid var(--color-border);
-  }
+  margin: 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-border);
 }
 .studio-io .btn {
   height: var(--control-sm);
   padding: 0 var(--space-2);
+  gap: 5px;
   white-space: nowrap;
+}
+.studio-io .icon {
+  width: 16px;
+  height: 16px;
+}
+.studio-io__mid,
+.studio-io__long,
+.studio-io__read {
+  display: none;
 }
 .studio-io__mark--in {
   border-left: 3px solid var(--color-success);
 }
 .studio-io__mark--out {
   border-left: 3px solid var(--color-warning);
+}
+.studio-io__marks {
+  display: none;
 }
 .studio-io__read {
   margin-left: var(--space-2);
@@ -311,4 +315,49 @@
 }
 .studio-io__out {
   color: var(--color-warning);
+}
+@media (max-width: 1499px) {
+  .playback[data-studio] [data-player='hideHud'] .hide-label {
+    display: none;
+  }
+  /* The row is as tight as it can be: closer controls, and the cluster's own spacing smaller. */
+  .playback[data-studio] .player-ctl .controls {
+    gap: 2px;
+  }
+  .playback[data-studio] .player-ctl .time {
+    margin: 0 var(--space-1);
+  }
+  .studio-io {
+    gap: 2px;
+    margin: 0 var(--space-1);
+    padding-left: 6px;
+  }
+  .studio-io .btn {
+    padding: 0 5px;
+  }
+}
+@media (min-width: 1500px) {
+  .studio-io__mid {
+    display: inline;
+  }
+  .studio-io__read {
+    display: inline;
+  }
+  .studio-io__mark .icon {
+    display: none;
+  }
+}
+@media (min-width: 1760px) {
+  .studio-io__mid {
+    display: none;
+  }
+  .studio-io__long {
+    display: inline;
+  }
+  .studio-io__marks {
+    display: inline;
+  }
+  .studio-io .btn:not(.studio-io__mark) .icon {
+    display: none;
+  }
 }

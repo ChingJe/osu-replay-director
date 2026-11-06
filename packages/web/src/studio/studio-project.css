@@ -4,7 +4,7 @@
 }
 .studio-project {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
@@ -25,7 +25,7 @@
   font-weight: var(--weight-medium);
 }
 /* On a narrower window the name goes first (the title beside it says the same). */
-@media (max-width: 1500px) {
+@media (max-width: 1759px) {
   .studio-project__name {
     display: none;
   }
@@ -86,4 +86,9 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* In the studio the title keeps a few letters before the notice beside it is cut. */
+.playback[data-studio] .playback-title {
+  min-width: 72px;
 }

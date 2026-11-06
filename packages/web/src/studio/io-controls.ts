@@ -54,8 +54,13 @@ export class IoControls {
             'data-tip-shortcut': which === 'in' ? 'studio.markIn' : 'studio.markOut',
           },
         },
-        [which === 'in' ? 'Mark In' : 'Mark Out'],
+        [
+          icon(which === 'in' ? 'log-in' : 'log-out'),
+          el('span', { class: 'studio-io__mid', text: which === 'in' ? 'In' : 'Out' }),
+          el('span', { class: 'studio-io__long', text: which === 'in' ? 'Mark In' : 'Mark Out' }),
+        ],
       );
+      result.setAttribute('aria-label', which === 'in' ? 'Mark In' : 'Mark Out');
       result.addEventListener('click', () => host.run({ type: 'mark', which }));
       return result;
     };
@@ -108,8 +113,9 @@ export class IoControls {
           'data-tip-shortcut': 'studio.clearInOut',
         },
       },
-      ['Clear'],
+      [icon('x'), el('span', { class: 'studio-io__long', text: 'Clear' })],
     );
+    this.clear.setAttribute('aria-label', 'Clear In and Out');
     this.clear.addEventListener('click', () => host.run({ type: 'clearMark', which: 'both' }));
     this.readIn = el('b', { attrs: { 'data-studio': 'io-in' } });
     this.readOut = el('b', { attrs: { 'data-studio': 'io-out' } });
@@ -121,12 +127,15 @@ export class IoControls {
       this.goOut,
       this.clear,
       el('span', { class: 'studio-io__read' }, [
-        el('span', { class: 'studio-io__in', text: 'IN ' }),
-        this.readIn,
-        ' · ',
-        el('span', { class: 'studio-io__out', text: 'OUT ' }),
-        this.readOut,
-        ' · LEN ',
+        el('span', { class: 'studio-io__marks' }, [
+          el('span', { class: 'studio-io__in', text: 'IN ' }),
+          this.readIn,
+          ' · ',
+          el('span', { class: 'studio-io__out', text: 'OUT ' }),
+          this.readOut,
+          ' · ',
+        ]),
+        'LEN ',
         this.readLength,
       ]),
     ]);

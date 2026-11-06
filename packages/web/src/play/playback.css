@@ -38,6 +38,9 @@ body[data-manual='open'] .playback {
 }
 
 .playback-title {
+  /* The title gives way first when the bar is full: what is beside it (the save state, a notice)
+     stays readable. */
+  flex: 0 100 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

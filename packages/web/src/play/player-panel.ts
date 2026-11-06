@@ -209,7 +209,7 @@ export class PlayerPanel {
           'data-player': 'hideHud',
         },
       },
-      [icon('eye-off'), 'Hide UI'],
+      [icon('eye-off'), el('span', { class: 'hide-label', text: 'Hide UI' })],
     );
     this.hideButton.addEventListener('click', () => handlers.toggleHud());
     this.fullscreenButton = button('fullscreen', 'Fullscreen', 'F11', 'maximize', () =>
