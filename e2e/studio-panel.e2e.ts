@@ -300,8 +300,9 @@ describe('putting things on tracks', () => {
   it('drags an element from the library onto a track: its clip is there, at the pointer’s time', async () => {
     await page.click('[data-tab="elements"]');
     // A new track on top of the others: the picture overlaps the play, which is on V1.
+    const tracks = (await savedTimeline(page)).video.length;
     await page.click('[data-act="add-video"]');
-    const timeline = await savedWhen(page, (t) => t.video.length > 15);
+    const timeline = await savedWhen(page, (t) => t.video.length > tracks);
     const track = timeline.video.at(-1)!;
     const lane = page.locator(`[data-lane="${track.id}"]`);
     await lane.scrollIntoViewIfNeeded();
