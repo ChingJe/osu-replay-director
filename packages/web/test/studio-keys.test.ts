@@ -44,7 +44,8 @@ describe('the timeline keys', () => {
 
   it('cannot be bound to what is the program’s', () => {
     const chord = (code: string, ctrl = false) => ({ code, shift: false, ctrl });
-    expect(shortcutKeyRefusal('studio.split', chord('KeyR', true))).toContain('reloads');
+    // Ctrl+R reloads nothing now: it is free for a timeline key.
+    expect(shortcutKeyRefusal('studio.split', chord('KeyR', true))).toBeNull();
     expect(shortcutKeyRefusal('studio.split', chord('KeyZ', true))).toContain('undo');
     expect(shortcutKeyRefusal('studio.split', chord('KeyE'))).toContain('E, H, P');
     expect(shortcutKeyRefusal('studio.split', chord('KeyJ', true))).toBeNull();

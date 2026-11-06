@@ -260,7 +260,7 @@ function isFunctionKey(code: string): boolean {
 
 /**
  * The keys the window itself takes before the page sees them (the desktop app's main process):
- * F11 toggles full screen, and F12 opens the developer tools in development builds.
+ * F11 toggles full screen, and F12 opens the developer tools when they are on (`--devtools`).
  */
 const WINDOW_KEYS: ReadonlySet<string> = new Set(['F11', 'F12']);
 
@@ -285,16 +285,13 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
 }
 
 /**
- * Why a timeline row cannot have `chord`: Ctrl+Z and Ctrl+Y belong to undo and redo, Ctrl+R to the
- * development builds' reload, and E, H, P and Space are keys of the whole program.
+ * Why a timeline row cannot have `chord`: Ctrl+Z and Ctrl+Y belong to undo and redo, and E, H, P
+ * and Space are keys of the whole program.
  */
 function timelineKeyRefusal(chord: KeyChord): string | null {
   const plain = chord.ctrl !== true && chord.alt !== true && chord.shift !== true;
   if (chord.ctrl === true && (chord.code === 'KeyZ' || chord.code === 'KeyY')) {
     return 'Ctrl+Z and Ctrl+Y undo and redo; choose another key.';
-  }
-  if (chord.ctrl === true && chord.code === 'KeyR') {
-    return 'Ctrl+R reloads the page in development builds; choose another key.';
   }
   if (plain && ['KeyE', 'KeyH', 'KeyP', 'Space'].includes(chord.code)) {
     return 'E, H, P and Space are used everywhere in the program; choose another key.';
