@@ -23,6 +23,9 @@ class FakeFrame extends EventTarget {
   closest(): null {
     return null;
   }
+  contains(node: unknown): boolean {
+    return node === this;
+  }
   setPointerCapture(): void {
     this.captures++;
     this.held = true;
@@ -70,8 +73,10 @@ describe('a drag on the monitor that loses its pointer', () => {
     const timeline = newTimeline(layout, FACTS);
     const state = newState(project(layout, timeline));
     const frame = new FakeFrame();
+    const backdrop = new FakeFrame();
     const view = {
       frame,
+      backdrop,
       point: (event: { clientX: number; clientY: number }) => ({
         x: event.clientX,
         y: event.clientY,
@@ -104,6 +109,8 @@ describe('a drag on the monitor that loses its pointer', () => {
     return {
       state,
       frame,
+      backdrop,
+      spot,
       input,
       press,
       drag,
@@ -149,5 +156,74 @@ describe('a drag on the monitor that loses its pointer', () => {
     expect(cancel).not.toHaveBeenCalled();
     expect(state.undoLabel).toBe(label);
     expect(JSON.stringify(state.timeline)).toBe(moved);
+  });
+});
+
+describe('a click on the black around the picture', () => {
+  const win = new EventTarget();
+
+  beforeEach(() => {
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function setup() {
+    const layout = defaultLayout();
+    const timeline = newTimeline(layout, FACTS);
+    const state = newState(project(layout, timeline));
+    const backdrop = new FakeFrame();
+    const view = {
+      frame: new FakeFrame(),
+      backdrop,
+      point: (event: { clientX: number; clientY: number }) => ({
+        x: event.clientX,
+        y: event.clientY,
+      }),
+      showGuides: () => {},
+      showHover: () => {},
+    } as unknown as MonitorView;
+    const input = new MonitorInput({
+      state,
+      view,
+      targets: () => targetsOf(layout, timeline),
+      surface: SURFACE,
+      playhead: () => T,
+      group: () => null,
+    });
+    state.selectElement('element-2');
+    state.select({ clips: ['results'] });
+    return { state, backdrop, input };
+  }
+
+  const press = (backdrop: FakeFrame, x = 5, y = 5, extra: object = {}) =>
+    backdrop.dispatchEvent(Object.assign(pointer('pointerdown', x, y), extra));
+  const release = (x: number, y: number) => win.dispatchEvent(pointer('pointerup', x, y, 0));
+
+  it('selects nothing: no element, no clip, not even the project’s other selections', () => {
+    const { state, backdrop } = setup();
+    press(backdrop);
+    expect(state.hasSelection).toBe(true);
+    release(6, 5);
+    expect(state.element).toBeNull();
+    expect(state.hasSelection).toBe(false);
+    expect(state.lastSelected).toBeNull();
+  });
+
+  it('leaves the selection to a press that goes on to drag', () => {
+    const { state, backdrop } = setup();
+    press(backdrop);
+    release(40, 30);
+    expect(state.element).toBe('element-2');
+    expect(state.selected.clips).toEqual(['results']);
+  });
+
+  it('keeps the selection with Ctrl held, as a click on nothing in the picture does', () => {
+    const { state, backdrop } = setup();
+    press(backdrop, 5, 5, { ctrlKey: true });
+    release(5, 5);
+    expect(state.selected.clips).toEqual(['results']);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * The timeline actions that belong to the studio rather than to the timeline's own edits: stepping
- * a frame, playing and pausing, the In and Out marks, looping.
+ * a frame, playing and pausing, the In and Out marks, looping, deselecting everything.
  */
 
 import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
@@ -47,6 +47,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       state.setInOut(marks);
       return true;
     }
+    case 'deselect':
+      state.deselectAll();
+      return true;
     case 'clearMark':
       state.setInOut(
         action.which === 'both'

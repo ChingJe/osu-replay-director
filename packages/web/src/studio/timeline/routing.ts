@@ -14,7 +14,16 @@ import { fadeDrag, pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
-import { flagDrag, moveDrag, snapAt, trimDrag, unitMoveDrag, unitTrimDrag } from './pointer.ts';
+import {
+  clickDrag,
+  flagDrag,
+  isClick,
+  moveDrag,
+  snapAt,
+  trimDrag,
+  unitMoveDrag,
+  unitTrimDrag,
+} from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
 
@@ -43,9 +52,23 @@ function edgeOf(target: HTMLElement): 'start' | 'end' | undefined {
 
 export class PointerRouter {
   private readonly host: RouterHost;
+  /** The last press (time, place), for telling a double press. */
+  private lastPress = { time: 0, x: -100, y: -100 };
 
   constructor(host: RouterHost) {
     this.host = host;
+  }
+
+  /** Whether `event` is the second press of a double press (quick, and in nearly the same place). */
+  doublePress(event: PointerEvent): boolean {
+    const last = this.lastPress;
+    const now = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    this.lastPress = now;
+    const near = Math.hypot(now.x - last.x, now.y - last.y) <= 5;
+    if (!near || now.time - last.time > 450) return false;
+    // A third press is the start of a new pair.
+    this.lastPress = { time: 0, x: -100, y: -100 };
+    return true;
   }
 
   /** The primary button went down on `event.target`; false when nothing here starts a drag. */
@@ -110,34 +133,75 @@ export class PointerRouter {
       this.clipDown(event, clipNode, additive, alone);
       return;
     }
-    const gap = target.closest<HTMLElement>('[data-gap]');
-    if (gap) {
-      state.select({
-        gap: {
-          track: gap.dataset.gap!,
-          start: Number(gap.dataset.gapStart),
-          end: Number(gap.dataset.gapEnd),
-        },
-      });
-    }
     const head = target.closest<HTMLElement>('.tl-head');
-    if (head && !head.classList.contains('tl-head--ruler')) {
+    if (
+      head !== null &&
+      (head.dataset.track !== undefined || head.dataset.groupHead !== undefined)
+    ) {
       this.headDown(head, additive);
       return;
     }
-    // The ruler, the marker lane or the empty part of a lane: the playhead goes there.
+    // What is left is empty space: a lane's (or a gap's) empty part, the ruler and the marker
+    // lane, the rows between the tracks, and beyond them. A click that moves nothing selects
+    // nothing (Ctrl keeps the selection); a drag from there is not a click, and in a lane it moves
+    // the playhead.
     const lane = target.closest<HTMLElement>('.tl-lane');
-    if (lane === null || !this.host.scrub.press(pointer.timeAt(event.clientX))) return;
+    const scale =
+      head?.classList.contains('tl-head--ruler') === true ||
+      lane?.dataset.lane === 'ruler' ||
+      lane?.dataset.lane === 'markers';
+    const deselect = (): void => {
+      if (!additive && !scale) state.deselectAll();
+    };
+    if (lane === null) {
+      this.host.setDrag(clickDrag(event, deselect));
+      return;
+    }
+    if (!this.host.scrub.press(pointer.timeAt(event.clientX))) return;
     this.host.setDrag({
       move: (ev) => this.host.scrub.move(pointer.timeAt(ev.clientX), ev.buttons),
-      finish: () => {
+      finish: (ev) => {
         this.host.scrub.end();
+        if (isClick(event, ev)) deselect();
         return false;
       },
       cancel: () => this.host.scrub.end(),
     });
-    const onScale = lane.dataset.lane === 'ruler' || lane.dataset.lane === 'markers';
-    if (gap === null && !onScale && !additive) state.select({});
+  }
+
+  /**
+   * A press on the empty part of `scroller` below the rows: a click there selects nothing (the
+   * scrollbars are the scroller's too, but they are not empty space).
+   */
+  pressBelowRows(event: PointerEvent, scroller: HTMLElement): void {
+    if (event.target !== scroller) return;
+    const box = scroller.getBoundingClientRect();
+    if (event.clientX >= box.left + scroller.clientWidth) return;
+    if (event.clientY >= box.top + scroller.clientHeight) return;
+    const additive = event.ctrlKey || event.metaKey;
+    this.host.setDrag(
+      clickDrag(event, () => {
+        if (!additive) this.host.state.deselectAll();
+      }),
+    );
+  }
+
+  /**
+   * The second press of a double press: on a gap it selects the gap (Delete then closes it); a
+   * single press on a gap is a press on empty space. Returns whether it was on a gap.
+   */
+  doublePressOnGap(event: PointerEvent): boolean {
+    const gap = (event.target as HTMLElement).closest<HTMLElement>('[data-gap]');
+    if (gap === null) return false;
+    this.host.focus();
+    this.host.state.select({
+      gap: {
+        track: gap.dataset.gap!,
+        start: Number(gap.dataset.gapStart),
+        end: Number(gap.dataset.gapEnd),
+      },
+    });
+    return true;
   }
 
   /** A press on a fade handle or a volume point of an audio clip's strip: selects the clip and drags it. */

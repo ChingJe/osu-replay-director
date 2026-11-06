@@ -728,8 +728,7 @@ export class Studio {
       return true;
     }
     if (state.element !== null || state.hasSelection) {
-      state.selectElement(null);
-      state.select({});
+      state.deselectAll();
       return true;
     }
     return !this.config.isFullScreen();

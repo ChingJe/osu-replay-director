@@ -246,6 +246,21 @@ export class StudioState {
     this.select(id === null ? NO_SELECTION : { ...NO_SELECTION, clips: [id] });
   }
 
+  /**
+   * Selects nothing, neither an element of the layout nor anything of the time line (a click on
+   * an empty place, Esc): what the inspector shows is then the project.
+   */
+  deselectAll(): void {
+    const hadElement = this.selectedElement !== null;
+    this.selectedElement = null;
+    if (!hasAnySelected(this.selection)) {
+      if (hadElement) this.notify('selection');
+      return;
+    }
+    this.selection = NO_SELECTION;
+    this.notify('selection');
+  }
+
   /** Makes `selection` (what it does not name is not selected) the time line's selection. */
   select(partial: Partial<TimelineSelection>): void {
     const selection = { ...NO_SELECTION, ...partial };

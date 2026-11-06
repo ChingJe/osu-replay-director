@@ -126,8 +126,6 @@ export class StudioTimeline {
   private snap = true;
   private renaming: string | null = null;
   private rendering = false;
-  /** The last press (time, place), for telling a double press. */
-  private lastPress = { time: 0, x: -100, y: -100 };
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
   /** The video times the ruler was drawn for. */
@@ -273,13 +271,23 @@ export class StudioTimeline {
       // browser's double-click): the first press may draw the rows again, and a click whose
       // press node is gone is not dispatched at all.
       if (
-        this.doublePress(event) &&
-        (this.keys.doubleClick(event) || this.audio.doubleClick(event))
+        this.router.doublePress(event) &&
+        (this.keys.doubleClick(event) ||
+          this.audio.doubleClick(event) ||
+          this.router.doublePressOnGap(event))
       ) {
         return;
       }
       this.router.press(event);
     });
+    this.scroller.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.button === 0 && this.drag === null)
+          this.router.pressBelowRows(event, this.scroller);
+      },
+      { signal },
+    );
     // The browser's own drag of a selection or an image would end a drag of ours (pointercancel).
     this.grid.addEventListener('dragstart', (event) => event.preventDefault());
     this.grid.addEventListener('pointermove', (event) => this.hoverRazor(event));
@@ -593,18 +601,6 @@ export class StudioTimeline {
   }
 
   // ---- Pointer --------------------------------------------------------------------------
-
-  /** Whether `event` is the second press of a double press (quick, and in nearly the same place). */
-  private doublePress(event: PointerEvent): boolean {
-    const last = this.lastPress;
-    const now = { time: event.timeStamp, x: event.clientX, y: event.clientY };
-    this.lastPress = now;
-    const near = Math.hypot(now.x - last.x, now.y - last.y) <= 5;
-    if (!near || now.time - last.time > 450) return false;
-    // A third press is the start of a new pair.
-    this.lastPress = { time: 0, x: -100, y: -100 };
-    return true;
-  }
 
   private release(event: PointerEvent): void {
     const drag = this.drag;

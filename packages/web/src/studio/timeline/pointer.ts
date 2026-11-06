@@ -44,6 +44,27 @@ export interface Drag {
 /** How far the pointer goes (CSS pixels) before a press becomes a drag. */
 export const DRAG_PX = 3;
 
+/** Whether the pointer at `event` is still where `from` pressed, to within a click. */
+export function isClick(from: PointerEvent, event: PointerEvent): boolean {
+  return Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < DRAG_PX;
+}
+
+/**
+ * A press that only counts when it is a click: `onClick` runs on release if the pointer stayed
+ * where it went down; a press that went on to drag does nothing here (a drag has its own meaning
+ * on the places this is used for).
+ */
+export function clickDrag(press: PointerEvent, onClick: () => void): Drag {
+  return {
+    move() {},
+    finish(event) {
+      if (isClick(press, event)) onClick();
+      return false;
+    },
+    cancel() {},
+  };
+}
+
 /** The snap targets while `exclude` moves (their own edges are no targets). */
 function targetsFor(
   host: PointerHost,

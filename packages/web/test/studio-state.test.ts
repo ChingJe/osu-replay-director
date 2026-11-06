@@ -280,6 +280,45 @@ describe('what Delete acts on', () => {
   });
 });
 
+describe('deselecting everything', () => {
+  it('clears the element and every kind of selection of the timeline, with one notice', () => {
+    const state = newState(project());
+    const main = state.timeline.video[0]!.id;
+    const selections = [
+      { tracks: [main] },
+      { group: state.timeline.groups[0]!.id },
+      { gap: { track: main, start: 100, end: 200 } },
+      { unit: ['results'], group: state.timeline.groups[0]!.id },
+      { clips: ['results'] },
+    ];
+    for (const selection of selections) {
+      state.selectElement('element-2');
+      state.select(selection);
+      const changes: string[] = [];
+      const stop = state.subscribe((change) => changes.push(change));
+      state.deselectAll();
+      stop();
+      expect(changes).toEqual(['selection']);
+      expect(state.element).toBeNull();
+      expect(state.hasSelection).toBe(false);
+      expect(state.lastSelected).toBeNull();
+    }
+  });
+
+  it('tells nobody when there was nothing selected, and clears an element alone', () => {
+    const state = newState(project());
+    const changes: string[] = [];
+    state.subscribe((change) => changes.push(change));
+    state.deselectAll();
+    expect(changes).toEqual([]);
+    state.selectElement('element-2');
+    changes.length = 0;
+    state.deselectAll();
+    expect(changes).toEqual(['selection']);
+    expect(state.element).toBeNull();
+  });
+});
+
 describe('the note on keyframed values', () => {
   it('says which clips keep a keyframed turn the layout did not reach', () => {
     const base = project();

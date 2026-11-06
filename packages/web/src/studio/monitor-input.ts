@@ -65,6 +65,8 @@ interface Press {
 export class MonitorInput {
   private readonly config: MonitorInputConfig;
   private press: Press | null = null;
+  /** A press on the black around the picture: a click that moves nothing selects nothing. */
+  private backdropPress: { readonly pointerId: number; readonly client: Point } | null = null;
   private last: LastPick | null = null;
   private hoverFrame = 0;
   /** The pointer over the frame with no button down, and the keys held: what the hover is for. */
@@ -90,6 +92,13 @@ export class MonitorInput {
     frame.addEventListener('lostpointercapture', () => this.cancel(), listen);
     window.addEventListener('blur', () => this.cancel(), listen);
     frame.addEventListener('pointerleave', () => this.leave(), listen);
+    config.view.backdrop.addEventListener(
+      'pointerdown',
+      (event) => this.backdropDown(event),
+      listen,
+    );
+    window.addEventListener('pointerup', (event) => this.backdropUp(event), listen);
+    window.addEventListener('pointercancel', () => (this.backdropPress = null), listen);
     frame.addEventListener('contextmenu', (event) => this.menu(event), listen);
     // What a click would pick depends on the keys held (Ctrl, Alt): the outline follows them.
     for (const type of ['keydown', 'keyup'] as const) {
@@ -122,9 +131,7 @@ export class MonitorInput {
 
   /** Forgets everything selected, on the monitor and the timeline. */
   private clearSelection(): void {
-    const { state } = this.config;
-    state.selectElement(null);
-    state.select({});
+    this.config.state.deselectAll();
   }
 
   /** Adds the clip `id` to the selection, or takes it out when it is in. */
@@ -199,6 +206,33 @@ export class MonitorInput {
       return;
     }
     this.pick(event, from);
+  }
+
+  /**
+   * A press on the black around the picture (not on the picture, and not on a control). A press
+   * that goes on to drag is left alone (it is a drag, not a click); one that releases without
+   * moving selects nothing, as a click on an empty part of the picture does.
+   */
+  private backdropDown(event: PointerEvent): void {
+    const target = event.target as Element;
+    if (event.button !== 0 || this.press !== null) return;
+    if (this.config.view.frame.contains(target) || target.closest('button, input, select, a')) {
+      return;
+    }
+    // Ctrl (Cmd) adds to a selection: a click on nothing keeps what is selected.
+    if (addsToSelection(event) || (MAC && event.ctrlKey)) return;
+    this.backdropPress = {
+      pointerId: event.pointerId,
+      client: { x: event.clientX, y: event.clientY },
+    };
+  }
+
+  private backdropUp(event: PointerEvent): void {
+    const press = this.backdropPress;
+    if (press === null || event.pointerId !== press.pointerId) return;
+    this.backdropPress = null;
+    const far = Math.hypot(event.clientX - press.client.x, event.clientY - press.client.y);
+    if (far < DRAG_THRESHOLD) this.clearSelection();
   }
 
   /** Selects the front-most clip under `point`, or nothing. */

@@ -177,6 +177,11 @@ export class MonitorView {
     return true;
   }
 
+  /** What the picture is in: its area beyond the frame is the black around the picture. */
+  get backdrop(): HTMLElement {
+    return this.host;
+  }
+
   /** The pointer's place in reference pixels. */
   point(event: { clientX: number; clientY: number }): Point {
     const rect = this.frame.getBoundingClientRect();

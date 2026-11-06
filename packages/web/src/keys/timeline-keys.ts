@@ -36,6 +36,7 @@ export type TimelineAction =
   | { readonly type: 'shuttle'; readonly direction: 'reverse' | 'pause' | 'forward' }
   | { readonly type: 'mark'; readonly which: 'in' | 'out' }
   | { readonly type: 'clearMark'; readonly which: 'in' | 'out' | 'both' }
+  | { readonly type: 'deselect' }
   | { readonly type: 'loop' }
   | { readonly type: 'link' }
   | { readonly type: 'group' }
@@ -198,6 +199,12 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'clearMark', which: 'both' },
     premiere: [k('C+S+KeyX')],
     resolve: [k('A+KeyX')],
+  },
+  {
+    id: 'studio.deselectAll',
+    text: 'Deselect everything',
+    action: { type: 'deselect' },
+    ...same(k('C+S+KeyA')),
   },
   {
     id: 'studio.loop',

@@ -539,7 +539,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     await trimEdge('start', 1500);
     await trimEdge('end', 4500);
     // The time before the trimmed clip is closed up, so that the video is the clip alone.
-    await page.locator('[data-lane="main"] [data-gap]').first().click();
+    await page.locator('[data-lane="main"] [data-gap]').first().dblclick();
     await page.keyboard.press('Delete');
     await page.waitForFunction(
       () => document.querySelectorAll('[data-lane="main"] [data-gap]').length === 0,
