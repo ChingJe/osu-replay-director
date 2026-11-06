@@ -304,7 +304,7 @@ describe('arrangeScene', () => {
   it('centres the results without the API, and leaves the header and footnote alone', () => {
     const template = builtinSceneTemplate('results', { align: 'center' });
     const rects = drawn(template, OFFLINE);
-    for (const id of ['top-plays-panel', 'top-plays', 'leaderboard-panel', 'total-pp-panel'])
+    for (const id of ['top-plays-panel', 'top-plays', 'leaderboard-panel'])
       expect(rects.has(id), id).toBe(false);
     const main = rects.get('main')!;
     expect(main.x + main.width / 2).toBe(960);
@@ -359,7 +359,7 @@ describe('arrangeScene', () => {
 
   it('leaves out the results panels whose data is missing, headings and all', () => {
     const template = builtinSceneTemplate('results', { align: 'center' });
-    const right = ['top-plays-panel', 'leaderboard-panel', 'total-pp-panel'];
+    const right = ['top-plays-panel', 'leaderboard-panel'];
     const panels = (data: SceneData): string[] => {
       const rects = drawn(template, data);
       const kept = right.filter((id) => rects.has(id));
@@ -376,7 +376,7 @@ describe('arrangeScene', () => {
     const unranked = structuredClone(ONLINE);
     unranked.online!.leaderboardRank = null;
     unranked.online!.previousFirst = null;
-    expect(panels(unranked)).toEqual(['top-plays-panel', 'total-pp-panel']);
+    expect(panels(unranked)).toEqual(['top-plays-panel']);
     const notImproving = structuredClone(ONLINE);
     notImproving.online!.topPlayIndex = null;
     notImproving.online!.totalPpAfter = null;

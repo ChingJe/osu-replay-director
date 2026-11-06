@@ -211,7 +211,7 @@ function stat(
  * middle the grade in a large ring, framed by corner marks (switch `corners`), with the mods
  * under it; on the right the score, combo, accuracy, pp (or where a failed play failed) and the
  * judgements; on the left the strain graph (switch `strain`) and, with the API, the place on the
- * beatmap's leaderboard and the player's total pp (switch `ranking`); the pp's source at the
+ * beatmap's leaderboard (switch `ranking`); the pp's source at the
  * bottom (switch `ppSource`). Without the left column the ring and the figures centre
  * themselves.
  */
@@ -278,37 +278,6 @@ export function showcaseResults(): SceneTemplate {
       element('leaderboard', 'leaderboardPlace', rect(76, 472, 340, 128), {
         style: { size: 56, weight: 600, colour: 'accent', font: 'numbers' },
         enter: motion('slide', 2400),
-        requires: ONLINE,
-        option: 'ranking',
-      }),
-      element('total-pp-panel', 'panel', rect(56, 640, 380, 150), {
-        enter: motion('slide', 2600),
-        requires: ONLINE,
-        option: 'ranking',
-      }),
-      element('total-pp-heading', 'text', rect(76, 656, 340, 24), {
-        text: 'Player rank',
-        style: CAPTION,
-        enter: motion('slide', 2600),
-        requires: ONLINE,
-        option: 'ranking',
-      }),
-      element('total-pp-avatar', 'avatar', rect(76, 696, 64, 64), {
-        enter: motion('slide', 2600),
-        requires: ONLINE,
-        option: 'ranking',
-      }),
-      element('total-pp', 'text', rect(156, 698, 260, 34), {
-        text: '{online.totalPp}',
-        style: { ...figure(26) },
-        enter: motion('slide', 2600),
-        requires: ONLINE,
-        option: 'ranking',
-      }),
-      element('total-pp-label', 'text', rect(156, 734, 260, 24), {
-        text: 'Total performance',
-        style: CAPTION,
-        enter: motion('slide', 2600),
         requires: ONLINE,
         option: 'ranking',
       }),

@@ -47,6 +47,27 @@ describe('scene styles', () => {
     expect(() => builtinSceneLook('results', 'builtin:playerCard.left')).toThrow(RangeError);
   });
 
+  it('have no panel of the player’s rank in the results of either built-in style', () => {
+    // The rank the website gives is the current one, not the one the play had when it was made.
+    for (const id of ['builtin:results.classic', 'builtin:results.showcase']) {
+      const elements = sceneStyleTemplate(id)!.elements;
+      expect(
+        elements.filter((e) => e.id.startsWith('total-pp')).map((e) => e.id),
+        id,
+      ).toEqual([]);
+      expect(
+        elements.filter((e) => e.text === 'Player rank'),
+        id,
+      ).toEqual([]);
+      expect(elements.map((e) => e.text ?? '').join(' '), id).not.toContain('{online.totalPp}');
+      // The map leaderboard stays.
+      expect(
+        elements.some((e) => e.type === 'leaderboardPlace'),
+        id,
+      ).toBe(true);
+    }
+  });
+
   it('keep their ids, which projects, presets and profiles store', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
       'builtin:playerCard.centred',

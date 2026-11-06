@@ -340,32 +340,6 @@ function results(): SceneTemplate {
         enter: motion('rise', 2900),
         requires: online,
       }),
-      element('total-pp-panel', 'panel', rect(1344, 716, 506, 250), {
-        enter: motion('rise', 3100),
-        requires: online,
-      }),
-      element('total-pp-heading', 'text', rect(1374, 736, 446, 30), {
-        text: 'Player rank',
-        style: heading,
-        enter: motion('rise', 3100),
-        requires: online,
-      }),
-      element('total-pp-avatar', 'avatar', rect(1374, 796, 76, 76), {
-        enter: motion('rise', 3100),
-        requires: online,
-      }),
-      element('total-pp', 'text', rect(1470, 800, 360, 40), {
-        text: '{online.totalPp}',
-        style: { size: 28, weight: 700, colour: 'text' },
-        enter: motion('rise', 3100),
-        requires: online,
-      }),
-      element('total-pp-label', 'text', rect(1470, 842, 360, 30), {
-        text: 'Total performance',
-        style: { size: 21 },
-        enter: motion('rise', 3100),
-        requires: online,
-      }),
 
       element('pp-source', 'text', rect(1050, 1026, 800, 30), {
         text: 'pp source: {play.calculator}',
