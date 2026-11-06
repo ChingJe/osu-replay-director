@@ -7,7 +7,7 @@
  * THIRD_PARTY_NOTICES.md).
  */
 
-import { Container, Graphics } from 'pixi.js';
+import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js';
 import { clamp01 } from '../anim/easing.ts';
 import { formatAccuracy } from '../font-layout.ts';
 import type { GlyphMap } from '../skin-textures.ts';
@@ -16,6 +16,7 @@ import type { HudState, SongProgressState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
 import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
 import type { Layout } from '../layout.ts';
+import { disk, rasterize, ring, sector, union } from './progress-raster.ts';
 import { ACCURACY_SCALE, accuracyTop, shownScore } from './score-layout.ts';
 
 /**
@@ -30,8 +31,13 @@ const PIE_FILL = 0.92;
 const PIE_DOT = 4;
 export const PIE_INTRO_COLOUR = { color: 0xc7ff2f, alpha: 153 / 255 } as const;
 export const PIE_PLAY_COLOUR = { color: 0xffffff, alpha: 153 / 255 } as const;
-/** The pie is drawn this many times larger and scaled down, so its arcs stay smooth. */
-const PIE_DETAIL = 8;
+/**
+ * Texels of the pie's textures per output pixel: twice, so that the smooth edge of the pixels
+ * (see `progress-raster.ts`) is averaged by the texture's minification, not sampled at a point.
+ */
+const TEXELS_PER_PIXEL = 2;
+/** Texels added around the pie's textures, so that the ramp of its edge is not cut. */
+const TEXTURE_MARGIN = 2;
 /** Progress steps the pie is redrawn at (a full turn). */
 const PIE_STEPS = 2000;
 /** The accuracy text the pie is placed by (lazer places it once, by the starting 100.00%). */
@@ -53,6 +59,25 @@ export function pieSector(
   return p <= 0 ? null : { start: 0, end: p * turn };
 }
 
+/** A premultiplied RGBA texture of `pixels`, `side` texels across. */
+function textureOf(pixels: Uint8Array, side: number): Texture {
+  return new Texture({
+    source: new BufferImageSource({
+      resource: pixels,
+      width: side,
+      height: side,
+      alphaMode: 'premultiplied-alpha',
+    }),
+  });
+}
+
+/** Puts `texture` on `sprite`, destroying the one it had (the shared empty one stays). */
+function replaceTexture(sprite: Sprite, texture: Texture): void {
+  const old = sprite.texture;
+  sprite.texture = texture;
+  if (old !== Texture.EMPTY) old.destroy(true);
+}
+
 export class SongProgressPie implements HudElement {
   /** The pie's border and centre dot, in front of the health bar (as in stable). */
   readonly display = new Container();
@@ -61,8 +86,15 @@ export class SongProgressPie implements HudElement {
    * puts it below the health bar. Placed like `display`.
    */
   readonly underlay = new Container();
-  private readonly frame = new Container();
-  private readonly fill = new Graphics();
+  private readonly frame = new Sprite();
+  private readonly fill = new Sprite();
+  /** The fill's pixels and the source of its texture; null until the layout gives the scale. */
+  private fillPixels: { readonly pixels: Uint8Array; readonly source: BufferImageSource } | null =
+    null;
+  /** Texels of the textures per skin pixel (0 until the layout gives the scale). */
+  private density = 0;
+  /** The side of the textures, texels. */
+  private side = 0;
   private readonly scoreFont: GlyphMap;
   /** Width and height of the accuracy's reference text, in skin pixels. */
   private readonly reference: { readonly width: number; readonly height: number };
@@ -85,22 +117,52 @@ export class SongProgressPie implements HudElement {
     reference.setText(formatAccuracy(PIE_REFERENCE_ACCURACY));
     this.reference = { width: reference.width, height: reference.height };
     reference.container.destroy({ children: true });
-    const d = PIE_DETAIL;
-    const outline = new Graphics()
-      .circle(0, 0, (PIE_DIAMETER / 2 - PIE_BORDER / 2) * d)
-      .stroke({ width: PIE_BORDER * d, color: 0xffffff })
-      .circle(0, 0, (PIE_DOT / 2) * d)
-      .fill(0xffffff);
-    this.frame.addChild(outline);
-    this.frame.scale.set(1 / d);
-    this.fill.scale.set(1 / d);
+    this.frame.anchor.set(0.5);
+    this.fill.anchor.set(0.5);
     this.display.addChild(this.frame);
     this.underlay.addChild(this.fill);
+  }
+
+  /**
+   * Makes the textures for a pie drawn `skinScale` output pixels per skin pixel, with texels
+   * `TEXELS_PER_PIXEL` per output pixel: the border and centre dot once, and an empty fill that
+   * `draw` fills in.
+   */
+  private setUpTextures(skinScale: number): void {
+    const density = Math.max(1, skinScale * TEXELS_PER_PIXEL);
+    if (density === this.density) return;
+    this.density = density;
+    this.side = Math.ceil(PIE_DIAMETER * density) + TEXTURE_MARGIN * 2;
+    const side = this.side;
+    const outline = new Uint8Array(side * side * 4);
+    const reach = (PIE_DIAMETER / 2) * density;
+    rasterize(
+      outline,
+      side,
+      union(ring(reach, PIE_BORDER * density), disk((PIE_DOT / 2) * density)),
+      { color: 0xffffff, alpha: 1 },
+    );
+    replaceTexture(this.frame, textureOf(outline, side));
+    const pixels = new Uint8Array(side * side * 4);
+    const source = new BufferImageSource({
+      resource: pixels,
+      width: side,
+      height: side,
+      alphaMode: 'premultiplied-alpha',
+    });
+    replaceTexture(this.fill, new Texture({ source }));
+    this.fillPixels = { pixels, source };
+    // The sprites are `side` texels across, which is this many skin pixels.
+    this.frame.scale.set(1 / density);
+    this.fill.scale.set(1 / density);
+    // The fill has to be drawn again for the new textures.
+    this.shown = Number.NaN;
   }
 
   layout({ frame }: FrameLayout): void {
     this.display.scale.set(frame.skinScale);
     this.underlay.scale.set(frame.skinScale);
+    this.setUpTextures(frame.skinScale);
     this.frameWidth = skinFrameSize(frame).width;
     this.place(Math.max(0, this.placedFor));
   }
@@ -147,23 +209,24 @@ export class SongProgressPie implements HudElement {
   }
 
   private draw(state: SongProgressState | null): void {
-    this.frame.visible = state !== null;
-    this.fill.visible = state !== null;
-    if (state === null) return;
+    const fillPixels = this.fillPixels;
+    this.frame.visible = state !== null && fillPixels !== null;
+    this.fill.visible = state !== null && fillPixels !== null;
+    if (state === null || fillPixels === null) return;
     const step = Math.round(clamp01(state.progress) * PIE_STEPS);
     const key = state.intro ? -1 - step : step;
     if (key === this.shown) return;
     this.shown = key;
-    const fill = this.fill.clear();
-    const sector = pieSector(step / PIE_STEPS, state.intro);
-    if (!sector) return;
-    const radius = ((PIE_DIAMETER * PIE_FILL) / 2) * PIE_DETAIL;
-    const top = -Math.PI / 2;
-    fill
-      .moveTo(0, 0)
-      .arc(0, 0, radius, top + sector.start, top + sector.end)
-      .closePath()
-      .fill(state.intro ? PIE_INTRO_COLOUR : PIE_PLAY_COLOUR);
+    const { pixels, source } = fillPixels;
+    const span = pieSector(step / PIE_STEPS, state.intro);
+    const paint = state.intro ? PIE_INTRO_COLOUR : PIE_PLAY_COLOUR;
+    if (!span) {
+      pixels.fill(0);
+    } else {
+      const radius = ((PIE_DIAMETER * PIE_FILL) / 2) * this.density;
+      rasterize(pixels, this.side, sector(radius, span.start, span.end), paint);
+    }
+    source.update();
   }
 
   setVisible(visible: boolean): void {
@@ -172,6 +235,8 @@ export class SongProgressPie implements HudElement {
   }
 
   destroy(): void {
+    replaceTexture(this.frame, Texture.EMPTY);
+    replaceTexture(this.fill, Texture.EMPTY);
     this.display.destroy({ children: true });
     this.underlay.destroy({ children: true });
   }
