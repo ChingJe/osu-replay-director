@@ -1,7 +1,7 @@
 /**
  * The zoom and pan of the monitor's picture: Ctrl+wheel zooms about the pointer, the header's menu
- * chooses a zoom, Space+drag or a drag with the middle button pans, Shift+Z (with the pointer over
- * the monitor) goes back to Fit. The picture's holder is scaled and moved with a CSS transform, so
+ * chooses a zoom, Space+drag or a drag with the middle button pans, a key (Shift+Z or Alt+Z, a
+ * timeline shortcut) goes back to Fit. The picture's holder is scaled and moved with a CSS transform, so
  * the monitor's layer, which follows the canvas where it is on the page, edits what it shows at
  * any zoom with no other change; what is zoomed is the picture as the preview drew it (a still
  * frame is the export's own size, a playing one at most 1080p).
@@ -206,17 +206,13 @@ export class MonitorZoom {
   /**
    * A key press the monitor may take; true when it did. Space is held to pan over a zoomed
    * monitor: a Space that panned nothing plays or pauses when it is released, as it did when it
-   * was pressed (see `onKeyUp`). Shift+Z goes back to Fit while the pointer is over the monitor.
+   * was pressed (see `onKeyUp`). Space anywhere else is the player's, on press.
    */
   key(event: KeyboardEvent): boolean {
     if (!this.config.active() || !this.over) return false;
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
     if (event.code === 'Space' && canPan(this.current, this.sizes())) {
       this.spaceHeld = true;
-      return true;
-    }
-    if (event.code === 'KeyZ' && event.shiftKey) {
-      this.fit();
       return true;
     }
     return false;

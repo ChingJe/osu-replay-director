@@ -6,6 +6,7 @@
 
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { shortcutLabel } from '../keys/shortcuts.ts';
 import { Select } from '../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
@@ -84,8 +85,12 @@ export class MonitorHeader {
         this.zoomMenu.element.querySelector('button')?.blur();
       },
     });
-    this.zoomMenu.element.dataset.tip =
-      '100% shows a pixel of the video on a pixel of the screen. Ctrl+wheel zooms at the pointer; Space+drag or the middle button pans; Shift+Z (over the monitor) goes back to Fit.';
+    // The key is written when the pointer arrives: it may have been rebound since.
+    const tip = (): void => {
+      this.zoomMenu.element.dataset.tip = `100% shows a pixel of the video on a pixel of the screen. Ctrl+wheel zooms at the pointer; Space+drag or the middle button pans; ${shortcutLabel('studio.monitorFit')} goes back to Fit.`;
+    };
+    tip();
+    this.zoomMenu.element.addEventListener('pointerenter', tip);
     this.sharp = el('span', {
       class: 'studio-readout studio-readout--warn',
       text: 'Playing at lower resolution',

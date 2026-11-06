@@ -93,6 +93,7 @@ describe('the studio’s timeline actions', () => {
     let playing = false;
     let loops = 0;
     let maximized = 0;
+    let fitted = 0;
     let saves = 0;
     const base = {
       state,
@@ -112,6 +113,7 @@ describe('the studio’s timeline actions', () => {
       seek: (ms: number) => seen.push(ms),
       toggleLoop: () => loops++,
       maximize: () => maximized++,
+      fitMonitor: () => fitted++,
       save: () => saves++,
     };
     return {
@@ -121,6 +123,7 @@ describe('the studio’s timeline actions', () => {
       state,
       loops: () => loops,
       maximized: () => maximized,
+      fitted: () => fitted,
       playing: () => playing,
     };
   }
@@ -143,6 +146,12 @@ describe('the studio’s timeline actions', () => {
     expect(state.project.inOut).toEqual({ in: null, out: null });
     runStudioAction({ type: 'loop' }, base);
     expect(loops()).toBe(1);
+  });
+
+  it('fits the monitor with its action', () => {
+    const { base, fitted } = host();
+    expect(runStudioAction({ type: 'monitorFit' }, base)).toBe(true);
+    expect(fitted()).toBe(1);
   });
 
   it('saves the project with the save action', () => {

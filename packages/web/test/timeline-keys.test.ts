@@ -7,6 +7,7 @@ import {
   applyShortcutOverrides,
   chordLabel,
   matchShortcut,
+  matchTimelineKey,
   setShortcutOverrides,
   setTimelineKeymap,
   shortcutGroups,
@@ -192,6 +193,38 @@ describe('the DaVinci Resolve keys', () => {
       type: 'zoom',
       mode: 'fit',
     });
+  });
+});
+
+describe('fitting the monitor', () => {
+  afterEach(() => setTimelineKeymap('premiere'));
+
+  it('is Shift+Z with the Premiere keys and Alt+Z with the Resolve keys, through the key path', () => {
+    setTimelineKeymap('premiere');
+    expect(matchTimelineKey(press('KeyZ', { shift: true }))?.action).toEqual({
+      type: 'monitorFit',
+    });
+    setTimelineKeymap('resolve');
+    expect(matchTimelineKey(press('KeyZ', { alt: true }))?.action).toEqual({ type: 'monitorFit' });
+    // Shift+Z still fits the timeline there.
+    expect(matchTimelineKey(press('KeyZ', { shift: true }))?.action).toEqual({
+      type: 'zoom',
+      mode: 'fit',
+    });
+  });
+
+  it('is a row of the list, and the clash check sees its key', () => {
+    expect(timelineShortcuts('premiere').rows.map((row) => row.id)).toContain('studio.monitorFit');
+    setTimelineKeymap('premiere');
+    expect(
+      chordConflicts('studio.zoomFit', { code: 'KeyZ', shift: true }, {}).map((e) => e.id),
+    ).toEqual(['studio.monitorFit']);
+    setTimelineKeymap('resolve');
+    expect(
+      chordConflicts('studio.zoomFit', { code: 'KeyZ', alt: true, shift: false }, {}).map(
+        (e) => e.id,
+      ),
+    ).toEqual(['studio.monitorFit']);
   });
 });
 

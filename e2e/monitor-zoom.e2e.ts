@@ -145,7 +145,7 @@ describe('the monitor zoom', () => {
     expect(await page.locator('[data-studio="zoom-hint"]').isVisible()).toBe(false);
   });
 
-  it('goes back to Fit with Shift+Z over the monitor', async () => {
+  it('goes back to Fit with its key, Shift+Z', async () => {
     const stage = await stageBox();
     await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
     await page.keyboard.press('Shift+KeyZ');

@@ -560,6 +560,7 @@ export class Studio {
       seek: (ms) => this.seekVideo(ms),
       toggleLoop: () => this.toggleLoop(),
       maximize: () => this.layout.toggleMaximize(),
+      fitMonitor: () => this.zoom.fit(),
       save: () => void this.config.file.save().then(() => this.saved.flash()),
     });
     if (!done) this.timeline.run(action, alone);
@@ -628,7 +629,7 @@ export class Studio {
       event.stopPropagation();
       return;
     }
-    // Space held over a zoomed monitor pans it; Shift+Z over the monitor goes back to Fit.
+    // Space held over a zoomed monitor pans it.
     if (this.open && this.zoom.key(event)) {
       event.preventDefault();
       event.stopPropagation();

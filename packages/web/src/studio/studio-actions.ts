@@ -18,6 +18,8 @@ export interface StudioActionHost {
   readonly videoTime: number;
   seek(ms: number): void;
   toggleLoop(): void;
+  /** Fits the monitor's picture (back from a zoom). */
+  fitMonitor(): void;
   /** Gives the screen to the panel under the pointer, or back. */
   maximize(): void;
   /** Writes the project at once. */
@@ -73,6 +75,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       return true;
     case 'maximize':
       host.maximize();
+      return true;
+    case 'monitorFit':
+      host.fitMonitor();
       return true;
     default:
       return false;

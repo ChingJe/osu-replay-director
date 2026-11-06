@@ -45,7 +45,8 @@ export type TimelineAction =
   | { readonly type: 'ungroup' }
   | { readonly type: 'collapse' }
   | { readonly type: 'maximize' }
-  | { readonly type: 'zoom'; readonly mode: 'in' | 'out' | 'fit' };
+  | { readonly type: 'zoom'; readonly mode: 'in' | 'out' | 'fit' }
+  | { readonly type: 'monitorFit' };
 
 /** A key written as `[modifiers+]Code`, modifiers among `C` (Ctrl or ⌘), `A` (Alt), `S` (Shift). */
 function k(spec: string): KeyChord {
@@ -286,6 +287,14 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'zoom', mode: 'fit' },
     premiere: [k('Backslash')],
     resolve: [k('S+KeyZ')],
+  },
+  {
+    // Shift+Z is the timeline's Fit in the Resolve set, so the monitor's is Alt+Z there.
+    id: 'studio.monitorFit',
+    text: 'Fit the monitor’s picture (after zooming it)',
+    action: { type: 'monitorFit' },
+    premiere: [k('S+KeyZ')],
+    resolve: [k('A+KeyZ')],
   },
 ];
 
