@@ -32,7 +32,14 @@ describe('the two halves of the prefs', () => {
         'skinId',
       ].sort(),
     );
-    expect(keys(machine)).toEqual(['export', 'library', 'playback', 'studio', 'volume']);
+    expect(keys(machine)).toEqual([
+      'export',
+      'library',
+      'playback',
+      'songSelect',
+      'studio',
+      'volume',
+    ]);
   });
 
   it('put the encoder, the output folder and the audio offset on this computer only', () => {

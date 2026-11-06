@@ -6,7 +6,7 @@
  * - portable: the skin, Auto's setup, the 300 judgements, the interface's theme and layout, the
  *   player's look, the export defaults (the resolution, rules, scenes and file name template),
  *   the shortcut keys, and the preset new projects start from;
- * - this computer's: the volume, the library screen's tab, filter, sorts and selection, the
+ * - this computer's: the volume, whether the library plays a preview of the selected song and loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
  *   studio's panel sizes, the preview's audio offset, the encoder (what the computer can
  *   encode) and the output folder.
  *
@@ -50,6 +50,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
   const machine: SettingsObject = {
     volume: prefs.volume,
     library: prefs.library,
+    songSelect: prefs.songSelect,
     studio: prefs.studio,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {

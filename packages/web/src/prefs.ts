@@ -2,7 +2,7 @@
  * The choices that are remembered between sessions: the skin, how Auto plays
  * (its cursor's style, the natural cursor's keys, seed and options, and its mods),
  * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
- * selection, the interface's theme and layout, the player's look (background dim, cursor size,
+ * selection, what the library does as the selection moves, the interface's theme and layout, the player's look (background dim, cursor size,
  * audio offset), the export defaults and the rebound shortcut keys. What is stored and where is
  * in `prefs-split.ts` and `prefs-store.ts`; anything missing or malformed falls back to the
  * default.
@@ -28,6 +28,8 @@ import {
 import type { ExportPrefs, PlaybackPrefs } from './export-prefs.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
+import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from './song-select-prefs.ts';
+import type { SongSelectPrefs } from './song-select-prefs.ts';
 import { normalizeAutoMods } from './playback/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
@@ -61,6 +63,8 @@ export interface Prefs {
   /** The master, music and effects volumes, in percent. */
   volume: VolumeSettings;
   library: LibraryPrefs;
+  /** What the library does as the selection moves: the song preview, the leaderboard. */
+  songSelect: SongSelectPrefs;
   /** The interface's theme and layout options. */
   appearance: AppearanceSettings;
   /** The player's look and the preview's audio offset (the settings' Playback category). */
@@ -132,6 +136,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   showHit300: false,
   volume: DEFAULT_VOLUME,
   library: DEFAULT_LIBRARY_PREFS,
+  songSelect: DEFAULT_SONG_SELECT_PREFS,
   appearance: DEFAULT_APPEARANCE,
   playback: DEFAULT_PLAYBACK_PREFS,
   export: DEFAULT_EXPORT_PREFS,
@@ -189,6 +194,7 @@ export function parsePrefs(raw: unknown): Prefs {
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
     volume: parseVolume(source.volume),
     library: parseLibraryPrefs(source.library),
+    songSelect: parseSongSelectPrefs(source.songSelect),
     appearance: parseAppearance(source.appearance),
     playback: parsePlaybackPrefs(source.playback),
     export: parseExportPrefs(source.export),

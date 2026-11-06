@@ -128,6 +128,7 @@ describe('remembered choices', () => {
         selection: null,
         confirmDelete: true,
       },
+      songSelect: { musicPreview: true, autoLoadLeaderboard: false },
       appearance: {
         theme: 'c',
         listStyle: 'banners',
@@ -261,6 +262,7 @@ describe('remembered choices', () => {
         selection: { setId: 'stable:1', md5: 'a'.repeat(32) },
         confirmDelete: false,
       },
+      songSelect: { musicPreview: false, autoLoadLeaderboard: true },
       appearance: {
         ...DEFAULT_APPEARANCE,
         theme: 'b',
