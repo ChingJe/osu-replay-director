@@ -179,7 +179,7 @@ export class StudioPreview {
       this.delegated = true;
       controller.pause();
       controller.setDelegate(this.delegate);
-      this.studio.playhead.fromPlayer(this.studio.config.controller.current?.session.time ?? 0);
+      this.studio.playhead.adoptPlayer(this.studio.config.controller.current?.session.time ?? 0);
     }
     this.studio.place();
   }

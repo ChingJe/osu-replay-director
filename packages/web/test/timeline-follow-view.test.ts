@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
+import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { PlayheadView } from '../src/studio/timeline/playhead-view.ts';
 import type { Reveal } from '../src/studio/timeline/follow.ts';
 import { HEAD_W } from '../src/studio/timeline/view.ts';
@@ -111,7 +112,7 @@ describe('the playhead view', () => {
 });
 
 describe('the studio playhead', () => {
-  function playhead() {
+  function playhead(preview: { seek(ms: number): void } | null = null) {
     const calls: { ms: number; how: Reveal }[] = [];
     const layout = defaultLayout();
     const state = newState({
@@ -124,11 +125,14 @@ describe('the studio playhead', () => {
       plans: { at: () => null } as never,
       scenes: () => ({}) as never,
       controller: { moveSessionTo: () => {} },
-      preview: () => null,
+      preview: () =>
+        preview === null
+          ? null
+          : { seek: (ms: number) => preview.seek(ms), time: 0, playing: false },
       active: () => true,
       setPlayhead: (ms, how) => calls.push({ ms, how }),
     });
-    return { result, calls };
+    return { result, calls, state };
   }
 
   beforeEach(() => vi.useFakeTimers());
@@ -145,6 +149,31 @@ describe('the studio playhead', () => {
     result.scrubStart();
     result.scrubMove(500);
     expect(calls.at(-1)?.how).toBe('jump');
+    result.dispose();
+  });
+
+  it('hands the preview the playhead the user moved while it was being made, not the player’s', () => {
+    const seen: number[] = [];
+    const { result } = playhead({ seek: (ms) => seen.push(ms) });
+    // The studio opens with the playhead where the player is (the preview is not there yet).
+    result.fromPlayer(1000);
+    // A click puts the playhead elsewhere before the preview is ready.
+    result.seek(2000);
+    seen.length = 0;
+    result.adoptPlayer(1000);
+    expect(result.time).toBe(2000);
+    expect(seen).toEqual([2000]);
+    result.dispose();
+  });
+
+  it('puts the playhead where the player is when it was not moved', () => {
+    const seen: number[] = [];
+    const { result, state } = playhead({ seek: (ms) => seen.push(ms) });
+    result.fromPlayer(1000);
+    seen.length = 0;
+    result.adoptPlayer(1500);
+    expect(result.time).toBe(videoTimeOfBeatmap(state.timeline, 1500));
+    expect(seen).toHaveLength(1);
     result.dispose();
   });
 });

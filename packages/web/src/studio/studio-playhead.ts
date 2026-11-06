@@ -42,6 +42,8 @@ export class StudioPlayhead {
   private wasPlaying = false;
   /** Whether the next scrub move is the press that began it. */
   private pressed = false;
+  /** Whether the playhead was moved since the studio opened (see {@link adoptPlayer}). */
+  private moved = false;
 
   constructor(config: StudioPlayheadConfig) {
     this.config = config;
@@ -75,6 +77,7 @@ export class StudioPlayhead {
   }
 
   private moveTo(ms: number, how: Reveal = 'jump'): void {
+    this.moved = true;
     const { state } = this.config;
     this.videoTime = Math.max(0, Math.min(timelineEnd(state.timeline), ms));
     this.config.setPlayhead(this.videoTime, how);
@@ -86,9 +89,20 @@ export class StudioPlayhead {
   fromPlayer(time: number): void {
     const at = videoTimeOfBeatmap(this.config.state.timeline, time);
     if (at === null) return;
+    this.moved = false;
     this.videoTime = at;
     this.config.setPlayhead(at, 'jump');
     this.config.preview()?.seek(at);
+  }
+
+  /**
+   * The preview was made and takes the player's commands: it shows the playhead where the player
+   * is, unless the playhead has been moved since the studio opened (a clip clicked while the
+   * preview was still being made), when the preview goes to the playhead instead.
+   */
+  adoptPlayer(time: number): void {
+    if (this.moved) this.config.preview()?.seek(this.videoTime);
+    else this.fromPlayer(time);
   }
 
   /** Follows the preview while it plays. */
