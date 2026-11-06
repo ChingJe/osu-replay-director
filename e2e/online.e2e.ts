@@ -350,6 +350,19 @@ async function shot(name: string): Promise<void> {
   await page.screenshot({ path: path.join(screenshotDir, name) });
 }
 
+/** Screenshots at the two window sizes the screens are designed for, then back to the usual one. */
+async function shotAtSizes(name: string): Promise<void> {
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    await shot(`${name}-${width}.png`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
 async function selectDifficulty(md5: string): Promise<void> {
   await page.click(`#detail .difficulty-row[data-md5="${md5}"]`);
   await page.waitForSelector(`#detail .difficulty-row[data-md5="${md5}"][aria-selected="true"]`);
@@ -498,6 +511,7 @@ describe('the osu! API in the library', () => {
     await page.waitForSelector('#online-leaderboard[data-state="idle"]');
     expect(await page.textContent('#online-leaderboard')).toContain('Load leaderboard');
     await shot('online-leaderboard-idle.png');
+    await shotAtSizes('online-leaderboard-idle');
     // Resting on the difficulty sends nothing.
     await page.waitForTimeout(1200);
     expect((await readFake()).websiteRequests).toBe(0);
@@ -615,6 +629,7 @@ describe('the osu! API in the library', () => {
     await page.waitForSelector(`${row} [data-note="warning"]`, { state: 'visible' });
     expect(await page.textContent(`${row} [data-note="warning"]`)).toContain('30 a minute');
     await shot('settings-auto-load-leaderboard.png');
+    await shotAtSizes('settings-auto-load-leaderboard');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
     // The panel behind it asks by itself now.
