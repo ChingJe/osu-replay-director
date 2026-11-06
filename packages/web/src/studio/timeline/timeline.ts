@@ -41,9 +41,9 @@ import { DrawOrderList } from './draw-order.ts';
 import { attachLibraryDrop } from './library-drop.ts';
 import type { LibraryDropHost } from './library-drop.ts';
 import { KeyController } from './key-controller.ts';
-import { headAction } from './head-actions.ts';
+import { headAction, renameTrackOrGroup, setTrackVolume } from './head-actions.ts';
 import { elementNames } from './labels.ts';
-import { clipMenu, groupMenu, trackMenu } from './menus.ts';
+import { menuFor } from './menus.ts';
 import type { MenuHost } from './menus.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
@@ -635,19 +635,8 @@ export class StudioTimeline {
 
   private contextMenu(event: MouseEvent): void {
     const target = event.target as HTMLElement;
-    const clip = target.closest<HTMLElement>('[data-clip]');
-    const group = target.closest<HTMLElement>('[data-group-head]');
-    const head = target.closest<HTMLElement>('.tl-head[data-track]');
     const key = target.closest<HTMLElement>('.tl-key');
-    const items = key
-      ? this.keys.menu(key)
-      : clip
-        ? clipMenu(this.menus, clip.dataset.clip!)
-        : group
-          ? groupMenu(this.menus, group.dataset.groupHead!)
-          : head
-            ? trackMenu(this.menus, head.dataset.track!)
-            : null;
+    const items = key ? this.keys.menu(key) : menuFor(this.menus, target);
     if (items === null) return;
     event.preventDefault();
     openContextMenu(items, event.clientX, event.clientY, this.element);
@@ -685,23 +674,7 @@ export class StudioTimeline {
   private finishRename(input: HTMLInputElement, keep: boolean): void {
     const id = this.renaming;
     this.renaming = null;
-    if (id !== null && keep) {
-      const { state } = this.config;
-      const name = input.value.trim();
-      const group = state.timeline.groups.find((entry) => entry.id === id);
-      const track = [...state.timeline.video, ...state.timeline.audio].find(
-        (entry) => entry.id === id,
-      );
-      const current = (group ?? track)?.name;
-      // An unchanged name is no edit (it would only say that there is nothing to change).
-      if (current !== undefined && name !== current) {
-        if (group !== undefined && name !== '') {
-          state.edit({ op: 'setGroup', group: id, patch: { name } });
-        } else if (group === undefined) {
-          state.edit({ op: 'setTrack', track: id, patch: { name } });
-        }
-      }
-    }
+    if (id !== null && keep) renameTrackOrGroup(this.config.state, id, input.value);
     this.render();
   }
 
@@ -723,16 +696,9 @@ export class StudioTimeline {
   private fieldChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.dataset.field !== 'track-volume') return;
-    const value = Number(input.value);
-    if (!Number.isFinite(value)) {
+    if (!setTrackVolume(this.config.state, input.dataset.track!, Number(input.value))) {
       this.render();
-      return;
     }
-    this.config.state.edit({
-      op: 'setTrack',
-      track: input.dataset.track!,
-      patch: { volumeDb: Math.max(-60, Math.min(12, value)) },
-    });
   }
 
   // ---- Keys -----------------------------------------------------------------------------

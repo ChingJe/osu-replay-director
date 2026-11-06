@@ -151,3 +151,13 @@ export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
     ),
   ];
 }
+
+/** The menu of what a right-click landed on (a clip, a group row, a track header); null for none. */
+export function menuFor(host: MenuHost, target: HTMLElement): DropdownItem[] | null {
+  const clip = target.closest<HTMLElement>('[data-clip]');
+  if (clip) return clipMenu(host, clip.dataset.clip!);
+  const group = target.closest<HTMLElement>('[data-group-head]');
+  if (group) return groupMenu(host, group.dataset.groupHead!);
+  const head = target.closest<HTMLElement>('.tl-head[data-track]');
+  return head ? trackMenu(host, head.dataset.track!) : null;
+}

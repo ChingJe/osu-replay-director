@@ -75,3 +75,27 @@ export function headAction(state: StudioState, button: HTMLElement): void {
       break;
   }
 }
+
+/**
+ * Renames the track or group `id` to `typed` (trimmed). An unchanged name is no edit (it would
+ * only say that there is nothing to change), and a group cannot have an empty name.
+ */
+export function renameTrackOrGroup(state: StudioState, id: string, typed: string): void {
+  const name = typed.trim();
+  const group = state.timeline.groups.find((entry) => entry.id === id);
+  const track = [...state.timeline.video, ...state.timeline.audio].find((entry) => entry.id === id);
+  const current = (group ?? track)?.name;
+  if (current === undefined || name === current) return;
+  if (group !== undefined && name !== '') {
+    state.edit({ op: 'setGroup', group: id, patch: { name } });
+  } else if (group === undefined) {
+    state.edit({ op: 'setTrack', track: id, patch: { name } });
+  }
+}
+
+/** Sets an audio track's volume to `db`, kept within -60..+12; false when `db` is not a number. */
+export function setTrackVolume(state: StudioState, track: string, db: number): boolean {
+  if (!Number.isFinite(db)) return false;
+  state.edit({ op: 'setTrack', track, patch: { volumeDb: Math.max(-60, Math.min(12, db)) } });
+  return true;
+}
