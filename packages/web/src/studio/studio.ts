@@ -145,7 +145,7 @@ export class Studio {
       controller: config.controller,
       preview: () => (this.preview.ready ? this.preview : null),
       active: () => this.open,
-      setPlayhead: (ms) => this.timeline.setPlayhead(ms),
+      setPlayhead: (ms, how) => this.timeline.setPlayhead(ms, how),
     });
     this.monitor = new Monitor({
       view: config.view,
@@ -210,7 +210,7 @@ export class Studio {
       breaks: config.breaks,
       scrub: {
         start: () => config.controller.scrubStart(),
-        move: (ms) => this.playhead.seek(ms),
+        move: (ms) => this.playhead.seek(ms, 'drag'),
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },

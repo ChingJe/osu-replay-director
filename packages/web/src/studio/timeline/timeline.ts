@@ -34,6 +34,8 @@ import {
   ungroupSelection,
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
+import type { Reveal } from './follow.ts';
+import { PlayheadView } from './playhead-view.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
 import { attachLibraryDrop } from './library-drop.ts';
@@ -102,7 +104,7 @@ export class StudioTimeline {
   private readonly config: StudioTimelineConfig;
   private readonly scroller: HTMLElement;
   private readonly grid: HTMLElement;
-  private readonly playheadLine: HTMLElement;
+  private readonly playheadView: PlayheadView;
   private readonly guideLine: HTMLElement;
   private readonly dropLine: HTMLElement;
   private readonly status: HTMLElement;
@@ -130,7 +132,6 @@ export class StudioTimeline {
   private readonly hoverTargets = new SnapCache();
   /** The video times the ruler was drawn for. */
   private rulerSpan: Span = { start: 0, end: 0 };
-  private playhead = 0;
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
   private marks: LaneMarks | null = null;
   private readonly cleanup = new AbortController();
@@ -144,7 +145,6 @@ export class StudioTimeline {
       scrubEnd: () => config.scrub.end(),
     });
     this.order = new DrawOrderList(state);
-    this.playheadLine = el('div', { class: 'tl-playhead', attrs: { 'data-studio': 'playhead' } });
     this.guideLine = el('div', { class: 'tl-guide' });
     this.guideLine.hidden = true;
     this.dropLine = el('div', { class: 'tl-dropline' });
@@ -153,6 +153,12 @@ export class StudioTimeline {
     this.scroller = el('div', { class: 'tl-scroll', attrs: { 'data-studio': 'timeline-scroll' } }, [
       this.grid,
     ]);
+    this.playheadView = new PlayheadView(
+      el('div', { class: 'tl-playhead', attrs: { 'data-studio': 'playhead' } }),
+      this.scroller,
+      () => this.pxPerMs,
+      () => this.refreshRuler(),
+    );
     this.keys = new KeyController({
       state,
       grid: this.grid,
@@ -295,7 +301,14 @@ export class StudioTimeline {
       },
       { passive: false, signal },
     );
-    this.scroller.addEventListener('scroll', () => this.refreshRuler(), { signal, passive: true });
+    this.scroller.addEventListener(
+      'scroll',
+      () => {
+        this.playheadView.onScroll();
+        this.refreshRuler();
+      },
+      { signal, passive: true },
+    );
     window.addEventListener('pointermove', (event) => this.drag?.move(event), { signal });
     window.addEventListener('pointerup', (event) => this.release(event), { signal });
     window.addEventListener('pointercancel', () => this.cancel(), { signal });
@@ -523,9 +536,9 @@ export class StudioTimeline {
     this.hoverTargets.clear();
     const rows = renderRows(model);
     keepRows(rows, this.grid);
-    placeChildren(this.grid, [...rows, this.playheadLine, this.guideLine, this.dropLine]);
+    placeChildren(this.grid, [...rows, this.playheadView.line, this.guideLine, this.dropLine]);
     this.rendering = false;
-    this.placePlayhead();
+    this.playheadView.place();
     this.order.update();
     this.updateTools();
     this.updateStatus();
@@ -565,17 +578,18 @@ export class StudioTimeline {
     this.render();
   }
 
-  /** The playhead follows video time `ms`. */
-  setPlayhead(ms: number): void {
-    this.playhead = ms;
+  /**
+   * The playhead moves to video time `ms`; `how` tells whether the lanes scroll to keep it in view
+   * (a jump centres it, playback turns a page, a drag never scrolls).
+   */
+  setPlayhead(ms: number, how: Reveal = 'jump'): void {
+    this.playheadView.move(ms, how);
     this.hoverTargets.clear();
-    this.placePlayhead();
     this.keys.refreshToggles();
   }
 
-  private placePlayhead(): void {
-    if (this.pxPerMs === 0) return;
-    this.playheadLine.style.left = `${HEAD_W + AXIS_PAD + this.playhead * this.pxPerMs}px`;
+  private get playhead(): number {
+    return this.playheadView.time;
   }
 
   // ---- Pointer --------------------------------------------------------------------------

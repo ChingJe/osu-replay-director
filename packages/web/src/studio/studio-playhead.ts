@@ -11,6 +11,7 @@ import type { PlanSource } from './plan-source.ts';
 import type { StudioController } from './studio-config.ts';
 import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
+import type { Reveal } from './timeline/follow.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** How long after the playhead stops the player's playback follows it, ms (it is brought up to the time by the whole play so far). */
@@ -25,8 +26,8 @@ export interface StudioPlayheadConfig {
   preview(): { seek(ms: number): void; readonly time: number; readonly playing: boolean } | null;
   /** Whether the studio is open. */
   active(): boolean;
-  /** Draws the playhead on the timeline. */
-  setPlayhead(ms: number): void;
+  /** Draws the playhead on the timeline, and scrolls it into view as `how` asks. */
+  setPlayhead(ms: number, how: Reveal): void;
 }
 
 export class StudioPlayhead {
@@ -37,6 +38,8 @@ export class StudioPlayhead {
   private before: number | null = null;
   private named: { timeline: unknown; time: number; text: string } | null = null;
   private followTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Whether the last frame of the preview was playing: the first one that is starts the following. */
+  private wasPlaying = false;
 
   constructor(config: StudioPlayheadConfig) {
     this.config = config;
@@ -46,17 +49,17 @@ export class StudioPlayhead {
     return this.videoTime;
   }
 
-  /** Moves the playhead to video time `ms`. */
-  seek(ms: number): void {
+  /** Moves the playhead to video time `ms` (`how`: a jump, or the drag of the playhead on the ruler). */
+  seek(ms: number, how: 'jump' | 'drag' = 'jump'): void {
     // A playhead moved on purpose stays where it was put.
     this.before = null;
-    this.moveTo(ms);
+    this.moveTo(ms, how);
   }
 
-  private moveTo(ms: number): void {
+  private moveTo(ms: number, how: Reveal = 'jump'): void {
     const { state } = this.config;
     this.videoTime = Math.max(0, Math.min(timelineEnd(state.timeline), ms));
-    this.config.setPlayhead(this.videoTime);
+    this.config.setPlayhead(this.videoTime, how);
     this.config.preview()?.seek(this.videoTime);
     this.followLater();
   }
@@ -66,16 +69,21 @@ export class StudioPlayhead {
     const at = videoTimeOfBeatmap(this.config.state.timeline, time);
     if (at === null) return;
     this.videoTime = at;
-    this.config.setPlayhead(at);
+    this.config.setPlayhead(at, 'jump');
     this.config.preview()?.seek(at);
   }
 
   /** Follows the preview while it plays. */
   follow(): void {
     const preview = this.config.preview();
-    if (preview === null || !preview.playing) return;
+    if (preview === null || !preview.playing) {
+      this.wasPlaying = false;
+      return;
+    }
+    const how = this.wasPlaying ? 'play' : 'start';
+    this.wasPlaying = true;
     this.videoTime = preview.time;
-    this.config.setPlayhead(this.videoTime);
+    this.config.setPlayhead(this.videoTime, how);
   }
 
   /** Takes the player's playback to where the playhead is, after the playhead has stood still a moment. */
