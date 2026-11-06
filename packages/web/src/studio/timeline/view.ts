@@ -6,8 +6,16 @@
  * what the nodes say (`data-*`) and edit through the studio state.
  */
 
-import { effectiveTransition, linkOffset, linkedPartners } from '@ord/core/edit';
-import type { AudioClip, EditTimeline, GameplayClip, Group, Unit, VideoClip } from '@ord/core/edit';
+import { effectiveTransition, linkOffset, linkedPartners, unseenSpans } from '@ord/core/edit';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  GameplayClip,
+  Group,
+  Unit,
+  VideoClip,
+} from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { clipMedia } from '../media-status.ts';
@@ -143,6 +151,31 @@ function joinNodes(model: ViewModel, clip: Readonly<GameplayClip>): HTMLElement[
   return nodes;
 }
 
+/** The stretches of an element clip its element cannot be seen in (the skip button outside the intro…), as dimmed nodes. */
+function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement[] {
+  const { axis, timeline } = model;
+  const type = model.elements.get(clip.elementId)?.type;
+  const unseen = unseenSpans(
+    timeline,
+    clip,
+    type === undefined ? undefined : model.facts.appears[type],
+  );
+  if (unseen === null) return [];
+  return unseen.map((span) =>
+    place(
+      el('i', {
+        class: 'tl-unseen',
+        attrs: {
+          'data-unseen': 'true',
+          'data-tip': 'Not on screen here: the game does not show this at this time',
+        },
+      }),
+      axis.x(span.start) - axis.x(clip.start),
+      axis.x(span.end) - axis.x(span.start),
+    ),
+  );
+}
+
 function clipNode(
   model: ViewModel,
   clip: Readonly<VideoClip | AudioClip>,
@@ -193,6 +226,7 @@ function clipNode(
     );
     node.append(spent);
   }
+  if (clip.kind === 'element') node.append(...unseenNodes(model, clip));
   node.append(
     label,
     el('i', { class: 'tl-edge tl-edge--start', attrs: { 'data-edge': 'start' } }),

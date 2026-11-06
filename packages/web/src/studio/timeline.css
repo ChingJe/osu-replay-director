@@ -428,6 +428,15 @@
   border-left: 1px solid rgba(255, 255, 255, 0.35);
   pointer-events: none;
 }
+/* The part of an element clip where its element cannot be seen (the game does not show it then): dimmed. */
+.tl-unseen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--color-surface-1, #14161a) 62%, transparent);
+  pointer-events: none;
+}
 /* A clip whose file is missing: red, with red stripes over the whole clip. */
 .tl-clip[data-offline='true'] {
   --clip: var(--color-danger, #e5484d);

@@ -2,13 +2,15 @@
  * When an element can be seen. Some elements are on screen only at certain moments of the play
  * (the skip button, the countdown): their types declare the beatmap time it is (`Appearances` in
  * the play facts, made by `playAppearances`), and from that a new time line puts their clips only
- * there (`elementClips`).
+ * there (`elementClips`) and the timeline view shows the rest of a longer clip as unseen
+ * (`unseenSpans`).
  */
 
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { countdownSections } from '../game/countdown-sections.ts';
 import { skipTargetTime } from '../game/game.ts';
-import type { GameplayClip } from './edit-timeline.ts';
+import { clipEnd } from './clips.ts';
+import type { EditTimeline, ElementClip, GameplayClip } from './edit-timeline.ts';
 import type { Appearances, BeatmapSpan } from './play-facts.ts';
 
 /**
@@ -50,4 +52,38 @@ export function gameplayVideoSpans(
     }
   }
   return found;
+}
+
+/**
+ * The stretches of element clip `clip` (video ms) where its element, of a type seen only at
+ * `appears`, cannot be seen: it shows what the track it follows plays, so it is seen where that
+ * track plays a beatmap time of `appears`. Null when nothing is unseen: the type is always seen,
+ * or the clip is on its own (not following a track).
+ */
+export function unseenSpans(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<ElementClip>,
+  appears: readonly BeatmapSpan[] | undefined,
+): BeatmapSpan[] | null {
+  if (appears === undefined || clip.follows === null) return null;
+  const track = timeline.video.find((entry) => entry.id === clip.follows);
+  const end = clipEnd(clip, timeline.clockRate);
+  const seen: BeatmapSpan[] = [];
+  for (const played of track?.clips ?? []) {
+    if (played.kind !== 'gameplay' || played.disabled) continue;
+    for (const span of gameplayVideoSpans(played, timeline.clockRate, appears)) {
+      const from = Math.max(span.start, clip.start);
+      const to = Math.min(span.end, end);
+      if (to > from) seen.push({ start: from, end: to });
+    }
+  }
+  seen.sort((a, b) => a.start - b.start);
+  const unseen: BeatmapSpan[] = [];
+  let at = clip.start;
+  for (const span of seen) {
+    if (span.start > at) unseen.push({ start: at, end: span.start });
+    at = Math.max(at, span.end);
+  }
+  if (end > at) unseen.push({ start: at, end });
+  return unseen;
 }

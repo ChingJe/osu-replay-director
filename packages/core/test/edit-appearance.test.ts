@@ -1,6 +1,6 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
 import { describe, expect, it } from 'vitest';
-import { playAppearances } from '../src/edit/appearance.ts';
+import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
@@ -137,5 +137,51 @@ describe('the clips of elements seen only at times', () => {
     // Without the facts' times it is laid over the whole play, as before.
     const whole = reconcileElementClips(timeline, hidden, before);
     expect(spans(clipsOf(whole, 'skip'))).toEqual([[10_000, 70_000]]);
+  });
+});
+
+describe('unseenSpans', () => {
+  const layout = defaultLayout();
+  const timeline = build(layout, APPEARS);
+  const whole = (clip: ElementClip, start: number, duration: number): ElementClip => ({
+    ...clip,
+    start,
+    duration,
+  });
+  const [skip] = clipsOf(timeline, 'skip');
+
+  it('is nothing for a clip that is exactly where its element is seen', () => {
+    expect(unseenSpans(timeline, skip!, APPEARS.skip)).toEqual([]);
+  });
+
+  it('is the rest of a longer clip, before, between and after the seen times', () => {
+    const [countdown] = clipsOf(timeline, 'countdown');
+    // Seen at video 10 000–12 000 and 29 000–34 000; the clip is stretched over 9 000–40 000.
+    const stretched = whole(countdown!, 9000, 31_000);
+    expect(unseenSpans(timeline, stretched, APPEARS.countdown)).toEqual([
+      { start: 9000, end: 10_000 },
+      { start: 12_000, end: 29_000 },
+      { start: 34_000, end: 40_000 },
+    ]);
+  });
+
+  it('is all of a clip over a time the play does not show it', () => {
+    const over = whole(skip!, 20_000, 5000);
+    expect(unseenSpans(timeline, over, APPEARS.skip)).toEqual([{ start: 20_000, end: 25_000 }]);
+  });
+
+  it('is null for an element that is always seen, and for a clip on its own', () => {
+    expect(unseenSpans(timeline, skip!, undefined)).toBeNull();
+    expect(unseenSpans(timeline, { ...skip!, follows: null }, APPEARS.skip)).toBeNull();
+  });
+
+  it('counts only the gameplay that plays, not a disabled gameplay clip', () => {
+    const off = structuredClone(timeline);
+    off.video
+      .find((track) => track.id === 'main')!
+      .clips.forEach((clip) => {
+        if (clip.kind === 'gameplay') clip.disabled = true;
+      });
+    expect(unseenSpans(off, skip!, APPEARS.skip)).toEqual([{ start: 10_000, end: 14_000 }]);
   });
 });
