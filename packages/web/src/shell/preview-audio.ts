@@ -20,6 +20,11 @@ export const FADE_IN_MS = 800;
 export const FADE_OUT_MS = 1_500;
 /** The silence between two rounds, ms. */
 export const GAP_MS = 700;
+/**
+ * How long the selection must rest on a song before its preview starts, ms: going through the
+ * list with a key held opens no stream for each song passed.
+ */
+export const SETTLE_MS = 150;
 /** How often the volume follows the round's curve, ms. */
 const TICK_MS = 50;
 
@@ -138,6 +143,8 @@ export class PreviewPlayer {
   private enabled = false;
   /** The song whose stream failed: not tried again until another is selected. */
   private failedUrl: string | null = null;
+  /** The song waiting for the selection to rest on it. */
+  private waiting: { url: string; timer: number } | null = null;
 
   constructor(options: PreviewOptions) {
     this.options = options;
@@ -147,30 +154,53 @@ export class PreviewPlayer {
   /** Switches the preview on or off; off stops the one that plays. `follow` starts it on. */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (!enabled) this.stop();
+    if (!enabled) {
+      // Off and on again tries a song that failed once more.
+      this.failedUrl = null;
+      this.stop();
+    }
   }
 
   /**
-   * The selection is on the song at `url` (null for none): with the preview on, it plays unless
-   * it already does; otherwise nothing does.
+   * The selection is on the song at `url` (null for none): with the preview on, it plays once the
+   * selection has rested on it (`SETTLE_MS`) unless it already does, and goes on without a gap
+   * when the song is the one that plays; otherwise nothing plays.
    */
   follow(url: string | null, previewTime: number): void {
     if (url === null || !this.enabled) {
       this.stop();
       return;
     }
-    if (this.run?.url === url || this.failedUrl === url) return;
+    if (this.run?.url === url) {
+      this.cancelWaiting();
+      return;
+    }
+    if (this.failedUrl === url) return;
     this.failedUrl = null;
-    this.start(url, previewTime);
+    if (this.waiting?.url === url) return;
+    // Another song: the one that played is let go now, the new one starts once the selection rests.
+    this.stop();
+    const timer = window.setTimeout(() => {
+      this.waiting = null;
+      this.start(url, previewTime);
+    }, SETTLE_MS);
+    this.waiting = { url, timer };
   }
 
   stop(): void {
+    this.cancelWaiting();
     const run = this.run;
     if (run === null) return;
     this.run = null;
     window.clearInterval(run.timer);
     run.audio.close();
     this.options.onChange(null);
+  }
+
+  private cancelWaiting(): void {
+    if (this.waiting === null) return;
+    window.clearTimeout(this.waiting.timer);
+    this.waiting = null;
   }
 
   private start(url: string, previewTime: number): void {
