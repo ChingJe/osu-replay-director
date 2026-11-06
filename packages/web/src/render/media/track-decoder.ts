@@ -18,12 +18,16 @@
  * the decoder to say it did something (a frame out, or a frame taken from its queue), never for
  * a time, so the frame given is the same however fast the computer is.
  *
+ * An H.264 stream that does not say how many frames its decoder holds back is told (core's
+ * `declareReorder`): the software decoder otherwise drops the first B-frame after the key frame
+ * it starts at, and that frame never comes out.
+ *
  * Chunks are given their presentation index as their timestamp: a frame that comes out says by
  * that which frame it is. Frames of the window asked for are handed over (`onFrame`, which then
  * owns them); every other frame is closed at once.
  */
 
-import { decodeStarts } from '@ord/core';
+import { declareReorder, decodeStarts } from '@ord/core';
 import type { VideoTrack } from '@ord/core';
 
 /** A decoded frame (WebCodecs' `VideoFrame`, or a fake in tests). */
@@ -56,6 +60,8 @@ const LOOKAHEAD = 4;
 export class TrackDecoder {
   private readonly track: VideoTrack;
   private readonly bytes: Uint8Array;
+  /** An H.264 stream's reordering as the decoder is told it (`videoDecoderConfig`); null for others. */
+  private readonly reorder: ReturnType<typeof declareReorder>;
   private readonly codec: FrameCodec;
   private readonly onFrame: (index: number, frame: DecodedFrame) => void;
   /** Presentation index of each sample (decode order). */
@@ -85,6 +91,7 @@ export class TrackDecoder {
   ) {
     this.track = track;
     this.bytes = bytes;
+    this.reorder = declareReorder(track);
     this.onFrame = onFrame;
     this.presentationOf = new Uint32Array(track.order.length);
     track.order.forEach((sample, index) => {
@@ -145,10 +152,14 @@ export class TrackDecoder {
   private feed(sample: number): void {
     const { offsets, sizes } = this.track;
     const at = offsets[sample]!;
+    const key = this.starts[sample] === 1;
+    const data = this.bytes.subarray(at, at + sizes[sample]!);
     this.codec.decode({
-      type: this.starts[sample] === 1 ? 'key' : 'delta',
+      type: key ? 'key' : 'delta',
       timestamp: this.presentationOf[sample]!,
-      data: this.bytes.subarray(at, at + sizes[sample]!),
+      // Parameter sets come with key frames: the decoder takes the stream's own word over the
+      // configuration's, so these say the same as it.
+      data: key && this.reorder !== null ? this.reorder.sample(data) : data,
     });
   }
 

@@ -219,6 +219,7 @@ export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
 export { readAudio } from './sound/probe.ts';
 export { decodeStarts } from './video/h264.ts';
+export { declareReorder } from './video/h264-reorder.ts';
 export type { PngPixels } from './images/png.ts';
 export type { ComponentTheme, FontId } from './theme/theme.ts';
 export type * from './thumbnail/design.ts';

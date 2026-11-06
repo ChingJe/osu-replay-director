@@ -15,7 +15,7 @@
  */
 
 import { ImageSource, Texture } from 'pixi.js';
-import { VideoProblem, readVideo, videoFrameAt } from '@ord/core';
+import { VideoProblem, declareReorder, readVideo, videoFrameAt } from '@ord/core';
 import type { VideoTrack } from '@ord/core';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { assetBytes } from './asset-bytes.ts';
@@ -34,16 +34,18 @@ export interface VideoBackend {
   texture(frame: DecodedFrame): Promise<Texture>;
 }
 
-/** WebCodecs' decoder settings for `track`: in software, so that every computer decodes alike. */
+/**
+ * WebCodecs' decoder settings for `track`: in software, so that every computer decodes alike; an
+ * H.264 stream's reordering declared, which the software decoder needs to give every frame.
+ */
 export function videoDecoderConfig(track: VideoTrack): VideoDecoderConfig {
+  const description = declareReorder(track)?.description ?? track.description;
   return {
     codec: track.info.codecString,
     codedWidth: track.info.width,
     codedHeight: track.info.height,
     hardwareAcceleration: 'prefer-software',
-    ...(track.description === null
-      ? {}
-      : { description: track.description as Uint8Array<ArrayBuffer> }),
+    ...(description === null ? {} : { description: description as Uint8Array<ArrayBuffer> }),
   };
 }
 
