@@ -51,7 +51,11 @@ function samplesOf(action: MixSoundAction): { url: string; gain: number }[] {
 
 function timeline(facts: PlayFacts = FACTS): EditTimeline {
   return buildEditTimeline({
-    rules: DEFAULT_TIMELINE_RULES,
+    // With the song's preview under the intro cards, which the default rules do not have.
+    rules: {
+      ...DEFAULT_TIMELINE_RULES,
+      intro: { ...DEFAULT_TIMELINE_RULES.intro, music: 'preview' },
+    },
     layout: defaultLayout(),
     tracks: null,
     facts,

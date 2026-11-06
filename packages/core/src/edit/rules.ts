@@ -21,7 +21,8 @@ export interface TimelineRules {
   /**
    * The intro's cards, player card then beatmap card. `music`: `preview` plays the song under
    * them from its preview point (40 % into the song when it has none), one song clip per card
-   * continuing the one before; `none`, no music.
+   * continuing the one before; `none`, no music (the default: a song can still be added under
+   * the cards).
    */
   intro: { playerCard: CardRule; beatmapCard: CardRule; music: 'preview' | 'none' };
   /** The results card; `continue` plays the song on under it at the play's rate from where the play stopped. */
@@ -40,7 +41,7 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   intro: Object.freeze({
     playerCard: Object.freeze({ enabled: true, duration: 5000 }),
     beatmapCard: Object.freeze({ enabled: true, duration: 5000 }),
-    music: 'preview',
+    music: 'none',
   }),
   outro: Object.freeze({
     results: Object.freeze({ enabled: true, duration: 9000 }),

@@ -310,7 +310,7 @@ describe('a profile with tracks applied to a project', () => {
       expect.arrayContaining(['gameplay-audio', 'card-music']),
     );
     expect(next.timeline.links.map((link) => link.id)).toEqual(
-      expect.arrayContaining(['link-gameplay-1', 'link-player-card']),
+      expect.arrayContaining(['link-gameplay-1', 'link-results']),
     );
   });
 

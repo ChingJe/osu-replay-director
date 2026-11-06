@@ -13,9 +13,14 @@ import { FACTS, addedElement } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 
 const rules = (): TimelineRules => structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+/** Rules with the song's preview under the intro cards, which the default has not. */
+const previewRules = (): TimelineRules => ({
+  ...rules(),
+  intro: { ...rules().intro, music: 'preview' },
+});
 
-function build(layout: VideoLayout): EditTimeline {
-  return buildEditTimeline({ rules: rules(), layout, tracks: null, facts: FACTS });
+function build(layout: VideoLayout, base: TimelineRules = rules()): EditTimeline {
+  return buildEditTimeline({ rules: base, layout, tracks: null, facts: FACTS });
 }
 
 function valid(timeline: EditTimeline, layout: VideoLayout): void {
@@ -255,8 +260,8 @@ describe('applyTimelineRules', () => {
   });
 
   it('switches a card and its music off and on', () => {
-    const timeline = build(layout);
-    const off = rules();
+    const timeline = build(layout, previewRules());
+    const off = previewRules();
     off.intro.beatmapCard.enabled = false;
     const result = applyTimelineRules(timeline, layout, off, CTX);
     if (!result.ok) throw new Error(result.reason);
@@ -269,7 +274,7 @@ describe('applyTimelineRules', () => {
       .flatMap((t) => t.clips)
       .find((c) => c.id === 'beatmap-card-music')!;
     expect(music.disabled).toBe(true);
-    const again = applyTimelineRules(result.timeline, layout, rules(), CTX);
+    const again = applyTimelineRules(result.timeline, layout, previewRules(), CTX);
     if (!again.ok) throw new Error(again.reason);
     expect(JSON.stringify(again.timeline)).toBe(JSON.stringify(timeline));
   });
@@ -294,15 +299,15 @@ describe('applyTimelineRules', () => {
   });
 
   it('reads the music from the cards that are on, and the base rule when both are off', () => {
-    const timeline = build(layout);
-    const off = rules();
+    const timeline = build(layout, previewRules());
+    const off = previewRules();
     off.intro.playerCard.enabled = false;
     off.intro.beatmapCard.enabled = false;
     const result = applyTimelineRules(timeline, layout, off, CTX);
     if (!result.ok) throw new Error(result.reason);
     // Both songs went off with their cards: the rule is not read from them.
-    expect(timelineRulesOf(result.timeline, rules()).intro.music).toBe('preview');
-    const keep = rules();
+    expect(timelineRulesOf(result.timeline, previewRules()).intro.music).toBe('preview');
+    const keep = previewRules();
     keep.intro.playerCard.enabled = false;
     keep.intro.music = 'none';
     const one = applyTimelineRules(timeline, layout, keep, CTX);

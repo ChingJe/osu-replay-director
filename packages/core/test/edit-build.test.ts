@@ -37,6 +37,11 @@ function build(
   return built;
 }
 
+/** Rules that play the song's preview under the intro cards (not the default). */
+const withPreview = (r: TimelineRules): void => {
+  r.intro.music = 'preview';
+};
+
 const main = (value: EditTimeline) => value.video.find((track) => track.id === 'main')!;
 const span = (clip: VideoClip, rate = 1) => [clip.start, clipEnd(clip, rate)];
 const audioTrack = (value: EditTimeline, id: string) => value.audio.find((t) => t.id === id)!;
@@ -79,6 +84,7 @@ describe('buildEditTimeline', () => {
   it('leaves out the cards switched off, and their music', () => {
     const value = build(defaultLayout(), {
       rules: rules((r) => {
+        withPreview(r);
         r.intro.playerCard.enabled = false;
         r.outro.results.enabled = false;
       }),
@@ -97,7 +103,7 @@ describe('buildEditTimeline', () => {
 
   it('plays the failure effect and card after a failed play, without the results', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
-    const value = build(defaultLayout(), { facts: failed });
+    const value = build(defaultLayout(), { facts: failed, rules: rules(withPreview) });
     const clips = main(value).clips;
     expect(clips.map((clip) => clip.id)).toEqual([
       'player-card',
@@ -141,6 +147,7 @@ describe('buildEditTimeline', () => {
     const noCard = build(defaultLayout(), {
       facts: failed,
       rules: rules((r) => {
+        withPreview(r);
         r.failure.card.enabled = false;
         r.failure.continueToOutro = true;
         r.failure.style = 'classic';
@@ -166,7 +173,7 @@ describe('buildEditTimeline', () => {
   });
 
   it('lays one song clip per card with music, continuing the preview, and links each to its card', () => {
-    const value = build();
+    const value = build(defaultLayout(), { rules: rules(withPreview) });
     const music = audioTrack(value, 'card-music');
     expect(music.name).toBe('Card music');
     expect(music.clips).toMatchObject([
@@ -186,7 +193,10 @@ describe('buildEditTimeline', () => {
   it('starts the preview 40 % into the song when the beatmap has no preview point', () => {
     // null, and -1 as osu! files write it.
     for (const previewTime of [null, -1, -500]) {
-      const value = build(defaultLayout(), { facts: facts({}, { previewTime }) });
+      const value = build(defaultLayout(), {
+        facts: facts({}, { previewTime }),
+        rules: rules(withPreview),
+      });
       expect(audioTrack(value, 'card-music').clips[0], String(previewTime)).toMatchObject({
         inPoint: 48_000,
       });
@@ -194,8 +204,19 @@ describe('buildEditTimeline', () => {
   });
 
   it('keeps a preview point at 0', () => {
-    const value = build(defaultLayout(), { facts: facts({}, { previewTime: 0 }) });
+    const value = build(defaultLayout(), {
+      facts: facts({}, { previewTime: 0 }),
+      rules: rules(withPreview),
+    });
     expect(audioTrack(value, 'card-music').clips[0]).toMatchObject({ inPoint: 0 });
+  });
+
+  it('has no music under the intro cards by default, and plays on under the results', () => {
+    const value = build();
+    expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual(['results-music']);
+    expect(value.links.map((link) => link.id)).toEqual(['link-gameplay-1', 'link-results']);
+    expect(rules().intro.music).toBe('none');
+    expect(rules().outro.music).toBe('continue');
   });
 
   it('has no card music when the rules have none', () => {
