@@ -263,6 +263,15 @@ export interface OsuApiChannels {
     response: OsuLeaderboard;
   };
   /**
+   * What an earlier `osuApi.leaderboard` with the same arguments kept and is still fresh; null
+   * when there is none. Nothing is sent to the website, so it never counts towards the request
+   * limit (the library screen shows a leaderboard that is already known without asking).
+   */
+  'osuApi.cachedLeaderboard': {
+    request: { beatmapId: number; mods: string[]; limit: number };
+    response: OsuLeaderboard | null;
+  };
+  /**
    * A player's profile, by id, or by name (a replay only names its player; 1–32 characters,
    * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
    */
@@ -299,6 +308,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.disconnect',
   'osuApi.beatmap',
   'osuApi.leaderboard',
+  'osuApi.cachedLeaderboard',
   'osuApi.user',
   'osuApi.userBest',
   'osuApi.avatars',

@@ -26,6 +26,8 @@ export function createOsuApiHandlers(
     'osuApi.beatmap': ({ md5, cachedOnly }) => osuApi.beatmap(md5, cachedOnly === true),
     'osuApi.leaderboard': ({ beatmapId, mods, limit }) =>
       osuApi.leaderboard(beatmapId, mods, limit),
+    'osuApi.cachedLeaderboard': ({ beatmapId, mods, limit }) =>
+      osuApi.cachedLeaderboard(beatmapId, mods, limit),
     'osuApi.user': (who) => osuApi.user(who),
     'osuApi.userBest': ({ userId, limit }) => osuApi.userBest(userId, limit),
     'osuApi.avatars': ({ urls }) => avatars.download(urls),

@@ -65,6 +65,12 @@ export interface OsuApiService {
   /** With `cachedOnly`, only a kept answer (null without one): nothing is sent. */
   beatmap(md5: string, cachedOnly?: boolean): Promise<OsuBeatmap | null>;
   leaderboard(beatmapId: number, mods: readonly string[], limit: number): Promise<OsuLeaderboard>;
+  /** The kept answer of `leaderboard` with these arguments, null without one: nothing is sent. */
+  cachedLeaderboard(
+    beatmapId: number,
+    mods: readonly string[],
+    limit: number,
+  ): Promise<OsuLeaderboard | null>;
   /** By id or by name (`GET /users/{name}/osu?key=username`). */
   user(who: { userId: number } | { username: string }): Promise<OsuUser>;
   userBest(userId: number, limit: number): Promise<OsuScore[]>;
@@ -181,6 +187,11 @@ function lacksRankedDate(beatmap: OsuBeatmap, beatmapset: unknown): boolean {
   return typeof beatmapset !== 'object' || beatmapset === null || !('ranked_date' in beatmapset);
 }
 
+/** The cache key of a leaderboard: the mods in any order name the same one. */
+function leaderboardKey(beatmapId: number, mods: readonly string[], limit: number): string {
+  return `${beatmapId}:${[...mods].sort().join(',')}:${limit}`;
+}
+
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
 }
@@ -289,7 +300,7 @@ export class OsuApiClient implements OsuApiService {
     limit: number,
   ): Promise<OsuLeaderboard> {
     const filter = [...mods];
-    const key = `${beatmapId}:${[...filter].sort().join(',')}:${limit}`;
+    const key = leaderboardKey(beatmapId, filter, limit);
     const board = await this.cached('leaderboard', key, async (): Promise<OsuLeaderboard> => {
       const path = `/beatmaps/${beatmapId}/scores`;
       const response = await this.get(path, { mode: 'osu', limit, 'mods[]': filter });
@@ -307,6 +318,20 @@ export class OsuApiClient implements OsuApiService {
       };
     });
     return { ...board, mods: filter };
+  }
+
+  async cachedLeaderboard(
+    beatmapId: number,
+    mods: readonly string[],
+    limit: number,
+  ): Promise<OsuLeaderboard | null> {
+    await this.requireCredentials();
+    const filter = [...mods];
+    const kept = await this.cache.get<OsuLeaderboard>(
+      'leaderboard',
+      leaderboardKey(beatmapId, filter, limit),
+    );
+    return kept === null ? null : { ...kept.value, mods: filter };
   }
 
   user(who: { userId: number } | { username: string }): Promise<OsuUser> {

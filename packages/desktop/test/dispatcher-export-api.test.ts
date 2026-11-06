@@ -81,6 +81,10 @@ const VALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 50 },
     { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
   ],
+  'osuApi.cachedLeaderboard': [
+    { beatmapId: 1, mods: [], limit: 50 },
+    { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
+  ],
   'osuApi.user': [{ userId: 2 }, { username: 'night whisk_[1]-' }],
   'osuApi.userBest': [{ userId: 2, limit: 100 }],
   'osuApi.avatars': [{ urls: [] }, { urls: ['https://a.ppy.sh/2?1700000000.png'] }],
@@ -180,6 +184,12 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 101 },
     { beatmapId: 1, mods: ['hd'], limit: 50 },
     { beatmapId: 1, mods: ['HD', 'HD'], limit: 50 },
+    { beatmapId: -1, mods: [], limit: 50 },
+  ],
+  'osuApi.cachedLeaderboard': [
+    { beatmapId: 1, mods: [], limit: 0 },
+    { beatmapId: 1, mods: ['hd'], limit: 50 },
+    { beatmapId: 1, mods: [], limit: 50, cachedOnly: true },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
   'osuApi.user': [

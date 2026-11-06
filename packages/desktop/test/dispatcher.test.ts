@@ -134,6 +134,7 @@ function rejectingServiceHandlers() {
     'osuApi.disconnect': reject,
     'osuApi.beatmap': reject,
     'osuApi.leaderboard': reject,
+    'osuApi.cachedLeaderboard': reject,
     'osuApi.user': reject,
     'osuApi.userBest': reject,
     'osuApi.avatars': reject,

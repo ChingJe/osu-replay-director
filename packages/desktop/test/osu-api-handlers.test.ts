@@ -230,9 +230,17 @@ describe('the other osuApi channels', () => {
         return name;
       };
     const service = Object.fromEntries(
-      ['status', 'connect', 'test', 'disconnect', 'beatmap', 'leaderboard', 'user', 'userBest'].map(
-        (name) => [name, record(name)],
-      ),
+      [
+        'status',
+        'connect',
+        'test',
+        'disconnect',
+        'beatmap',
+        'leaderboard',
+        'cachedLeaderboard',
+        'user',
+        'userBest',
+      ].map((name) => [name, record(name)]),
     );
     const pictures: string[] = [];
     const { handlers } = setup(service as Partial<OsuApiService>, pictures);
@@ -244,6 +252,7 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.beatmap']({ md5: MD5 });
     await handlers['osuApi.beatmap']({ md5: MD5, cachedOnly: true });
     await handlers['osuApi.leaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
+    await handlers['osuApi.cachedLeaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Fixture Player' });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
@@ -258,6 +267,7 @@ describe('the other osuApi channels', () => {
       ['beatmap', MD5, false],
       ['beatmap', MD5, true],
       ['leaderboard', 2, ['HD'], 50],
+      ['cachedLeaderboard', 2, ['HD'], 50],
       ['user', { userId: 3 }],
       ['user', { username: 'Fixture Player' }],
       ['userBest', 3, 10],

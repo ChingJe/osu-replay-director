@@ -54,6 +54,9 @@ describe('status and setup', () => {
       code: 'KEYCHAIN_UNAVAILABLE',
     });
     await expect(client.beatmap(MD5)).rejects.toMatchObject({ code: 'API_NOT_CONFIGURED' });
+    await expect(client.cachedLeaderboard(1, [], 50)).rejects.toMatchObject({
+      code: 'API_NOT_CONFIGURED',
+    });
     expect(website.sent).toEqual([]);
     expect(store.stored).toBeNull();
   });

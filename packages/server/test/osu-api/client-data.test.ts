@@ -183,6 +183,23 @@ describe('leaderboards', () => {
     expect(website.apiRequests()).toHaveLength(4);
   });
 
+  it('gives what was kept without sending a request, in any order of the mods', async () => {
+    const { client, website, clock } = setupClient(root);
+    website.on('GET /beatmaps/9000001/scores', { json: fixture('leaderboard') });
+    expect(await client.cachedLeaderboard(9000001, ['HD', 'DT'], 50)).toBeNull();
+    const board = await client.leaderboard(9000001, ['HD', 'DT'], 50);
+    expect(await client.cachedLeaderboard(9000001, ['DT', 'HD'], 50)).toEqual({
+      ...board,
+      mods: ['DT', 'HD'],
+    });
+    // Another question has no kept answer, and a stale one counts as none.
+    expect(await client.cachedLeaderboard(9000001, [], 50)).toBeNull();
+    expect(await client.cachedLeaderboard(9000001, ['HD', 'DT'], 10)).toBeNull();
+    clock.time += 3600_000;
+    expect(await client.cachedLeaderboard(9000001, ['HD', 'DT'], 50)).toBeNull();
+    expect(website.apiRequests()).toHaveLength(1);
+  });
+
   it('keeps at most the limit asked for', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /beatmaps/9000001/scores', { json: fixture('leaderboard') });

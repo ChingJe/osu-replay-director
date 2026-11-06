@@ -44,6 +44,20 @@ function isScoreLink(value: unknown): boolean {
   );
 }
 
+/** The arguments of a leaderboard: a beatmap, the mods the scores must have, how many. */
+function isLeaderboardRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['beatmapId', 'mods', 'limit'])) return false;
+  const { beatmapId, mods, limit } = value;
+  return (
+    isIntegerIn(beatmapId, 1, MAX_ID) &&
+    isIntegerIn(limit, 1, 100) &&
+    Array.isArray(mods) &&
+    mods.length <= MAX_FILTER_MODS &&
+    mods.every((mod) => typeof mod === 'string' && /^[A-Z0-9]{2,4}$/.test(mod)) &&
+    new Set(mods).size === mods.length
+  );
+}
+
 export const OSU_API_VALIDATORS: {
   readonly [C in keyof OsuApiChannels]: (request: unknown) => boolean;
 } = {
@@ -58,18 +72,8 @@ export const OSU_API_VALIDATORS: {
     (hasExactKeys(value, ['md5']) ||
       (hasExactKeys(value, ['md5', 'cachedOnly']) && typeof value.cachedOnly === 'boolean')) &&
     isMd5Hex(value.md5),
-  'osuApi.leaderboard': (value) => {
-    if (!hasExactKeys(value, ['beatmapId', 'mods', 'limit'])) return false;
-    const { beatmapId, mods, limit } = value;
-    return (
-      isIntegerIn(beatmapId, 1, MAX_ID) &&
-      isIntegerIn(limit, 1, 100) &&
-      Array.isArray(mods) &&
-      mods.length <= MAX_FILTER_MODS &&
-      mods.every((mod) => typeof mod === 'string' && /^[A-Z0-9]{2,4}$/.test(mod)) &&
-      new Set(mods).size === mods.length
-    );
-  },
+  'osuApi.leaderboard': isLeaderboardRequest,
+  'osuApi.cachedLeaderboard': isLeaderboardRequest,
   'osuApi.user': (value) => isUserRequest(value) || isUsernameRequest(value),
   'osuApi.userBest': (value) =>
     hasExactKeys(value, ['userId', 'limit']) &&
