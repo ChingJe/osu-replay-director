@@ -249,18 +249,32 @@ function pairsOf(ctx: Context): Map<string, string> {
   return pairs;
 }
 
-/** The joins between two gameplay clips whose sounds are both paired, by the id of each side's clip. */
+/**
+ * The joins that shape the gameplay sounds, by the id of each side's clip: a join between two
+ * gameplay clips whose sounds are both paired, and a join of a paired gameplay clip with a card
+ * (the sound follows its picture there). A join between two cards, and one with a play whose
+ * sound is not paired, shapes nothing.
+ */
 function pairedJoins(ctx: Context, pairs: ReadonlyMap<string, string>) {
   const into = new Map<string, EffectiveTransition>();
   const outOf = new Map<string, EffectiveTransition>();
   const context = { facts: ctx.facts, frameMs: ctx.options.frameMs };
   for (const track of ctx.timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'gameplay' || clip.transitionIn === null) continue;
+      if ((clip.kind !== 'gameplay' && clip.kind !== 'scene') || clip.transitionIn === null) {
+        continue;
+      }
       const join = effectiveTransition(ctx.timeline, clip.id, context);
-      if (join === null || !pairs.has(join.left) || !pairs.has(join.right)) continue;
-      into.set(join.right, join);
-      outOf.set(join.left, join);
+      if (join === null) continue;
+      if (join.join.kind === 'play') {
+        if (!pairs.has(join.left) || !pairs.has(join.right)) continue;
+        into.set(join.right, join);
+        outOf.set(join.left, join);
+      } else if (join.join.card === 'left' && pairs.has(join.right)) {
+        into.set(join.right, join);
+      } else if (join.join.card === 'right' && pairs.has(join.left)) {
+        outOf.set(join.left, join);
+      }
     }
   }
   return { into, outOf };
@@ -408,8 +422,39 @@ function addSong(
     duration: clip.duration,
     from: clip.inPoint,
     speed: clip.speed,
-    level: clipLevel(ctx, track, clip, span, toVideo, []),
+    level: clipLevel(ctx, track, clip, span, toVideo, cardMusicCurves(ctx, clip)),
   });
+}
+
+/**
+ * The fades of the music of a card, a song linked to a card that has a transition with a play
+ * (or a failure effect): the music follows the card over the part of the window that lies on the
+ * card, falling where the card fades out to the play, rising where it fades in from it. A fade
+ * through black does so over its half of the window that shows the card. A join between two
+ * cards leaves the music alone: the songs of consecutive cards go on one after another.
+ */
+function cardMusicCurves(ctx: Context, song: Readonly<SongClip>): GainCurve[] {
+  const link = ctx.timeline.links.find((candidate) => candidate.audio === song.id);
+  const place = link === undefined ? undefined : ctx.places.get(link.video);
+  if (place?.kind !== 'video' || place.clip.kind !== 'scene') return [];
+  const context = { facts: ctx.facts, frameMs: ctx.options.frameMs };
+  const curves: GainCurve[] = [];
+  const next = place.track.clips[place.track.clips.indexOf(place.clip) + 1];
+  // The join into the card (it fades in) and the one out of it (it fades out).
+  for (const [join, rising] of [
+    [effectiveTransition(ctx.timeline, place.clip.id, context), true],
+    [next === undefined ? null : effectiveTransition(ctx.timeline, next.id, context), false],
+  ] as const) {
+    if (join === null || join.join.kind !== 'card' || join.join.card === 'both') continue;
+    if (join.duration <= 0 || join.kind === 'cut') continue;
+    const half = join.duration / 2;
+    if (rising) {
+      curves.push(rampUp(join.kind === 'fade' ? join.end - half : join.cut, join.end));
+    } else {
+      curves.push(rampDown(join.start, join.kind === 'fade' ? join.start + half : join.cut));
+    }
+  }
+  return curves;
 }
 
 /** The windows of the track `trackId` where its picture is gone: its fast-forwards and time skips. */
@@ -422,7 +467,7 @@ function silentWindowsOf(ctx: Context, trackId: string): { at: number; duration:
     const joins = trackJoins(track, ctx.timeline.clockRate, ctx.options.frameMs);
     for (const join of joins.values()) {
       if (join.kind === 'fastForward' || join.kind === 'timeJump') {
-        windows.push({ at: join.cut - join.duration / 2, duration: join.duration });
+        windows.push({ at: join.start, duration: join.duration });
       }
     }
   }
@@ -474,7 +519,7 @@ function addWhoosh(
   join: Readonly<EffectiveTransition>,
   pairs: ReadonlyMap<string, string>,
 ): void {
-  const at = join.cut - join.duration / 2;
+  const at = join.start;
   for (const side of [join.left, join.right]) {
     const place = ctx.places.get(pairs.get(side)!);
     if (place?.kind !== 'audio' || place.clip.disabled || !audible(ctx, place.track)) continue;
@@ -510,6 +555,16 @@ function addWhoosh(
  *   window silent (the sounds end and start 40 ms ramps outside it), the fast-forward adds a
  *   whoosh and the time skip fades the right sound in over the window's last 500 ms or half of
  *   it. Any other gameplay sound plays alone with 20 ms fades.
+ * - **Gameplay sound at a card** (a paired gameplay sound next to a card) follows its picture's
+ *   window. Where the picture plays on into its handle (a crossfade centred on the cut) the sound
+ *   borrows the same part, so the two start (or end) together; where the picture holds one frame
+ *   (a window on the card's side, a fade through black) the sound starts at the cut (or ends
+ *   there), 20 ms fades at its ends. With `fadeGameplaySound` it also rises (or falls) over the
+ *   time the picture's window does: the whole window of a crossfade, the half of a fade that
+ *   shows the play. A cut is no window.
+ * - **Card music**: a song linked to a card falls over the part of a window with a play that lies
+ *   on the card where the card fades out, rises where it fades in (a fade through black: over
+ *   the half that shows the card). Between two cards nothing is faded.
  * - **Failure**: a gameplay sound that ends where a mixed failure sound (of a known style) starts
  *   flows into it without a gap or a click. `freeze`: it ends without a fade and the failure's
  *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on

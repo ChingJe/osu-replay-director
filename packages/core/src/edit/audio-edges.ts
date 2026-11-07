@@ -1,6 +1,7 @@
 /**
  * How the sound of a gameplay clip begins and ends: at a join with a neighbour whose sound is
- * the neighbour gameplay clip's (a cut, fade, crossfade, fast-forward or time skip), or alone.
+ * the neighbour gameplay clip's (a cut, fade, crossfade, fast-forward or time skip), at a join
+ * with a card (the sound follows its picture's window), or alone.
  * Each edge says where the sound really starts (or ends) and the gain curves shaping it. The curves
  * multiply, and each is 1 away from its edge, so a lead and a tail never get in each other's way.
  */
@@ -38,6 +39,7 @@ export function leadEdge(
   join: Readonly<EffectiveTransition> | null,
   room: number,
 ): Edge {
+  if (join?.join.kind === 'card') return cardLeadEdge(start, length, join);
   const half = join === null ? 0 : join.duration / 2;
   switch (join?.kind) {
     case undefined: {
@@ -63,6 +65,31 @@ export function leadEdge(
   }
 }
 
+/**
+ * The start of the sound of a gameplay clip after a card: it follows its picture. A window
+ * centred on the cut with the play's handle in it (a crossfade) borrows the handle's sound, so
+ * that sound and picture start together; a window on the card's side holds one frame, which has
+ * no sound, so the sound starts at the cut. With `fadeGameplaySound` the sound rises over the
+ * time the picture does: a crossfade's whole window (starting at the cut when the window is on
+ * the card's side: the sound starts there), the second half of a fade's. A cut has no window.
+ */
+function cardLeadEdge(start: number, length: number, join: Readonly<EffectiveTransition>): Edge {
+  const fade = Math.min(ALONE_FADE_MS, length / 2);
+  const shown = join.kind === 'crossfade' && join.align === 'center';
+  const borrowed = shown ? Math.max(0, join.duration / 2 - join.hold.right) : 0;
+  const at = start - borrowed;
+  const curves = [rampUp(at, at + fade)];
+  if (join.fadeGameplaySound && join.duration > 0) {
+    if (join.kind === 'crossfade') {
+      const from = join.align === 'center' ? join.start : start;
+      curves.push(rampUp(from, from + join.duration));
+    } else {
+      curves.push(rampUp(start, start + join.duration / 2));
+    }
+  }
+  return { at, curves };
+}
+
 /** A lead that borrows `borrowed` ms before the cut and crosses over `side` ms either side of it. */
 function borrowedLead(start: number, borrowed: number, cutShort: boolean, side: number): Edge {
   const at = start - borrowed;
@@ -81,6 +108,7 @@ export function tailEdge(
   join: Readonly<EffectiveTransition> | null,
   room: number,
 ): Edge {
+  if (join?.join.kind === 'card') return cardTailEdge(end, length, join);
   const half = join === null ? 0 : join.duration / 2;
   switch (join?.kind) {
     case undefined: {
@@ -113,6 +141,27 @@ export function tailEdge(
 export function failTailEdge(end: number, style: 'classic' | 'freeze', edge: number): Edge {
   if (style === 'freeze') return { at: end, curves: [] };
   return { at: end + edge, curves: [rampDown(end, end + edge)] };
+}
+
+/**
+ * The end of the sound of a gameplay clip before a card, as {@link cardLeadEdge} is for the
+ * start: it ends with its picture, falling over the time the picture does.
+ */
+function cardTailEdge(end: number, length: number, join: Readonly<EffectiveTransition>): Edge {
+  const fade = Math.min(ALONE_FADE_MS, length / 2);
+  const shown = join.kind === 'crossfade' && join.align === 'center';
+  const borrowed = shown ? Math.max(0, join.duration / 2 - join.hold.left) : 0;
+  const at = end + borrowed;
+  const curves = [rampDown(at - fade, at)];
+  if (join.fadeGameplaySound && join.duration > 0) {
+    if (join.kind === 'crossfade') {
+      const to = join.align === 'center' ? join.end : end;
+      curves.push(rampDown(to - join.duration, to));
+    } else {
+      curves.push(rampDown(end - join.duration / 2, end));
+    }
+  }
+  return { at, curves };
 }
 
 function borrowedTail(end: number, borrowed: number, cutShort: boolean, side: number): Edge {
