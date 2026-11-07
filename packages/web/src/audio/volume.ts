@@ -116,7 +116,10 @@ export function volumeStep(
   now: number,
 ): { value: number; state: StepState } {
   if (precise) {
-    const sum = state.remainder + amount * STEP_PERCENT;
+    // What a scroll left over is dropped after a pause, so a tiny scroll minutes later does not
+    // tip it over into a sudden step.
+    const left = now - state.at <= STEP_RUN_GAP_MS ? state.remainder : 0;
+    const sum = left + amount * STEP_PERCENT;
     const whole = Math.trunc(sum + Math.sign(sum) * 1e-9);
     return {
       value: Math.round(Math.min(100, Math.max(0, value + whole))),

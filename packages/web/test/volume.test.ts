@@ -203,6 +203,16 @@ describe('volumeStep', () => {
     ).toEqual([50, 49]);
   });
 
+  it('drops what a touchpad scroll left over after a pause', () => {
+    // 0.9 % is left over; a small scroll a minute later must not tip it over into a step.
+    expect(
+      run(50, [
+        [0.9, true, 1000],
+        [0.2, true, 61_000],
+      ]),
+    ).toEqual([50, 50]);
+  });
+
   it('keeps the volume within 0 and 100', () => {
     expect(run(100, [[1, false, 1000]])).toEqual([100]);
     expect(run(0, [[-1, false, 1000]])).toEqual([0]);

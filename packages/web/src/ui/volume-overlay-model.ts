@@ -153,6 +153,11 @@ export class VolumeOverlayModel {
     );
     this.steps.set(target, result.state);
     this.host.setVolume(target, result.value);
+    // Turning a muted volume up ends its mute even when it is already at 100 % and does not move
+    // (as in osu!lazer), so the key always does something the user can see.
+    if (amount > 0 && (target === 'master' || target === 'listen') && this.host.muted()[target]) {
+      this.host.setMuted(target, false);
+    }
   }
 
   /** A turn of the wheel or a touchpad scroll of `deltaY` pixels over the display or with Alt. */

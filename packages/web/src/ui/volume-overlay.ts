@@ -246,6 +246,13 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
       if (key === undefined) return;
       const target = event.target instanceof Element ? event.target : null;
       if (CARET_KEYS.has(key) && isTextEntry(target)) return;
+      // A held mute key repeats; toggling on each repeat would leave the mute in a random state.
+      // A held Alt+Up or Down repeats on purpose: that is what speeds the steps up.
+      if (key === 'mute' && event.repeat) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       if (!model.press(key, now())) return;
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -14,13 +14,9 @@ function setup(start: VolumeSettings = DEFAULT_VOLUME) {
   const model = new VolumeOverlayModel({
     volume: () => state.volume,
     muted: () => state.mutes,
+    // Only stores the value: the model itself must end a mute when a volume is turned up.
     setVolume(meter, percent) {
-      const before = state.volume;
-      state.volume = { ...before, [meter]: percent };
-      // Raising a muted volume ends its mute, as the shared volumes do.
-      for (const muted of ['master', 'listen'] as const) {
-        if (state.mutes[muted] && state.volume[muted] > before[muted]) state.mutes[muted] = false;
-      }
+      state.volume = { ...state.volume, [meter]: percent };
     },
     setMuted(meter, muted) {
       state.mutes[meter] = muted;
@@ -99,6 +95,15 @@ describe('the keys of the volume display', () => {
     model.press('down', 2000);
     expect(state.mutes.master).toBe(true);
     model.press('up', 4000);
+    expect(state.mutes.master).toBe(false);
+  });
+
+  it('ends the mute when turned up at 100 %, though the value cannot move', () => {
+    const { state, model } = setup({ ...DEFAULT_VOLUME, master: 100 });
+    model.press('mute', 0);
+    expect(state.mutes.master).toBe(true);
+    model.press('up', 2000);
+    expect(state.volume.master).toBe(100);
     expect(state.mutes.master).toBe(false);
   });
 });

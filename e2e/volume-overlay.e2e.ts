@@ -177,6 +177,19 @@ describe('the volume display in the library', () => {
     expect(await page.textContent(`${ring('master')} .volume-ring__label`)).toBe('MASTER');
   });
 
+  it('mutes once when Ctrl+F4 is held: the key’s repeats do not toggle it back and forth', async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('F4');
+    // A key pressed again while down comes as a repeat: one repeat, so toggling on it would
+    // end on the mute it started from.
+    await page.keyboard.down('F4');
+    await page.keyboard.up('F4');
+    await page.keyboard.up('Control');
+    expect(await page.textContent(`${ring('master')} .volume-ring__label`)).toBe('MUTED');
+    await page.keyboard.press('Control+F4');
+    expect(await page.textContent(`${ring('master')} .volume-ring__label`)).toBe('MASTER');
+  });
+
   it('turns the volume up faster with a run of Alt+wheel notches', async () => {
     await waitShown(false);
     const before = (await stored()).master;
