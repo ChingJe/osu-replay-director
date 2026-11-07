@@ -57,20 +57,20 @@ export function joinEdgeDrag(
     return { move() {}, finish: () => false, cancel() {} };
   }
   const limits = TRANSITION_LIMITS[transition.kind];
-  const { cut } = join;
   const grabbed = host.timeAt(event.clientX);
+  const share = join.align === 'center' ? 2 : 1;
+  // The edge is dragged from where the length that was set puts it, which is not where it is drawn
+  // when the clips around the cut shorten the window: a small drag then changes the length a little.
   const start = transition.durationMs;
+  const unchanged = share * onFrame(start / share, frameMs);
   return afterThreshold(
     event,
     () => (ev) => {
-      // The edge goes where the pointer took it to, from where it was grabbed.
-      const at = (edge === 'start' ? join.start : join.end) + host.timeAt(ev.clientX) - grabbed;
-      // The edge's distance from the cut; a centred window is that far on both sides.
-      const away =
-        join.align === 'center' ? Math.abs(at - cut) : edge === 'start' ? cut - at : at - cut;
-      const share = join.align === 'center' ? 2 : 1;
+      // How far the edge went from the cut: away from it for the end edge, towards it for the start.
+      const moved = host.timeAt(ev.clientX) - grabbed;
+      const away = start / share + (edge === 'start' ? -moved : moved);
       const length = Math.min(limits.max, Math.max(limits.min, share * onFrame(away, frameMs)));
-      if (Math.abs(length - start) < 1e-6) {
+      if (Math.abs(length - unchanged) < 1e-6) {
         state.cancel();
         state.say(null);
         return;

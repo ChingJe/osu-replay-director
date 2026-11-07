@@ -142,6 +142,37 @@ describe('dragging an edge of a card join', () => {
     drag.finish(at(0));
   });
 
+  it('starts from the length that was set, not the one the clips around the cut leave', () => {
+    const { state, pointer, results, join, set, lengthOf } = setUp();
+    const id = results().id;
+    // A card of one second with 1.5 s set: it plays for one second, and says it was shortened.
+    state.edit({
+      op: 'trim',
+      clips: [id],
+      edge: 'end',
+      to: results().start + 1000,
+      push: true,
+      alone: false,
+    });
+    set(id, { ...CARD_SIDE, durationMs: 1500 });
+    expect(join(id).shortened).toBe(true);
+    expect(join(id).duration).toBe(1000);
+    const { end } = join(id);
+    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    // Four pixels: past the threshold of a drag, and 40 ms.
+    drag.move(at(end + 40));
+    drag.finish(at(end + 40));
+    expect(lengthOf(id)).toBeGreaterThan(1450);
+    expect(lengthOf(id)).toBeLessThan(1550);
+    // Going back to where it began leaves what was set.
+    const dragged = lengthOf(id);
+    const back = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    back.move(at(end + 200));
+    back.move(at(end));
+    expect(back.finish(at(end))).toBe(false);
+    expect(lengthOf(id)).toBe(dragged);
+  });
+
   it('changes nothing when it ends where it began, and can be taken back', () => {
     const { state, pointer, play, join, lengthOf } = setUp();
     const id = play().id;
