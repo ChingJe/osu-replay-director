@@ -15,7 +15,7 @@ import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.t
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { markAt } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -43,17 +43,8 @@ async function shot(name: string): Promise<void> {
   await page.setViewportSize(before);
 }
 
-/** Puts the playhead at video time `ms` (a click on the ruler) and presses `key`. */
-async function mark(ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
-  await page.locator('[data-lane="ruler"]').waitFor({ state: 'visible' });
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
-  const ruler = await rulerBox(page);
-  await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
-  await page.locator('[data-studio="timeline"]').focus();
-  await page.keyboard.press(key);
-}
+/** Marks `key` (I or O) at video time `ms`. */
+const mark = (ms: number, key: 'KeyI' | 'KeyO'): Promise<void> => markAt(page, ms, key);
 
 beforeAll(async () => {
   launched = await launchApp();

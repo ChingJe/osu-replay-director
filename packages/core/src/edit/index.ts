@@ -28,6 +28,7 @@ export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export {
   FAIL_CLIP_LIMITS,
+  RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSFORM_LIMITS,

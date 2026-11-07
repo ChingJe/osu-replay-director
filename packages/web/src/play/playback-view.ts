@@ -397,6 +397,7 @@ function mountOnce(
         online,
         prefs: { ...loadPrefs(), skinId: options.target.skinId, volume },
         hudHidden: controller.hudHidden,
+        onPrefsChange: options.onPrefsChange,
         state: project.state!,
         stillOpen: () => open() && asked.loaded !== null,
       });

@@ -43,6 +43,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
       output: { fileNameTemplate: exported.output.fileNameTemplate },
       timeline: exported.timeline,
       scenes: exported.scenes,
+      rangeFade: exported.rangeFade,
     },
     shortcuts: prefs.shortcuts,
     keymap: prefs.keymap,

@@ -47,6 +47,18 @@ export async function xOfTime(page: Page, ms: number): Promise<number> {
   return ruler.x + ms * px;
 }
 
+/** Puts the playhead at video time `ms` (a click on the ruler) and presses `key` (I or O) to mark it. */
+export async function markAt(page: Page, ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
+  await page.locator('[data-lane="ruler"]').waitFor({ state: 'visible' });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const ruler = await rulerBox(page);
+  await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
+  await page.locator('[data-studio="timeline"]').focus();
+  await page.keyboard.press(key);
+}
+
 /**
  * Drags from (`fromX`, `fromY`) to `toX` on the same height, in `steps` moves (8 by default; 1 is
  * a single jump, which leaves no places in between that the drag could stop at).

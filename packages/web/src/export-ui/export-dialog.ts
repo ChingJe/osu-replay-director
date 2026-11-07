@@ -1,6 +1,7 @@
 /**
  * The export dialog (from the player's "Export video…", Ctrl+E): the export defaults with this
- * job's overrides (encoder, size, frame rate, quality, motion blur, loudness, folder, name), the
+ * job's overrides (encoder, size, frame rate, quality, motion blur, the range and the fade at its
+ * ends, folder, name), the loudness the project's master bus sets (shown, not set here), the
  * file name preview, the video's length (with intro, outro and transitions) and the estimated
  * render time; "Export" queues the job (`export.enqueue`) and "Save job file…" writes it as JSON
  * for the command line. The queue panel (`queue-panel.ts`) then shows its progress.
@@ -27,6 +28,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import type { RangeFadePrefs } from '../export-prefs.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -40,6 +42,7 @@ import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
 import { formatLength } from '../studio/timeline/labels.ts';
+import { RangeFadeOptions } from './range-fade-options.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
@@ -106,6 +109,11 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
+  /** The range fade the dialog starts with (the last one chosen), and where to keep what was chosen. */
+  readonly rangeFade: {
+    readonly value: RangeFadePrefs;
+    remember(next: RangeFadePrefs): void;
+  };
 }
 
 /** Opens the dialog for `job` (from `buildExportJob`); resolves when it closes. */
@@ -255,28 +263,23 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         update();
       },
     });
-    const normalize = createSwitch({
-      label: `Normalize loudness to ${draft.timeline.master.targetLufs} LUFS`,
-      name: 'export-normalize',
-      checked: draft.timeline.master.normalize,
-      onChange: (on) => {
-        draft.timeline.master.normalize = on;
-      },
-    });
+    // The loudness is the project's (its master bus): the dialog only says what it is.
+    const { master } = draft.timeline;
+    const loudness = el(
+      'span',
+      { class: 'export-loudness', attrs: { 'data-export-loudness': '' } },
+      [
+        master.normalize ? `Normalize to ${master.targetLufs} LUFS` : 'Off',
+        el('small', { text: '(Mixer › Master)' }),
+      ],
+    );
 
     // ---- Range ----
     const marked = markedRange(host.marks);
     /** The marks on the frame grid of the video as it is set to be written. */
     const gridRange = (): ReturnType<typeof rangeOnGrid> | null =>
       marked === null ? null : rangeOnGrid(marked, draft.video.fps, host.marks.end);
-    /** `range` as the job writes it: the fade at its ends stays as it is (none until it is offered). */
-    const withFade = (range: {
-      start: number;
-      end: number;
-    }): NonNullable<typeof draft.output.range> => ({
-      ...range,
-      fadeMs: draft.output.range?.fadeMs ?? 0,
-    });
+    const fade = new RangeFadeOptions(host.rangeFade.value, () => update());
     const rangeSelect = new Segmented<'whole' | 'marks'>({
       label: 'Range',
       name: 'export-range',
@@ -287,7 +290,8 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       value: draft.output.range === null ? 'whole' : 'marks',
       onChange: (value) => {
         const range = value === 'marks' ? gridRange()?.range : undefined;
-        draft.output.range = range === undefined ? null : withFade(range);
+        // The fade at its ends is set with the range's length, in `update`.
+        draft.output.range = range === undefined ? null : { ...range, fadeMs: 0 };
         update();
       },
     });
@@ -301,7 +305,9 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     /** Keeps the range on the frame grid of the frame rate now, and says so beside it. */
     const updateRange = (): void => {
       const grid = gridRange();
-      if (draft.output.range !== null && grid !== null) draft.output.range = withFade(grid.range);
+      const written = draft.output.range !== null && grid !== null ? grid.range : null;
+      fade.update(written === null ? null : written.end - written.start);
+      if (written !== null) draft.output.range = { ...written, fadeMs: fade.fadeMs };
       rangeNote.textContent =
         grid === null
           ? 'Set In and Out in the studio (I and O) to write only a part.'
@@ -366,8 +372,9 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         row('Frame rate', fps.element),
         row('Quality', quality.element, bitrateNote),
         row('Motion blur', blur, blurFrames.element),
-        row('Audio', normalize),
+        row('Loudness', loudness),
         row('Range', rangeSelect.element, rangeNote),
+        row('', fade.element),
         row('Folder', folderText, browse, defaultFolder),
         row('File name', el('label', { class: 'input export-name' }, [nameInput])),
         namePreview,
@@ -477,6 +484,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         draft.timeline = job.timeline;
         draft.online = job.online;
       }
+      host.rangeFade.remember(fade.value);
       const item = await call('export.enqueue', { job });
       showToast(`Queued ${item.fileName}`, 'success');
       parts.close();

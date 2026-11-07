@@ -111,6 +111,23 @@ describe('reading stored settings', () => {
     expect(prefs.scenes).toEqual({ accent: '#7cc4ff', align: 'left' });
   });
 
+  it('keeps the range fade only within its limits, off and a second long to start with', () => {
+    expect(DEFAULT_EXPORT_PREFS.rangeFade).toEqual({ enabled: false, ms: 1000 });
+    expect(parseExportPrefs({ rangeFade: { enabled: true, ms: 2500 } }).rangeFade).toEqual({
+      enabled: true,
+      ms: 2500,
+    });
+    // Each bad field falls back alone.
+    expect(parseExportPrefs({ rangeFade: { enabled: 'yes', ms: 50 } }).rangeFade).toEqual(
+      DEFAULT_EXPORT_PREFS.rangeFade,
+    );
+    expect(parseExportPrefs({ rangeFade: { enabled: true, ms: 10_001 } }).rangeFade).toEqual({
+      enabled: true,
+      ms: 1000,
+    });
+    expect(parseExportPrefs({}).rangeFade).toEqual(DEFAULT_EXPORT_PREFS.rangeFade);
+  });
+
   it('falls back to the defaults for anything that is not an object', () => {
     for (const value of [null, 1, 'x', []]) {
       expect(parseExportPrefs(value)).toEqual(DEFAULT_EXPORT_PREFS);

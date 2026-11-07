@@ -29,6 +29,7 @@ import {
   FAILURE_STYLES,
   FAIL_CLIP_LIMITS,
   HUD_CONTINUITY,
+  RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   VOLUME_LIMITS,
@@ -87,6 +88,18 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   skipIntro: true,
 });
 
+/**
+ * The fade at the two ends of a written range, as the export dialog last had it (the dialog
+ * starts from it): whether there is one, and how long (ms, `RANGE_FADE_LIMITS`).
+ */
+export interface RangeFadePrefs {
+  readonly enabled: boolean;
+  readonly ms: number;
+}
+
+/** Off, and a second long when it is switched on. */
+export const DEFAULT_RANGE_FADE: RangeFadePrefs = Object.freeze({ enabled: false, ms: 1000 });
+
 /** The Video export category: what a new export starts from. */
 export interface ExportPrefs {
   readonly video: VideoSettings;
@@ -94,6 +107,7 @@ export interface ExportPrefs {
   /** The rules a new project's time line is laid out by (the cards, the failure, the music, the mix). */
   readonly timeline: TimelineRules;
   readonly scenes: SceneStyle;
+  readonly rangeFade: RangeFadePrefs;
 }
 
 export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
@@ -101,6 +115,7 @@ export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
   timeline: DEFAULT_TIMELINE_RULES,
   scenes: DEFAULT_SCENE_STYLE,
+  rangeFade: DEFAULT_RANGE_FADE,
 });
 
 function record(value: unknown): Record<string, unknown> {
@@ -299,6 +314,14 @@ function parseSceneStyle(value: unknown): SceneStyle {
   };
 }
 
+function parseRangeFade(value: unknown): RangeFadePrefs {
+  const source = record(value);
+  return {
+    enabled: flag(source.enabled, DEFAULT_RANGE_FADE.enabled),
+    ms: inRange(source.ms, RANGE_FADE_LIMITS.min, RANGE_FADE_LIMITS.max, DEFAULT_RANGE_FADE.ms),
+  };
+}
+
 /** Reads the Video export category's prefs. */
 export function parseExportPrefs(value: unknown): ExportPrefs {
   const source = record(value);
@@ -307,5 +330,6 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
     output: parseOutput(source.output),
     timeline: parseTimelineRules(source.timeline),
     scenes: parseSceneStyle(source.scenes),
+    rangeFade: parseRangeFade(source.rangeFade),
   };
 }
