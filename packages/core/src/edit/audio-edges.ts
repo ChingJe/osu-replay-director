@@ -39,7 +39,7 @@ export function leadEdge(
   join: Readonly<EffectiveTransition> | null,
   room: number,
 ): Edge {
-  if (join?.join.kind === 'card') return cardLeadEdge(start, length, join);
+  if (join?.join.kind === 'card') return cardLeadEdge(start, length, join, room);
   const half = join === null ? 0 : join.duration / 2;
   switch (join?.kind) {
     case undefined: {
@@ -53,8 +53,8 @@ export function leadEdge(
     case 'fade':
       return { at: start, curves: [rampUp(start, start + half)] };
     case 'crossfade': {
-      const borrowed = Math.max(0, half - join.hold.right);
-      return borrowedLead(start, borrowed, join.hold.right > 0, half);
+      const borrowed = Math.min(Math.max(0, half - join.hold.right), room);
+      return borrowedLead(start, borrowed, borrowed < half, half);
     }
     case 'fastForward':
       return { at: start + half, curves: [rampUp(start + half, start + half + SKIP_RAMP_MS)] };
@@ -68,15 +68,21 @@ export function leadEdge(
 /**
  * The start of the sound of a gameplay clip after a card: it follows its picture. A window
  * centred on the cut with the play's handle in it (a crossfade) borrows the handle's sound, so
- * that sound and picture start together; a window on the card's side holds one frame, which has
- * no sound, so the sound starts at the cut. With `fadeGameplaySound` the sound rises over the
- * time the picture does: a crossfade's whole window (starting at the cut when the window is on
- * the card's side: the sound starts there), the second half of a fade's. A cut has no window.
+ * that sound and picture start together, as far as the sound reaches (`room`); a window on the
+ * card's side holds one frame, which has no sound, so the sound starts at the cut. With
+ * `fadeGameplaySound` the sound rises over the time the picture does: a crossfade's whole window
+ * (starting at the cut when the window is on the card's side: the sound starts there), the
+ * second half of a fade's. A cut has no window.
  */
-function cardLeadEdge(start: number, length: number, join: Readonly<EffectiveTransition>): Edge {
+function cardLeadEdge(
+  start: number,
+  length: number,
+  join: Readonly<EffectiveTransition>,
+  room: number,
+): Edge {
   const fade = Math.min(ALONE_FADE_MS, length / 2);
   const shown = join.kind === 'crossfade' && join.align === 'center';
-  const borrowed = shown ? Math.max(0, join.duration / 2 - join.hold.right) : 0;
+  const borrowed = shown ? Math.min(Math.max(0, join.duration / 2 - join.hold.right), room) : 0;
   const at = start - borrowed;
   const curves = [rampUp(at, at + fade)];
   if (join.fadeGameplaySound && join.duration > 0) {
@@ -108,7 +114,7 @@ export function tailEdge(
   join: Readonly<EffectiveTransition> | null,
   room: number,
 ): Edge {
-  if (join?.join.kind === 'card') return cardTailEdge(end, length, join);
+  if (join?.join.kind === 'card') return cardTailEdge(end, length, join, room);
   const half = join === null ? 0 : join.duration / 2;
   switch (join?.kind) {
     case undefined: {
@@ -122,8 +128,8 @@ export function tailEdge(
     case 'fade':
       return { at: end, curves: [rampDown(end - half, end)] };
     case 'crossfade': {
-      const borrowed = Math.max(0, half - join.hold.left);
-      return borrowedTail(end, borrowed, join.hold.left > 0, half);
+      const borrowed = Math.min(Math.max(0, half - join.hold.left), room);
+      return borrowedTail(end, borrowed, borrowed < half, half);
     }
     case 'fastForward':
     case 'timeJump':
@@ -147,10 +153,15 @@ export function failTailEdge(end: number, style: 'classic' | 'freeze', edge: num
  * The end of the sound of a gameplay clip before a card, as {@link cardLeadEdge} is for the
  * start: it ends with its picture, falling over the time the picture does.
  */
-function cardTailEdge(end: number, length: number, join: Readonly<EffectiveTransition>): Edge {
+function cardTailEdge(
+  end: number,
+  length: number,
+  join: Readonly<EffectiveTransition>,
+  room: number,
+): Edge {
   const fade = Math.min(ALONE_FADE_MS, length / 2);
   const shown = join.kind === 'crossfade' && join.align === 'center';
-  const borrowed = shown ? Math.max(0, join.duration / 2 - join.hold.left) : 0;
+  const borrowed = shown ? Math.min(Math.max(0, join.duration / 2 - join.hold.left), room) : 0;
   const at = end + borrowed;
   const curves = [rampDown(at - fade, at)];
   if (join.fadeGameplaySound && join.duration > 0) {
