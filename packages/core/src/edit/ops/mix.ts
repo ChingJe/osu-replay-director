@@ -82,6 +82,7 @@ export function setLinkFades(
   draft: Draft,
   edit: Extract<TimelineEdit, { op: 'setLinkFades' }>,
 ): Outcome {
+  if (typeof edit.linked !== 'boolean') refuse('The fades of a link are linked or not');
   const link = draft.tl.links.find((candidate) => candidate.id === edit.link);
   if (link === undefined) refuse(`There is no link ${edit.link}`);
   if (edit.from !== link.video && edit.from !== link.audio) {

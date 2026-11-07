@@ -235,6 +235,15 @@ describe('setLinkFades', () => {
     expect(refused(shifted, link(true, 'v1', 'link-v1'))).toContain('cannot follow each other');
   });
 
+  it('refuses a value that is not on or off', () => {
+    for (const linked of [undefined, null, 'false', 0, 1]) {
+      const edit = { op: 'setLinkFades', link: 'link-g1', linked, from: 'g1' } as never;
+      expect(refused(scenario(), edit), String(linked)).toBe(
+        'The fades of a link are linked or not',
+      );
+    }
+  });
+
   it('refuses an unknown link and a clip that is not the link’s', () => {
     expect(refused(scenario(), link(true, 'g1', 'nope'))).toBe('There is no link nope');
     expect(refused(scenario(), link(true, 'g2'))).toContain('is not a clip of link');
