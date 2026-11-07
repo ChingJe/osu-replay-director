@@ -6,13 +6,13 @@
  */
 
 import { TRANSITION_LIMITS, effectiveTransition, joinKind } from '@ord/core/edit';
-import type { ClipPlace, EffectiveTransition, JoinKind, Transition } from '@ord/core/edit';
+import type { ClipPlace, JoinKind, Transition } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../options-form.ts';
-import { TRANSITION_INFO, joinLabel } from '../timeline/labels.ts';
+import { TRANSITION_INFO, joinDescription, joinLabel } from '../timeline/labels.ts';
 import type { PanelContext } from './context.ts';
 
 const TRANSITION_KINDS: readonly Transition['kind'][] = [
@@ -63,23 +63,6 @@ export function transitionOfKind(
       };
     }
   }
-}
-
-/** What the look of a crossfade or a fade at a join with a card is (the note under the rows). */
-function cardNote(join: Readonly<EffectiveTransition>, transition: Transition): string {
-  if (transition.kind === 'cut') return 'Cuts straight between the card and the next part.';
-  const side = join.join.kind === 'card' ? join.join.card : 'both';
-  const fade =
-    transition.kind === 'crossfade'
-      ? 'Crossfade: the blurred card background sharpens into the gameplay background, the card text fades out and the HUD fades in. It never goes through black.'
-      : 'Fade through black: the first part fades to black, the other fades in from it.';
-  if (side === 'both') return `${fade} Between two cards the window is centred on the cut.`;
-  const held = side === 'left' ? 'first' : 'last';
-  return `${fade} The gameplay side holds its ${held} frame${
-    join.align === 'card'
-      ? ' for the whole window, so no gameplay time is lost'
-      : ' where it has no more'
-  }.`;
 }
 
 /** The rows of the transition into `place`'s clip; none for a clip with no join on its left. */
@@ -204,10 +187,7 @@ export function transitionRows(
     rows.push(
       el('p', {
         class: 'studio-note',
-        text:
-          kind.kind === 'card'
-            ? `${joinLabel(join, transition)}. ${cardNote(join, transition)}`
-            : `${joinLabel(join, transition)}. ${TRANSITION_INFO[transition.kind].description}`,
+        text: `${joinLabel(join, transition)}. ${joinDescription(join, transition)}`,
       }),
     );
   }

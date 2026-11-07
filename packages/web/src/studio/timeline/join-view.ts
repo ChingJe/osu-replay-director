@@ -19,7 +19,7 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { TRANSITION_INFO, joinLabel } from './labels.ts';
+import { TRANSITION_INFO, joinDescription, joinLabel } from './labels.ts';
 import type { ViewModel } from './view-model.ts';
 import { place } from './view-parts.ts';
 
@@ -158,7 +158,7 @@ function chipNode(
         'data-join-chip': clip.id,
         'data-join-kind': card ? 'card' : 'play',
         'aria-pressed': String(selected),
-        'data-tip': `${joinLabel(join, transition)}: ${info.description}${
+        'data-tip': `${joinLabel(join, transition)}: ${joinDescription(join, transition)}${
           holds > 0 && !card ? ` Holds ${Math.round(holds / model.frameMs)} frames.` : ''
         }`,
       },

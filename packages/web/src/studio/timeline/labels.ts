@@ -152,6 +152,30 @@ export function joinLabel(join: Readonly<EffectiveTransition>, transition: Trans
   return label;
 }
 
+/**
+ * What a transition at a join does, as the note under the Inspector's rows and the chip's tip say
+ * it: the kind's own description, and at a join with a card what the card and the held frame do.
+ */
+export function joinDescription(
+  join: Readonly<EffectiveTransition>,
+  transition: Transition,
+): string {
+  if (join.join.kind !== 'card') return TRANSITION_INFO[transition.kind].description;
+  if (transition.kind === 'cut') return 'Cuts straight between the card and the next part.';
+  const side = join.join.kind === 'card' ? join.join.card : 'both';
+  const fade =
+    transition.kind === 'crossfade'
+      ? 'Crossfade: the blurred card background sharpens into the gameplay background, the card text fades out and the HUD fades in. It never goes through black.'
+      : 'Fade through black: the first part fades to black, the other fades in from it.';
+  if (side === 'both') return `${fade} Between two cards the window is centred on the cut.`;
+  const held = side === 'left' ? 'first' : 'last';
+  return `${fade} The gameplay side holds its ${held} frame${
+    join.align === 'card'
+      ? ' for the whole window, so no gameplay time is lost'
+      : ' where it has no more'
+  }.`;
+}
+
 /** The video time, to the tenth of a second: `1:05.3` (negative times with a minus). */
 export function formatTenths(ms: number): string {
   const sign = ms < 0 ? '-' : '';
