@@ -6,13 +6,9 @@
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkTransition } from './check-clips.ts';
+import { checkMasterBus } from './check-edit-timeline.ts';
 import type { MasterBus, Transition } from './edit-timeline.ts';
-import {
-  FAIL_CLIP_LIMITS,
-  SCENE_CLIP_LIMITS,
-  TARGET_LUFS_LIMITS,
-  VOLUME_LIMITS,
-} from './limits.ts';
+import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, VOLUME_LIMITS } from './limits.ts';
 import { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
 import type { FailureStyle, HudContinuity } from './play-facts.ts';
 
@@ -98,14 +94,6 @@ function checkCard(value: unknown, path: string): void {
 
 function checkFader(value: unknown, path: string): void {
   number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
-}
-
-/** A master bus: the fader within the faders' range, the target within the loudness targets. */
-export function checkMasterBus(value: unknown, path: string): void {
-  const fields = object(value, path, ['volumeDb', 'normalize', 'targetLufs']);
-  checkFader(fields.volumeDb, `${path}.volumeDb`);
-  boolean(fields.normalize, `${path}.normalize`);
-  number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
 }
 
 function checkMixRules(value: unknown, path: string): void {

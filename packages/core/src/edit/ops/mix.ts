@@ -9,7 +9,7 @@ import { clipDuration, clipPlaces, fitFades } from '../clips.ts';
 import type { MasterBus } from '../edit-timeline.ts';
 import { VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
-import { checkMasterBus } from '../rules.ts';
+import { checkMasterBus } from '../check-edit-timeline.ts';
 import { listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';

@@ -31,6 +31,7 @@ import {
   MAX_SIMULTANEOUS_PLAYS,
   MAX_VIDEO_MS,
   NAME_LIMITS,
+  TARGET_LUFS_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
 import {
@@ -43,7 +44,6 @@ import {
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { HUD_CONTINUITY } from './play-facts.ts';
-import { checkMasterBus } from './rules.ts';
 import { trackJoins } from './transition.ts';
 
 /** Keys of a group's adjustment: video time, from the video's start to its longest. */
@@ -51,6 +51,17 @@ const GROUP_KEY_TIMES = Object.freeze({ min: 0, max: MAX_VIDEO_MS });
 
 function checkTrackVolume(value: unknown, path: string): void {
   number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
+}
+
+/**
+ * A master bus (`EditTimeline.master`, and the master of the mix rules): the volume within the
+ * faders' range, the target within the loudness targets.
+ */
+export function checkMasterBus(value: unknown, path: string): void {
+  const fields = object(value, path, ['volumeDb', 'normalize', 'targetLufs']);
+  checkTrackVolume(fields.volumeDb, `${path}.volumeDb`);
+  boolean(fields.normalize, `${path}.normalize`);
+  number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
 }
 
 /**
