@@ -202,7 +202,11 @@ function makeDefaultNode(
       'data-tip': 'New projects start with this transition at the cards',
     },
   });
-  node.style.left = `${model.axis.x(join.end) + 6}px`;
+  // Over the card, not over the name of the play: before a window that ends at the play, after the others.
+  if (join.join.kind === 'card' && join.join.card === 'left') {
+    node.style.left = `${model.axis.x(join.start) - 6}px`;
+    node.style.transform = 'translateX(-100%)';
+  } else node.style.left = `${model.axis.x(join.end) + 6}px`;
   return node;
 }
 

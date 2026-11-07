@@ -574,6 +574,18 @@
   min-height: 28px;
   padding: 1px var(--space-1-5);
 }
+/* A row whose control needs the whole width: its label is above it. */
+.studio-row--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.studio-row--stack .segmented {
+  display: flex;
+}
+.studio-row--stack .segmented button {
+  flex: 1;
+}
 .studio-row__label {
   overflow: hidden;
   text-overflow: ellipsis;

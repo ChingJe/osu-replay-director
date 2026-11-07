@@ -119,21 +119,21 @@ export function transitionRows(
   // Where the window lies: only a card and a play have a card's side to choose.
   const choosesSide = kind.kind === 'card' && kind.card !== 'both' && windowed;
   if (choosesSide) {
-    rows.push(
-      formRow(
-        'Align',
-        new Segmented<'card' | 'center'>({
-          label: 'Where the transition lies',
-          name: 'clip-transition-align',
-          options: [
-            { value: 'card', label: 'Card side' },
-            { value: 'center', label: 'Centered on the cut' },
-          ],
-          value: transition.align,
-          onChange: (align) => set({ ...transition, align }),
-        }).element,
-      ),
+    const align = formRow(
+      'Align',
+      new Segmented<'card' | 'center'>({
+        label: 'Where the transition lies',
+        name: 'clip-transition-align',
+        options: [
+          { value: 'card', label: 'Card side' },
+          { value: 'center', label: 'Centered on the cut' },
+        ],
+        value: transition.align,
+        onChange: (align) => set({ ...transition, align }),
+      }).element,
     );
+    align.classList.add('studio-row--stack');
+    rows.push(align);
   }
   if (transition.kind === 'fastForward') {
     rows.push(
@@ -154,7 +154,7 @@ export function transitionRows(
     const limits = TRANSITION_LIMITS[transition.kind];
     rows.push(
       formRow(
-        'Length',
+        'Duration',
         numberField({
           value: transition.durationMs / 1000,
           name: 'clip-transition-length',
