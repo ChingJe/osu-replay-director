@@ -1,6 +1,6 @@
 // End-to-end check of layout presets in the studio, on a synthetic map played by Auto: the look
 // (the Showcase preset, with an element moved) is saved as a layout preset, which then shows in the
-// Presets tab; a change shows the "Modified from" line; the layout preset is exported as an
+// Layouts tab; a change shows the "Modified from" line; the layout preset is exported as an
 // .ordlayout file (through the save dialog, answered by the test), deleted, and imported again
 // from the file with its preview (the parts it holds, the skin it names missing); applied, the
 // export job the player queues has the layout preset's look. A broken file is refused with nothing
@@ -143,7 +143,7 @@ afterAll(async () => {
 describe('layout presets', () => {
   let saved: StoredLayoutPreset;
 
-  it('save the look as a layout preset, listed in the Presets tab', async () => {
+  it('save the look as a layout preset, listed in the Layouts tab', async () => {
     await page.click('[data-layout-preset="builtin:showcase"]');
     await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     await page.click('[data-studio="save-layout-preset"]');
@@ -259,12 +259,12 @@ describe('layout presets', () => {
   it('refuse a broken file, writing nothing', async () => {
     const bad = path.join(launched.tempDir, 'shared', 'broken.ordlayout');
     await writeFile(bad, makeZip([{ name: '../layout-preset.json', data: '{}' }]));
-    const before = await readdir(path.join(launched.dataDir, 'layoutPresets'));
+    const before = await readdir(path.join(launched.dataDir, 'layout-presets'));
     await answerImportDialog(launched.app, [bad]);
     await page.click('[data-studio="import-layout-preset"]');
     await page.waitForSelector('.toast', { timeout: 10_000 });
     expect(await page.isVisible('dialog[data-dialog="layout-preset-import"]')).toBe(false);
-    expect(await readdir(path.join(launched.dataDir, 'layoutPresets'))).toEqual(before);
+    expect(await readdir(path.join(launched.dataDir, 'layout-presets'))).toEqual(before);
     expect(launched.consoleErrors.filter((line) => !line.includes('usable layout preset'))).toEqual(
       [],
     );

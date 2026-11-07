@@ -1,5 +1,5 @@
 /**
- * Which preset or layout preset the Presets tab remembers as the one new projects start from: the one
+ * Which built-in or saved layout preset the Layouts tab remembers as the one new projects start from: the one
  * applied (also by Revert), saved to, or saved as; not a layout preset that has no layout.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';

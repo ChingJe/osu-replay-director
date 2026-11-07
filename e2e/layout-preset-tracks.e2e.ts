@@ -112,7 +112,7 @@ async function layoutPresets(): Promise<StoredLayoutPreset[]> {
 
 const SAVE = 'dialog[data-dialog="layout-preset-save"]';
 
-/** Opens the save dialog from the Presets tab. */
+/** Opens the save dialog from the Layouts tab. */
 async function openSaveDialog(): Promise<void> {
   await page.click('[data-tab="layouts"]');
   await page.click('[data-studio="save-layout-preset"]');
@@ -416,7 +416,7 @@ describeWithLocalData(
         full = (await layoutPresets()).find((entry) => entry.id === full.id)!;
       });
 
-      /** Chooses the layout preset `stored` in the Presets tab of the studio that is open. */
+      /** Chooses the layout preset `stored` in the Layouts tab of the studio that is open. */
       async function choose(stored: StoredLayoutPreset): Promise<void> {
         await page.click('[data-tab="layouts"]');
         await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);

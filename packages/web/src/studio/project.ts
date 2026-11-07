@@ -6,7 +6,7 @@
  * is the video.
  *
  * Projects are kept by the main process, one file per replay or difficulty in the library folder
- * (see `project-files.ts`). A new project starts from the preset or layout preset the user chose
+ * (see `project-files.ts`). A new project starts from the built-in or saved layout preset the user chose
  * last (`prefs-store.ts`) as it is in the library, never from the look of another project, so
  * that what one project is edited into stays with that project. What was stored is checked again
  * when read; a project that no longer passes (made by another version, missing a field, edited
@@ -292,7 +292,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
 }
 
 /**
- * What a new project starts from beyond the default look: the look of the preset or layout preset the
+ * What a new project starts from beyond the default look: the look of the built-in or saved layout preset the
  * user chose last, the time line rules and tracks of that layout preset (null: the settings' rules, no
  * tracks), and what is to be told when it could not be used.
  */

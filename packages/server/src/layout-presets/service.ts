@@ -80,7 +80,7 @@ export class LayoutPresetService {
   constructor(options: LayoutPresetServiceOptions) {
     this.#options = options;
     this.#store = new LayoutPresetStore(
-      () => path.join(options.libraryDir(), 'layoutPresets'),
+      () => path.join(options.libraryDir(), 'layout-presets'),
       (message, error) => options.warn(message, error),
     );
     this.#assets =

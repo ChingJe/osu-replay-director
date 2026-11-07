@@ -90,6 +90,6 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   holds.skins = await folders('skins');
   holds.replays = await files('replays', '.osr');
   holds.projects = await files('projects', '.json');
-  holds.layoutPresets = await files('layoutPresets', '.json');
+  holds.layoutPresets = await files('layout-presets', '.json');
   return answer(null);
 }

@@ -162,7 +162,7 @@ export class LayoutsTab {
     );
   }
 
-  /** The name of the preset or layout preset the look started from, and whether it changed since. */
+  /** The name of the built-in or saved layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
     const { layoutPresetId, edited } = this.config.state.project;
     if (this.layoutPresetGone()) return { name: 'Layout preset not available', edited: false };
@@ -388,7 +388,7 @@ export class LayoutsTab {
   }
 
   /**
-   * Remembers the preset or layout preset that new projects start from. A layout preset without a layout (a
+   * Remembers the built-in or saved layout preset that new projects start from. A layout preset without a layout (a
    * thumbnail's style alone) is no look to start a project from.
    */
   private remember(id: string, name: string, parts: LayoutPresetParts): void {

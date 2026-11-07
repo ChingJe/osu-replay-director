@@ -68,7 +68,7 @@ beforeEach(async () => {
   const set = makeZip([{ name: 'a.osu', data: sampleOsuFile() }]);
   expect((await importBytes(other, root, 'Set.osz', set)).ok).toBe(true);
   expect((await importBytes(other, root, 'play.osr', osrFile())).ok).toBe(true);
-  for (const folder of ['projects', 'layoutPresets']) {
+  for (const folder of ['projects', 'layout-presets']) {
     await mkdir(path.join(otherDir, folder), { recursive: true });
     await writeFile(path.join(otherDir, folder, `${'a'.repeat(32)}.json`), '{}');
   }

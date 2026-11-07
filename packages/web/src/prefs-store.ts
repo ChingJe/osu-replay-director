@@ -5,7 +5,7 @@
  * that changed is written. A write that fails is told and tried again with the next change; the
  * prefs in memory are kept. The page's storage holds nothing.
  *
- * Also kept with the portable settings: the preset or layout preset new projects start from.
+ * Also kept with the portable settings: the built-in or saved layout preset new projects start from.
  */
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
@@ -15,7 +15,7 @@ import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { joinPrefs, splitPrefs } from './prefs-split.ts';
 
-/** The preset or layout preset the user chose last: its `layoutPresetId` and, to name it, its name. */
+/** The built-in or saved layout preset the user chose last: its `layoutPresetId` and, to name it, its name. */
 export interface SelectedLayoutPreset {
   readonly id: string;
   readonly name: string;
@@ -60,7 +60,7 @@ export function savePrefs(next: Prefs): void {
   scheduleWrite();
 }
 
-/** The preset or layout preset new projects start from; null (the default look) when none was chosen. */
+/** The built-in or saved layout preset new projects start from; null (the default look) when none was chosen. */
 export function selectedLayoutPreset(): SelectedLayoutPreset | null {
   return selected;
 }

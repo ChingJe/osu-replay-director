@@ -104,7 +104,7 @@ describe('layout preset handlers', () => {
     context.showOpenDialog = vi.fn(async () => []);
     expect(await setupWith(context)['layoutPresets.pickFile']({})).toBeNull();
     await handlers['layoutPresets.delete']({ id });
-    expect(context.trashItem).toHaveBeenCalledWith(path.join(root, 'layoutPresets', `${id}.json`));
+    expect(context.trashItem).toHaveBeenCalledWith(path.join(root, 'layout-presets', `${id}.json`));
   });
 
   it('name a picked or dropped file by a token, never by its path', async () => {

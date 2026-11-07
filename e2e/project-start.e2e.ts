@@ -4,7 +4,7 @@
 // with its sound, a text); that play's layout and time line are then edited. A second play never
 // opened is laid out as the layout preset was saved, not as the first one was edited. In the first
 // play the layout preset is deleted: the project, with its media file, is as it was after reopening,
-// the Presets tab says the layout preset is gone and "Save to layout preset" opens the save dialog; a third
+// the Layouts tab says the layout preset is gone and "Save to layout preset" opens the save dialog; a third
 // play never opened starts from the default look and says why. Screenshots (1920×1080 and
 // 1280×720) go to test-results/e2e (and ORD_PROJECT_START_SHOTS, when set).
 import { readFileSync } from 'node:fs';

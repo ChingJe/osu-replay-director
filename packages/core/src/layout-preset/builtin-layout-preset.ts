@@ -1,13 +1,13 @@
 /**
- * Presets: a whole look in one click, as a video editor's templates. A preset is which elements
- * the video has, each one's style, options and place, the style of each scene and the component
- * theme. Applying one gives a layout, scenes and a theme the user can then change at will
- * (`applyBuiltinLayoutPreset`); a changed look can be saved as the user's own preset or exported as a style
- * layout preset.
+ * Built-in layout presets: a whole look in one click, as a video editor's templates. A layout
+ * preset is which elements the video has, each one's style, options and place, the style of each
+ * scene and the component theme. Applying one gives a layout, scenes and a theme the user can
+ * then change at will (`applyBuiltinLayoutPreset`); a changed look can be saved as the user's own
+ * layout preset or exported as an `.ordlayout` file.
  *
- * Presets may name styles that this version does not have yet; those elements and scenes fall
- * back to their type's default style (an element whose type has no style yet is left out), and
- * the warnings say so.
+ * Built-in layout presets may name styles that this version does not have yet; those elements
+ * and scenes fall back to their type's default style (an element whose type has no style yet is
+ * left out), and the warnings say so.
  */
 
 import type { VideoLayout } from '../layout/layout.ts';

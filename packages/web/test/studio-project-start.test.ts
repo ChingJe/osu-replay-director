@@ -1,5 +1,5 @@
 /**
- * What a new project starts from: the preset or layout preset the user chose last, as it is in
+ * What a new project starts from: the built-in or saved layout preset the user chose last, as it is in
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */

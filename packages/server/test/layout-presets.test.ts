@@ -93,7 +93,7 @@ describe('the layout preset store', () => {
     await layoutPresets.delete(b.id, async (file) => {
       trashed.push(path.relative(library, file));
     });
-    expect(trashed).toEqual([path.join('layoutPresets', `${b.id}.json`)]);
+    expect(trashed).toEqual([path.join('layout-presets', `${b.id}.json`)]);
     expect(changes).toBe(5);
     await expect(layoutPresets.get('missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
@@ -114,7 +114,7 @@ describe('the layout preset store', () => {
 
   it('leaves out files that are not readable layout presets, and layout presets of other versions', async () => {
     const layoutPresets = service();
-    const folder = path.join(library, 'layoutPresets');
+    const folder = path.join(library, 'layout-presets');
     await mkdir(folder, { recursive: true });
     await writeFile(path.join(folder, 'broken.json'), '{');
     await writeFile(path.join(folder, 'notes.txt'), 'x');
@@ -268,8 +268,8 @@ describe('.ordlayout files', () => {
     });
     // Without the layout, the file it packs is not copied.
     expect(await libraryFiles()).toEqual([
-      'layoutPresets',
-      path.join('layoutPresets', `${stored!.id}.json`),
+      'layout-presets',
+      path.join('layout-presets', `${stored!.id}.json`),
     ]);
     // Applied only: the files the parts use are kept, no layout preset is written.
     const applied = await layoutPresets.import(file, await fileHash(file), ['layout'], null);

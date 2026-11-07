@@ -443,29 +443,29 @@ describe('the asset library', () => {
 describe('the hashes the layout presets use', () => {
   const store = () =>
     new LayoutPresetStore(
-      () => path.join(root, 'layoutPresets'),
+      () => path.join(root, 'layout-presets'),
       () => {},
     );
   const hashA = 'a'.repeat(64);
   const hashB = 'b'.repeat(64);
 
   it('are read from every layout preset file, one larger than a layout preset may be included', async () => {
-    await mkdir(path.join(root, 'layoutPresets'), { recursive: true });
+    await mkdir(path.join(root, 'layout-presets'), { recursive: true });
     await writeFile(
-      path.join(root, 'layoutPresets', 'one.json'),
+      path.join(root, 'layout-presets', 'one.json'),
       `{"assets":[{"sha256":"${hashA}"}]}`,
     );
     // Larger than a layout preset may be, with a hash at its end (across the pieces it is read in).
     const padding = ' '.repeat(LAYOUT_PRESET_LIMITS.jsonBytes + 65_531);
-    await writeFile(path.join(root, 'layoutPresets', 'big.json'), `{${padding}"${hashB}"}`);
+    await writeFile(path.join(root, 'layout-presets', 'big.json'), `{${padding}"${hashB}"}`);
     expect([...(await store().hashes())].sort()).toEqual([hashA, hashB]);
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     'throw when a layout preset file cannot be read, so that nothing is taken as unused',
     async () => {
-      await mkdir(path.join(root, 'layoutPresets'), { recursive: true });
-      const locked = path.join(root, 'layoutPresets', 'locked.json');
+      await mkdir(path.join(root, 'layout-presets'), { recursive: true });
+      const locked = path.join(root, 'layout-presets', 'locked.json');
       await writeFile(locked, `"${hashA}"`);
       await chmod(locked, 0o000);
       try {
