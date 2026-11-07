@@ -14,7 +14,7 @@ import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { fadeDrag, fadeField } from './fade-drag.ts';
 import { joinEdgeDrag } from './join-drag.ts';
-import type { JoinOffer } from './join-drag.ts';
+import type { CardDefaultOffer } from './card-default-offer.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { marqueeDrag, marqueeMode } from './marquee.ts';
@@ -45,7 +45,7 @@ export interface RouterHost {
   /** The volume points' selection: a press on a point selects it, any other press drops it. */
   readonly audio: Pick<AudioController, 'select' | 'clear'>;
   /** The card join whose length was just dragged, to offer as the default. */
-  readonly joinOffer: JoinOffer;
+  readonly defaultOffer: CardDefaultOffer;
   /** Whether the razor is the tool. */
   razor(): boolean;
   /** Takes the keyboard focus (the timeline's keys work while it has it). */
@@ -143,7 +143,7 @@ export class PointerRouter {
       state.select({ clips: [id] });
       const edge = edgeOfChip(target);
       if (edge !== undefined)
-        this.host.setDrag(joinEdgeDrag(pointer, event, id, edge, this.host.joinOffer));
+        this.host.setDrag(joinEdgeDrag(pointer, event, id, edge, this.host.defaultOffer));
       return;
     }
     const unitNode = target.closest<HTMLElement>('.tl-unit');

@@ -37,23 +37,31 @@ function heldLabel(clip: Readonly<VideoClip>, side: 'left' | 'right'): string {
   return `held ${first ? 'first' : 'last'}${frame} frame`;
 }
 
-/** The chip and window of a join between plays; the old marks, a chip on the cut. */
+/** The shaded window a join's transition plays over. */
+function windowNode(
+  model: ViewModel,
+  clip: Readonly<GameplayClip | SceneClip>,
+  join: Readonly<EffectiveTransition>,
+): HTMLElement {
+  const window = place(
+    el('div', { class: 'tl-window', attrs: { 'data-join': clip.id } }),
+    model.axis.x(join.start),
+    model.axis.x(join.duration),
+  );
+  window.style.setProperty('--chip', TRANSITION_INFO[join.kind].colour);
+  return window;
+}
+
+/** The window and the hold of a join between plays; its chip sits on the cut. */
 function playJoinNodes(
   model: ViewModel,
   clip: Readonly<GameplayClip>,
   join: Readonly<EffectiveTransition>,
 ): HTMLElement[] {
   const { axis } = model;
-  const info = TRANSITION_INFO[join.kind];
   const nodes: HTMLElement[] = [];
   if (join.kind !== 'cut') {
-    const window = place(
-      el('div', { class: 'tl-window', attrs: { 'data-join': clip.id } }),
-      axis.x(join.start),
-      axis.x(join.duration),
-    );
-    window.style.setProperty('--chip', info.colour);
-    nodes.push(window);
+    nodes.push(windowNode(model, clip, join));
     if (join.hold.left > 0 || join.hold.right > 0) {
       const frames = Math.round((join.hold.left + join.hold.right) / model.frameMs);
       nodes.push(
@@ -120,18 +128,8 @@ function cardJoinNodes(
   before: Readonly<VideoClip>,
   join: Readonly<EffectiveTransition>,
 ): HTMLElement[] {
-  const { axis } = model;
-  const info = TRANSITION_INFO[join.kind];
-  const nodes: HTMLElement[] = [];
-  if (join.kind === 'cut') return nodes;
-  const window = place(
-    el('div', { class: 'tl-window', attrs: { 'data-join': clip.id } }),
-    axis.x(join.start),
-    axis.x(join.duration),
-  );
-  window.style.setProperty('--chip', info.colour);
-  nodes.push(window, ...heldNodes(model, before, clip, join));
-  return nodes;
+  if (join.kind === 'cut') return [];
+  return [windowNode(model, clip, join), ...heldNodes(model, before, clip, join)];
 }
 
 /** The chip of a join: on the cut, or for a join with a card spanning its window with handles. */
@@ -227,7 +225,7 @@ export function joinNodes(
       ? playJoinNodes(model, clip, join)
       : cardJoinNodes(model, clip, before, join);
   nodes.push(chipNode(model, clip, join));
-  if (model.makeDefault === clip.id && join.join.kind === 'card' && join.kind !== 'cut') {
+  if (model.defaultOffer === clip.id && join.join.kind === 'card' && join.kind !== 'cut') {
     nodes.push(makeDefaultNode(model, clip, join));
   }
   return nodes;

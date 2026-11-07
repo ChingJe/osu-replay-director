@@ -10,7 +10,8 @@ import { defaultLayout } from '@ord/core';
 import type { Prefs } from '../src/prefs.ts';
 import { cardDefaultFrom, makeCardDefault } from '../src/studio/card-default.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { JoinOffer, joinEdgeDrag } from '../src/studio/timeline/join-drag.ts';
+import { CardDefaultOffer } from '../src/studio/timeline/card-default-offer.ts';
+import { joinEdgeDrag } from '../src/studio/timeline/join-drag.ts';
 import { draggableEdges } from '../src/studio/timeline/join-view.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
@@ -84,7 +85,7 @@ describe('dragging an edge of a card join', () => {
     const id = play().id;
     const { start } = join(id);
     expect(lengthOf(id)).toBe(800);
-    const drag = joinEdgeDrag(pointer, at(start), id, 'start', new JoinOffer());
+    const drag = joinEdgeDrag(pointer, at(start), id, 'start', new CardDefaultOffer());
     drag.move(at(start - 111));
     drag.move(at(start - 700));
     expect(drag.finish(at(start - 700))).toBe(true);
@@ -104,7 +105,7 @@ describe('dragging an edge of a card join', () => {
     const { pointer, results, join, lengthOf } = setUp();
     const id = results().id;
     const { end } = join(id);
-    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new CardDefaultOffer());
     drag.move(at(end + 300));
     expect(drag.finish(at(end + 300))).toBe(true);
     expect(lengthOf(id)).toBeGreaterThan(1095);
@@ -117,13 +118,13 @@ describe('dragging an edge of a card join', () => {
     set(id, CENTRED);
     const { end, cut } = join(id);
     expect(end - cut).toBe(400);
-    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new CardDefaultOffer());
     drag.move(at(end + 300));
     expect(drag.finish(at(end + 300))).toBe(true);
     expect(lengthOf(id)).toBeGreaterThan(1395);
     expect(lengthOf(id)).toBeLessThan(1405);
     // The start edge, taken towards the cut, shortens it the same way.
-    const again = joinEdgeDrag(pointer, at(join(id).start), id, 'start', new JoinOffer());
+    const again = joinEdgeDrag(pointer, at(join(id).start), id, 'start', new CardDefaultOffer());
     again.move(at(join(id).start + 500));
     expect(again.finish(at(0))).toBe(true);
     expect(lengthOf(id)).toBeGreaterThan(395);
@@ -134,7 +135,7 @@ describe('dragging an edge of a card join', () => {
     const { pointer, play, join, lengthOf } = setUp();
     const id = play().id;
     const { start } = join(id);
-    const drag = joinEdgeDrag(pointer, at(start), id, 'start', new JoinOffer());
+    const drag = joinEdgeDrag(pointer, at(start), id, 'start', new CardDefaultOffer());
     drag.move(at(start - 100_000));
     expect(lengthOf(id)).toBe(TRANSITION_LIMITS.crossfade.max);
     drag.move(at(start + 100_000));
@@ -158,7 +159,7 @@ describe('dragging an edge of a card join', () => {
     expect(join(id).shortened).toBe(true);
     expect(join(id).duration).toBe(1000);
     const { end } = join(id);
-    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    const drag = joinEdgeDrag(pointer, at(end), id, 'end', new CardDefaultOffer());
     // Four pixels: past the threshold of a drag, and 40 ms.
     drag.move(at(end + 40));
     drag.finish(at(end + 40));
@@ -166,7 +167,7 @@ describe('dragging an edge of a card join', () => {
     expect(lengthOf(id)).toBeLessThan(1550);
     // Going back to where it began leaves what was set.
     const dragged = lengthOf(id);
-    const back = joinEdgeDrag(pointer, at(end), id, 'end', new JoinOffer());
+    const back = joinEdgeDrag(pointer, at(end), id, 'end', new CardDefaultOffer());
     back.move(at(end + 200));
     back.move(at(end));
     expect(back.finish(at(end))).toBe(false);
@@ -177,11 +178,11 @@ describe('dragging an edge of a card join', () => {
     const { state, pointer, play, join, lengthOf } = setUp();
     const id = play().id;
     const { start } = join(id);
-    const small = joinEdgeDrag(pointer, at(start), id, 'start', new JoinOffer());
+    const small = joinEdgeDrag(pointer, at(start), id, 'start', new CardDefaultOffer());
     small.move(at(start - 1));
     expect(small.finish(at(start))).toBe(false);
     expect(lengthOf(id)).toBe(800);
-    const offer = new JoinOffer();
+    const offer = new CardDefaultOffer();
     const drag = joinEdgeDrag(pointer, at(start), id, 'start', offer);
     drag.move(at(start - 500));
     expect(lengthOf(id)).not.toBe(800);
@@ -194,7 +195,7 @@ describe('dragging an edge of a card join', () => {
   it('offers to make the length the default until the selection changes', () => {
     const { state, pointer, play, results, join } = setUp();
     const id = play().id;
-    const offer = new JoinOffer();
+    const offer = new CardDefaultOffer();
     expect(offer.current(state)).toBeNull();
     state.select({ clips: [id] });
     const { start } = join(id);
@@ -212,7 +213,7 @@ describe('dragging an edge of a card join', () => {
   it('takes the offer away with an undo, and brings it back with a redo', () => {
     const { state, pointer, play, join } = setUp();
     const id = play().id;
-    const offer = new JoinOffer();
+    const offer = new CardDefaultOffer();
     state.select({ clips: [id] });
     const { start } = join(id);
     const drag = joinEdgeDrag(pointer, at(start), id, 'start', offer);
@@ -232,7 +233,13 @@ describe('dragging an edge of a card join', () => {
     state.select({ clips: [id] });
     state.edit({ op: 'split', clips: [id], at: play().start + 3000, alone: false });
     const second = state.timeline.video[0]!.clips.filter((clip) => clip.kind === 'gameplay')[1]!;
-    const drag = joinEdgeDrag(pointer, at(second.start), second.id, 'start', new JoinOffer());
+    const drag = joinEdgeDrag(
+      pointer,
+      at(second.start),
+      second.id,
+      'start',
+      new CardDefaultOffer(),
+    );
     drag.move(at(second.start - 400));
     expect(drag.finish(at(0))).toBe(false);
   });

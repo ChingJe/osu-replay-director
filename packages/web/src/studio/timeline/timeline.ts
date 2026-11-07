@@ -47,7 +47,7 @@ import { headAction, renameTrackOrGroup, setTrackVolume } from './head-actions.t
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
 import type { MenuHost } from './menus.ts';
-import { JoinOffer } from './join-drag.ts';
+import { CardDefaultOffer } from './card-default-offer.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './regions.ts';
@@ -133,7 +133,7 @@ export class StudioTimeline {
   private readonly pointer: PointerHost;
   private readonly menus: MenuHost;
   private readonly solo = new Set<string>();
-  private readonly joinOffer = new JoinOffer();
+  private readonly defaultOffer = new CardDefaultOffer();
   private pxPerMs = 0;
   private drag: Drag | null = null;
   private razor = false;
@@ -263,7 +263,7 @@ export class StudioTimeline {
       dropLine: this.dropLine,
       scrub: this.scrubDrag,
       pointer: this.pointer,
-      joinOffer: this.joinOffer,
+      defaultOffer: this.defaultOffer,
       razor: () => this.razor,
       focus: () => this.element.focus({ preventScroll: true }),
       keys: this.keys,
@@ -516,7 +516,7 @@ export class StudioTimeline {
       media: { has: hasAsset, name: assetName, lengths: mediaLengths() },
       selection: state.selected,
       renaming: this.renaming,
-      makeDefault: this.joinOffer.current(state),
+      defaultOffer: this.defaultOffer.current(state),
       marks: this.marks,
       inOut: state.project.inOut,
       solo: this.solo,
