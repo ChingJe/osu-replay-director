@@ -116,7 +116,6 @@ export class PreviewHost {
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
   private slowedBy = 0;
   private volumeAt = 0;
-  private volumeKey = '';
   private disposed = false;
   private lostReported = false;
 
@@ -422,9 +421,8 @@ export class PreviewHost {
       assets,
       frameMs: 1000 / prefs.export.video.fps,
       offline: absent,
-      volume: prefs.volume,
       solo: this.config.solo(),
-      normalize: prefs.export.audio.normalize ? prefs.export.audio.targetLufs : null,
+      normalize: timeline.master.normalize ? timeline.master.targetLufs : null,
     };
   }
 
@@ -447,15 +445,9 @@ export class PreviewHost {
       this.lastHidden = hidden;
       this.dirty = true;
     }
-    // The volumes decide the plan: a change of them is an edit; the master volume is the gain at the output.
+    // The volume of the sliders is the gain at the output; it is not in the mix.
     if (now - this.volumeAt > 250) {
       this.volumeAt = now;
-      const volume = this.config.prefs().volume;
-      const key = `${volume.music}/${volume.effects}`;
-      if (key !== this.volumeKey) {
-        if (this.volumeKey !== '') transport.edited();
-        this.volumeKey = key;
-      }
       this.applyVolume();
     }
     transport.setLoop(this.config.loop());

@@ -360,11 +360,16 @@ export function audioCodecControl(ctx: SettingsContext): HTMLElement {
 export function loudnessControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'To -14 LUFS',
-    checked: exportPrefs(ctx).audio.normalize,
+    checked: exportPrefs(ctx).timeline.mix.master.normalize,
     name: 'loudness',
     onChange: (normalize) => {
       const current = exportPrefs(ctx);
-      ctx.update({ export: { ...current, audio: { ...current.audio, normalize } } });
+      const { mix } = current.timeline;
+      const timeline = {
+        ...current.timeline,
+        mix: { ...mix, master: { ...mix.master, normalize } },
+      };
+      ctx.update({ export: { ...current, timeline } });
     },
   });
 }

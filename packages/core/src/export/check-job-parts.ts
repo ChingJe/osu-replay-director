@@ -24,7 +24,6 @@ import {
   MOTION_BLUR_LIMITS,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
-  TARGET_LUFS_LIMITS,
   WEBCODECS_CODECS,
 } from './job.ts';
 
@@ -175,23 +174,6 @@ export function checkVideo(value: unknown, path: string): void {
   } else {
     fail(`${path}.encoder.kind`, 'webcodecs or ffmpeg');
   }
-}
-
-export function checkAudio(value: unknown, path: string): void {
-  const fields = object(value, path, [
-    'music',
-    'effects',
-    'normalize',
-    'targetLufs',
-    'fadeInMs',
-    'fadeOutMs',
-  ]);
-  number(fields.music, `${path}.music`, 0, 100);
-  number(fields.effects, `${path}.effects`, 0, 100);
-  boolean(fields.normalize, `${path}.normalize`);
-  number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
-  number(fields.fadeInMs, `${path}.fadeInMs`, 0, 5000);
-  number(fields.fadeOutMs, `${path}.fadeOutMs`, 0, 10000);
 }
 
 /** How the gameplay looks (`GameplayLook`), every switch given. */

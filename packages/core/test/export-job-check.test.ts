@@ -323,6 +323,18 @@ describe('checkExportJob', () => {
           if (clip.kind === 'element') clip.elementId = 'nowhere';
         }),
       ],
+      [
+        'job must be an object with the fields version, source, look, timeline, video, output, online',
+        edited((job) => (job.audio = { music: 80, effects: 80, normalize: true })),
+      ],
+      [
+        'timeline.master must be present',
+        edited((job) => Reflect.deleteProperty(job.timeline, 'master')),
+      ],
+      [
+        'timeline.master.targetLufs must be',
+        edited((job) => (job.timeline.master.targetLufs = -30)),
+      ],
       ['timeline.clockRate must be', edited((job) => (job.timeline.clockRate = 0))],
       ['video.fps must be one of', edited((job) => Object.assign(job.video, { fps: 50 }))],
     ];

@@ -44,7 +44,6 @@ export interface MixProject {
   readonly frameMs: number;
   /** The hashes of the files the library lacks. */
   readonly offline: ReadonlySet<string>;
-  readonly volume: { readonly music: number; readonly effects: number };
   /** The audio tracks soloed in the timeline. */
   readonly solo: ReadonlySet<string>;
   /** The loudness the export normalises to (LUFS); null when it does not normalise. */
@@ -115,7 +114,6 @@ export class PreviewMix {
         offline: project.offline,
         sounds,
         media,
-        volume: project.volume,
         solo: { preview: true, tracks: project.solo },
         // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
         range: from > 0 ? { start: from, end: total, fadeMs: 0 } : null,
@@ -155,7 +153,7 @@ export class PreviewMix {
    * mixing came before is not applied (the newer one measures again).
    */
   private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
-    const key = JSON.stringify([project.volume, project.normalize, [...project.offline]]);
+    const key = JSON.stringify([project.normalize, [...project.offline]]);
     const last = this.measured;
     if (
       last !== null &&
@@ -196,7 +194,6 @@ export class PreviewMix {
       offline: project.offline,
       sounds,
       media,
-      volume: project.volume,
       solo: { preview: false, tracks: new Set() },
       range: null,
     });

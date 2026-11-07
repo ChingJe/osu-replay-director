@@ -503,13 +503,13 @@ describe('the settings screen', () => {
     ]);
     const prefs = (await stored()).export as {
       video: { fps: number; quality: string; motionBlur: { enabled: boolean; frames: number } };
-      audio: { normalize: boolean };
+      timeline: { mix: { master: { normalize: boolean } } };
       output: { folder: string; fileNameTemplate: string };
     };
     expect(prefs.video.fps).toBe(120);
     expect(prefs.video.quality).toBe('archive');
     expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4 });
-    expect(prefs.audio.normalize).toBe(false);
+    expect(prefs.timeline.mix.master.normalize).toBe(false);
     expect(prefs.output).toEqual({
       folder: '/home/someone/Videos/replays',
       fileNameTemplate: '{title}: {bogus} {mods}',

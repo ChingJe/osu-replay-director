@@ -3,15 +3,15 @@
  * scenes), its time line (the edit time line: the tracks of clips that make the video and its
  * sound, see `edit/`), and how the video and its audio are encoded and named.
  *
- * A job is plain data. The page builds it from what the player shows (the skin, the volumes,
- * the time line the user edited), so the video is what the preview showed; it travels over IPC
+ * A job is plain data. The page builds it from what the player shows (the skin, the time line
+ * the user edited, whose mix is the video's sound: the volumes of the player and of the studio's
+ * listening are not part of it), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
  * files the command line accepts. Every entry point reads a job with `parseExportJob`
  * (`parse-job.ts`): only a job of the current version is read, and `checkExportJob`
  * (`validate.ts`) checks it.
  *
- * Units: times in milliseconds, sizes in pixels of the output frame, volumes in percent (0–100,
- * as the player's sliders), bitrates in bits per second.
+ * Units: times in milliseconds, sizes in pixels of the output frame, bitrates in bits per second.
  */
 
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
@@ -268,41 +268,6 @@ export const DEFAULT_VIDEO_SETTINGS: Readonly<VideoSettings> = Object.freeze({
 export const EXPORT_SAMPLE_RATE = 48_000;
 export const EXPORT_AUDIO_CHANNELS = 2;
 
-/** The integrated loudness YouTube plays at, LUFS. */
-export const DEFAULT_TARGET_LUFS = -14;
-/** The loudness targets accepted, LUFS. */
-export { TARGET_LUFS_LIMITS } from '../edit/limits.ts';
-
-/**
- * How the audio is mixed. The volumes are the player's music and effect sliders when the job was
- * made (what the preview played); the master slider is the listener's own and is not applied.
- */
-export interface AudioSettings {
-  /** Music volume, percent (0–100), on the player's curve (`volumeGain`). */
-  music: number;
-  /** Hit sound (effects) volume, percent. */
-  effects: number;
-  /**
-   * Scale the finished mix to `targetLufs` integrated loudness (ITU-R BS.1770-4, gated), but
-   * never so far that a sample peak goes above -1 dBFS (no limiter: the gain is lowered
-   * instead). Off: the mix is written at the volumes as they are.
-   */
-  normalize: boolean;
-  targetLufs: number;
-  /** The music fades in over this at the start of the video, 0–5,000 ms. */
-  fadeInMs: number;
-  /** The video's sound fades out over this at its end, 0–10,000 ms. */
-  fadeOutMs: number;
-}
-
-/** Default fades and loudness; the volumes come from the player. */
-export const DEFAULT_AUDIO_MIX = Object.freeze({
-  normalize: true,
-  targetLufs: DEFAULT_TARGET_LUFS,
-  fadeInMs: 1000,
-  fadeOutMs: 2000,
-});
-
 // ---------------------------------------------------------------------------
 // Output
 // ---------------------------------------------------------------------------
@@ -349,7 +314,6 @@ export interface ExportJob {
   look: ExportLook;
   timeline: EditTimeline;
   video: VideoSettings;
-  audio: AudioSettings;
   /**
    * Where and under which name, and `range`: only video ms `[start, end)` (from the in point to
    * the out point; `start` on a frame of the video), the frames of which are the whole video's

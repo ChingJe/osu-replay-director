@@ -62,7 +62,6 @@ describe('applyLayoutPresetToJob', () => {
       layoutPreset.parts.cursor!.auto,
     );
     expect(job.video).toEqual(layoutPreset.parts.export!.video);
-    expect(job.audio).toEqual(layoutPreset.parts.export!.audio);
     expect(job.output.fileNameTemplate).toBe('{player} - {title}');
   });
 
@@ -136,7 +135,8 @@ describe('layoutPresetChanges', () => {
     now.skin!.gameplay.backgroundDim = 0.5;
     now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
     now.export!.video.fps = 60;
-    now.export!.audio.music = 40;
+    now.timeline!.mix.master.volumeDb = -3;
+    now.timeline!.mix.gameplay.stems.hitsoundsDb = -2;
     now.thumb = applyTemplate(now.thumb!, 'bold');
     now.thumb.elements.push(newElement('text', 'user-1', 'Note'));
     now.thumb.fields = {};
@@ -153,11 +153,12 @@ describe('layoutPresetChanges', () => {
       { part: 'scenes', label: 'Results', from: 'Showcase', to: 'Top plays' },
       { part: 'timeline', label: 'Beatmap card', from: 'off', to: '6 s' },
       { part: 'timeline', label: 'Failure screen', from: 'freeze', to: 'classic' },
+      { part: 'timeline', label: 'Hit sounds level', from: '0 dB', to: '-2 dB' },
+      { part: 'timeline', label: 'Master volume', from: '0 dB', to: '-3 dB' },
       { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },
       { part: 'skin', label: 'Background dim', from: '0.8', to: '0.5' },
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
-      { part: 'export', label: 'Music volume', from: '70', to: '40' },
       { part: 'thumb', label: 'Thumbnail template', from: 'minimal', to: 'bold' },
       {
         part: 'thumb',

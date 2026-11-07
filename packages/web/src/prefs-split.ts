@@ -40,7 +40,6 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     playback: without(playback, 'audioOffsetMs'),
     export: {
       video: without(exported.video, 'encoder'),
-      audio: exported.audio,
       output: { fileNameTemplate: exported.output.fileNameTemplate },
       timeline: exported.timeline,
       scenes: exported.scenes,

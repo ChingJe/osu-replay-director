@@ -80,7 +80,6 @@ export async function exportAudio(
     offline: missing,
     sounds,
     media: mixed,
-    volume: job.audio,
     solo: { preview: false, tracks: new Set() },
     range: job.output.range,
   });
@@ -88,8 +87,7 @@ export async function exportAudio(
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
-  if (job.audio.normalize) {
-    scale(pcm, normalizationGain(measureLoudness(pcm), job.audio.targetLufs));
-  }
+  const { normalize, targetLufs } = job.timeline.master;
+  if (normalize) scale(pcm, normalizationGain(measureLoudness(pcm), targetLufs));
   return pcm;
 }

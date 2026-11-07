@@ -9,7 +9,6 @@ import { MEDIA_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixSources } from '../src/export/audio/mix-plan.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
 import type { TimedSound } from '../src/playback/sounds.ts';
-import { volumeGain } from '../src/audio/volume.ts';
 
 const INFO = {
   hitSound: 0,
@@ -86,8 +85,6 @@ function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixS
     samplesOf,
     speed: { rate: 1.5, pitch: 1 },
     failSound: 'failsound',
-    musicVolume: 80,
-    effectsVolume: 60,
     files: new Map(),
     mediaGain: () => 1,
     ...extra,
@@ -112,11 +109,11 @@ describe('planMix', () => {
     expect(cue).toMatchObject({ at: play.at, duration: play.duration, from: play.source.from });
     expect(cue.speed).toEqual({ rate: 1.5, pitch: 1 });
     expect(cue.windDown).toBeUndefined();
-    // The music volume (80 %) is in the constant; 0 dB everywhere else.
-    expect(cue.level.constant).toBe(volumeGain(80));
+    // No volume of the player's sliders is in the constant: 0 dB everywhere is exactly 1.
+    expect(cue.level.constant).toBe(1);
   });
 
-  it('places every hit sound of the play’s range at its beatmap time, on the effects volume', () => {
+  it('places every hit sound of the play’s range at its beatmap time, on the hit sounds stem', () => {
     const schedule = scheduleOf(timeline());
     const play = schedule.gameplay[0]!;
     const plan = planMix(sources(schedule));
@@ -125,8 +122,8 @@ describe('planMix', () => {
     expect(hits).toHaveLength(600);
     expect(hits[0]!.at).toBeCloseTo(play.at, 9);
     expect(hits[300]!.at).toBeCloseTo(play.at + 30_000 / 1.5, 6);
-    // Sample gain 0.5 × effects volume 60 %, no other factor: 0 dB stems are exactly 1.
-    expect(hits[0]!.level.constant).toBe(0.5 * volumeGain(60));
+    // The sample's own gain 0.5, no other factor: 0 dB stems are exactly 1.
+    expect(hits[0]!.level.constant).toBe(0.5);
   });
 
   it('leaves out the sounds outside the item’s source range', () => {
@@ -159,12 +156,11 @@ describe('planMix', () => {
     ];
     const plan = planMix(sources(schedule, { sounds }));
     const db = (dB: number) => 10 ** (dB / 20);
-    const effects = volumeGain(60);
     const [hit, combo] = plan.sounds;
     expect(plan.sounds.map((sound) => sound.sample)).toEqual(['hit', 'combobreak']);
-    expect(hit!.level.constant).toBeCloseTo(0.5 * effects * db(-12), 12);
-    expect(combo!.level.constant).toBeCloseTo(effects * db(6), 12);
-    expect(plan.music[0]!.level.constant).toBeCloseTo(volumeGain(80) * db(-6), 12);
+    expect(hit!.level.constant).toBeCloseTo(0.5 * db(-12), 12);
+    expect(combo!.level.constant).toBeCloseTo(db(6), 12);
+    expect(plan.music[0]!.level.constant).toBeCloseTo(db(-6), 12);
   });
 
   it('plays the slider and spinner loops over the item with their rates', () => {
@@ -256,7 +252,7 @@ describe('planMix', () => {
     };
     const plan = planMix(sources(schedule));
     expect(plan.whooshes).toEqual([
-      { at: 0, duration: 400, offset: 600, level: { constant: 0.5 * volumeGain(60), curves: [] } },
+      { at: 0, duration: 400, offset: 600, level: { constant: 0.5, curves: [] } },
     ]);
   });
 });

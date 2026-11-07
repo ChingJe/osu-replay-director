@@ -25,7 +25,6 @@ import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,
-  checkAudio,
   checkGameplayLook,
   checkLibraryId,
   checkSource,
@@ -121,7 +120,6 @@ export function checkExportJob(value: unknown): string | null {
       'look',
       'timeline',
       'video',
-      'audio',
       'output',
       'online',
     ]);
@@ -133,7 +131,6 @@ export function checkExportJob(value: unknown): string | null {
     checkEditTimeline(fields.timeline, 'timeline', { layout, assets });
     checkAssetList(layout, assets, fields.timeline as EditTimeline, 'look.assets');
     checkVideo(fields.video, 'video');
-    checkAudio(fields.audio, 'audio');
     checkOutput(
       fields.output,
       'output',

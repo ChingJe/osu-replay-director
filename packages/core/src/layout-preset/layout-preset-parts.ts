@@ -63,7 +63,7 @@ export function layoutPresetWithParts(
 /**
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
  * theme and scenes resolved against the application's styles; the skin, as `skinId`, and the
- * gameplay look; Auto's cursor when Auto plays; the video and audio settings and the file name
+ * gameplay look; Auto's cursor when Auto plays; the video settings and the file name
  * template); the parts it lacks are left as they are. The layout preset's layout and time line are not
  * applied here: the clips of the job's time line refer to its layout and its play, so the job is
  * made in the layout preset's layout and time line to begin with (the page that makes the job applies
@@ -99,7 +99,6 @@ export function applyLayoutPresetToJob(
       );
     }
     result.video = copyData(parts.export.video);
-    result.audio = { ...parts.export.audio };
     result.output.fileNameTemplate = parts.export.fileNameTemplate;
   }
   return result;

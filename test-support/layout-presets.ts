@@ -8,7 +8,6 @@ import { AUTO_CURSOR_DEFAULTS } from '../packages/core/src/auto/auto-cursor.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
-  DEFAULT_AUDIO_MIX,
   DEFAULT_VIDEO_SETTINGS,
   applyBuiltinLayoutPreset,
 } from '../packages/core/src/index.ts';
@@ -64,7 +63,6 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       cursor: { auto: { ...structuredClone(AUTO_CURSOR_DEFAULTS), style: 'natural', seed: 7 } },
       export: {
         video: { ...structuredClone(DEFAULT_VIDEO_SETTINGS), fps: 30, quality: 'archive' },
-        audio: { music: 70, effects: 60, ...DEFAULT_AUDIO_MIX },
         fileNameTemplate: '{player} - {title}',
       },
       thumb: { ...templateDesign('minimal'), fields: { rank: { kind: 'manual', value: '1' } } },

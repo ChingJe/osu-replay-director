@@ -19,9 +19,10 @@
  *   time skip of the picture it goes with), ramping over 40 ms (`MEDIA_FADE_MS`) at its own start
  *   and stop and at each silent stretch, inside the part that sounds.
  *
- * Volumes: the music × `volumeGain(music)`, the effects (hit sounds, skin sounds, whooshes) ×
- * `volumeGain(effects)` × each sample's own volume; a video element's sound × its own volume (the
- * caller's `gainOf`). The master volume is not applied.
+ * Volumes: the schedule's levels (the time line's own: clips, tracks, groups, master) × the
+ * stems; a sample's own volume for the hit sounds and skin sounds; a video element's sound × its
+ * own volume (the caller's `gainOf`). The volumes of the player's sliders are not applied: the mix
+ * is the project's.
  */
 
 import { gainAt, minCurve, rampDown, rampUp } from '@ord/core';
@@ -29,7 +30,6 @@ import type { GainCurve } from '@ord/core';
 import type { AudioSchedule, Level } from '@ord/core/edit';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import type { TimedSound } from '../../playback/sounds.ts';
-import { volumeGain } from '../../audio/volume.ts';
 import type { LoopSpan } from './loops.ts';
 import type { MediaCue, MixPlan, MusicCue, SoundCue, WhooshCue } from './mix-types.ts';
 import type { MixSoundAction } from './samples.ts';
@@ -54,8 +54,6 @@ export interface MixSources {
   speed: MusicSpeed;
   /** The URL of the skin's `failsound`, or null. */
   failSound: string | null;
-  musicVolume: number;
-  effectsVolume: number;
   /**
    * The sound files of the time line's media clips (by hash): the key of the decoded sound and
    * the file's duration, ms (where a looping file's time wraps). A file without one is silent.
@@ -65,9 +63,9 @@ export interface MixSources {
   mediaGain(clipId: string): number;
 }
 
-/** `level` times `constant`, with `extra` curves after its own. */
-function scaled(level: Level, constant: number, ...extra: readonly Level[]): Level {
-  let product = level.constant * constant;
+/** `level` times each of `extra` (the constants multiplied, the curves after its own). */
+function scaled(level: Level, ...extra: readonly Level[]): Level {
+  let product = level.constant;
   const curves: GainCurve[] = [...level.curves];
   for (const other of extra) {
     product *= other.constant;
@@ -101,12 +99,7 @@ function spinRateCurve(
 type Gameplay = AudioSchedule['gameplay'][number];
 
 /** The hit sounds and loops of one gameplay item, on its levels. */
-function planGameplaySounds(
-  item: Gameplay,
-  sources: MixSources,
-  effectsGain: number,
-  out: SoundCue[],
-): void {
+function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]): void {
   const { rate } = item.source;
   const from = item.source.from;
   const to = from + item.duration * rate;
@@ -114,7 +107,7 @@ function planGameplaySounds(
   const levelOf = (action: MixSoundAction, gain: number): Level =>
     scaled(
       item.level,
-      gain * effectsGain,
+      { constant: gain, curves: [] },
       isEffect(action) ? item.stems.effects : item.stems.hitsounds,
     );
 
@@ -186,15 +179,17 @@ function planMedia(item: AudioSchedule['media'][number], sources: MixSources): M
     sample: file.sample,
     from: item.inPoint,
     ...(item.loop && file.durationMs > 0 ? { period: file.durationMs } : {}),
-    level: scaled(item.level, sources.mediaGain(item.clipId), { constant: 1, curves: [edges] }),
+    level: scaled(
+      item.level,
+      { constant: sources.mediaGain(item.clipId), curves: [] },
+      { constant: 1, curves: [edges] },
+    ),
   };
 }
 
 /** The mix plan of `sources.schedule`, by the rules above. Pure. */
 export function planMix(sources: MixSources): MixPlan {
   const { schedule } = sources;
-  const musicGain = volumeGain(sources.musicVolume);
-  const effectsGain = volumeGain(sources.effectsVolume);
   const music: MusicCue[] = [];
   const sounds: SoundCue[] = [];
   const whooshes: WhooshCue[] = [];
@@ -206,9 +201,9 @@ export function planMix(sources: MixSources): MixPlan {
       from: item.source.from,
       speed: { rate: item.source.rate, pitch: sources.speed.pitch },
       ...(item.windDown === null ? {} : { windDown: { ...item.windDown } }),
-      level: scaled(item.level, musicGain, item.stems.music),
+      level: scaled(item.level, item.stems.music),
     });
-    if (item.kind === 'play') planGameplaySounds(item, sources, effectsGain, sounds);
+    if (item.kind === 'play') planGameplaySounds(item, sources, sounds);
   }
   for (const song of schedule.songs) {
     music.push({
@@ -216,7 +211,7 @@ export function planMix(sources: MixSources): MixPlan {
       duration: song.duration,
       from: song.from,
       speed: song.speed === 'play' ? sources.speed : { rate: 1, pitch: 1 },
-      level: scaled(song.level, musicGain),
+      level: scaled(song.level),
     });
   }
   for (const shot of schedule.oneShots) {
@@ -225,13 +220,13 @@ export function planMix(sources: MixSources): MixPlan {
         at: shot.at,
         duration: shot.duration,
         offset: shot.offset,
-        level: scaled(shot.level, effectsGain),
+        level: scaled(shot.level),
       });
     } else if (sources.failSound !== null) {
       sounds.push({
         at: shot.at,
         sample: sources.failSound,
-        level: scaled(shot.level, effectsGain),
+        level: scaled(shot.level),
       });
     }
   }

@@ -49,7 +49,6 @@ function input(range: MixPlanInput['range']): MixPlanInput {
     offline: new Set(),
     sounds: sounds(),
     media: { files: new Map(), gainOf: () => 1 },
-    volume: { music: 100, effects: 100 },
     solo: { preview: true, tracks: new Set() },
     range,
   };

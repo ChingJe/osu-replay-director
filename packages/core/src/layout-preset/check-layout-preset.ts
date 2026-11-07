@@ -14,7 +14,6 @@
 import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import {
-  checkAudio,
   checkAutoCursor,
   checkGameplayLook,
   checkVideo,
@@ -130,9 +129,8 @@ function checkParts(
     checkAutoCursor(cursor.auto, `${path}.cursor.auto`);
   }
   if (Object.hasOwn(parts, 'export')) {
-    const settings = object(parts.export, `${path}.export`, ['video', 'audio', 'fileNameTemplate']);
+    const settings = object(parts.export, `${path}.export`, ['video', 'fileNameTemplate']);
     checkVideo(settings.video, `${path}.export.video`);
-    checkAudio(settings.audio, `${path}.export.audio`);
     text(settings.fileNameTemplate, `${path}.export.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
   }
   if (Object.hasOwn(parts, 'youtube')) checkYoutubeTemplates(parts.youtube, `${path}.youtube`);

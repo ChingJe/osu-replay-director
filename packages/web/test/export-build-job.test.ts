@@ -69,7 +69,23 @@ describe('buildExportJob', () => {
     }
   });
 
-  it('takes the look and volumes from the player, the project, and the rest from the export defaults', () => {
+  it('builds the same job whatever the listening volumes are: the mix is the project’s', () => {
+    const build = (volume: Prefs['volume']) =>
+      buildExportJob({ source: auto, prefs: { ...DEFAULT_PREFS, volume }, project: project() });
+    const reference = build(DEFAULT_PREFS.volume);
+    const volumes: Prefs['volume'][] = [
+      { master: 0, music: 0, effects: 0 },
+      { master: 100, music: 100, effects: 100 },
+      { master: 10, music: 35, effects: 90 },
+      { ...DEFAULT_PREFS.volume, master: 3 },
+      { ...DEFAULT_PREFS.volume, music: 99 },
+      { ...DEFAULT_PREFS.volume, effects: 1 },
+    ];
+    for (const volume of volumes)
+      expect(build(volume), JSON.stringify(volume)).toStrictEqual(reference);
+  });
+
+  it('takes the look from the player, the project, and the rest from the export defaults', () => {
     const prefs: Prefs = {
       ...DEFAULT_PREFS,
       skinId: 'imported:mine',
@@ -128,7 +144,8 @@ describe('buildExportJob', () => {
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.left');
     expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
     expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
-    expect(job.audio).toMatchObject({ music: 35, effects: 90, normalize: true, targetLufs: -14 });
+    expect(job).not.toHaveProperty('audio');
+    expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
     expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}', range: null });
     // The time line keeps exactly the parts the project kept, each with its transition.

@@ -5,12 +5,12 @@
  * to its default on its own; the rest is kept.
  *
  * The export defaults are what a new export starts from (the export dialog may change them for
- * one job); the look and the volumes of an export come from the player (what the preview shows).
+ * one job); the look of an export comes from the player (what the preview shows) and its sound
+ * from the project's time line.
  */
 
 import {
   AAC_BITRATES,
-  DEFAULT_AUDIO_MIX,
   DEFAULT_FILE_NAME_TEMPLATE,
   DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
@@ -20,16 +20,9 @@ import {
   MOTION_BLUR_LIMITS,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
-  TARGET_LUFS_LIMITS,
   WEBCODECS_CODECS,
 } from '@ord/core';
-import type {
-  AudioSettings,
-  EncoderSettings,
-  OutputSettings,
-  SceneStyle,
-  VideoSettings,
-} from '@ord/core';
+import type { EncoderSettings, OutputSettings, SceneStyle, VideoSettings } from '@ord/core';
 import {
   DEFAULT_MIX_RULES,
   DEFAULT_TIMELINE_RULES,
@@ -37,6 +30,7 @@ import {
   FAIL_CLIP_LIMITS,
   HUD_CONTINUITY,
   SCENE_CLIP_LIMITS,
+  TARGET_LUFS_LIMITS,
   VOLUME_LIMITS,
   checkTimelineRules,
 } from '@ord/core/edit';
@@ -96,17 +90,14 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
 /** The Video export category: what a new export starts from. */
 export interface ExportPrefs {
   readonly video: VideoSettings;
-  /** The audio settings but the volumes (those are the player's). */
-  readonly audio: Omit<AudioSettings, 'music' | 'effects'>;
   readonly output: OutputSettings;
-  /** The rules a new project's time line is laid out by (the cards, the failure, the music). */
+  /** The rules a new project's time line is laid out by (the cards, the failure, the music, the mix). */
   readonly timeline: TimelineRules;
   readonly scenes: SceneStyle;
 }
 
 export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   video: DEFAULT_VIDEO_SETTINGS,
-  audio: DEFAULT_AUDIO_MIX,
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
   timeline: DEFAULT_TIMELINE_RULES,
   scenes: DEFAULT_SCENE_STYLE,
@@ -186,22 +177,6 @@ function parseVideo(value: unknown): VideoSettings {
       shutter: inRange(blur.shutter, shutter.min, shutter.max, fallback.motionBlur.shutter),
     },
     encoder: parseEncoder(source.encoder),
-  };
-}
-
-function parseAudio(value: unknown): ExportPrefs['audio'] {
-  const source = record(value);
-  const fallback = DEFAULT_AUDIO_MIX;
-  return {
-    normalize: flag(source.normalize, fallback.normalize),
-    targetLufs: inRange(
-      source.targetLufs,
-      TARGET_LUFS_LIMITS.min,
-      TARGET_LUFS_LIMITS.max,
-      fallback.targetLufs,
-    ),
-    fadeInMs: inRange(source.fadeInMs, 0, 5000, fallback.fadeInMs),
-    fadeOutMs: inRange(source.fadeOutMs, 0, 10_000, fallback.fadeOutMs),
   };
 }
 
@@ -324,7 +299,6 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
   const source = record(value);
   return {
     video: parseVideo(source.video),
-    audio: parseAudio(source.audio),
     output: parseOutput(source.output),
     timeline: parseTimelineRules(source.timeline),
     scenes: parseSceneStyle(source.scenes),

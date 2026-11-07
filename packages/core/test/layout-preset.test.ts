@@ -1,6 +1,6 @@
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AUDIO_MIX, DEFAULT_VIDEO_SETTINGS } from '../src/export/job.ts';
+import { DEFAULT_VIDEO_SETTINGS } from '../src/export/job.ts';
 import { AUTO_CURSOR_DEFAULTS } from '../src/auto/auto-cursor.ts';
 import {
   LAYOUT_PRESET_FILE_EXTENSION,
@@ -163,7 +163,6 @@ function sampleLayoutPreset(): LayoutPreset {
       cursor: { auto: structuredClone(AUTO_CURSOR_DEFAULTS) },
       export: {
         video: structuredClone(DEFAULT_VIDEO_SETTINGS),
-        audio: { music: 70, effects: 60, ...DEFAULT_AUDIO_MIX },
         fileNameTemplate: '{player} - {title}',
       },
       thumb: sampleThumb(),
@@ -267,6 +266,12 @@ describe('checkLayoutPreset', () => {
       [
         'parts.export must be an object with the fields',
         edited((p) => Object.assign(p.parts.export!, { folder: 'C:\\Videos' })),
+      ],
+      [
+        'parts.export must be an object with the fields video, fileNameTemplate',
+        edited((p) =>
+          Object.assign(p.parts.export!, { audio: { music: 70, effects: 60, normalize: true } }),
+        ),
       ],
       [
         'parts.export must be an object with the fields',

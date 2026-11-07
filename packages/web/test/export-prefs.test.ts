@@ -45,12 +45,12 @@ describe('prefs saved before the settings screen', () => {
       motionBlur: { enabled: false, frames: 8, shutter: 1 },
       encoder: { kind: 'webcodecs', codec: 'h264' },
     });
-    expect(DEFAULT_PREFS.export.audio).toEqual({
-      normalize: true,
-      targetLufs: -14,
-      fadeInMs: 1000,
-      fadeOutMs: 2000,
+    expect(DEFAULT_PREFS.export.timeline.mix).toEqual({
+      gameplay: { volumeDb: 0, stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 } },
+      cardMusic: { volumeDb: 0 },
+      master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     });
+    expect(DEFAULT_PREFS.export).not.toHaveProperty('audio');
     expect(DEFAULT_PREFS.export.timeline.failure.style).toBe('freeze');
     expect(DEFAULT_PREFS.export.output).toEqual({
       folder: null,
@@ -70,12 +70,16 @@ describe('reading stored settings', () => {
         motionBlur: { enabled: true, frames: 2.5, shutter: 0.5 },
         encoder: { kind: 'ffmpeg', encoder: 'libx265', audioBitrate: 320_000 },
       },
-      audio: { normalize: false, targetLufs: -40, fadeInMs: 500 },
       output: { folder: '', fileNameTemplate: 'x'.repeat(201) },
       timeline: {
         hudContinuity: 'hide',
         intro: { playerCard: { enabled: false, duration: 1 }, music: 'none' },
         failure: { style: 'classic', effectMs: 99_999 },
+        mix: {
+          gameplay: { volumeDb: -3, stems: { musicDb: 40, hitsoundsDb: -2 } },
+          cardMusic: { volumeDb: 'loud' },
+          master: { volumeDb: 2, normalize: false, targetLufs: -40 },
+        },
       },
       scenes: { accent: '#FFFFFF', align: 'left' },
     });
@@ -87,11 +91,11 @@ describe('reading stored settings', () => {
       motionBlur: { enabled: true, frames: 8, shutter: 0.5 },
       encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 320_000 },
     });
-    expect(prefs.audio).toEqual({
-      normalize: false,
-      targetLufs: -14,
-      fadeInMs: 500,
-      fadeOutMs: 2000,
+    // Each bad field of the mix falls back alone: the rest is kept.
+    expect(prefs.timeline.mix).toEqual({
+      gameplay: { volumeDb: -3, stems: { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 } },
+      cardMusic: { volumeDb: 0 },
+      master: { volumeDb: 2, normalize: false, targetLufs: -14 },
     });
     expect(prefs.output).toEqual(DEFAULT_EXPORT_PREFS.output);
     expect(prefs.timeline.hudContinuity).toBe('hide');

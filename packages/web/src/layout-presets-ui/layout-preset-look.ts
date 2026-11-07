@@ -4,9 +4,9 @@
  * layout preset's parts give.
  *
  * A project keeps the layout, the theme, the scenes, the time line, the thumbnail and the YouTube
- * text; the skin and how the gameplay looks, Auto's cursor and the export settings with the music
- * and effect volumes are the player's settings, so applying a layout preset sets those there, as the
- * player's own menus do. What of a layout preset's part the application has no place for yet (the
+ * text; the skin and how the gameplay looks, Auto's cursor and the video export settings are the
+ * player's settings, so applying a layout preset sets those there, as the player's own menus do.
+ * No volume the user listens at is among them: the mix is the project's (the time line rules). What of a layout preset's part the application has no place for yet (the
  * default transition) is kept with the layout preset when the look is saved back to it.
  */
 
@@ -47,7 +47,7 @@ export interface LookSources {
     StudioProject,
     'layout' | 'theme' | 'scenes' | 'timeline' | 'thumbnail' | 'youtube'
   >;
-  readonly prefs: Pick<Prefs, 'playback' | 'showHit300' | 'auto' | 'export' | 'volume'>;
+  readonly prefs: Pick<Prefs, 'playback' | 'showHit300' | 'auto' | 'export'>;
   /** The name of the skin the video is drawn with; null when it is not known (yet). */
   readonly skinName: string | null;
 }
@@ -73,7 +73,6 @@ export function currentParts(
     cursor: { auto: prefs.auto.cursor },
     export: {
       video: prefs.export.video,
-      audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...prefs.export.audio },
       fileNameTemplate: prefs.export.output.fileNameTemplate,
     },
     thumb: project.thumbnail,
@@ -202,8 +201,7 @@ export function projectFromParts(
 /**
  * The settings with the parts of `parts` the settings keep: the skin (the library's of the
  * layout preset's skin name; the default skin when the library has none, then named by
- * `missingSkin`) and the gameplay look, Auto's cursor, and the export settings with the music
- * and effect volumes.
+ * `missingSkin`) and the gameplay look, Auto's cursor, and the video export settings.
  */
 export function prefsFromParts(
   parts: Readonly<LayoutPresetParts>,
@@ -236,14 +234,11 @@ export function prefsFromParts(
     next = { ...next, auto: { ...next.auto, cursor: structuredClone(parts.cursor.auto) } };
   }
   if (parts.export !== undefined) {
-    const { music, effects, ...mix } = parts.export.audio;
     next = {
       ...next,
-      volume: { ...next.volume, music, effects },
       export: {
         ...next.export,
         video: structuredClone(parts.export.video),
-        audio: mix,
         output: { ...next.export.output, fileNameTemplate: parts.export.fileNameTemplate },
       },
     };

@@ -14,7 +14,7 @@
 
 import type { AssetType } from '../asset-refs.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
-import type { AudioSettings, GameplayLook, VideoSettings } from '../export/job.ts';
+import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/layout-preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
 import type { VideoLayout } from '../layout/layout.ts';
@@ -46,8 +46,7 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 1;
  *   needs the `layout` (its clips show the layout's elements) and is read with it.
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
- * - `export`: the video and audio settings (with the music and effect volumes) and the file name
- *   template.
+ * - `export`: the video settings and the file name template.
  * - `thumb`: the thumbnail's design (with the values typed for its tokens, never whose play it
  *   shows).
  * - `youtube`: the title and description templates.
@@ -94,7 +93,7 @@ export interface LayoutPresetParts {
     gameplay: GameplayLook;
   };
   cursor?: { auto: NormalizedAutoCursor };
-  export?: { video: VideoSettings; audio: AudioSettings; fileNameTemplate: string };
+  export?: { video: VideoSettings; fileNameTemplate: string };
   thumb?: ThumbnailDesign;
   youtube?: YoutubeTemplates;
 }

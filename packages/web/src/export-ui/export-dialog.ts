@@ -256,11 +256,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       },
     });
     const normalize = createSwitch({
-      label: `Normalize loudness to ${draft.audio.targetLufs} LUFS`,
+      label: `Normalize loudness to ${draft.timeline.master.targetLufs} LUFS`,
       name: 'export-normalize',
-      checked: draft.audio.normalize,
+      checked: draft.timeline.master.normalize,
       onChange: (on) => {
-        draft.audio.normalize = on;
+        draft.timeline.master.normalize = on;
       },
     });
 

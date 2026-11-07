@@ -95,7 +95,8 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(prefs.skinId).toBe(DEFAULT_PREFS.skinId);
     expect(prefs.playback.backgroundDim).toBe(80);
     expect(prefs.showHit300).toBe(false);
-    expect(prefs.volume).toEqual({ ...DEFAULT_PREFS.volume, music: 70, effects: 60 });
+    // The volumes the user listens at are not the layout preset's: applying one leaves them.
+    expect(prefs.volume).toEqual(DEFAULT_PREFS.volume);
     expect(prefs.export.output.folder).toBe(DEFAULT_PREFS.export.output.folder);
     expect(prefs.auto.mods).toBe(DEFAULT_PREFS.auto.mods);
   });

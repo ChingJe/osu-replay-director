@@ -4,7 +4,6 @@
  * field at a time to check what is accepted.
  */
 import {
-  DEFAULT_AUDIO_MIX,
   DEFAULT_FILE_NAME_TEMPLATE,
   DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
@@ -88,7 +87,6 @@ export function sampleExportJob(): ExportJob {
       facts: SAMPLE_FACTS,
     }),
     video: DEFAULT_VIDEO_SETTINGS,
-    audio: { music: 80, effects: 80, ...DEFAULT_AUDIO_MIX },
     output: { folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE, range: null },
     online: EMPTY_ONLINE,
   });

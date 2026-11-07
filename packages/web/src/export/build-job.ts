@@ -3,8 +3,7 @@
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
  * its theme, its scenes' styles and options, and its edit time line), the files of its pictures, what the osu! website told the preview of the
- * play (with the players' pictures the video draws), the music and effects volumes, and the
- * export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
+ * play (with the players' pictures the video draws), and the export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
@@ -76,7 +75,6 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     },
     timeline,
     video: defaults.video,
-    audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
     output: { ...defaults.output, range: null },
     online: { ...online, avatars: drawnAvatars(online, layout, timeline) },
   });

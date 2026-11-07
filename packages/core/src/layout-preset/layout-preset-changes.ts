@@ -57,15 +57,6 @@ const GAMEPLAY_NAMES: Readonly<Record<string, string>> = {
   ignoreBeatmapSkin: 'Ignore beatmap skin',
 };
 
-const AUDIO_NAMES: Readonly<Record<string, string>> = {
-  music: 'Music volume',
-  effects: 'Effects volume',
-  normalize: 'Normalise loudness',
-  targetLufs: 'Target loudness',
-  fadeInMs: 'Fade in',
-  fadeOutMs: 'Fade out',
-};
-
 function words(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'on' : 'off';
   return String(value);
@@ -172,6 +163,37 @@ export function layoutPresetChanges(
       changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
     }
     push('timeline', 'HUD across cuts', before.hudContinuity, after.hudContinuity);
+    const level = (db: number): string => `${db} dB`;
+    const { gameplay: playBefore, master: masterBefore } = before.mix;
+    const { gameplay: playAfter, master: masterAfter } = after.mix;
+    push('timeline', 'Game sound level', level(playBefore.volumeDb), level(playAfter.volumeDb));
+    push(
+      'timeline',
+      'Card music level',
+      level(before.mix.cardMusic.volumeDb),
+      level(after.mix.cardMusic.volumeDb),
+    );
+    push(
+      'timeline',
+      'Music level',
+      level(playBefore.stems.musicDb),
+      level(playAfter.stems.musicDb),
+    );
+    push(
+      'timeline',
+      'Hit sounds level',
+      level(playBefore.stems.hitsoundsDb),
+      level(playAfter.stems.hitsoundsDb),
+    );
+    push(
+      'timeline',
+      'Effects level',
+      level(playBefore.stems.effectsDb),
+      level(playAfter.stems.effectsDb),
+    );
+    push('timeline', 'Master volume', level(masterBefore.volumeDb), level(masterAfter.volumeDb));
+    push('timeline', 'Normalise loudness', masterBefore.normalize, masterAfter.normalize);
+    push('timeline', 'Target loudness', masterBefore.targetLufs, masterAfter.targetLufs);
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
     push('skin', 'Skin', saved.skin.name, now.skin.name);
@@ -224,10 +246,6 @@ export function layoutPresetChanges(
         from: '',
         to: 'changed',
       });
-    }
-    for (const [key, label] of Object.entries(AUDIO_NAMES)) {
-      const read = (audio: object) => (audio as Record<string, unknown>)[key];
-      push('export', label, read(before.audio), read(after.audio));
     }
     push('export', 'File name', before.fileNameTemplate, after.fileNameTemplate);
   }
