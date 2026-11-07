@@ -209,6 +209,22 @@ describe('dragging an edge of a card join', () => {
     expect(offer.current(state)).toBeNull();
   });
 
+  it('takes the offer away with an undo, and brings it back with a redo', () => {
+    const { state, pointer, play, join } = setUp();
+    const id = play().id;
+    const offer = new JoinOffer();
+    state.select({ clips: [id] });
+    const { start } = join(id);
+    const drag = joinEdgeDrag(pointer, at(start), id, 'start', offer);
+    drag.move(at(start - 500));
+    drag.finish(at(0));
+    expect(offer.current(state)).toBe(id);
+    state.undo();
+    expect(offer.current(state)).toBeNull();
+    state.redo();
+    expect(offer.current(state)).toBe(id);
+  });
+
   it('does nothing at a join between plays', () => {
     const { state, pointer, play } = setUp();
     const id = play().id;
