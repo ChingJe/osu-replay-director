@@ -633,7 +633,6 @@
   font: 500 9px/9px var(--font-mono);
   overflow: hidden;
   white-space: nowrap;
-  pointer-events: auto;
 }
 .tl-hold--framed span {
   padding: 0 3px;
