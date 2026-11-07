@@ -5,7 +5,7 @@
  */
 
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
-import type { VideoClip, VideoTrack } from '../edit-timeline.ts';
+import type { GameplayClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import type { Join } from '../transition.ts';
 
 /** The joins of a track by the id of the clip they lead into (see `trackJoins`). */
@@ -17,16 +17,40 @@ export interface Incoming {
   left: VideoClip;
 }
 
+/** A join between two gameplay clips, and a join with a card. */
+export type PlayJoin = Join & { join: { kind: 'play' } };
+export type CardJoin = Join & { join: { kind: 'card' } };
+
+/**
+ * What a track shows: a clip; inside the window of a join between plays, the two plays; inside
+ * the window of a join with a card, the clips on its two sides (a play, a failure effect or a
+ * card). The kind of window says which join it is, so that a play window is typed with two plays.
+ */
 export type Presence =
   | { kind: 'clip'; clip: VideoClip; incoming: Incoming | null }
   | {
       kind: 'window';
-      join: Join;
-      left: VideoClip;
-      right: VideoClip;
+      join: PlayJoin;
+      left: GameplayClip;
+      right: GameplayClip;
       /** The join into the left clip, when it has one (its HUD may still be fading back in). */
       leftIncoming: Incoming | null;
+    }
+  | {
+      kind: 'cardWindow';
+      join: CardJoin;
+      left: VideoClip;
+      right: VideoClip;
+      leftIncoming: Incoming | null;
     };
+
+function isCardJoin(join: Join): join is CardJoin {
+  return join.join.kind === 'card';
+}
+
+function isPlayJoin(join: Join): join is PlayJoin {
+  return join.join.kind === 'play';
+}
 
 /** Where the clip at `index` ends: at the next clip's start when they touch (within rounding). */
 function endOf(clips: readonly VideoClip[], index: number, clockRate: number): number {
@@ -63,13 +87,13 @@ export function presenceAt(
     if ((join?.start ?? clip.start) > t) break;
     if (clip.disabled) continue;
     if (join !== undefined && join.duration > 0 && t >= join.start && t < join.end) {
-      return {
-        kind: 'window',
-        join,
-        left: clips[index - 1]!,
-        right: clip,
-        leftIncoming: index >= 2 ? incomingOf(clips, index - 1, joins) : null,
-      };
+      const left = clips[index - 1]!;
+      const leftIncoming = index >= 2 ? incomingOf(clips, index - 1, joins) : null;
+      if (isCardJoin(join)) return { kind: 'cardWindow', join, left, right: clip, leftIncoming };
+      if (isPlayJoin(join) && left.kind === 'gameplay' && clip.kind === 'gameplay') {
+        return { kind: 'window', join, left, right: clip, leftIncoming };
+      }
+      throw new RangeError('A join between plays must be between two gameplay clips');
     }
     if (t >= clip.start && t < endOf(clips, index, clockRate)) {
       found = { kind: 'clip', clip, incoming: incomingOf(clips, index, joins) };

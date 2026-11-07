@@ -116,7 +116,7 @@ export function buildFramePlan(
   for (const state of states) {
     if (state === null || state.presence === null) continue;
     const { presence } = state;
-    if (presence.kind === 'window' && presence.join.join.kind === 'card') {
+    if (presence.kind === 'cardWindow') {
       const drawn = cardWindowLayers({
         join: presence.join,
         left: presence.left,
@@ -139,8 +139,8 @@ export function buildFramePlan(
     if (presence.kind === 'window') {
       const drawn = windowLayers({
         join: presence.join,
-        left: presence.left as Extract<VideoClip, { kind: 'gameplay' }>,
-        right: presence.right as Extract<VideoClip, { kind: 'gameplay' }>,
+        left: presence.left,
+        right: presence.right,
         track: state.index,
         clockRate: rate,
         play,
