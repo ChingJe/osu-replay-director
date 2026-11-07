@@ -33,6 +33,7 @@ import {
   onFrameGrid,
   previewHash,
   previewLevel,
+  previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
 import { launchWithLongMap, openPlay, openStudioWith } from './preview-setup.ts';
@@ -127,6 +128,30 @@ async function selectJoin(id: string): Promise<void> {
   await page.waitForSelector('[data-select="clip-transition"]');
 }
 
+/**
+ * Checks that the picture in the middle of a window is a blend of the picture before it and the
+ * one after it: where the two differ much, nearly everywhere the window's pixel (summed over its
+ * colours) lies strictly between theirs. A transition that did nothing would leave the window as
+ * the card (or as the play), and one that cut would leave nothing between.
+ */
+function expectBetween(before: Buffer, window: Buffer, after: Buffer): void {
+  expect(window.length).toBe(before.length);
+  let differing = 0;
+  let between = 0;
+  const sum = (pixels: Buffer, at: number): number =>
+    pixels[at]! + pixels[at + 1]! + pixels[at + 2]!;
+  for (let at = 0; at < before.length; at += 4 * 7) {
+    const a = sum(before, at);
+    const b = sum(after, at);
+    if (Math.abs(a - b) < 90) continue;
+    differing++;
+    const w = sum(window, at);
+    if (w > Math.min(a, b) && w < Math.max(a, b)) between++;
+  }
+  expect(differing).toBeGreaterThan(1000);
+  expect(between / differing, `${between} of ${differing} pixels`).toBeGreaterThan(0.8);
+}
+
 /** Puts the playhead at video time `ms` with a click on the ruler. */
 async function seekVideo(ms: number): Promise<void> {
   const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
@@ -203,6 +228,11 @@ describeWithFfmpeg('the transitions at the cards', () => {
     const inPlay = await previewLevel(page, cut);
     console.info(`levels: card ${inCard}, window ${inWindow}, play ${inPlay}`);
     expect(inWindow).toBeGreaterThan(Math.min(inCard, inPlay) / 2);
+    await expectBetween(
+      await previewPixels(page, cut - 3000),
+      await previewPixels(page, middle),
+      await previewPixels(page, cut),
+    );
 
     // The time line marks the play's held first frame, on the card.
     const held = page.locator('[data-held="first"][data-held-of="play"]');

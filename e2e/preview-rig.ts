@@ -102,6 +102,13 @@ function rgba(png: Buffer): Buffer {
   return result.stdout;
 }
 
+/** The preview's pixels at video time `ms` as RGBA bytes, once the frame is exactly the video's. */
+export async function previewPixels(page: Page, ms: number): Promise<Buffer> {
+  await previewHash(page, ms);
+  const url = await page.evaluate(() => window.__ordTestPreview!.png());
+  return rgba(Buffer.from(url!.split(',')[1]!, 'base64'));
+}
+
 /**
  * How bright the preview's picture at video time `ms` is, once the frame is exactly the video's:
  * the mean of its colour values (0 black to 255 white).
