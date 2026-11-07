@@ -215,7 +215,14 @@ describe('framePlanAt: a failure effect before a card', () => {
     const layers = layersAt(value, 1900);
     expect(kinds(layers)).toEqual(['fail', 'scene']);
     expect(layers[0]).toMatchObject({ clipId: 'fx', progress: 1 });
-    expect(layers[1]).toMatchObject({ clipId: 'end', settle: 1 - ease(0.5) });
+    // The card fades in over the effect; with no play under it there is no background to settle into.
+    expect(layers[1]).toMatchObject({ clipId: 'end', mix: ease(0.5), settle: null });
+  });
+
+  it('settles no background at any point of the window', () => {
+    for (const t of [1500, 1900, 2200]) {
+      expect(ofKind(layersAt(value, t), 'scene')[0]!.settle).toBeNull();
+    }
   });
 });
 

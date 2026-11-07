@@ -95,6 +95,9 @@ export function cardWindowLayers(input: CardWindowInput): CardWindowLayers {
     left: { drawn: mix.leftDrawn, factor: mix.left, play: null, card: null } as CardSide,
     right: { drawn: mix.rightDrawn, factor: mix.right, play: null, card: null } as CardSide,
   };
+  // The card is on top; between two cards the right one is.
+  const topPosition = cardAt === 'left' ? 'left' : 'right';
+  const underPosition = topPosition === 'left' ? 'right' : 'left';
   /** The layer of one side; `top` marks the card drawn over the other side. */
   const layerOf = (position: 'left' | 'right', top: boolean): Layer => {
     const clip = position === 'left' ? left : right;
@@ -127,8 +130,10 @@ export function cardWindowLayers(input: CardWindowInput): CardWindowLayers {
       case 'scene': {
         const card = cardTimeAt(clip, time, input.edgesOf(clip));
         side.card = card;
-        // A crossfade between a card and a play settles the card's background into the play's.
-        const overPlay = top && cardAt !== 'both' && join.kind === 'crossfade';
+        // Only a card over a play settles its background into the play's: a failure effect or
+        // another card under it has no play background to settle into.
+        const under = underPosition === 'left' ? left : right;
+        const overPlay = top && under.kind === 'gameplay' && join.kind === 'crossfade';
         const layer: SceneLayer = {
           kind: 'scene',
           clipId: clip.id,
@@ -160,9 +165,6 @@ export function cardWindowLayers(input: CardWindowInput): CardWindowLayers {
     };
     return { layers: [layer, cover], left: sides.left, right: sides.right };
   }
-  // The card is on top; between two cards the right one is.
-  const topPosition = cardAt === 'left' ? 'left' : 'right';
-  const underPosition = topPosition === 'left' ? 'right' : 'left';
   const under = layerOf(underPosition, false);
   const top = layerOf(topPosition, true);
   return { layers: [under, top], left: sides.left, right: sides.right };
