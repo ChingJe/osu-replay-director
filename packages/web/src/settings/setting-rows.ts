@@ -429,6 +429,17 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'card-transition',
+    category: 'video',
+    group: 'Cards',
+    label: 'Card transitions',
+    description:
+      'New projects start with this transition between a card and the gameplay (the opening cards, the results, the failure card). Each one can be changed on the time line.',
+    keywords: 'transition crossfade fade cut card opening results align gameplay sound',
+    help: 'settings-card-transition',
+    wide: true,
+  },
+  {
     id: 'audio-codec',
     category: 'video',
     group: 'Audio',

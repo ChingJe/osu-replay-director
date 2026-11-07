@@ -80,6 +80,7 @@ import {
   resolutionControl,
   usesFfmpeg,
 } from './video-rows.ts';
+import { cardTransitionControl } from './transition-rows.ts';
 
 export { SETTINGS_CATEGORIES };
 export type { SettingsCategory };
@@ -147,6 +148,7 @@ const BUILDERS: Readonly<
   quality: { build: qualityControl },
   'motion-blur': { build: motionBlurControl },
   'audio-codec': { build: audioCodecControl },
+  'card-transition': { build: cardTransitionControl },
   loudness: { build: loudnessControl },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
