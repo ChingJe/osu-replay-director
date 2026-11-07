@@ -91,17 +91,32 @@ export interface Bounds {
   readonly bottom: number;
 }
 
+/** The pixels of a PNG as RGBA bytes (decoded through ffmpeg). */
+function rgba(png: Buffer): Buffer {
+  const result = spawnSync(
+    FFMPEG,
+    ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
+    { input: png, maxBuffer: 256 * 1024 * 1024 },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
+  return result.stdout;
+}
+
+/**
+ * How bright the preview's picture at video time `ms` is, once the frame is exactly the video's:
+ * the mean of its colour values (0 black to 255 white).
+ */
+export async function previewLevel(page: Page, ms: number): Promise<number> {
+  await previewHash(page, ms);
+  const url = await page.evaluate(() => window.__ordTestPreview!.png());
+  const pixels = rgba(Buffer.from(url!.split(',')[1]!, 'base64'));
+  let sum = 0;
+  for (let i = 0; i < pixels.length; i += 4) sum += pixels[i]! + pixels[i + 1]! + pixels[i + 2]!;
+  return sum / ((pixels.length / 4) * 3);
+}
+
 /** Where and by how much two PNGs of the same size differ (decoded as RGBA through ffmpeg). */
 function differenceOf(a: Buffer, b: Buffer): Difference {
-  const rgba = (png: Buffer): Buffer => {
-    const result = spawnSync(
-      FFMPEG,
-      ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
-      { input: png, maxBuffer: 256 * 1024 * 1024 },
-    );
-    if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
-    return result.stdout;
-  };
   const x = rgba(a);
   const y = rgba(b);
   if (x.length !== y.length)

@@ -15,7 +15,13 @@ import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { comparePreviewWithExport, onFrameGrid, playStart, waitForPreview } from './preview-rig.ts';
+import {
+  comparePreviewWithExport,
+  onFrameGrid,
+  playStart,
+  previewLevel,
+  waitForPreview,
+} from './preview-rig.ts';
 import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
@@ -121,6 +127,38 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
         { name: 'play blurred later', at: 2000 },
       ],
     });
+  }, 900_000);
+});
+
+describe('the preview of a clip that fades', () => {
+  it('draws the fade of a clip as the export does, and the picture is dimmer while it fades in', async () => {
+    const from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        const main = project.timeline.video.find((track) => track.id === 'main')!;
+        main.clips.find((clip) => clip.kind === 'gameplay')!.fadeInMs = 1000;
+        project.inOut = { in: from, out: from + 3000 };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const { unequal } = await comparePreviewWithExport(page, from, {
+      span: 3000,
+      scenarios: [
+        { name: 'fading in', at: 300 },
+        { name: 'half faded in', at: 500 },
+        { name: 'faded in', at: 1500 },
+      ],
+    });
+    expect(unequal).toEqual([]);
+    // The fade is drawn: the picture is dimmer 0.3 s into it than once it is over.
+    const fading = await previewLevel(page, from + 300);
+    const faded = await previewLevel(page, from + 1500);
+    expect(fading).toBeGreaterThan(0);
+    expect(fading).toBeLessThan(faded * 0.6);
+    expect(render.errors).toEqual([]);
   }, 900_000);
 });
 
