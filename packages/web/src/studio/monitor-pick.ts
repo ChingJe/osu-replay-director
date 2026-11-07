@@ -184,7 +184,7 @@ function boxOfLayer(
       return {
         box: REFERENCE_FRAME,
         centre: centreOf(REFERENCE_FRAME),
-        opacity: layer.placement.opacity,
+        opacity: layer.placement.opacity * layer.mix,
       };
     case 'element': {
       const box = layer.placement.rect ?? resolvedRects.get(layer.elementId);

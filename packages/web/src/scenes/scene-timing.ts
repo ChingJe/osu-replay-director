@@ -71,6 +71,12 @@ export function motionLook(
   return look;
 }
 
+/** Which of a card's own entrance and exit play; a side that leaves them out is at rest there. */
+export interface CardEdges {
+  readonly entrance: boolean;
+  readonly exit: boolean;
+}
+
 /**
  * How much of the card shows at `sceneTime` of a scene lasting `duration` (its alpha in
  * {@link cardLook}): the layout's elements drawn over the scene fade in and out with it.
@@ -79,23 +85,46 @@ export function cardAlpha(
   template: Pick<SceneTemplate, 'inMs' | 'outMs'>,
   sceneTime: number,
   duration: number,
+  edges: CardEdges,
 ): number {
-  return cardLook(template, sceneTime, duration).alpha;
+  return cardLook(template, sceneTime, duration, edges).alpha;
 }
 
 /**
  * The whole card at `sceneTime`: it fades in and grows from 96 % over `inMs`, and fades out over
- * the last `outMs`, growing very slightly as it goes.
+ * the last `outMs`, growing very slightly as it goes. A side whose `edges` are off is at rest:
+ * a transition into or out of the card does that fade instead.
  */
 export function cardLook(
   template: Pick<SceneTemplate, 'inMs' | 'outMs'>,
   sceneTime: number,
   duration: number,
+  edges: CardEdges,
 ): { alpha: number; scale: number } {
-  const entrance = template.inMs > 0 ? easeOut(clampUnit(sceneTime / template.inMs)) : 1;
-  const exit = template.outMs > 0 ? clampUnit((duration - sceneTime) / template.outMs) : 1;
+  const entrance =
+    template.inMs > 0 && edges.entrance ? easeOut(clampUnit(sceneTime / template.inMs)) : 1;
+  const exit =
+    template.outMs > 0 && edges.exit ? clampUnit((duration - sceneTime) / template.outMs) : 1;
   return {
     alpha: Math.min(entrance, exit),
     scale: (0.96 + 0.04 * entrance) * (1 + 0.015 * (1 - exit)),
+  };
+}
+
+/**
+ * How a card's beatmap background looks `settle` of the way (0 to 1) into the play's: the blur
+ * (in template pixels) fades to none and the dimming goes from the template's to the play's
+ * `playDim`. `settle` null is the template's own look, untouched.
+ */
+export function settledBackground(
+  background: { readonly blur: number; readonly dim: number },
+  settle: number | null,
+  playDim: number,
+): { blur: number; dim: number } {
+  if (settle === null) return { blur: background.blur, dim: background.dim };
+  const k = clampUnit(settle);
+  return {
+    blur: background.blur * (1 - k),
+    dim: background.dim + (clampUnit(playDim) - background.dim) * k,
   };
 }

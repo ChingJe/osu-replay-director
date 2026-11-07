@@ -21,7 +21,32 @@ import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
 import { parseColour, scenePalette } from './scene-style.ts';
 import type { ElementView } from './scene-style.ts';
-import { cardLook, motionLook, motionProgress, templateTime } from './scene-timing.ts';
+import {
+  cardLook,
+  motionLook,
+  motionProgress,
+  settledBackground,
+  templateTime,
+} from './scene-timing.ts';
+import type { CardEdges } from './scene-timing.ts';
+
+/**
+ * How a scene is shown beyond its time: which of the card's own entrance and exit play, and how
+ * far its background has settled into the play's (`settle`, 0 to 1, null when it has not; `playDim`
+ * is the play's background dim, 0 to 1, which the background dims to).
+ */
+export interface SceneShow {
+  readonly edges: CardEdges;
+  readonly settle: number | null;
+  readonly playDim: number;
+}
+
+/** A scene on its own: its entrance and exit play, its background is its template's. */
+export const SCENE_AT_REST: SceneShow = {
+  edges: { entrance: true, exit: true },
+  settle: null,
+  playDim: 0,
+};
 
 export interface SceneView {
   /** What the scene draws, in the frame's pixels; the caller puts it on its stage. */
@@ -29,7 +54,7 @@ export interface SceneView {
   /** Lays the scene out for an output frame of this size. */
   layout(frame: { width: number; height: number }): void;
   /** Shows the scene at `sceneTime` (ms since its start) of a scene lasting `duration` ms. */
-  update(sceneTime: number, duration: number): void;
+  update(sceneTime: number, duration: number, show?: SceneShow): void;
   destroy(): void;
 }
 
@@ -73,6 +98,13 @@ class PixiSceneView implements SceneView {
   private readonly textures: Texture[];
   private readonly backdrop: Sprite | null = null;
   private readonly blur: BlurFilter | null = null;
+  /** The dimming over the background, and the level it is drawn at. */
+  private readonly dim = new Graphics();
+  private dimDrawn = Number.NaN;
+  /** Whether the blur filter is on the background. */
+  private blurred = true;
+  /** The output frame, in pixels (set by `layout`). */
+  private frame: { width: number; height: number } = FRAME;
   /** Frame pixels per template pixel. */
   private frameScale = 1;
 
@@ -97,7 +129,7 @@ class PixiSceneView implements SceneView {
       }
       this.background.addChild(this.backdrop);
     }
-    this.background.addChild(new Graphics());
+    this.background.addChild(this.dim);
 
     const context = { data, palette: scenePalette(theme), avatar: images.avatar };
     const shown = new Set(
@@ -117,25 +149,15 @@ class PixiSceneView implements SceneView {
 
   layout(frame: { width: number; height: number }): void {
     const scale = frame.height / FRAME.height;
-    const { background } = this.template;
-    const dim = this.background.children[this.background.children.length - 1] as Graphics;
-    const solid = parseColour(background.colour, 0x000000);
-    dim.clear().rect(0, 0, frame.width, frame.height);
-    if (this.backdrop) {
-      dim.fill({ color: 0x000000, alpha: background.dim });
-      // Cover the frame, with room for the blur at the edges.
-      const margin = background.blur * scale * 2;
-      const texture = this.backdrop.texture;
-      const cover = Math.max(
-        (frame.width + margin * 2) / texture.width,
-        (frame.height + margin * 2) / texture.height,
-      );
-      this.backdrop.scale.set(cover);
-      this.backdrop.position.set(frame.width / 2, frame.height / 2);
-      if (this.blur) this.blur.strength = background.blur * scale;
-    } else dim.fill(solid);
-
+    this.frame = { width: frame.width, height: frame.height };
     this.frameScale = scale;
+    const { background } = this.template;
+    this.dimDrawn = Number.NaN;
+    if (this.backdrop) this.setBackground(this.backdrop, background.blur, background.dim);
+    else {
+      const solid = parseColour(background.colour, 0x000000);
+      this.dim.clear().rect(0, 0, frame.width, frame.height).fill(solid);
+    }
     this.card.scale.set(scale);
     this.card.pivot.set(FRAME.width / 2, FRAME.height / 2);
     this.card.position.set(frame.width / 2, frame.height / 2);
@@ -147,8 +169,43 @@ class PixiSceneView implements SceneView {
     sharpen(this.card);
   }
 
-  update(sceneTime: number, duration: number): void {
-    const look = cardLook(this.template, sceneTime, duration);
+  /**
+   * Draws the beatmap background with `blur` (template pixels) and `dim` (0 to 1). The picture
+   * covers the frame with room for the blur at its edges (none left when there is no blur), so
+   * the edges of the picture are never in view.
+   */
+  private setBackground(backdrop: Sprite, blur: number, dim: number): void {
+    const { width, height } = this.frame;
+    if (dim !== this.dimDrawn) {
+      this.dim.clear().rect(0, 0, width, height).fill({ color: 0x000000, alpha: dim });
+      this.dimDrawn = dim;
+    }
+    const strength = blur * this.frameScale;
+    const margin = strength * 2;
+    const { texture } = backdrop;
+    const cover = Math.max(
+      (width + margin * 2) / texture.width,
+      (height + margin * 2) / texture.height,
+    );
+    backdrop.scale.set(cover);
+    backdrop.position.set(width / 2, height / 2);
+    if (this.blur) {
+      this.blur.strength = strength;
+      // A blur of nothing is no filter: the picture is drawn as it is.
+      const filtered = strength > 0;
+      if (filtered !== this.blurred) {
+        backdrop.filters = filtered ? [this.blur] : null;
+        this.blurred = filtered;
+      }
+    }
+  }
+
+  update(sceneTime: number, duration: number, show: SceneShow = SCENE_AT_REST): void {
+    if (this.backdrop) {
+      const background = settledBackground(this.template.background, show.settle, show.playDim);
+      this.setBackground(this.backdrop, background.blur, background.dim);
+    }
+    const look = cardLook(this.template, sceneTime, duration, show.edges);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
     const time = templateTime(sceneTime, duration, this.template.idealMs);

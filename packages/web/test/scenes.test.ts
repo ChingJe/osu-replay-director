@@ -25,11 +25,14 @@ import {
   cardLook,
   motionLook,
   motionProgress,
+  settledBackground,
   templateTime,
 } from '../src/scenes/scene-timing.ts';
 import { scenePalette, styleColour } from '../src/scenes/scene-style.ts';
 import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
+
+const BOTH = { entrance: true, exit: true } as const;
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
 const OFFLINE = sampleSceneData({ online: false, failed: false });
@@ -412,22 +415,55 @@ describe('scene timing', () => {
 
   it('fades the card in and out with the scene', () => {
     const template = { inMs: 500, outMs: 400 };
-    expect(cardLook(template, 0, 5000)).toEqual({ alpha: 0, scale: 0.96 });
-    expect(cardLook(template, 2000, 5000)).toEqual({ alpha: 1, scale: 1 });
-    expect(cardLook(template, 4800, 5000).alpha).toBeCloseTo(0.5);
-    expect(cardLook(template, 5000, 5000).alpha).toBe(0);
+    expect(cardLook(template, 0, 5000, BOTH)).toEqual({ alpha: 0, scale: 0.96 });
+    expect(cardLook(template, 2000, 5000, BOTH)).toEqual({ alpha: 1, scale: 1 });
+    expect(cardLook(template, 4800, 5000, BOTH).alpha).toBeCloseTo(0.5);
+    expect(cardLook(template, 5000, 5000, BOTH).alpha).toBe(0);
   });
 
   it('fades the layout’s elements over the scene with the card', () => {
     const template = { inMs: 500, outMs: 400 };
     // In: from nothing, eased; in the middle: whole; out: linear to nothing at the end.
-    expect(cardAlpha(template, 0, 5000)).toBe(0);
-    expect(cardAlpha(template, 250, 5000)).toBeCloseTo(1 - 0.5 ** 3, 9);
-    expect(cardAlpha(template, 500, 5000)).toBe(1);
-    expect(cardAlpha(template, 2500, 5000)).toBe(1);
-    expect(cardAlpha(template, 4800, 5000)).toBeCloseTo(0.5, 9);
-    expect(cardAlpha(template, 5000, 5000)).toBe(0);
+    expect(cardAlpha(template, 0, 5000, BOTH)).toBe(0);
+    expect(cardAlpha(template, 250, 5000, BOTH)).toBeCloseTo(1 - 0.5 ** 3, 9);
+    expect(cardAlpha(template, 500, 5000, BOTH)).toBe(1);
+    expect(cardAlpha(template, 2500, 5000, BOTH)).toBe(1);
+    expect(cardAlpha(template, 4800, 5000, BOTH)).toBeCloseTo(0.5, 9);
+    expect(cardAlpha(template, 5000, 5000, BOTH)).toBe(0);
     // A card without an entrance or an exit shows whole throughout.
-    expect(cardAlpha({ inMs: 0, outMs: 0 }, 0, 5000)).toBe(1);
+    expect(cardAlpha({ inMs: 0, outMs: 0 }, 0, 5000, BOTH)).toBe(1);
+  });
+
+  it('settles the background of a card into the play’s', () => {
+    const background = { blur: 40, dim: 0.5 };
+    // Not settling: the template's own look, whatever the play's dim is.
+    expect(settledBackground(background, null, 0.9)).toEqual(background);
+    expect(settledBackground(background, 0, 0.9)).toEqual(background);
+    // Settled: no blur, the play's dimming.
+    expect(settledBackground(background, 1, 0.9)).toEqual({ blur: 0, dim: 0.9 });
+    // Between: linear in both; the dim can go darker or lighter.
+    expect(settledBackground(background, 0.25, 0.9)).toEqual({ blur: 30, dim: 0.6 });
+    expect(settledBackground(background, 0.5, 0.1)).toEqual({ blur: 20, dim: 0.3 });
+    // Out of range is held.
+    expect(settledBackground(background, 1.5, 0.9)).toEqual({ blur: 0, dim: 0.9 });
+    expect(settledBackground(background, -1, 0.9)).toEqual(background);
+  });
+
+  it('leaves a side of the card to the transition that takes it over', () => {
+    const template = { inMs: 500, outMs: 400 };
+    // No entrance: whole from the first instant, and at its full size.
+    expect(cardLook(template, 0, 5000, { entrance: false, exit: true })).toEqual({
+      alpha: 1,
+      scale: 1,
+    });
+    // No exit: whole to the last instant.
+    expect(cardAlpha(template, 5000, 5000, { entrance: true, exit: false })).toBe(1);
+    expect(cardLook(template, 5000, 5000, { entrance: true, exit: false })).toEqual({
+      alpha: 1,
+      scale: 1,
+    });
+    // The side that stays plays as before.
+    expect(cardAlpha(template, 0, 5000, { entrance: true, exit: false })).toBe(0);
+    expect(cardAlpha(template, 5000, 5000, { entrance: false, exit: true })).toBe(0);
   });
 });

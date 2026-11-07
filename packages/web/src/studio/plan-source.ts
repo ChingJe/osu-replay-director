@@ -5,11 +5,12 @@
  */
 
 import { jobElements } from '@ord/core';
-import type { LayoutRect, SceneKind } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
 import { framePlanAt, groupPivot } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
+import type { FollowedCard } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
 import type { StudioState } from './studio-state.ts';
@@ -22,7 +23,7 @@ export interface PlanSourceConfig {
   /** The boxes of the elements as drawn now, reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** How much of a card shows at an instant (the fade of the elements that follow it). */
-  cardFade(card: { scene: SceneKind; sceneTime: number; sceneDuration: number }): number;
+  cardFade(card: FollowedCard): number;
 }
 
 export class PlanSource {

@@ -434,11 +434,16 @@ export class Compositor {
     this.ensureBase(target, canvas);
     const view = this.input.scenes.get(layer.scene);
     if (view === undefined) return;
-    view.update(layer.sceneTime, layer.sceneDuration);
+    // The card settles into the play's background: the play's own dimming is the one it settles to.
+    view.update(layer.sceneTime, layer.sceneDuration, {
+      edges: layer.edges,
+      settle: layer.settle,
+      playDim: this.input.game.backgroundDim,
+    });
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
+    this.kit.drawMapped([view.display], map, placement.opacity * layer.mix, crop, target);
   }
 
   // ---- the failure effect ------------------------------------------------------------------------
@@ -550,8 +555,8 @@ export class Compositor {
     const { placement, elementId } = layer;
     const data = this.dataOf(layer, layers, time);
     if (data === null) return;
-    const opacity = elementOpacity(layer, ({ scene, sceneTime, sceneDuration }) =>
-      cardAlpha(this.input.sceneLooks[scene].template, sceneTime, sceneDuration),
+    const opacity = elementOpacity(layer, ({ scene, sceneTime, sceneDuration, edges }) =>
+      cardAlpha(this.input.sceneLooks[scene].template, sceneTime, sceneDuration, edges),
     );
     if (!(opacity > 0)) return;
     const { elements, resolvedRects } = this.input;

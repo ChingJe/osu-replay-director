@@ -7,6 +7,7 @@
 
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { SceneKind, SceneLook } from '@ord/core';
+import type { FollowedCard } from '../geometry/layer-place.ts';
 import { projectScenes } from '../playback/video-look.ts';
 import { cardAlpha } from '../scenes/scene-timing.ts';
 import { settledTime } from './scene-inspector.ts';
@@ -30,8 +31,13 @@ export class StudioScenes {
   }
 
   /** How much of the card a layer follows shows (what the layout's elements over it fade with). */
-  fade(card: { scene: SceneKind; sceneTime: number; sceneDuration: number }): number {
-    return cardAlpha(this.lookOf(card.scene).template, card.sceneTime, card.sceneDuration);
+  fade(card: FollowedCard): number {
+    return cardAlpha(
+      this.lookOf(card.scene).template,
+      card.sceneTime,
+      card.sceneDuration,
+      card.edges,
+    );
   }
 
   /** The time into a card of `duration` ms at which all of it has appeared and none has gone. */

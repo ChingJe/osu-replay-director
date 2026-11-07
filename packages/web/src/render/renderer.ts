@@ -550,6 +550,11 @@ export class GameRenderer {
     return this.renderer;
   }
 
+  /** How dark the background is under the play, 0 (none) to 1 (black). */
+  get backgroundDim(): number {
+    return this.dimAmount;
+  }
+
   /**
    * The whole gameplay picture as an effect drawn over a play may change it (the export's
    * failure effect sinks it, fades it and takes its colour away); nothing else of the scene.

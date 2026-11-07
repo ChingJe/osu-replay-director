@@ -179,6 +179,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     contextLost: false,
     pixiRenderer: {},
     stageLook: stage,
+    backgroundDim: 0.8,
     setPlayfield() {},
     trackShot() {
       tracked.push(1);
@@ -643,12 +644,22 @@ describe('the cards', () => {
       sceneTime: 200,
       sceneDuration: 1500,
       placement: own,
+      mix: 0.5,
+      settle: 0.25,
+      edges: { entrance: false, exit: true },
     } as Layer;
     frame(rigged, planOf(layer));
-    expect(view.update).toHaveBeenCalledWith(200, 1500);
+    // The view is told how far the background has settled, to the play's dimming, and which of
+    // the card's own entrance and exit play.
+    expect(view.update).toHaveBeenCalledWith(200, 1500, {
+      edges: { entrance: false, exit: true },
+      settle: 0.25,
+      playDim: 0.8,
+    });
+    // The card's opacity is the clip's times the transition's.
     expect(callsOf('drawMapped')[0]).toMatchObject({
       contents: ['card'],
-      opacity: 0.9,
+      opacity: 0.9 * 0.5,
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
