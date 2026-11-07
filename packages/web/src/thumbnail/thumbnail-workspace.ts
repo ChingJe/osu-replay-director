@@ -594,7 +594,7 @@ export class ThumbnailWorkspace {
         state.committed.thumbnail,
         state.committed.youtube,
         layoutPresets,
-        state.project.presetId,
+        state.project.layoutPresetId,
       );
       if (told !== null) toast(told, 'success');
     } catch (error) {

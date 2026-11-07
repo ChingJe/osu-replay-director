@@ -423,7 +423,7 @@ describeWithFfmpeg('the video element', () => {
   });
 
   it('travels with a layout preset into another library and draws the same there', async () => {
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
     await page.fill('[data-field="layout-preset-name"]', 'With a video');
@@ -456,7 +456,7 @@ describeWithFfmpeg('the video element', () => {
     try {
       await openStudio(other);
       await answerImportDialog(other.app, [file]);
-      await other.page.click('[data-tab="presets"]');
+      await other.page.click('[data-tab="layouts"]');
       await other.page.click('[data-studio="import-layout-preset"]');
       await other.page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
       expect(await other.page.textContent('dialog[data-dialog="layout-preset-import"]')).toContain(

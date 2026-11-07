@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
   builtinSceneTemplate,
@@ -35,7 +35,9 @@ const ONLINE = sampleSceneData({ online: true, failed: false });
 const OFFLINE = sampleSceneData({ online: false, failed: false });
 const FAILED = sampleSceneData({ online: true, failed: true });
 /** The flat theme of the showcase preset. */
-const DIRECTOR_THEME = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!.theme;
+const DIRECTOR_THEME = BUILTIN_LAYOUT_PRESETS.find(
+  (preset) => preset.id === 'builtin:showcase',
+)!.theme;
 
 /** The ids of a template's elements that are drawn for `data`, after closing up. */
 function drawn(template: SceneTemplate, data: SceneData): Map<string, SceneRect> {
@@ -152,7 +154,7 @@ describe('scene text and data', () => {
   });
 
   it('closes the flat scenes up without the API, for a failed play and with switches off', () => {
-    const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
     const looks = resolveSceneLooks(showcase.scenes, BUILTIN_STYLES).scenes;
     const ids = (kind: keyof typeof looks, data: SceneData, options = looks[kind].options) => {
       const { template } = looks[kind];

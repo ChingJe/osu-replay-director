@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
@@ -27,7 +27,7 @@ import {
 } from '../src/studio/layout-edit.ts';
 import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/studio/snapping.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { presetLook, settingsScenes } from '../src/studio/project.ts';
+import { layoutPresetLook, settingsScenes } from '../src/studio/project.ts';
 import {
   loadProject,
   newState,
@@ -140,7 +140,7 @@ describe('layout edits', () => {
     expect(addableBuiltins(layout)).toContain('stars');
     expect(addableBuiltins(layout)).not.toContain('pp');
     expect(elementOf(addBuiltin(layout, 'stars'), 'stars').visible).toBe(true);
-    const bare = presetLook(BUILTIN_PRESETS[2]!.id)!.layout;
+    const bare = layoutPresetLook(BUILTIN_LAYOUT_PRESETS[2]!.id)!.layout;
     expect(bare.elements.some((element) => element.id === 'leaderboard')).toBe(false);
     const added = addBuiltin(bare, 'leaderboard');
     expect(added.elements.at(-1)).toMatchObject({ id: 'leaderboard', visible: true });
@@ -192,7 +192,7 @@ function project(): StudioProject {
     scenes: SCENES,
     timeline: newTimeline(),
     inOut: { in: null, out: null },
-    presetId: 'builtin:stable-plus',
+    layoutPresetId: 'builtin:stable-plus',
     edited: false,
     thumbnail: templateDesign(),
     thumbnailSource: { kind: 'project' },
@@ -224,7 +224,7 @@ describe('the studio’s state', () => {
   });
 
   it('marks the default look edited after a change of the look, not of the time line', () => {
-    const state = newState({ ...project(), presetId: null });
+    const state = newState({ ...project(), layoutPresetId: null });
     state.commit({ timeline: { ...state.timeline, hudContinuity: 'hide' } }, 'HUD', false);
     expect(state.project.edited).toBe(false);
     state.commit({ layout: updateElement(state.layout, 'pp', { opacity: 0.5 }) }, 'Opacity');
@@ -260,7 +260,7 @@ describe('the studio’s state', () => {
   it('starts again from a project without the history', () => {
     const state = newState(project());
     state.commit({ layout: updateElement(state.layout, 'pp', { opacity: 0.5 }) }, 'Opacity');
-    state.reset({ ...project(), presetId: null });
+    state.reset({ ...project(), layoutPresetId: null });
     expect(state.undoLabel).toBeNull();
     expect(elementOf(state.layout, 'pp').opacity).toBe(1);
   });
@@ -269,8 +269,8 @@ describe('the studio’s state', () => {
     const state = newState(project());
     state.commit({ layout: addBuiltin(state.layout, 'stars') }, 'Add');
     state.selectElement('stars');
-    const noHud = presetLook('builtin:no-hud')!;
-    state.commit({ ...noHud, presetId: 'builtin:no-hud', edited: false }, 'Apply No HUD');
+    const noHud = layoutPresetLook('builtin:no-hud')!;
+    state.commit({ ...noHud, layoutPresetId: 'builtin:no-hud', edited: false }, 'Apply No HUD');
     expect(state.element).toBeNull();
     expect(state.project.edited).toBe(false);
   });

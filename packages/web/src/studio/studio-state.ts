@@ -288,7 +288,7 @@ export class StudioState {
   }
 
   /**
-   * The project with `change` made to it: its look marked as changed from its preset (or from the
+   * The project with `change` made to it: its look marked as changed from its layout preset (or from the
    * default look) unless `look` is false (an edit of the time line only), and the time line's
    * element clips brought to a layout that changed.
    */
@@ -449,7 +449,7 @@ export class StudioState {
     return label;
   }
 
-  /** Forgets a selection the project no longer has (after an undo, a preset). */
+  /** Forgets a selection the project no longer has (after an undo, a layout preset). */
   private dropMissingSelection(): void {
     const { layout, timeline } = this.history.current;
     if (

@@ -53,7 +53,7 @@ const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
 };
 
 /**
- * The choice of a scene's look that a project or a preset keeps: the style and its option values
+ * The choice of a scene's look that a project or a layout preset keeps: the style and its option values
  * (the card is the style's template).
  */
 export interface SceneChoice {

@@ -133,7 +133,7 @@ beforeAll(async () => {
   await waitForPlayback(page, (now) => !now.playing);
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback[data-studio]');
-  await page.click('[data-tab="presets"]');
+  await page.click('[data-tab="layouts"]');
 });
 
 afterAll(async () => {
@@ -144,18 +144,18 @@ describe('layout presets', () => {
   let saved: StoredLayoutPreset;
 
   it('save the look as a layout preset, listed in the Presets tab', async () => {
-    await page.click('[data-preset="builtin:showcase"]');
-    await page.waitForSelector('[data-preset="builtin:showcase"][aria-pressed="true"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     await page.click('[data-studio="save-layout-preset"]');
     await nameDialog('Channel look');
     // The layout preset is saved once the dialog has closed (after the files it packs are listed).
-    await page.waitForSelector('[data-preset^="layoutPreset:"][aria-pressed="true"]');
+    await page.waitForSelector('[data-layout-preset^="layoutPreset:"][aria-pressed="true"]');
     const found = (await layoutPresets()).find(
       (entry) => entry.layoutPreset.manifest.name === 'Channel look',
     );
     expect(found).toBeDefined();
     saved = found!;
-    expect(saved.layoutPreset.manifest.basePreset).toBe('builtin:showcase');
+    expect(saved.layoutPreset.manifest.baseLayoutPreset).toBe('builtin:showcase');
     expect(Object.keys(saved.layoutPreset.parts)).toEqual([
       'layout',
       'theme',
@@ -170,7 +170,9 @@ describe('layout presets', () => {
     ]);
     expect(saved.layoutPreset.parts.skin!.name).toBe('Clean');
     expect(saved.layoutPreset.parts.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
-    await page.waitForSelector(`[data-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`);
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`,
+    );
     expect(await page.textContent('[data-studio="status"]')).toContain('Channel look');
   });
 
@@ -178,11 +180,11 @@ describe('layout presets', () => {
     // Hiding an element changes the layout.
     await selectElement(page, 'pp');
     await page.click('[data-studio="toggle-element"]');
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.waitForSelector('[data-studio="modified"]');
     expect(await page.textContent('[data-studio="modified"]')).toContain('Layout');
     expect(await page.textContent('[data-studio="status"]')).toContain('edited');
-    await shot('layout-presets-presets-tab');
+    await shot('layout-presets-layouts-tab');
     await page.click('[data-studio="save-to-layout-preset"]');
     // The layout preset has saved tracks, so the dialog asks what to save again (all ticked).
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
@@ -208,12 +210,14 @@ describe('layout presets', () => {
     await page.click(`[data-layout-preset-menu="${saved.id}"]`);
     await page.click('[data-item="delete"]');
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-    await page.waitForSelector(`[data-preset="layoutPreset:${saved.id}"]`, { state: 'detached' });
+    await page.waitForSelector(`[data-layout-preset="layoutPreset:${saved.id}"]`, {
+      state: 'detached',
+    });
     expect((await layoutPresets()).some((entry) => entry.id === saved.id)).toBe(false);
 
     // Another look meanwhile, so that applying the layout preset changes it back.
-    await page.click('[data-preset="builtin:no-hud"]');
-    await page.waitForSelector('[data-preset="builtin:no-hud"][aria-pressed="true"]');
+    await page.click('[data-layout-preset="builtin:no-hud"]');
+    await page.waitForSelector('[data-layout-preset="builtin:no-hud"][aria-pressed="true"]');
 
     await answerImportDialog(launched.app, [file]);
     await page.click('[data-studio="import-layout-preset"]');
@@ -237,10 +241,12 @@ describe('layout presets', () => {
       (entry) => entry.layoutPreset.manifest.name === 'Channel look',
     )!;
     expect(imported.layoutPreset.parts).toEqual(saved.layoutPreset.parts);
-    await page.waitForSelector(`[data-preset="layoutPreset:${imported.id}"][aria-pressed="true"]`);
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${imported.id}"][aria-pressed="true"]`,
+    );
     // The playback loads again (a layout preset's settings), then the export has the layout preset's look.
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.locator('[data-studio="import-layout-preset"]').scrollIntoViewIfNeeded();
     await shot('layout-presets-mine');
     const job = await exportedJob();

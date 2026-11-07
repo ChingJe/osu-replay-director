@@ -169,8 +169,8 @@ export {
   checkComponentTheme,
   classicThemeWithAccent,
 } from './theme/theme.ts';
-export { applyPreset } from './layout-preset/presets.ts';
-export { BUILTIN_PRESETS } from './layout-preset/builtin-presets.ts';
+export { applyBuiltinLayoutPreset } from './layout-preset/builtin-layout-preset.ts';
+export { BUILTIN_LAYOUT_PRESETS } from './layout-preset/builtin-layout-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,

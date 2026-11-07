@@ -2,16 +2,16 @@
    and the import and export dialogs. Flat and dense, as the studio. */
 
 /* A layout preset's row: the preset button and its menu. */
-.studio-preset-row {
+.studio-layout-preset-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px;
 }
-.studio-preset-row .studio-preset {
+.studio-layout-preset-row .studio-layout-preset {
   margin-bottom: 2px;
 }
-.studio-preset-menu {
+.studio-layout-preset-menu {
   color: var(--color-text-3);
 }
 

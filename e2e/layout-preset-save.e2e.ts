@@ -163,7 +163,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
   });
 
   it('saves the look as a layout preset, the video left out', async () => {
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Moved bar');
@@ -232,7 +232,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
       'Colours.mp4',
     );
     await savedProjectWhen(page, (saved) => clipsOf(saved.project.timeline, another).length > 0);
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'No clips');

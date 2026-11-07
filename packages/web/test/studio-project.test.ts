@@ -11,7 +11,7 @@ import {
   templateDesign,
 } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import { presetLook, projectOf, settingsScenes } from '../src/studio/project.ts';
+import { layoutPresetLook, projectOf, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import {
   FACTS,
@@ -113,7 +113,7 @@ describe('the scenes of a project', () => {
 describe('presets and scenes', () => {
   it('apply the scenes a built-in preset names', () => {
     for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:no-hud']) {
-      const look = presetLook(id)!;
+      const look = layoutPresetLook(id)!;
       expect(Object.keys(look.scenes).sort(), id).toEqual(
         ['beatmapCard', 'failCard', 'playerCard', 'results'].sort(),
       );
@@ -124,24 +124,24 @@ describe('presets and scenes', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     // Minimal was a built-in preset of an earlier version.
-    const kept = { ...project, presetId: 'builtin:minimal', edited: false };
+    const kept = { ...project, layoutPresetId: 'builtin:minimal', edited: false };
     saveProject('replay:1', kept, store);
     const read = loadProject('replay:1', CENTRED, store);
-    expect(read.presetId).toBeNull();
+    expect(read.layoutPresetId).toBeNull();
     expect(read.edited).toBe(true);
     expect(read.layout).toEqual(project.layout);
     // A layout preset's id is kept as it is.
-    saveProject('replay:1', { ...project, presetId: 'layoutPreset:3' }, store);
-    expect(loadProject('replay:1', CENTRED, store).presetId).toBe('layoutPreset:3');
-    expect(presetLook('builtin:minimal')).toBeNull();
+    saveProject('replay:1', { ...project, layoutPresetId: 'layoutPreset:3' }, store);
+    expect(loadProject('replay:1', CENTRED, store).layoutPresetId).toBe('layoutPreset:3');
+    expect(layoutPresetLook('builtin:minimal')).toBeNull();
   });
 
   it('let the failure card follow the effect unless the preset has a card of its own', () => {
     // Stable+ names the partial result, which belongs to the freeze effect: it follows.
-    expect(presetLook('builtin:stable-plus')!.scenes.failCard).toBeNull();
-    expect(presetLook('builtin:no-hud')!.scenes.failCard).toBeNull();
+    expect(layoutPresetLook('builtin:stable-plus')!.scenes.failCard).toBeNull();
+    expect(layoutPresetLook('builtin:no-hud')!.scenes.failCard).toBeNull();
     // Showcase's compact card belongs to its look: it is chosen.
-    expect(presetLook('builtin:showcase')!.scenes.failCard).toEqual({
+    expect(layoutPresetLook('builtin:showcase')!.scenes.failCard).toEqual({
       styleId: 'builtin:failCard.compact',
       options: { judgements: true },
     });
@@ -160,7 +160,7 @@ describe('presets and scenes', () => {
 
   it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
     const base = loadProject('replay:1', CENTRED, projectMemory());
-    const state = newState({ ...base, presetId: 'builtin:stable-plus' });
+    const state = newState({ ...base, layoutPresetId: 'builtin:stable-plus' });
     state.commit(
       {
         scenes: {

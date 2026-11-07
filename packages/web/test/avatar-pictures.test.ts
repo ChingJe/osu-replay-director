@@ -9,10 +9,10 @@ import { Sprite, Text, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  applyPreset,
+  applyBuiltinLayoutPreset,
   defaultLayout,
   defaultOptions,
   defaultSkinIni,
@@ -124,7 +124,9 @@ const STATE: HudState = {
 /** An element in the style `styleId`, with its default options, where the presets put it. */
 function element(styleId: string): PlacedElement {
   const placed = [
-    ...BUILTIN_PRESETS.flatMap((preset) => applyPreset(preset, BUILTIN_STYLES).layout.elements),
+    ...BUILTIN_LAYOUT_PRESETS.flatMap(
+      (preset) => applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).layout.elements,
+    ),
     ...defaultLayout().elements,
   ].find((candidate) => candidate.styleId === styleId);
   if (placed === undefined) throw new Error(styleId);

@@ -8,8 +8,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  applyPreset,
-  BUILTIN_PRESETS,
+  applyBuiltinLayoutPreset,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   createRules,
   defaultLayout,
@@ -244,8 +244,8 @@ describe('a job’s online data', () => {
         { userId: 77, sha256: 'b'.repeat(64) },
       ],
     };
-    const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
-    const boards = applyPreset(showcase, BUILTIN_STYLES).layout;
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+    const boards = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).layout;
     // The leaderboard with avatars: every player's.
     expect(drawnAvatars(online, boards, NO_SCENES)).toEqual(online.avatars);
     // Its avatars off, and no other element with a picture: none.

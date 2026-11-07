@@ -65,7 +65,7 @@ function checkManifest(value: unknown, path: string): void {
     'createdAt',
     'appVersion',
     'description',
-    'basePreset',
+    'baseLayoutPreset',
   ]);
   text(fields.name, `${path}.name`, LAYOUT_PRESET_LIMITS.name);
   text(fields.author, `${path}.author`, LAYOUT_PRESET_LIMITS.author, 0);
@@ -74,8 +74,8 @@ function checkManifest(value: unknown, path: string): void {
   if (fields.description !== null) {
     text(fields.description, `${path}.description`, LAYOUT_PRESET_LIMITS.description, 0);
   }
-  if (fields.basePreset !== null) {
-    pattern(fields.basePreset, `${path}.basePreset`, PRESET_ID, 'a preset id');
+  if (fields.baseLayoutPreset !== null) {
+    pattern(fields.baseLayoutPreset, `${path}.baseLayoutPreset`, PRESET_ID, 'a preset id');
   }
 }
 

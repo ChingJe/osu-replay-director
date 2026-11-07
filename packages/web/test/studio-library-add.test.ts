@@ -32,7 +32,7 @@ function project(): StudioProject {
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
-    presetId: null,
+    layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     thumbnailSource: { kind: 'project' },

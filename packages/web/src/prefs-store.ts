@@ -15,20 +15,20 @@ import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { joinPrefs, splitPrefs } from './prefs-split.ts';
 
-/** The preset or layout preset the user chose last: its `presetId` and, to name it, its name. */
-export interface SelectedPreset {
+/** The preset or layout preset the user chose last: its `layoutPresetId` and, to name it, its name. */
+export interface SelectedLayoutPreset {
   readonly id: string;
   readonly name: string;
 }
 
-/** The key of the portable settings the chosen preset is kept under. */
-const SELECTED_KEY = 'selectedPreset';
+/** The key of the portable settings the chosen layout preset is kept under. */
+const SELECTED_KEY = 'selectedLayoutPreset';
 
 /** How long after a change the prefs are written (a run of changes is written once). */
 const WRITE_DELAY_MS = 400;
 
 let current: Prefs = DEFAULT_PREFS;
-let selected: SelectedPreset | null = null;
+let selected: SelectedLayoutPreset | null = null;
 /** The text last written (or read) of each half, so that an unchanged half is not written. */
 const written = { portable: '', machine: '' };
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +43,7 @@ let blocked = false;
 let listeningOn: unknown = null;
 
 /** The choice stored as `value`; null when it is not one. */
-function readSelected(value: unknown): SelectedPreset | null {
+function readSelected(value: unknown): SelectedLayoutPreset | null {
   if (typeof value !== 'object' || value === null) return null;
   const { id, name } = value as Record<string, unknown>;
   return typeof id === 'string' && id !== '' && typeof name === 'string' ? { id, name } : null;
@@ -61,12 +61,12 @@ export function savePrefs(next: Prefs): void {
 }
 
 /** The preset or layout preset new projects start from; null (the default look) when none was chosen. */
-export function selectedPreset(): SelectedPreset | null {
+export function selectedLayoutPreset(): SelectedLayoutPreset | null {
   return selected;
 }
 
-/** Forgets the preset chosen, so that new projects start from the default look again. */
-export function forgetPreset(): void {
+/** Forgets the layout preset chosen, so that new projects start from the default look again. */
+export function forgetLayoutPreset(): void {
   setSelected(null);
 }
 
@@ -74,11 +74,11 @@ export function forgetPreset(): void {
  * Remembers that the user chose `choice` (applied it to a project, or saved the look as it): the
  * projects made from now on start from it, as it is in the library then.
  */
-export function rememberPreset(choice: SelectedPreset): void {
+export function rememberLayoutPreset(choice: SelectedLayoutPreset): void {
   setSelected(choice);
 }
 
-function setSelected(next: SelectedPreset | null): void {
+function setSelected(next: SelectedLayoutPreset | null): void {
   selected = next;
   scheduleWrite();
 }
@@ -96,7 +96,7 @@ export function portableSettings(): SettingsObject {
 
 /**
  * The prefs with the portable settings `imported` (from a settings file) in place of the
- * portable half; the settings of this computer stay. The preset new projects start from is
+ * portable half; the settings of this computer stay. The layout preset new projects start from is
  * taken too. Kept once the caller saves the prefs it gets.
  */
 export function importPortableSettings(imported: SettingsObject): Prefs {

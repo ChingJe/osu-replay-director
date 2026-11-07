@@ -12,15 +12,15 @@ import type { LayoutPreset } from '@ord/core';
 import { lookFromParts, projectScenesOf } from '../layout-presets-ui/layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from '../layout-presets-ui/layout-preset-library.ts';
 import type { Prefs } from '../prefs.ts';
-import { forgetPreset, selectedPreset } from '../prefs-store.ts';
-import type { SelectedPreset } from '../prefs-store.ts';
-import { defaultLook, presetLook, withStart } from './project.ts';
+import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs-store.ts';
+import type { SelectedLayoutPreset } from '../prefs-store.ts';
+import { defaultLook, layoutPresetLook, withStart } from './project.ts';
 import type { OpenedProject, SceneDefaults, Start } from './project.ts';
 
 /** Reads the layout preset of the library with this id; null when the library has none. */
 export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 
-/** What a new project's look is made with besides the preset: the settings' scenes and theme. */
+/** What a new project's look is made with besides the layout preset: the settings' scenes and theme. */
 export interface StartInputs {
   readonly scenes: SceneDefaults;
   readonly prefs: Pick<Prefs, 'export'>;
@@ -48,7 +48,7 @@ export function startFromLayoutPreset(
         parts.scenes === undefined
           ? base.scenes
           : projectScenesOf(parts.scenes, (rules ?? inputs.prefs.export.timeline).failure.style),
-      presetId: id,
+      layoutPresetId: id,
       edited: false,
     },
     rules,
@@ -66,7 +66,7 @@ export interface Resolved {
 
 /** The start `selected` gives, once its layout preset (if it names one) has been read. */
 export async function startOf(
-  selected: SelectedPreset,
+  selected: SelectedLayoutPreset,
   inputs: StartInputs,
   source: LayoutPresetSource,
 ): Promise<Resolved> {
@@ -80,11 +80,16 @@ export async function startOf(
   });
   const layoutPresetId = layoutPresetIdOf(selected.id);
   if (layoutPresetId === null) {
-    const look = presetLook(selected.id);
-    if (look === null) return gone('The preset');
+    const look = layoutPresetLook(selected.id);
+    if (look === null) return gone('The layout preset');
     return {
       start: {
-        look: { ...defaultLook(inputs.scenes), ...look, presetId: selected.id, edited: false },
+        look: {
+          ...defaultLook(inputs.scenes),
+          ...look,
+          layoutPresetId: selected.id,
+          edited: false,
+        },
         rules: null,
         tracks: null,
         notice: null,
@@ -127,7 +132,7 @@ export interface StartSources {
 
 /**
  * `opened` with what it starts from, when it is a new project: the layout preset given for it, else
- * the preset the user chose before. A stored project, or no choice, leaves it as it is. A choice
+ * the layout preset the user chose before. A stored project, or no choice, leaves it as it is. A choice
  * that is gone is told, and forgotten when `forgetsGone`.
  */
 export async function startNewProject(
@@ -137,10 +142,10 @@ export async function startNewProject(
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
   if (given !== undefined) return withStart(opened, startFromLayoutPreset(null, given, inputs));
-  const selected = selectedPreset();
+  const selected = selectedLayoutPreset();
   if (selected === null) return opened;
   const resolved = await startOf(selected, inputs, source);
-  if (resolved.gone && forgetsGone === true) forgetPreset();
+  if (resolved.gone && forgetsGone === true) forgetLayoutPreset();
   return withStart(opened, resolved.start);
 }
 

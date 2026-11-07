@@ -2,7 +2,7 @@
  * The studio: the player's second state (E, or the "Studio" button), one screen with the
  * player. Around the picture, which becomes the monitor (the video itself, drawn from its frame
  * plan and played with its mix by the preview: see `studio-preview.ts`), it puts the library
- * (presets, elements, layers) at the left, the inspector at the right and the timeline below; the
+ * (layouts, elements, layers) at the left, the inspector at the right and the timeline below; the
  * player's controls stay under the monitor and play the video in video time.
  * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
  * the edit time line (its tracks, groups, clips, links and transitions, on the timeline panel).
@@ -65,7 +65,7 @@ function styleName(element: Readonly<PlacedElement>): string {
 export class Studio {
   /** The top bar's button that opens and closes it. */
   readonly button: HTMLButtonElement;
-  /** The top bar's project and preset status. */
+  /** The top bar's project and layout preset status. */
   readonly status: HTMLElement;
   /** The header's project name and save state. */
   readonly saveStatus: HTMLElement;
@@ -417,9 +417,9 @@ export class Studio {
   }
 
   private updateStatus(): void {
-    const { name: preset, edited } = this.library.presets.status();
+    const { name: preset, edited } = this.library.layouts.status();
     this.status.replaceChildren(
-      el('span', { text: 'Preset ' }),
+      el('span', { text: 'Layout ' }),
       el('b', { text: preset ?? 'Default' }),
     );
     if (edited) {

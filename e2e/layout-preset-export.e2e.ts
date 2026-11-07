@@ -3,11 +3,11 @@
 // the pp channels and the osu! API answered by made-up data (see fake-online.ts), and every element
 // and scene must be drawn in the style its preset names (the export reports no style warnings),
 // the same pixels on a second export.
-// A frame of each is written as a PNG to `test-results/e2e/style-presets` (`ORD_EXPORT_FRAMES_DIR`
+// A frame of each is written as a PNG to `test-results/e2e/layout-preset-export` (`ORD_EXPORT_FRAMES_DIR`
 // names another folder).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_PRESETS, BUILTIN_STYLES, applyPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/pr
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
-const framesDir = exportFramesDir('style-presets');
+const framesDir = exportFramesDir('layout-preset-export');
 
 let launched: LaunchedApp;
 let page: Page;
@@ -108,8 +108,8 @@ afterAll(async () => {
 
 /** The base job in the look of the built-in preset `id`, written to `name`. */
 function inPreset(id: string, name: string): ExportJob {
-  const preset = BUILTIN_PRESETS.find((entry) => entry.id === id)!;
-  const applied = applyPreset(preset, BUILTIN_STYLES);
+  const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
+  const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
   expect(applied.warnings.elements).toEqual([]);
   // Every scene in the style the preset names: none falls back.
   expect(applied.warnings.scenes).toEqual([]);

@@ -68,7 +68,7 @@ async function shot(name: string): Promise<void> {
 async function savedProject(): Promise<{
   layout: VideoLayout;
   timeline: EditTimeline;
-  presetId: string | null;
+  layoutPresetId: string | null;
   edited: boolean;
   scenes: ExportJob['look']['scenes'];
 }> {
@@ -292,15 +292,15 @@ describe('the studio', () => {
   });
 
   it('applies a preset, and marks it edited after a change', async () => {
-    await page.click('[data-tab="presets"]');
-    await page.click('[data-preset="builtin:no-hud"]');
-    await page.waitForSelector('[data-preset="builtin:no-hud"][aria-pressed="true"]');
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:no-hud"]');
+    await page.waitForSelector('[data-layout-preset="builtin:no-hud"][aria-pressed="true"]');
     let project = await savedProject();
-    expect(project.presetId).toBe('builtin:no-hud');
+    expect(project.layoutPresetId).toBe('builtin:no-hud');
     expect(project.edited).toBe(false);
     expect(project.layout.elements.some((element) => element.id === 'leaderboard')).toBe(false);
-    expect(await page.textContent('[data-studio="status"]')).toBe('Preset No HUD');
-    await shot('studio-presets');
+    expect(await page.textContent('[data-studio="status"]')).toBe('Layout No HUD');
+    await shot('studio-layout-presets');
     // The leaderboard and the pp counter come back from the elements, and the preset shows as
     // edited.
     await page.click('[data-tab="elements"]');
@@ -455,9 +455,9 @@ describe('the studio', () => {
   });
 
   it('applies Showcase with every element in its own style, and offers the map info bar', async () => {
-    await page.click('[data-tab="presets"]');
-    await page.click('[data-preset="builtin:showcase"]');
-    await page.waitForSelector('[data-preset="builtin:showcase"][aria-pressed="true"]');
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     await seek(6000);
     await selectLayer('keys');
     await page.waitForSelector('[data-style="builtin:keys.trail"][aria-pressed="true"]');

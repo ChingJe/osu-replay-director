@@ -2,7 +2,7 @@
  * Presets: a whole look in one click, as a video editor's templates. A preset is which elements
  * the video has, each one's style, options and place, the style of each scene and the component
  * theme. Applying one gives a layout, scenes and a theme the user can then change at will
- * (`applyPreset`); a changed look can be saved as the user's own preset or exported as a style
+ * (`applyBuiltinLayoutPreset`); a changed look can be saved as the user's own preset or exported as a style
  * layout preset.
  *
  * Presets may name styles that this version does not have yet; those elements and scenes fall
@@ -20,7 +20,7 @@ import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { copyData } from '../field-checks.ts';
 
-export interface Preset {
+export interface BuiltinLayoutPreset {
   /** `builtin:<name>` for the application's own. */
   id: string;
   /** English, for the library. */
@@ -33,7 +33,7 @@ export interface Preset {
 }
 
 /** What applying a preset changed of it: the elements' and the scenes' styles and options. */
-export interface PresetWarnings {
+export interface BuiltinLayoutPresetWarnings {
   elements: ElementWarning[];
   scenes: { scene: SceneKind; style: StyleWarning }[];
 }
@@ -43,14 +43,14 @@ export interface PresetWarnings {
  * scene in a style it has, every option complete (see `resolveLayout`), each scene with its
  * style's template. Shares nothing with the preset.
  */
-export function applyPreset(
-  preset: Preset,
+export function applyBuiltinLayoutPreset(
+  preset: BuiltinLayoutPreset,
   registry: StyleRegistry,
 ): {
   layout: VideoLayout;
   scenes: Record<SceneKind, SceneLook>;
   theme: ComponentTheme;
-  warnings: PresetWarnings;
+  warnings: BuiltinLayoutPresetWarnings;
 } {
   const { layout, warnings: elements } = resolveLayout(copyData(preset.layout), registry);
   const { scenes, warnings: sceneWarnings } = resolveSceneLooks(preset.scenes, registry);

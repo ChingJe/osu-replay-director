@@ -722,7 +722,7 @@ describe('removing the unused files', () => {
   it('keeps those of a layout preset, a project and a thumbnail, and removes the others', async () => {
     // A picture only a layout preset keeps: added, saved in the layout preset, then deleted.
     const kept = await addPicture('Portrait.png', 40, 40);
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
     await page.fill('[data-field="layout-preset-name"]', 'With a picture');

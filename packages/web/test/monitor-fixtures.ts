@@ -53,7 +53,7 @@ export function project(layout: VideoLayout, timeline: EditTimeline): StudioProj
     scenes: {} as StudioProject['scenes'],
     timeline,
     inOut: { in: null, out: null },
-    presetId: null,
+    layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     thumbnailSource: { kind: 'project' },

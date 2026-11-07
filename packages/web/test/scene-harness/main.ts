@@ -4,7 +4,7 @@
 // `window.__sceneHarness` and saves the PNGs it returns.
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_SCENE_STYLE,
@@ -160,7 +160,7 @@ function fakeGameplay(width: number, height: number): Container {
 
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
 function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues) {
-  const scenes = { ...BUILTIN_PRESETS[0]!.scenes, [kind]: { styleId, options } };
+  const scenes = { ...BUILTIN_LAYOUT_PRESETS[0]!.scenes, [kind]: { styleId, options } };
   return resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
 }
 
@@ -210,7 +210,7 @@ window.__sceneHarness = {
           }
         : styledLook(shot.kind, shot.styleId, shot.options ?? {});
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
-    const preset = BUILTIN_PRESETS.find((entry) => entry.id === shot.preset);
+    const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
     const view = await createSceneView(look, data, theme, {

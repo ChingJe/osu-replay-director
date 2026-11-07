@@ -9,10 +9,10 @@ import { Text } from 'pixi.js';
 import type { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  applyPreset,
+  applyBuiltinLayoutPreset,
   defaultLayout,
   defaultOptions,
   defaultSkinIni,
@@ -143,7 +143,7 @@ describe('the overlay numbers', () => {
 });
 
 describe("the overlays' theme", () => {
-  const look = panelLook(BUILTIN_PRESETS[1]!.theme as ComponentTheme);
+  const look = panelLook(BUILTIN_LAYOUT_PRESETS[1]!.theme as ComponentTheme);
 
   it('reads colour options as theme roles or fixed colours', () => {
     expect(optionColour('accent', look)).toBe(0x8e9aff);
@@ -203,9 +203,11 @@ function smallTextElements(): PlacedElement[] {
  * Every element of the built-in presets' layouts but the playfield, in their styles, and the
  * small text styles.
  */
-function presetElements(): PlacedElement[] {
+function layoutPresetElements(): PlacedElement[] {
   return [
-    ...BUILTIN_PRESETS.flatMap((preset) => applyPreset(preset, BUILTIN_STYLES).layout.elements),
+    ...BUILTIN_LAYOUT_PRESETS.flatMap(
+      (preset) => applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).layout.elements,
+    ),
     ...smallTextElements(),
   ].filter((element) => element.type !== 'playfield');
 }
@@ -237,7 +239,7 @@ function made(element: PlacedElement, theme: ComponentTheme = CLASSIC_THEME) {
 }
 
 describe('the overlay styles', () => {
-  const overlays = presetElements().filter(
+  const overlays = layoutPresetElements().filter(
     (element) => !element.styleId.endsWith('.skin') && element.type !== 'countdown',
   );
 
@@ -254,7 +256,7 @@ describe('the overlay styles', () => {
   });
 
   it('hide what needs the widget values until they are known, and show — for what is unknown', () => {
-    const mapInfo = presetElements().find((element) => element.type === 'mapInfo')!;
+    const mapInfo = layoutPresetElements().find((element) => element.type === 'mapInfo')!;
     const bar = made(mapInfo);
     bar.update(BASE, 0);
     expect(texts(bar.display)).toEqual([]);
@@ -265,14 +267,14 @@ describe('the overlay styles', () => {
     expect(shown).toContain('6,412,830');
     expect(shown).toContain('98.42%');
     expect(shown).toContain('S');
-    const board = made(presetElements().find((element) => element.type === 'leaderboard')!);
+    const board = made(layoutPresetElements().find((element) => element.type === 'leaderboard')!);
     board.update({ ...BASE, widgets: FRAME }, 2000);
     expect(board.display.children[0]!.visible).toBe(false);
   });
 
   it('write the play as the presets show it', () => {
     const element = (styleId: string) =>
-      presetElements().find((candidate) => candidate.styleId === styleId)!;
+      layoutPresetElements().find((candidate) => candidate.styleId === styleId)!;
     const state = { ...BASE, widgets: FRAME };
     const shown = (styleId: string) => {
       const part = made(element(styleId));
@@ -291,7 +293,7 @@ describe('the overlay styles', () => {
 
   it('draw the key trail from the history, the same at a time however it was reached', () => {
     const trail = made(
-      presetElements().find((element) => element.styleId === 'builtin:keys.trail')!,
+      layoutPresetElements().find((element) => element.styleId === 'builtin:keys.trail')!,
     );
     /** The first key's bars at `time`: their left and right edges in the lane. */
     const drawn = (time: number, clockRate: number): number[] => {
@@ -328,7 +330,7 @@ describe('the overlay styles', () => {
   });
 
   it('have boxes of their own that the built-in presets place them in at their size', () => {
-    for (const preset of BUILTIN_PRESETS) {
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
       for (const element of preset.layout.elements) {
         if (element.rect === null) continue;
         const resolved = resolveHudStyle(element as PlacedElement);
@@ -345,7 +347,7 @@ describe('the overlay styles', () => {
   });
 
   it('are drawn by the HUD from a preset with no warning', () => {
-    const preset = applyPreset(BUILTIN_PRESETS[1]!, BUILTIN_STYLES);
+    const preset = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES);
     const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, preset);
     expect(hud.warnings).toEqual([]);
     hud.layout(FULL_HD);

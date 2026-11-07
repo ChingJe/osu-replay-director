@@ -125,7 +125,7 @@ on any of these layers, and the lint keeps the layers up to `replay/` from
 importing it. The video's design data is layered as well: `theme/` (the
 component theme), then `styles/` (element types, the style registry and option
 schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
-`widgets/` build on; `layout-preset/` (presets and layout presets) builds on those,
+`widgets/` build on; `layout-preset/` (built-in and saved layout presets) builds on those,
 and only the IPC contract builds on `layout-preset/`.
 Inside `web`, `render/`, `audio/`, `skin/`, `library/` and `keys/` are building
 blocks that must not import anything built on them: the screens (`play/`, `shell/`,

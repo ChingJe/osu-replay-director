@@ -8,9 +8,9 @@ import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets-ui/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { forgetPreset, selectedPreset } from '../src/prefs-store.ts';
+import { forgetLayoutPreset, selectedLayoutPreset } from '../src/prefs-store.ts';
 import { settingsScenes } from '../src/studio/project.ts';
-import { PresetsTab } from '../src/studio/presets-tab.ts';
+import { LayoutsTab } from '../src/studio/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
@@ -46,7 +46,7 @@ function page(): { saved: unknown[] } {
 }
 
 afterEach(() => {
-  forgetPreset();
+  forgetLayoutPreset();
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 
@@ -59,7 +59,7 @@ interface Actions {
 
 function tab(): Actions {
   const state = newState(loadProject('replay:1', SCENES, projectMemory()));
-  return new PresetsTab({
+  return new LayoutsTab({
     state,
     layoutPresets: new LayoutPresetLibrary(),
     prefs: () => DEFAULT_PREFS,
@@ -73,26 +73,26 @@ describe('the preset new projects start from', () => {
   it('is the built-in preset applied', () => {
     page();
     tab().applyBuiltin('builtin:showcase', 'Showcase');
-    expect(selectedPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
   });
 
   it('is the layout preset applied, which is also what Revert does', async () => {
     page();
     await tab().applyLayoutPreset(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
-    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
   it('is not a layout preset without a layout, whose look no project starts from', async () => {
     page();
     await tab().applyLayoutPreset(layoutPresetOf('8', 'Thumbnail', { thumb: templateDesign() }));
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
   });
 
   it('is the layout preset the look is saved to', async () => {
     const { saved } = page();
     await tab().saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
     expect(saved).toHaveLength(1);
-    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
   it('is not changed by a layout preset that could not be saved to', async () => {
@@ -106,6 +106,6 @@ describe('the preset new projects start from', () => {
         : { ok: true, value: [] };
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await failing.saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
   });
 });

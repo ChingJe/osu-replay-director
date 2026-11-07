@@ -159,9 +159,9 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     // The Showcase preset's leaderboard draws the pictures.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    await page.click('[data-tab="presets"]');
-    await page.click('[data-preset="builtin:showcase"]');
-    await page.waitForSelector('[data-preset="builtin:showcase"][aria-pressed="true"]');
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     const { range } = await waitForPlayback(page, (state) => !state.playing);

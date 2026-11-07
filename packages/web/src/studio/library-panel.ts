@@ -1,9 +1,9 @@
 /**
  * The studio's library, beside the monitor, in three tabs:
- * - **Presets**: the built-in presets and the user's layout presets, each a whole look in one
- *   click (see `presets-tab.ts`).
+ * - **Layouts**: the built-in presets and the user's layout presets, each a whole look in one
+ *   click (see `layouts-tab.ts`).
  * - **Elements**: elements of the user's own (text, a picture, a video, a channel logo), and the
- *   built-in elements the video does not show (hidden, or left out by a preset), to add: a press
+ *   built-in elements the video does not show (hidden, or left out by a layout preset), to add: a press
  *   on one adds it where the rules put it, a drag puts it on a track of the timeline.
  * - **Media**: the files the project uses (pictures, videos and sound files; a missing one is
  *   red), with buttons to add pictures, videos and sound files to the timeline.
@@ -17,22 +17,22 @@ import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from './layout-edit.ts';
 import { MediaTab } from './media-tab.ts';
-import { PresetsTab } from './presets-tab.ts';
-import type { PresetsTabConfig } from './presets-tab.ts';
+import { LayoutsTab } from './layouts-tab.ts';
+import type { LayoutsTabConfig } from './layouts-tab.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { styleThumb } from './thumbs.ts';
 import { startLibraryDrag } from './timeline/library-drop.ts';
 
-type Tab = 'presets' | 'elements' | 'media';
+type Tab = 'layouts' | 'elements' | 'media';
 
 const TABS: readonly { readonly value: Tab; readonly label: string }[] = [
-  { value: 'presets', label: 'Presets' },
+  { value: 'layouts', label: 'Layouts' },
   { value: 'elements', label: 'Elements' },
   { value: 'media', label: 'Media' },
 ];
 
-export interface LibraryConfig extends Omit<PresetsTabConfig, 'changed'> {
+export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   readonly state: StudioState;
   /** The scene the monitor shows: elements the user adds go into it. */
   scene(): VideoScene;
@@ -51,15 +51,15 @@ export class LibraryPanel {
   private readonly body: HTMLElement;
   private readonly media: MediaTab;
   private tab: Tab = 'elements';
-  /** The Presets tab (its content, and what it does). */
-  readonly presets: PresetsTab;
+  /** The Layouts tab (its content, and what it does). */
+  readonly layouts: LayoutsTab;
 
   constructor(config: LibraryConfig) {
     this.config = config;
     this.tabs = el('div', { class: 'studio-panel__head studio-tabs', attrs: { role: 'tablist' } });
     this.body = el('div', { class: 'studio-panel__body', attrs: { 'data-studio': 'library' } });
     this.element = el('section', { class: 'studio-panel studio-lib' }, [this.tabs, this.body]);
-    this.presets = new PresetsTab({ ...config, changed: () => this.update() });
+    this.layouts = new LayoutsTab({ ...config, changed: () => this.update() });
     this.media = new MediaTab({
       state: config.state,
       files: config.files,
@@ -72,12 +72,12 @@ export class LibraryPanel {
     });
     this.element.addEventListener('drop', (event) => {
       const file = [...(event.dataTransfer?.files ?? [])].find((entry) =>
-        PresetsTab.isLayoutPresetFile(entry.name),
+        LayoutsTab.isLayoutPresetFile(entry.name),
       );
       if (file === undefined) return;
       event.preventDefault();
-      this.show('presets');
-      void this.presets.importDropped(file);
+      this.show('layouts');
+      void this.layouts.importDropped(file);
     });
   }
 
@@ -89,7 +89,7 @@ export class LibraryPanel {
 
   /** Stops what the panel listens to. */
   destroy(): void {
-    this.presets.dispose();
+    this.layouts.dispose();
   }
 
   /** Draws it again for the state as it is (not while a name is being typed). */
@@ -111,7 +111,7 @@ export class LibraryPanel {
         return button;
       }),
     );
-    if (this.tab === 'presets') this.body.replaceChildren(...this.presets.render());
+    if (this.tab === 'layouts') this.body.replaceChildren(...this.layouts.render());
     else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
     else this.body.replaceChildren(...this.media.render());
   }

@@ -5,7 +5,7 @@ import type { LayoutPreset } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { rememberPreset, selectedPreset } from '../src/prefs-store.ts';
+import { rememberLayoutPreset, selectedLayoutPreset } from '../src/prefs-store.ts';
 import { openProject, settingsScenes } from '../src/studio/project.ts';
 import { startStudioProject } from '../src/studio/project-start.ts';
 
@@ -40,7 +40,7 @@ function page(chosen: LayoutPreset | null): { reads: string[] } {
     on: () => () => {},
   };
   (globalThis as unknown as { window: unknown }).window = { ord };
-  rememberPreset({ id: 'layoutPreset:7', name: 'Studio choice' });
+  rememberLayoutPreset({ id: 'layoutPreset:7', name: 'Studio choice' });
   return { reads };
 }
 
@@ -60,7 +60,7 @@ describe('the project of a job for a replay never opened', () => {
     const opened = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(reads).toEqual(['7']);
     expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(10)));
-    expect(opened.look.presetId).toBe('layoutPreset:7');
+    expect(opened.look.layoutPresetId).toBe('layoutPreset:7');
   });
 
   it('starts from the job’s own layout preset, and does not read the choice of the studio', async () => {
@@ -68,7 +68,7 @@ describe('the project of a job for a replay never opened', () => {
     const opened = await openJobProject(REPLAY, DEFAULT_PREFS, own);
     expect(reads).toEqual([]);
     expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(90)));
-    expect(opened.look.presetId).toBeNull();
+    expect(opened.look.layoutPresetId).toBeNull();
   });
 });
 
@@ -77,13 +77,13 @@ describe('a choice that is gone', () => {
     page(null);
     const job = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(job.notice).toContain('is not available');
-    expect(selectedPreset()).not.toBeNull();
+    expect(selectedLayoutPreset()).not.toBeNull();
     const scenes = settingsScenes(DEFAULT_PREFS.export);
     const studio = await startStudioProject(openProject(scenes), {
       scenes,
       prefs: DEFAULT_PREFS,
     });
     expect(studio.notice).toContain('is not available');
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
   });
 });

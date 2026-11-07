@@ -1,5 +1,5 @@
 /**
- * The Presets tab of the studio's library: whole looks in one click. The built-in presets come
+ * The Layouts tab of the studio's library: whole looks in one click. The built-in layout presets come
  * first, then the user's layout presets (kept in the library, each with a thumbnail of its
  * layout, its name, when it was saved and by whom, and a menu to rename, duplicate, export or
  * delete it). The look can be saved as a new layout preset, and `.ordlayout` files imported (picked,
@@ -13,7 +13,7 @@
  */
 
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   LAYOUT_PRESET_FILE_EXTENSION,
   layoutPresetChanges,
   layoutPresetWithParts,
@@ -40,10 +40,7 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../layout-presets-ui/layout-preset-dialogs.ts';
-import {
-  layoutPresetIdOf,
-  layoutPresetPresetId,
-} from '../layout-presets-ui/layout-preset-library.ts';
+import { layoutPresetIdOf, layoutPresetKey } from '../layout-presets-ui/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import {
   currentParts,
@@ -58,15 +55,15 @@ import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
-import { rememberPreset } from '../prefs-store.ts';
-import { presetFallbacks, presetLook } from './project.ts';
+import { rememberLayoutPreset } from '../prefs-store.ts';
+import { layoutPresetFallbacks, layoutPresetLook } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
 /** Most changes the "Modified from" line lists; the rest are counted. */
 const MAX_LISTED_CHANGES = 6;
 
-export interface PresetsTabConfig {
+export interface LayoutsTabConfig {
   readonly state: StudioState;
   readonly layoutPresets: LayoutPresetLibrary;
   /** The player's settings now. */
@@ -78,8 +75,8 @@ export interface PresetsTabConfig {
   changed(): void;
 }
 
-export class PresetsTab {
-  private readonly config: PresetsTabConfig;
+export class LayoutsTab {
+  private readonly config: LayoutsTabConfig;
   private readonly stopLayoutPresets: () => void;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
@@ -92,7 +89,7 @@ export class PresetsTab {
     changes: LayoutPresetChange[];
   } | null = null;
 
-  constructor(config: PresetsTabConfig) {
+  constructor(config: LayoutsTabConfig) {
     this.config = config;
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
     void this.readSkins();
@@ -130,7 +127,7 @@ export class PresetsTab {
   /** The layout preset the project was made with, and what changed since; null when none. */
   private applied(): { stored: StoredLayoutPreset; changes: LayoutPresetChange[] } | null {
     const { project } = this.config.state;
-    const stored = this.config.layoutPresets.find(project.presetId);
+    const stored = this.config.layoutPresets.find(project.layoutPresetId);
     if (stored === null) return null;
     // Asked for on every redraw (a drag redraws each frame): worked out again only when the
     // project, the layout preset, the skins or the settings changed.
@@ -156,18 +153,18 @@ export class PresetsTab {
    * readable), once the library was read: until then it is not known.
    */
   private layoutPresetGone(): boolean {
-    const { presetId } = this.config.state.project;
+    const { layoutPresetId } = this.config.state.project;
     const { layoutPresets } = this.config;
     return (
-      layoutPresetIdOf(presetId) !== null &&
+      layoutPresetIdOf(layoutPresetId) !== null &&
       layoutPresets.loaded &&
-      layoutPresets.find(presetId) === null
+      layoutPresets.find(layoutPresetId) === null
     );
   }
 
   /** The name of the preset or layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
-    const { presetId, edited } = this.config.state.project;
+    const { layoutPresetId, edited } = this.config.state.project;
     if (this.layoutPresetGone()) return { name: 'Layout preset not available', edited: false };
     const applied = this.applied();
     if (applied !== null) {
@@ -176,13 +173,13 @@ export class PresetsTab {
         edited: applied.changes.length > 0,
       };
     }
-    const builtin = BUILTIN_PRESETS.find((entry) => entry.id === presetId);
+    const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
     return { name: builtin?.name ?? null, edited };
   }
 
   render(): HTMLElement[] {
     const { state, layoutPresets } = this.config;
-    const { presetId } = state.project;
+    const { layoutPresetId } = state.project;
     const applied = this.applied();
     const { edited } = this.status();
     const row = (
@@ -193,34 +190,34 @@ export class PresetsTab {
       apply: () => void,
       menu?: HTMLButtonElement,
     ): HTMLElement => {
-      const current = id === presetId;
+      const current = id === layoutPresetId;
       const button = el(
         'button',
         {
-          class: 'studio-preset',
-          attrs: { type: 'button', 'aria-pressed': String(current), 'data-preset': id },
+          class: 'studio-layout-preset',
+          attrs: { type: 'button', 'aria-pressed': String(current), 'data-layout-preset': id },
         },
         [
           thumb,
-          el('span', { class: 'studio-preset__text' }, [
-            el('span', { class: 'studio-preset__name' }, [
+          el('span', { class: 'studio-layout-preset__text' }, [
+            el('span', { class: 'studio-layout-preset__name' }, [
               name,
               current && edited ? el('span', { class: 'studio-edited', text: 'edited' }) : null,
             ]),
-            el('span', { class: 'studio-preset__desc', text: description }),
+            el('span', { class: 'studio-layout-preset__desc', text: description }),
           ]),
         ],
       );
       button.addEventListener('click', apply);
       if (menu === undefined) return button;
-      return el('div', { class: 'studio-preset-row' }, [button, menu]);
+      return el('div', { class: 'studio-layout-preset-row' }, [button, menu]);
     };
-    const builtins = BUILTIN_PRESETS.map((preset) =>
+    const builtins = BUILTIN_LAYOUT_PRESETS.map((preset) =>
       row(
         preset.id,
         preset.name,
         preset.description,
-        layoutThumb(presetLook(preset.id)!.layout),
+        layoutThumb(layoutPresetLook(preset.id)!.layout),
         () => this.applyBuiltin(preset.id, preset.name),
       ),
     );
@@ -228,7 +225,7 @@ export class PresetsTab {
       const { manifest } = stored.layoutPreset;
       const by = manifest.author === '' ? '' : ` · by ${manifest.author}`;
       return row(
-        layoutPresetPresetId(stored.id),
+        layoutPresetKey(stored.id),
         manifest.name,
         // Non-breaking hyphens keep the date on one line.
         `Saved ${formatReplayDate(stored.modifiedAt).replaceAll('-', '\u2011')}${by}`,
@@ -351,7 +348,7 @@ export class PresetsTab {
     const button = el(
       'button',
       {
-        class: 'icon-btn icon-btn--sm studio-preset-menu',
+        class: 'icon-btn icon-btn--sm studio-layout-preset-menu',
         attrs: {
           type: 'button',
           'aria-label': 'Layout preset actions',
@@ -395,7 +392,7 @@ export class PresetsTab {
    * thumbnail's style alone) is no look to start a project from.
    */
   private remember(id: string, name: string, parts: LayoutPresetParts): void {
-    if (parts.layout !== undefined) rememberPreset({ id, name });
+    if (parts.layout !== undefined) rememberLayoutPreset({ id, name });
   }
 
   private fail(error: unknown): void {
@@ -404,12 +401,12 @@ export class PresetsTab {
   }
 
   private applyBuiltin(id: string, name: string): void {
-    const look = presetLook(id);
+    const look = layoutPresetLook(id);
     if (look === null) return;
-    this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
-    rememberPreset({ id, name });
+    this.config.state.commit({ ...look, layoutPresetId: id, edited: false }, `Apply ${name}`);
+    rememberLayoutPreset({ id, name });
     // Elements in styles this version does not draw yet are said so, not hidden.
-    const fallbacks = presetFallbacks(id);
+    const fallbacks = layoutPresetFallbacks(id);
     this.config.toast(
       fallbacks === 0
         ? `Applied ${name}`
@@ -424,7 +421,7 @@ export class PresetsTab {
    */
   private applyParts(
     parts: LayoutPresetParts,
-    presetId: string | null,
+    layoutPresetId: string | null,
     label: string,
   ): { missingSkin: string | null; notes: string[] } {
     const { state } = this.config;
@@ -433,7 +430,10 @@ export class PresetsTab {
     const project = projectFromParts(parts, state.project, prefs, state.editContext(), (message) =>
       notes.push(message),
     );
-    state.commit(presetId === null ? project : { ...project, presetId, edited: false }, label);
+    state.commit(
+      layoutPresetId === null ? project : { ...project, layoutPresetId, edited: false },
+      label,
+    );
     const { prefs: next, missingSkin } = prefsFromParts(parts, prefs, this.skins);
     if (next !== prefs) this.config.applyPrefs(next);
     return { missingSkin, notes };
@@ -475,24 +475,26 @@ export class PresetsTab {
     const name = stored.layoutPreset.manifest.name;
     const applied = this.applyParts(
       stored.layoutPreset.parts,
-      layoutPresetPresetId(stored.id),
+      layoutPresetKey(stored.id),
       `Apply ${name}`,
     );
-    this.remember(layoutPresetPresetId(stored.id), name, stored.layoutPreset.parts);
+    this.remember(layoutPresetKey(stored.id), name, stored.layoutPreset.parts);
     this.appliedToast(`Applied ${name}`, applied);
   }
 
   /** The preset the look started from, for a new layout preset's manifest. */
-  private basePreset(): string | null {
-    const { presetId } = this.config.state.project;
-    if (presetId?.startsWith('builtin:') === true) return presetId;
-    return this.config.layoutPresets.find(presetId)?.layoutPreset.manifest.basePreset ?? null;
+  private baseLayoutPreset(): string | null {
+    const { layoutPresetId } = this.config.state.project;
+    if (layoutPresetId?.startsWith('builtin:') === true) return layoutPresetId;
+    return (
+      this.config.layoutPresets.find(layoutPresetId)?.layoutPreset.manifest.baseLayoutPreset ?? null
+    );
   }
 
   private async saveAsNew(): Promise<void> {
     try {
       const { state } = this.config;
-      const base = this.config.layoutPresets.find(state.project.presetId)?.layoutPreset.parts;
+      const base = this.config.layoutPresets.find(state.project.layoutPresetId)?.layoutPreset.parts;
       const chosen = await chooseLookToSave({
         title: 'Save as layout preset',
         action: 'Save',
@@ -507,17 +509,17 @@ export class PresetsTab {
         name,
         chosen.parts,
         this.appVersion,
-        this.basePreset(),
+        this.baseLayoutPreset(),
         chosen.files,
       );
       const stored = await call('layoutPresets.save', { id: null, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.config.state.commit(
-        { presetId: layoutPresetPresetId(stored.id), edited: false },
+        { layoutPresetId: layoutPresetKey(stored.id), edited: false },
         `Save layout preset ${name}`,
         false,
       );
-      this.remember(layoutPresetPresetId(stored.id), name, chosen.parts);
+      this.remember(layoutPresetKey(stored.id), name, chosen.parts);
       this.config.toast(`Saved layout preset ${name}`, 'success');
     } catch (error) {
       this.fail(error);
@@ -562,7 +564,7 @@ export class PresetsTab {
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.remember(
-        layoutPresetPresetId(stored.id),
+        layoutPresetKey(stored.id),
         stored.layoutPreset.manifest.name,
         layoutPreset.parts,
       );

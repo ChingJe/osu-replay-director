@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkVideoLayout } from '../src/layout/check-layout.ts';
-import { BUILTIN_PRESETS } from '../src/layout-preset/builtin-presets.ts';
-import { applyPreset } from '../src/layout-preset/presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
@@ -10,12 +10,12 @@ import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
   it('are Stable+, Showcase and No HUD, with stored layouts that keep the playfield', () => {
-    expect(BUILTIN_PRESETS.map((preset) => preset.id)).toEqual([
+    expect(BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
       'builtin:no-hud',
     ]);
-    for (const preset of BUILTIN_PRESETS) {
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
       expect(firstProblem(() => checkVideoLayout(preset.layout, 'layout', null))).toBeNull();
       expect(firstProblem(() => checkComponentTheme(preset.theme, 'theme'))).toBeNull();
       expect(Object.keys(preset.scenes).sort()).toEqual([...SCENE_KINDS].sort());
@@ -26,8 +26,8 @@ describe('the built-in presets', () => {
   });
 
   it('apply as resolved looks an export job accepts', () => {
-    for (const preset of BUILTIN_PRESETS) {
-      const applied = applyPreset(preset, BUILTIN_STYLES);
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
       expect(
         firstProblem(() => checkVideoLayout(applied.layout, 'layout', BUILTIN_STYLES)),
       ).toBeNull();
@@ -38,15 +38,15 @@ describe('the built-in presets', () => {
   });
 
   it('draw every element and scene in the style they name', () => {
-    const [stablePlus, showcase, noHud] = BUILTIN_PRESETS;
-    for (const preset of BUILTIN_PRESETS) {
-      const applied = applyPreset(preset, BUILTIN_STYLES);
+    const [stablePlus, showcase, noHud] = BUILTIN_LAYOUT_PRESETS;
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
       expect(applied.warnings.elements).toEqual([]);
       expect(applied.layout.elements.map((element) => element.styleId)).toEqual(
         preset.layout.elements.map((element) => element.styleId),
       );
     }
-    const plus = applyPreset(stablePlus!, BUILTIN_STYLES);
+    const plus = applyBuiltinLayoutPreset(stablePlus!, BUILTIN_STYLES);
     expect(plus.layout.elements.find((element) => element.id === 'pp')).toMatchObject({
       styleId: 'builtin:pp.plain',
       options: { size: 36, decimals: 0, plate: true },
@@ -55,7 +55,7 @@ describe('the built-in presets', () => {
     expect(plus.warnings.scenes).toEqual([]);
     expect(plus.theme.baseId).toBe('classic');
 
-    const show = applyPreset(showcase!, BUILTIN_STYLES);
+    const show = applyBuiltinLayoutPreset(showcase!, BUILTIN_STYLES);
     expect(show.layout.elements.find((element) => element.id === 'mapInfo')).toMatchObject({
       styleId: 'builtin:mapInfo.broadcast',
       options: { corners: true, player: true },
@@ -72,14 +72,14 @@ describe('the built-in presets', () => {
     expect(show.theme).toEqual(BUILTIN_THEMES.director);
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.
-    const bare = applyPreset(noHud!, BUILTIN_STYLES);
+    const bare = applyBuiltinLayoutPreset(noHud!, BUILTIN_STYLES);
     expect(bare.layout.elements.map((element) => element.id)).toEqual(['playfield', 'countdown']);
     expect(bare.warnings.scenes).toEqual([]);
     expect(bare.theme.baseId).toBe('classic');
   });
 
   it('draw nothing over their own scenes: every element shows in the gameplay only', () => {
-    for (const preset of BUILTIN_PRESETS) {
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
       for (const element of preset.layout.elements) {
         expect([preset.id, element.id, element.scenes]).toEqual([
           preset.id,
@@ -91,7 +91,7 @@ describe('the built-in presets', () => {
   });
 
   it('are frozen all the way down', () => {
-    const preset = BUILTIN_PRESETS[0]!;
+    const preset = BUILTIN_LAYOUT_PRESETS[0]!;
     expect(Object.isFrozen(preset.layout.elements[1]!.options)).toBe(true);
     expect(Object.isFrozen(preset.scenes.results)).toBe(true);
     expect(() => {
@@ -100,8 +100,8 @@ describe('the built-in presets', () => {
   });
 
   it('share nothing with what applying them gives', () => {
-    const preset = BUILTIN_PRESETS[0]!;
-    const applied = applyPreset(preset, BUILTIN_STYLES);
+    const preset = BUILTIN_LAYOUT_PRESETS[0]!;
+    const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
     applied.layout.elements[0]!.locked = true;
     applied.theme.accent = '#000000';
     expect(preset.layout.elements[0]!.locked).toBe(false);

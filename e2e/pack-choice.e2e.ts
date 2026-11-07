@@ -94,7 +94,7 @@ describe('the files a saved layout preset packs', () => {
     bHash = assets.find((asset) => asset.name === 'b.png')!.sha256;
     await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes(bHash));
 
-    await page.click('[data-tab="presets"]');
+    await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     const save = 'dialog[data-dialog="layout-preset-save"]';
     await page.waitForSelector(`${save}[open]`);

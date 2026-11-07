@@ -6,11 +6,11 @@
  */
 import { AUTO_CURSOR_DEFAULTS } from '../packages/core/src/auto/auto-cursor.ts';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   DEFAULT_AUDIO_MIX,
   DEFAULT_VIDEO_SETTINGS,
-  applyPreset,
+  applyBuiltinLayoutPreset,
 } from '../packages/core/src/index.ts';
 import type { LayoutPreset } from '../packages/core/src/index.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
@@ -22,8 +22,8 @@ import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
 
 /** A complete layout preset of every part (no files), in the Showcase preset's look. */
 export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
-  const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
-  const applied = applyPreset(showcase, BUILTIN_STYLES);
+  const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+  const applied = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES);
   const rules = structuredClone(DEFAULT_TIMELINE_RULES);
   return {
     format: LAYOUT_PRESET_FORMAT,
@@ -34,7 +34,7 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       createdAt: '2026-10-29T12:00:00.000Z',
       appVersion: '0.1.0',
       description: null,
-      basePreset: 'builtin:showcase',
+      baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
       layout: applied.layout,

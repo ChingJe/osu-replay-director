@@ -15,7 +15,7 @@
  * on the project's time line by the rules of a new one (`reconcileElementClips`).
  *
  * A style a preset names that this version does not have shows in its type's default style
- * (`applyPreset`).
+ * (`applyBuiltinLayoutPreset`).
  */
 
 import type { ElementType } from '../styles/element-types.ts';
@@ -23,7 +23,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
-import type { Preset } from './presets.ts';
+import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 
 function element(
   id: string,
@@ -59,7 +59,7 @@ const GAME_PROMPTS = [
   element('countdown', 'countdown', 'classic', null),
 ];
 
-const CLASSIC_SCENES: Preset['scenes'] = {
+const CLASSIC_SCENES: BuiltinLayoutPreset['scenes'] = {
   playerCard: { styleId: 'builtin:playerCard.centred', options: {} },
   beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
   results: { styleId: 'builtin:results.classic', options: {} },
@@ -67,14 +67,14 @@ const CLASSIC_SCENES: Preset['scenes'] = {
 };
 
 /** The flat scenes of the director theme. */
-const FLAT_SCENES: Preset['scenes'] = {
+const FLAT_SCENES: BuiltinLayoutPreset['scenes'] = {
   playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
   beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
   results: { styleId: 'builtin:results.showcase', options: {} },
   failCard: { styleId: 'builtin:failCard.compact', options: {} },
 };
 
-const STABLE_PLUS: Preset = {
+const STABLE_PLUS: BuiltinLayoutPreset = {
   id: 'builtin:stable-plus',
   name: 'Stable+',
   description: 'Looks like stable gameplay, plus a live pp counter.',
@@ -96,7 +96,7 @@ const STABLE_PLUS: Preset = {
   theme: CLASSIC_THEME,
 };
 
-const SHOWCASE: Preset = {
+const SHOWCASE: BuiltinLayoutPreset = {
   id: 'builtin:showcase',
   name: 'Showcase',
   description: 'For showcase videos: a map info bar, strain graph and leaderboard, boxes below.',
@@ -118,7 +118,7 @@ const SHOWCASE: Preset = {
   theme: DIRECTOR_THEME,
 };
 
-const NO_HUD: Preset = {
+const NO_HUD: BuiltinLayoutPreset = {
   id: 'builtin:no-hud',
   name: 'No HUD',
   description: 'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
@@ -140,9 +140,9 @@ function deepFreeze<T>(value: T): T {
 
 /**
  * The built-in presets, in the order the library lists them; frozen all the way down
- * (`applyPreset` copies what it gives).
+ * (`applyBuiltinLayoutPreset` copies what it gives).
  */
-export const BUILTIN_PRESETS: readonly Readonly<Preset>[] = deepFreeze([
+export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = deepFreeze([
   STABLE_PLUS,
   SHOWCASE,
   NO_HUD,

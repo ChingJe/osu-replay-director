@@ -26,7 +26,7 @@ function setup(): {
     scenes: {} as never,
     timeline: newTimeline(layout),
     inOut: { in: null, out: null },
-    presetId: null,
+    layoutPresetId: null,
     edited: false,
     thumbnail: {} as never,
     thumbnailSource: { kind: 'project' },

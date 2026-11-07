@@ -58,7 +58,7 @@ export interface Attached {
   readonly notes: readonly string[];
 }
 
-/** Gives a new project the look of the preset it starts from (see `startNewProject`). */
+/** Gives a new project the look of the layout preset it starts from (see `startNewProject`). */
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
 
 export class ProjectHost {

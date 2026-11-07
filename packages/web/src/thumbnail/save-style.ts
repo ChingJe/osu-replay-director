@@ -128,9 +128,9 @@ export async function saveThumbnailStyle(
   design: Readonly<ThumbnailDesign>,
   youtube: Readonly<YoutubeTemplates>,
   layoutPresets: LayoutPresetLibrary,
-  presetId: string | null,
+  layoutPresetId: string | null,
 ): Promise<string | null> {
-  const applied = layoutPresets.find(presetId);
+  const applied = layoutPresets.find(layoutPresetId);
   const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === design.templateId);
   const target = await askTarget(applied, `${template?.name ?? 'My'} thumbnail`);
   if (target === null) return null;

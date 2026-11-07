@@ -1,6 +1,6 @@
 /**
  * The project the studio edits for one replay (or one difficulty played by Auto): the video's
- * layout, its component theme, the look of its scenes, its time line and which preset it started
+ * layout, its component theme, the look of its scenes, its time line and which layout preset it started
  * from, and the video's thumbnail with whose data it shows and its YouTube title and description
  * templates. The preview draws it and an export of it renders it, so that what the studio shows
  * is the video.
@@ -14,12 +14,12 @@
  */
 
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_YOUTUBE_TEMPLATES,
   SCENE_KINDS,
-  applyPreset,
+  applyBuiltinLayoutPreset,
   builtinSceneLooks,
   checkComponentTheme,
   checkThumbnailSource,
@@ -73,9 +73,9 @@ export interface StudioProject {
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
   inOut: InOut;
-  /** The preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
-  presetId: string | null;
-  /** Whether the look was changed since the preset (or the default look) was applied. */
+  /** The layout preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
+  layoutPresetId: string | null;
+  /** Whether the look was changed since the layout preset (or the default look) was applied. */
   edited: boolean;
   /** The video's thumbnail. */
   thumbnail: ThumbnailDesign;
@@ -91,7 +91,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube'
+  'layout' | 'theme' | 'scenes' | 'layoutPresetId' | 'edited' | 'thumbnail' | 'youtube'
 >;
 
 /** What a new project takes its scenes from. */
@@ -208,16 +208,16 @@ function readLook(value: unknown): ProjectLook | null {
   ) {
     return null;
   }
-  const stored = typeof source.presetId === 'string' ? source.presetId : null;
-  // A built-in preset this version no longer has (or not yet): the look is the user's own now.
+  const stored = typeof source.layoutPresetId === 'string' ? source.layoutPresetId : null;
+  // A built-in layout preset this version no longer has (or not yet): the look is the user's own now.
   const gone =
     stored?.startsWith('builtin:') === true &&
-    !BUILTIN_PRESETS.some((preset) => preset.id === stored);
+    !BUILTIN_LAYOUT_PRESETS.some((preset) => preset.id === stored);
   return {
     layout,
     theme,
     scenes,
-    presetId: gone ? null : stored,
+    layoutPresetId: gone ? null : stored,
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
@@ -268,7 +268,7 @@ export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectSc
 
 /**
  * The failure cards that belong to a failure effect (the FAILED card of the classic one, the
- * partial result of the freeze): a preset naming one keeps the card following the effect.
+ * partial result of the freeze): a layout preset naming one keeps the card following the effect.
  */
 const EFFECT_CARDS: ReadonlySet<string> = new Set([
   'builtin:failCard.failed',
@@ -284,7 +284,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     layout: defaultLayout(),
     theme: null,
     scenes: copyScenes(scenes),
-    presetId: null,
+    layoutPresetId: null,
     edited: false,
     thumbnail: templateDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
@@ -320,7 +320,7 @@ export interface OpenedProject {
 /**
  * The project the main process stored (`stored`: the project as it was saved; null or undefined
  * when there is none); for one that is not stored (or no longer passes), a new one with the
- * default look (with `scenes`), which {@link withStart} gives the look of the preset the user
+ * default look (with `scenes`), which {@link withStart} gives the look of the layout preset the user
  * chose last. A stored project that does not pass is told in the new one's `notice`. Nothing
  * but the stored project is read: a layout preset that was deleted, renamed or changed since does
  * not change it. Its time line is made by {@link projectOf} once the play is known.
@@ -509,34 +509,34 @@ export const projectKey = {
 };
 
 /**
- * How many of the elements and scenes of the built-in preset `presetId` are not drawn in the
+ * How many of the elements and scenes of the built-in preset `layoutPresetId` are not drawn in the
  * style it names (styles that come in later versions): they show in their type's default style,
  * or not at all.
  */
-export function presetFallbacks(presetId: string): number {
-  const builtin = BUILTIN_PRESETS.find((preset) => preset.id === presetId);
+export function layoutPresetFallbacks(layoutPresetId: string): number {
+  const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return 0;
-  const { warnings } = applyPreset(builtin, BUILTIN_STYLES);
+  const { warnings } = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   return (
     warnings.elements.filter((warning) => warning.style !== null || warning.dropped).length +
     warnings.scenes.length
   );
 }
 
-/** The look the built-in preset `presetId` gives, or null when unknown. */
-export function presetLook(
-  presetId: string,
+/** The look the built-in preset `layoutPresetId` gives, or null when unknown. */
+export function layoutPresetLook(
+  layoutPresetId: string,
 ): Pick<StudioProject, 'layout' | 'theme' | 'scenes'> | null {
-  const builtin = BUILTIN_PRESETS.find((preset) => preset.id === presetId);
+  const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return null;
-  const applied = applyPreset(builtin, BUILTIN_STYLES);
+  const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   // The classic theme follows the export settings' accent, as the default look does.
   const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
   const scenes = sceneChoices(applied.scenes);
   return {
     layout: applied.layout,
     theme: classic ? null : applied.theme,
-    // A preset's own failure card is chosen; one that belongs to an effect follows it.
+    // A layout preset's own failure card is chosen; one that belongs to an effect follows it.
     scenes: {
       ...scenes,
       failCard: EFFECT_CARDS.has(scenes.failCard.styleId) ? null : scenes.failCard,

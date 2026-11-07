@@ -10,7 +10,11 @@ import { DEFAULT_TIMELINE_RULES, layoutPresetTracksOf, savableTree } from '@ord/
 import type { PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { forgetPreset, rememberPreset, selectedPreset } from '../src/prefs-store.ts';
+import {
+  forgetLayoutPreset,
+  rememberLayoutPreset,
+  selectedLayoutPreset,
+} from '../src/prefs-store.ts';
 import { projectOf, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { startNewProject } from '../src/studio/project-start.ts';
@@ -25,7 +29,7 @@ import {
 } from './project-fixtures.ts';
 import type { ProjectMemory } from './project-fixtures.ts';
 
-beforeEach(() => forgetPreset());
+beforeEach(() => forgetLayoutPreset());
 
 const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
 const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
@@ -125,17 +129,17 @@ describe('the look of a new project', () => {
     expect(made.origin).toBe('new');
     expect(made.notes).toEqual([]);
     expect(made.project).toEqual(loadProject('replay:1', SCENES, projectMemory()));
-    expect(made.project.presetId).toBeNull();
+    expect(made.project.layoutPresetId).toBeNull();
     expect(held.reads).toBe(0);
   });
 
   it('is the chosen layout preset as saved: layout, tracks, rules', async () => {
     const layoutPreset = layoutPresetWith();
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(layoutPreset).source);
     expect(made.notes).toEqual([]);
-    expect(made.project.presetId).toBe('layoutPreset:7');
+    expect(made.project.layoutPresetId).toBe('layoutPreset:7');
     expect(made.project.edited).toBe(false);
     expect(xOf(made.project.layout)).toBe(xOf(movedLayout(40)));
     expect(made.project.timeline.groups.map((g) => g.name)).toContain('My HUD');
@@ -145,7 +149,7 @@ describe('the look of a new project', () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     rules.intro.playerCard.enabled = false;
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(layoutPresetWith(rules)).source);
     const main = made.project.timeline.video.find((track) => track.id === 'main')!;
     expect(main.clips.some((clip) => clip.kind === 'scene' && clip.scene === 'playerCard')).toBe(
@@ -155,7 +159,7 @@ describe('the look of a new project', () => {
 
   it('is the same for every play never opened, whatever was edited in another one', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const { source } = library(layoutPresetWith());
     const a = await opened('replay:1', store, source);
     const first = await opened('replay:2', store, source);
@@ -174,7 +178,7 @@ describe('the look of a new project', () => {
 
   it('takes what A saved back to the layout preset, from then on', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const layoutPreset = layoutPresetWith();
     const { source, held } = library(layoutPreset);
     const a = await opened('replay:1', store, source);
@@ -190,7 +194,7 @@ describe('the look of a new project', () => {
 
   it('is the default look, with a notice, when the chosen layout preset is gone', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(null).source);
     expect(made.notes).toEqual([
       'The layout preset ‘Mine’ is not available (deleted or unreadable); the new project starts from Default',
@@ -198,35 +202,35 @@ describe('the look of a new project', () => {
     expect(made.project).toEqual({
       ...loadProject('replay:1', SCENES, projectMemory()),
     });
-    expect(made.project.presetId).toBeNull();
+    expect(made.project.layoutPresetId).toBeNull();
   });
 
   it('is the default look, with a notice, when the layout preset cannot be read', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const failing: LayoutPresetSource = () => Promise.reject(new Error('disk on fire'));
     const made = await opened('replay:1', store, failing);
     expect(made.notes).toHaveLength(1);
     expect(made.notes[0]).toContain('could not be read (disk on fire)');
-    expect(made.project.presetId).toBeNull();
+    expect(made.project.layoutPresetId).toBeNull();
   });
 
   it('is a built-in preset’s look when one was chosen', async () => {
     const store = projectMemory();
-    rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
     const { source, held } = library(layoutPresetWith());
     const made = await opened('replay:1', store, source);
-    expect(made.project.presetId).toBe('builtin:showcase');
+    expect(made.project.layoutPresetId).toBe('builtin:showcase');
     expect(made.project.layout).not.toEqual(defaultLayout());
     expect(made.notes).toEqual([]);
     expect(held.reads).toBe(0);
     // One this version does not have is gone like a layout preset.
-    rememberPreset({ id: 'builtin:minimal', name: 'Minimal' });
+    rememberLayoutPreset({ id: 'builtin:minimal', name: 'Minimal' });
     const gone = await opened('replay:2', store, source);
     expect(gone.notes[0]).toContain(
-      'The preset ‘Minimal’ is not available (deleted or unreadable)',
+      'The layout preset ‘Minimal’ is not available (deleted or unreadable)',
     );
-    expect(gone.project.presetId).toBeNull();
+    expect(gone.project.layoutPresetId).toBeNull();
   });
 
   it('says how many clips of the layout preset could not be placed on the play', async () => {
@@ -240,7 +244,7 @@ describe('the look of a new project', () => {
       };
     }
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(layoutPreset).source);
     expect(made.notes).toEqual(['1 clip could not be placed and is disabled']);
   });
@@ -249,7 +253,7 @@ describe('the look of a new project', () => {
 describe('a project that is stored', () => {
   it('never reads a layout preset, and is not changed by it being deleted or overwritten', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const layoutPreset = layoutPresetWith();
     const { source, held } = library(layoutPreset);
     const a = await opened('replay:1', store, source);
@@ -267,12 +271,12 @@ describe('a project that is stored', () => {
     expect(after.origin).toBe('kept');
     expect(after.notes).toEqual([]);
     expect(held.reads).toBe(0);
-    expect(after.project.presetId).toBe('layoutPreset:7');
+    expect(after.project.layoutPresetId).toBe('layoutPreset:7');
   });
 
   it('keeps its own look when only its time line has to be made again', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const { source } = library(layoutPresetWith());
     const a = await opened('replay:1', store, source);
     const changed = edited(a.project);
@@ -291,7 +295,7 @@ describe('a project that is stored', () => {
 describe('a new project made for a command line job', () => {
   it('starts from the layout preset given and never reads the choice of the studio', async () => {
     const store = projectMemory();
-    rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
     const { source, held } = library(layoutPresetWith());
     const given = layoutPresetWith();
     given.parts.layout = movedLayout(70);
@@ -302,9 +306,9 @@ describe('a new project made for a command line job', () => {
     const made = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS);
     expect(xOf(made.project.layout)).toBe(xOf(movedLayout(70)));
     // Not the preset of the studio, and a layout preset from a file has no id in the library.
-    expect(made.project.presetId).toBeNull();
+    expect(made.project.layoutPresetId).toBeNull();
     expect(held.reads).toBe(0);
-    expect(selectedPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
     // A project that exists is left as it is.
     saveProject('replay:1', made.project, store);
     const kept = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
@@ -318,32 +322,32 @@ describe('a new project made for a command line job', () => {
 describe('a choice that is gone', () => {
   it('is not forgotten by a background job, which shows the user no notice', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const open = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
       source: library(null).source,
     });
     expect(open.notice).toContain('is not available');
-    expect(selectedPreset()).toEqual(MINE);
+    expect(selectedLayoutPreset()).toEqual(MINE);
   });
 
   it('is told once and then forgotten, so that the next project starts from Default silently', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const { source } = library(null);
     expect((await opened('replay:1', store, source)).notes).toHaveLength(1);
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
     expect((await opened('replay:2', store, source)).notes).toEqual([]);
   });
 
   it('is kept when the layout preset could not be read now (it may be there next time)', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const failing: LayoutPresetSource = () => Promise.reject(new Error('busy'));
     expect((await opened('replay:1', store, failing)).notes).toHaveLength(1);
-    expect(selectedPreset()).toEqual(MINE);
+    expect(selectedLayoutPreset()).toEqual(MINE);
     // And is used when the layout preset is there again.
     const made = await opened('replay:2', store, library(layoutPresetWith()).source);
-    expect(made.project.presetId).toBe('layoutPreset:7');
+    expect(made.project.layoutPresetId).toBe('layoutPreset:7');
     expect(made.notes).toEqual([]);
   });
 });
@@ -351,7 +355,7 @@ describe('a choice that is gone', () => {
 describe('a stored project whose time line is missing', () => {
   it('keeps its own look and lays the time line out again, without reading a layout preset', async () => {
     const store = projectMemory();
-    rememberPreset(MINE);
+    rememberLayoutPreset(MINE);
     const { source, held } = library(layoutPresetWith());
     const a = await opened('replay:1', store, source);
     const changed = edited(a.project);
@@ -362,7 +366,7 @@ describe('a stored project whose time line is missing', () => {
       const made = await opened('replay:1', store, source);
       expect(made.origin).toBe('rebuilt');
       expect(made.project.layout).toEqual(changed.layout);
-      expect(made.project.presetId).toBe('layoutPreset:7');
+      expect(made.project.layoutPresetId).toBe('layoutPreset:7');
       expect(made.project.timeline.groups.map((g) => g.name)).not.toContain('My HUD');
       expect(held.reads).toBe(0);
     }
@@ -372,14 +376,14 @@ describe('a stored project whose time line is missing', () => {
 describe('the preset chosen last', () => {
   it('is none until one is chosen, and survives saving projects', () => {
     const store = projectMemory();
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
     saveProject('replay:1', loadProject('replay:1', SCENES, projectMemory()), store);
-    expect(selectedPreset()).toBeNull();
-    rememberPreset(MINE);
+    expect(selectedLayoutPreset()).toBeNull();
+    rememberLayoutPreset(MINE);
     saveProject('replay:2', loadProject('replay:2', SCENES, projectMemory()), store);
-    expect(selectedPreset()).toEqual(MINE);
-    rememberPreset({ id: 'builtin:no-hud', name: 'No HUD' });
-    expect(selectedPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
+    expect(selectedLayoutPreset()).toEqual(MINE);
+    rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
     // The projects are kept.
     expect(openProject('replay:1', SCENES, store).kept).not.toBeNull();
   });

@@ -559,9 +559,11 @@ describe('the thumbnail workspace', () => {
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector('.playback[data-workspace="video"]');
-    await page.click('[data-tab="presets"]');
-    await page.click(`[data-preset="layoutPreset:${stored!.id}"]`);
-    await page.waitForSelector(`[data-preset="layoutPreset:${stored!.id}"][aria-pressed="true"]`);
+    await page.click('[data-tab="layouts"]');
+    await page.click(`[data-layout-preset="layoutPreset:${stored!.id}"]`);
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${stored!.id}"][aria-pressed="true"]`,
+    );
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('[data-thumb-template="bold"][aria-pressed="true"]');
     await page.click('[data-thumb="layers"] [data-layer="title"]');
@@ -574,10 +576,10 @@ describe('the thumbnail workspace', () => {
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector(
-      `[data-preset="layoutPreset:${stored!.id}"][aria-pressed="true"] .studio-edited`,
+      `[data-layout-preset="layoutPreset:${stored!.id}"][aria-pressed="true"] .studio-edited`,
     );
-    await page.click(`[data-preset="layoutPreset:${stored!.id}"]`);
-    await page.waitForSelector(`[data-preset="layoutPreset:${stored!.id}"] .studio-edited`, {
+    await page.click(`[data-layout-preset="layoutPreset:${stored!.id}"]`);
+    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored!.id}"] .studio-edited`, {
       state: 'detached',
     });
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');

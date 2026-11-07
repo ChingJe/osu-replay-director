@@ -114,7 +114,7 @@ const SAVE = 'dialog[data-dialog="layout-preset-save"]';
 
 /** Opens the save dialog from the Presets tab. */
 async function openSaveDialog(): Promise<void> {
-  await page.click('[data-tab="presets"]');
+  await page.click('[data-tab="layouts"]');
   await page.click('[data-studio="save-layout-preset"]');
   await page.waitForSelector(`${SAVE}[open]`);
 }
@@ -418,8 +418,8 @@ describeWithLocalData(
 
       /** Chooses the layout preset `stored` in the Presets tab of the studio that is open. */
       async function choose(stored: StoredLayoutPreset): Promise<void> {
-        await page.click('[data-tab="presets"]');
-        await page.click(`[data-preset="layoutPreset:${stored.id}"]`);
+        await page.click('[data-tab="layouts"]');
+        await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
         await page.waitForFunction(
           (name) =>
             document.querySelector('[data-studio="status"]')?.textContent?.includes(name) === true,
@@ -435,7 +435,7 @@ describeWithLocalData(
       async function applyFull(play: ImportedPlay, shotName: string): Promise<EditTimeline> {
         await choose(partial);
         await openStudio(play);
-        await page.click('[data-tab="presets"]');
+        await page.click('[data-tab="layouts"]');
         const before = await savedTimeline(page);
         await page.click(`[data-layout-preset-menu="${full.id}"]`);
         await page.click('[data-item="apply"]');

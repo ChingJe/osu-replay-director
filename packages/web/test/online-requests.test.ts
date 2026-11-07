@@ -8,9 +8,9 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
-  applyPreset,
+  applyBuiltinLayoutPreset,
   checkExportJob,
   createRules,
   parseBeatmap,
@@ -170,8 +170,8 @@ function exportInput(bridge: Pick<OrdBridge, 'invoke'>, job: ExportJob): WidgetS
 
 /** A project in the Showcase look (its leaderboard draws every player's picture), with scenes. */
 function showcase(): ProjectVideo {
-  const preset = BUILTIN_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
-  const applied = applyPreset(preset, BUILTIN_STYLES);
+  const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+  const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
   return {
     layout: applied.layout,
     theme: applied.theme,

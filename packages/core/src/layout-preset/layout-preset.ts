@@ -79,7 +79,7 @@ export interface LayoutPresetManifest {
   /** At most 2,000 characters; null for none. */
   description: string | null;
   /** The preset it started from (`builtin:showcase`), null for none; only shown. */
-  basePreset: string | null;
+  baseLayoutPreset: string | null;
 }
 
 export interface LayoutPresetParts {

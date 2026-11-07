@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_PRESETS,
+  BUILTIN_LAYOUT_PRESETS,
   DEFAULT_SCENE_STYLE,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
@@ -19,7 +19,7 @@ import type { Prefs } from '../src/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
 import {
   layoutPresetIdOf,
-  layoutPresetPresetId,
+  layoutPresetKey,
 } from '../src/layout-presets-ui/layout-preset-library.ts';
 import {
   currentParts,
@@ -422,9 +422,9 @@ describe('a layout preset with tracks applied to a project', () => {
 describe('the layout preset a project names', () => {
   it('is kept with the project, and only layout preset ids name a layout preset', () => {
     const store = projectMemory();
-    saveProject('replay:1', { ...project(), presetId: layoutPresetPresetId('p2') }, store);
+    saveProject('replay:1', { ...project(), layoutPresetId: layoutPresetKey('p2') }, store);
     const read = loadProject('replay:1', SCENES, store);
-    expect(layoutPresetIdOf(read.presetId)).toBe('p2');
+    expect(layoutPresetIdOf(read.layoutPresetId)).toBe('p2');
     expect(layoutPresetIdOf('builtin:showcase')).toBeNull();
     expect(layoutPresetIdOf(null)).toBeNull();
   });
@@ -460,6 +460,6 @@ describe('the parts in words', () => {
     };
     expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
     expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'layout')).toBe('');
-    expect(BUILTIN_PRESETS.length).toBeGreaterThan(0);
+    expect(BUILTIN_LAYOUT_PRESETS.length).toBeGreaterThan(0);
   });
 });

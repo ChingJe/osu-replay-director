@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import {
   flushPrefs,
-  forgetPreset,
+  forgetLayoutPreset,
   initPrefs,
   loadPrefs,
   prefsBlocked,
-  rememberPreset,
+  rememberLayoutPreset,
   savePrefs,
-  selectedPreset,
+  selectedLayoutPreset,
 } from '../src/prefs-store.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
 import type { StoredSettings } from '@ord/core';
@@ -98,28 +98,28 @@ describe('the prefs at start', () => {
     page(NONE);
     expect(await initPrefs()).toEqual([]);
     expect(loadPrefs()).toEqual(DEFAULT_PREFS);
-    expect(selectedPreset()).toBeNull();
+    expect(selectedLayoutPreset()).toBeNull();
     const { portable, machine } = splitPrefs({
       ...DEFAULT_PREFS,
       skinId: 'builtin:neon',
       volume: { master: 10, music: 20, effects: 30 },
     });
     page({
-      portable: { ...portable, selectedPreset: { id: 'layoutPreset:7', name: 'Mine' } },
+      portable: { ...portable, selectedLayoutPreset: { id: 'layoutPreset:7', name: 'Mine' } },
       machine,
       notices: ['x'],
     });
     expect(await initPrefs()).toEqual(['x']);
     expect(loadPrefs().skinId).toBe('builtin:neon');
     expect(loadPrefs().volume).toEqual({ master: 10, music: 20, effects: 30 });
-    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
   it('take no preset that is not a choice', async () => {
     for (const choice of [5, 'x', { id: 3, name: 'x' }, { id: '', name: 'x' }, { id: 'a' }]) {
-      page({ portable: { selectedPreset: choice }, machine: null, notices: [] });
+      page({ portable: { selectedLayoutPreset: choice }, machine: null, notices: [] });
       await initPrefs();
-      expect(selectedPreset()).toBeNull();
+      expect(selectedLayoutPreset()).toBeNull();
     }
   });
 
@@ -161,16 +161,16 @@ describe('writing the prefs', () => {
   it('keeps the chosen preset with the portable settings', async () => {
     const { writes } = page(NONE);
     await initPrefs();
-    rememberPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
     await flushPrefs();
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({
       channel: 'settings.writePortable',
-      settings: { selectedPreset: { id: 'builtin:showcase', name: 'Showcase' } },
+      settings: { selectedLayoutPreset: { id: 'builtin:showcase', name: 'Showcase' } },
     });
-    forgetPreset();
+    forgetLayoutPreset();
     await flushPrefs();
-    expect(writes[1]!.settings).not.toHaveProperty('selectedPreset');
+    expect(writes[1]!.settings).not.toHaveProperty('selectedLayoutPreset');
   });
 
   it('writes at once when asked to, and when the page is hidden', async () => {

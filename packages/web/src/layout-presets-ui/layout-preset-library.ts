@@ -7,18 +7,18 @@
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 
-/** The prefix of a project's `presetId` that names a layout preset of the library. */
+/** The prefix of a project's `layoutPresetId` that names a layout preset of the library. */
 const LAYOUT_PRESET_PREFIX = 'layoutPreset:';
 
-/** The `presetId` a project made with the layout preset `id` keeps. */
-export function layoutPresetPresetId(id: string): string {
+/** The `layoutPresetId` a project made with the layout preset `id` keeps. */
+export function layoutPresetKey(id: string): string {
   return `${LAYOUT_PRESET_PREFIX}${id}`;
 }
 
-/** The layout preset id a project's `presetId` names; null when it names none. */
-export function layoutPresetIdOf(presetId: string | null): string | null {
-  return presetId?.startsWith(LAYOUT_PRESET_PREFIX) === true
-    ? presetId.slice(LAYOUT_PRESET_PREFIX.length)
+/** The layout preset id a project's `layoutPresetId` names; null when it names none. */
+export function layoutPresetIdOf(layoutPresetId: string | null): string | null {
+  return layoutPresetId?.startsWith(LAYOUT_PRESET_PREFIX) === true
+    ? layoutPresetId.slice(LAYOUT_PRESET_PREFIX.length)
     : null;
 }
 
@@ -56,9 +56,9 @@ export class LayoutPresetLibrary {
     return () => this.listeners.delete(listener);
   }
 
-  /** The layout preset a project's `presetId` names, if the library has it. */
-  find(presetId: string | null): StoredLayoutPreset | null {
-    const id = layoutPresetIdOf(presetId);
+  /** The layout preset a project's `layoutPresetId` names, if the library has it. */
+  find(layoutPresetId: string | null): StoredLayoutPreset | null {
+    const id = layoutPresetIdOf(layoutPresetId);
     return id === null ? null : (this.layoutPresets.find((entry) => entry.id === id) ?? null);
   }
 

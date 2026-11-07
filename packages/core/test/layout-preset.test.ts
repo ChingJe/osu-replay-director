@@ -10,14 +10,14 @@ import {
   assetEntryName,
 } from '../src/layout-preset/archive.ts';
 import type { ArchiveEntry } from '../src/layout-preset/archive.ts';
-import { BUILTIN_PRESETS } from '../src/layout-preset/builtin-presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
 import {
   partsAssetHashes,
   layoutPresetWithParts,
 } from '../src/layout-preset/layout-preset-parts.ts';
 import { readLayoutPresetJson } from '../src/layout-preset/read-layout-preset.ts';
-import { applyPreset } from '../src/layout-preset/presets.ts';
+import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -117,7 +117,7 @@ function sampleTracks(): LayoutPresetTracks {
 
 /** A complete layout preset of every part, made up (no real player, file or path). */
 function sampleLayoutPreset(): LayoutPreset {
-  const applied = applyPreset(BUILTIN_PRESETS[1]!, BUILTIN_STYLES);
+  const applied = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES);
   const layout = applied.layout;
   layout.elements.push({
     ...layout.elements[0]!,
@@ -137,7 +137,7 @@ function sampleLayoutPreset(): LayoutPreset {
       createdAt: '2026-10-29T12:00:00.000Z',
       appVersion: '0.1.0',
       description: null,
-      basePreset: 'builtin:showcase',
+      baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
       layout,

@@ -286,7 +286,7 @@ export function newLayoutPreset(
   name: string,
   parts: LayoutPresetParts,
   appVersion: string,
-  basePreset: string | null,
+  baseLayoutPreset: string | null,
   assets: readonly LayoutPresetAsset[] = [],
   now: Date = new Date(),
 ): LayoutPreset {
@@ -299,7 +299,7 @@ export function newLayoutPreset(
       createdAt: now.toISOString(),
       appVersion,
       description: null,
-      basePreset,
+      baseLayoutPreset,
     },
     parts,
     assets: assets.map((asset) => ({ ...asset })),

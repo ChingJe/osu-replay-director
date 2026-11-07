@@ -75,7 +75,7 @@ async function openStudio(play: ImportedPlay): Promise<void> {
 interface Stored {
   layout: { elements: PlacedElement[] };
   timeline: EditTimeline;
-  presetId: string | null;
+  layoutPresetId: string | null;
 }
 
 /**
@@ -166,7 +166,7 @@ describeWithLocalData(
           ),
         );
         // The look so far is saved as the layout preset "Base", which makes it the one chosen.
-        await page.click('[data-tab="presets"]');
+        await page.click('[data-tab="layouts"]');
         await page.click('[data-studio="save-layout-preset"]');
         await page.waitForSelector(`${SAVE}[open]`);
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Base');
@@ -209,7 +209,7 @@ describeWithLocalData(
       it('lays a play never opened out as the layout preset was saved, not as the first one was edited', async () => {
         await openStudio(second);
         const project = await keptProject(second);
-        expect(project.presetId).toBe(`layoutPreset:${base.id}`);
+        expect(project.layoutPresetId).toBe(`layoutPreset:${base.id}`);
         expect(textOf(project.layout.elements, text).rect).toEqual(inPreset(text).rect);
         // The text's clip, deleted in the first play, is on the second one's time line.
         expect(
@@ -236,7 +236,7 @@ describeWithLocalData(
         const before = await stored(first);
         const files = JSON.stringify(await invoke(page, 'assets.list', {}));
         expect(files).toContain('Colours.mp4');
-        await page.click('[data-tab="presets"]');
+        await page.click('[data-tab="layouts"]');
         await page.click(`[data-layout-preset-menu="${base.id}"]`);
         await page.click('[data-item="delete"]');
         await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
@@ -248,7 +248,7 @@ describeWithLocalData(
         expect(await invoke(page, 'layoutPresets.list', {})).toEqual([]);
         // Out of the studio and in again: the look, the time line and the media are as they were.
         await openStudio(first);
-        await page.click('[data-tab="presets"]');
+        await page.click('[data-tab="layouts"]');
         await page.waitForSelector('[data-studio="layout-preset-unavailable"]');
         expect(await stored(first)).toEqual(before);
         expect(JSON.stringify(await invoke(page, 'assets.list', {}))).toContain('Colours.mp4');
@@ -265,7 +265,7 @@ describeWithLocalData(
       it('starts a play never opened from Default, telling the layout preset is gone', async () => {
         await openStudio(third);
         const project = await keptProject(third);
-        expect(project.presetId).toBeNull();
+        expect(project.layoutPresetId).toBeNull();
         expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
         await page.waitForFunction(() =>
           [...document.querySelectorAll('.toast')].some((toast) =>
@@ -275,7 +275,7 @@ describeWithLocalData(
           ),
         );
         // Told once: the choice is forgotten, so the next new project starts from Default silently.
-        expect((await savedPrefs(page)).selectedPreset ?? null).toBeNull();
+        expect((await savedPrefs(page)).selectedLayoutPreset ?? null).toBeNull();
         await shot('project-start-third');
         expect(launched.consoleErrors).toEqual([]);
       });
