@@ -33,10 +33,23 @@ interface Box {
   height: number;
 }
 
-const clipBox = async (id: string): Promise<Box> =>
-  (await page.locator(`[data-clip="${id}"]`).first().boundingBox())!;
-const laneBox = async (id: string): Promise<Box> =>
-  (await page.locator(`[data-lane="${id}"]`).first().boundingBox())!;
+/**
+ * The box of the first match of `selector`, once it has one. The time line rebuilds its lanes and
+ * clips on every render, so an element found just before a render can be detached by the time it
+ * is measured (`boundingBox` then gives null); measuring again finds the new one.
+ */
+async function boxOf(selector: string): Promise<Box> {
+  let box: Box | null = null;
+  await expect
+    .poll(async () => (box = await page.locator(selector).first().boundingBox()), {
+      timeout: 5_000,
+    })
+    .not.toBeNull();
+  return box!;
+}
+
+const clipBox = (id: string): Promise<Box> => boxOf(`[data-clip="${id}"]`);
+const laneBox = (id: string): Promise<Box> => boxOf(`[data-lane="${id}"]`);
 
 /** Drags a box from `from` to `to` (page px), holding `keys`; leaves the button down when `hold`. */
 async function drag(
@@ -112,6 +125,8 @@ describe('the box dragged from empty space', () => {
     const first = await clipBox('player-card');
     await page.mouse.click(first.x + 10, first.y + first.height / 2);
     expect(await selected()).toEqual(['player-card']);
+    // Selecting the card takes the playhead to it, which may scroll and re-render the time line.
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
     const results = await clipBox('results');
     const audio = await laneBox('gameplay-audio');
     const main = await laneBox('main');
