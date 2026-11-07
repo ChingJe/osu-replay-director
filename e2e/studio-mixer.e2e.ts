@@ -1,0 +1,413 @@
+// End-to-end check of the studio's mixer on a synthetic map played by Auto: the Timeline and Mixer
+// tabs (and Shift+6), a track's fader and the number in its header on the timeline being the same
+// value, one step to undo; the Master fader being off while the mix is normalised and back when it
+// is not; the stem faders acting on the selected game sound clips (or all of the track's), saying
+// "mixed" where they differ and keeping the differences with Alt; the meters moving with the sound
+// being played; and the mix an export writes not changing with a track soloed or with the listening
+// volume. Screenshots go to test-results/e2e (and ORD_TIMELINE_SHOTS, when set).
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { ExportQueueItem } from '@ord/core';
+import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { exportEnd, mixedAudioHash, watchRenderWindow } from './export-run.ts';
+import { invoke, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { savedPrefs } from './saved.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+
+const MIXER = '[data-studio="mixer"]';
+const TAB = (view: 'timeline' | 'mixer') => `[data-tl-tab="${view}"]`;
+
+/** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
+async function shot(name: string): Promise<void> {
+  const before = page.viewportSize()!;
+  await mkdir(screenshotDir, { recursive: true });
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
+    const extra = process.env.ORD_TIMELINE_SHOTS;
+    if (extra) {
+      await mkdir(extra, { recursive: true });
+      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
+    }
+  }
+  await page.setViewportSize(before);
+}
+
+/** The audio track that has the game sound, in the saved time line. */
+function gameTrack(timeline: EditTimeline) {
+  return timeline.audio.find((track) => track.clips.some((clip) => clip.kind === 'gameplayAudio'))!;
+}
+
+/** The game sound clips of the saved time line. */
+function gameClips(timeline: EditTimeline): GameplayAudioClip[] {
+  return gameTrack(timeline).clips.filter(
+    (clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio',
+  );
+}
+
+const track = (id: string) => `[data-mixer-track="${id}"]`;
+
+/** The middle of the cap of the fader `name`. */
+async function capOf(name: string): Promise<{ x: number; y: number }> {
+  const box = (await page.locator(`[data-fader="${name}"] .mx-fader__cap`).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Drags the cap of the fader `name` by `dy` pixels (up is negative), keeping `modifier` down. */
+async function dragCap(name: string, dy: number, modifier?: 'Alt'): Promise<void> {
+  const from = await capOf(name);
+  if (modifier) await page.keyboard.down(modifier);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y + dy, { steps: 10 });
+  await page.mouse.up();
+  if (modifier) await page.keyboard.up(modifier);
+}
+
+/** Clicks the clip `id` on the timeline (Ctrl: adds it to the selection), near its start and below its fade handles. */
+async function clickClip(id: string, additive = false): Promise<void> {
+  await page.locator(`[data-clip="${id}"]`).click({
+    position: { x: 30, y: 14 },
+    modifiers: additive ? ['Control'] : [],
+  });
+}
+
+/** Shows the tab `view` with its button. */
+async function showTab(view: 'timeline' | 'mixer'): Promise<void> {
+  await page.click(TAB(view));
+  await page.waitForSelector(view === 'mixer' ? MIXER : '.tl-scroll', { state: 'visible' });
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  render = watchRenderWindow(launched);
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().audio.on === true);
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+afterEach(async () => {
+  // A test that failed with a dialog open must not hold up the next.
+  if (await page.isVisible('dialog[open]')) await page.keyboard.press('Escape');
+});
+
+describe('the Mixer tab', () => {
+  it('replaces the timeline in its panel, with a strip for each audio track and the master', async () => {
+    const timeline = await savedTimeline(page);
+    expect(await page.getAttribute(TAB('timeline'), 'aria-selected')).toBe('true');
+    expect(await page.isVisible(MIXER)).toBe(false);
+    await showTab('mixer');
+    expect(await page.isVisible('.tl-scroll')).toBe(false);
+    expect(await page.getAttribute(TAB('mixer'), 'aria-selected')).toBe('true');
+    for (const audio of timeline.audio) {
+      expect(await page.locator(track(audio.id)).count()).toBe(1);
+    }
+    // The game sound's strip has the three stem faders; the others have none.
+    const game = gameTrack(timeline);
+    expect(await page.locator(`${track(game.id)} [data-stem]`).count()).toBe(3);
+    expect(await page.locator('[data-stem]').count()).toBe(
+      3 * timeline.audio.filter((a) => a.clips.some((c) => c.kind === 'gameplayAudio')).length,
+    );
+    expect(await page.isVisible('[data-mixer-master]')).toBe(true);
+    // The tab is remembered with the panel sizes.
+    expect(((await savedPrefs(page)).studio as { mixer?: boolean }).mixer).toBe(true);
+    await shot('mixer-normalized');
+    await showTab('timeline');
+    expect(await page.isVisible(MIXER)).toBe(false);
+    expect(((await savedPrefs(page)).studio as { mixer?: boolean }).mixer).toBe(false);
+  });
+
+  it('is switched to and from with Shift+6, while the timeline has the keyboard', async () => {
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('Shift+Digit6');
+    await page.waitForSelector(MIXER, { state: 'visible' });
+    await page.keyboard.press('Shift+Digit6');
+    await page.waitForSelector(MIXER, { state: 'hidden' });
+    expect(await page.isVisible('.tl-scroll')).toBe(true);
+  });
+});
+
+describe('a track’s fader', () => {
+  it('sets the volume the track’s header shows, as one step that Ctrl+Z takes back', async () => {
+    const timeline = await savedTimeline(page);
+    const game = gameTrack(timeline);
+    expect(game.volumeDb).toBe(0);
+    await showTab('mixer');
+    await dragCap(`track-${game.id}`, 60);
+    const after = gameTrack(await savedWhen(page, (t) => gameTrack(t).volumeDb < -1));
+    expect(after.volumeDb).toBeLessThan(-1);
+    // The number box of the strip and the field in the track's header are the same value.
+    expect(Number(await page.inputValue(`[data-field="mixer-track-${game.id}"]`))).toBeCloseTo(
+      after.volumeDb,
+      1,
+    );
+    await showTab('timeline');
+    const header = await page.inputValue(
+      `input[data-field="track-volume"][data-track="${game.id}"]`,
+    );
+    expect(Number(header)).toBeCloseTo(after.volumeDb, 1);
+    // One drag, one step; a double-click puts the fader back to 0 dB.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
+    await showTab('mixer');
+    await dragCap(`track-${game.id}`, 60);
+    await savedWhen(page, (t) => gameTrack(t).volumeDb < -1);
+    await page.dblclick(`[data-fader="track-${game.id}"] .mx-fader__cap`);
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
+    // Typing a level in the box works too.
+    await page.fill(`[data-field="mixer-track-${game.id}"]`, '-6');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === -6);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
+  });
+
+  it('mutes and solos from the strip, dimming the strips that are not soloed', async () => {
+    const timeline = await savedTimeline(page);
+    const game = gameTrack(timeline);
+    const other = timeline.audio.find((a) => a.id !== game.id)!;
+    await page.click(`${track(game.id)} [data-mixer-act="mute"]`);
+    await savedWhen(page, (t) => gameTrack(t).muted);
+    await page.click(`${track(game.id)} [data-mixer-act="mute"]`);
+    await savedWhen(page, (t) => !gameTrack(t).muted);
+    expect(await page.locator('[data-badge="solo"]').count()).toBe(0);
+    await page.click(`${track(other.id)} [data-mixer-act="solo"]`);
+    await page.waitForSelector('[data-badge="solo"]');
+    expect(await page.textContent('[data-badge="solo"]')).toBe('SOLO · PREVIEW ONLY');
+    expect(await page.locator(`${track(game.id)}.mx-strip--dim`).count()).toBe(1);
+    expect(await page.locator(`${track(other.id)}.mx-strip--dim`).count()).toBe(0);
+    // A solo is not part of the project.
+    expect(JSON.stringify(await savedTimeline(page))).not.toContain('"solo"');
+    await page.click(`${track(other.id)} [data-mixer-act="solo"]`);
+    await page.waitForSelector('[data-badge="solo"]', { state: 'detached' });
+  });
+});
+
+describe('the master', () => {
+  it('has its fader off while the mix is normalised, and back when it is not', async () => {
+    const note = '[data-mixer-note="master"]';
+    expect((await savedTimeline(page)).master.normalize).toBe(true);
+    expect(await page.isVisible(note)).toBe(true);
+    expect(await page.textContent(note)).toBe('Normalization sets the final level');
+    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
+    expect(await page.locator('[data-field="mixer-master"]').isDisabled()).toBe(true);
+    await dragCap('master', 60);
+    expect((await savedTimeline(page)).master.volumeDb).toBe(0);
+    await shot('mixer-master-off');
+    // Turn normalization off: the fader works and the note is gone.
+    await page.click('[data-switch="master-normalize"]');
+    await savedWhen(page, (t) => !t.master.normalize);
+    expect(await page.isVisible(note)).toBe(false);
+    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('false');
+    await dragCap('master', 60);
+    const lowered = await savedWhen(page, (t) => t.master.volumeDb < -1);
+    // Turning it on again keeps the value; the fader shows it, off.
+    await page.click('[data-switch="master-normalize"]');
+    await savedWhen(page, (t) => t.master.normalize);
+    expect((await savedTimeline(page)).master.volumeDb).toBe(lowered.master.volumeDb);
+    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
+    // The target is chosen from the menu or typed.
+    await page.fill('[data-field="master-target"]', '-16');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (t) => t.master.targetLufs === -16);
+    // Four steps (normalization off, the volume, normalization on, the target) are taken back.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
+    await savedWhen(
+      page,
+      (t) => t.master.volumeDb === 0 && t.master.normalize && t.master.targetLufs === -14,
+    );
+  });
+});
+
+describe('the stem faders', () => {
+  /** The values of the game sound clips' Hitsounds stem. */
+  const hits = (timeline: EditTimeline): number[] =>
+    gameClips(timeline).map((clip) => clip.stems.hitsoundsDb);
+  const HITS = '[data-stem-value="hitsoundsDb"]';
+  let ids: string[] = [];
+
+  it('act on all of the track’s clips when none is selected', async () => {
+    // Cut the game sound in two (the picture with it), so that there are clips to choose between.
+    await showTab('timeline');
+    const first = gameClips(await savedTimeline(page))[0]!;
+    const at = first.start + 6000;
+    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    await page.mouse.click(await xOfTime(page, at), ruler.y + ruler.height / 2);
+    await clickClip(first.id);
+    await page.keyboard.press('Control+KeyK');
+    await savedWhen(page, (t) => gameClips(t).length === 2);
+    ids = gameClips(await savedTimeline(page)).map((clip) => clip.id);
+    await page.keyboard.press('Control+Shift+KeyA');
+    await showTab('mixer');
+    expect(await page.textContent('[data-stem-scope]')).toContain(`all 2 clips on`);
+    await dragCap(`stem-${gameTrack(await savedTimeline(page)).id}-hitsoundsDb`, 50);
+    const after = hits(await savedWhen(page, (t) => hits(t).every((db) => db < -1)));
+    // Dragging sets every clip to the same level.
+    expect(after[0]).toBe(after[1]);
+    expect(await page.textContent(HITS)).not.toBe('mixed');
+    await shot('mixer-stems-all');
+    // One drag, one step, for both clips.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => hits(t).every((db) => db === 0));
+  });
+
+  it('act on the selected clips only, and say mixed where the clips differ', async () => {
+    const game = gameTrack(await savedTimeline(page)).id;
+    await showTab('timeline');
+    await clickClip(ids[0]!);
+    await clickClip(ids[1]!, true);
+    await showTab('mixer');
+    expect(await page.textContent('[data-stem-scope]')).toContain('2 selected clips');
+    // Select the first alone and drag: the second keeps its value.
+    await showTab('timeline');
+    await page.keyboard.press('Control+Shift+KeyA');
+    await clickClip(ids[0]!);
+    await showTab('mixer');
+    expect(await page.textContent('[data-stem-scope]')).toContain('1 selected clip (of 2 on');
+    await dragCap(`stem-${game}-hitsoundsDb`, 50);
+    const moved = await savedWhen(page, (t) => hits(t).some((db) => db < -1));
+    const [a, b] = ids.map((id) => gameClips(moved).find((clip) => clip.id === id)!.stems);
+    expect(a!.hitsoundsDb).toBeLessThan(-1);
+    expect(b!.hitsoundsDb).toBe(0);
+    // With both selected the fader says mixed, and its cap is hollow with a bar for the range.
+    await showTab('timeline');
+    await clickClip(ids[1]!, true);
+    await showTab('mixer');
+    expect(await page.textContent(HITS)).toBe('mixed');
+    expect(
+      await page.locator(`[data-fader="stem-${game}-hitsoundsDb"].mx-fader--mixed`).count(),
+    ).toBe(1);
+    await shot('mixer-stems-mixed');
+  });
+
+  it('keep the differences between the clips with Alt, and set them all level without it', async () => {
+    const game = gameTrack(await savedTimeline(page)).id;
+    const before = hits(await savedTimeline(page));
+    const gap = before[1]! - before[0]!;
+    await dragCap(`stem-${game}-hitsoundsDb`, 30, 'Alt');
+    const shifted = hits(await savedWhen(page, (t) => Math.abs(hits(t)[1]! - before[1]!) > 1));
+    expect(shifted[1]! - shifted[0]!).toBeCloseTo(gap, 1);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => hits(t).every((db, i) => db === before[i]));
+    // Without Alt every clip takes the level of the fader.
+    await dragCap(`stem-${game}-hitsoundsDb`, 30);
+    const level = hits(await savedWhen(page, (t) => hits(t)[0] === hits(t)[1]));
+    expect(level[0]).toBe(level[1]);
+    // A double-click on the stem puts them all at 0 dB.
+    await page.dblclick(`[data-fader="stem-${game}-hitsoundsDb"] .mx-fader__cap`);
+    await savedWhen(page, (t) => hits(t).every((db) => db === 0));
+  });
+});
+
+describe('the export dialog’s loudness line', () => {
+  it('links to the Master in the Mixer tab', async () => {
+    await showTab('timeline');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    expect(await page.textContent('[data-export-loudness]')).toContain('Normalize to -14 LUFS');
+    await page.click('[data-export-mixer-link]');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    await page.waitForSelector(MIXER, { state: 'visible' });
+    expect(await page.getAttribute(TAB('mixer'), 'aria-selected')).toBe('true');
+  });
+});
+
+describe('the meters', () => {
+  it('follow the sound being played and fall to zero when it stops', async () => {
+    await showTab('mixer');
+    const level = (name: string): Promise<number> =>
+      page.evaluate(
+        (selector) => Number(document.querySelector<HTMLElement>(selector)!.dataset.level),
+        `[data-meter="${name}"]`,
+      );
+    expect(await level('master')).toBe(0);
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await page.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLElement>('[data-meter="master"]')!.dataset.level) > 0.02,
+      undefined,
+      { timeout: 30_000 },
+    );
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await page.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLElement>('[data-meter="master"]')!.dataset.level) === 0,
+      undefined,
+      { timeout: 10_000 },
+    );
+  });
+});
+
+describeWithFfmpeg('what an export mixes', () => {
+  const IN = 11_000;
+  const OUT = 13_000;
+  let timeline: EditTimeline;
+
+  /** Exports In to Out (2 s, 720p, 30 fps) as `name`; resolves to the mixed sound's hash. */
+  async function mixOf(name: string): Promise<string> {
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', name);
+    await page.click('[data-select="export-resolution"] .select__btn');
+    await page.click('[data-select="export-resolution"] [role="option"][data-value="1280x720"]');
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    const item: ExportQueueItem = await exportEnd(page, queued.id);
+    expect(item.error).toBeNull();
+    return mixedAudioHash(page, item);
+  }
+
+  it('is the same with a track soloed, and with another listening volume', async () => {
+    await showTab('timeline');
+    timeline = await savedTimeline(page);
+    await markAt(page, IN, 'KeyI');
+    await markAt(page, OUT, 'KeyO');
+    // A track is soloed from the mixer: the export mixes every track anyway.
+    await showTab('mixer');
+    const other = timeline.audio.find((a) => a.id !== gameTrack(timeline).id)!.id;
+    await page.click(`${track(other)} [data-mixer-act="solo"]`);
+    await page.waitForSelector('[data-badge="solo"]');
+    const soloed = await mixOf('soloed');
+    await page.click(`${track(other)} [data-mixer-act="solo"]`);
+    await page.waitForSelector('[data-badge="solo"]', { state: 'detached' });
+    const plain = await mixOf('plain');
+    expect(soloed).toBe(plain);
+    // The listening volume only changes what is heard.
+    await page.locator('[data-studio="listen-volume"]').fill('30');
+    expect(await mixOf('quiet')).toBe(plain);
+    // The mix does change with the mixer's own faders: a quieter track is another sound.
+    const game = gameTrack(timeline).id;
+    await page.fill(`[data-field="mixer-track-${game}"]`, '-12');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === -12);
+    expect(await mixOf('mixed-down')).not.toBe(plain);
+    expect(render.errors).toEqual([]);
+  }, 600_000);
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
