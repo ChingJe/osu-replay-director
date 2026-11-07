@@ -67,3 +67,65 @@ describe('the sound borrowed across a join', () => {
     expect(tail.at).toBe(15_100);
   });
 });
+
+describe('the fades of a sound at a join with a card', () => {
+  // The sound lies 100 ms later than the picture it follows: the fades keep to the picture's window.
+  it('rises over the window of the picture, from the cut, not from where the sound starts', () => {
+    const join = crossfade(CARD_LEFT, 5000, 800, {
+      align: 'card',
+      start: 4200,
+      end: 5000,
+      fadeGameplaySound: true,
+    });
+    const edge = leadEdge(5100, 10_000, join, 0);
+    // The rise spans the 800 ms from the cut (5000-5800), though the sound begins at 5100.
+    expect(gain(edge, 5000)).toBe(0);
+    expect(gain(edge, 5400)).toBeCloseTo(0.5, 2);
+    expect(gain(edge, 5800)).toBeCloseTo(1, 2);
+  });
+
+  it('falls over the window of the picture, ending at the cut', () => {
+    const join = crossfade(CARD_RIGHT, 15_000, 800, {
+      align: 'card',
+      start: 15_000,
+      end: 15_800,
+      fadeGameplaySound: true,
+    });
+    const edge = tailEdge(14_900, 10_000, join, 0);
+    expect(gain(edge, 14_200)).toBeCloseTo(1, 2);
+    expect(gain(edge, 14_600)).toBeCloseTo(0.5, 2);
+    expect(gain(edge, 15_000)).toBe(0);
+  });
+
+  it('keeps to the cut for a fade through black as well', () => {
+    const lead = leadEdge(
+      5100,
+      10_000,
+      crossfade(CARD_LEFT, 5000, 800, {
+        kind: 'fade',
+        align: 'card',
+        start: 4200,
+        end: 5000,
+        fadeGameplaySound: true,
+      }),
+      0,
+    );
+    expect(gain(lead, 5200)).toBeCloseTo(0.5, 2);
+    expect(gain(lead, 5400)).toBeCloseTo(1, 2);
+    const tail = tailEdge(
+      14_900,
+      10_000,
+      crossfade(CARD_RIGHT, 15_000, 800, {
+        kind: 'fade',
+        align: 'card',
+        start: 15_000,
+        end: 15_800,
+        fadeGameplaySound: true,
+      }),
+      0,
+    );
+    expect(gain(tail, 14_600)).toBeCloseTo(1, 2);
+    expect(gain(tail, 14_800)).toBeCloseTo(0.5, 2);
+    expect(gain(tail, 15_000)).toBe(0);
+  });
+});

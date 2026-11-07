@@ -72,7 +72,8 @@ export function leadEdge(
  * card's side holds one frame, which has no sound, so the sound starts at the cut. With
  * `fadeGameplaySound` the sound rises over the time the picture does: a crossfade's whole window
  * (starting at the cut when the window is on the card's side: the sound starts there), the
- * second half of a fade's. A cut has no window.
+ * second half of a fade's. A cut has no window. The fades are timed from the cut, not from the
+ * sound's own start: they follow the picture's window even where the sound is out of step.
  */
 function cardLeadEdge(
   start: number,
@@ -87,10 +88,10 @@ function cardLeadEdge(
   const curves = [rampUp(at, at + fade)];
   if (join.fadeGameplaySound && join.duration > 0) {
     if (join.kind === 'crossfade') {
-      const from = join.align === 'center' ? join.start : start;
+      const from = join.align === 'center' ? join.start : join.cut;
       curves.push(rampUp(from, from + join.duration));
     } else {
-      curves.push(rampUp(start, start + join.duration / 2));
+      curves.push(rampUp(join.cut, join.cut + join.duration / 2));
     }
   }
   return { at, curves };
@@ -151,7 +152,7 @@ export function failTailEdge(end: number, style: 'classic' | 'freeze', edge: num
 
 /**
  * The end of the sound of a gameplay clip before a card, as {@link cardLeadEdge} is for the
- * start: it ends with its picture, falling over the time the picture does.
+ * start: it ends with its picture, falling over the time the picture does, timed from the cut.
  */
 function cardTailEdge(
   end: number,
@@ -166,10 +167,10 @@ function cardTailEdge(
   const curves = [rampDown(at - fade, at)];
   if (join.fadeGameplaySound && join.duration > 0) {
     if (join.kind === 'crossfade') {
-      const to = join.align === 'center' ? join.end : end;
+      const to = join.align === 'center' ? join.end : join.cut;
       curves.push(rampDown(to - join.duration, to));
     } else {
-      curves.push(rampDown(end - join.duration / 2, end));
+      curves.push(rampDown(join.cut - join.duration / 2, join.cut));
     }
   }
   return { at, curves };
