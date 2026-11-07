@@ -5,56 +5,22 @@
  * line, one step of the history.
  */
 
-import { clipDuration } from '@ord/core/edit';
 import type { AudioClip, AudioTrack, ClipPlace, TimelineEdit } from '@ord/core/edit';
+import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../options-form.ts';
 import { formatTenths } from '../timeline/labels.ts';
+import { clipField } from './clip-field.ts';
+import { fadeFields, linkFadesRow } from './clip-fades.ts';
 import type { PanelContext } from './context.ts';
-import { button, infoRow, section } from './parts.ts';
+import { button, infoRow, note, section } from './parts.ts';
+import { signalPath } from './signal-path.ts';
 
 const db = (value: number): string => `${value > 0 ? '+' : ''}${value.toFixed(1)} dB`;
 
-/** A field of a clip's number that is dragged and edited with `setClip`. */
-function clipField(
-  ctx: PanelContext,
-  config: {
-    readonly label: string;
-    readonly name: string;
-    readonly value: number;
-    readonly unit: string;
-    readonly perPixel: number;
-    readonly min: number;
-    readonly max: number;
-    readonly decimals: number;
-    /** The patch for the number as the field shows it. */
-    patch(shown: number): TimelineEdit & { op: 'setClip' };
-  },
-): HTMLElement {
-  const { state } = ctx;
-  return numberField({
-    value: config.value,
-    name: config.name,
-    unit: config.unit,
-    scrub: {
-      perPixel: config.perPixel,
-      min: config.min,
-      max: config.max,
-      decimals: config.decimals,
-      live: (shown) => state.previewEdit(config.patch(shown)),
-      end: () => {
-        state.finish(config.label);
-      },
-      cancel: () => state.cancel(),
-    },
-    onCommit: (shown) => state.edit(config.patch(shown)),
-  });
-}
-
 /** The rows of the clip's sound itself: gain, fades, stems, loop, volume points. */
 export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
-  const { state, frameMs } = ctx;
-  const length = clipDuration(clip, state.timeline.clockRate);
+  const { state } = ctx;
   const set = (
     patch: Extract<TimelineEdit, { op: 'setClip' }>['patch'],
   ): TimelineEdit & {
@@ -76,34 +42,8 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
         patch: (gainDb) => set({ gainDb }),
       }),
     ),
-    formRow(
-      'Fade in',
-      clipField(ctx, {
-        label: 'Fade in of the clip',
-        name: 'clip-fade-in',
-        value: clip.fadeInMs / 1000,
-        unit: 's',
-        perPixel: frameMs / 1000,
-        min: 0,
-        max: length / 1000,
-        decimals: 3,
-        patch: (seconds) => set({ fadeInMs: Math.round(seconds * 1000) }),
-      }),
-    ),
-    formRow(
-      'Fade out',
-      clipField(ctx, {
-        label: 'Fade out of the clip',
-        name: 'clip-fade-out',
-        value: clip.fadeOutMs / 1000,
-        unit: 's',
-        perPixel: frameMs / 1000,
-        min: 0,
-        max: length / 1000,
-        decimals: 3,
-        patch: (seconds) => set({ fadeOutMs: Math.round(seconds * 1000) }),
-      }),
-    ),
+    ...fadeFields(ctx, clip, 'clip'),
+    ...linkFadesRow(ctx, clip.id),
   ];
   if (clip.kind === 'gameplayAudio') {
     const stems = clip.stems;
@@ -244,13 +184,19 @@ export function mixRows(
       ),
     );
   }
-  rows.push(
-    infoRow(
-      'Sound',
-      track.muted || (group?.kind === 'audio' && group.muted)
-        ? 'muted (not in the video)'
-        : `clip ${db(place.clip.gainDb)} + track ${db(track.volumeDb)}`,
-    ),
-  );
+  if (track.muted || (group?.kind === 'audio' && group.muted)) {
+    rows.push(infoRow('Sound', 'muted (not in the video)'));
+  } else {
+    rows.push(
+      section('Signal path'),
+      ...signalPath(state.timeline, place.clip, track, trackName).map((line) =>
+        el('p', { class: 'studio-note studio-path', attrs: { 'data-studio': 'signal-path' } }, [
+          el('b', { text: `${line.label}: ` }),
+          el('span', { text: line.text }),
+        ]),
+      ),
+      note('Before the fades and the volume points, which change with time.'),
+    );
+  }
   return rows;
 }

@@ -31,6 +31,7 @@ import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 import { mixRows, soundRows } from './clip-audio.ts';
 import { crossfadeRows } from './clip-crossfade.ts';
+import { pictureFadeRows } from './clip-fades.ts';
 import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
@@ -370,7 +371,8 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
     ),
     ...groupRow(ctx, clipId),
   ];
-  if (place.kind === 'video') rows.push(...videoRows(ctx, place, media));
+  if (place.kind === 'video')
+    rows.push(...videoRows(ctx, place, media), ...pictureFadeRows(ctx, place));
   else rows.push(...audioRows(ctx, place, media));
   rows.push(...linkRows(ctx, clipId));
   if (place.kind === 'video') {

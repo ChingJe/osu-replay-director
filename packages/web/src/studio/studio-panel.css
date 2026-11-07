@@ -229,3 +229,12 @@
 .playback[data-studio][data-maximized='monitor'] > :is(.studio-lib, .studio-insp, .studio-tl) {
   display: none;
 }
+
+/* The signal path of a sound clip: one wrapping line for each stem. */
+.studio-path {
+  margin-block: var(--space-0-5, 2px);
+  font-variant-numeric: tabular-nums;
+}
+.studio-path b {
+  color: var(--color-text);
+}
