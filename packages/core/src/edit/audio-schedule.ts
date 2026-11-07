@@ -8,7 +8,14 @@ import type { AssetRef } from '../asset-refs.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { ALONE_FADE_MS, failTailEdge, leadEdge, tailEdge } from './audio-edges.ts';
 import type { Edge } from './audio-edges.ts';
-import { constantLevel, dbGain, groupVolumeGain, levelOf, volumeLineGain } from './audio-levels.ts';
+import {
+  constantLevel,
+  dbGain,
+  groupVolumeGain,
+  levelOf,
+  masterGain,
+  volumeLineGain,
+} from './audio-levels.ts';
 import type { SpanGain } from './audio-levels.ts';
 import { cutSchedule } from './audio-range.ts';
 import { clipPlaces, TIME_EPSILON, timelineEnd } from './clips.ts';
@@ -194,7 +201,8 @@ interface Span {
 
 /**
  * The level of a clip: its track's volume × its group's × its gain × its fades × its volume line
- * (`toVideo` maps the line's source time to video time) × the master volume, and the `extra`
+ * (`toVideo` maps the line's source time to video time) × the master volume (unless the master
+ * normalises, see `masterGain`), and the `extra`
  * curves.
  */
 function clipLevel(
@@ -214,7 +222,7 @@ function clipLevel(
     dbGain(clip.gainDb) *
     ofGroup.constant *
     line.constant *
-    dbGain(ctx.timeline.master.volumeDb);
+    masterGain(ctx.timeline.master);
   return levelOf(constant, [
     ofGroup.curve,
     rampUp(span.start, span.start + clip.fadeInMs),
@@ -475,7 +483,7 @@ function addWhoosh(
       offset: 0,
       sample: 'whoosh',
       level: levelOf(
-        dbGain(place.track.volumeDb) * ofGroup.constant * dbGain(ctx.timeline.master.volumeDb),
+        dbGain(place.track.volumeDb) * ofGroup.constant * masterGain(ctx.timeline.master),
         [ofGroup.curve],
       ),
     });
@@ -502,7 +510,8 @@ function addWhoosh(
  *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
  *   40 ms).
  * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
- *   the master volume and the shapes above; 0 dB is exactly 1 and makes no curve.
+ *   the master volume (not while the master normalises: its target sets the level, except at
+ *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose linked picture is an element following a track is silent in that
  *   track's fast-forwards and time skips; one whose file is missing (`options.offline`) is left out.
  * - **Master**: with a `range` that has a `fadeMs`, the whole mix fades in and out at both ends of

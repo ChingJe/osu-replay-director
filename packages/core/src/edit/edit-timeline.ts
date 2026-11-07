@@ -59,7 +59,11 @@ export interface EditTimeline {
  * normalisation.
  */
 export interface MasterBus {
-  /** -60 (taken as silence) to +12 dB, multiplying the whole mix before the normalisation. */
+  /**
+   * -60 (taken as silence) to +12 dB, multiplying the whole mix. While `normalize` is on it does
+   * not apply, as the loudness target sets the level (the value is kept for when it is off); -60
+   * still silences the mix.
+   */
   volumeDb: number;
   /**
    * Scale the finished mix to `targetLufs` integrated loudness (ITU-R BS.1770-4, gated), but never

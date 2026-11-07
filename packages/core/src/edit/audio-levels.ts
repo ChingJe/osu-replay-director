@@ -5,7 +5,7 @@
  */
 
 import type { Level } from './audio-schedule.ts';
-import type { Animated, AudioGroup, VolumePoint } from './edit-timeline.ts';
+import type { Animated, AudioGroup, MasterBus, VolumePoint } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { numberAt } from './keyframes.ts';
 import { VOLUME_LIMITS } from './limits.ts';
@@ -24,6 +24,16 @@ export function dbGain(db: number): number {
   if (db === 0) return 1;
   if (db <= VOLUME_LIMITS.track.min) return 0;
   return 10 ** (db / 20);
+}
+
+/**
+ * The gain of the master bus's volume. While the master normalises, its loudness target sets the
+ * final level and the volume does not apply (the stored value stays for when normalising is
+ * switched off), except at its silence setting (-60 dB), which still silences the mix.
+ */
+export function masterGain(master: Readonly<MasterBus>): number {
+  if (master.normalize && master.volumeDb > VOLUME_LIMITS.track.min) return 1;
+  return dbGain(master.volumeDb);
 }
 
 /** A level of one constant, without curves. */
