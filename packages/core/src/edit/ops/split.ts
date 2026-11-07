@@ -144,6 +144,9 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       break;
   }
   // The cut is not an edge of the clip: the left half does not fade out there, nor the right one in.
+  // Splitting inside a fade therefore changes the picture there (each half starts or ends at full
+  // opacity); a fade belongs to a clip's edge and there is no way to start a clip part-way
+  // through one, so this is accepted.
   clip.fadeOutMs = 0;
   right.fadeInMs = 0;
   fitFades(clip, rel);
