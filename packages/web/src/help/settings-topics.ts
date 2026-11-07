@@ -216,6 +216,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Loudness normalisation',
     [
       'Measures the finished video and changes its volume to -14 LUFS, the loudness YouTube plays at, so that your videos are neither much louder nor quieter than others.',
+      'This is what a new project starts with: a project keeps its own setting in its master bus, which the export dialog shows. Changing it here does not touch the projects you have.',
       'Only the volume changes: the peaks stay below -1 dBFS, so a very dynamic song may end up a little quieter than -14 LUFS.',
     ],
     ['loudness', 'lufs', 'normalise', 'normalize', 'volume'],

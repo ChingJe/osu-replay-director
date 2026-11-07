@@ -429,7 +429,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'loudness',
     category: 'video',
     label: 'Loudness normalisation',
-    description: 'Brings the video to -14 LUFS, the loudness YouTube plays at.',
+    description:
+      'New projects start with the video brought to -14 LUFS, the loudness YouTube plays at.',
     keywords: 'lufs normalize normalise volume',
     help: 'settings-loudness',
   },

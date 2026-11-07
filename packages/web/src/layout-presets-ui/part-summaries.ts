@@ -5,13 +5,13 @@
 
 import { BUILTIN_STYLES, SCENE_KINDS, THUMBNAIL_TEMPLATES } from '@ord/core';
 import type { LayoutPreset, LayoutPresetPart } from '@ord/core';
-import type { CardRule } from '@ord/core/edit';
+import type { CardRule, TimelineRules } from '@ord/core/edit';
 
 export const PART_TITLES: Readonly<Record<LayoutPresetPart, string>> = {
   layout: 'Layout',
   theme: 'Widget look & accent colour',
   scenes: 'Scene cards',
-  timeline: 'Intro, outro & failure',
+  timeline: 'Intro, outro, failure & mix',
   tracks: 'Tracks & clips',
   skin: 'Skin & gameplay look',
   cursor: 'Auto cursor',
@@ -37,6 +37,13 @@ export function formatBytes(bytes: number): string {
 
 function slot(name: string, value: Readonly<CardRule>): string {
   return `${name} ${value.enabled ? `${value.duration / 1000} s` : 'off'}`;
+}
+
+/** The mix a new project starts with, in a few words: the loudness it is set to, or the master volume without one. */
+function mixSummary({ master }: Readonly<TimelineRules['mix']>): string {
+  return master.normalize
+    ? `loudness ${master.targetLufs} LUFS`
+    : `master ${master.volumeDb} dB, not normalised`;
 }
 
 /** What `layoutPreset` has in its part `part`, in a line; empty when it has no such part. */
@@ -74,6 +81,7 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
         slot('Beatmap card', timeline.intro.beatmapCard),
         slot('Results', timeline.outro.results),
         `failure: ${timeline.failure.style}`,
+        mixSummary(timeline.mix),
       ].join(' · ');
     }
     case 'tracks': {

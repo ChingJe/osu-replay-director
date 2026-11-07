@@ -441,8 +441,8 @@ describe('the parts in words', () => {
       ['Widget look & accent colour', '#ff5fa2 · from director'],
       ['Scene cards', expect.stringContaining('Results: Showcase')],
       [
-        'Intro, outro & failure',
-        'Player card 3 s · Beatmap card off · Results 9 s · failure: freeze',
+        'Intro, outro, failure & mix',
+        'Player card 3 s · Beatmap card off · Results 9 s · failure: freeze · loudness -14 LUFS',
       ],
       // The sample has no saved tracks.
       ['Tracks & clips', ''],
@@ -460,6 +460,10 @@ describe('the parts in words', () => {
       links: [],
     };
     expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
+    // Without normalisation the master volume says how loud the mix is.
+    const unnormalised = structuredClone(layoutPreset);
+    unnormalised.parts.timeline!.mix.master = { volumeDb: -3, normalize: false, targetLufs: -14 };
+    expect(partSummary(unnormalised, 'timeline')).toMatch(/ · master -3 dB, not normalised$/);
     expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'layout')).toBe('');
     expect(BUILTIN_LAYOUT_PRESETS.length).toBeGreaterThan(0);
   });

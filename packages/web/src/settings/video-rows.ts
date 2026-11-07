@@ -359,7 +359,7 @@ export function audioCodecControl(ctx: SettingsContext): HTMLElement {
 
 export function loudnessControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
-    label: 'To -14 LUFS',
+    label: 'New projects: to -14 LUFS',
     checked: exportPrefs(ctx).timeline.mix.master.normalize,
     name: 'loudness',
     onChange: (normalize) => {

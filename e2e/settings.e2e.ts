@@ -514,7 +514,15 @@ describe('the settings screen', () => {
       folder: '/home/someone/Videos/replays',
       fileNameTemplate: '{title}: {bogus} {mods}',
     });
+    // The loudness row says it is for new projects (a project keeps its own, in its master bus).
+    const loudness = '[data-setting="loudness"]';
+    expect(await page.textContent(loudness)).toContain('New projects');
+    await page.locator(loudness).scrollIntoViewIfNeeded();
     await shot('settings-video.png');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.locator(loudness).scrollIntoViewIfNeeded();
+    await shot('settings-video-1920.png');
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
