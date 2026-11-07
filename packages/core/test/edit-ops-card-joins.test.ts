@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SceneClip, Transition } from '../src/edit/edit-timeline.ts';
-import { scene } from './edit-fixtures.ts';
+import type { GameplayClip, SceneClip, Transition } from '../src/edit/edit-timeline.ts';
+import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 const into = (timeline: Parameters<typeof clipOf>[0], id: string) =>
@@ -77,6 +78,49 @@ describe('card joins kept by the edits', () => {
     const [left, right] = result.video[0]!.clips.slice(2) as SceneClip[];
     expect(left!.transitionIn).toEqual(CARD_SIDE);
     expect(right!.transitionIn).toBeNull();
+  });
+
+  it('fits the transition of a join to its new kind when the card between two plays goes', () => {
+    const base = timeline({
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 21_000),
+          scene('card', 20_000, 5000, { transitionIn: { ...CARD_SIDE } }),
+          gameplay('b', 25_000, 21_000, 41_000, { transitionIn: { ...CARD_SIDE } }),
+        ]),
+      ],
+    });
+    const result = ok(base, { op: 'rippleDelete', clips: ['card'], alone: false }).timeline;
+    // The plays now touch: the join is one between plays, centred and without a gameplay sound.
+    expect((clipOf(result, 'b') as GameplayClip).transitionIn).toEqual({
+      ...CARD_SIDE,
+      align: 'center',
+      fadeGameplaySound: false,
+    });
+  });
+
+  it('starts a card join afresh when the transition the play had cannot be one at a card', () => {
+    const base = timeline({
+      video: [
+        videoTrack('main', [
+          scene('card', 0, 5000),
+          gameplay('a', 5000, 1000, 21_000, { transitionIn: { kind: 'cut' } }),
+          gameplay('b', 25_000, 21_000, 41_000, {
+            transitionIn: { kind: 'fastForward', speed: 8 },
+          }),
+        ]),
+      ],
+    });
+    // Deleting the first play pulls the second up to the card, and its fast-forward has no play
+    // to skip from.
+    const edit: TimelineEdit = { op: 'rippleDelete', clips: ['a'], alone: false };
+    expect((clipOf(ok(base, edit).timeline, 'b') as GameplayClip).transitionIn).toEqual({
+      kind: 'cut',
+    });
+    const context = { ...CTX, defaultCardTransition: CARD_SIDE };
+    expect((clipOf(ok(base, edit, context).timeline, 'b') as GameplayClip).transitionIn).toEqual(
+      CARD_SIDE,
+    );
   });
 
   it('drops the join of a card moved away from the play, and its transition with it', () => {
