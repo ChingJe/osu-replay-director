@@ -1,11 +1,11 @@
 /**
  * The elements the user adds in the studio: adding (at the middle, in the default style, at most
- * 100), deleting (only those), undoing; the files their layouts name, as style profiles pack
+ * 100), deleting (only those), undoing; the files their layouts name, as layout presets pack
  * them; and the files the page's projects keep.
  */
 import { describe, expect, it } from 'vitest';
 import {
-  checkProfile,
+  checkLayoutPreset,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
@@ -13,8 +13,11 @@ import {
   templateDesign,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
-import { newProfile, profileSavedTo } from '../src/profiles-ui/profile-look.ts';
-import { profileAssets } from '../src/assets/asset-catalogue.ts';
+import {
+  newLayoutPreset,
+  layoutPresetSavedTo,
+} from '../src/layout-presets-ui/layout-preset-look.ts';
+import { layoutPresetAssets } from '../src/assets/asset-catalogue.ts';
 import {
   addCustomElement,
   toggleScene,
@@ -146,32 +149,32 @@ describe('adding the elements of the user', () => {
 });
 
 describe('the files of a layout', () => {
-  it('are packed by a style profile, which cannot be saved without one of them', () => {
+  it('are packed by a layout preset, which cannot be saved without one of them', () => {
     const layout = withPicture();
-    const assets = profileAssets({ layout }, LIBRARY)!;
-    // A style profile packs the file's kind, name and size, not how long it plays.
+    const assets = layoutPresetAssets({ layout }, LIBRARY)!;
+    // A layout preset packs the file's kind, name and size, not how long it plays.
     const { durationMs: _length, ...packed } = PICTURE;
     expect(assets).toEqual([{ ...packed, packed: true }]);
-    const profile = newProfile('Mine', { layout }, '0.1.0', null, assets);
-    expect(checkProfile(profile)).toBeNull();
-    expect(profileAssets({ layout }, new Map())).toBeNull();
-    // Saved again without the picture, the profile no longer packs it.
-    const saved = profileSavedTo(profile, { layout: defaultLayout() }, []);
+    const layoutPreset = newLayoutPreset('Mine', { layout }, '0.1.0', null, assets);
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
+    expect(layoutPresetAssets({ layout }, new Map())).toBeNull();
+    // Saved again without the picture, the layout preset no longer packs it.
+    const saved = layoutPresetSavedTo(layoutPreset, { layout: defaultLayout() }, []);
     expect(saved.assets).toEqual([]);
-    expect(profileSavedTo(profile, { layout }, assets).assets).toEqual(assets);
+    expect(layoutPresetSavedTo(layoutPreset, { layout }, assets).assets).toEqual(assets);
   });
 
-  it('are only named when the user unticks them, by the same rule as a project’s: the profile stays valid', () => {
+  it('are only named when the user unticks them, by the same rule as a project’s: the layout preset stays valid', () => {
     const layout = withPicture();
-    const none = profileAssets({ layout }, LIBRARY, new Set([PICTURE.sha256]))!;
+    const none = layoutPresetAssets({ layout }, LIBRARY, new Set([PICTURE.sha256]))!;
     expect(none.map((asset) => asset.packed)).toEqual([false]);
-    const profile = newProfile('Mine', { layout }, '0.1.0', null, none);
-    expect(checkProfile(profile)).toBeNull();
+    const layoutPreset = newLayoutPreset('Mine', { layout }, '0.1.0', null, none);
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
     // A file over the limit is named whether or not it was left out; a hash not used changes nothing.
     const big = new Map([[PICTURE.sha256, { ...PICTURE, bytes: 301 * 1024 * 1024 }]]);
-    expect(profileAssets({ layout }, big)!.map((asset) => asset.packed)).toEqual([false]);
+    expect(layoutPresetAssets({ layout }, big)!.map((asset) => asset.packed)).toEqual([false]);
     expect(
-      profileAssets({ layout }, LIBRARY, new Set(['z'.repeat(64)]))!.map((a) => a.packed),
+      layoutPresetAssets({ layout }, LIBRARY, new Set(['z'.repeat(64)]))!.map((a) => a.packed),
     ).toEqual([true]);
   });
 });

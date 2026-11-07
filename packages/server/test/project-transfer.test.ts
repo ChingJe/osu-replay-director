@@ -11,7 +11,7 @@ import { PROJECT_ARCHIVE_LIMITS, projectArchiveProblem } from '@ord/core';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { osrFile } from '../../../test-support/osr.ts';
-import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import {
   projectArchiveBytes,
   sampleProjectArchive,

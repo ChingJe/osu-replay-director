@@ -5,7 +5,7 @@ import { AUDIO_LIMITS } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { solidPng } from '../../../test-support/images.ts';
-import { sha256Hex } from '../../../test-support/profile-archives.ts';
+import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
 import {
   CONVERSIONS,
   convertSound,

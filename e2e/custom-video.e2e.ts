@@ -5,11 +5,11 @@
 // thumbnail is its first frame, and a file of a codec not taken is refused. The export job lists
 // the video; the render window draws it twice with the same pixels in every frame, the colours
 // of the times they belong to, looping; the WebM draws the same colours. The look travels with a
-// style profile into a fresh library and draws the same there. Screenshots go to
+// layout preset into a fresh library and draws the same there. Screenshots go to
 // test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, PlacedElement, StoredProfile } from '@ord/core';
+import type { ExportJob, ExportQueueItem, PlacedElement, StoredLayoutPreset } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -422,23 +422,23 @@ describeWithFfmpeg('the video element', () => {
     expect(added(Math.max(0, start - 1500), start - 200)).toBeLessThan(0.005);
   });
 
-  it('travels with a style profile into another library and draws the same there', async () => {
+  it('travels with a layout preset into another library and draws the same there', async () => {
     await page.click('[data-tab="presets"]');
-    await page.click('[data-studio="save-profile"]');
-    await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
-    await page.fill('[data-field="profile-name"]', 'With a video');
-    await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="profile-save"]', { state: 'detached' });
-    const named = async (): Promise<StoredProfile | undefined> =>
-      (await invoke(page, 'profiles.list', {})).find(
-        (entry: StoredProfile) => entry.profile.manifest.name === 'With a video',
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.fill('[data-field="layout-preset-name"]', 'With a video');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    const named = async (): Promise<StoredLayoutPreset | undefined> =>
+      (await invoke(page, 'layoutPresets.list', {})).find(
+        (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'With a video',
       );
     await expect.poll(named, { timeout: 10_000 }).toBeDefined();
     const stored = (await named())!;
-    expect(stored.profile.assets.map((asset) => [asset.name, asset.type])).toEqual([
+    expect(stored.layoutPreset.assets.map((asset) => [asset.name, asset.type])).toEqual([
       ['Colours.mp4', 'mp4'],
     ]);
-    const file = path.join(launched.tempDir, 'shared', 'With a video.ordprofile');
+    const file = path.join(launched.tempDir, 'shared', 'With a video.ordlayout');
     await mkdir(path.dirname(file), { recursive: true });
     await launched.app.evaluate(({ dialog }, target) => {
       dialog.showSaveDialog = (async () => ({
@@ -446,7 +446,7 @@ describeWithFfmpeg('the video element', () => {
         filePath: target,
       })) as unknown as typeof dialog.showSaveDialog;
     }, file);
-    await invoke(page, 'profiles.exportFile', {
+    await invoke(page, 'layoutPresets.exportFile', {
       id: stored.id,
       parts: ['layout', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
       author: '',
@@ -457,14 +457,14 @@ describeWithFfmpeg('the video element', () => {
       await openStudio(other);
       await answerImportDialog(other.app, [file]);
       await other.page.click('[data-tab="presets"]');
-      await other.page.click('[data-studio="import-profile"]');
-      await other.page.waitForSelector('dialog[data-dialog="profile-import"][open]');
-      expect(await other.page.textContent('dialog[data-dialog="profile-import"]')).toContain(
+      await other.page.click('[data-studio="import-layout-preset"]');
+      await other.page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
+      expect(await other.page.textContent('dialog[data-dialog="layout-preset-import"]')).toContain(
         'Colours.mp4',
       );
       await other.page.check('[data-field="import-apply"]');
-      await other.page.click('dialog[data-dialog="profile-import"] [data-action="confirm"]');
-      await other.page.waitForSelector('dialog[data-dialog="profile-import"]', {
+      await other.page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
+      await other.page.waitForSelector('dialog[data-dialog="layout-preset-import"]', {
         state: 'detached',
       });
       await other.page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });

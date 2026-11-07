@@ -1,7 +1,7 @@
 /**
  * Which files of the asset folder the page refers to, so that removing the files nothing uses
  * (`assets.removeUnused`) never takes one of them. The main process itself keeps the files the
- * projects, the settings, the style profiles and the export queue name (it reads them from their
+ * projects, the settings, the layout presets and the export queue name (it reads them from their
  * files); the page adds what is open (`keepWhileOpen`): a studio's undo history, which can bring
  * back an element whose file is no longer in the project as saved, and the projects and settings it
  * holds without having written them. A file removed by mistake is

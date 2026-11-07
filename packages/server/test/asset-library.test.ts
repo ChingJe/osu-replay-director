@@ -1,7 +1,7 @@
 import { chmod, mkdir, open, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IMAGE_LIMITS, PROFILE_LIMITS, VIDEO_LIMITS } from '@ord/core';
+import { IMAGE_LIMITS, LAYOUT_PRESET_LIMITS, VIDEO_LIMITS } from '@ord/core';
 import {
   SVG_FILE,
   makeGif,
@@ -9,12 +9,12 @@ import {
   makeWebpContainer,
   solidPng,
 } from '../../../test-support/images.ts';
-import { sha256Hex } from '../../../test-support/profile-archives.ts';
+import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
 import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
-import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
-import { ProfileStore } from '../src/profiles/store.ts';
+import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -102,7 +102,7 @@ describe('checkImage', () => {
     });
   });
 
-  it('takes the tiny PNG the profile tests pack', async () => {
+  it('takes the tiny PNG the layout preset tests pack', async () => {
     expect(TINY_PNG).toEqual(solidPng(1, 1, [32, 96, 255, 255]));
     expect(sha256Hex(TINY_PNG)).toBe(TINY_PNG_SHA256);
     await expect(checkImage(TINY_PNG)).resolves.toMatchObject({ width: 1, height: 1 });
@@ -291,13 +291,13 @@ describe('the asset library', () => {
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 
-  it('removes only the files nothing uses: kept by the caller, a profile or the queue', async () => {
+  it('removes only the files nothing uses: kept by the caller, a layout preset or the queue', async () => {
     const assets = library();
     const add = async (n: number) =>
       (await assets.addFile(await file(`${n}.png`, solidPng(1, n, [n, 0, 0, 255])), PICTURES))
         .sha256;
-    const [kept, profiled, unused] = [await add(1), await add(2), await add(3)];
-    inUse = [profiled];
+    const [kept, inPreset, unused] = [await add(1), await add(2), await add(3)];
+    inUse = [inPreset];
     // What would be removed is told first, by the same rule.
     const size = (await assets.list()).find((asset) => asset.sha256 === unused)!.bytes;
     expect(await assets.unusedSize([kept])).toEqual({ files: 1, bytes: size });
@@ -305,11 +305,11 @@ describe('the asset library', () => {
     expect(await assets.removeUnused([kept])).toBe(1);
     expect(await assets.unusedSize([kept])).toEqual({ files: 0, bytes: 0 });
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
-      [kept, profiled].sort(),
+      [kept, inPreset].sort(),
     );
     expect(await readdir(folder)).not.toContain(`${unused}.png`);
     const names = JSON.parse(await readFile(path.join(folder, 'names.json'), 'utf8'));
-    expect(Object.keys(names).sort()).toEqual([kept, profiled].sort());
+    expect(Object.keys(names).sort()).toEqual([kept, inPreset].sort());
   });
 
   it('lists nothing for a folder that is not there, and leaves other files alone', async () => {
@@ -334,7 +334,7 @@ describe('the asset library', () => {
     later = 0;
     await assets.addFile(png, PICTURES);
     expect(await assets.removeUnused([])).toBe(0);
-    // Claimed (a profile saved with it): the same.
+    // Claimed (a layout preset saved with it): the same.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
     expect(
       await assets.files.claim({ sha256, type: 'png' }, solidPng(1, 1, [9, 9, 9, 255]).length),
@@ -351,7 +351,7 @@ describe('the asset library', () => {
       PICTURES,
     );
     const order: string[] = [];
-    // An import: the file is in the folder, the profile referring to it written a moment later.
+    // An import: the file is in the folder, the layout preset referring to it written a moment later.
     const importing = assets.exclusive(async () => {
       await sleep(30);
       inUse = [sha256];
@@ -378,7 +378,7 @@ describe('the asset library', () => {
     const failing = new AssetLibrary({
       folder: () => folder,
       inUse: async () => {
-        throw new Error('A profile cannot be read.');
+        throw new Error('A layout preset cannot be read.');
       },
       now: () => Date.now() + later,
     });
@@ -440,29 +440,32 @@ describe('the asset library', () => {
   });
 });
 
-describe('the hashes the style profiles use', () => {
+describe('the hashes the layout presets use', () => {
   const store = () =>
-    new ProfileStore(
-      () => path.join(root, 'profiles'),
+    new LayoutPresetStore(
+      () => path.join(root, 'layoutPresets'),
       () => {},
     );
   const hashA = 'a'.repeat(64);
   const hashB = 'b'.repeat(64);
 
-  it('are read from every profile file, one larger than a profile may be included', async () => {
-    await mkdir(path.join(root, 'profiles'), { recursive: true });
-    await writeFile(path.join(root, 'profiles', 'one.json'), `{"assets":[{"sha256":"${hashA}"}]}`);
-    // Larger than a profile may be, with a hash at its end (across the pieces it is read in).
-    const padding = ' '.repeat(PROFILE_LIMITS.jsonBytes + 65_531);
-    await writeFile(path.join(root, 'profiles', 'big.json'), `{${padding}"${hashB}"}`);
+  it('are read from every layout preset file, one larger than a layout preset may be included', async () => {
+    await mkdir(path.join(root, 'layoutPresets'), { recursive: true });
+    await writeFile(
+      path.join(root, 'layoutPresets', 'one.json'),
+      `{"assets":[{"sha256":"${hashA}"}]}`,
+    );
+    // Larger than a layout preset may be, with a hash at its end (across the pieces it is read in).
+    const padding = ' '.repeat(LAYOUT_PRESET_LIMITS.jsonBytes + 65_531);
+    await writeFile(path.join(root, 'layoutPresets', 'big.json'), `{${padding}"${hashB}"}`);
     expect([...(await store().hashes())].sort()).toEqual([hashA, hashB]);
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'throw when a profile file cannot be read, so that nothing is taken as unused',
+    'throw when a layout preset file cannot be read, so that nothing is taken as unused',
     async () => {
-      await mkdir(path.join(root, 'profiles'), { recursive: true });
-      const locked = path.join(root, 'profiles', 'locked.json');
+      await mkdir(path.join(root, 'layoutPresets'), { recursive: true });
+      const locked = path.join(root, 'layoutPresets', 'locked.json');
       await writeFile(locked, `"${hashA}"`);
       await chmod(locked, 0o000);
       try {

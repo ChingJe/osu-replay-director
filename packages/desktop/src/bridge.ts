@@ -37,7 +37,7 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
   };
   return {
     invoke: (channel, request) =>
-      // Paths of dropped files come only from `dropFiles` and `dropProfileFile` below.
+      // Paths of dropped files come only from `dropFiles` and `dropLayoutPresetFile` below.
       DROP_ONLY.has(channel)
         ? badRequest(`${channel} is only called for dropped files.`)
         : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
@@ -49,11 +49,11 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
         OrdBridge['dropFiles']
       >;
     },
-    dropProfileFile(file) {
+    dropLayoutPresetFile(file) {
       const path = pathOf(file);
       if (path === '') return badRequest('That file is not on this computer.');
-      return ipc.invoke(DROP_CHANNEL, 'profiles.dropFile', { path }) as ReturnType<
-        OrdBridge['dropProfileFile']
+      return ipc.invoke(DROP_CHANNEL, 'layoutPresets.dropFile', { path }) as ReturnType<
+        OrdBridge['dropLayoutPresetFile']
       >;
     },
     dropProjectFile(file) {

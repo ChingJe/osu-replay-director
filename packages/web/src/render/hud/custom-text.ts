@@ -2,7 +2,7 @@
  * The `text.plain` style: text the user writes, with tokens of the play (`{player}`, `{acc}`,
  * `{pp}`…, see core's `TEXT_TOKENS`) filled in as the play goes, in one of the shipped fonts.
  * It wraps at its box's width and is centred on its box's height, aligned left, centred or right.
- * It is drawn as Pixi text only, never as HTML, so that a profile's text cannot inject anything.
+ * It is drawn as Pixi text only, never as HTML, so that a layout preset's text cannot inject anything.
  *
  * In the gameplay the tokens take what is known at the frame's instant: the beatmap's metadata,
  * the player, the mods, the date of the play, the skin and the beatmap's page are fixed; the

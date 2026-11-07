@@ -34,7 +34,7 @@ import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { AssetLibrary } from './assets/asset-library.ts';
-import { ProfileService } from './profiles/service.ts';
+import { LayoutPresetService } from './layout-presets/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
@@ -97,8 +97,8 @@ export interface AppServices {
   apiCache: ApiCache;
   /** What the application stores on disk, and its clean-ups (`storage.*`). */
   storage: StorageService;
-  /** The style profiles of the library (`profiles.*`). */
-  profiles: ProfileService;
+  /** The layout presets of the library (`layoutPresets.*`). */
+  layoutPresets: LayoutPresetService;
   /** The studio's projects (`projects.*`). */
   projects: ProjectService;
   /** The files of the elements the user adds (`assets.*`). */
@@ -282,12 +282,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     machineFile: settingsFile('machineSettings'),
     warn: (message, error) => log.warn(message, error),
   });
-  // The files of the elements the user adds: kept while a profile, a project, the settings or a
+  // The files of the elements the user adds: kept while a layout preset, a project, the settings or a
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
     inUse: async () => [
-      ...(await profiles.assetHashes()),
+      ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
       ...(await settings.hashes()),
       ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
@@ -309,12 +309,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: () => emit('projects.changed', {}),
     warn: (message, error) => log.warn(message, error),
   });
-  const profiles = new ProfileService({
+  const layoutPresets = new LayoutPresetService({
     assets,
     libraryDir: () => libraryLocation.path,
     skins: () => library.listSkins(),
     ffmpegReady: async () => (await ffmpeg.status()).found,
-    onChange: () => emit('profiles.changed', {}),
+    onChange: () => emit('layoutPresets.changed', {}),
     warn: (message, error) => log.warn(message, error),
   });
 
@@ -332,7 +332,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     exports,
     apiCache,
     storage,
-    profiles,
+    layoutPresets,
     projects,
     assets,
     settings,

@@ -1,0 +1,465 @@
+/**
+ * Layout presets and the studio: the look as it is now as a layout preset's parts, the look a
+ * layout preset's parts give (the project's parts and the player's settings), the layout preset a project
+ * names, and the parts in words.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  BUILTIN_PRESETS,
+  DEFAULT_SCENE_STYLE,
+  LAYOUT_PRESET_PARTS,
+  checkLayoutPreset,
+  layoutPresetChanges,
+  layoutPresetWithParts,
+} from '@ord/core';
+import type { LayoutPreset, SkinInfo } from '@ord/core';
+import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { DEFAULT_PREFS } from '../src/prefs.ts';
+import type { Prefs } from '../src/prefs.ts';
+import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
+import {
+  layoutPresetIdOf,
+  layoutPresetPresetId,
+} from '../src/layout-presets-ui/layout-preset-library.ts';
+import {
+  currentParts,
+  newLayoutPreset,
+  prefsFromParts,
+  layoutPresetSavedTo,
+  projectFromParts,
+} from '../src/layout-presets-ui/layout-preset-look.ts';
+import { settingsScenes } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/studio/project.ts';
+import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
+import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
+
+const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const SKINS: SkinInfo[] = [
+  { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
+  { id: 'imported:some', name: 'Some Skin', author: '', builtin: false },
+];
+
+function project(): StudioProject {
+  return loadProject('replay:1', SCENES, projectMemory());
+}
+
+/** The project and the settings after applying every part of `layoutPreset`. */
+function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DEFAULT_PREFS) {
+  const next = {
+    ...base,
+    ...projectFromParts(layoutPreset.parts, base, prefs, newState(base).editContext()),
+  };
+  const settings = prefsFromParts(layoutPreset.parts, prefs, SKINS);
+  return { project: next, prefs: settings.prefs, missingSkin: settings.missingSkin };
+}
+
+describe('a layout preset applied, and the look saved again', () => {
+  it('gives back every part as it was', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const { project: next, prefs, missingSkin } = applied(layoutPreset);
+    expect(missingSkin).toBeNull();
+    expect(prefs.skinId).toBe('imported:some');
+    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' }, layoutPreset.parts);
+    for (const part of LAYOUT_PRESET_PARTS) {
+      expect(now[part], part).toEqual(layoutPreset.parts[part]);
+    }
+    expect(layoutPresetChanges(layoutPreset.parts, now)).toEqual([]);
+  });
+
+  it('leaves the parts a layout preset does not have as they were', () => {
+    const base = project();
+    const before = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: 'Clean' });
+    for (const part of LAYOUT_PRESET_PARTS) {
+      const only = layoutPresetWithParts(sampleLayoutPreset(), [part]);
+      const { project: next, prefs } = applied(only, base);
+      const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
+      for (const other of LAYOUT_PRESET_PARTS) {
+        if (other === part) continue;
+        // The skin's name follows the skin applied; only the skin part changes it.
+        if (other === 'skin') {
+          expect(now.skin!.gameplay, `${part} → skin`).toEqual(before.skin!.gameplay);
+          continue;
+        }
+        expect(now[other], `${part} → ${other}`).toEqual(before[other]);
+      }
+    }
+  });
+
+  it('keeps the settings a project has no place for, and names a skin the library lacks', () => {
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts.skin!.name = 'Not Here';
+    const { prefs, missingSkin } = applied(layoutPreset);
+    expect(missingSkin).toBe('Not Here');
+    expect(prefs.skinId).toBe(DEFAULT_PREFS.skinId);
+    expect(prefs.playback.backgroundDim).toBe(80);
+    expect(prefs.showHit300).toBe(false);
+    expect(prefs.volume).toEqual({ ...DEFAULT_PREFS.volume, music: 70, effects: 60 });
+    expect(prefs.export.output.folder).toBe(DEFAULT_PREFS.export.output.folder);
+    expect(prefs.auto.mods).toBe(DEFAULT_PREFS.auto.mods);
+  });
+
+  it('keeps the classic theme following the accent, and a card following its effect', () => {
+    const base = project();
+    const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });
+    expect(classic.skin).toBeUndefined();
+    const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
+    expect(change.theme).toBeNull();
+    expect(change.scenes!.failCard).toBeNull();
+    // Another card than the effect's is chosen.
+    const showcase = currentParts({
+      project: {
+        ...base,
+        scenes: {
+          ...base.scenes,
+          failCard: { styleId: 'builtin:failCard.compact', options: { judgements: true } },
+        },
+      },
+      prefs: DEFAULT_PREFS,
+      skinName: null,
+    });
+    expect(
+      projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!
+        .failCard!.styleId,
+    ).toBe('builtin:failCard.compact');
+  });
+
+  it('makes a valid layout preset of the look', () => {
+    const parts = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: 'Clean' });
+    const layoutPreset = newLayoutPreset(
+      'Mine',
+      parts,
+      '0.1.0',
+      'builtin:showcase',
+      [],
+      new Date(0),
+    );
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
+    expect(layoutPreset.manifest.createdAt).toBe('1970-01-01T00:00:00.000Z');
+  });
+});
+
+describe('the look saved to a layout preset', () => {
+  it('lists only the files its layout still uses, so that the layout preset stays valid', () => {
+    // A layout preset packing a file named by a style this version lacks: applying it drops that
+    // option (the element falls back to its type's default style).
+    const layoutPreset = layoutPresetWithAsset();
+    const { project: next, prefs } = applied(layoutPreset);
+    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' }, layoutPreset.parts);
+    const saved = layoutPresetSavedTo(layoutPreset, now);
+    expect(saved.assets).toEqual([]);
+    expect(checkLayoutPreset(saved)).toBeNull();
+    expect(saved.manifest).toEqual(layoutPreset.manifest);
+  });
+
+  it('keeps the parts the look cannot give now, and only the parts the layout preset has', () => {
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme', 'skin']);
+    const now = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: null });
+    const saved = layoutPresetSavedTo(layoutPreset, now);
+    expect(Object.keys(saved.parts)).toEqual(['theme', 'skin']);
+    // The skin's name is not known now: the layout preset keeps its skin part.
+    expect(saved.parts.skin).toEqual(layoutPreset.parts.skin);
+    expect(saved.parts.theme).toEqual(now.theme);
+    expect(checkLayoutPreset(saved)).toBeNull();
+  });
+});
+
+describe('the difference from a layout preset', () => {
+  it('lists what the look changed since', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const { project: next, prefs } = applied(layoutPreset);
+    const edited = {
+      ...next,
+      layout: { elements: next.layout.elements.slice(1) },
+    };
+    const changes = layoutPresetChanges(
+      layoutPreset.parts,
+      currentParts(
+        { project: edited, prefs: { ...prefs, showHit300: true }, skinName: 'Some Skin' },
+        layoutPreset.parts,
+      ),
+    );
+    expect(changes.map((change) => [change.label, change.to])).toEqual([
+      ['Layout', '1 element taken out'],
+      ['Hide 300s', 'off'],
+    ]);
+  });
+});
+
+describe('a layout preset with tracks applied to a project', () => {
+  /** The tracks of a project, all ticked, as a layout preset saves them. */
+  function savedTracks(base: StudioProject): LayoutPresetTracks {
+    const entries = savableTree(base.timeline, base.layout);
+    const saved = layoutPresetTracksOf({
+      timeline: base.timeline,
+      layout: base.layout,
+      selection: {
+        tracks: new Set(entries.flatMap((entry) => entry.tracks.map((track) => track.id))),
+        clips: new Set(
+          entries.flatMap((entry) =>
+            entry.tracks.flatMap((track) => track.clips.map((clip) => clip.id)),
+          ),
+        ),
+      },
+      keepKeyframes: true,
+      context: newState(base).editContext(),
+    });
+    if (!saved.ok) throw new Error(saved.reason);
+    return saved.tracks;
+  }
+
+  /** The layout preset of `base`'s layout and tracks, for another play. */
+  function layoutPresetOf(base: StudioProject, tracks: LayoutPresetTracks): LayoutPreset {
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts = { layout: base.layout, tracks };
+    layoutPreset.assets = [];
+    return layoutPreset;
+  }
+
+  it('lays the saved clips over the play it is applied to, keeping that play’s cards', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
+    // A longer play that failed: another structure.
+    const other = loadProject('replay:2', SCENES, projectMemory(), {
+      ...FACTS,
+      play: { start: 0, end: 40_000, failTime: 30_000, clockRate: 1 },
+    });
+    const warnings: string[] = [];
+    const next = {
+      ...other,
+      ...projectFromParts(
+        layoutPreset.parts,
+        other,
+        DEFAULT_PREFS,
+        newState(other).editContext(),
+        (m) => warnings.push(m),
+      ),
+    };
+    expect(warnings).toEqual([]);
+    const main = (timeline: StudioProject['timeline']) =>
+      JSON.stringify(timeline.video.find((track) => track.id === 'main'));
+    expect(main(next.timeline)).toBe(main(other.timeline));
+    const hud = next.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'element');
+    expect(hud.length).toBeGreaterThan(0);
+    const play = other.timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.filter((clip) => clip.kind === 'gameplay' || clip.kind === 'fail');
+    const playEnd = Math.max(
+      ...play.map((clip) => clip.start + (clip.kind === 'fail' ? clip.duration : 30_000)),
+    );
+    // A clip over the whole play, in the saved tracks, covers this play and its failure.
+    const covering = hud.filter((clip) => clip.start === play[0]!.start);
+    expect(covering.length).toBeGreaterThan(0);
+    expect(
+      Math.max(...covering.map((clip) => clip.start + (clip as { duration: number }).duration)),
+    ).toBeCloseTo(playEnd, 6);
+  });
+
+  it('says how many clips could not be placed, and leaves them disabled', () => {
+    const base = project();
+    const tracks = savedTracks(base);
+    const track = tracks.video.find((entry) => 'clips' in entry && entry.clips.length > 0)!;
+    if (!('clips' in track)) throw new Error('no saved track');
+    track.clips[0]!.timing = {
+      start: { to: 'sceneStart', scene: 'failCard', offset: 100 },
+      end: { duration: 1000 },
+    };
+    const layoutPreset = layoutPresetOf(base, tracks);
+    const warnings: string[] = [];
+    const next = {
+      ...base,
+      ...projectFromParts(
+        layoutPreset.parts,
+        base,
+        DEFAULT_PREFS,
+        newState(base).editContext(),
+        (m) => warnings.push(m),
+      ),
+    };
+    expect(warnings).toEqual(['1 clip could not be placed and is disabled']);
+    expect(
+      next.timeline.video.flatMap((t) => t.clips).filter((clip) => clip.disabled),
+    ).toHaveLength(1);
+  });
+
+  /** The first gameplay clip's start on `timeline`, and the start of its HUD folder's first clip. */
+  function starts(timeline: StudioProject['timeline']): { play: number; hud: number } {
+    const play = timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.find((clip) => clip.kind === 'gameplay')!.start;
+    const hud = timeline.video
+      .filter((track) => track.group === 'skin-hud')
+      .flatMap((track) => track.clips)[0]!.start;
+    return { play, hud };
+  }
+
+  it('replaces the element tracks, and leaves the main track, the sounds of the play and a cut of it', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    const target = project();
+    // The user's cut: a track of its own with the play, and one HUD track taken out.
+    const gameplay = target.timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.find((clip) => clip.kind === 'gameplay')!;
+    target.timeline.video.push({
+      ...structuredClone(target.timeline.video.find((track) => track.id === 'main')!),
+      id: 'pip',
+      group: null,
+      clips: [{ ...structuredClone(gameplay), id: 'pip-1' }],
+    });
+    const gone = target.timeline.video.find((track) => track.group === 'skin-hud')!.id;
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== gone);
+    const json = (id: string) => JSON.stringify(target.timeline.video.find((t) => t.id === id));
+    const next = {
+      ...target,
+      ...projectFromParts(
+        layoutPreset.parts,
+        target,
+        DEFAULT_PREFS,
+        newState(target).editContext(),
+      ),
+    };
+    expect(JSON.stringify(next.timeline.video.find((track) => track.id === 'main'))).toBe(
+      json('main'),
+    );
+    expect(next.timeline.video.some((track) => track.id === 'pip')).toBe(true);
+    // The layout preset's track is back.
+    expect(next.timeline.video.some((track) => track.id === gone)).toBe(true);
+    expect(next.timeline.audio.map((track) => track.id)).toEqual(
+      expect.arrayContaining(['gameplay-audio', 'card-music']),
+    );
+    expect(next.timeline.links.map((link) => link.id)).toEqual(
+      expect.arrayContaining(['link-gameplay-1', 'link-results']),
+    );
+  });
+
+  it('gives the project it was saved from back unchanged', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    const next = projectFromParts(
+      layoutPreset.parts,
+      base,
+      DEFAULT_PREFS,
+      newState(base).editContext(),
+    );
+    expect(next.timeline).toEqual(base.timeline);
+  });
+
+  it('lays the clips against the cards the time line rules just made', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    const before = starts(base.timeline);
+    // A longer player card moves the play: the clips over the play are laid on the new place.
+    layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    layoutPreset.parts.timeline.intro.playerCard.duration = 8000;
+    const target = project();
+    const next = {
+      ...target,
+      ...projectFromParts(
+        layoutPreset.parts,
+        target,
+        DEFAULT_PREFS,
+        newState(target).editContext(),
+      ),
+    };
+    const after = starts(next.timeline);
+    expect(after.play).toBe(before.play + 3000);
+    expect(after.hud).toBe(after.play);
+  });
+
+  it('keeps the rules, and gives the elements their default tracks, when the tracks do not fit', () => {
+    const base = project();
+    const tracks = savedTracks(base);
+    const named = tracks.video.find((entry) => 'clips' in entry)!;
+    if ('clips' in named) named.name = 'n'.repeat(100);
+    const layoutPreset = layoutPresetOf(base, tracks);
+    layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    layoutPreset.parts.timeline.intro.playerCard.duration = 8000;
+    const warnings: string[] = [];
+    const target = project();
+    const next = {
+      ...target,
+      ...projectFromParts(
+        layoutPreset.parts,
+        target,
+        DEFAULT_PREFS,
+        newState(target).editContext(),
+        (message) => warnings.push(message),
+      ),
+    };
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('tracks were not applied');
+    expect(warnings[0]).toContain('default tracks');
+    // The rules were applied, the elements have tracks, none the layout preset's.
+    const play = (timeline: StudioProject['timeline']) =>
+      timeline.video
+        .find((track) => track.id === 'main')!
+        .clips.find((clip) => clip.kind === 'gameplay')!.start;
+    expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
+    const elements = next.timeline.video.flatMap((track) => track.clips);
+    expect(elements.filter((clip) => clip.kind === 'element').length).toBeGreaterThan(0);
+    expect(next.timeline.video.some((track) => track.name === 'n'.repeat(100))).toBe(false);
+  });
+
+  it('keeps the tracks of a project when only the layout is applied', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    delete layoutPreset.parts.tracks;
+    const next = {
+      ...base,
+      ...projectFromParts(layoutPreset.parts, base, DEFAULT_PREFS, newState(base).editContext()),
+    };
+    expect(next.timeline.video.map((track) => track.id)).toEqual(
+      base.timeline.video.map((track) => track.id),
+    );
+  });
+});
+
+describe('the layout preset a project names', () => {
+  it('is kept with the project, and only layout preset ids name a layout preset', () => {
+    const store = projectMemory();
+    saveProject('replay:1', { ...project(), presetId: layoutPresetPresetId('p2') }, store);
+    const read = loadProject('replay:1', SCENES, store);
+    expect(layoutPresetIdOf(read.presetId)).toBe('p2');
+    expect(layoutPresetIdOf('builtin:showcase')).toBeNull();
+    expect(layoutPresetIdOf(null)).toBeNull();
+  });
+});
+
+describe('the parts in words', () => {
+  it('sum up each part a layout preset has', () => {
+    const layoutPreset = sampleLayoutPreset();
+    expect(
+      LAYOUT_PRESET_PARTS.map((part) => [PART_TITLES[part], partSummary(layoutPreset, part)]),
+    ).toEqual([
+      ['Layout', expect.stringMatching(/^\d+ elements shown · Gameplay \d+/)],
+      ['Widget look & accent colour', '#ff5fa2 · from director'],
+      ['Scene cards', expect.stringContaining('Results: Showcase')],
+      [
+        'Intro, outro & failure',
+        'Player card 3 s · Beatmap card off · Results 9 s · failure: freeze',
+      ],
+      // The sample has no saved tracks.
+      ['Tracks & clips', ''],
+      ['Skin & gameplay look', 'Some Skin · dim 80%'],
+      ['Auto cursor', 'natural cursor'],
+      ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
+      ['Thumbnail style', '8 elements shown · from Minimal'],
+      ['YouTube title & description', 'Title and description templates'],
+    ]);
+    const withTracks = structuredClone(layoutPreset);
+    withTracks.parts.tracks = {
+      video: [{ role: 'main', id: 'main' }],
+      audio: [],
+      groups: [],
+      links: [],
+    };
+    expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
+    expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'layout')).toBe('');
+    expect(BUILTIN_PRESETS.length).toBeGreaterThan(0);
+  });
+});

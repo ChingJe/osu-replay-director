@@ -129,7 +129,7 @@ export interface UseCheck {
   /** Null when the folder can be used. */
   problem: UseProblem | null;
   /** What the folder holds, when it is a library (zeros otherwise). */
-  holds: { songs: number; skins: number; replays: number; projects: number; profiles: number };
+  holds: { songs: number; skins: number; replays: number; projects: number; layoutPresets: number };
 }
 
 /** The answer of `library.checkUse` over IPC: the check, and a token for `library.use`. */

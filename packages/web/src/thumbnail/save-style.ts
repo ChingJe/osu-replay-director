@@ -1,29 +1,41 @@
 /**
  * "Save as thumbnail style": the thumbnail's design (its layout, styling and the values typed for
- * its tokens; never whose play it shows) becomes the thumbnail part of a style profile, and the
+ * its tokens; never whose play it shows) becomes the thumbnail part of a layout preset, and the
  * YouTube title and description templates its YouTube part unless the user leaves them out;
- * either into the profile the project was made with or as a new profile of those parts alone.
- * The pictures it shows are packed with the profile. The accent stays the profile's (its theme
+ * either into the layout preset the project was made with or as a new layout preset of those parts alone.
+ * The pictures it shows are packed with the layout preset. The accent stays the layout preset's (its theme
  * part).
  */
 
-import { PROFILE_LIMITS, PROFILE_PARTS, THUMBNAIL_TEMPLATES, profileWithParts } from '@ord/core';
-import type { ProfileParts, StoredProfile, ThumbnailDesign, YoutubeTemplates } from '@ord/core';
-import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
+import {
+  LAYOUT_PRESET_LIMITS,
+  LAYOUT_PRESET_PARTS,
+  THUMBNAIL_TEMPLATES,
+  layoutPresetWithParts,
+} from '@ord/core';
+import type {
+  LayoutPresetParts,
+  StoredLayoutPreset,
+  ThumbnailDesign,
+  YoutubeTemplates,
+} from '@ord/core';
+import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
-import { newProfile } from '../profiles-ui/profile-look.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
+import { newLayoutPreset } from '../layout-presets-ui/layout-preset-look.ts';
 import { openDialog } from '../ui/dialog.ts';
 
-/** Where the style is saved: into a profile of the library, or as a new one called `name`. */
-type Target = ({ kind: 'profile'; stored: StoredProfile } | { kind: 'new'; name: string }) & {
+/** Where the style is saved: into a layout preset of the library, or as a new one called `name`. */
+type Target = (
+  { kind: 'layoutPreset'; stored: StoredLayoutPreset } | { kind: 'new'; name: string }
+) & {
   /** Whether the YouTube templates are saved too. */
   youtube: boolean;
 };
 
 /** Asks where to save, and whether with the YouTube text; resolves to it, or null when closed. */
-function askTarget(applied: StoredProfile | null, suggested: string): Promise<Target | null> {
+function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promise<Target | null> {
   return new Promise((resolve) => {
     let target: Target | null = null;
     const dialog = openDialog({
@@ -40,17 +52,17 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
           value,
           'data-field': `style-${value}`,
           ...(checked ? { checked: '' } : {}),
-          ...(value === 'profile' && applied === null ? { disabled: '' } : {}),
+          ...(value === 'layoutPreset' && applied === null ? { disabled: '' } : {}),
         },
       });
-    const intoProfile = radio('profile', applied !== null);
+    const intoLayoutPreset = radio('layoutPreset', applied !== null);
     const asNew = radio('new', applied === null);
     const name = el('input', {
       attrs: {
         type: 'text',
-        maxlength: String(PROFILE_LIMITS.name),
+        maxlength: String(LAYOUT_PRESET_LIMITS.name),
         value: suggested,
-        'aria-label': 'Profile name',
+        'aria-label': 'Layout preset name',
         'data-field': 'style-name',
       },
     });
@@ -60,7 +72,7 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
     const sync = (): void => {
       name.disabled = !asNew.checked;
     };
-    intoProfile.addEventListener('change', sync);
+    intoLayoutPreset.addEventListener('change', sync);
     asNew.addEventListener('change', sync);
     sync();
     dialog.body.append(
@@ -68,21 +80,21 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
         text: 'Saves the layout and styling of every element and the values you typed, not the replay’s data: other replays get the same look with their own data.',
       }),
       el('label', { class: 'thumb-choice' }, [
-        intoProfile,
+        intoLayoutPreset,
         applied === null
-          ? 'Into the style profile of this project (it was not made with one)'
-          : `Into the style profile “${applied.profile.manifest.name}”`,
+          ? 'Into the layout preset of this project (it was not made with one)'
+          : `Into the layout preset “${applied.layoutPreset.manifest.name}”`,
       ]),
-      el('label', { class: 'thumb-choice' }, [asNew, 'As a new style profile named']),
+      el('label', { class: 'thumb-choice' }, [asNew, 'As a new layout preset named']),
       el('label', { class: 'input' }, [name]),
       el('label', { class: 'thumb-choice' }, [
         youtube,
         'Include the YouTube title / description templates',
       ]),
       el('ul', { class: 'thumb-notes' }, [
-        el('li', { text: 'The accent colour stays the profile’s (shared with the video).' }),
+        el('li', { text: 'The accent colour stays the layout preset’s (shared with the video).' }),
         el('li', {
-          text: 'Your own pictures are kept in the library and packed with the profile.',
+          text: 'Your own pictures are kept in the library and packed with the layout preset.',
         }),
       ]),
     );
@@ -94,8 +106,8 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
       attrs: { type: 'button', 'data-action': 'confirm' },
     });
     save.addEventListener('click', () => {
-      if (intoProfile.checked && applied !== null) {
-        target = { kind: 'profile', stored: applied, youtube: youtube.checked };
+      if (intoLayoutPreset.checked && applied !== null) {
+        target = { kind: 'layoutPreset', stored: applied, youtube: youtube.checked };
       } else {
         const chosen = name.value.trim();
         if (chosen === '') return;
@@ -115,38 +127,38 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
 export async function saveThumbnailStyle(
   design: Readonly<ThumbnailDesign>,
   youtube: Readonly<YoutubeTemplates>,
-  profiles: ProfileLibrary,
+  layoutPresets: LayoutPresetLibrary,
   presetId: string | null,
 ): Promise<string | null> {
-  const applied = profiles.find(presetId);
+  const applied = layoutPresets.find(presetId);
   const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === design.templateId);
   const target = await askTarget(applied, `${template?.name ?? 'My'} thumbnail`);
   if (target === null) return null;
-  const files = profileAssets({ thumb: design }, await refreshAssets());
+  const files = layoutPresetAssets({ thumb: design }, await refreshAssets());
   if (files === null) {
     throw new Error('A picture of the thumbnail is not in the library any more; choose it again.');
   }
-  const parts: ProfileParts = { thumb: structuredClone(design) };
+  const parts: LayoutPresetParts = { thumb: structuredClone(design) };
   if (target.youtube) parts.youtube = { ...youtube };
-  if (target.kind === 'profile') {
+  if (target.kind === 'layoutPreset') {
     const { stored } = target;
-    const listed = new Map(stored.profile.assets.map((asset) => [asset.sha256, asset]));
+    const listed = new Map(stored.layoutPreset.assets.map((asset) => [asset.sha256, asset]));
     for (const file of files) listed.set(file.sha256, file);
-    const profile = profileWithParts(
+    const layoutPreset = layoutPresetWithParts(
       {
-        ...stored.profile,
-        parts: { ...stored.profile.parts, ...parts },
+        ...stored.layoutPreset,
+        parts: { ...stored.layoutPreset.parts, ...parts },
         assets: [...listed.values()],
       },
-      PROFILE_PARTS,
+      LAYOUT_PRESET_PARTS,
     );
-    await call('profiles.save', { id: stored.id, profile });
-    await profiles.refresh();
-    return `Saved the thumbnail style to ${stored.profile.manifest.name}`;
+    await call('layoutPresets.save', { id: stored.id, layoutPreset });
+    await layoutPresets.refresh();
+    return `Saved the thumbnail style to ${stored.layoutPreset.manifest.name}`;
   }
   const { version } = await call('app.info', {});
-  const profile = newProfile(target.name, parts, version, null, files);
-  await call('profiles.save', { id: null, profile });
-  await profiles.refresh();
-  return `Saved the thumbnail style as the style profile ${target.name}`;
+  const layoutPreset = newLayoutPreset(target.name, parts, version, null, files);
+  await call('layoutPresets.save', { id: null, layoutPreset });
+  await layoutPresets.refresh();
+  return `Saved the thumbnail style as the layout preset ${target.name}`;
 }

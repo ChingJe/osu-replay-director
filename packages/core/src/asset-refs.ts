@@ -1,7 +1,7 @@
 /**
  * Files a video's look uses (the pictures and videos of elements the user adds, and the sound files of its sound clips), referred to by
  * the SHA-256 of their content: the library keeps each file once under its hash, and a style
- * profile packs the files it refers to.
+ * layout preset packs the files it refers to.
  */
 
 import { fail, integer, list, object, oneOf, pattern, text } from './field-checks.ts';

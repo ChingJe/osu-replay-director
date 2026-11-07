@@ -13,7 +13,7 @@ import type { OsuBeatmap, OsuScore, SceneData, WidgetSources } from '@ord/core';
 import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
-  /** The widgets' sources of the same play (pp, leaderboard, profile are shared). */
+  /** The widgets' sources of the same play (pp, leaderboard, layout preset are shared). */
   widgets: WidgetSources;
   /** What the rest of the play contributes; filled in by the player or the export. */
   play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator'>;

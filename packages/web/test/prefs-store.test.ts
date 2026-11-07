@@ -105,14 +105,14 @@ describe('the prefs at start', () => {
       volume: { master: 10, music: 20, effects: 30 },
     });
     page({
-      portable: { ...portable, selectedPreset: { id: 'profile:7', name: 'Mine' } },
+      portable: { ...portable, selectedPreset: { id: 'layoutPreset:7', name: 'Mine' } },
       machine,
       notices: ['x'],
     });
     expect(await initPrefs()).toEqual(['x']);
     expect(loadPrefs().skinId).toBe('builtin:neon');
     expect(loadPrefs().volume).toEqual({ master: 10, music: 20, effects: 30 });
-    expect(selectedPreset()).toEqual({ id: 'profile:7', name: 'Mine' });
+    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
   it('take no preset that is not a choice', async () => {

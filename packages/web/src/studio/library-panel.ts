@@ -1,6 +1,6 @@
 /**
  * The studio's library, beside the monitor, in three tabs:
- * - **Presets**: the built-in presets and the user's style profiles, each a whole look in one
+ * - **Presets**: the built-in presets and the user's layout presets, each a whole look in one
  *   click (see `presets-tab.ts`).
  * - **Elements**: elements of the user's own (text, a picture, a video, a channel logo), and the
  *   built-in elements the video does not show (hidden, or left out by a preset), to add: a press
@@ -66,13 +66,13 @@ export class LibraryPanel {
       add: (item) => this.add(item),
       draggable: (node, item) => this.draggable(node, item),
     });
-    // A style profile's file dropped on the library is imported (with its preview first).
+    // A layout preset's file dropped on the library is imported (with its preview first).
     this.element.addEventListener('dragover', (event) => {
       if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
     });
     this.element.addEventListener('drop', (event) => {
       const file = [...(event.dataTransfer?.files ?? [])].find((entry) =>
-        PresetsTab.isProfileFile(entry.name),
+        PresetsTab.isLayoutPresetFile(entry.name),
       );
       if (file === undefined) return;
       event.preventDefault();

@@ -5,7 +5,7 @@
  * completed against it (see {@link resolveOptions}).
  *
  * Values are plain JSON values (numbers, texts, true or false), so that layouts, export jobs and
- * style profiles store them as they are.
+ * layout presets store them as they are.
  */
 
 import { SHA256_HEX } from '../asset-refs.ts';
@@ -43,7 +43,7 @@ export type FontValue = FontRole | FontId;
  * - `font`: a {@link FontValue}.
  * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
  * - `asset`: a file of the library (a picture, a video) by the SHA-256 of its content, of one of
- *   the `types` (empty: none chosen yet). Style profiles pack the files their asset options
+ *   the `types` (empty: none chosen yet). Layout presets pack the files their asset options
  *   name.
  */
 export type OptionSpec =

@@ -2,7 +2,7 @@
  * The layout of a video: every element it shows, where, how and in which scenes. One list of
  * placed elements, back to front (the order is the z-order), each an element type drawn in a
  * style with its option values, placed by a rectangle of the 1920x1080 reference frame (see
- * `resolution.ts`). The editor, the preview, the export job and style profiles all hold this
+ * `resolution.ts`). The editor, the preview, the export job and layout presets all hold this
  * one shape.
  *
  * The built-in elements ({@link BUILTIN_ELEMENTS}) are the ones the renderer has always drawn,

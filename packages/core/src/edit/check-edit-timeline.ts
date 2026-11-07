@@ -1,6 +1,6 @@
 /**
  * The strict check of an edit time line from outside (a project, an export job, a style
- * profile's tracks): exactly the fields of the types, none filled in or clamped, and the parts
+ * layout preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
  * fitting together: ids unique, clips sorted and not overlapping, joins exactly where gameplay
  * clips touch, groups of adjacent tracks of their own kind, links between a video clip and an
  * audio clip, references to the layout's elements and the job's files, and the limits.
@@ -108,7 +108,7 @@ export function editTimelineProblem(value: unknown, context: EditCheckContext): 
 
 /**
  * Checks the groups; their kinds by id. Their keys' times are within `keyTimes`; a group has
- * `extra` fields besides its own (a profile's `keysFrom`), each given to `checkExtra`.
+ * `extra` fields besides its own (a layout preset's `keysFrom`), each given to `checkExtra`.
  */
 export function checkGroups(
   value: unknown,

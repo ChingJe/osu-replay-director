@@ -37,8 +37,8 @@ import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
 import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
-import { createProfileHandlers } from './profile-handlers.ts';
-import type { ProfileHandlerContext } from './profile-handlers.ts';
+import { createLayoutPresetHandlers } from './layout-preset-handlers.ts';
+import type { LayoutPresetHandlerContext } from './layout-preset-handlers.ts';
 import { createProjectHandlers } from './project-handlers.ts';
 import type { ProjectHandlerContext } from './project-handlers.ts';
 import { createSettingsHandlers } from './settings-handlers.ts';
@@ -67,7 +67,7 @@ export interface PerformanceRequests {
 export interface HandlerContext
   extends
     ExportHandlerContext,
-    ProfileHandlerContext,
+    LayoutPresetHandlerContext,
     ProjectHandlerContext,
     AssetHandlerContext,
     SettingsHandlerContext {
@@ -155,16 +155,16 @@ export const REFUSED_WHILE_MOVING = [
   'library.use',
   'pp.difficulty',
   'pp.play',
-  // Style profiles and their files are kept in the library folder.
-  'profiles.list',
-  'profiles.get',
-  'profiles.save',
-  'profiles.rename',
-  'profiles.duplicate',
-  'profiles.delete',
-  'profiles.exportFile',
-  'profiles.previewImport',
-  'profiles.import',
+  // Layout presets and their files are kept in the library folder.
+  'layoutPresets.list',
+  'layoutPresets.get',
+  'layoutPresets.save',
+  'layoutPresets.rename',
+  'layoutPresets.duplicate',
+  'layoutPresets.delete',
+  'layoutPresets.exportFile',
+  'layoutPresets.previewImport',
+  'layoutPresets.import',
   // So are the studio's projects.
   'projects.list',
   'projects.get',
@@ -404,8 +404,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
-    // Style profiles (ProfileChannels).
-    ...createProfileHandlers(context),
+    // Layout presets (LayoutPresetChannels).
+    ...createLayoutPresetHandlers(context),
     // The studio's projects (ProjectChannels).
     ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).

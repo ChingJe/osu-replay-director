@@ -1,0 +1,112 @@
+/**
+ * Layout presets for tests, made up at test time (no real player, skin, picture or path): a
+ * layout preset of every part in the Showcase preset's look, and one that also packs a file (a tiny PNG
+ * named by an option of a style this version does not have, which a layout preset may carry for a
+ * newer version). Their `.ordlayout` files are in `layout-preset-archives.ts`.
+ */
+import { AUTO_CURSOR_DEFAULTS } from '../packages/core/src/auto/auto-cursor.ts';
+import {
+  BUILTIN_PRESETS,
+  BUILTIN_STYLES,
+  DEFAULT_AUDIO_MIX,
+  DEFAULT_VIDEO_SETTINGS,
+  applyPreset,
+} from '../packages/core/src/index.ts';
+import type { LayoutPreset } from '../packages/core/src/index.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
+import {
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
+} from '../packages/core/src/layout-preset/layout-preset.ts';
+import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
+
+/** A complete layout preset of every part (no files), in the Showcase preset's look. */
+export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
+  const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+  const applied = applyPreset(showcase, BUILTIN_STYLES);
+  const rules = structuredClone(DEFAULT_TIMELINE_RULES);
+  return {
+    format: LAYOUT_PRESET_FORMAT,
+    version: LAYOUT_PRESET_FORMAT_VERSION,
+    manifest: {
+      name,
+      author: 'Someone',
+      createdAt: '2026-10-29T12:00:00.000Z',
+      appVersion: '0.1.0',
+      description: null,
+      basePreset: 'builtin:showcase',
+    },
+    parts: {
+      layout: applied.layout,
+      theme: { ...applied.theme, accent: '#ff5fa2' },
+      scenes: applied.scenes,
+      timeline: {
+        ...rules,
+        intro: {
+          ...rules.intro,
+          playerCard: { enabled: true, duration: 3000 },
+          beatmapCard: { enabled: false, duration: 4000 },
+        },
+      },
+      skin: {
+        name: 'Some Skin',
+        gameplay: {
+          backgroundDim: 0.8,
+          cursorSize: 1.2,
+          automaticCursorSize: false,
+          hideHit300: true,
+          skipIntro: true,
+          ignoreBeatmapHitsounds: false,
+          ignoreBeatmapColours: true,
+          ignoreBeatmapSkin: false,
+        },
+      },
+      cursor: { auto: { ...structuredClone(AUTO_CURSOR_DEFAULTS), style: 'natural', seed: 7 } },
+      export: {
+        video: { ...structuredClone(DEFAULT_VIDEO_SETTINGS), fps: 30, quality: 'archive' },
+        audio: { music: 70, effects: 60, ...DEFAULT_AUDIO_MIX },
+        fileNameTemplate: '{player} - {title}',
+      },
+      thumb: { ...templateDesign('minimal'), fields: { rank: { kind: 'manual', value: '1' } } },
+      youtube: { title: '{player} | {title}', description: 'Rendered locally.' },
+    },
+    assets: [],
+  };
+}
+
+/** A 1×1 PNG of one opaque colour (`solidPng(1, 1, [32, 96, 255, 255])` of `images.ts`). */
+export const TINY_PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+  0x89, 0x00, 0x00, 0x00, 0x10, 0x49, 0x44, 0x41, 0x54, 0x78, 0x01, 0x01, 0x05, 0x00, 0xfa, 0xff,
+  0x00, 0x20, 0x60, 0xff, 0xff, 0x04, 0xa2, 0x02, 0x7f, 0xee, 0xc6, 0x35, 0xc0, 0x00, 0x00, 0x00,
+  0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+]);
+
+/** The SHA-256 of {@link TINY_PNG}. */
+export const TINY_PNG_SHA256 = '368156c0513296f9235eb6e11a6813b423b95d72dbe7c4de2543f1f5dc476ff4';
+
+/**
+ * {@link sampleLayoutPreset} with an element of a style this version does not have, whose option
+ * names `file` (whose SHA-256 is `hash`), packed with it.
+ */
+export function layoutPresetWithAsset(
+  file: Uint8Array = TINY_PNG,
+  hash: string = TINY_PNG_SHA256,
+): LayoutPreset {
+  const layoutPreset = sampleLayoutPreset('Look with a logo');
+  const first = layoutPreset.parts.layout!.elements[0]!;
+  layoutPreset.parts.layout!.elements.push({
+    ...structuredClone(first),
+    id: 'logo-1',
+    type: 'image',
+    styleId: 'future:image.logo',
+    options: { picture: hash },
+    rect: { x: 40, y: 40, width: 200, height: 200 },
+    scenes: ['gameplay'],
+  });
+  layoutPreset.assets = [
+    { sha256: hash, type: 'png', name: 'logo.png', bytes: file.length, packed: true },
+  ];
+  return layoutPreset;
+}

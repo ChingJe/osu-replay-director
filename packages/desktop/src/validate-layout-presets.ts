@@ -1,0 +1,84 @@
+/**
+ * Request checks of the layout preset channels (`LayoutPresetChannels` in `@ord/core`): ids of the
+ * layout preset form, tokens of files offered for import, local paths of dropped files, names within a
+ * layout preset's limits, lists of distinct parts, and a layout preset to save that passes the same strict
+ * check as one read from a file.
+ */
+import {
+  LAYOUT_PRESET_ID,
+  LAYOUT_PRESET_LIMITS,
+  LAYOUT_PRESET_PARTS,
+  checkLayoutPreset,
+} from '@ord/core';
+import type { LayoutPresetChannels } from '@ord/core';
+import { isLocalPath, isOfferToken } from './offered-paths.ts';
+import { hasExactKeys, isEmptyRequest, isText } from './request-shapes.ts';
+
+function isLayoutPresetId(value: unknown): value is string {
+  return typeof value === 'string' && LAYOUT_PRESET_ID.test(value);
+}
+
+function isIdRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['id']) && isLayoutPresetId(value.id);
+}
+
+/** A layout preset's name: 1–80 characters, not only spaces. */
+function isName(value: unknown): value is string {
+  return isText(value, LAYOUT_PRESET_LIMITS.name) && value.trim() !== '';
+}
+
+/** Distinct parts of `LAYOUT_PRESET_PARTS`, at least one. */
+function isParts(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((part) => (LAYOUT_PRESET_PARTS as readonly unknown[]).includes(part)) &&
+    new Set(value).size === value.length
+  );
+}
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the point.
+const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
+
+/** An author's name for an exported file: at most 80 characters, none of them control ones. */
+function isAuthor(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    value.length <= LAYOUT_PRESET_LIMITS.author &&
+    !CONTROL_CHARACTER.test(value)
+  );
+}
+
+function isSha256(value: unknown): boolean {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+export const LAYOUT_PRESET_VALIDATORS: {
+  readonly [C in keyof LayoutPresetChannels]: (request: unknown) => boolean;
+} = {
+  'layoutPresets.list': isEmptyRequest,
+  'layoutPresets.get': isIdRequest,
+  'layoutPresets.save': (value) =>
+    hasExactKeys(value, ['id', 'layoutPreset']) &&
+    (value.id === null || isLayoutPresetId(value.id)) &&
+    checkLayoutPreset(value.layoutPreset) === null,
+  'layoutPresets.rename': (value) =>
+    hasExactKeys(value, ['id', 'name']) && isLayoutPresetId(value.id) && isName(value.name),
+  'layoutPresets.duplicate': isIdRequest,
+  'layoutPresets.delete': isIdRequest,
+  'layoutPresets.exportFile': (value) =>
+    hasExactKeys(value, ['id', 'parts', 'author']) &&
+    isLayoutPresetId(value.id) &&
+    isParts(value.parts) &&
+    isAuthor(value.author),
+  'layoutPresets.pickFile': isEmptyRequest,
+  'layoutPresets.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
+  'layoutPresets.previewImport': (value) =>
+    hasExactKeys(value, ['token']) && isOfferToken(value.token),
+  'layoutPresets.import': (value) =>
+    hasExactKeys(value, ['token', 'sha256', 'parts', 'name']) &&
+    isOfferToken(value.token) &&
+    isSha256(value.sha256) &&
+    isParts(value.parts) &&
+    (value.name === null || isName(value.name)),
+};

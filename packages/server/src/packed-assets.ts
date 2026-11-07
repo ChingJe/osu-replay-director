@@ -1,6 +1,6 @@
 /**
  * Reading one file of the asset folder out of a zip archive that takes it along (a style
- * profile, a project). The file is only believed after it passed everything: it is the size the
+ * layout preset, a project). The file is only believed after it passed everything: it is the size the
  * archive lists, its content has the hash its name says and the leading bytes of its kind, and
  * a picture, video or sound passes the check the files the user adds pass (`checkImage`: its
  * structure and the picture limits; `checkVideoFile`: its container and the video limits;
@@ -21,7 +21,7 @@ import {
   assetTypeOfBytes,
   shownName,
 } from '@ord/core';
-import type { ProfileAsset } from '@ord/core';
+import type { LayoutPresetAsset } from '@ord/core';
 import type yauzl from 'yauzl';
 import { checkAudioFile } from './assets/audio-check.ts';
 import { checkImage } from './assets/image-check.ts';
@@ -34,7 +34,7 @@ export interface PackedAssetRead {
   zip: yauzl.ZipFile;
   /** The archive's entry of the file (`assets/<sha256>.<ext>`). */
   entry: yauzl.Entry;
-  asset: ProfileAsset;
+  asset: LayoutPresetAsset;
   /** Where to write the file (one that does not exist yet); null to only check it. */
   place: string | null;
   /** The most bytes one file may have in this kind of archive. */

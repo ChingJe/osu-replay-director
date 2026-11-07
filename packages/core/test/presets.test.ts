@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkVideoLayout } from '../src/layout/check-layout.ts';
-import { BUILTIN_PRESETS } from '../src/profile/builtin-presets.ts';
-import { applyPreset } from '../src/profile/presets.ts';
+import { BUILTIN_PRESETS } from '../src/layout-preset/builtin-presets.ts';
+import { applyPreset } from '../src/layout-preset/presets.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';

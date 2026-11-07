@@ -1,7 +1,7 @@
 // End-to-end check of choosing what a file takes along: the export dialog of a project lists the
 // pictures, videos and sounds it uses (with where each is used and its size), the replay and the
 // beatmap set, with a total; what is not ticked arrives as missing on a computer with nothing;
-// a file that would pass the 1 GB total cannot be ticked. The save dialog of a style profile ticks
+// a file that would pass the 1 GB total cannot be ticked. The save dialog of a layout preset ticks
 // its files the same way. Screenshots go to test-results/e2e.
 //
 // The files that make the total pass 1 GB are six sounds of about 190 MB each (the size of the
@@ -79,7 +79,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-describe('the files a saved style profile packs', () => {
+describe('the files a saved layout preset packs', () => {
   it('lists each file with a tick, and only names the one that is unticked', async () => {
     const pictures = path.join(launched.tempDir, 'pictures');
     await mkdir(pictures, { recursive: true });
@@ -95,22 +95,24 @@ describe('the files a saved style profile packs', () => {
     await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes(bHash));
 
     await page.click('[data-tab="presets"]');
-    await page.click('[data-studio="save-profile"]');
-    const save = 'dialog[data-dialog="profile-save"]';
+    await page.click('[data-studio="save-layout-preset"]');
+    const save = 'dialog[data-dialog="layout-preset-save"]';
     await page.waitForSelector(`${save}[open]`);
     // Both files are ticked to start with.
     expect(await page.locator(`${save} [data-save-pack]:checked`).count()).toBe(2);
     await page.uncheck(`${save} [data-save-pack="${bHash}"]`);
     expect(await page.textContent(`${save} [data-save-pack-note="${bHash}"]`)).toBe('not packed');
     expect(await page.textContent(`${save} [data-save-pack-note="${aHash}"]`)).toBe('packed');
-    await shot('profile-save');
-    await page.fill(`${save} [data-field="profile-name"]`, 'Pack test');
+    await shot('layout-preset-save');
+    await page.fill(`${save} [data-field="layout-preset-name"]`, 'Pack test');
     await page.click(`${save} [data-action="confirm"]`);
     await page.waitForSelector(save, { state: 'detached' });
-    const profile = (await invoke(page, 'profiles.list', {})).find(
-      (entry) => entry.profile.manifest.name === 'Pack test',
+    const layoutPreset = (await invoke(page, 'layoutPresets.list', {})).find(
+      (entry) => entry.layoutPreset.manifest.name === 'Pack test',
     )!;
-    const packed = Object.fromEntries(profile.profile.assets.map((a) => [a.name, a.packed]));
+    const packed = Object.fromEntries(
+      layoutPreset.layoutPreset.assets.map((a) => [a.name, a.packed]),
+    );
     expect(packed).toEqual({ 'a.png': true, 'b.png': false });
   });
 });

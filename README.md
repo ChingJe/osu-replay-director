@@ -27,9 +27,9 @@ video.
 > FFmpeg, optionally with motion blur, including the transitions and the
 > scenes. The same export runs from the command line
 > (`osu-replay-director --export [options] <input>...`, `--help` lists the
-> options). A look can be saved as a style profile, shared as an
-> `.ordprofile` file and imported elsewhere (with a preview of what it holds
-> first); `--profile` exports a batch of replays in one. The layout editor
+> options). A look can be saved as a layout preset, shared as an
+> `.ordlayout` file and imported elsewhere (with a preview of what it holds
+> first); `--layout-preset` exports a batch of replays in one. The layout editor
 > is not there yet.
 
 ## Auto's natural cursor
@@ -125,8 +125,8 @@ on any of these layers, and the lint keeps the layers up to `replay/` from
 importing it. The video's design data is layered as well: `theme/` (the
 component theme), then `styles/` (element types, the style registry and option
 schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
-`widgets/` build on; `profile/` (presets and style profiles) builds on those,
-and only the IPC contract builds on `profile/`.
+`widgets/` build on; `layout-preset/` (presets and layout presets) builds on those,
+and only the IPC contract builds on `layout-preset/`.
 Inside `web`, `render/`, `audio/`, `skin/`, `library/` and `keys/` are building
 blocks that must not import anything built on them: the screens (`play/`, `shell/`,
 `settings/`), the interface components (`ui/`, `export-ui/`), `help/`, the

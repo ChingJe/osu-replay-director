@@ -98,7 +98,7 @@ describe('desktop app', () => {
     expect(globals).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridge: ['dropFiles', 'dropProfileFile', 'dropProjectFile', 'invoke', 'on'],
+      bridge: ['dropFiles', 'dropLayoutPresetFile', 'dropProjectFile', 'invoke', 'on'],
     });
   });
 
@@ -194,10 +194,10 @@ describe('desktop app', () => {
         await invoke('library.import', { tokens: [local] }),
         // Only the preload names dropped files by path, never the page.
         await invoke('library.dropFiles', { paths: [local] }),
-        await invoke('profiles.dropFile', { path: local }),
+        await invoke('layoutPresets.dropFile', { path: local }),
         // A file the page made has no path: nothing is sent.
         await window.ord!.dropFiles([new File(['x'], 'made.osz')]),
-        await window.ord!.dropProfileFile(new File(['x'], 'made.ordprofile')),
+        await window.ord!.dropLayoutPresetFile(new File(['x'], 'made.ordlayout')),
         // A token the main process never gave names nothing.
         await invoke('library.import', { tokens: ['f'.repeat(32)] }),
         await invoke('library.move', { target: local }),

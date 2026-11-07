@@ -68,7 +68,7 @@ function elementsInUse(timeline: Readonly<EditTimeline>): Set<string> {
 /**
  * `layout` after an edit took the last clip of some element off the time line (`before` to
  * `after`): the layout then says what the time line shows, so that an element the video does not
- * show is not "in the video" anywhere else (the library, a saved profile). One of the user's own
+ * show is not "in the video" anywhere else (the library, a saved layout preset). One of the user's own
  * (text, a picture, a video, a logo) is deleted, as the monitor's Delete does; a built-in one is
  * hidden, so that the library offers it again. `layout` itself when no element lost its last
  * clip.

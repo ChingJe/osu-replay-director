@@ -14,7 +14,7 @@
 //   sound, mixed in, is heard there and not in the gameplay.
 // - The tokens of the date, the skin, the status and the beatmap's page have values in the
 //   gameplay, those the thumbnail writes, and the export job carries the same date of the play.
-// - Removing the unused files in the settings keeps the files a style profile, a project and a
+// - Removing the unused files in the settings keeps the files a layout preset, a project and a
 //   thumbnail use, each on its own, and removes the file nothing uses.
 // - A replay that fails draws the elements of the beatmap card and of the failure card in those
 //   scenes, and nothing of them in the failure effect or the gameplay.
@@ -30,7 +30,7 @@ import type {
   ExportQueueItem,
   PlacedElement,
   SceneKind,
-  StoredProfile,
+  StoredLayoutPreset,
 } from '@ord/core';
 import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
@@ -97,7 +97,7 @@ function picture(width: number, height: number, rgb: [number, number, number]): 
 const PICTURES: Record<string, Uint8Array> = {
   'Results.png': picture(160, 90, [220, 40, 60]),
   'Intro.png': picture(120, 120, [40, 200, 90]),
-  'Profile.png': picture(64, 64, [250, 200, 30]),
+  'Portrait.png': picture(64, 64, [250, 200, 30]),
   'Project.png': picture(80, 40, [30, 120, 240]),
   'Thumb.png': picture(100, 60, [180, 60, 220]),
   'Loose.png': picture(50, 50, [90, 90, 90]),
@@ -719,26 +719,26 @@ describe('the tokens of the text in the gameplay', () => {
 });
 
 describe('removing the unused files', () => {
-  it('keeps those of a style profile, a project and a thumbnail, and removes the others', async () => {
-    // A picture only a style profile keeps: added, saved in the profile, then deleted.
-    const kept = await addPicture('Profile.png', 40, 40);
+  it('keeps those of a layout preset, a project and a thumbnail, and removes the others', async () => {
+    // A picture only a layout preset keeps: added, saved in the layout preset, then deleted.
+    const kept = await addPicture('Portrait.png', 40, 40);
     await page.click('[data-tab="presets"]');
-    await page.click('[data-studio="save-profile"]');
-    await page.waitForSelector('dialog[data-dialog="profile-save"][open]');
-    await page.fill('[data-field="profile-name"]', 'With a picture');
-    await page.click('dialog[data-dialog="profile-save"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="profile-save"]', { state: 'detached' });
-    const profiled = async (): Promise<StoredProfile | undefined> =>
-      (await invoke(page, 'profiles.list', {})).find(
-        (entry: StoredProfile) => entry.profile.manifest.name === 'With a picture',
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.fill('[data-field="layout-preset-name"]', 'With a picture');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    const inPreset = async (): Promise<StoredLayoutPreset | undefined> =>
+      (await invoke(page, 'layoutPresets.list', {})).find(
+        (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'With a picture',
       );
-    await expect.poll(profiled, { timeout: 10_000 }).toBeDefined();
+    await expect.poll(inPreset, { timeout: 10_000 }).toBeDefined();
     await selectLayer(kept);
     await page.click('[data-studio="delete-element"]');
     await expect
       .poll(async () => (await savedLayout(page)).some((element) => element.id === kept))
       .toBe(false);
-    // A picture only the project keeps, after the profile was saved.
+    // A picture only the project keeps, after the layout preset was saved.
     await addPicture('Project.png', 40, 200);
     // A picture only the project's thumbnail keeps.
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
@@ -755,12 +755,12 @@ describe('removing the unused files', () => {
 
     // Each is kept by its own source only.
     const storage = JSON.stringify((await savedProject(page)).project);
-    expect(storage).not.toContain(hashOf('Profile.png'));
+    expect(storage).not.toContain(hashOf('Portrait.png'));
     expect(storage).toContain(hashOf('Project.png'));
     expect(storage).toContain(hashOf('Thumb.png'));
     expect(storage).not.toContain(hashOf('Loose.png'));
-    expect(JSON.stringify((await profiled())!.profile)).toContain(hashOf('Profile.png'));
-    expect(JSON.stringify(await invoke(page, 'profiles.list', {}))).not.toContain(
+    expect(JSON.stringify((await inPreset())!.layoutPreset)).toContain(hashOf('Portrait.png'));
+    expect(JSON.stringify(await invoke(page, 'layoutPresets.list', {}))).not.toContain(
       hashOf('Project.png'),
     );
 

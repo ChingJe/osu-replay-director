@@ -36,8 +36,8 @@ import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
-import { withProfileTracks } from './profile-place.ts';
-import type { ProfileTracks } from './profile-tracks.ts';
+import { withLayoutPresetTracks } from './layout-preset-place.ts';
+import type { LayoutPresetTracks } from './layout-preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
 export interface BuildInput {
@@ -45,10 +45,10 @@ export interface BuildInput {
   /** The look's layout: which elements show, in which scenes, where. */
   layout: Readonly<VideoLayout>;
   /**
-   * A style profile's tracks, laid out instead of the elements' default tracks (the elements
+   * A layout preset's tracks, laid out instead of the elements' default tracks (the elements
    * without a saved clip still get theirs); null for none.
    */
-  tracks: Readonly<ProfileTracks> | null;
+  tracks: Readonly<LayoutPresetTracks> | null;
   facts: Readonly<PlayFacts>;
 }
 
@@ -150,15 +150,15 @@ function gameplayAudio(
  * rate), then a track per video element whose sound is mixed in. Every picture is linked to its
  * sound, in sync.
  *
- * With profile tracks (`input.tracks`), the main track and the sound of the play and the cards are
- * laid out as above and the element tracks, their folders, clips and links are the profile's
- * (see `layProfileTracks`); a shown element the profile has no clip of gets its default track.
+ * With layout preset tracks (`input.tracks`), the main track and the sound of the play and the cards are
+ * laid out as above and the element tracks, their folders, clips and links are the layout preset's
+ * (see `layLayoutPresetTracks`); a shown element the layout preset has no clip of gets its default track.
  *
  * Throws a `RangeError` for play facts that cannot make a time line (no play to show), and for
- * profile tracks that do not make a valid one.
+ * layout preset tracks that do not make a valid one.
  *
- * `report`, when given, is filled in with what laying the profile's tracks could not do as the
- * profile has it: how many clips are disabled for want of a place, and how many were left out.
+ * `report`, when given, is filled in with what laying the layout preset's tracks could not do as the
+ * layout preset has it: how many clips are disabled for want of a place, and how many were left out.
  */
 export function buildEditTimeline(
   input: BuildInput,
@@ -183,7 +183,7 @@ export function buildEditTimeline(
   const above: { track: VideoTrack; category: ElementCategory }[] = [];
   const elementSounds: AudioTrack[] = [];
   const playfieldAt = layout.elements.findIndex((element) => element.type === 'playfield');
-  // A profile's tracks come in place of the elements' own (see below).
+  // A layout preset's tracks come in place of the elements' own (see below).
   const own = input.tracks === null ? layout.elements : [];
   own.forEach((element, index) => {
     if (!element.visible || element.type === 'playfield') return;
@@ -272,7 +272,7 @@ export function buildEditTimeline(
     hudContinuity: rules.hudContinuity,
   };
   if (input.tracks === null) return built;
-  const laid = withProfileTracks(built, input.tracks, layout, facts.appears);
+  const laid = withLayoutPresetTracks(built, input.tracks, layout, facts.appears);
   if (report !== undefined) {
     report.unplaced = laid.unplaced;
     report.dropped = laid.dropped;

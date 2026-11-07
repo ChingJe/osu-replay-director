@@ -107,7 +107,7 @@ export interface GameplayLook {
 }
 
 /**
- * How the video looks, complete in itself: a job does not refer to a style profile or preset
+ * How the video looks, complete in itself: a job does not refer to a layout preset or preset
  * (it carries what they resolved to), so a queued job renders the same whatever changes later;
  * only files are referred to, by their content hash.
  */

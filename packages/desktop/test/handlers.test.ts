@@ -20,12 +20,12 @@ import type {
   LibraryService,
   OsuApiService,
   AssetLibrary,
-  ProfileService,
+  LayoutPresetService,
   ProjectService,
   SettingsStore,
   StorageService,
 } from '@ord/server';
-import { sampleProfile } from '../../../test-support/profiles.ts';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { createDispatcher } from '../src/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
@@ -103,7 +103,7 @@ function setup(results: ImportResult[] = []) {
     checkUse: vi.fn(async (target: string) => ({
       target,
       problem: null,
-      holds: { songs: 1, skins: 0, replays: 2, projects: 3, profiles: 0 },
+      holds: { songs: 1, skins: 0, replays: 2, projects: 3, layoutPresets: 0 },
     })),
     use: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
   } satisfies HandlerContext['libraryLocation'];
@@ -150,7 +150,7 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     avatars: { download: vi.fn(async () => []) },
-    profiles: {} as ProfileService,
+    layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     settings: {} as SettingsStore,
@@ -590,15 +590,15 @@ describe('library files', () => {
       'library.use': { token: UNKNOWN_TOKEN },
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
-      'profiles.list': {},
-      'profiles.get': { id: 'a1' },
-      'profiles.save': { id: null, profile: sampleProfile() },
-      'profiles.rename': { id: 'a1', name: 'New' },
-      'profiles.duplicate': { id: 'a1' },
-      'profiles.delete': { id: 'a1' },
-      'profiles.exportFile': { id: 'a1', parts: ['theme'], author: '' },
-      'profiles.previewImport': { token: 'a'.repeat(32) },
-      'profiles.import': {
+      'layoutPresets.list': {},
+      'layoutPresets.get': { id: 'a1' },
+      'layoutPresets.save': { id: null, layoutPreset: sampleLayoutPreset() },
+      'layoutPresets.rename': { id: 'a1', name: 'New' },
+      'layoutPresets.duplicate': { id: 'a1' },
+      'layoutPresets.delete': { id: 'a1' },
+      'layoutPresets.exportFile': { id: 'a1', parts: ['theme'], author: '' },
+      'layoutPresets.previewImport': { token: 'a'.repeat(32) },
+      'layoutPresets.import': {
         token: 'a'.repeat(32),
         sha256: 'b'.repeat(64),
         parts: ['theme'],

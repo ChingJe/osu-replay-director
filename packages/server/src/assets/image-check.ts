@@ -1,6 +1,6 @@
 /**
  * The check a picture passes before the library keeps it, whether the user added it or a style
- * profile brought it: core's `readImage` reads its structure (its kind by its first bytes, never
+ * layout preset brought it: core's `readImage` reads its structure (its kind by its first bytes, never
  * its name; no SVG) and applies the limits; a PNG's pixels are then inflated, without keeping
  * them, to check that they give exactly the rows the picture has, each with a known filter. The
  * check never runs a decoder of the system, so that a hostile file is refused before anything

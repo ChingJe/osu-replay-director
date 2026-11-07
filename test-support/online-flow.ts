@@ -35,7 +35,7 @@ export const FLOW_QUESTIONS: readonly (readonly [string, unknown])[] = [
 ];
 
 /**
- * The API requests the flow costs: a token and one for each question. Before the profile
+ * The API requests the flow costs: a token and one for each question. Before the layout preset
  * pictures came from the API's answers, one more was spent on the player's picture alone (the
  * leaderboard's players had none).
  */

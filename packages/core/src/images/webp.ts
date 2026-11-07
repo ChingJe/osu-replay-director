@@ -18,7 +18,7 @@ interface Chunk {
 }
 
 /**
- * A file's chunks beyond its frames, at most: its header, colour profile, animation header,
+ * A file's chunks beyond its frames, at most: its header, colour layout preset, animation header,
  * metadata and a few unknown ones.
  */
 const OTHER_CHUNKS = 16;

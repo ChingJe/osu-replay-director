@@ -17,7 +17,7 @@ import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import { PlayScenesCache, loadPlayScenes } from './play-scenes.ts';
 import { Studio } from './studio.ts';
 import type { StudioConfig } from './studio-config.ts';
@@ -45,10 +45,10 @@ export interface StudioHost {
   frameMs(): number;
   /** The player's settings now. */
   prefs(): Prefs;
-  /** Applies settings a style profile gives; the playback loads again when the look changed. */
+  /** Applies settings a layout preset gives; the playback loads again when the look changed. */
   applyPrefs(next: Prefs): void;
-  /** The user's style profiles. */
-  readonly profiles: ProfileLibrary;
+  /** The user's layout presets. */
+  readonly layoutPresets: LayoutPresetLibrary;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
   /** How the user sized the studio's panels, and the place to keep a new size. */
@@ -164,7 +164,7 @@ export function mountStudio(host: StudioHost): Studio {
       end: period.endTime,
     })),
     toast: (message, kind) => host.toast(message, kind),
-    profiles: host.profiles,
+    layoutPresets: host.layoutPresets,
     file: host.file,
     layout: host.layout,
     prefs: () => host.prefs(),

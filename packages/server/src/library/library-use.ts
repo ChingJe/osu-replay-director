@@ -55,7 +55,7 @@ export interface UseContext {
 
 /** The check of `target` (absolute and normalised); the first problem is the one reported. */
 export async function checkUse(target: string, context: UseContext): Promise<UseCheck> {
-  const holds = { songs: 0, skins: 0, replays: 0, projects: 0, profiles: 0 };
+  const holds = { songs: 0, skins: 0, replays: 0, projects: 0, layoutPresets: 0 };
   const answer = (problem: UseProblem | null): UseCheck => ({ target, problem, holds });
   if (context.fixed) return answer('fixed');
   if (await context.same(target, context.libraryPath).catch(() => false)) return answer('same');
@@ -90,6 +90,6 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   holds.skins = await folders('skins');
   holds.replays = await files('replays', '.osr');
   holds.projects = await files('projects', '.json');
-  holds.profiles = await files('profiles', '.json');
+  holds.layoutPresets = await files('layoutPresets', '.json');
   return answer(null);
 }

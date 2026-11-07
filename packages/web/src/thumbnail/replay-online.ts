@@ -10,7 +10,7 @@
  *   and looked up by its MD5 (`osuApi.beatmap`) only without one;
  * - its leaderboard (`osuApi.leaderboard`, of the size the playback's widgets ask for), where the
  *   replay's player is found by name: their row gives their place, their id and their picture;
- * - only for a player who is not on it, their profile by name (`osuApi.user`, as the playback of
+ * - only for a player who is not on it, their layout preset by name (`osuApi.user`, as the playback of
  *   their replay asks for it);
  * - their best scores (`osuApi.userBest`, as many as the scenes ask for) only when the status
  *   needs them: not when the replay is first on the beatmap, which is what its status says then.

@@ -1,16 +1,16 @@
-// End-to-end check, on real plays (local data), that a new project starts from the style profile
+// End-to-end check, on real plays (local data), that a new project starts from the layout preset
 // chosen last and never from the look of another project, and that a project that exists does
-// not depend on its profile. A profile "Base" is saved from the studio of a first play (a video
+// not depend on its layout preset. A layout preset "Base" is saved from the studio of a first play (a video
 // with its sound, a text); that play's layout and time line are then edited. A second play never
-// opened is laid out as the profile was saved, not as the first one was edited. In the first
-// play the profile is deleted: the project, with its media file, is as it was after reopening,
-// the Presets tab says the profile is gone and "Save to profile" opens the save dialog; a third
+// opened is laid out as the layout preset was saved, not as the first one was edited. In the first
+// play the layout preset is deleted: the project, with its media file, is as it was after reopening,
+// the Presets tab says the layout preset is gone and "Save to layout preset" opens the save dialog; a third
 // play never opened starts from the default look and says why. Screenshots (1920×1080 and
 // 1280×720) go to test-results/e2e (and ORD_PROJECT_START_SHOTS, when set).
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { PlacedElement, StoredProfile } from '@ord/core';
+import type { PlacedElement, StoredLayoutPreset } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -109,10 +109,10 @@ async function keptProject(play: ImportedPlay): Promise<Stored> {
 const textOf = (elements: readonly PlacedElement[], id: string) =>
   elements.find((element) => element.id === id)!;
 
-const SAVE = 'dialog[data-dialog="profile-save"]';
+const SAVE = 'dialog[data-dialog="layout-preset-save"]';
 
 describeWithLocalData(
-  'New projects start from the chosen profile (local data)',
+  'New projects start from the chosen layout preset (local data)',
   [LOCAL_FILES.replaySetR1Manifest, LOCAL_FILES.stableInstall],
   () => {
     describeWithFfmpeg('project start', () => {
@@ -121,7 +121,7 @@ describeWithLocalData(
       let third: ImportedPlay;
       let video = '';
       let text = '';
-      let base: StoredProfile;
+      let base: StoredLayoutPreset;
 
       beforeAll(async () => {
         const r1 = localPath(LOCAL_FILES.replaySetR1Manifest);
@@ -165,15 +165,15 @@ describeWithLocalData(
             ),
           ),
         );
-        // The look so far is saved as the profile "Base", which makes it the one chosen.
+        // The look so far is saved as the layout preset "Base", which makes it the one chosen.
         await page.click('[data-tab="presets"]');
-        await page.click('[data-studio="save-profile"]');
+        await page.click('[data-studio="save-layout-preset"]');
         await page.waitForSelector(`${SAVE}[open]`);
-        await page.fill(`${SAVE} [data-field="profile-name"]`, 'Base');
+        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Base');
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        base = (await invoke(page, 'profiles.list', {})).find(
-          (entry) => entry.profile.manifest.name === 'Base',
+        base = (await invoke(page, 'layoutPresets.list', {})).find(
+          (entry) => entry.layoutPreset.manifest.name === 'Base',
         )!;
         expect(base).toBeDefined();
       }, 300_000);
@@ -182,8 +182,8 @@ describeWithLocalData(
         await launched?.close();
       });
 
-      /** The element `id` of the profile's layout. */
-      const profiled = (id: string) => textOf(base.profile.parts.layout!.elements, id);
+      /** The element `id` of the layout preset's layout. */
+      const inPreset = (id: string) => textOf(base.layoutPreset.parts.layout!.elements, id);
 
       it('edits the first play: the text moves and its clip is deleted, which takes it out of the layout', async () => {
         await selectElement(page, text);
@@ -203,14 +203,14 @@ describeWithLocalData(
         // With its last clip the element left the layout (it is not "in the video" any more).
         const edited = await stored(first);
         expect(edited.layout.elements.some((element) => element.id === text)).toBe(false);
-        expect(profiled(text).rect).not.toMatchObject({ x: 111, y: 222 });
+        expect(inPreset(text).rect).not.toMatchObject({ x: 111, y: 222 });
       });
 
-      it('lays a play never opened out as the profile was saved, not as the first one was edited', async () => {
+      it('lays a play never opened out as the layout preset was saved, not as the first one was edited', async () => {
         await openStudio(second);
         const project = await keptProject(second);
-        expect(project.presetId).toBe(`profile:${base.id}`);
-        expect(textOf(project.layout.elements, text).rect).toEqual(profiled(text).rect);
+        expect(project.presetId).toBe(`layoutPreset:${base.id}`);
+        expect(textOf(project.layout.elements, text).rect).toEqual(inPreset(text).rect);
         // The text's clip, deleted in the first play, is on the second one's time line.
         expect(
           project.timeline.video.some((track) =>
@@ -232,33 +232,37 @@ describeWithLocalData(
         expect(await page.textContent('[data-studio="status"]')).toContain('edited');
       });
 
-      it('leaves a project as it is when its profile is deleted, and says so', async () => {
+      it('leaves a project as it is when its layout preset is deleted, and says so', async () => {
         const before = await stored(first);
         const files = JSON.stringify(await invoke(page, 'assets.list', {}));
         expect(files).toContain('Colours.mp4');
         await page.click('[data-tab="presets"]');
-        await page.click(`[data-profile-menu="${base.id}"]`);
+        await page.click(`[data-layout-preset-menu="${base.id}"]`);
         await page.click('[data-item="delete"]');
         await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-        await page.waitForSelector('[data-studio="profile-unavailable"]');
-        expect(await page.textContent('[data-studio="status"]')).toContain('Profile not available');
+        await page.waitForSelector('[data-studio="layout-preset-unavailable"]');
+        expect(await page.textContent('[data-studio="status"]')).toContain(
+          'Layout preset not available',
+        );
         await shot('project-start-deleted');
-        expect(await invoke(page, 'profiles.list', {})).toEqual([]);
+        expect(await invoke(page, 'layoutPresets.list', {})).toEqual([]);
         // Out of the studio and in again: the look, the time line and the media are as they were.
         await openStudio(first);
         await page.click('[data-tab="presets"]');
-        await page.waitForSelector('[data-studio="profile-unavailable"]');
+        await page.waitForSelector('[data-studio="layout-preset-unavailable"]');
         expect(await stored(first)).toEqual(before);
         expect(JSON.stringify(await invoke(page, 'assets.list', {}))).toContain('Colours.mp4');
-        // Saving offers a new profile: the save dialog, with a name to give.
-        await page.click('[data-studio="profile-unavailable"] [data-studio="save-to-profile"]');
+        // Saving offers a new layout preset: the save dialog, with a name to give.
+        await page.click(
+          '[data-studio="layout-preset-unavailable"] [data-studio="save-to-layout-preset"]',
+        );
         await page.waitForSelector(`${SAVE}[open]`);
-        expect(await page.isVisible(`${SAVE} [data-field="profile-name"]`)).toBe(true);
+        expect(await page.isVisible(`${SAVE} [data-field="layout-preset-name"]`)).toBe(true);
         await page.keyboard.press('Escape');
         await page.waitForSelector(SAVE, { state: 'detached' });
       });
 
-      it('starts a play never opened from Default, telling the profile is gone', async () => {
+      it('starts a play never opened from Default, telling the layout preset is gone', async () => {
         await openStudio(third);
         const project = await keptProject(third);
         expect(project.presetId).toBeNull();
@@ -266,7 +270,7 @@ describeWithLocalData(
         await page.waitForFunction(() =>
           [...document.querySelectorAll('.toast')].some((toast) =>
             toast.textContent?.includes(
-              'The profile ‘Base’ is not available (deleted or unreadable); the new project starts from Default',
+              'The layout preset ‘Base’ is not available (deleted or unreadable); the new project starts from Default',
             ),
           ),
         );

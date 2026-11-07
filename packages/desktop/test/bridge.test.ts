@@ -108,7 +108,7 @@ describe('dropped files', () => {
     const invoke = bridge.invoke as (channel: string, request: unknown) => Promise<unknown>;
     for (const [channel, request] of [
       ['library.dropFiles', { paths: ['/etc/passwd'] }],
-      ['profiles.dropFile', { path: '/etc/passwd' }],
+      ['layoutPresets.dropFile', { path: '/etc/passwd' }],
     ] as const) {
       expect(await invoke(channel, request)).toMatchObject({
         ok: false,
@@ -125,9 +125,9 @@ describe('dropped files', () => {
     expect(ipc.invoke).toHaveBeenCalledWith(DROP_CHANNEL, 'library.dropFiles', {
       paths: ['/in/a.osz', '/in/b.osr'],
     });
-    await bridge.dropProfileFile(file('mine.ordprofile'));
-    expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'profiles.dropFile', {
-      path: '/in/mine.ordprofile',
+    await bridge.dropLayoutPresetFile(file('mine.ordlayout'));
+    expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'layoutPresets.dropFile', {
+      path: '/in/mine.ordlayout',
     });
     await bridge.dropProjectFile(file('mine.ordproject'));
     expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'projects.dropFile', {
@@ -142,7 +142,7 @@ describe('dropped files', () => {
     expect(await bridge.dropFiles([file('made-by-the-page')])).toEqual({ ok: true, value: [] });
     const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
     expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
-    for (const dropOne of [bridge.dropProfileFile, bridge.dropProjectFile]) {
+    for (const dropOne of [bridge.dropLayoutPresetFile, bridge.dropProjectFile]) {
       expect(await dropOne(fake)).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
     }
     const dropFiles = bridge.dropFiles as (files: unknown) => Promise<unknown>;

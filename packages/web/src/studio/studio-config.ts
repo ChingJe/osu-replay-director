@@ -5,7 +5,7 @@
 
 import type { ComponentTheme, LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import type { ControlledSession, TransportDelegate } from '../play/playback-controller.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
@@ -84,11 +84,11 @@ export interface StudioConfig {
   toast(message: string, kind?: ToastKind): void;
   /** The studio opened or closed (the picture's area changed). */
   onToggle(open: boolean): void;
-  /** The user's style profiles. */
-  readonly profiles: ProfileLibrary;
+  /** The user's layout presets. */
+  readonly layoutPresets: LayoutPresetLibrary;
   /** The player's settings now. */
   prefs(): Prefs;
-  /** Applies settings a style profile gives (the skin, the gameplay look, Auto, the export). */
+  /** Applies settings a layout preset gives (the skin, the gameplay look, Auto, the export). */
   applyPrefs(next: Prefs): void;
   /** Where the thumbnail's data comes from. */
   readonly thumbnail: ThumbnailHost;

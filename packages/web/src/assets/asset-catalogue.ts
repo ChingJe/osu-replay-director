@@ -1,7 +1,7 @@
 /**
  * The files of the library's asset folder as the page knows them (`assets.list`): their names
  * and kinds by hash, for the inspector's picture fields, the export job's list of files and the
- * style profiles' (which name each file). Kept once per page and read again when a file is
+ * layout presets' (which name each file). Kept once per page and read again when a file is
  * added or removed.
  */
 
@@ -10,8 +10,8 @@ import type {
   AssetInfo,
   AssetRef,
   AssetType,
-  ProfileAsset,
-  ProfileParts,
+  LayoutPresetAsset,
+  LayoutPresetParts,
   VideoLayout,
 } from '@ord/core';
 import { timelineAssets } from '@ord/core/edit';
@@ -128,17 +128,17 @@ export function layoutAssets(
 
 /**
  * The files `parts` name (the layout's, the saved sound tracks' and the thumbnail's), as a style
- * profile lists them (with their sizes, and whether the file is packed or, being too large for
- * a profile file, or left out by the user, only named: `planPacking`); null when one is not in the library (the profile
+ * layout preset lists them (with their sizes, and whether the file is packed or, being too large for
+ * a layout preset file, or left out by the user, only named: `planPacking`); null when one is not in the library (the layout preset
  * cannot be saved then).
  */
-export function profileAssets(
-  parts: Readonly<ProfileParts>,
+export function layoutPresetAssets(
+  parts: Readonly<LayoutPresetParts>,
   assets: ReadonlyMap<string, AssetInfo> = known,
   /** Files the user chose not to pack (they are only named, like those over the limits). */
   unpacked: ReadonlySet<string> = new Set(),
-): ProfileAsset[] | null {
-  const listed: ProfileAsset[] = [];
+): LayoutPresetAsset[] | null {
+  const listed: LayoutPresetAsset[] = [];
   for (const sha256 of [...partsAssetHashes(parts, BUILTIN_STYLES)].sort()) {
     const asset = assets.get(sha256);
     if (asset === undefined) return null;

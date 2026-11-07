@@ -242,7 +242,7 @@ function imageSections(config: PropertiesConfig, element: ImageElement): HTMLEle
   const note =
     element.source === 'avatar'
       ? 'The player’s avatar from the osu! website when the osu! API is set up; otherwise a placeholder with their initials.'
-      : `Your own picture (${element.source.name}), kept in the library and packed with the style profile.`;
+      : `Your own picture (${element.source.name}), kept in the library and packed with the layout preset.`;
   const rows = [
     hint(note),
     formRow('Source', pictureSource(config, edit, 'Use avatar', 'avatar')),

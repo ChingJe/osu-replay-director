@@ -6,7 +6,7 @@
  *
  * Style ids are `<namespace>:<type>.<name>`. The application's own styles are in the `builtin`
  * namespace (`builtin:pp.classic`); other namespaces are kept for style packs added by users
- * later. An id the registry does not know (a profile made by a newer version, a pack that is not
+ * later. An id the registry does not know (a layout preset made by a newer version, a pack that is not
  * installed, a style not implemented yet) falls back to its type's default style, with a
  * warning (see {@link resolveStyle}).
  */

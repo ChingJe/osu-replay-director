@@ -1,9 +1,9 @@
 /**
  * The library's asset folder: the files a look uses (pictures and videos of elements the user
- * adds), each kept once as `<sha256>.<ext>` under the hash of its content. Style profiles pack
+ * adds), each kept once as `<sha256>.<ext>` under the hash of its content. Layout presets pack
  * them by that hash, and an import adds those it brings. Only checked files take their place:
  * an import streams each file to a temporary file in the folder, which is renamed to its name
- * only once the whole profile passed (and removed otherwise). Names are made from the hash and
+ * only once the whole layout preset passed (and removed otherwise). Names are made from the hash and
  * the kind, never from anything the user typed.
  */
 
@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, rename, rm, rmdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { assetEntryName } from '@ord/core';
-import type { AssetRef, ProfileAsset } from '@ord/core';
+import type { AssetRef, LayoutPresetAsset } from '@ord/core';
 
 type AssetKey = Pick<AssetRef, 'sha256' | 'type'>;
 
@@ -21,7 +21,7 @@ export const TEMPORARY_PREFIX = '.ord-import-';
 /** Files being added to the folder: written to temporary files, then kept or dropped. */
 export interface AssetImport {
   /** Where to write `asset` while it is checked (a file that does not exist yet). */
-  target(asset: ProfileAsset): string;
+  target(asset: LayoutPresetAsset): string;
   /** Gives each file written its name (one the folder already had is left as it was). */
   keep(): Promise<void>;
   /** Removes the files written. */
@@ -76,7 +76,7 @@ export class AssetFiles {
       if (made) await rmdir(folder).catch(() => undefined);
     };
     const run = randomBytes(6).toString('hex');
-    const written: { asset: ProfileAsset; file: string }[] = [];
+    const written: { asset: LayoutPresetAsset; file: string }[] = [];
     const drop = async (): Promise<void> => {
       for (const { file } of written.splice(0)) await rm(file, { force: true });
       await tidy();

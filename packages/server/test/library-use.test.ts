@@ -63,12 +63,12 @@ beforeEach(async () => {
   await mkdir(osuDir, { recursive: true });
   switched = [];
   library = (await openTestLibrary(defaultDir)).library;
-  // The library of another computer: a set, a replay, a project and a style profile.
+  // The library of another computer: a set, a replay, a project and a layout preset.
   const other = (await openTestLibrary(otherDir)).library;
   const set = makeZip([{ name: 'a.osu', data: sampleOsuFile() }]);
   expect((await importBytes(other, root, 'Set.osz', set)).ok).toBe(true);
   expect((await importBytes(other, root, 'play.osr', osrFile())).ok).toBe(true);
-  for (const folder of ['projects', 'profiles']) {
+  for (const folder of ['projects', 'layoutPresets']) {
     await mkdir(path.join(otherDir, folder), { recursive: true });
     await writeFile(path.join(otherDir, folder, `${'a'.repeat(32)}.json`), '{}');
   }
@@ -84,7 +84,7 @@ describe('library.checkUse', () => {
     expect(check).toEqual({
       target: otherDir,
       problem: null,
-      holds: { songs: 1, skins: 0, replays: 1, projects: 1, profiles: 1 },
+      holds: { songs: 1, skins: 0, replays: 1, projects: 1, layoutPresets: 1 },
     });
     expect(await readLibrarySetting(settingsFile)).toBeNull();
     expect(switched).toEqual([]);

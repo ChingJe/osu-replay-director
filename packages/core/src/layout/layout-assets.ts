@@ -1,7 +1,7 @@
 /**
  * The files a layout's elements name by the hash of their content: the pictures (and later
- * videos) of the elements the user adds, by their `asset` options. Style profiles and export jobs
- * list exactly these files (see `Profile.assets`, `ExportLook.assets`).
+ * videos) of the elements the user adds, by their `asset` options. Layout presets and export jobs
+ * list exactly these files (see `LayoutPreset.assets`, `ExportLook.assets`).
  */
 
 import { SHA256_HEX } from '../asset-refs.ts';
@@ -15,7 +15,7 @@ import type { VideoLayout } from './layout.ts';
  * with the kinds of file every option naming it accepts: a file named by several options must
  * suit all of them, whatever the order of the elements), and by option values in the form of a
  * hash under keys no known style has (`possible`: options of a style this version does not
- * have, or added to a style by a newer version; they are dropped when the profile is applied,
+ * have, or added to a style by a newer version; they are dropped when the layout preset is applied,
  * but the file stays packed with it).
  */
 export function assetReferences(
@@ -45,7 +45,7 @@ export function assetReferences(
 
 /**
  * The hashes of the files `layout` names (by asset options of styles `registry` has, and by
- * option values in the form of a hash under keys no known style has): the files a profile with
+ * option values in the form of a hash under keys no known style has): the files a layout preset with
  * this layout must pack, and may pack.
  */
 export function layoutAssetHashes(

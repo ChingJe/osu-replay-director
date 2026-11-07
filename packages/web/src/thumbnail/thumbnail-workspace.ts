@@ -26,7 +26,7 @@ import type {
 import { assetName, assetType } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { describeError } from '../messages.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import { libraryFileChooser } from '../studio/asset-chooser.ts';
 import { Nudge } from '../studio/nudge.ts';
 import type { StudioState } from '../studio/studio-state.ts';
@@ -77,7 +77,7 @@ export interface ThumbnailWorkspaceConfig {
   projectData(): Promise<SourceData>;
   /** The name of the skin the video is drawn with. */
   skinName(): Promise<string>;
-  readonly profiles: ProfileLibrary;
+  readonly layoutPresets: LayoutPresetLibrary;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -283,7 +283,7 @@ export class ThumbnailWorkspace {
       tool(
         'Save as thumbnail style',
         'save-style',
-        'Keep this design in a style profile',
+        'Keep this design in a layout preset',
         () => void this.saveStyle(),
       ),
       sizes.element,
@@ -588,12 +588,12 @@ export class ThumbnailWorkspace {
   }
 
   private async saveStyle(): Promise<void> {
-    const { state, profiles, toast } = this.config;
+    const { state, layoutPresets, toast } = this.config;
     try {
       const told = await saveThumbnailStyle(
         state.committed.thumbnail,
         state.committed.youtube,
-        profiles,
+        layoutPresets,
         state.project.presetId,
       );
       if (told !== null) toast(told, 'success');

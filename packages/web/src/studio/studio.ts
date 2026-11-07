@@ -79,8 +79,8 @@ export class Studio {
   private readonly library: LibraryPanel;
   private readonly timeline: StudioTimeline;
   private readonly toolbar: StudioToolbarParts;
-  /** Stops following the profile library. */
-  private readonly stopProfiles: () => void;
+  /** Stops following the layout preset library. */
+  private readonly stopLayoutPresets: () => void;
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
   private readonly zoom: MonitorZoom;
@@ -200,7 +200,7 @@ export class Studio {
       scene: () => this.playhead.card() ?? 'gameplay',
       playhead: () => this.playhead.time,
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
-      profiles: config.profiles,
+      layoutPresets: config.layoutPresets,
       prefs: () => config.prefs(),
       applyPrefs: (next) => config.applyPrefs(next),
       toast: (message, kind) => config.toast(message, kind),
@@ -259,14 +259,14 @@ export class Studio {
       screen: config.screen,
       state,
       thumbnail: config.thumbnail,
-      profiles: config.profiles,
+      layoutPresets: config.layoutPresets,
       theme: () => config.theme(),
       pause: () => config.controller.pause(),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => this.changed('selection'),
     });
-    // The preset's name in the status (and whether its profile is gone) follows the library.
-    this.stopProfiles = config.profiles.subscribe(() => {
+    // The preset's name in the status (and whether its layout preset is gone) follows the library.
+    this.stopLayoutPresets = config.layoutPresets.subscribe(() => {
       if (this.open) this.updateStatus();
     });
     this.scenes = new StudioScenes({ state });
@@ -736,7 +736,7 @@ export class Studio {
     this.nudging.dispose();
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
-    this.stopProfiles();
+    this.stopLayoutPresets();
     this.library.destroy();
     this.resizeObserver.disconnect();
     this.layout.dispose();

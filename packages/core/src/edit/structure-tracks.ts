@@ -1,8 +1,8 @@
 /**
  * The tracks every time line has: the main track (the cards, the play and the failure), the
  * gameplay audio and the cards' music. Their clips belong to one play and are laid out by the
- * time line rules; a style profile saves only their place among the other tracks. Every other
- * track holds what the user added (element clips, sound files), and those a profile can carry
+ * time line rules; a layout preset saves only their place among the other tracks. Every other
+ * track holds what the user added (element clips, sound files), and those a layout preset can carry
  * (`replaceableTrack`).
  */
 
@@ -41,7 +41,7 @@ export function structureTracks(timeline: Readonly<EditTimeline>): StructureTrac
 }
 
 /**
- * Whether a style profile replaces `track`: it is not a structure track, and holds nothing but
+ * Whether a layout preset replaces `track`: it is not a structure track, and holds nothing but
  * element clips (video) or the user's sound clips (audio), or nothing at all. A track that holds
  * a gameplay clip, a card, a song… (a picture-in-picture of the play, say) is the user's cut and
  * stays.

@@ -6,7 +6,7 @@
  * is the video.
  *
  * Projects are kept by the main process, one file per replay or difficulty in the library folder
- * (see `project-files.ts`). A new project starts from the preset or style profile the user chose
+ * (see `project-files.ts`). A new project starts from the preset or layout preset the user chose
  * last (`prefs-store.ts`) as it is in the library, never from the look of another project, so
  * that what one project is edited into stays with that project. What was stored is checked again
  * when read; a project that no longer passes (made by another version, missing a field, edited
@@ -49,7 +49,7 @@ import {
   timelineAssets,
   timelineEnd,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, ProfileTracks, TimelineRules } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import type { ExportPrefs } from '../export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -73,7 +73,7 @@ export interface StudioProject {
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
   inOut: InOut;
-  /** The preset the look started from (`builtin:…` or `profile:…`); null for none. */
+  /** The preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
   presetId: string | null;
   /** Whether the look was changed since the preset (or the default look) was applied. */
   edited: boolean;
@@ -292,14 +292,14 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
 }
 
 /**
- * What a new project starts from beyond the default look: the look of the preset or profile the
- * user chose last, the time line rules and tracks of that profile (null: the settings' rules, no
+ * What a new project starts from beyond the default look: the look of the preset or layout preset the
+ * user chose last, the time line rules and tracks of that layout preset (null: the settings' rules, no
  * tracks), and what is to be told when it could not be used.
  */
 export interface Start {
   readonly look: ProjectLook;
   readonly rules: TimelineRules | null;
-  readonly tracks: ProfileTracks | null;
+  readonly tracks: LayoutPresetTracks | null;
   readonly notice: string | null;
 }
 
@@ -312,7 +312,7 @@ export interface OpenedProject {
   readonly thumbnailSource: ThumbnailSource;
   /** Of a new project, laid out by these rules (null: the settings') with these tracks. */
   readonly rules: TimelineRules | null;
-  readonly tracks: ProfileTracks | null;
+  readonly tracks: LayoutPresetTracks | null;
   /** What {@link projectOf} tells about a new project's start. */
   readonly notice: string | null;
 }
@@ -322,7 +322,7 @@ export interface OpenedProject {
  * when there is none); for one that is not stored (or no longer passes), a new one with the
  * default look (with `scenes`), which {@link withStart} gives the look of the preset the user
  * chose last. A stored project that does not pass is told in the new one's `notice`. Nothing
- * but the stored project is read: a style profile that was deleted, renamed or changed since does
+ * but the stored project is read: a layout preset that was deleted, renamed or changed since does
  * not change it. Its time line is made by {@link projectOf} once the play is known.
  */
 export function openProject(scenes: SceneDefaults, stored: unknown = null): OpenedProject {
@@ -398,7 +398,7 @@ function storedTimelineProblem(
   return editTimelineProblem(stored, { layout, assets });
 }
 
-/** What laying a profile's tracks could not do as the profile has it, in words. */
+/** What laying a layout preset's tracks could not do as the layout preset has it, in words. */
 export function layingNotes(laid: { unplaced: number; dropped: number }): string[] {
   const notes: string[] = [];
   if (laid.unplaced > 0) {
@@ -419,9 +419,9 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
 /**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
  * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
- * profile it starts from (else `rules`) with that profile's tracks. A stored time line that does
+ * layout preset it starts from (else `rules`) with that layout preset's tracks. A stored time line that does
  * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
- * and does not go back to a profile. `notes` tell what could not be done as the profile has it.
+ * and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
  * Throws a `PlayLoadError` when no time line can be made for the play.
  */
 export function projectOf(
@@ -433,7 +433,7 @@ export function projectOf(
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
-    const build = (tracks: ProfileTracks | null): EditTimeline =>
+    const build = (tracks: LayoutPresetTracks | null): EditTimeline =>
       buildEditTimeline({ rules: opened.rules ?? rules, layout: look.layout, tracks, facts }, laid);
     try {
       let timeline: EditTimeline;
@@ -444,7 +444,10 @@ export function projectOf(
         // is made without them.
         if (!(error instanceof RangeError) || laidTracks === null) throw error;
         timeline = build(null);
-        notes = [...notes, `The profile's tracks could not be laid on this play: ${error.message}`];
+        notes = [
+          ...notes,
+          `The layout preset's tracks could not be laid on this play: ${error.message}`,
+        ];
       }
       notes = [...notes, ...layingNotes(laid)];
       return {

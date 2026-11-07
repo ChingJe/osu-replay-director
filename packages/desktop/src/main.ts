@@ -86,11 +86,11 @@ if (command.kind === 'help') {
   app.exit(CLI_EXIT_CODES.usage);
 }
 
-// Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
+// Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
 if (process.env.ORD_USER_DATA_DIR)
   app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
 
-// One instance per profile (the lock is tied to the userData folder): two
+// One instance per layout preset (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
 // The command line needs the library to itself as well.
@@ -364,14 +364,14 @@ async function runCommandLine(
   const run = new CliExport(exportCommand, {
     library: started.library,
     exports: started.exports,
-    profiles: started.profiles,
+    layoutPresets: started.layoutPresets,
     readFile: (file) => readFile(file, 'utf8'),
     // The user's settings are the page's: the render window's page makes the job.
-    replayJob: (replay, beatmap, profile, fps) =>
+    replayJob: (replay, beatmap, layoutPreset, fps) =>
       pageReplayJob(renderer().ensure(), {
         replayId: replay.id,
         beatmap,
-        ...(profile === undefined ? {} : { profile }),
+        ...(layoutPreset === undefined ? {} : { layoutPreset }),
         ...(fps === undefined ? {} : { fps }),
       }),
     startRenderer: async () => {
@@ -447,7 +447,7 @@ app
       avatars: started.avatars,
       exports: started.exports,
       storage: started.storage,
-      profiles: started.profiles,
+      layoutPresets: started.layoutPresets,
       projects: started.projects,
       assets: started.assets,
       settings: started.settings,

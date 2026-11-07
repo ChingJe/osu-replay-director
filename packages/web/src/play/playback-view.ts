@@ -30,7 +30,7 @@ import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError } from '../ipc.ts';
 import { loadPrefs } from '../prefs-store.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../messages.ts';
 import { modsWithSpeed, playerLabel } from '../library/replay-model.ts';
@@ -97,12 +97,12 @@ export interface PlaybackOptions {
   /** The user sized the studio's panels (to remember it). */
   onStudioLayoutChange(layout: StudioLayoutPrefs): void;
   /**
-   * A style profile set the settings (the skin, the gameplay look, Auto's cursor, the export
+   * A layout preset set the settings (the skin, the gameplay look, Auto's cursor, the export
    * settings and volumes): to remember them. The playback loads again when what it shows changed.
    */
   onPrefsChange(prefs: Prefs): void;
-  /** The user's style profiles. */
-  readonly profiles: ProfileLibrary;
+  /** The user's layout presets. */
+  readonly layoutPresets: LayoutPresetLibrary;
   /** Asks whether the player may be left (what it changed is written first); false stays. */
   canLeave(): Promise<boolean>;
   onExit(): void;
@@ -204,7 +204,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     latest = { ...latest, target: { ...latest.target, skinId } };
     mounted = mountOnce(root, tracked(), resume, reload, studio, applyPrefs);
   };
-  /** Settings a style profile gives: kept, and shown (loading again when the look changed). */
+  /** Settings a layout preset gives: kept, and shown (loading again when the look changed). */
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
     options.onPrefsChange(next);
     frameMs = 1000 / next.export.video.fps;
@@ -539,7 +539,7 @@ function mountOnce(
   }
 
   async function load(): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
-    // A new project's look (the style profile it starts from) is needed to draw the video.
+    // A new project's look (the layout preset it starts from) is needed to draw the video.
     await project.ready();
     const setup = await setUpPlayback({
       target: options.target,
@@ -573,7 +573,7 @@ function mountOnce(
         'warning',
       );
     }
-    // What of the profile's tracks the new time line could not have as the profile does.
+    // What of the layout preset's tracks the new time line could not have as the layout preset does.
     if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
     const loaded: Loaded = {
       data,
@@ -606,7 +606,7 @@ function mountOnce(
           prefs: loadPrefs().studio,
           save: (layout) => options.onStudioLayoutChange(layout),
         },
-        profiles: options.profiles,
+        layoutPresets: options.layoutPresets,
         file: {
           key: project.key,
           name: project.name,

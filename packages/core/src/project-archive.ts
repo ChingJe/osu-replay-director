@@ -4,7 +4,7 @@
  * is in the file) and, each only when the project has or the user asked for it:
  *
  * - `assets/<sha256>.<ext>`: the files of the asset folder the project names, packed by the
- *   rules of a style profile's files (`planPacking`: one file at most 300 MB, all of them
+ *   rules of a layout preset's files (`planPacking`: one file at most 300 MB, all of them
  *   1 GB); a file beyond them is only named, and shows as missing where the project is imported;
  * - `replay.osr`: the replay the project was made for (a project made for Auto has none);
  * - `beatmapset.osz`: the whole beatmap set, only when the user chose to include it.
@@ -17,10 +17,10 @@
 import type { ProjectMeta } from './api-projects.ts';
 import { MAX_PROJECT_BYTES, MAX_PROJECT_TEXT, isProjectKey } from './api-projects.ts';
 import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from './asset-refs.ts';
-import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from './profile/archive.ts';
-import type { ArchiveEntry } from './profile/archive.ts';
-import { PROFILE_LIMITS } from './profile/profile.ts';
-import type { ProfileAsset } from './profile/profile.ts';
+import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from './layout-preset/archive.ts';
+import type { ArchiveEntry } from './layout-preset/archive.ts';
+import { LAYOUT_PRESET_LIMITS } from './layout-preset/layout-preset.ts';
+import type { LayoutPresetAsset } from './layout-preset/layout-preset.ts';
 import {
   boolean,
   firstProblem,
@@ -52,9 +52,9 @@ export const PROJECT_ARCHIVE_LIMITS = Object.freeze({
   replayBytes: 32 * 1024 * 1024,
   /** The beatmap set's archive, bytes (what the library takes of an archive). */
   beatmapSetBytes: 1024 * 1024 * 1024,
-  /** One packed asset, and all of them, bytes (those of a style profile). */
-  assetBytes: PROFILE_LIMITS.assetBytes,
-  assetsTotalBytes: PROFILE_LIMITS.totalBytes,
+  /** One packed asset, and all of them, bytes (those of a layout preset). */
+  assetBytes: LAYOUT_PRESET_LIMITS.assetBytes,
+  assetsTotalBytes: LAYOUT_PRESET_LIMITS.totalBytes,
 });
 
 /** A file of the project archive that is not an asset. */
@@ -79,7 +79,7 @@ export interface ProjectArchive {
   /** The project as the page saved it (plain data, checked by the page when it is opened). */
   project: unknown;
   /** The files of the asset folder the project names that the main process had; each once. */
-  assets: ProfileAsset[];
+  assets: LayoutPresetAsset[];
   /** The replay file in the archive (`replay.osr`); null when it has none. */
   replay: ArchivedFile | null;
   /** The beatmap set's archive in the archive (`beatmapset.osz`); null when it has none. */
@@ -145,7 +145,7 @@ function checkArchivedFile(value: unknown, path: string, maxBytes: number): Arch
   };
 }
 
-function checkAssets(value: unknown, path: string): ProfileAsset[] {
+function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
   const listed = new Set<string>();
   let packedBytes = 0;
   return list(value, path, MAX_ASSETS).map((asset, index) => {

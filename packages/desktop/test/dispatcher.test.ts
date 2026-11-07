@@ -76,7 +76,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       target: folder,
       token: folder,
       problem: null,
-      holds: { songs: 0, skins: 0, replays: 0, projects: 0, profiles: 0 },
+      holds: { songs: 0, skins: 0, replays: 0, projects: 0, layoutPresets: 0 },
     }),
     'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'pp.difficulty': async () => difficulty,
@@ -96,8 +96,8 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
 }
 
 /**
- * The export, storage, osu! API and profile channels, which these routing tests never call: each
- * rejects. `dispatcher-export-api.test.ts` and `profile-handlers.test.ts` cover them against
+ * The export, storage, osu! API and layout preset channels, which these routing tests never call: each
+ * rejects. `dispatcher-export-api.test.ts` and `layout-preset-handlers.test.ts` cover them against
  * their real handlers.
  */
 function rejectingServiceHandlers() {
@@ -140,17 +140,17 @@ function rejectingServiceHandlers() {
     'osuApi.avatars': reject,
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,
-    'profiles.list': reject,
-    'profiles.get': reject,
-    'profiles.save': reject,
-    'profiles.rename': reject,
-    'profiles.duplicate': reject,
-    'profiles.delete': reject,
-    'profiles.exportFile': reject,
-    'profiles.pickFile': reject,
-    'profiles.dropFile': reject,
-    'profiles.previewImport': reject,
-    'profiles.import': reject,
+    'layoutPresets.list': reject,
+    'layoutPresets.get': reject,
+    'layoutPresets.save': reject,
+    'layoutPresets.rename': reject,
+    'layoutPresets.duplicate': reject,
+    'layoutPresets.delete': reject,
+    'layoutPresets.exportFile': reject,
+    'layoutPresets.pickFile': reject,
+    'layoutPresets.dropFile': reject,
+    'layoutPresets.previewImport': reject,
+    'layoutPresets.import': reject,
     'projects.list': reject,
     'projects.get': reject,
     'projects.setAside': reject,

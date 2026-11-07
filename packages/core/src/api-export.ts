@@ -17,7 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
-import type { Profile } from './profile/profile.ts';
+import type { LayoutPreset } from './layout-preset/layout-preset.ts';
 
 // ---------------------------------------------------------------------------
 // The queue
@@ -126,13 +126,13 @@ export interface FfmpegInfo {
 export interface ExportPageApi {
   /**
    * The job of a library replay with the user's settings, as the player's export dialog does;
-   * with `profile`, in the look and time line rules of that style profile (the clips of a job
-   * refer to its layout and its play, so the page makes the job in the profile's look).
+   * with `layoutPreset`, in the look and time line rules of that layout preset (the clips of a job
+   * refer to its layout and its play, so the page makes the job in the layout preset's look).
    */
   replayJob(request: {
     replayId: string;
     beatmap: ExportBeatmap;
-    profile?: Profile;
+    layoutPreset?: LayoutPreset;
     /**
      * The frame rate to make the job at (the command line's `--fps`), instead of the settings':
      * the job's time line is cut at the frames of its own rate, so it has to be known from the

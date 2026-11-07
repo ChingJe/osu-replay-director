@@ -8,9 +8,9 @@
  * for a video, `audio-check.ts` for a sound): a picture is read whole (within the limit of its
  * kind, never more), checked, hashed and written under a temporary name that then takes its
  * place; a video or sound is copied to a temporary file, checked there and renamed, so that the folder never holds a file cut short. A file is removed only when nothing
- * uses it: no file the caller keeps (the page's projects), no style profile and no job of the
+ * uses it: no file the caller keeps (the page's projects), no layout preset and no job of the
  * export queue (see {@link AssetLibraryOptions.inUse}), and only when it was not added or used
- * in the last minutes: what is about to refer to it (a profile being saved, an import the page
+ * in the last minutes: what is about to refer to it (a layout preset being saved, an import the page
  * applies, a command line export) is not counted yet. Adding files and removing them run one
  * at a time ({@link AssetLibrary.exclusive}), so that a removal never sees a file half added.
  * Temporary files left behind by a crash are removed a day later.
@@ -31,7 +31,7 @@ import {
   assetTypeOfBytes,
   probeImage,
 } from '@ord/core';
-import type { AssetInfo, AssetType, ProfileAsset } from '@ord/core';
+import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
@@ -76,7 +76,7 @@ export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
   /**
-   * The hashes of the files the library's profiles and the export queue use; it throws when it
+   * The hashes of the files the library's layout presets and the export queue use; it throws when it
    * cannot tell (then nothing is removed).
    */
   inUse(): Promise<Iterable<string>>;
@@ -85,7 +85,7 @@ export interface AssetLibraryOptions {
 }
 
 export class AssetLibrary {
-  /** The files by hash, for style profiles. */
+  /** The files by hash, for layout presets. */
   readonly files: AssetFiles;
   readonly #options: AssetLibraryOptions;
   /** Changes of the names file, one after another. */
@@ -102,7 +102,7 @@ export class AssetLibrary {
 
   /**
    * Runs `task` once every addition or removal before it ended, and before any after it starts:
-   * what adds files and then refers to them (a profile import, a save) runs in one task, so
+   * what adds files and then refers to them (a layout preset import, a save) runs in one task, so
    * that a removal never comes between.
    */
   exclusive<T>(task: () => Promise<T>): Promise<T> {
@@ -257,12 +257,12 @@ export class AssetLibrary {
   }
 
   /**
-   * Starts adding the files of a style profile (see `AssetFiles.begin`); kept files keep their
+   * Starts adding the files of a layout preset (see `AssetFiles.begin`); kept files keep their
    * names. Called within {@link exclusive}, with what then refers to the files.
    */
   async begin(): Promise<AssetImport> {
     const adding = await this.files.begin();
-    const assets: ProfileAsset[] = [];
+    const assets: LayoutPresetAsset[] = [];
     return {
       target: (asset) => {
         assets.push(asset);
@@ -277,7 +277,7 @@ export class AssetLibrary {
   }
 
   /**
-   * Removes every file of the folder that neither `keep` nor the library's profiles nor the export
+   * Removes every file of the folder that neither `keep` nor the library's layout presets nor the export
    * queue use, nor was added or used in the last minutes (see the module's notes), and the
    * temporary files a crash left behind; how many files were removed.
    */
@@ -312,7 +312,7 @@ export class AssetLibrary {
   }
 
   /**
-   * The files of the folder that neither `keep` nor the profiles nor the export queue use, and
+   * The files of the folder that neither `keep` nor the layout presets nor the export queue use, and
    * that were not added or used in the last minutes before `now`.
    */
   async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {

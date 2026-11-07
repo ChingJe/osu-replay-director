@@ -213,7 +213,7 @@ describe('leaderboards', () => {
 });
 
 describe('players', () => {
-  it('reads a profile by id', async () => {
+  it('reads a layout preset by id', async () => {
     const { client, website, clock } = setupClient(root);
     website.on('GET /users/6000001/osu', { json: fixture('user') });
     expect(await client.user({ userId: 6000001 })).toEqual({
@@ -238,7 +238,7 @@ describe('players', () => {
     expect(website.apiRequests()).toEqual(['GET /users/6000001/osu?key=id']);
   });
 
-  it('reads a profile by name, and remembers it by id as well', async () => {
+  it('reads a layout preset by name, and remembers it by id as well', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /users/Fixture%20Player/osu', { json: fixture('user') });
     const byName = await client.user({ username: 'Fixture Player' });

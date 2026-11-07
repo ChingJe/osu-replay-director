@@ -3,7 +3,7 @@
  * to front (the beatmap's background, text, rectangles, a status badge, the mods, pictures),
  * filled in from a play's data with the text tokens (`{player}`, `{pp}`…). A design is the
  * layout and the styling only; the data comes from a source each time it is drawn, so that
- * one design (a style profile's thumbnail part) gives every play its own thumbnail.
+ * one design (a layout preset's thumbnail part) gives every play its own thumbnail.
  *
  * Colours are `#rrggbb` in lower case, or `accent`: the accent of the video's component theme,
  * shared with its widgets and scenes.
@@ -190,7 +190,7 @@ export interface ThumbnailDesign {
 }
 
 /**
- * Whose data a thumbnail shows (it belongs to a project, never to a profile): the project's own
+ * Whose data a thumbnail shows (it belongs to a project, never to a layout preset): the project's own
  * play, another replay of the library (its stats as the library lists them), or a beatmap only
  * (the player's and the score's tokens are then empty until typed in).
  */

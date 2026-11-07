@@ -44,8 +44,8 @@ import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
 import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
 import { ASSET_IPC_CHANNELS } from './api-assets.ts';
 import type { AssetChannels } from './api-assets.ts';
-import { PROFILE_IPC_CHANNELS } from './api-profiles.ts';
-import type { ProfileChannels, ProfileEvents } from './api-profiles.ts';
+import { LAYOUT_PRESET_IPC_CHANNELS } from './api-layout-presets.ts';
+import type { LayoutPresetChannels, LayoutPresetEvents } from './api-layout-presets.ts';
 import { PROJECT_IPC_CHANNELS } from './api-projects.ts';
 import type { ProjectChannels, ProjectEvents } from './api-projects.ts';
 import { SETTINGS_IPC_CHANNELS } from './api-settings.ts';
@@ -154,9 +154,9 @@ export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: IpcError
 export type EmptyRequest = Record<string, never>;
 
 /**
- * Every channel. The export, osu! API, window, profile and asset channels are declared next to
+ * Every channel. The export, osu! API, window, layout preset and asset channels are declared next to
  * their payloads: `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`),
- * `WindowChannels` (`api-window.ts`), `ProfileChannels` (`api-profiles.ts`), `AssetChannels`
+ * `WindowChannels` (`api-window.ts`), `LayoutPresetChannels` (`api-layout-presets.ts`), `AssetChannels`
  * (`api-assets.ts`), `SettingsChannels` (`api-settings.ts`) and `ThumbnailChannels` (`api-thumbnail.ts`).
  */
 export interface IpcContract
@@ -164,7 +164,7 @@ export interface IpcContract
     ExportChannels,
     OsuApiChannels,
     WindowChannels,
-    ProfileChannels,
+    LayoutPresetChannels,
     ProjectChannels,
     AssetChannels,
     SettingsChannels,
@@ -289,8 +289,8 @@ export interface IpcContract
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
-   * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `profiles.*`
-   * channels but `profiles.pickFile`; `ord://` requests
+   * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
+   * channels but `layoutPresets.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
    * `library.location`, `library.checkMove`) answer as usual.
    */
@@ -307,7 +307,7 @@ export interface IpcContract
    * Points the application at the existing library folder `token` names
    * (`OfferedUseCheck.token`; NOT_FOUND for a token the main process does not know): the
    * setting is changed and the library opens that folder. Nothing is copied, moved or deleted,
-   * in the old folder or the new one; the projects, style profiles, asset files and portable
+   * in the old folder or the new one; the projects, layout presets, asset files and portable
    * settings of that folder are the ones in use from then on. Fails with BAD_REQUEST when
    * `library.checkUse` would report a problem, `LIBRARY_MOVING` while the library moves. The
    * renderer reloads its page afterwards, as it reads its settings once when it starts.
@@ -357,7 +357,7 @@ export const IPC_CHANNELS = [
   ...EXPORT_IPC_CHANNELS,
   ...OSU_API_IPC_CHANNELS,
   ...WINDOW_IPC_CHANNELS,
-  ...PROFILE_IPC_CHANNELS,
+  ...LAYOUT_PRESET_IPC_CHANNELS,
   ...PROJECT_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
   ...SETTINGS_IPC_CHANNELS,
@@ -384,7 +384,7 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * channels, events may be added but an existing payload must not change.
  */
 export interface IpcEvents
-  extends ExportEvents, OsuApiEvents, WindowEvents, ProfileEvents, ProjectEvents {
+  extends ExportEvents, OsuApiEvents, WindowEvents, LayoutPresetEvents, ProjectEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -412,7 +412,7 @@ export const IPC_EVENTS = [
   'export.progress',
   'exportWorker.wake',
   'osuApi.changed',
-  'profiles.changed',
+  'layoutPresets.changed',
   'projects.changed',
 ] as const satisfies readonly IpcEventName[];
 

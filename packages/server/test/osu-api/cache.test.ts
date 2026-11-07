@@ -82,7 +82,7 @@ describe('ApiCache', () => {
   it('reads the files of an earlier format of a kind as missing, and only of that kind', async () => {
     await cache.set('beatmap', 'b', { status: 'pending' });
     await cache.set('user', 'u', { name: 'x' });
-    // As the files of version 1 were: scores and profiles had no picture address then.
+    // As the files of version 1 were: scores and layout presets had no picture address then.
     for (const name of await readdir(folder)) {
       const file = path.join(folder, name);
       const entry = JSON.parse(await readFile(file, 'utf-8'));

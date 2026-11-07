@@ -130,9 +130,9 @@ describe('presets and scenes', () => {
     expect(read.presetId).toBeNull();
     expect(read.edited).toBe(true);
     expect(read.layout).toEqual(project.layout);
-    // A profile's id is kept as it is.
-    saveProject('replay:1', { ...project, presetId: 'profile:3' }, store);
-    expect(loadProject('replay:1', CENTRED, store).presetId).toBe('profile:3');
+    // A layout preset's id is kept as it is.
+    saveProject('replay:1', { ...project, presetId: 'layoutPreset:3' }, store);
+    expect(loadProject('replay:1', CENTRED, store).presetId).toBe('layoutPreset:3');
     expect(presetLook('builtin:minimal')).toBeNull();
   });
 

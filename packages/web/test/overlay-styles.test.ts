@@ -2,7 +2,7 @@
  * The flat overlay styles (small texts, info boxes, the UR box, the key trail, the leaderboard
  * rows and cards, the strain area, the map info bar): the key trail's bars as a pure function of
  * the time and the presses, the numbers they write, the theme's colours, and that every style
- * draws without the play's widget values, a leaderboard, a profile or the key history (offline,
+ * draws without the play's widget values, a leaderboard, a layout preset or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
 import { Text } from 'pixi.js';
@@ -241,7 +241,7 @@ describe('the overlay styles', () => {
     (element) => !element.styleId.endsWith('.skin') && element.type !== 'countdown',
   );
 
-  it('draw without widget values, a leaderboard, a profile or the key history', () => {
+  it('draw without widget values, a leaderboard, a layout preset or the key history', () => {
     expect(overlays.length).toBeGreaterThan(10);
     for (const element of overlays) {
       const part = made(element);

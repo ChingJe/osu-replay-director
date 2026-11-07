@@ -8,17 +8,17 @@
  * left queued stay queued: the render window is only handed this run's jobs (see
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
-import { applyProfileToJob, checkExportJob, findListed, skinByName } from '@ord/core';
+import { applyLayoutPresetToJob, checkExportJob, findListed, skinByName } from '@ord/core';
 import type {
   ExportBeatmap,
   ExportJob,
   ExportProgress,
   ExportQueueItem,
   ExportQueueState,
-  Profile,
+  LayoutPreset,
   ReplayInfo,
 } from '@ord/core';
-import type { ExportQueue, LibraryService, ProfileService } from '@ord/server';
+import type { ExportQueue, LibraryService, LayoutPresetService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import { readQueueableJob } from './validate-export.ts';
@@ -26,8 +26,8 @@ import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {
   library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets' | 'listSkins'>;
-  /** The style profiles (`--profile`). */
-  profiles: Pick<ProfileService, 'forCommandLine'>;
+  /** The layout presets (`--layout-preset`). */
+  layoutPresets: Pick<LayoutPresetService, 'forCommandLine'>;
   exports: Pick<ExportQueue, 'enqueue' | 'state' | 'cancel' | 'move' | 'setPaused' | 'outputPath'>;
   readFile(file: string): Promise<string>;
   /**
@@ -38,7 +38,7 @@ export interface CliExportContext {
   replayJob(
     replay: ReplayInfo,
     beatmap: ExportBeatmap,
-    profile?: Profile,
+    layoutPreset?: LayoutPreset,
     fps?: ExportJob['video']['fps'],
   ): Promise<unknown>;
   /** Starts rendering (the render window); rejects when it cannot. */
@@ -282,54 +282,54 @@ export class CliExport {
   // -------------------------------------------------------------------------
 
   /**
-   * The look of `--profile`: the profile, and the library's skin of the skin it names (the
-   * built-in one it has when it names none). Throws a usage error when there is no such profile,
-   * it cannot be read, or the library has no skin of its name (checked before a profile file's
-   * files are added to the library). Null without `--profile`, and when every input is a job
+   * The look of `--layout-preset`: the layout preset, and the library's skin of the skin it names (the
+   * built-in one it has when it names none). Throws a usage error when there is no such layout preset,
+   * it cannot be read, or the library has no skin of its name (checked before a layout preset file's
+   * files are added to the library). Null without `--layout-preset`, and when every input is a job
    * file (which keeps its own look; a warning says so).
    */
-  private async profileLook(): Promise<{ profile: Profile; skinId: string } | null> {
-    const wanted = this.overrides.profile;
+  private async layoutPresetLook(): Promise<{ layoutPreset: LayoutPreset; skinId: string } | null> {
+    const wanted = this.overrides.layoutPreset;
     if (wanted === undefined) return null;
     if (this.inputs.every(isJobFile)) {
-      this.context.stderr(`--profile ${wanted} is ignored: job files keep their own look.`);
+      this.context.stderr(`--layout-preset ${wanted} is ignored: job files keep their own look.`);
       return null;
     }
     let skinId = '';
-    const skinOf = async (profile: Profile): Promise<void> => {
-      const name = profile.parts.skin?.name;
+    const skinOf = async (layoutPreset: LayoutPreset): Promise<void> => {
+      const name = layoutPreset.parts.skin?.name;
       if (name === undefined) return;
       const skin = skinByName(await this.context.library.listSkins(), name);
       if (skin === null) {
         throw new InputError(
           CLI_EXIT_CODES.usage,
-          `--profile ${wanted}: its skin "${name}" is not in the library.`,
+          `--layout-preset ${wanted}: its skin "${name}" is not in the library.`,
         );
       }
       skinId = skin.id;
     };
-    let profile: Profile;
+    let layoutPreset: LayoutPreset;
     try {
-      profile = await this.context.profiles.forCommandLine(wanted, skinOf);
+      layoutPreset = await this.context.layoutPresets.forCommandLine(wanted, skinOf);
     } catch (error) {
       if (error instanceof InputError) throw error;
       const message = error instanceof OrdError ? error.message : 'it could not be read.';
-      throw new InputError(CLI_EXIT_CODES.usage, `--profile ${wanted}: ${message}`);
+      throw new InputError(CLI_EXIT_CODES.usage, `--layout-preset ${wanted}: ${message}`);
     }
-    return { profile, skinId };
+    return { layoutPreset, skinId };
   }
 
   /**
-   * `profile` with the job's frame rate: `--fps` wins over the profile's, and the page already
-   * made the job at it (its time line is cut at that rate), so the profile must not change it.
+   * `layoutPreset` with the job's frame rate: `--fps` wins over the layout preset's, and the page already
+   * made the job at it (its time line is cut at that rate), so the layout preset must not change it.
    */
-  private profileAtJobRate(profile: Profile, job: ExportJob): Profile {
-    const parts = profile.parts.export;
-    if (this.overrides.fps === undefined || parts === undefined) return profile;
+  private layoutPresetAtJobRate(layoutPreset: LayoutPreset, job: ExportJob): LayoutPreset {
+    const parts = layoutPreset.parts.export;
+    if (this.overrides.fps === undefined || parts === undefined) return layoutPreset;
     return {
-      ...profile,
+      ...layoutPreset,
       parts: {
-        ...profile.parts,
+        ...layoutPreset.parts,
         export: { ...parts, video: { ...parts.video, fps: job.video.fps } },
       },
     };
@@ -337,19 +337,23 @@ export class CliExport {
 
   private async readInputs(): Promise<ExportJob[]> {
     const jobs: ExportJob[] = [];
-    const look = await this.profileLook();
+    const look = await this.layoutPresetLook();
     for (const input of this.inputs) {
       if (this.cancelled) break;
       const replayJob = async () => {
-        const job = await this.replayJob(input, look?.profile);
+        const job = await this.replayJob(input, look?.layoutPreset);
         if (look === null) return job;
         try {
-          return applyProfileToJob(job, this.profileAtJobRate(look.profile, job), look.skinId);
+          return applyLayoutPresetToJob(
+            job,
+            this.layoutPresetAtJobRate(look.layoutPreset, job),
+            look.skinId,
+          );
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;
           throw new InputError(
             CLI_EXIT_CODES.usage,
-            `${input}: --profile ${this.overrides.profile}: ${error.message}`,
+            `${input}: --layout-preset ${this.overrides.layoutPreset}: ${error.message}`,
           );
         }
       };
@@ -377,7 +381,7 @@ export class CliExport {
     return read.job;
   }
 
-  private async replayJob(input: string, profile?: Profile): Promise<ExportJob> {
+  private async replayJob(input: string, layoutPreset?: LayoutPreset): Promise<ExportJob> {
     const { library } = this.context;
     const [result] = await library.importPaths([input]);
     if (!result?.ok) {
@@ -400,7 +404,7 @@ export class CliExport {
       job = await this.context.replayJob(
         replay,
         { setId: set.id, md5 },
-        profile,
+        layoutPreset,
         this.overrides.fps as ExportJob['video']['fps'] | undefined,
       );
     } catch (error) {

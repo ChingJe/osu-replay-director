@@ -9,7 +9,7 @@
 import type { ComponentTheme } from '@ord/core';
 import { el } from '../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import type { SourceData } from '../thumbnail/source-data.ts';
 import { ThumbnailWorkspace } from '../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../ui/segmented.ts';
@@ -31,7 +31,7 @@ export interface StudioWorkspacesConfig {
   readonly screen: HTMLElement;
   readonly state: StudioState;
   readonly thumbnail: ThumbnailHost;
-  readonly profiles: ProfileLibrary;
+  readonly layoutPresets: LayoutPresetLibrary;
   theme(): Readonly<ComponentTheme>;
   pause(): void;
   toast(message: string, kind?: ToastKind): void;
@@ -94,7 +94,7 @@ export class StudioWorkspaces {
       theme: () => config.theme(),
       projectData: () => config.thumbnail.projectData(),
       skinName: () => config.thumbnail.skinName(),
-      profiles: config.profiles,
+      layoutPresets: config.layoutPresets,
       toast: (message, kind) => config.toast(message, kind),
     });
     return this.workspace;

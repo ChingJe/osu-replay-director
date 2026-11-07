@@ -1,12 +1,12 @@
 /**
- * Which preset or profile the Presets tab remembers as the one new projects start from: the one
- * applied (also by Revert), saved to, or saved as; not a profile that has no layout.
+ * Which preset or layout preset the Presets tab remembers as the one new projects start from: the one
+ * applied (also by Revert), saved to, or saved as; not a layout preset that has no layout.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SCENE_STYLE, defaultLayout, templateDesign } from '@ord/core';
-import type { ProfileParts, StoredProfile } from '@ord/core';
-import { ProfileLibrary } from '../src/profiles-ui/profile-library.ts';
-import { newProfile } from '../src/profiles-ui/profile-look.ts';
+import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
+import { LayoutPresetLibrary } from '../src/layout-presets-ui/layout-preset-library.ts';
+import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import { forgetPreset, selectedPreset } from '../src/prefs-store.ts';
 import { settingsScenes } from '../src/studio/project.ts';
@@ -15,8 +15,8 @@ import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
 
-function profileOf(id: string, name: string, parts: ProfileParts): StoredProfile {
-  return { id, modifiedAt: 0, profile: newProfile(name, parts, '1.0.0', null) };
+function layoutPresetOf(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
+  return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };
 }
 
 /** A page with a bridge that answers what the tab asks. */
@@ -26,15 +26,15 @@ function page(): { saved: unknown[] } {
     'app.info': { version: '1.0.0' },
     'library.listSkins': [],
     'assets.list': [],
-    'profiles.list': [],
+    'layoutPresets.list': [],
     'settings.writePortable': null,
     'settings.writeMachine': null,
   };
   const ord = {
     invoke: async (channel: string, request: unknown) => {
-      if (channel === 'profiles.save') {
+      if (channel === 'layoutPresets.save') {
         saved.push(request);
-        return { ok: true, value: profileOf('7', 'Saved', {}) };
+        return { ok: true, value: layoutPresetOf('7', 'Saved', {}) };
       }
       if (!(channel in answers)) throw new Error(`unexpected call ${channel}`);
       return { ok: true, value: answers[channel] };
@@ -53,15 +53,15 @@ afterEach(() => {
 /** The tab's actions, which the buttons of the panel call. */
 interface Actions {
   applyBuiltin(id: string, name: string): void;
-  applyProfile(stored: StoredProfile): Promise<void>;
-  saveTo(stored: StoredProfile): Promise<void>;
+  applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
+  saveTo(stored: StoredLayoutPreset): Promise<void>;
 }
 
 function tab(): Actions {
   const state = newState(loadProject('replay:1', SCENES, projectMemory()));
   return new PresetsTab({
     state,
-    profiles: new ProfileLibrary(),
+    layoutPresets: new LayoutPresetLibrary(),
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},
     toast: vi.fn(),
@@ -76,36 +76,36 @@ describe('the preset new projects start from', () => {
     expect(selectedPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
   });
 
-  it('is the profile applied, which is also what Revert does', async () => {
+  it('is the layout preset applied, which is also what Revert does', async () => {
     page();
-    await tab().applyProfile(profileOf('7', 'Mine', { layout: defaultLayout() }));
-    expect(selectedPreset()).toEqual({ id: 'profile:7', name: 'Mine' });
+    await tab().applyLayoutPreset(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
+    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
-  it('is not a profile without a layout, whose look no project starts from', async () => {
+  it('is not a layout preset without a layout, whose look no project starts from', async () => {
     page();
-    await tab().applyProfile(profileOf('8', 'Thumbnail', { thumb: templateDesign() }));
+    await tab().applyLayoutPreset(layoutPresetOf('8', 'Thumbnail', { thumb: templateDesign() }));
     expect(selectedPreset()).toBeNull();
   });
 
-  it('is the profile the look is saved to', async () => {
+  it('is the layout preset the look is saved to', async () => {
     const { saved } = page();
-    await tab().saveTo(profileOf('7', 'Mine', { layout: defaultLayout() }));
+    await tab().saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
     expect(saved).toHaveLength(1);
-    expect(selectedPreset()).toEqual({ id: 'profile:7', name: 'Mine' });
+    expect(selectedPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
-  it('is not changed by a profile that could not be saved to', async () => {
+  it('is not changed by a layout preset that could not be saved to', async () => {
     page();
     const failing = tab();
     (globalThis as unknown as { window: { ord: { invoke: unknown } } }).window.ord.invoke = async (
       channel: string,
     ) =>
-      channel === 'profiles.save'
+      channel === 'layoutPresets.save'
         ? { ok: false, error: { code: 'BAD_REQUEST', message: 'no' } }
         : { ok: true, value: [] };
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await failing.saveTo(profileOf('7', 'Mine', { layout: defaultLayout() }));
+    await failing.saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
     expect(selectedPreset()).toBeNull();
   });
 });

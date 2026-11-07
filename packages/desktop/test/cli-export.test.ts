@@ -7,7 +7,7 @@ import type {
   ExportBeatmap,
   ExportJob,
   ImportResult,
-  Profile,
+  LayoutPreset,
   ReplayInfo,
 } from '@ord/core';
 import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
@@ -21,7 +21,7 @@ import {
   progressLine,
 } from '../src/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
-import { sampleProfile } from '../../../test-support/profiles.ts';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 
 const VALUES = {
   player: 'somebody',
@@ -52,14 +52,14 @@ let err: string[];
 let render: 'finish' | 'fail' | 'hang';
 /** Called as the queue describes a job (while the job is being queued). */
 let onDescribe: (() => void) | null;
-/** The style profiles `--profile` finds, by name. */
-let profiles: Record<string, Profile>;
-/** The profiles looked up, and those accepted (whose files a profile file would add). */
+/** The layout presets `--layout-preset` finds, by name. */
+let layoutPresets: Record<string, LayoutPreset>;
+/** The layout presets looked up, and those accepted (whose files a layout preset file would add). */
 let lookedUp: string[];
 let added: string[];
-/** The profiles the harness's page was asked to make replay jobs in. */
-let profilesAsked: Profile[];
-/** The frame rate the harness's page makes jobs at; null: the profile's, as the real page does. */
+/** The layout presets the harness's page was asked to make replay jobs in. */
+let layoutPresetsAsked: LayoutPreset[];
+/** The frame rate the harness's page makes jobs at; null: the layout preset's, as the real page does. */
 let pageFps: number | null;
 /** The frame rate each replay job was asked at (undefined: the settings'). */
 let fpsAsked: (number | undefined)[];
@@ -155,13 +155,13 @@ async function harness(
           { id: 'imported:skin', name: 'Some Skin', author: '', builtin: false },
         ],
       },
-      profiles: {
+      layoutPresets: {
         forCommandLine: async (wanted, accept) => {
           lookedUp.push(wanted);
-          const found = profiles[wanted];
-          if (found === undefined) throw new OrdError('NOT_FOUND', `No profile "${wanted}".`);
+          const found = layoutPresets[wanted];
+          if (found === undefined) throw new OrdError('NOT_FOUND', `No layout preset "${wanted}".`);
           await accept?.(found);
-          // As the service does: a profile file's files are added once it was accepted.
+          // As the service does: a layout preset file's files are added once it was accepted.
           added.push(wanted);
           return found;
         },
@@ -172,14 +172,14 @@ async function harness(
         if (text === undefined) throw new Error('ENOENT');
         return text;
       },
-      replayJob: async (replay, beatmap, profile, fps) => {
+      replayJob: async (replay, beatmap, layoutPreset, fps) => {
         fpsAsked.push(fps);
-        if (profile !== undefined) profilesAsked.push(profile);
+        if (layoutPreset !== undefined) layoutPresetsAsked.push(layoutPreset);
         if (pageFailure !== null) return { error: pageFailure };
         const job = replayJob(replay.id, beatmap);
-        // The page makes the job with the profile's video settings, so its time line is cut at
+        // The page makes the job with the layout preset's video settings, so its time line is cut at
         // their frame rate.
-        const madeAt = pageFps ?? fps ?? profile?.parts.export?.video.fps;
+        const madeAt = pageFps ?? fps ?? layoutPreset?.parts.export?.video.fps;
         if (madeAt !== undefined) {
           job.video = { ...job.video, fps: madeAt as ExportJob['video']['fps'] };
         }
@@ -222,10 +222,10 @@ beforeEach(async () => {
   err = [];
   render = 'finish';
   onDescribe = null;
-  profiles = {};
+  layoutPresets = {};
   lookedUp = [];
   added = [];
-  profilesAsked = [];
+  layoutPresetsAsked = [];
   pageFps = null;
   fpsAsked = [];
   pageFailure = null;
@@ -403,51 +403,51 @@ describe('a replay whose job the page cannot make', () => {
   });
 });
 
-describe('--profile', () => {
-  it('exports replays in the profile’s look, under the options, and job files in theirs', async () => {
-    const profile = sampleProfile('Channel');
-    profiles.Channel = profile;
+describe('--layout-preset', () => {
+  it('exports replays in the layout preset’s look, under the options, and job files in theirs', async () => {
+    const layoutPreset = sampleLayoutPreset('Channel');
+    layoutPresets.Channel = layoutPreset;
     files['job.json'] = jobFile();
     const { run, queue } = await harness(
       [path.join(root, 'play.osr'), path.join(root, 'job.json')],
-      { profile: 'Channel', fps: 60 },
+      { layoutPreset: 'Channel', fps: 60 },
     );
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     const [replay, own] = queue.state().items.map((item) => item.job);
-    expect(replay!.look.theme).toEqual(profile.parts.theme);
-    // The page makes the job in the profile's layout and time line (its clips refer to them).
-    expect(profilesAsked).toEqual([profile]);
+    expect(replay!.look.theme).toEqual(layoutPreset.parts.theme);
+    // The page makes the job in the layout preset's layout and time line (its clips refer to them).
+    expect(layoutPresetsAsked).toEqual([layoutPreset]);
     expect(replay!.look.skinId).toBe('imported:skin');
-    expect(replay!.look.gameplay).toEqual(profile.parts.skin!.gameplay);
+    expect(replay!.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
     expect(replay!.video.quality).toBe('archive');
-    // The command line's own option wins over the profile's 30 fps.
+    // The command line's own option wins over the layout preset's 30 fps.
     expect(replay!.video.fps).toBe(60);
     expect(replay!.output.fileNameTemplate).toBe('{player} - {title}');
     expect(own!.look).toEqual(sampleExportJob().look);
   });
 
-  it('exits 2, queueing nothing, for a profile it cannot find or whose skin is missing', async () => {
-    const lost = sampleProfile('Lost');
+  it('exits 2, queueing nothing, for a layout preset it cannot find or whose skin is missing', async () => {
+    const lost = sampleLayoutPreset('Lost');
     lost.parts.skin!.name = 'Not Here';
-    profiles.Lost = lost;
+    layoutPresets.Lost = lost;
     for (const [wanted, message] of [
-      ['Nothing', 'No profile "Nothing".'],
+      ['Nothing', 'No layout preset "Nothing".'],
       ['Lost', 'its skin "Not Here" is not in the library.'],
     ] as const) {
       err = [];
-      const { run, queue } = await harness([path.join(root, 'play.osr')], { profile: wanted });
+      const { run, queue } = await harness([path.join(root, 'play.osr')], { layoutPreset: wanted });
       expect(await run.run(), wanted).toBe(CLI_EXIT_CODES.usage);
-      expect(err.join('\n')).toContain(`--profile ${wanted}: ${message}`);
+      expect(err.join('\n')).toContain(`--layout-preset ${wanted}: ${message}`);
       expect(queue.state().items).toEqual([]);
     }
-    // The skin is checked before anything of the profile is added.
+    // The skin is checked before anything of the layout preset is added.
     expect(added).toEqual([]);
   });
 
-  it('has the page make the job at --fps, so its time line is cut at that rate, whatever the profile says', async () => {
-    profiles.Channel = sampleProfile('Channel');
+  it('has the page make the job at --fps, so its time line is cut at that rate, whatever the layout preset says', async () => {
+    layoutPresets.Channel = sampleLayoutPreset('Channel');
     const { run, queue } = await harness([path.join(root, 'play.osr')], {
-      profile: 'Channel',
+      layoutPreset: 'Channel',
       fps: 120,
     });
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
@@ -455,10 +455,12 @@ describe('--profile', () => {
     expect(queue.state().items[0]!.job.video.fps).toBe(120);
   });
 
-  it('exits 2, queueing nothing, when the job was made at another frame rate than the profile’s', async () => {
-    profiles.Channel = sampleProfile('Channel');
+  it('exits 2, queueing nothing, when the job was made at another frame rate than the layout preset’s', async () => {
+    layoutPresets.Channel = sampleLayoutPreset('Channel');
     pageFps = 60;
-    const { run, queue } = await harness([path.join(root, 'play.osr')], { profile: 'Channel' });
+    const { run, queue } = await harness([path.join(root, 'play.osr')], {
+      layoutPreset: 'Channel',
+    });
     expect(await run.run()).toBe(CLI_EXIT_CODES.usage);
     expect(err.join('\n')).toContain("frame rate (30 fps) is not the job's (60 fps)");
     expect(queue.state().items).toEqual([]);
@@ -466,11 +468,13 @@ describe('--profile', () => {
 
   it('is ignored, with a warning, when every input is a job file', async () => {
     files['job.json'] = jobFile();
-    const { run, queue } = await harness([path.join(root, 'job.json')], { profile: 'Nothing' });
+    const { run, queue } = await harness([path.join(root, 'job.json')], {
+      layoutPreset: 'Nothing',
+    });
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     expect(lookedUp).toEqual([]);
     expect(err.join('\n')).toContain(
-      '--profile Nothing is ignored: job files keep their own look.',
+      '--layout-preset Nothing is ignored: job files keep their own look.',
     );
     expect(queue.state().items[0]!.job.look).toEqual(sampleExportJob().look);
   });

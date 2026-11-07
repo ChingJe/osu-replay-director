@@ -2,7 +2,7 @@
  * Time line rules on an existing time line: `applyTimelineRules` brings the cards, the failure
  * effect, the music of the cards and the HUD across cuts to what the rules say (the clips the user
  * cut stay as they are), and `timelineRulesOf` reads the rules a time line comes to, for keeping
- * them in a style profile.
+ * them in a layout preset.
  */
 
 import { copyData } from '../field-checks.ts';

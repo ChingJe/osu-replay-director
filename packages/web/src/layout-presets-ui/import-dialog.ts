@@ -1,0 +1,230 @@
+/**
+ * The preview of an `.ordlayout` file before it is imported: who made it, with which version,
+ * its size, what each part holds (with a tick to import it or not), the files it packs, and what
+ * will not come out as its author saw it (a skin the library lacks, styles this version does not
+ * have, ffmpeg not set up for export settings that use it). Nothing is written until Import:
+ * then either a new layout preset of the ticked parts (applied at once if asked), or the ticked parts
+ * applied to the current project only.
+ */
+
+import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS, layoutPresetWithParts } from '@ord/core';
+import type { LayoutPresetImportPreview, LayoutPresetPart } from '@ord/core';
+import { el } from '../dom.ts';
+import { openDialog } from '../ui/dialog.ts';
+import { icon } from '../ui/icons.ts';
+import { formatBytes, partSummary } from './part-summaries.ts';
+import { linkTracksToLayout, partRow } from './layout-preset-dialogs.ts';
+
+/** What the user chose to import. */
+export interface ImportChoice {
+  parts: LayoutPresetPart[];
+  /** The new layout preset's name; null to apply the parts to the current project only. */
+  name: string | null;
+  /** Whether to apply the new layout preset at once. */
+  apply: boolean;
+}
+
+function note(kind: 'warn' | 'info', text: string): HTMLElement {
+  return el('div', { class: `layout-preset-note layout-preset-note--${kind}` }, [
+    icon(kind === 'warn' ? 'triangle-alert' : 'info', 'sm'),
+    el('span', { text }),
+  ]);
+}
+
+/** What the part `part` of the previewed file says besides its summary. */
+function partNotes(preview: LayoutPresetImportPreview, part: LayoutPresetPart): HTMLElement[] {
+  const { layoutPreset } = preview;
+  if (part === 'skin' && preview.missingSkin !== null) {
+    return [
+      note(
+        'warn',
+        `The skin “${preview.missingSkin}” is not in your library: the default skin is used until you import it. Skins are never packed in layout presets; they belong to their authors.`,
+      ),
+    ];
+  }
+  if (
+    part === 'export' &&
+    !preview.ffmpegReady &&
+    layoutPreset.parts.export?.video.encoder.kind === 'ffmpeg'
+  ) {
+    return [
+      note(
+        'info',
+        'FFmpeg is not set up here: set it up in Settings → Video export to export with it.',
+      ),
+    ];
+  }
+  if (part === 'tracks') {
+    const named = layoutPreset.assets.filter((asset) => !asset.packed);
+    return named.length === 0
+      ? []
+      : [
+          note(
+            'warn',
+            `${named.length === 1 ? 'A file is' : `${named.length} files are`} only referred to (${named.map((asset) => asset.name).join(', ')}): the clips that use ${named.length === 1 ? 'it show' : 'them show'} as missing until you point them to a file with Replace file…`,
+          ),
+        ];
+  }
+  if (part === 'layout') {
+    const notes: HTMLElement[] = [];
+    if (preview.unknownStyles.length > 0) {
+      notes.push(
+        note(
+          'warn',
+          `Made with styles this version does not have (${preview.unknownStyles.join(', ')}): those elements show in their default style.`,
+        ),
+      );
+    }
+    if (layoutPreset.assets.length > 0) {
+      notes.push(
+        el(
+          'div',
+          { class: 'layout-preset-files' },
+          layoutPreset.assets.map((asset) =>
+            el('div', { class: 'layout-preset-file' }, [
+              el('span', { class: 'layout-preset-file__type', text: asset.type }),
+              el('span', {
+                class: 'layout-preset-file__name',
+                text: asset.packed ? asset.name : `${asset.name} (not packed)`,
+              }),
+              el('span', { text: formatBytes(asset.bytes) }),
+            ]),
+          ),
+        ),
+      );
+    }
+    return notes;
+  }
+  return [];
+}
+
+/**
+ * Shows what `preview` holds; `run` imports the choice (the dialog stays open, its button
+ * disabled, until it settles, and closes when it succeeds).
+ */
+export function openImportDialog(
+  preview: LayoutPresetImportPreview,
+  run: (choice: ImportChoice) => Promise<void>,
+): void {
+  const { layoutPreset } = preview;
+  const { manifest } = layoutPreset;
+  const dialog = openDialog({
+    title: 'Import layout preset',
+    name: 'layout-preset-import',
+    size: 'lg',
+  });
+  const made = [
+    preview.fileName,
+    formatBytes(preview.bytes),
+    `made with osu-replay-director ${manifest.appVersion}`,
+  ].join(' · ');
+  const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
+    (part) => partRow(part, partSummary(layoutPreset, part), true, partNotes(preview, part)),
+  );
+  linkTracksToLayout(rows);
+  const name = el('input', {
+    attrs: {
+      type: 'text',
+      maxlength: String(LAYOUT_PRESET_LIMITS.name),
+      value: manifest.name,
+      'aria-label': 'Name of the new layout preset',
+      'data-field': 'import-name',
+    },
+  });
+  const radio = (value: string, checked: boolean): HTMLInputElement =>
+    el('input', {
+      attrs: {
+        type: 'radio',
+        name: 'layout-preset-import-mode',
+        value,
+        'data-field': `mode-${value}`,
+        ...(checked ? { checked: '' } : {}),
+      },
+    });
+  const asNew = radio('new', true);
+  const merge = radio('merge', false);
+  const applyBox = el('input', { attrs: { type: 'checkbox', 'data-field': 'import-apply' } });
+  dialog.body.append(
+    el('div', { class: 'layout-preset-file-head' }, [
+      el('span', { class: 'layout-preset-file-head__icon', text: '.ord' }),
+      el('div', {}, [
+        el('div', {}, [
+          el('b', { text: manifest.name }),
+          manifest.author === ''
+            ? null
+            : el('span', { class: 'faint', text: ` by ${manifest.author}` }),
+        ]),
+        el('small', { class: 'faint', text: made }),
+        manifest.description === null ? null : el('p', { text: manifest.description }),
+      ]),
+    ]),
+    el('p', { text: 'Choose what to import. Nothing changes until you press Import.' }),
+    el(
+      'div',
+      { class: 'layout-preset-parts' },
+      rows.map((entry) => entry.row),
+    ),
+    el('div', { class: 'layout-preset-modes' }, [
+      el('label', { class: 'layout-preset-mode' }, [asNew, 'Import as a new layout preset']),
+      el('span', { class: 'input input--sm' }, [name]),
+      el('label', { class: 'layout-preset-mode' }, [applyBox, 'and apply it']),
+    ]),
+    el('div', { class: 'layout-preset-modes' }, [
+      el('label', { class: 'layout-preset-mode' }, [
+        merge,
+        'Only apply the ticked parts to the current project (no new layout preset)',
+      ]),
+    ]),
+  );
+  const count = el('span', { class: 'faint layout-preset-count' });
+  const go = el('button', {
+    class: 'btn btn--primary',
+    text: 'Import',
+    attrs: { type: 'button', 'data-action': 'confirm' },
+  });
+  const cancel = el('button', {
+    class: 'btn',
+    text: 'Cancel',
+    attrs: { type: 'button', 'data-action': 'cancel' },
+  });
+  cancel.addEventListener('click', () => dialog.close());
+  const chosen = (): LayoutPresetPart[] =>
+    rows
+      .filter((entry) => entry.box.checked)
+      .map((entry) => entry.box.dataset.part as LayoutPresetPart);
+  const update = (): void => {
+    const parts = chosen();
+    // The files the chosen parts use: those the import copies.
+    const files = layoutPresetWithParts(layoutPreset, parts).assets;
+    const bytes = files.reduce((sum, asset) => sum + asset.bytes, 0);
+    count.textContent =
+      `${parts.length} of ${rows.length} parts` +
+      (files.length > 0 ? ` · ${formatBytes(bytes)} of files will be copied` : '');
+    const named = merge.checked || name.value.trim() !== '';
+    go.disabled = parts.length === 0 || !named;
+    go.textContent =
+      parts.length === 0 ? 'Import' : `Import ${parts.length} part${parts.length === 1 ? '' : 's'}`;
+    name.disabled = merge.checked;
+    applyBox.disabled = merge.checked;
+  };
+  for (const entry of rows) entry.box.addEventListener('change', update);
+  for (const input of [asNew, merge, name]) {
+    input.addEventListener('input', update);
+    input.addEventListener('change', update);
+  }
+  go.addEventListener('click', () => {
+    go.disabled = true;
+    const choice: ImportChoice = {
+      parts: chosen(),
+      name: merge.checked ? null : name.value.trim(),
+      apply: merge.checked || applyBox.checked,
+    };
+    run(choice).then(
+      () => dialog.close(),
+      () => update(),
+    );
+  });
+  update();
+  dialog.footer.append(count, cancel, go);
+  go.focus();
+}

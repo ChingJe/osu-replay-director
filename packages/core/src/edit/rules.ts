@@ -1,7 +1,7 @@
 /**
  * Time line rules: how a new time line is laid out from a play (which cards, how long, the
  * failure effect, the music of the cards, the HUD across cuts) and the transition new cuts start
- * with. A style profile's `timeline` part keeps them; `buildEditTimeline` applies them.
+ * with. A layout preset's `timeline` part keeps them; `buildEditTimeline` applies them.
  */
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';

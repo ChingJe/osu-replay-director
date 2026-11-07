@@ -1,5 +1,5 @@
 /**
- * The building blocks of the strict checks of data from outside (export jobs, style profiles,
+ * The building blocks of the strict checks of data from outside (export jobs, layout presets,
  * layouts): a value is accepted only with exactly the fields listed, each of the right kind and
  * in range; nothing is filled in or clamped. A check throws {@link Invalid} at the first wrong
  * field, with the field's path, and {@link firstProblem} turns that into the text the callers

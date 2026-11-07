@@ -144,7 +144,7 @@ export interface HudState {
   widgets?: WidgetFrame | null;
   /**
    * What `widgets` was worked out from, the same object on every frame of a playback: the
-   * fixed part some widgets draw (the strain graph's peaks, the player's name, profile and mods,
+   * fixed part some widgets draw (the strain graph's peaks, the player's name, layout preset and mods,
    * the leaderboard's order). Absent or null as `widgets`.
    */
   widgetSources?: Readonly<WidgetSources> | null;

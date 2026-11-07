@@ -6,7 +6,7 @@
  * `placement.ts`).
  *
  * Adding a style is a module that draws it (a `HudElement`) and one line below; core lists the
- * style and its options. An element whose style the renderer does not draw (a profile made by a
+ * style and its options. An element whose style the renderer does not draw (a layout preset made by a
  * newer version, a style not implemented yet) is drawn in its type's default style with its
  * default options, with core's warning (`resolveStyle`); one whose type has no style drawn is
  * left out, with a warning too.

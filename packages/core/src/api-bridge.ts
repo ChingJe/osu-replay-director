@@ -32,7 +32,7 @@ export interface DomFile {
  */
 export const DROP_CHANNELS = [
   'library.dropFiles',
-  'profiles.dropFile',
+  'layoutPresets.dropFile',
   'projects.dropFile',
 ] as const satisfies readonly IpcChannel[];
 
@@ -50,11 +50,11 @@ export interface OrdBridge {
    */
   dropFiles(files: readonly DomFile[]): Promise<IpcResult<DroppedFile[]>>;
   /**
-   * `profiles.dropFile` for a `.ordprofile` file dropped into the window, by the path the preload
+   * `layoutPresets.dropFile` for a `.ordlayout` file dropped into the window, by the path the preload
    * reads from it; BAD_REQUEST when it does not come from the file system.
    */
-  dropProfileFile(file: DomFile): Promise<IpcResult<string>>;
-  /** `projects.dropFile` for a `.ordproject` file dropped into the window, as `dropProfileFile`. */
+  dropLayoutPresetFile(file: DomFile): Promise<IpcResult<string>>;
+  /** `projects.dropFile` for a `.ordproject` file dropped into the window, as `dropLayoutPresetFile`. */
   dropProjectFile(file: DomFile): Promise<IpcResult<string>>;
   /**
    * Calls `listener` whenever the main process sends `event`, until the

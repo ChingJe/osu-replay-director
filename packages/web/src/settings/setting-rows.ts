@@ -144,7 +144,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     group: 'Location',
     label: 'Use an existing library folder',
     description:
-      'Points the app at a library folder made on another computer or kept from before. Nothing is copied, moved or deleted: its projects, style profiles, files and portable settings are the ones used from then on.',
+      'Points the app at a library folder made on another computer or kept from before. Nothing is copied, moved or deleted: its projects, layout presets, files and portable settings are the ones used from then on.',
     keywords: 'folder path existing another computer new machine take along restore backup',
     help: 'library-location',
     wide: true,
@@ -175,7 +175,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     group: 'Disk usage',
     label: 'Unused files of your elements',
     description:
-      'Pictures and videos you added to videos that no style profile, project, thumbnail or queued export uses any more.',
+      'Pictures and videos you added to videos that no layout preset, project, thumbnail or queued export uses any more.',
     keywords: 'remove delete clean unused files pictures images videos logo custom elements assets',
     help: 'settings-disk-usage',
   },

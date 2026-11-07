@@ -75,7 +75,7 @@ export function onboarding(options: OnboardingOptions): HTMLElement {
         name: 'use-library',
         iconName: 'folder-open',
         title: 'Use an existing library',
-        text: 'On a new computer: take the projects, style profiles and settings from a library folder you made before',
+        text: 'On a new computer: take the projects, layout presets and settings from a library folder you made before',
         onClick: options.onUseLibrary,
       }),
     ]),

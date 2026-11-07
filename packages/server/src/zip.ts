@@ -1,5 +1,5 @@
 /**
- * Reading and writing zip archives for the files the application takes along (`.ordprofile`,
+ * Reading and writing zip archives for the files the application takes along (`.ordlayout`,
  * `.ordproject`): the parts every such format shares. A file to read comes from anyone, so it is
  * opened strictly: names stay raw until the caller has checked them, entries are unpacked
  * counting the bytes they actually give (an entry that gives more or fewer than its header
@@ -162,7 +162,7 @@ interface Written {
   offset: number;
 }
 
-/** Writes a zip archive to `handle`, entry by entry (no Zip64: a profile is at most ~1 GB). */
+/** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
 export class ZipStream {
   readonly #handle: FileHandle;
   readonly #written: Written[] = [];

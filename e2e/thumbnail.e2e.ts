@@ -8,12 +8,12 @@
 // in its templates with the thumbnail's data as they are typed (keys typed never reaching the
 // player, a redraw never losing what is typed), inserts tokens at the caret, counts and warns,
 // copies the text filled in and undoes typing as one step; and the design and the YouTube
-// templates saved as a thumbnail style come back when that profile is applied.
+// templates saved as a thumbnail style come back when that layout preset is applied.
 // Screenshots go to test-results/e2e (and ORD_THUMBNAIL_SHOTS, when set).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
-import type { StoredProfile } from '@ord/core';
+import type { StoredLayoutPreset } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -525,33 +525,33 @@ describe('the thumbnail workspace', () => {
     await page.press(TITLE, 'Tab');
   });
 
-  it('saves the design as a thumbnail style, and the profile brings it back', async () => {
+  it('saves the design as a thumbnail style, and the layout preset brings it back', async () => {
     await page.click('[data-thumb="save-style"]');
     await page.waitForSelector('dialog[data-dialog="thumbnail-style"][open]');
     await page.fill('[data-field="style-name"]', 'Thumb look');
     await page.click('dialog[data-dialog="thumbnail-style"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="thumbnail-style"]', { state: 'detached' });
-    let stored: StoredProfile | undefined;
+    let stored: StoredLayoutPreset | undefined;
     await expect
       .poll(async () => {
-        const listed = await invoke(page, 'profiles.list', {});
-        stored = listed.find((entry) => entry.profile.manifest.name === 'Thumb look');
+        const listed = await invoke(page, 'layoutPresets.list', {});
+        stored = listed.find((entry) => entry.layoutPreset.manifest.name === 'Thumb look');
         return stored !== undefined;
       })
       .toBe(true);
-    expect(Object.keys(stored!.profile.parts)).toEqual(['thumb', 'youtube']);
-    expect(stored!.profile.parts.youtube).toEqual({
+    expect(Object.keys(stored!.layoutPreset.parts)).toEqual(['thumb', 'youtube']);
+    expect(stored!.layoutPreset.parts.youtube).toEqual({
       title: 'Copy {title} {acc}% typed',
       description: `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
     });
-    const thumb = stored!.profile.parts.thumb!;
+    const thumb = stored!.layoutPreset.parts.thumb!;
     expect(thumb.templateId).toBe('bold');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
     expect(thumb.elements.find((element) => element.id === 'title')).toMatchObject({
       text: 'Typed {pp}pp',
     });
 
-    // Another design and title meanwhile; the profile, applied, brings the saved ones back.
+    // Another design and title meanwhile; the layout preset, applied, brings the saved ones back.
     await page.click('[data-thumb-template="stats-panel"]');
     await page.waitForSelector('[data-thumb-template="stats-panel"][aria-pressed="true"]');
     await page.click('.thumb-insp [data-tab="youtube"]');
@@ -560,8 +560,8 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector('.playback[data-workspace="video"]');
     await page.click('[data-tab="presets"]');
-    await page.click(`[data-preset="profile:${stored!.id}"]`);
-    await page.waitForSelector(`[data-preset="profile:${stored!.id}"][aria-pressed="true"]`);
+    await page.click(`[data-preset="layoutPreset:${stored!.id}"]`);
+    await page.waitForSelector(`[data-preset="layoutPreset:${stored!.id}"][aria-pressed="true"]`);
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('[data-thumb-template="bold"][aria-pressed="true"]');
     await page.click('[data-thumb="layers"] [data-layer="title"]');
@@ -569,15 +569,15 @@ describe('the thumbnail workspace', () => {
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
 
-    // A title changed from the profile's makes the look "edited"; applied again, it is back.
+    // A title changed from the layout preset's makes the look "edited"; applied again, it is back.
     await page.fill(TITLE, 'Changed again');
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector(
-      `[data-preset="profile:${stored!.id}"][aria-pressed="true"] .studio-edited`,
+      `[data-preset="layoutPreset:${stored!.id}"][aria-pressed="true"] .studio-edited`,
     );
-    await page.click(`[data-preset="profile:${stored!.id}"]`);
-    await page.waitForSelector(`[data-preset="profile:${stored!.id}"] .studio-edited`, {
+    await page.click(`[data-preset="layoutPreset:${stored!.id}"]`);
+    await page.waitForSelector(`[data-preset="layoutPreset:${stored!.id}"] .studio-edited`, {
       state: 'detached',
     });
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');

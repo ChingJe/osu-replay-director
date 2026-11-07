@@ -42,7 +42,7 @@ export interface CacheEntry<T> {
 /**
  * The format of each kind's files: bumped when the file layout or the shape of a kind's values
  * changes, so that files of another version count as missing (only the kinds that changed are
- * asked for again). Version 2: scores and profiles carry the player's picture address
+ * asked for again). Version 2: scores and layout presets carry the player's picture address
  * (`OsuUserSummary.avatarUrl`), and `avatar` keeps where a downloaded picture is (`avatars.ts`)
  * rather than its bytes.
  */

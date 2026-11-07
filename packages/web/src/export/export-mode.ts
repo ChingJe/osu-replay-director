@@ -24,7 +24,7 @@ import { initPrefs, loadPrefs } from '../prefs-store.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
-import { projectFromParts, prefsFromParts } from '../profiles-ui/profile-look.ts';
+import { projectFromParts, prefsFromParts } from '../layout-presets-ui/layout-preset-look.ts';
 import { projectOf } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
@@ -179,16 +179,20 @@ export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
   const ord = bridge();
   window.ordExportPage = {
-    replayJob: async ({ replayId, beatmap, profile, fps }) => {
+    replayJob: async ({ replayId, beatmap, layoutPreset, fps }) => {
       // The settings are read again: the main window may have changed them since the last job.
       await initPrefs({ peek: true });
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
-      const opened = await openJobProject(replayId, prefs, profile);
-      if (profile !== undefined) {
-        // The job is made in the profile's look: its clips refer to the layout it is made with.
-        prefs = prefsFromParts(profile.parts, prefs, await call('library.listSkins', {})).prefs;
+      const opened = await openJobProject(replayId, prefs, layoutPreset);
+      if (layoutPreset !== undefined) {
+        // The job is made in the layout preset's look: its clips refer to the layout it is made with.
+        prefs = prefsFromParts(
+          layoutPreset.parts,
+          prefs,
+          await call('library.listSkins', {}),
+        ).prefs;
       }
       // The time line is cut at the frames of the job's rate, so a rate the user gave is set
       // before the job is made.
@@ -202,10 +206,10 @@ export async function startExportMode(): Promise<void> {
       });
       const facts = exportPlayFacts(played);
       let { project } = projectOf(opened, prefs.export.timeline, facts);
-      if (profile !== undefined) {
+      if (layoutPreset !== undefined) {
         project = {
           ...project,
-          ...projectFromParts(profile.parts, project, basePrefs, {
+          ...projectFromParts(layoutPreset.parts, project, basePrefs, {
             facts,
             frameMs: 1000 / prefs.export.video.fps,
             defaultTransition: prefs.export.timeline.transition,

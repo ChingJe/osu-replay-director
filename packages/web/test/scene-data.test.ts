@@ -63,7 +63,7 @@ describe('sceneOnline', () => {
     const withOwn = [...full.slice(0, LEADERBOARD_SIZE - 1), sampleScore(150, { beatmapId: 9001 })];
     expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 100 }))!.leaderboardRank).toBeNull();
     expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 200 }))!.leaderboardRank).toBe(50);
-    // Nor does a play without a player (Auto, or no profile).
+    // Nor does a play without a player (Auto, or no layout preset).
     expect(sceneOnline(onlineInput({ player: null }))!.leaderboardRank).toBeNull();
     // A failed play, or one without pp, does not place.
     expect(sceneOnline(onlineInput({ failed: true }))!.leaderboardRank).toBeNull();

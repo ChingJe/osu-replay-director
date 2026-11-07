@@ -288,7 +288,7 @@ describeWithLocalData(
             break;
           }
           case 'avatar': {
-            // The picture's address comes with the profile (cached by now); the picture from the
+            // The picture's address comes with the layout preset (cached by now); the picture from the
             // image host, checked by its bytes whatever its address says.
             const { avatarUrl } = await client.user({ userId: entry.args.userId });
             expect(avatarUrl, what).not.toBeNull();

@@ -68,7 +68,7 @@ describe('scene styles', () => {
     }
   });
 
-  it('keep their ids, which projects, presets and profiles store', () => {
+  it('keep their ids, which projects, presets and layout presets store', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
       'builtin:playerCard.centred',
       'builtin:playerCard.left',

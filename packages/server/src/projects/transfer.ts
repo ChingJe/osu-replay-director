@@ -6,7 +6,7 @@
  * asked, the beatmap set. Everything is read from the library and the osu! folders; nothing is
  * written but the file.
  *
- * Importing is two steps, as for a style profile file: a preview that reads and checks the whole
+ * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
  * file and writes nothing, and the import itself, which reads and checks it again, refuses it
  * if it is no longer the file previewed (by its SHA-256), and only then writes: the asset files
  * (in one turn of the asset folder, so that no removal of unused files comes between), the
@@ -31,7 +31,7 @@ import {
 import type {
   BeatmapSetInfo,
   LibraryKind,
-  ProfileAsset,
+  LayoutPresetAsset,
   ProjectArchive,
   ProjectBeatmapState,
   ProjectExportPlan,
@@ -260,7 +260,7 @@ export class ProjectTransfer {
         );
       }
     }
-    const archived: ProfileAsset[] = present.map(({ sha256, type, name, bytes }) => ({
+    const archived: LayoutPresetAsset[] = present.map(({ sha256, type, name, bytes }) => ({
       sha256,
       type,
       name,

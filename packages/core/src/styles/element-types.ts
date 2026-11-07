@@ -60,7 +60,7 @@ export interface ElementTypeInfo {
   name: string;
   group: ElementGroup;
   /**
-   * The style an element of the type falls back to when its own is not known (a profile made
+   * The style an element of the type falls back to when its own is not known (a layout preset made
    * by another version, a style not implemented yet). A type none of whose styles exist yet has
    * no fallback; its elements are not drawn, with a warning.
    */

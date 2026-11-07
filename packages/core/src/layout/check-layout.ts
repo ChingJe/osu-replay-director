@@ -5,7 +5,7 @@
  * Two strengths, by where the layout comes from:
  * - **resolved** (an export job, made by this version): every style is one the registry has, of
  *   the element's type, and every option value is one of the style's, valid.
- * - **stored** (a style profile, possibly made by another version): a style id need only be of
+ * - **stored** (a layout preset, possibly made by another version): a style id need only be of
  *   the id form and name the element's type, and option values only be plain values; applying
  *   the layout resolves them (`resolveLayout`), with warnings.
  */

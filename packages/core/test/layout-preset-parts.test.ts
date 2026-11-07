@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { assetTypeOfBytes } from '../src/asset-magic.ts';
+import { checkExportJob } from '../src/export/validate.ts';
+import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
+import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
+import {
+  applyLayoutPresetToJob,
+  layoutPresetWithParts,
+  skinByName,
+} from '../src/layout-preset/layout-preset-parts.ts';
+import { LAYOUT_PRESET_PARTS } from '../src/layout-preset/layout-preset.ts';
+import { sceneChoices } from '../src/scenes/scene-styles.ts';
+import { applyTemplate, newElement } from '../src/thumbnail/edit.ts';
+
+describe('layoutPresetWithParts', () => {
+  it('keeps the parts chosen, and the files only with the layout', () => {
+    const layoutPreset = layoutPresetWithAsset();
+    const some = layoutPresetWithParts(layoutPreset, ['theme', 'export', 'thumbnail' as never]);
+    expect(Object.keys(some.parts)).toEqual(['theme', 'export']);
+    expect(some.assets).toEqual([]);
+    expect(some.manifest).toEqual(layoutPreset.manifest);
+    expect(checkLayoutPreset(some)).toBeNull();
+    const all = layoutPresetWithParts(layoutPreset, LAYOUT_PRESET_PARTS);
+    expect(all).toEqual(layoutPreset);
+    // Nothing is shared.
+    all.parts.theme!.accent = '#000000';
+    expect(layoutPreset.parts.theme!.accent).toBe('#ff5fa2');
+  });
+});
+
+describe('the thumbnail part', () => {
+  it('packs the pictures its elements show, and only with the part', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const hash = 'f'.repeat(64);
+    const avatar = layoutPreset.parts.thumb!.elements.find((element) => element.id === 'avatar')!;
+    Object.assign(avatar, { source: { sha256: hash, type: 'png', name: 'me.png' } });
+    layoutPreset.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10, packed: true }];
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
+    expect(layoutPresetWithParts(layoutPreset, ['thumb']).assets).toEqual(layoutPreset.assets);
+    expect(layoutPresetWithParts(layoutPreset, ['layout', 'youtube']).assets).toEqual([]);
+    expect(checkLayoutPreset(layoutPresetWithParts(layoutPreset, ['layout']))).toBeNull();
+  });
+});
+
+describe('applyLayoutPresetToJob', () => {
+  it('gives the job every part of the layout preset', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const base = sampleExportJob();
+    base.video = { ...base.video, fps: layoutPreset.parts.export!.video.fps };
+    const job = applyLayoutPresetToJob(base, layoutPreset, 'imported:some-skin');
+    expect(checkExportJob(job)).toBeNull();
+    // The layout and the time line are the job's own: its clips refer to them.
+    expect(job.look.layout).toEqual(sampleExportJob().look.layout);
+    expect(job.timeline).toEqual(sampleExportJob().timeline);
+    expect(job.look.theme).toEqual(layoutPreset.parts.theme);
+    expect(sceneChoices(job.look.scenes)).toEqual(sceneChoices(layoutPreset.parts.scenes!));
+    expect(job.look.skinId).toBe('imported:some-skin');
+    expect(job.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
+    expect(job.source.kind === 'auto' && job.source.cursor).toEqual(
+      layoutPreset.parts.cursor!.auto,
+    );
+    expect(job.video).toEqual(layoutPreset.parts.export!.video);
+    expect(job.audio).toEqual(layoutPreset.parts.export!.audio);
+    expect(job.output.fileNameTemplate).toBe('{player} - {title}');
+  });
+
+  it('refuses a layout preset whose frame rate is not the job’s, as its time line is cut at the job’s frames', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const job = sampleExportJob();
+    job.video = { ...job.video, fps: layoutPreset.parts.export!.video.fps === 60 ? 30 : 60 };
+    expect(() => applyLayoutPresetToJob(job, layoutPreset, 'imported:some-skin')).toThrow(
+      /frame rate \(\d+ fps\) is not the job's \(\d+ fps\)/,
+    );
+    // The job is left as it was.
+    expect(job.video.fps).toBe(layoutPreset.parts.export!.video.fps === 60 ? 30 : 60);
+    // A layout preset without the export part leaves the job's video alone, whatever its rate.
+    const withoutExport = layoutPresetWithParts(layoutPreset, ['theme']);
+    expect(applyLayoutPresetToJob(job, withoutExport, 'unused').video).toEqual(job.video);
+  });
+
+  it('leaves what the layout preset lacks, and a replay its cursor', () => {
+    const base = sampleReplayJob();
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme', 'cursor']);
+    const job = applyLayoutPresetToJob(base, layoutPreset, 'unused');
+    expect(job).toEqual({ ...base, look: { ...base.look, theme: layoutPreset.parts.theme } });
+  });
+});
+
+describe('skinByName', () => {
+  it('finds a skin by its name, in any case', () => {
+    const skins = [
+      { id: 'a', name: 'skin' },
+      { id: 'b', name: 'Skin' },
+    ];
+    expect(skinByName(skins, 'Skin')?.id).toBe('b');
+    expect(skinByName(skins, 'SKIN')?.id).toBe('a');
+    expect(skinByName(skins, 'Other')).toBeNull();
+  });
+});
+
+describe('layoutPresetChanges', () => {
+  it('is empty for the same look, whatever the order of the keys', () => {
+    const layoutPreset = sampleLayoutPreset();
+    const reversed = (value: unknown): unknown =>
+      Array.isArray(value)
+        ? value.map(reversed)
+        : typeof value === 'object' && value !== null
+          ? Object.fromEntries(
+              Object.entries(value)
+                .reverse()
+                .map(([key, entry]) => [key, reversed(entry)]),
+            )
+          : value;
+    expect(layoutPresetChanges(layoutPreset.parts, layoutPreset.parts)).toEqual([]);
+    expect(
+      layoutPresetChanges(
+        layoutPreset.parts,
+        reversed(layoutPreset.parts) as typeof layoutPreset.parts,
+      ),
+    ).toEqual([]);
+  });
+
+  it('says what changed, part by part', () => {
+    const saved = sampleLayoutPreset().parts;
+    const now = structuredClone(saved);
+    now.layout!.elements[1]!.rect = { x: 1, y: 2, width: 3, height: 4 };
+    now.layout!.elements.pop();
+    now.theme!.accent = '#00ff00';
+    now.theme!.card.radius = 0;
+    now.scenes!.results = { ...saved.scenes!.playerCard, styleId: 'builtin:results.classic' };
+    now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
+    now.timeline!.failure.style = 'classic';
+    now.skin!.name = 'Another';
+    now.skin!.gameplay.backgroundDim = 0.5;
+    now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
+    now.export!.video.fps = 60;
+    now.export!.audio.music = 40;
+    now.thumb = applyTemplate(now.thumb!, 'bold');
+    now.thumb.elements.push(newElement('text', 'user-1', 'Note'));
+    now.thumb.fields = {};
+    now.youtube!.title = 'x';
+    expect(layoutPresetChanges(saved, now)).toEqual([
+      {
+        part: 'layout',
+        label: 'Layout',
+        from: '',
+        to: '1 element changed, 1 element taken out',
+      },
+      { part: 'theme', label: 'Accent colour', from: '#ff5fa2', to: '#00ff00' },
+      { part: 'theme', label: 'Widget look', from: '', to: 'card' },
+      { part: 'scenes', label: 'Results', from: 'Showcase', to: 'Top plays' },
+      { part: 'timeline', label: 'Beatmap card', from: 'off', to: '6 s' },
+      { part: 'timeline', label: 'Failure screen', from: 'freeze', to: 'classic' },
+      { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },
+      { part: 'skin', label: 'Background dim', from: '0.8', to: '0.5' },
+      { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
+      { part: 'export', label: 'Frame rate', from: '30', to: '60' },
+      { part: 'export', label: 'Music volume', from: '70', to: '40' },
+      { part: 'thumb', label: 'Thumbnail template', from: 'minimal', to: 'bold' },
+      {
+        part: 'thumb',
+        label: 'Thumbnail',
+        from: '',
+        to: '7 elements changed, 5 elements added, 2 elements taken out, order changed',
+      },
+      { part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' },
+      { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
+    ]);
+  });
+
+  it('counts only the parts the layout preset has', () => {
+    const saved = layoutPresetWithParts(sampleLayoutPreset(), ['theme']).parts;
+    const { skin: _skin, ...now } = sampleLayoutPreset().parts;
+    expect(layoutPresetChanges(saved, now)).toEqual([]);
+  });
+});
+
+describe('assetTypeOfBytes', () => {
+  const bytes = (...values: (number | string)[]) =>
+    new Uint8Array(
+      values.flatMap((value) =>
+        typeof value === 'string' ? [...value].map((c) => c.charCodeAt(0)) : [value],
+      ),
+    );
+  it('tells each kind by its first bytes', () => {
+    expect(assetTypeOfBytes(bytes(0x89, 'PNG', 0x0d, 0x0a, 0x1a, 0x0a))).toBe('png');
+    expect(assetTypeOfBytes(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('jpeg');
+    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'WEBP'))).toBe('webp');
+    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'WAVE'))).toBe('wav');
+    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'AVI '))).toBeNull();
+    expect(assetTypeOfBytes(bytes('GIF89a'))).toBe('gif');
+    expect(assetTypeOfBytes(bytes('GIF87a'))).toBe('gif');
+    expect(assetTypeOfBytes(bytes(0, 0, 0, 0x20, 'ftypisom'))).toBe('mp4');
+    expect(assetTypeOfBytes(bytes(0x1a, 0x45, 0xdf, 0xa3))).toBe('webm');
+    expect(assetTypeOfBytes(bytes('<svg'))).toBeNull();
+    expect(assetTypeOfBytes(bytes(0x89, 'PN'))).toBeNull();
+  });
+});

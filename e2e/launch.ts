@@ -78,24 +78,24 @@ export async function importFiles(page: Page, paths: string[]): Promise<IpcResul
   }, DROPPED_FILES);
 }
 
-/** A token for the `.ordprofile` file at `file`, dropped on `page` (`OrdBridge.dropProfileFile`). */
-export async function dropProfileFile(page: Page, file: string): Promise<string> {
+/** A token for the `.ordlayout` file at `file`, dropped on `page` (`OrdBridge.dropLayoutPresetFile`). */
+export async function dropLayoutPresetFile(page: Page, file: string): Promise<string> {
   await stageFiles(page, [file]);
   const result = await page.evaluate(async (id) => {
     const input = document.getElementById(id) as HTMLInputElement;
     const [dropped] = [...(input.files ?? [])];
     input.remove();
-    return window.ord!.dropProfileFile(dropped!);
+    return window.ord!.dropLayoutPresetFile(dropped!);
   }, DROPPED_FILES);
   if (!result.ok)
-    throw new Error(`profiles.dropFile: ${result.error.code} ${result.error.message}`);
+    throw new Error(`layoutPresets.dropFile: ${result.error.code} ${result.error.message}`);
   return result.value;
 }
 
 export interface LaunchedApp {
   app: ElectronApplication;
   page: Page;
-  /** Temporary folder holding the library and the Chromium profile; removed by `close`. */
+  /** Temporary folder holding the library and the Chromium layout preset; removed by `close`. */
   tempDir: string;
   dataDir: string;
   /** Console errors and uncaught page errors seen so far. */

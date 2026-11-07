@@ -1,6 +1,6 @@
 /**
  * The settings' row of the files of the elements the user adds (Library, under Disk usage): how
- * many of them nothing uses any more (no style profile, project, thumbnail or queued export) and
+ * many of them nothing uses any more (no layout preset, project, thumbnail or queued export) and
  * their size, and their removal once the user confirms it.
  */
 
@@ -40,7 +40,7 @@ function confirmRemoval(size: { files: number; bytes: number }): Promise<boolean
     });
     dialog.body.append(
       el('p', {
-        text: `${files(size.files)} (${formatBytes(size.bytes)}) that no style profile, project, thumbnail or queued export uses will be deleted from the library.`,
+        text: `${files(size.files)} (${formatBytes(size.bytes)}) that no layout preset, project, thumbnail or queued export uses will be deleted from the library.`,
       }),
       el('p', {
         class: 'faint',

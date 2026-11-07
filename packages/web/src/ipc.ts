@@ -50,9 +50,9 @@ export async function dropFiles(files: readonly File[]): Promise<DroppedFile[]> 
   return resultValue(await bridge().dropFiles(files));
 }
 
-/** A token for a `.ordprofile` file dropped on the page (`OrdBridge.dropProfileFile`). */
-export async function dropProfileFile(file: File): Promise<string> {
-  return resultValue(await bridge().dropProfileFile(file));
+/** A token for a `.ordlayout` file dropped on the page (`OrdBridge.dropLayoutPresetFile`). */
+export async function dropLayoutPresetFile(file: File): Promise<string> {
+  return resultValue(await bridge().dropLayoutPresetFile(file));
 }
 
 /** A token for a `.ordproject` file dropped on the page (`OrdBridge.dropProjectFile`). */

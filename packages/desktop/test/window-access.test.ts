@@ -127,7 +127,7 @@ describe('channelAllowed', () => {
       'sources.configure',
       'ffmpeg.configure',
       'dialog.pickExecutable',
-      'profiles.dropFile',
+      'layoutPresets.dropFile',
       'projects.dropFile',
       'settings.writePortable',
       'settings.writeMachine',
@@ -159,7 +159,7 @@ describe('channelAllowed', () => {
   });
 
   it('lets only the main window’s preload call the channels of dropped files, over their own', () => {
-    for (const channel of ['library.dropFiles', 'profiles.dropFile']) {
+    for (const channel of ['library.dropFiles', 'layoutPresets.dropFile']) {
       for (const from of ['main', 'render', null] as const) {
         expect(channelAllowed(from, channel), `${from} ${channel}`).toBe(false);
       }

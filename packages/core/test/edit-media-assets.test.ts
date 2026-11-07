@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { timelineAssets } from '../src/edit/media-assets.ts';
-import type { ProfileTracks } from '../src/edit/profile-tracks.ts';
+import type { LayoutPresetTracks } from '../src/edit/layout-preset-tracks.ts';
 import { audioTrack, media, song, timeline } from './edit-fixtures.ts';
 
 const a = (hash: string, type: AssetRef['type'], name: string): AssetRef => ({
@@ -32,7 +32,7 @@ describe('timelineAssets', () => {
   });
 });
 
-describe('timelineAssets of a style profile’s tracks', () => {
+describe('timelineAssets of a layout preset’s tracks', () => {
   it('lists the files of the saved sound clips, not the structure places', () => {
     const {
       start: _start,
@@ -53,7 +53,7 @@ describe('timelineAssets of a style profile’s tracks', () => {
       ],
       groups: [],
       links: [],
-    } as unknown as ProfileTracks;
+    } as unknown as LayoutPresetTracks;
     expect(timelineAssets(tracks)).toEqual([MUSIC]);
   });
 });

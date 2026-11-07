@@ -12,7 +12,7 @@
  * being typed. Copying waits for the thumbnail's data: without it, the text lacks its values.
  */
 
-import { PROFILE_LIMITS, tokensFor, youtubeText } from '@ord/core';
+import { LAYOUT_PRESET_LIMITS, tokensFor, youtubeText } from '@ord/core';
 import type { TextValues, YoutubeTemplates, YoutubeText } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
@@ -112,7 +112,7 @@ export class YoutubePanel {
       el('div', { class: 'thumb-yt-tokens' }, tokens),
       note(
         'info',
-        'Both templates are saved with the thumbnail style in the style profile, so every video from that profile gets the same format.',
+        'Both templates are saved with the thumbnail style in the layout preset, so every video from that layout preset gets the same format.',
         'info',
       ),
     ]);
@@ -126,7 +126,9 @@ export class YoutubePanel {
       'aria-label': label,
       'data-yt': name,
       maxlength: String(
-        name === 'title' ? PROFILE_LIMITS.youtubeTitle : PROFILE_LIMITS.youtubeDescription,
+        name === 'title'
+          ? LAYOUT_PRESET_LIMITS.youtubeTitle
+          : LAYOUT_PRESET_LIMITS.youtubeDescription,
       ),
     };
     const input =

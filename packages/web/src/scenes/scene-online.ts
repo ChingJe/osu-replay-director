@@ -45,7 +45,7 @@ function placeOnLeaderboard(input: SceneOnlineInput): {
   previousFirst: OsuScore | null;
 } {
   const none = { rank: null, previousFirst: null };
-  // Without a player (Auto, or no profile) there is no one the website would list.
+  // Without a player (Auto, or no layout preset) there is no one the website would list.
   if (input.failed || input.pp === null || !input.leaderboard || input.player === null) return none;
   const userId = input.player.userId;
   const others = input.leaderboard.filter((score) => score.user.userId !== userId);

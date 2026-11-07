@@ -1,7 +1,7 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback.
  * Its look (layout, theme, scenes) is known before the playback loads, which the renderer needs
- * to be made (a new project reads the style profile it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
+ * to be made (a new project reads the layout preset it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
  * state to the facts it has now. The project is kept as a file of the library (`project-files.ts`)
@@ -100,7 +100,7 @@ export class ProjectHost {
 
   /**
    * Resolves once the project's look is known: after the stored project has been read, and for a
-   * new one the style profile it starts from. Asked for before the playback loads.
+   * new one the layout preset it starts from. Asked for before the playback loads.
    */
   ready(): Promise<void> {
     // A failed start is not kept: asking again tries again.

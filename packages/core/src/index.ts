@@ -18,7 +18,7 @@ export type * from './api-performance.ts';
 export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
-export type * from './api-profiles.ts';
+export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
 export {
@@ -32,7 +32,7 @@ export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
-export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
+export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
   LEADERBOARD_SIZE,
@@ -169,36 +169,41 @@ export {
   checkComponentTheme,
   classicThemeWithAccent,
 } from './theme/theme.ts';
-export { applyPreset } from './profile/presets.ts';
-export { BUILTIN_PRESETS } from './profile/builtin-presets.ts';
+export { applyPreset } from './layout-preset/presets.ts';
+export { BUILTIN_PRESETS } from './layout-preset/builtin-presets.ts';
 export {
-  PROFILE_FORMAT,
-  PROFILE_FORMAT_VERSION,
-  PROFILE_LIMITS,
-  PROFILE_PARTS,
-} from './profile/profile.ts';
-export type { Profile, ProfileAsset, ProfilePart, ProfileParts } from './profile/profile.ts';
-export { checkProfile } from './profile/check-profile.ts';
-export { packingBlock, packingBlockText, planPacking } from './profile/packing.ts';
-export { readProfileJson } from './profile/read-profile.ts';
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
+  LAYOUT_PRESET_LIMITS,
+  LAYOUT_PRESET_PARTS,
+} from './layout-preset/layout-preset.ts';
+export type {
+  LayoutPreset,
+  LayoutPresetAsset,
+  LayoutPresetPart,
+  LayoutPresetParts,
+} from './layout-preset/layout-preset.ts';
+export { checkLayoutPreset } from './layout-preset/check-layout-preset.ts';
+export { packingBlock, packingBlockText, planPacking } from './layout-preset/packing.ts';
+export { readLayoutPresetJson } from './layout-preset/read-layout-preset.ts';
 export {
-  PROFILE_FILE_EXTENSION,
-  PROFILE_JSON_NAME,
+  LAYOUT_PRESET_FILE_EXTENSION,
+  LAYOUT_PRESET_JSON_NAME,
   archiveAssetsProblem,
   archiveProblem,
   assetEntryHash,
   assetEntryName,
   shownName,
-} from './profile/archive.ts';
-export type { ArchiveEntry } from './profile/archive.ts';
+} from './layout-preset/archive.ts';
+export type { ArchiveEntry } from './layout-preset/archive.ts';
 export {
-  applyProfileToJob,
+  applyLayoutPresetToJob,
   partsAssetHashes,
-  profileWithParts,
+  layoutPresetWithParts,
   skinByName,
-} from './profile/profile-parts.ts';
-export { profileChanges, sameData } from './profile/profile-changes.ts';
-export type { ProfileChange } from './profile/profile-changes.ts';
+} from './layout-preset/layout-preset-parts.ts';
+export { layoutPresetChanges, sameData } from './layout-preset/layout-preset-changes.ts';
+export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';

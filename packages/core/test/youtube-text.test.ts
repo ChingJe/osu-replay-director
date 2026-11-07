@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sampleProfile } from '../../../test-support/profiles.ts';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { Invalid } from '../src/field-checks.ts';
-import { checkProfile } from '../src/profile/check-profile.ts';
-import { profileChanges } from '../src/profile/profile-changes.ts';
-import { PROFILE_LIMITS } from '../src/profile/profile.ts';
+import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
+import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
+import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
 import type { TextValues } from '../src/text-template.ts';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
@@ -133,7 +133,9 @@ describe('the templates as data', () => {
 
   it('takes empty texts, and refuses what is not the templates within their limits', () => {
     expect(check({ title: '', description: '' })).toBeNull();
-    expect(check({ title: 'x'.repeat(PROFILE_LIMITS.youtubeTitle), description: '' })).toBeNull();
+    expect(
+      check({ title: 'x'.repeat(LAYOUT_PRESET_LIMITS.youtubeTitle), description: '' }),
+    ).toBeNull();
     expect(check({ title: 'x'.repeat(501), description: '' })).toMatch(/^youtube\.title /);
     expect(check({ title: '', description: 'x'.repeat(10_001) })).toMatch(/^youtube\.description /);
     expect(check({ title: '' })).not.toBeNull();
@@ -151,18 +153,18 @@ describe('the templates as data', () => {
     expect(check(null)).not.toBeNull();
   });
 
-  it('is a part of a profile, and its changes are told by text', () => {
-    const profile = sampleProfile();
-    profile.parts.youtube = { ...DEFAULT_YOUTUBE_TEMPLATES };
-    expect(checkProfile(profile)).toBeNull();
-    const saved = profile.parts;
-    expect(profileChanges(saved, { youtube: { ...DEFAULT_YOUTUBE_TEMPLATES } })).toEqual([]);
+  it('is a part of a layout preset, and its changes are told by text', () => {
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts.youtube = { ...DEFAULT_YOUTUBE_TEMPLATES };
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
+    const saved = layoutPreset.parts;
+    expect(layoutPresetChanges(saved, { youtube: { ...DEFAULT_YOUTUBE_TEMPLATES } })).toEqual([]);
     expect(
-      profileChanges(saved, {
+      layoutPresetChanges(saved, {
         youtube: { title: '{player}', description: DEFAULT_YOUTUBE_TEMPLATES.description },
       }),
     ).toEqual([{ part: 'youtube', label: 'YouTube title', from: '', to: 'changed' }]);
-    expect(profileChanges(saved, { youtube: { title: '', description: '' } })).toEqual([
+    expect(layoutPresetChanges(saved, { youtube: { title: '', description: '' } })).toEqual([
       { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
       { part: 'youtube', label: 'YouTube description', from: '', to: 'changed' },
     ]);

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { ProjectService } from '../src/projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from '../src/settings/store.ts';

@@ -1,6 +1,6 @@
 /**
  * The checks of an edit time line's references, shared by the time line's own check and a style
- * profile's saved tracks: ids unique across groups, tracks, clips and links; tracks in groups of
+ * layout preset's saved tracks: ids unique across groups, tracks, clips and links; tracks in groups of
  * their own kind; links between a video clip and an audio clip; clips naming the layout's elements
  * and the job's files.
  */

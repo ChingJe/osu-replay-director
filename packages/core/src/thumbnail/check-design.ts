@@ -1,5 +1,5 @@
 /**
- * The strict check of a thumbnail design (a style profile's thumbnail part, a project kept in
+ * The strict check of a thumbnail design (a layout preset's thumbnail part, a project kept in
  * the page's storage) and of a thumbnail's data source. Designs come from other people, so
  * nothing is filled in or clamped: a design is accepted only with exactly the fields of its
  * elements, every number finite and in range, every text within its limit and every colour

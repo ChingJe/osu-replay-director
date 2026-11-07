@@ -2,7 +2,7 @@
  * The files the page keeps from removal (`pageAssetKeep`): what an open studio holds (its undo
  * history). The main process keeps the files the saved projects name by reading their text, so
  * every place of a project that refers to files must show up as a hash in the project's JSON
- * text: its layouts, its thumbnail and its time line's sound files. The style profiles, the
+ * text: its layouts, its thumbnail and its time line's sound files. The layout presets, the
  * settings and the export queue are kept by the main process too (see the server's tests).
  */
 import { describe, expect, it, vi } from 'vitest';

@@ -1,0 +1,254 @@
+/**
+ * What a video's look changed of the layout preset it was made with, for the studio's line
+ * "Modified from <layout preset>": each change in words, by part, with the value as saved and as it
+ * is. Only the parts the layout preset has count: a part it lacks was never the layout preset's to change.
+ * The transition new cuts start with is left out (a video has no such setting of its own).
+ */
+
+import type { CardRule } from '../edit/rules.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
+import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
+import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
+
+export interface LayoutPresetChange {
+  part: LayoutPresetPart;
+  /** What changed, in English ("Accent colour"). */
+  label: string;
+  /**
+   * As the layout preset has it, and as it is now, in words; `from` is empty when the change is only
+   * told (`to`: "changed", "2 elements changed, 1 added").
+   */
+  from: string;
+  to: string;
+}
+
+/** Whether two plain data values are equal, whatever the order of their keys. */
+export function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every(
+    (key) =>
+      Object.hasOwn(b, key) &&
+      sameData((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  );
+}
+
+const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
+  playerCard: 'Player card',
+  beatmapCard: 'Beatmap card',
+  results: 'Results',
+  failCard: 'Failure card',
+};
+
+const GAMEPLAY_NAMES: Readonly<Record<string, string>> = {
+  backgroundDim: 'Background dim',
+  cursorSize: 'Cursor size',
+  automaticCursorSize: 'Automatic cursor size',
+  hideHit300: 'Hide 300s',
+  skipIntro: 'Skip the intro',
+  ignoreBeatmapHitsounds: 'Ignore beatmap hit sounds',
+  ignoreBeatmapColours: 'Ignore beatmap colours',
+  ignoreBeatmapSkin: 'Ignore beatmap skin',
+};
+
+const AUDIO_NAMES: Readonly<Record<string, string>> = {
+  music: 'Music volume',
+  effects: 'Effects volume',
+  normalize: 'Normalise loudness',
+  targetLufs: 'Target loudness',
+  fadeInMs: 'Fade in',
+  fadeOutMs: 'Fade out',
+};
+
+function words(value: unknown): string {
+  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  return String(value);
+}
+
+function slot(value: Readonly<CardRule>): string {
+  return value.enabled ? `${value.duration / 1000} s` : 'off';
+}
+
+/**
+ * The changes of the elements of a part's list (`label`): how many were added, taken out and
+ * changed, and whether their order changed.
+ */
+function elementsChange(
+  part: LayoutPresetPart,
+  label: string,
+  before: readonly { readonly id: string }[],
+  after: readonly { readonly id: string }[],
+): LayoutPresetChange | null {
+  const old = new Map(before.map((element) => [element.id, element]));
+  const ids = new Set(after.map((element) => element.id));
+  const added = after.filter((element) => !old.has(element.id)).length;
+  const removed = before.filter((element) => !ids.has(element.id)).length;
+  const changed = after.filter((element) => {
+    const was = old.get(element.id);
+    return was !== undefined && !sameData(was, element);
+  }).length;
+  const order = (list: readonly { readonly id: string }[]) =>
+    list.filter((element) => old.has(element.id) && ids.has(element.id)).map((e) => e.id);
+  const reordered = !sameData(order(before), order(after));
+  if (added + removed + changed === 0 && !reordered) return null;
+  const elements = (count: number): string => `${count} element${count === 1 ? '' : 's'}`;
+  const told = [
+    changed > 0 ? `${elements(changed)} changed` : null,
+    added > 0 ? `${elements(added)} added` : null,
+    removed > 0 ? `${elements(removed)} taken out` : null,
+    reordered ? 'order changed' : null,
+  ].filter((part) => part !== null);
+  return { part, label, from: '', to: told.join(', ') };
+}
+
+/**
+ * The changes from `saved` (a layout preset's parts) to `now` (the same parts of the look as it is),
+ * in the order of the parts; empty when the look is the layout preset's. `registry` names the styles.
+ */
+export function layoutPresetChanges(
+  saved: Readonly<LayoutPresetParts>,
+  now: Readonly<LayoutPresetParts>,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): LayoutPresetChange[] {
+  const changes: LayoutPresetChange[] = [];
+  const push = (part: LayoutPresetPart, label: string, from: unknown, to: unknown): void => {
+    if (!sameData(from, to)) changes.push({ part, label, from: words(from), to: words(to) });
+  };
+  const styleName = (id: string): string => registry.get(id)?.name ?? id;
+  if (saved.layout !== undefined && now.layout !== undefined) {
+    const change = elementsChange('layout', 'Layout', saved.layout.elements, now.layout.elements);
+    if (change !== null) changes.push(change);
+  }
+  if (saved.theme !== undefined && now.theme !== undefined) {
+    push('theme', 'Accent colour', saved.theme.accent, now.theme.accent);
+    const { accent: _a, ...savedRest } = saved.theme;
+    const { accent: _b, ...nowRest } = now.theme;
+    const keys = Object.keys(savedRest).filter(
+      (key) =>
+        !sameData(
+          (savedRest as Record<string, unknown>)[key],
+          (nowRest as Record<string, unknown>)[key],
+        ),
+    );
+    if (keys.length > 0) {
+      changes.push({ part: 'theme', label: 'Widget look', from: '', to: keys.join(', ') });
+    }
+  }
+  if (saved.scenes !== undefined && now.scenes !== undefined) {
+    for (const kind of SCENE_KINDS) {
+      const before = saved.scenes[kind];
+      const after = now.scenes[kind];
+      if (before.styleId !== after.styleId) {
+        push('scenes', SCENE_NAMES[kind], styleName(before.styleId), styleName(after.styleId));
+      } else if (!sameData(before.options, after.options)) {
+        changes.push({
+          part: 'scenes',
+          label: `${SCENE_NAMES[kind]} options`,
+          from: '',
+          to: 'changed',
+        });
+      }
+    }
+  }
+  if (saved.timeline !== undefined && now.timeline !== undefined) {
+    const before = saved.timeline;
+    const after = now.timeline;
+    push('timeline', 'Player card', slot(before.intro.playerCard), slot(after.intro.playerCard));
+    push('timeline', 'Beatmap card', slot(before.intro.beatmapCard), slot(after.intro.beatmapCard));
+    push('timeline', 'Results', slot(before.outro.results), slot(after.outro.results));
+    push('timeline', 'Intro music', before.intro.music, after.intro.music);
+    push('timeline', 'Outro music', before.outro.music, after.outro.music);
+    push('timeline', 'Failure screen', before.failure.style, after.failure.style);
+    const { style: _s1, card: cardBefore, ...failBefore } = before.failure;
+    const { style: _s2, card: cardAfter, ...failAfter } = after.failure;
+    push('timeline', 'Failure card', slot(cardBefore), slot(cardAfter));
+    if (!sameData(failBefore, failAfter)) {
+      changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
+    }
+    push('timeline', 'HUD across cuts', before.hudContinuity, after.hudContinuity);
+  }
+  if (saved.skin !== undefined && now.skin !== undefined) {
+    push('skin', 'Skin', saved.skin.name, now.skin.name);
+    for (const [key, label] of Object.entries(GAMEPLAY_NAMES)) {
+      const read = (look: object) => (look as Record<string, unknown>)[key];
+      push('skin', label, read(saved.skin.gameplay), read(now.skin.gameplay));
+    }
+  }
+  if (saved.cursor !== undefined && now.cursor !== undefined) {
+    const before = saved.cursor.auto;
+    const after = now.cursor.auto;
+    if (before.style !== after.style) push('cursor', 'Auto cursor', before.style, after.style);
+    else if (!sameData(before, after)) {
+      changes.push({
+        part: 'cursor',
+        label: 'Auto cursor options',
+        from: '',
+        to: 'changed',
+      });
+    }
+  }
+  if (saved.export !== undefined && now.export !== undefined) {
+    const before = saved.export;
+    const after = now.export;
+    const size = (video: typeof before.video) => `${video.width}×${video.height}`;
+    push('export', 'Resolution', size(before.video), size(after.video));
+    push('export', 'Frame rate', before.video.fps, after.video.fps);
+    push('export', 'Quality', before.video.quality, after.video.quality);
+    const encoder = (video: typeof before.video) =>
+      video.encoder.kind === 'webcodecs'
+        ? `built-in ${video.encoder.codec}`
+        : `FFmpeg ${video.encoder.encoder}`;
+    push('export', 'Encoder', encoder(before.video), encoder(after.video));
+    if (
+      !sameData(before.video.encoder, after.video.encoder) &&
+      encoder(before.video) === encoder(after.video)
+    ) {
+      changes.push({ part: 'export', label: 'Encoder options', from: '', to: 'changed' });
+    }
+    const blur = (video: typeof before.video) =>
+      video.motionBlur.enabled ? `${video.motionBlur.frames} frames` : 'off';
+    push('export', 'Motion blur', blur(before.video), blur(after.video));
+    if (
+      !sameData(before.video.motionBlur, after.video.motionBlur) &&
+      blur(before.video) === blur(after.video)
+    ) {
+      changes.push({
+        part: 'export',
+        label: 'Motion blur shutter',
+        from: '',
+        to: 'changed',
+      });
+    }
+    for (const [key, label] of Object.entries(AUDIO_NAMES)) {
+      const read = (audio: object) => (audio as Record<string, unknown>)[key];
+      push('export', label, read(before.audio), read(after.audio));
+    }
+    push('export', 'File name', before.fileNameTemplate, after.fileNameTemplate);
+  }
+  if (saved.thumb !== undefined && now.thumb !== undefined) {
+    const before = saved.thumb;
+    const after = now.thumb;
+    push('thumb', 'Thumbnail template', before.templateId, after.templateId);
+    const change = elementsChange('thumb', 'Thumbnail', before.elements, after.elements);
+    if (change !== null) changes.push(change);
+    if (!sameData(before.fields, after.fields)) {
+      changes.push({ part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' });
+    }
+  }
+  if (saved.youtube !== undefined && now.youtube !== undefined) {
+    // Templates are long texts: told changed, not quoted.
+    if (saved.youtube.title !== now.youtube.title) {
+      changes.push({ part: 'youtube', label: 'YouTube title', from: '', to: 'changed' });
+    }
+    if (saved.youtube.description !== now.youtube.description) {
+      changes.push({ part: 'youtube', label: 'YouTube description', from: '', to: 'changed' });
+    }
+  }
+  return changes;
+}

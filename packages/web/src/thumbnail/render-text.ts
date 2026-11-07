@@ -15,7 +15,7 @@ const LINE_HEIGHT = 1.12;
 const MIN_FIT = 0.35;
 /**
  * The most words of a text laid out (each is measured): more than a thumbnail can show, and few
- * enough that a design of long texts (one from someone else's profile) cannot stall the editor.
+ * enough that a design of long texts (one from someone else's layout preset) cannot stall the editor.
  */
 const MAX_LAID_WORDS = 300;
 /** The most characters of a text laid out (its tokens filled in), for the same reason. */

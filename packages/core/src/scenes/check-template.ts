@@ -1,5 +1,5 @@
 /**
- * The strict check of a scene template carried by an export job or a style profile: exactly the
+ * The strict check of a scene template carried by an export job or a layout preset: exactly the
  * fields of `SceneTemplate`, each in range, or the first wrong field's path (`field-checks.ts`).
  */
 
@@ -140,7 +140,7 @@ export function checkSceneTemplate(value: unknown, path: string): void {
  * Throws `Invalid` at the first field of `value` that is not a valid scene of every kind
  * (`Record<SceneKind, SceneLook>`): each a style of its scene, its option values and a template
  * of its kind. With `registry` the scenes are resolved (an export job's): each style is one the
- * registry has and its options are valid; without, they are stored (a style profile's): a style
+ * registry has and its options are valid; without, they are stored (a layout preset's): a style
  * need only be of the id form and name the scene, and options only be plain values.
  */
 export function checkSceneLooks(

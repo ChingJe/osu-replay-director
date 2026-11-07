@@ -1,7 +1,7 @@
 /**
  * A stored layout made drawable: every element's style one the registry has (an unknown style
  * falls back to its type's default) and its options complete and valid. What changed is
- * reported per element, so that applying a profile made by another version can tell the user.
+ * reported per element, so that applying a layout preset made by another version can tell the user.
  */
 
 import { resolveOptions } from '../styles/option-schema.ts';

@@ -26,7 +26,7 @@ function holdsText(holds: OfferedUseCheck['holds']): string {
     plural(holds.skins, 'skin', 'skins'),
     plural(holds.replays, 'replay', 'replays'),
     plural(holds.projects, 'project', 'projects'),
-    plural(holds.profiles, 'style profile', 'style profiles'),
+    plural(holds.layoutPresets, 'layout preset', 'layout presets'),
   ].join(', ');
 }
 
@@ -41,7 +41,7 @@ function confirmUse(check: OfferedUseCheck, folderPath: string): void {
     el('p', { text: `It holds ${holdsText(check.holds)}.` }),
     el('p', {
       class: 'faint',
-      text: 'The projects, style profiles, files and portable settings in it are used from now on, with the beatmaps, skins and replays. Nothing is copied, moved or deleted: your current library folder is left as it is, and you can go back to it the same way. The settings of this computer (the encoder, folders, volume) stay.',
+      text: 'The projects, layout presets, files and portable settings in it are used from now on, with the beatmaps, skins and replays. Nothing is copied, moved or deleted: your current library folder is left as it is, and you can go back to it the same way. The settings of this computer (the encoder, folders, volume) stay.',
     }),
   );
   const cancel = el('button', { class: 'btn', text: 'Cancel', attrs: { type: 'button' } });

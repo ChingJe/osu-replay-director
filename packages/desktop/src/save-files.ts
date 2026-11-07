@@ -1,5 +1,5 @@
 /**
- * Files the main process writes where the user chose in its save dialog (style profiles,
+ * Files the main process writes where the user chose in its save dialog (layout presets,
  * thumbnails): the name it offers, made safe for a file name on every system, and the
  * extension the file gets when the user typed a name without it.
  */

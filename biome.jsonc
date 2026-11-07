@@ -59,10 +59,10 @@
   // top. Each layer may not import the ones above it, and none of them up to
   // replay may import the rest of core that builds on them (the IPC contract
   // in api*.ts, grades.ts, export, scenes, widgets, and the video's design
-  // data: theme, styles, layout and profile). The design data is layered too:
+  // data: theme, styles, layout and layout preset). The design data is layered too:
   // theme <- styles <- layout <- export, edit (the edit time line), scenes and
-  // widgets <- profile <- the IPC contract. The edit time line may not import
-  // profile: profile builds on it.
+  // widgets <- layout preset <- the IPC contract. The edit time line may not import
+  // layout preset: layout preset builds on it.
   //
   // Inside web, render, audio, skin, library and keys are building blocks that
   // may not import anything built on them. playback, export and scenes also run in
@@ -182,9 +182,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -249,9 +249,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -315,9 +315,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -380,9 +380,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -444,9 +444,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -502,9 +502,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -560,9 +560,9 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or profile.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
                   },
                 ],
               },
@@ -573,7 +573,7 @@
     },
     // The look of the video (theme, then styles, then layout) is design data: it
     // builds on the leaf modules only, each on the ones before it, and the rest
-    // of core builds on it; profile, the style profiles, is on top of export, scenes
+    // of core builds on it; layout preset, the layout presets, is on top of export, scenes
     // and widgets, under the IPC contract.
     {
       "includes": ["packages/core/src/theme/**"],
@@ -631,9 +631,9 @@
                       "**/widgets/**",
                       "**/styles/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "theme <- styles <- layout <- the rest of core <- profile; theme must not import any of them.",
+                    "message": "theme <- styles <- layout <- the rest of core <- layout preset; theme must not import any of them.",
                   },
                 ],
               },
@@ -697,9 +697,9 @@
                       "**/scenes/**",
                       "**/widgets/**",
                       "**/layout/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "theme <- styles <- layout <- the rest of core <- profile; styles must not import layout, the rest of core or profile.",
+                    "message": "theme <- styles <- layout <- the rest of core <- layout preset; styles must not import layout, the rest of core or layout preset.",
                   },
                 ],
               },
@@ -762,9 +762,9 @@
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/profile/**",
+                      "**/layout-preset/**",
                     ],
-                    "message": "theme <- styles <- layout <- the rest of core <- profile; layout must not import the rest of core or profile.",
+                    "message": "theme <- styles <- layout <- the rest of core <- layout preset; layout must not import the rest of core or layout preset.",
                   },
                 ],
               },
@@ -812,8 +812,8 @@
                     "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
-                    "group": ["**/profile/**"],
-                    "message": "profile (style profiles and presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts) and index.ts build on it.",
+                    "group": ["**/layout-preset/**"],
+                    "message": "layout preset (layout presets and presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts) and index.ts build on it.",
                   },
                 ],
               },

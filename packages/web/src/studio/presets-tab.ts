@@ -1,59 +1,62 @@
 /**
  * The Presets tab of the studio's library: whole looks in one click. The built-in presets come
- * first, then the user's style profiles (kept in the library, each with a thumbnail of its
+ * first, then the user's layout presets (kept in the library, each with a thumbnail of its
  * layout, its name, when it was saved and by whom, and a menu to rename, duplicate, export or
- * delete it). The look can be saved as a new profile, and `.ordprofile` files imported (picked,
+ * delete it). The look can be saved as a new layout preset, and `.ordlayout` files imported (picked,
  * or dropped on the library), with a preview before anything is written.
  *
- * A project made with a profile shows "edited" once its look differs from the profile, and the
- * line "Modified from <profile>" lists what changed, to save it to the profile, save it as a new
- * one, or go back to the profile. A profile is only a starting point: the project keeps its own
- * look, so deleting the profile changes nothing in it; the tab then says the profile is gone and
- * saving offers a new profile.
+ * A project made with a layout preset shows "edited" once its look differs from the layout preset, and the
+ * line "Modified from <layout preset>" lists what changed, to save it to the layout preset, save it as a new
+ * one, or go back to the layout preset. A layout preset is only a starting point: the project keeps its own
+ * look, so deleting the layout preset changes nothing in it; the tab then says the layout preset is gone and
+ * saving offers a new layout preset.
  */
 
 import {
   BUILTIN_PRESETS,
-  PROFILE_FILE_EXTENSION,
-  profileChanges,
-  profileWithParts,
+  LAYOUT_PRESET_FILE_EXTENSION,
+  layoutPresetChanges,
+  layoutPresetWithParts,
 } from '@ord/core';
 import type {
-  Profile,
-  ProfileAsset,
-  ProfileChange,
-  ProfileImportPreview,
-  ProfileParts,
+  LayoutPreset,
+  LayoutPresetAsset,
+  LayoutPresetChange,
+  LayoutPresetImportPreview,
+  LayoutPresetParts,
   SkinInfo,
-  StoredProfile,
+  StoredLayoutPreset,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { call, dropProfileFile } from '../ipc.ts';
+import { call, dropLayoutPresetFile } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import type { Prefs } from '../prefs.ts';
-import { openImportDialog } from '../profiles-ui/import-dialog.ts';
-import type { ImportChoice } from '../profiles-ui/import-dialog.ts';
+import { openImportDialog } from '../layout-presets-ui/import-dialog.ts';
+import type { ImportChoice } from '../layout-presets-ui/import-dialog.ts';
 import {
-  askProfileName,
-  confirmProfileDelete,
+  askLayoutPresetName,
+  confirmLayoutPresetDelete,
   openApplyDialog,
   openExportDialog,
-} from '../profiles-ui/profile-dialogs.ts';
-import { profileIdOf, profilePresetId } from '../profiles-ui/profile-library.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+} from '../layout-presets-ui/layout-preset-dialogs.ts';
+import {
+  layoutPresetIdOf,
+  layoutPresetPresetId,
+} from '../layout-presets-ui/layout-preset-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import {
   currentParts,
-  newProfile,
+  newLayoutPreset,
   prefsFromParts,
-  profileSavedTo,
+  layoutPresetSavedTo,
   projectFromParts,
-} from '../profiles-ui/profile-look.ts';
-import { chooseLookToSave } from '../profiles-ui/save-look.ts';
+} from '../layout-presets-ui/layout-preset-look.ts';
+import { chooseLookToSave } from '../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
+import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
 import { rememberPreset } from '../prefs-store.ts';
 import { presetFallbacks, presetLook } from './project.ts';
@@ -65,33 +68,33 @@ const MAX_LISTED_CHANGES = 6;
 
 export interface PresetsTabConfig {
   readonly state: StudioState;
-  readonly profiles: ProfileLibrary;
+  readonly layoutPresets: LayoutPresetLibrary;
   /** The player's settings now. */
   prefs(): Prefs;
-  /** Applies settings a profile gives (the playback loads again when the skin or look change). */
+  /** Applies settings a layout preset gives (the playback loads again when the skin or look change). */
   applyPrefs(next: Prefs): void;
   toast(message: string, kind?: ToastKind): void;
-  /** The tab's content is stale (the profiles or the skins were read again). */
+  /** The tab's content is stale (the layout presets or the skins were read again). */
   changed(): void;
 }
 
 export class PresetsTab {
   private readonly config: PresetsTabConfig;
-  private readonly stopProfiles: () => void;
+  private readonly stopLayoutPresets: () => void;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
   /** The changes last worked out, and what from. */
   private lastChanges: {
     project: object;
-    stored: StoredProfile;
+    stored: StoredLayoutPreset;
     skins: readonly SkinInfo[];
     prefs: string;
-    changes: ProfileChange[];
+    changes: LayoutPresetChange[];
   } | null = null;
 
   constructor(config: PresetsTabConfig) {
     this.config = config;
-    this.stopProfiles = config.profiles.subscribe(() => config.changed());
+    this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
     void this.readSkins();
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
@@ -99,9 +102,9 @@ export class PresetsTab {
     );
   }
 
-  /** Stops following the profile library. */
+  /** Stops following the layout preset library. */
   dispose(): void {
-    this.stopProfiles();
+    this.stopLayoutPresets();
   }
 
   private async readSkins(): Promise<void> {
@@ -109,13 +112,13 @@ export class PresetsTab {
       this.skins = await call('library.listSkins', {});
       this.config.changed();
     } catch {
-      // Without the list, a new profile is saved without a skin until it can be read (saving to
-      // a profile keeps the skin it has).
+      // Without the list, a new layout preset is saved without a skin until it can be read (saving to
+      // a layout preset keeps the skin it has).
     }
   }
 
   /** The parts of the look as it is now; `base` gives what the application keeps no setting of. */
-  private nowParts(base?: ProfileParts): ProfileParts {
+  private nowParts(base?: LayoutPresetParts): LayoutPresetParts {
     const prefs = this.config.prefs();
     const skin = this.skins.find((entry) => entry.id === prefs.skinId);
     return currentParts(
@@ -124,13 +127,13 @@ export class PresetsTab {
     );
   }
 
-  /** The profile the project was made with, and what changed since; null when none. */
-  private applied(): { stored: StoredProfile; changes: ProfileChange[] } | null {
+  /** The layout preset the project was made with, and what changed since; null when none. */
+  private applied(): { stored: StoredLayoutPreset; changes: LayoutPresetChange[] } | null {
     const { project } = this.config.state;
-    const stored = this.config.profiles.find(project.presetId);
+    const stored = this.config.layoutPresets.find(project.presetId);
     if (stored === null) return null;
     // Asked for on every redraw (a drag redraws each frame): worked out again only when the
-    // project, the profile, the skins or the settings changed.
+    // project, the layout preset, the skins or the settings changed.
     const prefs = JSON.stringify(this.config.prefs());
     const last = this.lastChanges;
     if (
@@ -142,36 +145,43 @@ export class PresetsTab {
     ) {
       return { stored, changes: last.changes };
     }
-    const saved = stored.profile.parts;
-    const changes = profileChanges(saved, this.nowParts(saved));
+    const saved = stored.layoutPreset.parts;
+    const changes = layoutPresetChanges(saved, this.nowParts(saved));
     this.lastChanges = { project, stored, skins: this.skins, prefs, changes };
     return { stored, changes };
   }
 
   /**
-   * Whether the profile the project was made with is not in the library (deleted, or not
+   * Whether the layout preset the project was made with is not in the library (deleted, or not
    * readable), once the library was read: until then it is not known.
    */
-  private profileGone(): boolean {
+  private layoutPresetGone(): boolean {
     const { presetId } = this.config.state.project;
-    const { profiles } = this.config;
-    return profileIdOf(presetId) !== null && profiles.loaded && profiles.find(presetId) === null;
+    const { layoutPresets } = this.config;
+    return (
+      layoutPresetIdOf(presetId) !== null &&
+      layoutPresets.loaded &&
+      layoutPresets.find(presetId) === null
+    );
   }
 
-  /** The name of the preset or profile the look started from, and whether it changed since. */
+  /** The name of the preset or layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
     const { presetId, edited } = this.config.state.project;
-    if (this.profileGone()) return { name: 'Profile not available', edited: false };
+    if (this.layoutPresetGone()) return { name: 'Layout preset not available', edited: false };
     const applied = this.applied();
     if (applied !== null) {
-      return { name: applied.stored.profile.manifest.name, edited: applied.changes.length > 0 };
+      return {
+        name: applied.stored.layoutPreset.manifest.name,
+        edited: applied.changes.length > 0,
+      };
     }
     const builtin = BUILTIN_PRESETS.find((entry) => entry.id === presetId);
     return { name: builtin?.name ?? null, edited };
   }
 
   render(): HTMLElement[] {
-    const { state, profiles } = this.config;
+    const { state, layoutPresets } = this.config;
     const { presetId } = state.project;
     const applied = this.applied();
     const { edited } = this.status();
@@ -214,47 +224,47 @@ export class PresetsTab {
         () => this.applyBuiltin(preset.id, preset.name),
       ),
     );
-    const mine = profiles.profiles.map((stored) => {
-      const { manifest } = stored.profile;
+    const mine = layoutPresets.layoutPresets.map((stored) => {
+      const { manifest } = stored.layoutPreset;
       const by = manifest.author === '' ? '' : ` · by ${manifest.author}`;
       return row(
-        profilePresetId(stored.id),
+        layoutPresetPresetId(stored.id),
         manifest.name,
         // Non-breaking hyphens keep the date on one line.
         `Saved ${formatReplayDate(stored.modifiedAt).replaceAll('-', '\u2011')}${by}`,
-        layoutThumb(stored.profile.parts.layout ?? { elements: [] }),
-        () => void this.applyProfile(stored),
+        layoutThumb(stored.layoutPreset.parts.layout ?? { elements: [] }),
+        () => void this.applyLayoutPreset(stored),
         this.menu(stored),
       );
     });
     const save = el('button', {
       class: 'btn btn--ghost btn--sm studio-add',
-      text: 'Save current as profile…',
-      attrs: { type: 'button', 'data-studio': 'save-profile' },
+      text: 'Save current as layout preset…',
+      attrs: { type: 'button', 'data-studio': 'save-layout-preset' },
     });
     save.prepend(icon('download', 'sm'));
     save.addEventListener('click', () => void this.saveAsNew());
     const importButton = el('button', {
       class: 'btn btn--ghost btn--sm studio-add',
-      text: 'Import style profile…',
-      attrs: { type: 'button', 'data-studio': 'import-profile' },
+      text: 'Import layout preset…',
+      attrs: { type: 'button', 'data-studio': 'import-layout-preset' },
     });
     importButton.prepend(icon('upload', 'sm'));
     importButton.addEventListener('click', () => void this.pickFile());
     const empty =
-      profiles.problem !== null
+      layoutPresets.problem !== null
         ? el('p', {
             class: 'studio-empty',
-            text: `Your style profiles cannot be read: ${profiles.problem}`,
+            text: `Your layout presets cannot be read: ${layoutPresets.problem}`,
           })
         : mine.length === 0
           ? el('p', {
               class: 'studio-empty',
-              text: 'Save the look as a style profile, or import an .ordprofile file (drop it here).',
+              text: 'Save the look as a layout preset, or import an .ordlayout file (drop it here).',
             })
           : null;
     return [
-      ...(this.profileGone() ? [this.unavailableBox()] : []),
+      ...(this.layoutPresetGone() ? [this.unavailableBox()] : []),
       ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
       el('div', { class: 'studio-sec', text: 'Built-in' }),
       ...builtins,
@@ -276,28 +286,36 @@ export class PresetsTab {
     return button;
   }
 
-  /** The profile the project was made with is not available: the look stays, saving makes a new profile. */
+  /** The layout preset the project was made with is not available: the look stays, saving makes a new layout preset. */
   private unavailableBox(): HTMLElement {
     return el(
       'div',
-      { class: 'studio-modified', attrs: { 'data-studio': 'profile-unavailable' } },
+      { class: 'studio-modified', attrs: { 'data-studio': 'layout-preset-unavailable' } },
       [
         el('div', { class: 'studio-modified__head' }, [
-          el('b', { text: 'Profile not available' }),
-          ' · this project was made with a style profile that is deleted or cannot be read',
+          el('b', { text: 'Layout preset not available' }),
+          ' · this project was made with a layout preset that is deleted or cannot be read',
         ]),
         el('ul', { class: 'studio-modified__list' }, [
           el('li', { class: 'faint', text: 'The project keeps its look as it is.' }),
         ]),
         el('div', { class: 'studio-modified__actions' }, [
-          this.action('Save to profile', 'save-to-profile', () => void this.saveAsNew(), true),
+          this.action(
+            'Save to layout preset',
+            'save-to-layout-preset',
+            () => void this.saveAsNew(),
+            true,
+          ),
         ]),
       ],
     );
   }
 
-  /** "Modified from <profile>": what changed, and saving or reverting it. */
-  private changesBox(applied: { stored: StoredProfile; changes: ProfileChange[] }): HTMLElement {
+  /** "Modified from <layout preset>": what changed, and saving or reverting it. */
+  private changesBox(applied: {
+    stored: StoredLayoutPreset;
+    changes: LayoutPresetChange[];
+  }): HTMLElement {
     const { stored, changes } = applied;
     const action = (label: string, name: string, run: () => void, primary = false) =>
       this.action(label, name, run, primary);
@@ -310,26 +328,35 @@ export class PresetsTab {
     return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'modified' } }, [
       el('div', { class: 'studio-modified__head' }, [
         el('b', { text: 'Modified' }),
-        ` from “${stored.profile.manifest.name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
+        ` from “${stored.layoutPreset.manifest.name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
       ]),
       el('ul', { class: 'studio-modified__list' }, [
         ...listed,
         ...(more > 0 ? [el('li', { class: 'faint', text: `and ${more} more` })] : []),
       ]),
       el('div', { class: 'studio-modified__actions' }, [
-        action('Save to profile', 'save-to-profile', () => void this.saveTo(stored), true),
+        action(
+          'Save to layout preset',
+          'save-to-layout-preset',
+          () => void this.saveTo(stored),
+          true,
+        ),
         action('Save as new…', 'save-as-new', () => void this.saveAsNew()),
-        action('Revert', 'revert-profile', () => void this.applyProfile(stored)),
+        action('Revert', 'revert-layout-preset', () => void this.applyLayoutPreset(stored)),
       ]),
     ]);
   }
 
-  private menu(stored: StoredProfile): HTMLButtonElement {
+  private menu(stored: StoredLayoutPreset): HTMLButtonElement {
     const button = el(
       'button',
       {
         class: 'icon-btn icon-btn--sm studio-preset-menu',
-        attrs: { type: 'button', 'aria-label': 'Profile actions', 'data-profile-menu': stored.id },
+        attrs: {
+          type: 'button',
+          'aria-label': 'Layout preset actions',
+          'data-layout-preset-menu': stored.id,
+        },
       },
       [icon('ellipsis')],
     );
@@ -358,16 +385,16 @@ export class PresetsTab {
           run: () => void this.remove(stored),
         },
       ],
-      `profile:${stored.id}`,
+      `layoutPreset:${stored.id}`,
     );
     return button;
   }
 
   /**
-   * Remembers the preset or profile that new projects start from. A profile without a layout (a
+   * Remembers the preset or layout preset that new projects start from. A layout preset without a layout (a
    * thumbnail's style alone) is no look to start a project from.
    */
-  private remember(id: string, name: string, parts: ProfileParts): void {
+  private remember(id: string, name: string, parts: LayoutPresetParts): void {
     if (parts.layout !== undefined) rememberPreset({ id, name });
   }
 
@@ -393,10 +420,10 @@ export class PresetsTab {
   /**
    * Applies the parts of `parts`: those of the project as one step of its history, those of the
    * settings to the player. Returns what the user is told besides: the skin the library lacks,
-   * if any, and what could not be applied as the profile has it (clips that could not be placed).
+   * if any, and what could not be applied as the layout preset has it (clips that could not be placed).
    */
   private applyParts(
-    parts: ProfileParts,
+    parts: LayoutPresetParts,
     presetId: string | null,
     label: string,
   ): { missingSkin: string | null; notes: string[] } {
@@ -426,48 +453,48 @@ export class PresetsTab {
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
-  private applyDialog(stored: StoredProfile): void {
+  private applyDialog(stored: StoredLayoutPreset): void {
     openApplyDialog(stored, (parts) => {
-      const chosen = profileWithParts(stored.profile, parts).parts;
+      const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
       void this.readSkins().then(() => {
         const applied = this.applyParts(
           chosen,
           null,
-          `Apply parts of ${stored.profile.manifest.name}`,
+          `Apply parts of ${stored.layoutPreset.manifest.name}`,
         );
         this.appliedToast(
-          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.profile.manifest.name}`,
+          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.layoutPreset.manifest.name}`,
           applied,
         );
       });
     });
   }
 
-  private async applyProfile(stored: StoredProfile): Promise<void> {
+  private async applyLayoutPreset(stored: StoredLayoutPreset): Promise<void> {
     if (this.skins.length === 0) await this.readSkins();
-    const name = stored.profile.manifest.name;
+    const name = stored.layoutPreset.manifest.name;
     const applied = this.applyParts(
-      stored.profile.parts,
-      profilePresetId(stored.id),
+      stored.layoutPreset.parts,
+      layoutPresetPresetId(stored.id),
       `Apply ${name}`,
     );
-    this.remember(profilePresetId(stored.id), name, stored.profile.parts);
+    this.remember(layoutPresetPresetId(stored.id), name, stored.layoutPreset.parts);
     this.appliedToast(`Applied ${name}`, applied);
   }
 
-  /** The preset the look started from, for a new profile's manifest. */
+  /** The preset the look started from, for a new layout preset's manifest. */
   private basePreset(): string | null {
     const { presetId } = this.config.state.project;
     if (presetId?.startsWith('builtin:') === true) return presetId;
-    return this.config.profiles.find(presetId)?.profile.manifest.basePreset ?? null;
+    return this.config.layoutPresets.find(presetId)?.layoutPreset.manifest.basePreset ?? null;
   }
 
   private async saveAsNew(): Promise<void> {
     try {
       const { state } = this.config;
-      const base = this.config.profiles.find(state.project.presetId)?.profile.parts;
+      const base = this.config.layoutPresets.find(state.project.presetId)?.layoutPreset.parts;
       const chosen = await chooseLookToSave({
-        title: 'Save as style profile',
+        title: 'Save as layout preset',
         action: 'Save',
         name: '',
         project: state.project,
@@ -476,33 +503,33 @@ export class PresetsTab {
       });
       if (chosen === null) return;
       const name = chosen.name;
-      const profile = newProfile(
+      const layoutPreset = newLayoutPreset(
         name,
         chosen.parts,
         this.appVersion,
         this.basePreset(),
         chosen.files,
       );
-      const stored = await call('profiles.save', { id: null, profile });
-      await this.config.profiles.refresh();
+      const stored = await call('layoutPresets.save', { id: null, layoutPreset });
+      await this.config.layoutPresets.refresh();
       this.config.state.commit(
-        { presetId: profilePresetId(stored.id), edited: false },
-        `Save profile ${name}`,
+        { presetId: layoutPresetPresetId(stored.id), edited: false },
+        `Save layout preset ${name}`,
         false,
       );
-      this.remember(profilePresetId(stored.id), name, chosen.parts);
-      this.config.toast(`Saved style profile ${name}`, 'success');
+      this.remember(layoutPresetPresetId(stored.id), name, chosen.parts);
+      this.config.toast(`Saved layout preset ${name}`, 'success');
     } catch (error) {
       this.fail(error);
     }
   }
 
   /**
-   * The files `parts` use (the layout's and the thumbnail's), as a profile packs them; fails when
+   * The files `parts` use (the layout's and the thumbnail's), as a layout preset packs them; fails when
    * one is not in the library any more.
    */
-  private async packedFiles(parts: ProfileParts): Promise<ProfileAsset[]> {
-    const files = profileAssets(parts, await refreshAssets());
+  private async packedFiles(parts: LayoutPresetParts): Promise<LayoutPresetAsset[]> {
+    const files = layoutPresetAssets(parts, await refreshAssets());
     if (files === null) {
       throw new Error(
         'A file of the look (a picture, video or sound) is not in the library any more; choose it again, or remove it.',
@@ -512,17 +539,17 @@ export class PresetsTab {
   }
 
   /** Saves the look in place of the parts `stored` has. */
-  private async saveTo(stored: StoredProfile): Promise<void> {
+  private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
-      const now = this.nowParts(stored.profile.parts);
-      let profile: Profile;
-      if (stored.profile.parts.tracks === undefined) {
-        profile = profileSavedTo(stored.profile, now, await this.packedFiles(now));
+      const now = this.nowParts(stored.layoutPreset.parts);
+      let layoutPreset: LayoutPreset;
+      if (stored.layoutPreset.parts.tracks === undefined) {
+        layoutPreset = layoutPresetSavedTo(stored.layoutPreset, now, await this.packedFiles(now));
       } else {
         // The saved tracks come from the time line as it is now: the user chooses them again.
         const { state } = this.config;
         const chosen = await chooseLookToSave({
-          title: `Save to “${stored.profile.manifest.name}”`,
+          title: `Save to “${stored.layoutPreset.manifest.name}”`,
           action: 'Save',
           name: null,
           project: state.project,
@@ -530,53 +557,57 @@ export class PresetsTab {
           context: state.editContext(),
         });
         if (chosen === null) return;
-        profile = profileSavedTo(stored.profile, chosen.parts, chosen.files);
+        layoutPreset = layoutPresetSavedTo(stored.layoutPreset, chosen.parts, chosen.files);
       }
-      await call('profiles.save', { id: stored.id, profile });
-      await this.config.profiles.refresh();
-      this.remember(profilePresetId(stored.id), stored.profile.manifest.name, profile.parts);
-      this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');
+      await call('layoutPresets.save', { id: stored.id, layoutPreset });
+      await this.config.layoutPresets.refresh();
+      this.remember(
+        layoutPresetPresetId(stored.id),
+        stored.layoutPreset.manifest.name,
+        layoutPreset.parts,
+      );
+      this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}`, 'success');
     } catch (error) {
       this.fail(error);
     }
   }
 
-  private async rename(stored: StoredProfile): Promise<void> {
-    const name = await askProfileName({
-      title: 'Rename style profile',
-      value: stored.profile.manifest.name,
+  private async rename(stored: StoredLayoutPreset): Promise<void> {
+    const name = await askLayoutPresetName({
+      title: 'Rename layout preset',
+      value: stored.layoutPreset.manifest.name,
       action: 'Rename',
     });
-    if (name === null || name === stored.profile.manifest.name) return;
-    await call('profiles.rename', { id: stored.id, name }).then(
-      () => this.config.profiles.refresh(),
+    if (name === null || name === stored.layoutPreset.manifest.name) return;
+    await call('layoutPresets.rename', { id: stored.id, name }).then(
+      () => this.config.layoutPresets.refresh(),
       (error: unknown) => this.fail(error),
     );
   }
 
-  private async duplicate(stored: StoredProfile): Promise<void> {
-    await call('profiles.duplicate', { id: stored.id }).then(
-      () => this.config.profiles.refresh(),
+  private async duplicate(stored: StoredLayoutPreset): Promise<void> {
+    await call('layoutPresets.duplicate', { id: stored.id }).then(
+      () => this.config.layoutPresets.refresh(),
       (error: unknown) => this.fail(error),
     );
   }
 
-  private exportFile(stored: StoredProfile): void {
+  private exportFile(stored: StoredLayoutPreset): void {
     openExportDialog(
       stored,
-      (parts, author) => call('profiles.exportFile', { id: stored.id, parts, author }),
+      (parts, author) => call('layoutPresets.exportFile', { id: stored.id, parts, author }),
       (fileName) => this.config.toast(`Saved ${fileName}`, 'success'),
       (error) => this.fail(error),
     );
   }
 
-  private async remove(stored: StoredProfile): Promise<void> {
-    if (!(await confirmProfileDelete(stored.profile.manifest.name))) return;
+  private async remove(stored: StoredLayoutPreset): Promise<void> {
+    if (!(await confirmLayoutPresetDelete(stored.layoutPreset.manifest.name))) return;
     try {
-      await call('profiles.delete', { id: stored.id });
-      await this.config.profiles.refresh();
-      this.config.toast(`Deleted ${stored.profile.manifest.name}`);
-      // The pictures only it used go with it: those of no other profile, project or job.
+      await call('layoutPresets.delete', { id: stored.id });
+      await this.config.layoutPresets.refresh();
+      this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
+      // The pictures only it used go with it: those of no other layout preset, project or job.
       await removeUnusedAssets();
     } catch (error) {
       this.fail(error);
@@ -585,35 +616,35 @@ export class PresetsTab {
 
   private async pickFile(): Promise<void> {
     try {
-      const token = await call('profiles.pickFile', {});
+      const token = await call('layoutPresets.pickFile', {});
       if (token !== null) await this.importFile(token);
     } catch (error) {
       this.fail(error);
     }
   }
 
-  /** Whether `name` is a style profile's file, by its extension. */
-  static isProfileFile(name: string): boolean {
-    return name.toLowerCase().endsWith(PROFILE_FILE_EXTENSION);
+  /** Whether `name` is a layout preset's file, by its extension. */
+  static isLayoutPresetFile(name: string): boolean {
+    return name.toLowerCase().endsWith(LAYOUT_PRESET_FILE_EXTENSION);
   }
 
-  /** Imports the dropped `.ordprofile` file `file` (see {@link importFile}). */
+  /** Imports the dropped `.ordlayout` file `file` (see {@link importFile}). */
   async importDropped(file: File): Promise<void> {
     try {
-      await this.importFile(await dropProfileFile(file));
+      await this.importFile(await dropLayoutPresetFile(file));
     } catch (error) {
       this.fail(error);
     }
   }
 
   /**
-   * Shows what the `.ordprofile` file `token` names holds (a token of `profiles.pickFile` or
-   * `profiles.dropFile`), and imports what the user chooses.
+   * Shows what the `.ordlayout` file `token` names holds (a token of `layoutPresets.pickFile` or
+   * `layoutPresets.dropFile`), and imports what the user chooses.
    */
   private async importFile(token: string): Promise<void> {
-    let preview: ProfileImportPreview;
+    let preview: LayoutPresetImportPreview;
     try {
-      preview = await call('profiles.previewImport', { token });
+      preview = await call('layoutPresets.previewImport', { token });
     } catch (error) {
       this.fail(error);
       return;
@@ -624,27 +655,27 @@ export class PresetsTab {
 
   private async runImport(token: string, sha256: string, choice: ImportChoice): Promise<void> {
     try {
-      const { profile, stored } = await call('profiles.import', {
+      const { layoutPreset, stored } = await call('layoutPresets.import', {
         token,
         sha256,
         parts: choice.parts,
         name: choice.name,
       });
-      await this.config.profiles.refresh();
+      await this.config.layoutPresets.refresh();
       if (stored === null) {
         const applied = this.applyParts(
-          profile.parts,
+          layoutPreset.parts,
           null,
-          `Apply parts of ${profile.manifest.name}`,
+          `Apply parts of ${layoutPreset.manifest.name}`,
         );
         this.appliedToast(
-          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${profile.manifest.name}`,
+          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${layoutPreset.manifest.name}`,
           applied,
         );
         return;
       }
-      if (choice.apply) await this.applyProfile(stored);
-      else this.config.toast(`Imported ${stored.profile.manifest.name}`, 'success');
+      if (choice.apply) await this.applyLayoutPreset(stored);
+      else this.config.toast(`Imported ${stored.layoutPreset.manifest.name}`, 'success');
     } catch (error) {
       this.fail(error);
       throw error;

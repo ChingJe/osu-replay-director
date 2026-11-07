@@ -3,7 +3,7 @@
  * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
  * info boxes, the key trail, the leaderboard rows and cards, the strain area, the map info bar),
  * the elements the user adds (text, a picture, a channel logo drawn from its name or a picture of
- * the user's) and the scene cards. Layouts and profiles may name styles this version does not have (made by a
+ * the user's) and the scene cards. Layouts and layout presets may name styles this version does not have (made by a
  * newer one); those fall back to their type's default (see `resolveStyle`).
  */
 

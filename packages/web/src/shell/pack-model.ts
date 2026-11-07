@@ -1,6 +1,6 @@
 /**
  * What the user may tick to be packed in a file that takes things along (an exported project, a
- * saved style profile): which files cannot be ticked and why, and the total of what is ticked.
+ * saved layout preset): which files cannot be ticked and why, and the total of what is ticked.
  * The rules of the limits are core's (`packingBlock`); the main process checks them again.
  */
 

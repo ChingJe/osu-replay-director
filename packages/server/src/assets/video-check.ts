@@ -1,6 +1,6 @@
 /**
  * The check a video passes before the library keeps it, whether the user added it or a style
- * profile brought it: core's `readVideo` reads its container (its kind by its first bytes, never
+ * layout preset brought it: core's `readVideo` reads its container (its kind by its first bytes, never
  * its name), finds its video track, codec, size and the place and time of every frame, and
  * applies the limits. The file is read a part at a time, never held whole. Nothing decodes it
  * here: the page checks that the browser can decode its codec (WebCodecs) before an element

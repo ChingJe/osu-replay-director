@@ -1,7 +1,7 @@
 /**
  * The component theme: how the video's own graphics look (the widgets, the scene cards, the
  * failure card, the default text of thumbnails), as the viewers see it. It belongs to the video
- * and to style profiles, not to the application: the interface theme the user picks for the
+ * and to layout presets, not to the application: the interface theme the user picks for the
  * program itself never changes a video.
  *
  * Colours are `#rrggbb` in lower case. Options of styles that take a colour store a

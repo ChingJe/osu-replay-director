@@ -2,7 +2,7 @@
  * Reading and writing `.ordproject` files (zip archives of `project.json` and what the project
  * takes along, see core's `project-archive.ts`).
  *
- * A file to read comes from anyone, so it is read strictly, as a style profile file is: the
+ * A file to read comes from anyone, so it is read strictly, as a layout preset file is: the
  * directory is checked before anything is unpacked, every entry is unpacked counting the bytes
  * it actually gives, `project.json` is checked as a whole, and each file must be the one the
  * project lists, of the size listed, with the hash its description gives. An asset must also pass
@@ -28,7 +28,7 @@ import {
   projectArchiveProblem,
   shownName,
 } from '@ord/core';
-import type { ArchiveEntry, ProfileAsset, ProjectArchive } from '@ord/core';
+import type { ArchiveEntry, LayoutPresetAsset, ProjectArchive } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../packed-assets.ts';
@@ -53,7 +53,7 @@ function refused(problem: string, cause?: unknown): OrdError {
 /** Where a reader wants the files of the archive written as they are read; null: only check. */
 export interface ProjectArchiveTargets {
   /** Where to write the packed asset (a file that does not exist yet). */
-  asset(asset: ProfileAsset): string | null;
+  asset(asset: LayoutPresetAsset): string | null;
   /** Where to write the replay (`replay.osr`). */
   replay: string | null;
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
@@ -183,7 +183,7 @@ export async function readProjectArchive(
 /** The files a project archive is written with: where each file to pack is. */
 export interface ProjectArchiveSources {
   /** The file of a packed asset. */
-  asset(asset: ProfileAsset): string;
+  asset(asset: LayoutPresetAsset): string;
   replay: string | null;
   beatmapSet: string | null;
 }

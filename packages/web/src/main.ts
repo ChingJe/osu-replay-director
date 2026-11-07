@@ -22,7 +22,7 @@ import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
 import { flushProjects } from './studio/project-files.ts';
-import { ProfileLibrary } from './profiles-ui/profile-library.ts';
+import { LayoutPresetLibrary } from './layout-presets-ui/layout-preset-library.ts';
 import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-panel.css';
@@ -33,7 +33,7 @@ import './studio/timeline.css';
 import './studio/timeline-keys.css';
 import './studio/timeline-audio.css';
 import './thumbnail/thumbnail.css';
-import './profiles-ui/profiles.css';
+import './layout-presets-ui/layout-presets.css';
 import './export-ui/export.css';
 import './help/help.css';
 import './settings/settings.css';
@@ -80,8 +80,8 @@ let screen:
   null;
 /** The prefs, read from the settings files in `start` before anything is shown. */
 let prefs: Prefs = DEFAULT_PREFS;
-/** The user's style profiles. */
-const profiles = new ProfileLibrary();
+/** The user's layout presets. */
+const layoutPresets = new LayoutPresetLibrary();
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;
 
@@ -222,7 +222,7 @@ function showPlayback(
       playerAuto = next.auto;
       savePrefs(prefs);
     },
-    profiles,
+    layoutPresets,
     canLeave: canLeavePlayer,
     onExit: showLibrary,
   });
@@ -287,7 +287,7 @@ async function start(): Promise<void> {
   // The key handling and the shortcut lists follow the keys the user rebound.
   setShortcutOverrides(prefs.shortcuts);
   setTimelineKeymap(prefs.keymap);
-  void profiles.refresh();
+  void layoutPresets.refresh();
   installTooltips();
   mountSaveIndicator();
   onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));

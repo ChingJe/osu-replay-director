@@ -1,7 +1,7 @@
 /**
  * The library's asset folder over IPC: the files (pictures and videos) of the elements the
  * user adds to a video, each kept once under the SHA-256 of its content and named by that hash
- * everywhere (layouts, export jobs, style profiles). The page reads a file as
+ * everywhere (layouts, export jobs, layout presets). The page reads a file as
  * `ord://asset/<sha256>`; it never sends or receives a path: a file is added through the main
  * process's open dialog, which reads and checks it itself.
  */
@@ -36,7 +36,7 @@ export interface AssetChannels {
   'dialog.pickAsset': { request: { types: AssetType[] }; response: AssetInfo | null };
   /**
    * Removes the files of the asset folder that nothing uses: neither `keep` (the files the page's
-   * projects use) nor any style profile of the library nor any job of the export queue. How many
+   * projects use) nor any layout preset of the library nor any job of the export queue. How many
    * were removed.
    */
   'assets.removeUnused': { request: { keep: string[] }; response: { removed: number } };
