@@ -22,8 +22,13 @@ export interface CueWindDown {
   readonly total: number;
 }
 
+/** Which audio track a cue belongs to: the preview's meters add what it sounds to that track's. */
+export interface Metered {
+  readonly track?: string;
+}
+
 /** A stretch of the song in the video. */
-export interface MusicCue {
+export interface MusicCue extends Metered {
   /** Where it starts and how long it plays, video ms. */
   readonly at: number;
   readonly duration: number;
@@ -40,7 +45,7 @@ export interface MusicCue {
 }
 
 /** One sample played in the video. */
-export interface SoundCue {
+export interface SoundCue extends Metered {
   /** Video ms. */
   readonly at: number;
   /** Key of the decoded sample in `MixAssets.samples` (its URL). */
@@ -55,7 +60,7 @@ export interface SoundCue {
 }
 
 /** A fast-forward's whoosh: `duration` ms of it from `at`, the first `offset` ms of it already gone. */
-export interface WhooshCue {
+export interface WhooshCue extends Metered {
   readonly at: number;
   readonly duration: number;
   readonly offset: number;
@@ -63,7 +68,7 @@ export interface WhooshCue {
 }
 
 /** A stretch of a file's sound in the video (a video element's sound, a sound clip). */
-export interface MediaCue {
+export interface MediaCue extends Metered {
   /** Where it starts and how long it plays, video ms. */
   readonly at: number;
   readonly duration: number;

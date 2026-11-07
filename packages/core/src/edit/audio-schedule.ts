@@ -108,6 +108,8 @@ export interface AudioSchedule {
    * whoosh), else 0 — the mixer starts the whoosh that far in.
    */
   oneShots: {
+    /** The audio track whose clip or join the sound belongs to (the mixer's meters add it to that track). */
+    track: string;
     at: number;
     duration: number;
     offset: number;
@@ -116,6 +118,7 @@ export interface AudioSchedule {
   }[];
   songs: {
     clipId: string;
+    track: string;
     at: number;
     duration: number;
     from: number;
@@ -124,6 +127,7 @@ export interface AudioSchedule {
   }[];
   media: {
     clipId: string;
+    track: string;
     asset: AssetRef;
     at: number;
     duration: number;
@@ -377,6 +381,7 @@ function addFail(
   // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape.
   const plain = clipLevel(ctx, track, clip, span, toVideo, []);
   out.oneShots.push({
+    track: track.id,
     at: clip.start,
     duration: 0,
     offset: 0,
@@ -398,6 +403,7 @@ function addSong(
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint) * scale;
   out.songs.push({
     clipId: clip.id,
+    track: track.id,
     at: clip.start,
     duration: clip.duration,
     from: clip.inPoint,
@@ -450,6 +456,7 @@ function addMedia(
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint);
   out.media.push({
     clipId: clip.id,
+    track: track.id,
     asset,
     at: clip.start,
     duration: clip.duration,
@@ -477,6 +484,7 @@ function addWhoosh(
         ? { constant: 1, curve: [] }
         : groupVolumeGain(group, at, at + join.duration);
     out.oneShots.push({
+      track: place.track.id,
       at,
       duration: join.duration,
       offset: 0,

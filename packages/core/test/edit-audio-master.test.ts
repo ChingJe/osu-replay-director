@@ -139,3 +139,39 @@ describe('audioSchedule: the fades of a range', () => {
     );
   });
 });
+
+describe('audioSchedule: the track of every sound', () => {
+  it('names the audio track of the gameplay sound, the song, the media sound and the whoosh', () => {
+    const value = schedule(everything({}), {
+      elements: new Map([
+        [
+          'custom-video',
+          { type: 'video', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'x' } },
+        ],
+      ]),
+    });
+    const game = value.gameplay[0]!.track;
+    expect(game).toBeTruthy();
+    expect(value.gameplay.every((entry) => entry.track === game)).toBe(true);
+    expect(value.songs.map((entry) => entry.track)).toEqual(['m']);
+    expect(value.media.map((entry) => entry.track)).toEqual(['m']);
+    // The whoosh is the track's whose sound it goes with (the gameplay sound's).
+    const whoosh = value.oneShots.find((shot) => shot.sample === 'whoosh')!;
+    expect(whoosh.track).toBe(game);
+  });
+
+  it('keeps the track when the schedule is cut to a range', () => {
+    const value = schedule(everything({}), {
+      range: { start: 500, end: 3500, fadeMs: 0 },
+      elements: new Map([
+        [
+          'custom-video',
+          { type: 'video', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'x' } },
+        ],
+      ]),
+    });
+    expect(value.media).toHaveLength(1);
+    expect(value.songs.every((entry) => entry.track === 'm')).toBe(true);
+    expect(value.media.every((entry) => entry.track === 'm')).toBe(true);
+  });
+});

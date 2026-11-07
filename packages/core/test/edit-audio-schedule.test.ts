@@ -337,7 +337,14 @@ describe('audioSchedule: failure', () => {
     const sound = value.gameplay.find((s) => s.kind === 'fail')!;
     expect(sound).toMatchObject({ at: 5000, duration: 1500, source: { from: 4800, rate: 1 } });
     expect(value.oneShots).toEqual([
-      { at: 5000, duration: 0, offset: 0, sample: 'failsound', level: { constant: 1, curves: [] } },
+      {
+        track: 'a',
+        at: 5000,
+        duration: 0,
+        offset: 0,
+        sample: 'failsound',
+        level: { constant: 1, curves: [] },
+      },
     ]);
   });
 

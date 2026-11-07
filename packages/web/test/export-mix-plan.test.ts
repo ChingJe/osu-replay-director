@@ -233,6 +233,18 @@ describe('planMix', () => {
     expect(songs[0]!.from).toBe(30_000);
   });
 
+  it('tags every cue with the audio track of the schedule entry it comes from', () => {
+    const schedule = scheduleOf(timeline());
+    const plan = planMix(sources(schedule));
+    expect(plan.music.map((cue) => cue.track)).toEqual([
+      ...schedule.gameplay.map((item) => item.track),
+      ...schedule.songs.map((song) => song.track),
+    ]);
+    const game = new Set(schedule.gameplay.map((item) => item.track));
+    expect(plan.sounds.length).toBeGreaterThan(0);
+    expect(plan.sounds.every((cue) => cue.track !== undefined && game.has(cue.track))).toBe(true);
+  });
+
   it('carries the whoosh of a fast-forward with its window, offset and effects volume', () => {
     const schedule: AudioSchedule = {
       durationMs: 10_000,
@@ -242,6 +254,7 @@ describe('planMix', () => {
       media: [],
       oneShots: [
         {
+          track: 'game',
           at: 0,
           duration: 400,
           offset: 600,
@@ -252,7 +265,7 @@ describe('planMix', () => {
     };
     const plan = planMix(sources(schedule));
     expect(plan.whooshes).toEqual([
-      { at: 0, duration: 400, offset: 600, level: { constant: 0.5, curves: [] } },
+      { track: 'game', at: 0, duration: 400, offset: 600, level: { constant: 0.5, curves: [] } },
     ]);
   });
 });
@@ -270,6 +283,7 @@ describe('planMix media', () => {
       media: [
         {
           clipId: 'voice',
+          track: 'voice-track',
           asset: FILE,
           at: 5000,
           duration: 10_000,
@@ -289,7 +303,13 @@ describe('planMix media', () => {
     const plan = planMix(sources(mediaSchedule(), { files, mediaGain: () => 0.25 }));
     expect(plan.media).toHaveLength(1);
     const cue = plan.media[0]!;
-    expect(cue).toMatchObject({ at: 5000, duration: 10_000, sample: 'file', from: 2000 });
+    expect(cue).toMatchObject({
+      track: 'voice-track',
+      at: 5000,
+      duration: 10_000,
+      sample: 'file',
+      from: 2000,
+    });
     expect(cue.period).toBeUndefined();
     expect(cue.level.constant).toBe(0.5 * 0.25);
     expect(levelAt(cue.level, 5000)).toBe(0);

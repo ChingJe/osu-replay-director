@@ -110,6 +110,7 @@ function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]
       { constant: gain, curves: [] },
       isEffect(action) ? item.stems.effects : item.stems.hitsounds,
     );
+  const track = item.track;
 
   for (const sound of sources.sounds) {
     if (sound.time < from || sound.time >= to) continue;
@@ -117,7 +118,7 @@ function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]
     if (sound.action.type === 'skin' && sound.action.name === 'failsound') continue;
     const at = toVideo(sound.time);
     for (const sample of sources.samplesOf(sound.action)) {
-      out.push({ at, sample: sample.url, level: levelOf(sound.action, sample.gain) });
+      out.push({ track, at, sample: sample.url, level: levelOf(sound.action, sample.gain) });
     }
   }
 
@@ -130,13 +131,20 @@ function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]
     if (span.kind === 'slide') {
       const action: MixSoundAction = { type: 'slide', info: span.info };
       for (const sample of sources.samplesOf(action)) {
-        out.push({ at, sample: sample.url, level: levelOf(action, sample.gain), loopUntil });
+        out.push({
+          track,
+          at,
+          sample: sample.url,
+          level: levelOf(action, sample.gain),
+          loopUntil,
+        });
       }
     } else {
       const action: MixSoundAction = { type: 'skin', name: 'spinnerspin' };
       const rateCurve = spinRateCurve(span, start, end, toVideo);
       for (const sample of sources.samplesOf(action)) {
         out.push({
+          track,
           at,
           sample: sample.url,
           level: levelOf(action, sample.gain),
@@ -174,6 +182,7 @@ function planMedia(item: AudioSchedule['media'][number], sources: MixSources): M
   );
   for (const window of item.silentDuring) edges = minCurve(edges, silentCurve(window));
   return {
+    track: item.track,
     at: item.at,
     duration,
     sample: file.sample,
@@ -196,6 +205,7 @@ export function planMix(sources: MixSources): MixPlan {
 
   for (const item of schedule.gameplay) {
     music.push({
+      track: item.track,
       at: item.at,
       duration: item.duration,
       from: item.source.from,
@@ -207,6 +217,7 @@ export function planMix(sources: MixSources): MixPlan {
   }
   for (const song of schedule.songs) {
     music.push({
+      track: song.track,
       at: song.at,
       duration: song.duration,
       from: song.from,
@@ -217,6 +228,7 @@ export function planMix(sources: MixSources): MixPlan {
   for (const shot of schedule.oneShots) {
     if (shot.sample === 'whoosh') {
       whooshes.push({
+        track: shot.track,
         at: shot.at,
         duration: shot.duration,
         offset: shot.offset,
@@ -224,6 +236,7 @@ export function planMix(sources: MixSources): MixPlan {
       });
     } else if (sources.failSound !== null) {
       sounds.push({
+        track: shot.track,
         at: shot.at,
         sample: sources.failSound,
         level: scaled(shot.level),
