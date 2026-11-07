@@ -7,6 +7,7 @@
 
 import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { AudioClip, ClipPlace, Link, VideoClip } from '@ord/core/edit';
+import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow } from '../options-form.ts';
 import { clipName } from '../timeline/labels.ts';
@@ -69,8 +70,7 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const { link, partner } = found;
   const name = clipName(partner.clip, ctx.elements);
   return [
-    formRow(
-      'Fades',
+    el('div', { class: 'studio-switch-line' }, [
       createSwitch({
         label: `Link fades with ‘${name}’`,
         name: 'link-fades',
@@ -78,7 +78,7 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
         onChange: (linked) =>
           state.edit({ op: 'setLinkFades', link: link.id, linked, from: clipId }),
       }),
-    ),
+    ]),
   ];
 }
 

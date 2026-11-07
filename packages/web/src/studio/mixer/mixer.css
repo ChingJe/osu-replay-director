@@ -176,7 +176,7 @@
 .mx-fader {
   position: relative;
   flex: none;
-  width: 38px;
+  width: 44px;
   touch-action: none;
   cursor: pointer;
   outline: none;
@@ -355,7 +355,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  width: 62px;
+  width: 68px;
   min-height: 0;
 }
 .mx-stem .mx-fader {
@@ -428,6 +428,7 @@
 
 /* The Timeline and Mixer tabs fill the head of the panel, so that the selected one's line is at its foot. */
 .studio-tl .studio-tabs {
+  display: flex;
   align-self: stretch;
   flex: none;
 }

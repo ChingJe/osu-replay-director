@@ -230,6 +230,16 @@
   display: none;
 }
 
+/* A switch with a long label on a line of its own: the label wraps. */
+.studio-switch-line {
+  padding: var(--space-1) var(--space-1-5);
+}
+.studio-switch-line .switch-row {
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  white-space: normal;
+}
+
 /* The signal path of a sound clip: one wrapping line for each stem. */
 .studio-path {
   margin-block: var(--space-0-5, 2px);

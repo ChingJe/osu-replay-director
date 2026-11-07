@@ -15,7 +15,7 @@ import { formatDb, gameClips, parseDb, scopeText, spread, stemTargets } from './
 /** The stems the faders edit, with their field in a clip's `stems`. */
 const STEM_FADERS = [
   ['musicDb', 'Music', 'Music'],
-  ['hitsoundsDb', 'Hitsounds', 'Hits'],
+  ['hitsoundsDb', 'Hitsounds', 'Hitsounds'],
   ['effectsDb', 'Effects', 'Effects'],
 ] as const;
 
