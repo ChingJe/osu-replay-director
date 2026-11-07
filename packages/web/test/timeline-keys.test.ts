@@ -228,6 +228,29 @@ describe('fitting the monitor', () => {
   });
 });
 
+describe('the mixer tab key', () => {
+  it('is Shift+6 with the Premiere keys and Ctrl+6 with the Resolve keys', () => {
+    setTimelineKeymap('premiere');
+    expect(matchTimelineKey(press('Digit6', { shift: true }))?.action).toEqual({
+      type: 'mixerTab',
+    });
+    // The plain digit stays the player's playback speed.
+    expect(matchTimelineKey(press('Digit6'))).toBeFalsy();
+    setTimelineKeymap('resolve');
+    expect(matchTimelineKey(press('Digit6', { ctrl: true }))?.action).toEqual({ type: 'mixerTab' });
+    expect(matchTimelineKey(press('Digit6', { shift: true }))).toBeFalsy();
+  });
+
+  it('is a row of the list that no other row of the timeline shares a key with', () => {
+    for (const preset of ['premiere', 'resolve'] as const) {
+      const rows = timelineShortcuts(preset).rows;
+      expect(rows.map((row) => row.id)).toContain('studio.mixerTab');
+      const chord = rows.find((row) => row.id === 'studio.mixerTab')!.bindings[0]!.chord;
+      expect(chordConflicts('studio.mixerTab', chord, {})).toEqual([]);
+    }
+  });
+});
+
 describe('modifiers', () => {
   it('count ⌘ as Ctrl', () => {
     expect(actionOf('premiere', press('KeyK', { meta: true }))).toEqual({ type: 'split' });

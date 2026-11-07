@@ -33,6 +33,14 @@ describe('the monitor’s marks', () => {
     expect(monitorBadges(timeline, null)).toEqual([]);
   });
 
+  it('say that a solo is for the preview only, first', () => {
+    const timeline = newTimeline(layout, FACTS);
+    expect(monitorBadges(timeline, null, true)).toEqual([
+      expect.objectContaining({ id: 'solo', text: 'SOLO · PREVIEW ONLY' }),
+    ]);
+    expect(monitorBadges(timeline, null, false)).toEqual([]);
+  });
+
   it('count the plays drawn at once and the work they make', () => {
     const timeline = newTimeline(layout, FACTS);
     const plan = planOf(timeline, 12_000);

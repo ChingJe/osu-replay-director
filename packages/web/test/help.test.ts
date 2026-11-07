@@ -277,6 +277,7 @@ describe('the manual search', () => {
   it('finds the shortcuts by the real manual’s words', () => {
     expect(searchTopics(HELP_TOPICS, 'volume effects').map((t) => t.id)).toEqual([
       'volume',
+      'mixer',
       'volume-display',
     ]);
     expect(searchTopics(HELP_TOPICS, 'osz').map((t) => t.id)).toContain('import');

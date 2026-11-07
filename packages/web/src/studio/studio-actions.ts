@@ -7,6 +7,7 @@ import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioController } from './studio-config.ts';
+import { canDelete, canHide, deleteElement, elementName, updateElement } from './layout-edit.ts';
 import type { StudioState } from './studio-state.ts';
 
 export interface StudioActionHost {
@@ -22,6 +23,8 @@ export interface StudioActionHost {
   fitMonitor(): void;
   /** Gives the screen to the panel under the pointer, or back. */
   maximize(): void;
+  /** Switches the timeline panel between its Timeline and Mixer tabs. */
+  toggleMixer(): void;
   /** Writes the project at once. */
   save(): void;
 }
@@ -79,6 +82,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
     case 'monitorFit':
       host.fitMonitor();
       return true;
+    case 'mixerTab':
+      host.toggleMixer();
+      return true;
     default:
       return false;
   }
@@ -92,4 +98,24 @@ export function studioKey(press: KeyPress): StudioAction | null {
     return null;
   }
   return matchShortcut(STUDIO_SHORTCUTS, press)?.action ?? null;
+}
+
+/**
+ * Delete on the selected element: an element of the user's own is deleted, a built-in one is
+ * hidden (nothing for one that is hidden already, or when none is selected).
+ */
+export function deleteSelectedElement(state: StudioState): void {
+  const element = state.layout.elements.find((entry) => entry.id === state.element);
+  if (element === undefined) return;
+  if (canDelete(element)) {
+    state.commit(
+      { layout: deleteElement(state.layout, element.id) },
+      `Delete ${elementName(element)}`,
+    );
+  } else if (canHide(element) && element.visible) {
+    state.commit(
+      { layout: updateElement(state.layout, element.id, { visible: false }) },
+      `Hide ${elementName(element)}`,
+    );
+  }
 }

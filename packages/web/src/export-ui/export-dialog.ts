@@ -114,6 +114,8 @@ export interface ExportDialogHost extends OfflineHost {
     readonly value: RangeFadePrefs;
     remember(next: RangeFadePrefs): void;
   };
+  /** Shows the studio's Mixer tab, where the loudness is set; the dialog closes. */
+  openMixer(): void;
 }
 
 /** Opens the dialog for `job` (from `buildExportJob`); resolves when it closes. */
@@ -265,13 +267,19 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     });
     // The loudness is the project's (its master bus): the dialog only says what it is.
     const { master } = draft.timeline;
+    const mixerLink = el('button', {
+      class: 'export-loudness__link',
+      text: '(Mixer › Master)',
+      attrs: { type: 'button', 'data-export-mixer-link': '' },
+    });
+    mixerLink.addEventListener('click', () => {
+      parts.close();
+      host.openMixer();
+    });
     const loudness = el(
       'span',
       { class: 'export-loudness', attrs: { 'data-export-loudness': '' } },
-      [
-        master.normalize ? `Normalize to ${master.targetLufs} LUFS` : 'Off',
-        el('small', { text: '(Mixer › Master)' }),
-      ],
+      [master.normalize ? `Normalize to ${master.targetLufs} LUFS` : 'Off', mixerLink],
     );
 
     // ---- Range ----

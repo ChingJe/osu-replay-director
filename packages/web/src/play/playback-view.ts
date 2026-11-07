@@ -387,8 +387,7 @@ function mountOnce(
         );
         return;
       }
-      // The studio's project as it stands (whether or not the studio is open), and the HUD as
-      // shown.
+      // The studio's project as it stands (open or not), and the HUD as shown.
       await openProjectExport({
         source: await exportSourceOf(options, loaded?.playedAt ?? Date.now()),
         online,
@@ -396,6 +395,7 @@ function mountOnce(
         hudHidden: controller.hudHidden,
         onPrefsChange: options.onPrefsChange,
         state: project.state!,
+        openMixer: () => loaded?.studio.showMixer(),
         stillOpen: () => open() && asked.loaded !== null,
       });
     } catch (error) {

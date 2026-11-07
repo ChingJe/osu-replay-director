@@ -83,6 +83,15 @@ export class StudioLayout {
     this.set({ ...this.layout, compact });
   }
 
+  /** Whether the timeline panel shows its Mixer tab. */
+  get mixer(): boolean {
+    return this.layout.mixer;
+  }
+
+  setMixer(mixer: boolean): void {
+    this.set({ ...this.layout, mixer });
+  }
+
   private set(next: StudioLayoutPrefs): void {
     this.layout = next;
     this.apply();

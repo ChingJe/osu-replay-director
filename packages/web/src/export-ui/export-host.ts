@@ -26,11 +26,13 @@ function exportDialogHost(
   state: StudioState,
   makeJob: () => ExportJob,
   rangeFade: ExportDialogHost['rangeFade'],
+  openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind));
   return {
     marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
     rangeFade,
+    openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
     replace: (sha256) => replaceMissingFile(state, files, sha256, makeJob),
   };
@@ -46,6 +48,8 @@ export interface ProjectExport {
   /** Keeps `next` as the player's settings (the range fade the dialog was queued with is among them). */
   onPrefsChange(next: Prefs): void;
   readonly state: StudioState;
+  /** Shows the studio's Mixer tab (the dialog's link to the master's loudness). */
+  openMixer(): void;
   /** Whether the playback the export was asked of is still there (a job is made only then). */
   stillOpen(): boolean;
 }
@@ -70,5 +74,8 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       input.onPrefsChange({ ...now, export: { ...now.export, rangeFade } });
     },
   };
-  await openExportDialog(makeJob(), exportDialogHost(input.state, makeJob, rangeFade));
+  await openExportDialog(
+    makeJob(),
+    exportDialogHost(input.state, makeJob, rangeFade, () => input.openMixer()),
+  );
 }

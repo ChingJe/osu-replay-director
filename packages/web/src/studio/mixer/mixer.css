@@ -1,0 +1,433 @@
+/* The mixer: the Mixer tab of the timeline panel. Strips for the audio tracks side by side (they
+   scroll sideways when there are many), the master strip with the loudness section fixed at the
+   right. The faders take the height the panel leaves. */
+
+.studio-tl[data-view='mixer'] .tl-scroll,
+.studio-tl[data-view='mixer'] .tl-order,
+.studio-tl[data-view='mixer'] .studio-tl__tools {
+  display: none;
+}
+.studio-tl[data-view='timeline'] .mx {
+  display: none;
+}
+.mx {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--color-bg);
+}
+.mx[hidden] {
+  display: none;
+}
+.mx-strips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  background: var(--color-border-subtle);
+}
+.mx-master {
+  flex: none;
+  display: flex;
+  gap: 1px;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-border-subtle);
+}
+
+.mx-strip {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 104px;
+  min-height: 0;
+  background: var(--color-surface-1);
+}
+.mx-strip--game {
+  width: 292px;
+}
+.mx-strip--master {
+  width: 124px;
+  height: 100%;
+  background: var(--color-surface-2);
+}
+.mx-strip[data-grouped] {
+  box-shadow: inset 0 3px 0 hsl(var(--group-hue, 0) 45% 50%);
+}
+.mx-strip--dim {
+  opacity: 0.5;
+}
+.mx-strip__head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  height: 40px;
+  padding: 6px 8px 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.mx-strip__line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mx-strip__tn {
+  font: var(--weight-semibold) 10px/1 var(--font-mono);
+  color: var(--color-accent);
+}
+.mx-strip__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.mx-strip__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--weight-medium) 10px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-3);
+}
+.mx-strip__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.mx-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  width: 100px;
+  padding: 8px 0 6px;
+  min-height: 0;
+}
+.mx-strip--master .mx-col {
+  width: 122px;
+}
+.mx-ms-row {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.mx-ms {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  color: var(--color-text-3);
+  font: var(--weight-semibold) 10.5px/1 var(--font-mono);
+  cursor: pointer;
+}
+.mx-ms:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.mx-ms--m.mx-ms--on {
+  background: #5a2f35;
+  border-color: var(--color-danger);
+  color: #ffd7db;
+}
+.mx-ms--s.mx-ms--on {
+  background: #4d3f1c;
+  border-color: var(--color-warning);
+  color: #ffe6b3;
+}
+.mx-fm {
+  display: flex;
+  gap: 5px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 48px;
+}
+.mx-db {
+  flex: none;
+  width: 62px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-field);
+  color: var(--color-text);
+  text-align: center;
+  font: var(--weight-medium) 11px/1 var(--font-mono);
+}
+.mx-db:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.mx-db:disabled {
+  opacity: 0.5;
+}
+
+/* The fader: a track, marks with their numbers, a cap. */
+.mx-fader {
+  position: relative;
+  flex: none;
+  width: 38px;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.mx-fader:focus-visible {
+  outline: 1px solid var(--color-accent);
+}
+.mx-fader__track {
+  position: absolute;
+  left: 17px;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background: #0b0b0d;
+}
+.mx-fader__marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mx-fader__mark {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.mx-fader__mark i {
+  position: absolute;
+  left: 6px;
+  top: 0;
+  width: 8px;
+  height: 1px;
+  background: var(--color-border-strong);
+}
+.mx-fader__mark--zero i {
+  left: 4px;
+  width: 12px;
+  background: var(--color-text-2);
+}
+.mx-fader__mark span {
+  position: absolute;
+  left: 24px;
+  top: 0;
+  transform: translateY(-50%);
+  font: var(--weight-medium) 8.5px/1 var(--font-mono);
+  color: var(--color-text-3);
+}
+.mx-fader__range {
+  position: absolute;
+  left: 14px;
+  width: 10px;
+  display: none;
+  border-radius: 3px;
+  background: rgba(142, 154, 255, 0.3);
+}
+.mx-fader--mixed .mx-fader__range {
+  display: block;
+}
+.mx-fader__cap {
+  position: absolute;
+  left: 6px;
+  width: 26px;
+  height: 12px;
+  margin-top: -6px;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: #c8c8cf;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.mx-fader__cap::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 5px;
+  height: 1px;
+  background: #1b1b1f;
+}
+.mx-fader:hover .mx-fader__cap {
+  background: #fff;
+}
+.mx-fader--mixed .mx-fader__cap {
+  background: #1b1b1f;
+  border-color: var(--color-accent);
+}
+.mx-fader--mixed .mx-fader__cap::after {
+  background: var(--color-accent);
+}
+.mx-fader--off {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.mx-fader--off:hover .mx-fader__cap {
+  background: #c8c8cf;
+}
+.mx-fader--mini {
+  width: 30px;
+}
+.mx-fader--mini .mx-fader__track {
+  left: 13px;
+}
+.mx-fader--mini .mx-fader__cap {
+  left: 3px;
+  width: 24px;
+  height: 10px;
+  margin-top: -5px;
+}
+.mx-fader--mini .mx-fader__mark i {
+  left: 2px;
+  width: 6px;
+}
+.mx-fader--mini .mx-fader__mark--zero i {
+  left: 1px;
+  width: 9px;
+}
+
+/* A meter: a bar that rises from the bottom, and a mark that holds the highest peak. */
+.mx-meter {
+  position: relative;
+  flex: none;
+  width: 8px;
+  overflow: hidden;
+  background: #0b0b0d;
+  border: 1px solid var(--color-border);
+  border-radius: 1px;
+  box-sizing: border-box;
+}
+.mx-meter b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to top, #7fdc8a 0 70%, #f2b84b 70% 90%, #ff6b78 90%);
+}
+.mx-meter i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-text);
+}
+
+/* The stem faders beside a game sound track's. */
+.mx-stems {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--color-border-subtle);
+}
+.mx-stems__title {
+  flex: none;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 7px 8px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font: var(--weight-medium) 9.5px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-3);
+}
+.mx-stems__group {
+  display: flex;
+  justify-content: space-around;
+  flex: 1;
+  min-height: 0;
+  padding-top: 12px;
+}
+.mx-stem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 62px;
+  min-height: 0;
+}
+.mx-stem .mx-fader {
+  flex: 1;
+  min-height: 40px;
+}
+.mx-stem__name {
+  font: var(--weight-semibold) 9.5px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-2);
+}
+.mx-stem__value {
+  height: 14px;
+  font: var(--weight-medium) 10.5px/14px var(--font-mono);
+  color: var(--color-text);
+}
+.mx-stem__value--mixed {
+  color: var(--color-accent-hover);
+}
+.mx-stems__scope {
+  flex: none;
+  min-height: 30px;
+  padding: 0 8px 8px;
+  font-size: 10.5px;
+  line-height: 13px;
+  color: var(--color-text-3);
+}
+.mx-stems__scope b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent-hover);
+}
+
+/* The master strip's note and the loudness section. */
+.mx-master__note {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  color: var(--color-warning);
+}
+.mx-loudness {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 190px;
+  box-sizing: border-box;
+  padding: 10px 10px 6px;
+  overflow-y: auto;
+  background: var(--color-surface-1);
+}
+.mx-loudness__title {
+  font: var(--weight-medium) 9.5px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-3);
+}
+.mx-loudness__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mx-loudness__hint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 13px;
+  color: var(--color-text-3);
+}
+
+/* The Timeline and Mixer tabs fill the head of the panel, so that the selected one's line is at its foot. */
+.studio-tl .studio-tabs {
+  align-self: stretch;
+  flex: none;
+}

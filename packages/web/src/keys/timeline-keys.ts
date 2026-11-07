@@ -46,7 +46,8 @@ export type TimelineAction =
   | { readonly type: 'collapse' }
   | { readonly type: 'maximize' }
   | { readonly type: 'zoom'; readonly mode: 'in' | 'out' | 'fit' }
-  | { readonly type: 'monitorFit' };
+  | { readonly type: 'monitorFit' }
+  | { readonly type: 'mixerTab' };
 
 /** A key written as `[modifiers+]Code`, modifiers among `C` (Ctrl or ⌘), `A` (Alt), `S` (Shift). */
 function k(spec: string): KeyChord {
@@ -295,6 +296,15 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'monitorFit' },
     premiere: [k('S+KeyZ')],
     resolve: [k('A+KeyZ')],
+  },
+  {
+    // Premiere's Audio Track Mixer is Shift+6. Resolve has no key for its mixer panel, so this set
+    // takes Ctrl+6 (no other row uses a digit).
+    id: 'studio.mixerTab',
+    text: 'Switch the timeline panel between the Timeline and Mixer tabs',
+    action: { type: 'mixerTab' },
+    premiere: [k('S+Digit6')],
+    resolve: [k('C+Digit6')],
   },
 ];
 

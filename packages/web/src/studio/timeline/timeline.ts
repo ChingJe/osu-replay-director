@@ -35,6 +35,8 @@ import {
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
 import type { Reveal } from './follow.ts';
+import { PanelTabs } from './panel-tabs.ts';
+import type { PanelView } from './panel-tabs.ts';
 import { PlayheadView } from './playhead-view.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
@@ -52,6 +54,7 @@ import type { Span } from './regions.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
 import type { StudioTools, Toolbar } from './toolbar.ts';
+import { drawnSpanOf, viewSpanOf } from './view-span.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
 import {
@@ -97,6 +100,12 @@ export interface StudioTimelineConfig {
   readonly songUrl: string | null;
   /** What the library's items dropped on a track do (see `attachLibraryDrop`). */
   readonly drop: LibraryDropHost['drop'];
+  /** The mixer that takes the panel's area in its Mixer tab, the tab the panel starts on, and a switch of tab. */
+  readonly mixer: {
+    readonly element: HTMLElement;
+    readonly initial: PanelView;
+    changed(view: PanelView): void;
+  };
 }
 
 export class StudioTimeline {
@@ -115,6 +124,7 @@ export class StudioTimeline {
   private readonly waves: WaveLayer;
   private readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
   private readonly toolbar: Toolbar;
+  private readonly tabs: PanelTabs;
   private readonly scrubDrag: TimelineDrag;
   private readonly router: PointerRouter;
   private readonly pointer: PointerHost;
@@ -210,19 +220,23 @@ export class StudioTimeline {
     );
     this.toolbar = toolbar;
     this.buttons = toolbar.buttons;
+    this.tabs = new PanelTabs(config.mixer.initial, (view) => this.viewChanged(view));
     this.element = el(
       'section',
       {
         class: 'studio-panel studio-tl',
-        attrs: { 'data-studio': 'timeline', tabindex: '0', 'aria-label': 'Timeline' },
+        attrs: {
+          'data-studio': 'timeline',
+          'data-view': config.mixer.initial,
+          tabindex: '0',
+          'aria-label': 'Timeline',
+        },
       },
       [
-        el('div', { class: 'studio-panel__head' }, [
-          el('span', { class: 'studio-panel__title', text: 'Timeline' }),
-          toolbar.element,
-        ]),
+        el('div', { class: 'studio-panel__head' }, [this.tabs.element, toolbar.element]),
         this.scroller,
         this.order.element,
+        config.mixer.element,
         this.status,
       ],
     );
@@ -364,6 +378,32 @@ export class StudioTimeline {
     return this.solo;
   }
 
+  /** Solos the audio track `track`, or takes it out of the solo (a track header's S and the mixer's). */
+  toggleSolo(track: string): void {
+    if (!this.solo.delete(track)) this.solo.add(track);
+    this.config.soloChanged();
+    this.render();
+  }
+
+  /** The tab the panel shows. */
+  get view(): PanelView {
+    return this.tabs.view;
+  }
+
+  /** Shows the Timeline or the Mixer tab. */
+  setView(view: PanelView): void {
+    this.tabs.set(view);
+  }
+
+  private viewChanged(view: PanelView): void {
+    this.element.dataset.view = view;
+    if (view === 'timeline') {
+      this.update();
+      this.fitToolbar();
+    }
+    this.config.mixer.changed(view);
+  }
+
   /** Shows whether looping is on. */
   setLoop(on: boolean): void {
     this.buttons.get('loop')!.setAttribute('aria-pressed', String(on));
@@ -493,29 +533,12 @@ export class StudioTimeline {
     this.render();
   }
 
-  /** The video times on screen now. */
-  private viewSpan(): Span {
-    const left = this.scroller.scrollLeft - HEAD_W - AXIS_PAD;
-    const width = this.scroller.clientWidth || 1600;
-    return {
-      start: Math.max(0, left / this.pxPerMs),
-      end: (left + width) / this.pxPerMs,
-    };
-  }
-
-  /** The times the ruler is drawn for: those on screen and a screen's width on each side. */
-  private drawnSpan(): Span {
-    const view = this.viewSpan();
-    const around = view.end - view.start;
-    return { start: Math.max(0, view.start - around), end: view.end + around };
-  }
-
   /** Draws the ruler again when it was scrolled out of the part drawn (it keeps its ticks fine). */
   private refreshRuler(): void {
     if (this.pxPerMs === 0) return;
-    const view = this.viewSpan();
+    const view = viewSpanOf(this.scroller, this.pxPerMs);
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
-    this.rulerSpan = this.drawnSpan();
+    this.rulerSpan = drawnSpanOf(view);
     // Only the ticks are replaced: the lane itself stays (a press or a measurement of it must not
     // meet a detached one), and so do the In and Out flags and the band that are drawn in it.
     const lane = this.grid.querySelector('.tl-ruler');
@@ -537,7 +560,7 @@ export class StudioTimeline {
     const compact = this.config.density.compact();
     setCompactRows(compact);
     this.element.dataset.density = compact ? 'compact' : 'regular';
-    this.rulerSpan = this.drawnSpan();
+    this.rulerSpan = drawnSpanOf(viewSpanOf(this.scroller, this.pxPerMs));
     this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;
@@ -650,10 +673,7 @@ export class StudioTimeline {
     if (button === null || button.dataset.act === undefined) return;
     if (this.keys.click(button)) return;
     if (button.dataset.act === 'solo' && button.dataset.track) {
-      const track = button.dataset.track;
-      if (!this.solo.delete(track)) this.solo.add(track);
-      this.config.soloChanged();
-      this.render();
+      this.toggleSolo(button.dataset.track);
       return;
     }
     headAction(this.config.state, button);

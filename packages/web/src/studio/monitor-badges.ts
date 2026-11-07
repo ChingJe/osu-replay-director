@@ -8,15 +8,29 @@
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 
 export interface Badge {
-  readonly id: 'layers' | 'priority' | 'hidden';
+  readonly id: 'layers' | 'priority' | 'hidden' | 'solo';
   readonly text: string;
   /** What it means, for the tooltip. */
   readonly tip: string;
 }
 
-/** The marks for `timeline` and the frame `plan` of the playhead (null: none planned). */
-export function monitorBadges(timeline: Readonly<EditTimeline>, plan: FramePlan | null): Badge[] {
+/**
+ * The marks for `timeline` and the frame `plan` of the playhead (null: none planned); `solo`
+ * says whether any audio track is soloed (the preview then plays only those; the export ignores it).
+ */
+export function monitorBadges(
+  timeline: Readonly<EditTimeline>,
+  plan: FramePlan | null,
+  solo = false,
+): Badge[] {
   const badges: Badge[] = [];
+  if (solo) {
+    badges.push({
+      id: 'solo',
+      text: 'SOLO · PREVIEW ONLY',
+      tip: 'Only the soloed audio tracks play in the preview. The export ignores solo and mixes every track.',
+    });
+  }
   const plays = plan === null ? 0 : plan.layers.filter((layer) => layer.kind === 'play').length;
   if (plays >= 2) {
     badges.push({

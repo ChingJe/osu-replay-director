@@ -291,7 +291,7 @@ describe('remembered choices', () => {
       },
       shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
       keymap: 'resolve',
-      studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true },
+      studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true, mixer: false },
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.
@@ -308,16 +308,23 @@ describe('remembered choices', () => {
 describe('the studio layout prefs', () => {
   it('keep valid shares and the compact flag, and default what is not valid', () => {
     expect(
-      parseStudioLayout({ library: 0.2, inspector: 0.3, timeline: 0.45, compact: true }),
+      parseStudioLayout({
+        library: 0.2,
+        inspector: 0.3,
+        timeline: 0.45,
+        compact: true,
+        mixer: true,
+      }),
     ).toEqual({
       library: 0.2,
       inspector: 0.3,
       timeline: 0.45,
       compact: true,
+      mixer: true,
     });
-    expect(parseStudioLayout({ library: 5, inspector: 'wide', timeline: -1, compact: 1 })).toEqual(
-      DEFAULT_STUDIO_LAYOUT,
-    );
+    expect(
+      parseStudioLayout({ library: 5, inspector: 'wide', timeline: -1, compact: 1, mixer: 'yes' }),
+    ).toEqual(DEFAULT_STUDIO_LAYOUT);
     expect(parseStudioLayout(null)).toEqual(DEFAULT_STUDIO_LAYOUT);
   });
 });

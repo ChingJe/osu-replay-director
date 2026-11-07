@@ -26,6 +26,8 @@ export interface HeaderMarks {
   readonly plan: FramePlan | null;
   /** Frames the preview did not draw in the last second because the computer was behind. */
   readonly dropped: number;
+  /** Whether any audio track is soloed. */
+  readonly solo: boolean;
 }
 
 export class MonitorHeader {
@@ -166,7 +168,7 @@ export class MonitorHeader {
     const dropped = marks.dropped > 0 ? `Skipping ${marks.dropped} frames/s` : '';
     this.dropped.hidden = dropped === '';
     if (this.dropped.textContent !== dropped) this.dropped.textContent = dropped;
-    const badges = monitorBadges(marks.timeline, marks.plan);
+    const badges = monitorBadges(marks.timeline, marks.plan, marks.solo);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
     if (this.badges.dataset.marks === shown) return;
     this.badges.dataset.marks = shown;

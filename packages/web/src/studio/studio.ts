@@ -32,10 +32,9 @@ import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
-import { runStudioAction, studioKey } from './studio-actions.ts';
+import { deleteSelectedElement, runStudioAction, studioKey } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
 import { studioTiming } from './studio-timing.ts';
-import { canDelete, canHide, deleteElement, elementName, updateElement } from './layout-edit.ts';
 import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
@@ -53,6 +52,7 @@ import { Nudge } from './nudge.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
+import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { sceneName } from './timeline/labels.ts';
 
@@ -82,6 +82,7 @@ export class Studio {
   private readonly inspector: Inspector;
   private readonly library: LibraryPanel;
   private readonly timeline: StudioTimeline;
+  private readonly mixer: Mixer;
   private readonly toolbar: StudioToolbarParts;
   /** Stops following the layout preset library. */
   private readonly stopLayoutPresets: () => void;
@@ -222,8 +223,22 @@ export class Studio {
       redo: () => this.act({ type: 'redo' }),
       preview: () => this.act({ type: 'preview' }),
     });
+    this.mixer = new Mixer({
+      state,
+      solo: () => this.timeline.soloed,
+      toggleSolo: (track) => this.timeline.toggleSolo(track),
+      levels: () => (this.preview.ready && this.preview.playing ? this.preview.levels() : null),
+    });
     this.timeline = new StudioTimeline({
       state,
+      mixer: {
+        element: this.mixer.element,
+        initial: this.layout.mixer ? 'mixer' : 'timeline',
+        changed: (view) => {
+          this.layout.setMixer(view === 'mixer');
+          this.mixer.setVisible(view === 'mixer' && this.open);
+        },
+      },
       facts: () => config.facts,
       frameMs: () => config.frameMs(),
       markers: config.markers,
@@ -237,7 +252,11 @@ export class Studio {
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
-      soloChanged: () => this.preview.projectChanged(),
+      soloChanged: () => {
+        this.preview.projectChanged();
+        this.mixer.update();
+        this.updateMarks();
+      },
       keysChanged: () => this.inspector.update(),
       drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
@@ -370,7 +389,18 @@ export class Studio {
       this.playhead.fromPlayer(this.time());
       this.preview.open();
     }
+    this.mixer.setVisible(this.open && this.timeline.view === 'mixer');
     this.config.onToggle(this.open);
+  }
+
+  toggleMixer(): void {
+    this.timeline.setView(this.timeline.view === 'mixer' ? 'timeline' : 'mixer');
+  }
+
+  /** Opens the studio if it is closed and shows the Mixer tab (the export dialog's link to the master). */
+  showMixer(): void {
+    if (!this.open) this.toggle();
+    this.timeline.setView('mixer');
   }
 
   /** Where the playback is, beatmap ms. */
@@ -436,6 +466,7 @@ export class Studio {
       this.inspector.update();
       this.library.update();
       this.timeline.update();
+      this.mixer.update();
     });
   }
 
@@ -499,6 +530,7 @@ export class Studio {
       timeline: this.state.timeline,
       plan: this.plans.at(this.playhead.time),
       dropped: this.preview.dropped,
+      solo: this.timeline.soloed.size > 0,
     });
   }
 
@@ -545,24 +577,9 @@ export class Studio {
       case 'nudge':
         this.nudge(action.dx, action.dy);
         return;
-      case 'delete': {
-        const element = state.layout.elements.find((entry) => entry.id === state.element);
-        // An element of the user's own is deleted; a built-in one is hidden.
-        if (element !== undefined && canDelete(element)) {
-          state.commit(
-            { layout: deleteElement(state.layout, element.id) },
-            `Delete ${elementName(element)}`,
-          );
-          return;
-        }
-        if (element !== undefined && canHide(element) && element.visible) {
-          state.commit(
-            { layout: updateElement(state.layout, element.id, { visible: false }) },
-            `Hide ${elementName(element)}`,
-          );
-        }
+      case 'delete':
+        deleteSelectedElement(state);
         return;
-      }
       case 'preview':
         this.previewWhole();
         return;
@@ -583,6 +600,7 @@ export class Studio {
       seek: (ms) => this.seekVideo(ms),
       toggleLoop: () => this.toggleLoop(),
       maximize: () => this.layout.toggleMaximize(),
+      toggleMixer: () => this.toggleMixer(),
       fitMonitor: () => this.zoom.fit(),
       save: () => void this.config.file.save().then(() => this.saved.flash()),
     });
@@ -773,6 +791,7 @@ export class Studio {
     this.config.scenes.destroy();
     this.monitor.dispose();
     this.zoom.dispose();
+    this.mixer.dispose();
     this.timeline.destroy();
     for (const part of [this.library.element, this.monitorHead.element, this.inspector.element]) {
       part.remove();

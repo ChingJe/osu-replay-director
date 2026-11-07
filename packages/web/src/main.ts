@@ -33,6 +33,7 @@ import './studio/preview/preview.css';
 import './studio/timeline.css';
 import './studio/timeline-keys.css';
 import './studio/timeline-audio.css';
+import './studio/mixer/mixer.css';
 import './thumbnail/thumbnail.css';
 import './layout-presets-ui/layout-presets.css';
 import './export-ui/export.css';

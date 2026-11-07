@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import {
+  FADER_RANGE,
+  MeterState,
+  PEAK_HOLD_MS,
+  dbToPlace,
+  formatDb,
+  masterFactor,
+  meterFraction,
+  parseDb,
+  placeToDb,
+  scopeText,
+  spread,
+  stemTargets,
+} from '../src/studio/mixer/mixer-model.ts';
+
+describe('the fader law', () => {
+  it('puts 0 dB at 78 % of the way up and the ends at the ends', () => {
+    expect(dbToPlace(0)).toBeCloseTo(0.78);
+    expect(dbToPlace(FADER_RANGE.min)).toBe(0);
+    expect(dbToPlace(FADER_RANGE.max)).toBe(1);
+    // Beyond the range it is held at the ends.
+    expect(dbToPlace(-90)).toBe(0);
+    expect(dbToPlace(30)).toBe(1);
+  });
+
+  it('is its own inverse over the range and rises with the place', () => {
+    let last = -Infinity;
+    for (let place = 0.02; place <= 1; place += 0.02) {
+      const db = placeToDb(place);
+      expect(db).toBeGreaterThan(last);
+      last = db;
+      expect(dbToPlace(db)).toBeCloseTo(place, 6);
+    }
+  });
+
+  it('reads the lowest places as -inf', () => {
+    expect(placeToDb(0)).toBe(FADER_RANGE.min);
+    expect(placeToDb(0.005)).toBe(FADER_RANGE.min);
+    expect(placeToDb(1)).toBe(FADER_RANGE.max);
+  });
+});
+
+describe('the number box', () => {
+  it('shows tenths, a sign above 0 and -inf at the bottom', () => {
+    expect(formatDb(0)).toBe('0.0');
+    expect(formatDb(2.5)).toBe('+2.5');
+    expect(formatDb(-3)).toBe('-3.0');
+    expect(formatDb(-60)).toBe('-inf');
+  });
+
+  it('reads what is typed, within the range, and nothing that is no level', () => {
+    expect(parseDb('-6')).toBe(-6);
+    expect(parseDb(' +3.5 dB ')).toBe(3.5);
+    expect(parseDb('-inf')).toBe(-60);
+    expect(parseDb('∞')).toBe(null);
+    expect(parseDb('-∞')).toBe(-60);
+    expect(parseDb('99')).toBe(12);
+    expect(parseDb('-100')).toBe(-60);
+    expect(parseDb('')).toBe(null);
+    expect(parseDb('loud')).toBe(null);
+  });
+});
+
+describe('spread', () => {
+  it('is not mixed for equal values and gives the range for different ones', () => {
+    expect(spread([-3, -3])).toEqual({ value: -3, min: -3, max: -3, mixed: false });
+    const mixed = spread([-6, 0, 3]);
+    expect(mixed.mixed).toBe(true);
+    expect([mixed.min, mixed.max]).toEqual([-6, 3]);
+    expect(mixed.value).toBeCloseTo(-1);
+    expect(spread([])).toEqual({ value: 0, min: 0, max: 0, mixed: false });
+  });
+});
+
+function timeline(): EditTimeline {
+  const clip = (id: string): GameplayAudioClip =>
+    ({
+      id,
+      kind: 'gameplayAudio',
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+    }) as unknown as GameplayAudioClip;
+  return {
+    audio: [
+      { id: 'a1', clips: [clip('p1'), clip('p2'), clip('p3')] },
+      { id: 'a2', clips: [{ id: 'm1', kind: 'media' }] },
+    ],
+  } as unknown as EditTimeline;
+}
+
+describe('what the stem faders act on', () => {
+  it('is the selected game sound clips of the track, else all of them', () => {
+    const none = stemTargets(timeline(), [], 'a1');
+    expect(none.mode).toBe('all');
+    expect(none.list.map((clip) => clip.id)).toEqual(['p1', 'p2', 'p3']);
+    const some = stemTargets(timeline(), ['p2', 'p3', 'm1', 'elsewhere'], 'a1');
+    expect(some.mode).toBe('selected');
+    expect(some.list.map((clip) => clip.id)).toEqual(['p2', 'p3']);
+    // A selection on another track does not count.
+    expect(stemTargets(timeline(), ['m1'], 'a1').mode).toBe('all');
+    expect(stemTargets(timeline(), [], 'a2').list).toEqual([]);
+  });
+
+  it('says which clips in the line under the faders', () => {
+    expect(scopeText(stemTargets(timeline(), [], 'a1'), 'A1')).toBe('all 3 clips on A1');
+    expect(scopeText(stemTargets(timeline(), ['p2'], 'a1'), 'A1')).toBe(
+      '1 selected clip (of 3 on A1)',
+    );
+    expect(scopeText(stemTargets(timeline(), ['p1', 'p2', 'p3'], 'a1'), 'A1')).toBe(
+      '3 selected clips',
+    );
+  });
+});
+
+describe('the meter', () => {
+  it('maps -60 to +6 dBFS onto its height', () => {
+    expect(meterFraction(0)).toBe(0);
+    expect(meterFraction(10 ** (-60 / 20))).toBeCloseTo(0);
+    expect(meterFraction(1)).toBeCloseTo(60 / 66);
+    expect(meterFraction(10)).toBe(1);
+  });
+
+  it('rises at once, falls slowly and holds its highest peak for a moment', () => {
+    const meter = new MeterState();
+    meter.update(1000, 1);
+    const top = meter.bar;
+    expect(top).toBeCloseTo(60 / 66);
+    meter.update(1100, 0.01);
+    expect(meter.bar).toBeLessThan(top);
+    expect(meter.bar).toBeGreaterThan(meterFraction(0.01));
+    expect(meter.hold).toBeCloseTo(top);
+    // Still held before the hold time is over, falling after it.
+    meter.update(1000 + PEAK_HOLD_MS - 100, 0.01);
+    expect(meter.hold).toBeCloseTo(top);
+    meter.update(1000 + PEAK_HOLD_MS + 500, 0.01);
+    expect(meter.hold).toBeLessThan(top);
+    meter.reset();
+    expect([meter.bar, meter.hold]).toEqual([0, 0]);
+  });
+});
+
+describe('the master factor', () => {
+  it('is what the schedule multiplies by: 1 while normalising, except at the bottom', () => {
+    expect(masterFactor({ volumeDb: -6, normalize: true })).toBe(1);
+    expect(masterFactor({ volumeDb: -60, normalize: true })).toBe(0);
+    expect(masterFactor({ volumeDb: 0, normalize: false })).toBe(1);
+    expect(masterFactor({ volumeDb: -6, normalize: false })).toBeCloseTo(0.501, 3);
+    expect(masterFactor({ volumeDb: -60, normalize: false })).toBe(0);
+  });
+});

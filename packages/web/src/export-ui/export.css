@@ -373,7 +373,18 @@
   margin: 0;
   font-size: var(--text-sm);
 }
-.export-loudness small {
+.export-loudness__link {
   margin-left: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--color-text-3);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.export-loudness__link:hover,
+.export-loudness__link:focus-visible {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
 }

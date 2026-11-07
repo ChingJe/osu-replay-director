@@ -94,6 +94,7 @@ describe('the studio’s timeline actions', () => {
     let loops = 0;
     let maximized = 0;
     let fitted = 0;
+    let mixer = 0;
     let saves = 0;
     const base = {
       state,
@@ -114,6 +115,7 @@ describe('the studio’s timeline actions', () => {
       toggleLoop: () => loops++,
       maximize: () => maximized++,
       fitMonitor: () => fitted++,
+      toggleMixer: () => mixer++,
       save: () => saves++,
     };
     return {
@@ -124,6 +126,7 @@ describe('the studio’s timeline actions', () => {
       loops: () => loops,
       maximized: () => maximized,
       fitted: () => fitted,
+      mixer: () => mixer,
       playing: () => playing,
     };
   }
@@ -152,6 +155,12 @@ describe('the studio’s timeline actions', () => {
     const { base, fitted } = host();
     expect(runStudioAction({ type: 'monitorFit' }, base)).toBe(true);
     expect(fitted()).toBe(1);
+  });
+
+  it('switches the timeline panel between its tabs with the mixer action', () => {
+    const { base, mixer } = host();
+    expect(runStudioAction({ type: 'mixerTab' }, base)).toBe(true);
+    expect(mixer()).toBe(1);
   });
 
   it('saves the project with the save action', () => {
