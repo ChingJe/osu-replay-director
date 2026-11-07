@@ -109,8 +109,6 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       clip.duration = rel;
       card.duration = length - rel;
       card.inPoint = clip.inPoint + rel;
-      // The halves of one card make no join.
-      card.transitionIn = null;
       splitTransform(clip.transform, card.transform, rel);
       break;
     }
