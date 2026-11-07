@@ -375,7 +375,9 @@
 
 /* The listening volume in the transport row, right of the In and Out controls (studio only): the
    player's own volume button does nothing there (the preview plays at this volume alone), so it
-   gives its place. The label and the percentage drop out on narrow windows. */
+   gives its place. It grows with the window like the In and Out controls, so neither is cut:
+   only the mute button under 1500 px, the slider and the percentage from 1500 px, and the
+   "not in the video" label from 1760 px. */
 .playback[data-studio] .controls .volume,
 .playback:not([data-studio]) .studio-listen {
   display: none;
@@ -386,8 +388,8 @@
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  margin: 0 var(--space-2) 0 0;
-  padding-left: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-1);
   border-left: 1px solid var(--color-border);
 }
 .studio-listen__label {
@@ -405,7 +407,7 @@
   white-space: nowrap;
 }
 .studio-listen__slider {
-  width: 72px;
+  display: none;
   min-width: 48px;
 }
 .studio-listen__pct {
@@ -419,15 +421,22 @@
   opacity: 0.5;
 }
 @media (min-width: 1500px) {
-  .studio-listen__label,
+  .studio-listen {
+    margin-right: var(--space-2);
+    padding-left: var(--space-3);
+  }
   .studio-listen__pct {
     display: flex;
   }
   .studio-listen__slider {
-    width: 96px;
+    display: block;
+    width: 72px;
   }
 }
 @media (min-width: 1760px) {
+  .studio-listen__label {
+    display: flex;
+  }
   .studio-listen__slider {
     width: 120px;
   }

@@ -127,11 +127,15 @@ describe('the studio’s listening volume', () => {
       [1280, 720],
     ] as const) {
       await page.setViewportSize({ width, height });
+      // A narrow window keeps only the mute button, so the In and Out controls keep their room.
+      await expect.poll(() => page.isVisible(LISTEN)).toBe(width >= 1500);
+      expect(await page.isVisible('[data-studio="listen-mute"]')).toBe(true);
       await page.screenshot({ path: path.join(screenshotDir, `studio-listen-${width}.png`) });
     }
   });
 
   it('changes what is heard and keeps it as a machine setting, apart from the player’s volumes', async () => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.locator(LISTEN).fill('30');
     await gainIs(0.3);
     expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80, listen: 30 });
