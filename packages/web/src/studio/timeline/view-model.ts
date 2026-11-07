@@ -37,6 +37,8 @@ export interface ViewModel extends KeyViewModel {
   readonly media: MediaSource;
   readonly selection: TimelineSelection;
   readonly renaming: string | null;
+  /** The clip whose card join was just dragged longer or shorter, which can be made the default (see `join-view.ts`); null for none. */
+  readonly makeDefault: string | null;
   readonly marks: LaneMarks;
   readonly inOut: { in: number | null; out: number | null };
   /** Tracks soloed in the preview. */

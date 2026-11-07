@@ -13,6 +13,8 @@ import { crossing } from './actions.ts';
 import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { fadeDrag, fadeField } from './fade-drag.ts';
+import { joinEdgeDrag } from './join-drag.ts';
+import type { JoinOffer } from './join-drag.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { marqueeDrag, marqueeMode } from './marquee.ts';
@@ -42,6 +44,8 @@ export interface RouterHost {
   readonly keys: Pick<KeyController, 'select' | 'clear' | 'selectionOf'>;
   /** The volume points' selection: a press on a point selects it, any other press drops it. */
   readonly audio: Pick<AudioController, 'select' | 'clear'>;
+  /** The card join whose length was just dragged, to offer as the default. */
+  readonly joinOffer: JoinOffer;
   /** Whether the razor is the tool. */
   razor(): boolean;
   /** Takes the keyboard focus (the timeline's keys work while it has it). */
@@ -53,6 +57,12 @@ export interface RouterHost {
 /** The edge (`start` or `end`) of the handle a press is on; undefined for none. */
 function edgeOf(target: HTMLElement): 'start' | 'end' | undefined {
   return target.closest<HTMLElement>('[data-edge]')?.dataset.edge as 'start' | 'end' | undefined;
+}
+
+/** The edge of a join chip's handle a press is on; undefined for none. */
+function edgeOfChip(target: HTMLElement): 'start' | 'end' | undefined {
+  return target.closest<HTMLElement>('[data-join-edge]')?.dataset.joinEdge as
+    'start' | 'end' | undefined;
 }
 
 export class PointerRouter {
@@ -129,7 +139,11 @@ export class PointerRouter {
     }
     const chip = target.closest<HTMLElement>('[data-join-chip]');
     if (chip) {
-      state.select({ clips: [chip.dataset.joinChip!] });
+      const id = chip.dataset.joinChip!;
+      state.select({ clips: [id] });
+      const edge = edgeOfChip(target);
+      if (edge !== undefined)
+        this.host.setDrag(joinEdgeDrag(pointer, event, id, edge, this.host.joinOffer));
       return;
     }
     const unitNode = target.closest<HTMLElement>('.tl-unit');

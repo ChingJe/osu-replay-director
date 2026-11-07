@@ -32,6 +32,7 @@ export {
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSFORM_LIMITS,
+  TRANSITION_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';

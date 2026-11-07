@@ -1,0 +1,92 @@
+/**
+ * The drag of an edge of a card join's chip: the transition's length follows the pointer, in whole
+ * frames. With the window on the card's side the edge away from the cut moves the length itself;
+ * with it centred on the cut either edge does, the window growing or shrinking evenly on both sides
+ * of the cut, so the length is twice the edge's distance from the cut. The clips do not move: a
+ * length longer than the clips around the cut leave room for plays shorter (the chip says so). It
+ * is one step of the history when the pointer is released, and nothing when it ends where it began.
+ */
+
+import { TRANSITION_LIMITS, effectiveTransition } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
+import type { StudioState } from '../studio-state.ts';
+import { onFrame } from './axis.ts';
+import { afterThreshold } from './pointer.ts';
+import type { Drag, PointerHost } from './pointer.ts';
+
+/**
+ * Which card join's length was just dragged, as long as the selection stays as it was: the chip
+ * then offers to make that transition the default of new projects.
+ */
+export class JoinOffer {
+  private offer: { clip: string; selection: string } | null = null;
+
+  /** Offers the join into `clip` (the selection is the one now). */
+  set(clip: string, state: StudioState): void {
+    this.offer = { clip, selection: JSON.stringify(state.selected) };
+  }
+
+  /** The clip whose join is on offer; null when none is or the selection changed since. */
+  current(state: StudioState): string | null {
+    if (this.offer === null) return null;
+    if (JSON.stringify(state.selected) !== this.offer.selection) this.offer = null;
+    return this.offer?.clip ?? null;
+  }
+}
+
+/** Drags the `edge` of the chip of the card join into the clip `id`. */
+export function joinEdgeDrag(
+  host: PointerHost,
+  event: PointerEvent,
+  id: string,
+  edge: 'start' | 'end',
+  offer: JoinOffer,
+): Drag {
+  const { state } = host;
+  const frameMs = host.frameMs();
+  const timeline = state.committed.timeline as EditTimeline;
+  const join = effectiveTransition(timeline, id, { facts: host.facts(), frameMs });
+  const clip = timeline.video.flatMap((track) => track.clips).find((entry) => entry.id === id);
+  const transition = clip !== undefined && 'transitionIn' in clip ? clip.transitionIn : null;
+  if (
+    join === null ||
+    join.join.kind !== 'card' ||
+    transition === null ||
+    (transition.kind !== 'fade' && transition.kind !== 'crossfade')
+  ) {
+    return { move() {}, finish: () => false, cancel() {} };
+  }
+  const limits = TRANSITION_LIMITS[transition.kind];
+  const { cut } = join;
+  const grabbed = host.timeAt(event.clientX);
+  const start = transition.durationMs;
+  return afterThreshold(
+    event,
+    () => (ev) => {
+      // The edge goes where the pointer took it to, from where it was grabbed.
+      const at = (edge === 'start' ? join.start : join.end) + host.timeAt(ev.clientX) - grabbed;
+      // The edge's distance from the cut; a centred window is that far on both sides.
+      const away =
+        join.align === 'center' ? Math.abs(at - cut) : edge === 'start' ? cut - at : at - cut;
+      const share = join.align === 'center' ? 2 : 1;
+      const length = Math.min(limits.max, Math.max(limits.min, share * onFrame(away, frameMs)));
+      if (Math.abs(length - start) < 1e-6) {
+        state.cancel();
+        state.say(null);
+        return;
+      }
+      state.previewEdit({
+        op: 'setTransition',
+        clip: id,
+        transition: { ...transition, durationMs: length },
+      });
+    },
+    () => {
+      const changed = state.dragging;
+      if (changed) offer.set(id, state);
+      state.finish('Transition length');
+      return changed;
+    },
+    () => state.cancel(),
+  );
+}

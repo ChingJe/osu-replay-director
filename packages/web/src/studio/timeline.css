@@ -595,6 +595,66 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The chip of a join with a card spans its window, with a handle on each edge that can be dragged. */
+.tl-chip--span {
+  margin-left: 0;
+  max-width: none;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-surface-2) 82%, var(--chip));
+}
+.tl-chip__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--chip) 45%, transparent);
+}
+.tl-chip__edge:hover {
+  background: var(--chip);
+}
+.tl-chip__edge--start {
+  left: 0;
+}
+.tl-chip__edge--end {
+  right: 0;
+}
+/* A side that holds one frame while a transition plays, framed with a dashed line. */
+.tl-hold--framed {
+  top: 16px;
+  bottom: 2px;
+  border: 1px dashed var(--color-border-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.1) 3px 4px
+  );
+  color: var(--color-text-3);
+  font: 500 9px/9px var(--font-mono);
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.tl-hold--framed span {
+  padding: 0 3px;
+}
+.tl-make-default {
+  position: absolute;
+  top: 1px;
+  z-index: 4;
+  height: 14px;
+  padding: 0 6px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 3px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font: 600 9.5px/12px var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-make-default:hover {
+  background: var(--color-surface-4);
+}
 .tl-chip--cut .tl-chip__label {
   display: none;
 }

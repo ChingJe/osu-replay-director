@@ -6,30 +6,14 @@
  * what the nodes say (`data-*`) and edit through the studio state.
  */
 
-import { effectiveTransition, linkOffset, linkedPartners, unseenSpans } from '@ord/core/edit';
-import type {
-  AudioClip,
-  EditTimeline,
-  ElementClip,
-  GameplayClip,
-  Group,
-  Unit,
-  VideoClip,
-} from '@ord/core/edit';
+import { linkOffset, linkedPartners, unseenSpans } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, ElementClip, Group, Unit, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { clipMedia } from '../media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
-import {
-  TRANSITION_INFO,
-  clipName,
-  clipTag,
-  formatLength,
-  formatOffset,
-  formatTick,
-  joinLabel,
-} from './labels.ts';
+import { clipName, clipTag, formatLength, formatOffset, formatTick } from './labels.ts';
 import { audioDecor } from './audio-view.ts';
 import { pictureFadeDecor } from './fade-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
@@ -38,6 +22,7 @@ import { timelineRows } from './model.ts';
 import type { Span } from './regions.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import type { ViewModel } from './view-model.ts';
+import { joinNodes } from './join-view.ts';
 import { button, place } from './view-parts.ts';
 
 /** The width of the headers, px. */
@@ -97,60 +82,6 @@ function offsetsOf(timeline: Readonly<EditTimeline>, frameMs: number): Map<strin
     offsets.set(link.audio, -offset);
   }
   return offsets;
-}
-
-/** The chip and window of the join into `clip`, or nothing. */
-function joinNodes(model: ViewModel, clip: Readonly<GameplayClip>): HTMLElement[] {
-  if (clip.transitionIn === null) return [];
-  const join = effectiveTransition(model.timeline as EditTimeline, clip.id, model);
-  // A join with a card is not shown yet.
-  if (join === null || join.join.kind !== 'play') return [];
-  const { axis } = model;
-  const info = TRANSITION_INFO[join.kind];
-  const nodes: HTMLElement[] = [];
-  if (join.kind !== 'cut') {
-    const window = place(
-      el('div', { class: 'tl-window', attrs: { 'data-join': clip.id } }),
-      axis.x(join.start),
-      axis.x(join.duration),
-    );
-    window.style.setProperty('--chip', info.colour);
-    nodes.push(window);
-    if (join.hold.left > 0 || join.hold.right > 0) {
-      const frames = Math.round((join.hold.left + join.hold.right) / model.frameMs);
-      const hold = place(
-        el('div', { class: 'tl-hold', attrs: { 'data-tip': `Holds ${frames} frames` } }),
-        axis.x(clip.start - join.hold.right),
-        axis.x(join.hold.left + join.hold.right),
-      );
-      nodes.push(hold);
-    }
-  }
-  const selected = model.selection.clips.includes(clip.id);
-  const chip = el(
-    'button',
-    {
-      class: join.kind === 'cut' ? 'tl-chip tl-chip--cut' : 'tl-chip',
-      attrs: {
-        type: 'button',
-        'data-join-chip': clip.id,
-        'aria-pressed': String(selected),
-        'data-tip': `${joinLabel(join, clip.transitionIn)}: ${info.description}${
-          join.hold.left + join.hold.right > 0
-            ? ` Holds ${Math.round((join.hold.left + join.hold.right) / model.frameMs)} frames.`
-            : ''
-        }`,
-      },
-    },
-    [
-      el('span', { text: info.mark }),
-      el('span', { class: 'tl-chip__label', text: joinLabel(join, clip.transitionIn) }),
-    ],
-  );
-  chip.style.left = `${axis.x(clip.start)}px`;
-  chip.style.setProperty('--chip', info.colour);
-  nodes.push(chip);
-  return nodes;
 }
 
 /** The stretches of an element clip its element cannot be seen in (the skip button outside the intro…), as dimmed nodes. */
@@ -304,7 +235,7 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   }
   if (track.kind === 'video') {
     for (const clip of track.clips) {
-      if (clip.kind === 'gameplay') lane.append(...joinNodes(model, clip));
+      if (clip.kind === 'gameplay' || clip.kind === 'scene') lane.append(...joinNodes(model, clip));
     }
   }
   return lane;

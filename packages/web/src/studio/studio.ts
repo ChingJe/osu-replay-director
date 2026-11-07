@@ -49,6 +49,7 @@ import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange, StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
 import { Nudge } from './nudge.ts';
+import { makeCardDefault } from './card-default.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
@@ -258,6 +259,7 @@ export class Studio {
         this.updateMarks();
       },
       keysChanged: () => this.inspector.update(),
+      makeCardDefault: (clip) => makeCardDefault(config, clip),
       drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
       songUrl: config.songUrl,
@@ -340,11 +342,11 @@ export class Studio {
     document.addEventListener(
       'keyup',
       (event) => {
-        if (event.code.startsWith('Arrow')) this.endNudge();
+        if (event.code.startsWith('Arrow')) this.nudging.end();
       },
       { signal: this.lifetime.signal },
     );
-    config.screen.addEventListener('pointerdown', () => this.endNudge(), {
+    config.screen.addEventListener('pointerdown', () => this.nudging.end(), {
       capture: true,
       signal: this.lifetime.signal,
     });
@@ -372,7 +374,7 @@ export class Studio {
     if (!this.open) {
       this.layout.restore();
       this.workspaces.show('video');
-      this.endNudge();
+      this.nudging.end();
       this.monitor.cancel();
       this.timeline.cancel();
       // The player's playback goes where the playhead is, and the player has its commands back.
@@ -620,11 +622,6 @@ export class Studio {
     this.nudging.move(clips.join(','), dx, dy, () => ({ at, clips }));
   }
 
-  /** Makes the moves of the arrow keys one step of the history. */
-  private endNudge(): void {
-    this.nudging.end();
-  }
-
   /** Plays the whole video from its start (P, and the toolbar's Preview). */
   private previewWhole(): void {
     const problem = this.exportProblem();
@@ -685,7 +682,7 @@ export class Studio {
         ? matchTimelineKey(event)
         : null;
     if (timelineKey !== null && (action === null || action.type === 'nudge')) {
-      this.endNudge();
+      this.nudging.end();
       if (this.config.state.dragging || this.timeline.dragging) {
         event.preventDefault();
         event.stopPropagation();
@@ -719,7 +716,7 @@ export class Studio {
       return;
     }
     // Any other key ends a run of moves first.
-    this.endNudge();
+    this.nudging.end();
     // While something is dragged, keys would change the project under the drag.
     if (this.config.state.dragging || this.timeline.dragging) {
       event.preventDefault();

@@ -368,13 +368,16 @@ describe('the studio', () => {
     await page.waitForFunction(
       () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 3,
     );
-    // The cuts show as joins; a transition is chosen for the first, from the inspector.
-    expect(await page.locator('[data-join-chip]').count()).toBe(2);
-    await page.locator('[data-join-chip]').first().click();
+    // The cuts show as joins (the joins with the cards have their own e2e); a transition is chosen for
+    // the first, from the inspector.
+    expect(await page.locator('[data-join-chip][data-join-kind="play"]').count()).toBe(2);
+    await page.locator('[data-join-chip][data-join-kind="play"]').first().click();
     await page.click('[data-select="clip-transition"] .select__btn');
     await page.click('[data-select="clip-transition"] [role="option"][data-value="fade"]');
     await page.waitForFunction(() =>
-      document.querySelector('[data-join-chip]')?.textContent?.includes('Fade'),
+      document
+        .querySelector('[data-join-chip][data-join-kind="play"]')
+        ?.textContent?.includes('Fade'),
     );
     // Trim the middle clip's end back to the break's start, from its edge on the timeline.
     const middle = page.locator('[data-lane="main"] [data-kind="gameplay"]').nth(1);
