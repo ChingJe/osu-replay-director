@@ -202,8 +202,7 @@ interface Span {
 /**
  * The level of a clip: its track's volume × its group's × its gain × its fades × its volume line
  * (`toVideo` maps the line's source time to video time) × the master volume (unless the master
- * normalises, see `masterGain`), and the `extra`
- * curves.
+ * normalises, see `masterGain`), and the `extra` curves.
  */
 function clipLevel(
   ctx: Context,

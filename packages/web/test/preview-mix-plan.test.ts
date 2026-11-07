@@ -93,13 +93,13 @@ describe('the preview’s mix of the time line', () => {
 
   it('cut at the playhead has the sounds of the whole mix from there on', async () => {
     const whole = (await mix(mixPlanOf(input(null)), ASSETS)).channels[0]!;
-    // Inside the play, well away from the video's own fades: a cut on the sound's frame grid.
+    // Inside the play, well away from the ends of the video: a cut on the sound's frame grid.
     const from = 14_000;
     const fromFrame = frameOfMs(from);
     const range = { start: (fromFrame * 1000) / PREVIEW_RATE, end: total, fadeMs: 0 };
     const heard = feed(mixPlanOf(input(range)), fromFrame);
     expect(heard.length).toBe(whole.length - fromFrame);
-    // Over the span in which the whole mix has no fade of its own (before the last two seconds): the
+    // Over the span that leaves out the last 2.5 seconds of the video: the
     // hits the cut keeps are the whole mix's, bit for bit; the ones that began before it are not in it.
     const until = whole.length - frameOfMs(2500);
     let checked = 0;

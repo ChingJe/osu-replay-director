@@ -4,8 +4,8 @@
  * sound, see `edit/`), and how the video and its audio are encoded and named.
  *
  * A job is plain data. The page builds it from what the player shows (the skin, the time line
- * the user edited, whose mix is the video's sound: the volumes of the player and of the studio's
- * listening are not part of it), so the video is what the preview showed; it travels over IPC
+ * the user edited, whose mix is the video's sound: the volumes the user listens at are not part
+ * of it), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
  * files the command line accepts. Every entry point reads a job with `parseExportJob`
  * (`parse-job.ts`): only a job of the current version is read, and `checkExportJob`
