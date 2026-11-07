@@ -13,7 +13,7 @@ import type { ExportJob, ExportQueueItem, PlacedElement, StoredLayoutPreset } fr
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { withLayout } from '../test-support/edit-timeline.ts';
+import { withLayout, withoutCardTransitions } from '../test-support/edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
@@ -368,8 +368,10 @@ describeWithFfmpeg('the video element', () => {
       rect: { x: 0, y: 0, width: 1920, height: 1080 },
       options: { ...base.options, file: open.sha256, fit: 'stretch', loop, audio: 'muted' },
     });
+    // No crossfade at the cards: the video is on top of everything and is read in every frame of
+    // the export, which a crossfade would show through the card (twice over for the second video).
     const withVideo = (elements: PlacedElement[]): ExportJob => {
-      const copy = withLayout(job, (layout) => {
+      const copy = withLayout(withoutCardTransitions(job), (layout) => {
         layout.elements = [...layout.elements.filter((entry) => entry.id !== id), ...elements];
       });
       copy.look.assets = [{ sha256: open.sha256, type: 'mp4', name: 'Open groups.mp4' }];

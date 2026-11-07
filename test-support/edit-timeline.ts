@@ -220,3 +220,21 @@ export function withLayout(
   };
   return copy;
 }
+
+/**
+ * `job` with a cut at every join with a card (the default project crossfades there). For a test of
+ * what a clip draws that is not about the transitions: a crossfade shows the clips beside a card
+ * (their elements and the play's held frame) through the card, so a test that reads every frame of
+ * a clip, or a clip's first frame, would read those instead.
+ */
+export function withoutCardTransitions(job: Readonly<ExportJob>): ExportJob {
+  const copy = structuredClone(job) as ExportJob;
+  for (const track of copy.timeline.video) {
+    for (const clip of track.clips) {
+      if ((clip.kind === 'gameplay' || clip.kind === 'scene') && clip.transitionIn !== null) {
+        clip.transitionIn = { kind: 'cut' };
+      }
+    }
+  }
+  return copy;
+}
