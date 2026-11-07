@@ -305,6 +305,9 @@ export interface GameplayClip extends ClipBase {
   transform: ClipTransform;
 }
 
+/** A transition with a window and an alignment: a fade through black or a crossfade. */
+export type WindowedTransition = Extract<Transition, { kind: 'fade' | 'crossfade' }>;
+
 export interface SceneClip extends ClipBase {
   kind: 'scene';
   /** It draws the card `look.scenes[scene]`; a kind of card can be on the time line several times. */

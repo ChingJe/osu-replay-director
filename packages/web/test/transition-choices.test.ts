@@ -1,11 +1,18 @@
 /**
- * The transition the Inspector's kind menu makes for a join: it keeps the length, and the
+ * What a transition can be set to at a card, in the Inspector and the settings alike: the kinds,
+ * and the transition the Inspector's kind menu makes for a join: it keeps the length, and the
  * alignment and game sound where the join has a use for them, and starts from the default for a
  * card when the join was a cut.
  */
 import { describe, expect, it } from 'vitest';
 import type { JoinKind, Transition } from '@ord/core/edit';
-import { transitionOfKind } from '../src/studio/panel/clip-transition.ts';
+import {
+  CARD_KINDS,
+  PLAY_KINDS,
+  hasCardSide,
+  kindOptions,
+  transitionOfKind,
+} from '../src/transition-choices.ts';
 
 const OPENING: JoinKind = { kind: 'card', card: 'left' };
 const CARDS: JoinKind = { kind: 'card', card: 'both' };
@@ -67,5 +74,29 @@ describe('the transition a kind menu makes', () => {
       kind: 'fastForward',
       speed: 16,
     });
+  });
+});
+
+describe('the choices of a kind menu', () => {
+  it('are named as the time line names them, and a card has no fast-forward or time skip', () => {
+    expect(kindOptions(CARD_KINDS)).toEqual([
+      { value: 'cut', label: 'Cut' },
+      { value: 'fade', label: 'Fade through black' },
+      { value: 'crossfade', label: 'Crossfade' },
+    ]);
+    expect(kindOptions(PLAY_KINDS).map((option) => option.value)).toEqual([
+      'cut',
+      'fade',
+      'crossfade',
+      'fastForward',
+      'timeJump',
+    ]);
+  });
+
+  it('tell a card beside a play from two cards and two plays', () => {
+    expect(hasCardSide(OPENING)).toBe(true);
+    expect(hasCardSide({ kind: 'card', card: 'right' })).toBe(true);
+    expect(hasCardSide(CARDS)).toBe(false);
+    expect(hasCardSide(PLAYS)).toBe(false);
   });
 });

@@ -6,64 +6,22 @@
  */
 
 import { TRANSITION_LIMITS, effectiveTransition, joinKind } from '@ord/core/edit';
-import type { ClipPlace, JoinKind, Transition } from '@ord/core/edit';
+import type { ClipPlace, Transition } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
+import {
+  ALIGN_OPTIONS,
+  CARD_KINDS,
+  PLAY_KINDS,
+  hasCardSide,
+  kindOptions,
+  transitionOfKind,
+} from '../../transition-choices.ts';
 import { formRow, numberField } from '../options-form.ts';
-import { TRANSITION_INFO, joinDescription, joinLabel } from '../timeline/labels.ts';
+import { joinDescription, joinLabel } from '../timeline/labels.ts';
 import type { PanelContext } from './context.ts';
-
-const TRANSITION_KINDS: readonly Transition['kind'][] = [
-  'cut',
-  'fade',
-  'crossfade',
-  'fastForward',
-  'timeJump',
-];
-
-/** The kinds a join with a card can have: no fast-forward or time skip, which need two plays. */
-const CARD_KINDS: readonly Transition['kind'][] = ['cut', 'fade', 'crossfade'];
-
-/**
- * The transition of `kind` for a join of kind `join`, with the length, alignment and game sound of
- * `from` where it has them (the defaults otherwise; a cut becomes the default for the join).
- */
-export function transitionOfKind(
-  kind: Transition['kind'],
-  from: Transition,
-  join: JoinKind,
-  fallback: Transition,
-): Transition {
-  const base = from.kind === 'cut' && join.kind === 'card' ? fallback : from;
-  const duration =
-    'durationMs' in base
-      ? base.durationMs
-      : kind === 'timeJump'
-        ? 1500
-        : kind === 'fade'
-          ? 600
-          : 800;
-  switch (kind) {
-    case 'cut':
-      return { kind };
-    case 'fastForward':
-      return { kind, speed: from.kind === 'fastForward' ? from.speed : 16 };
-    case 'timeJump':
-      return { kind, durationMs: duration };
-    default: {
-      // Alignment and game sound only mean something at a join of a card and a play.
-      const own = join.kind === 'card' && join.card !== 'both' && 'align' in base;
-      return {
-        kind,
-        durationMs: duration,
-        align: own ? base.align : join.kind === 'card' && join.card !== 'both' ? 'card' : 'center',
-        fadeGameplaySound: own ? base.fadeGameplaySound : false,
-      };
-    }
-  }
-}
 
 /** The rows of the transition into `place`'s clip; none for a clip with no join on its left. */
 export function transitionRows(
@@ -89,10 +47,7 @@ export function transitionRows(
         label: 'Transition',
         name: 'clip-transition',
         small: true,
-        options: (kind.kind === 'card' ? CARD_KINDS : TRANSITION_KINDS).map((option) => ({
-          value: option,
-          label: TRANSITION_INFO[option].name,
-        })),
+        options: kindOptions(kind.kind === 'card' ? CARD_KINDS : PLAY_KINDS),
         value: transition.kind,
         onChange: (next) => set(transitionOfKind(next, transition, kind, fallback)),
       }).element,
@@ -100,17 +55,14 @@ export function transitionRows(
   ];
   const windowed = transition.kind === 'fade' || transition.kind === 'crossfade';
   // Where the window lies: only a card and a play have a card's side to choose.
-  const choosesSide = kind.kind === 'card' && kind.card !== 'both' && windowed;
+  const choosesSide = hasCardSide(kind) && windowed;
   if (choosesSide) {
     const align = formRow(
       'Align',
       new Segmented<'card' | 'center'>({
         label: 'Where the transition lies',
         name: 'clip-transition-align',
-        options: [
-          { value: 'card', label: 'Card side' },
-          { value: 'center', label: 'Centered on the cut' },
-        ],
+        options: ALIGN_OPTIONS,
         value: transition.align,
         onChange: (align) => set({ ...transition, align }),
       }).element,

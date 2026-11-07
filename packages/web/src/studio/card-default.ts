@@ -4,7 +4,7 @@
  * the export settings). Only the settings change: no project, layout preset or other clip does.
  */
 
-import type { Transition } from '@ord/core/edit';
+import type { Transition, WindowedTransition } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES, joinKind } from '@ord/core/edit';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
@@ -27,15 +27,15 @@ const KIND_NAME = { fade: 'fade through black', crossfade: 'crossfade' } as cons
  * no game sound), so the rest stays as the default already has it.
  */
 export function cardDefaultFrom(
-  current: Readonly<Extract<Transition, { kind: 'fade' | 'crossfade' }>>,
+  current: Readonly<WindowedTransition>,
   join: { kind: 'card'; card: 'left' | 'right' | 'both' },
   before: Readonly<Transition>,
 ): Transition {
   if (join.card !== 'both') return { ...current };
   // A default that is a cut has no alignment to keep: the usual one stands.
   const kept = 'align' in before ? before : DEFAULT_TIMELINE_RULES.cardTransition;
-  const { align, fadeGameplaySound } = 'align' in kept ? kept : current;
-  return { ...current, align, fadeGameplaySound };
+  if (!('align' in kept)) return { ...current };
+  return { ...current, align: kept.align, fadeGameplaySound: kept.fadeGameplaySound };
 }
 
 /** Makes the transition into the clip `clipId` the default for cards; says so in a toast. */
