@@ -43,7 +43,8 @@ import { DrawOrderList } from './draw-order.ts';
 import { attachLibraryDrop } from './library-drop.ts';
 import type { LibraryDropHost } from './library-drop.ts';
 import { KeyController } from './key-controller.ts';
-import { headAction, renameTrackOrGroup, setTrackVolume } from './head-actions.ts';
+import { headAction } from './head-actions.ts';
+import { Renaming } from './renaming.ts';
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
 import type { MenuHost } from './menus.ts';
@@ -138,7 +139,7 @@ export class StudioTimeline {
   private drag: Drag | null = null;
   private razor = false;
   private snap = true;
-  private renaming: string | null = null;
+  private readonly renaming: Renaming;
   private rendering = false;
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
@@ -211,7 +212,7 @@ export class StudioTimeline {
         loop: () => config.loop.toggle(),
         link: () => toggleLink(state),
         sync: () => moveIntoSync(state),
-        group: () => this.group(),
+        group: () => void this.run({ type: 'group' }, false),
         ungroup: () => ungroupSelection(state),
         zoomOut: () => this.zoomBy(0.8),
         zoomIn: () => this.zoomBy(1.25),
@@ -244,6 +245,11 @@ export class StudioTimeline {
         this.status,
       ],
     );
+    this.renaming = new Renaming({
+      state,
+      render: () => this.render(),
+      rendering: () => this.rendering,
+    });
     this.pointer = {
       state,
       frameMs: () => config.frameMs(),
@@ -275,7 +281,7 @@ export class StudioTimeline {
     this.menus = {
       state,
       split: (alone) => splitSelection(state, onFrame(this.playhead, config.frameMs()), alone),
-      rename: (id) => this.rename(id),
+      rename: (id) => this.renaming.start(id),
       drawOrder: () => this.toggleOrder(true),
     };
     const signal = this.cleanup.signal;
@@ -316,11 +322,11 @@ export class StudioTimeline {
       if (this.drag === null) this.showGuide(null);
     });
     this.grid.addEventListener('click', (event) => this.click(event));
-    this.grid.addEventListener('dblclick', (event) => this.doubleClick(event));
+    this.grid.addEventListener('dblclick', (event) => this.renaming.doubleClick(event));
     this.grid.addEventListener('contextmenu', (event) => this.contextMenu(event));
-    this.grid.addEventListener('change', (event) => this.fieldChange(event));
-    this.grid.addEventListener('keydown', (event) => this.renameKey(event));
-    this.grid.addEventListener('focusout', (event) => this.renameBlur(event));
+    this.grid.addEventListener('change', (event) => this.renaming.fieldChange(event));
+    this.grid.addEventListener('keydown', (event) => this.renaming.key(event));
+    this.grid.addEventListener('focusout', (event) => this.renaming.blur(event));
     this.scroller.addEventListener(
       'wheel',
       (event) => {
@@ -515,7 +521,7 @@ export class StudioTimeline {
       elements: elementNames(state.layout),
       media: { has: hasAsset, name: assetName, lengths: mediaLengths() },
       selection: state.selected,
-      renaming: this.renaming,
+      renaming: this.renaming.id,
       defaultOffer: this.defaultOffer.current(state),
       marks: this.marks,
       inOut: state.project.inOut,
@@ -584,7 +590,7 @@ export class StudioTimeline {
     this.updateStatus();
     this.keys.refresh();
     this.drawWaves();
-    if (this.renaming !== null) {
+    if (this.renaming.id !== null) {
       const input = this.grid.querySelector<HTMLInputElement>('input.tl-rename');
       if (input !== null && input !== document.activeElement) {
         input.focus();
@@ -672,7 +678,7 @@ export class StudioTimeline {
     openContextMenu(items, event.clientX, event.clientY, this.element);
   }
 
-  // ---- Clicks, renaming and fields ------------------------------------------------------
+  // ---- Clicks ---------------------------------------------------------------------------
 
   private click(event: MouseEvent): void {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-act]');
@@ -689,56 +695,7 @@ export class StudioTimeline {
     headAction(this.config.state, button);
   }
 
-  private doubleClick(event: MouseEvent): void {
-    const name = (event.target as HTMLElement).closest<HTMLElement>('[data-act^="rename"]');
-    if (name === null) return;
-    const head = name.closest<HTMLElement>('[data-track], [data-group-head]')!;
-    this.rename(head.dataset.track ?? head.dataset.groupHead!);
-  }
-
-  /** Starts typing the name of the track or group `id`. */
-  private rename(id: string): void {
-    this.renaming = id;
-    this.render();
-  }
-
-  private finishRename(input: HTMLInputElement, keep: boolean): void {
-    const id = this.renaming;
-    this.renaming = null;
-    if (id !== null && keep) renameTrackOrGroup(this.config.state, id, input.value);
-    this.render();
-  }
-
-  private renameKey(event: KeyboardEvent): void {
-    const input = event.target as HTMLInputElement;
-    if (!input.classList?.contains('tl-rename')) return;
-    event.stopPropagation();
-    if (event.key === 'Enter') this.finishRename(input, true);
-    else if (event.key === 'Escape') this.finishRename(input, false);
-  }
-
-  private renameBlur(event: FocusEvent): void {
-    const input = event.target as HTMLInputElement;
-    if (!this.rendering && this.renaming !== null && input.classList?.contains('tl-rename')) {
-      this.finishRename(input, true);
-    }
-  }
-
-  private fieldChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.dataset.field !== 'track-volume') return;
-    if (!setTrackVolume(this.config.state, input.dataset.track!, Number(input.value))) {
-      this.render();
-    }
-  }
-
   // ---- Keys -----------------------------------------------------------------------------
-
-  /** Groups the selected tracks; the new group's name is typed at once. */
-  private group(): void {
-    const id = groupSelection(this.config.state);
-    if (id !== null) this.rename(id);
-  }
 
   /** Runs a timeline action of a key or a button; false when the timeline does not handle it. */
   run(action: TimelineAction, alone: boolean): boolean {
@@ -774,9 +731,12 @@ export class StudioTimeline {
       case 'link':
         toggleLink(state);
         return true;
-      case 'group':
-        this.group();
+      case 'group': {
+        // The new group's name is typed at once.
+        const id = groupSelection(state);
+        if (id !== null) this.renaming.start(id);
         return true;
+      }
       case 'ungroup':
         ungroupSelection(state);
         return true;

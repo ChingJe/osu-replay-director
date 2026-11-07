@@ -13,10 +13,8 @@ import { BUILTIN_STYLES } from '@ord/core';
 import type { PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { matchTimelineKey } from '../keys/shortcuts.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { StudioLayout } from './studio-layout.ts';
 import { createStudioTools } from './studio-tools.ts';
@@ -32,7 +30,7 @@ import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
-import { deleteSelectedElement, runStudioAction, studioKey } from './studio-actions.ts';
+import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
 import { studioTiming } from './studio-timing.ts';
 import { addAndReport } from './library-add.ts';
@@ -42,13 +40,12 @@ import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor.ts';
 import { MonitorHeader } from './monitor-header.ts';
 import { MonitorZoom } from './monitor-zoom.ts';
-import { nudgeClips } from './monitor-nudge.ts';
-import { clipsOnPicture } from './monitor-pick.ts';
+import { MonitorNudge } from './monitor-nudge.ts';
+import { StudioKeys } from './studio-keys.ts';
 import { createPickSurface } from './pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange, StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
-import { Nudge } from './nudge.ts';
 import { makeCardDefault } from './card-default.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
@@ -101,7 +98,8 @@ export class Studio {
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
   /** Arrow keys held down: their moves show live and become one step when they stop. */
-  private readonly nudging: Nudge<{ at: number; clips: readonly string[] }>;
+  private readonly nudging: MonitorNudge;
+  private readonly keys: StudioKeys;
   private open = false;
   private looping = false;
   /** What the player's renderer reads of the time line (see `studioTiming`). */
@@ -120,10 +118,10 @@ export class Studio {
       initial: config.layout.prefs,
       save: (layout) => config.layout.save(layout),
     });
-    this.nudging = new Nudge({
-      show: (_run, start, dx, dy) => state.previewEdit(nudgeClips(start.clips, start.at, dx, dy)),
-      finish: () => state.finish('Nudge on the picture'),
-      cancel: () => state.cancel(),
+    this.nudging = new MonitorNudge({
+      state,
+      targetsAt: (at) => this.plans.targetsAt(at),
+      time: () => this.playhead.time,
     });
     this.button = el(
       'button',
@@ -333,9 +331,21 @@ export class Studio {
       'abort',
       keepWhileOpen(() => state.projects),
     );
+    this.keys = new StudioKeys({
+      isOpen: () => this.open,
+      state,
+      nudging: this.nudging,
+      workspaces: this.workspaces,
+      zoom: this.zoom,
+      monitor: this.monitor,
+      timeline: this.timeline,
+      preview: this.preview,
+      act: (action) => this.act(action),
+      runTimeline: (action, alone) => this.runTimeline(action, alone),
+    });
     // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
     // before the player's own shortcuts on the window.
-    document.addEventListener('keydown', (event) => this.key(event), {
+    document.addEventListener('keydown', (event) => this.keys.key(event), {
       signal: this.lifetime.signal,
     });
     // The arrows' moves end when the key is released, or anything is clicked.
@@ -577,7 +587,7 @@ export class Studio {
         return;
       }
       case 'nudge':
-        this.nudge(action.dx, action.dy);
+        this.nudging.move(action.dx, action.dy);
         return;
       case 'delete':
         deleteSelectedElement(state);
@@ -609,19 +619,6 @@ export class Studio {
     if (!done) this.timeline.run(action, alone);
   }
 
-  /**
-   * Moves the selected clips on the picture by `dx`, `dy`: the moves of keys held down (or
-   * pressed in quick succession) show live and become one step of the history once they stop.
-   */
-  private nudge(dx: number, dy: number): void {
-    // Only the clips on the picture: the edit refuses the whole move for one that is not.
-    const at = this.playhead.time;
-    const clips = clipsOnPicture(this.plans.targetsAt(at), this.config.state.selected.clips);
-    if (clips.length === 0) return;
-    // The frame the moves start from: the playhead's, when the run began.
-    this.nudging.move(clips.join(','), dx, dy, () => ({ at, clips }));
-  }
-
   /** Plays the whole video from its start (P, and the toolbar's Preview). */
   private previewWhole(): void {
     const problem = this.exportProblem();
@@ -634,141 +631,6 @@ export class Studio {
   }
 
   // ---- Keys ----------------------------------------------------------------------------
-
-  /** Whether the timeline has the keyboard focus (the arrows then step frames). */
-  private timelineFocused(): boolean {
-    return this.timeline.element.contains(document.activeElement);
-  }
-
-  private key(event: KeyboardEvent): void {
-    const target = event.target as Element | null;
-    if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
-    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) {
-      // The control acts on the key itself. Over the thumbnail, the player's own shortcuts on
-      // the window must not act on it too: the playback under the workspace is paused and
-      // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
-      // typed into keeps every key from them (a digit would set the playback speed).
-      // Shortcuts with Ctrl, Cmd or Alt (export…) are not the field's: they go on.
-      const typing =
-        target?.matches?.('input:not([type="range"]), textarea') === true &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey;
-      if (this.open && (this.workspaces.thumbnail || typing)) event.stopPropagation();
-      return;
-    }
-    if (event.code === 'Escape' && this.escape()) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    if (this.open && this.workspaces.key(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    // Space held over a zoomed monitor pans it.
-    if (this.open && this.zoom.key(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    const action = studioKey(event);
-    // The timeline's keys (the arrows step a frame only while it has the focus).
-    const timelineKey =
-      this.open &&
-      !this.workspaces.thumbnail &&
-      !(action?.type === 'nudge' && !this.timelineFocused())
-        ? matchTimelineKey(event)
-        : null;
-    if (timelineKey !== null && (action === null || action.type === 'nudge')) {
-      this.nudging.end();
-      if (this.config.state.dragging || this.timeline.dragging) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (
-        event.repeat &&
-        timelineKey.action.type !== 'frame' &&
-        timelineKey.action.type !== 'nudge'
-      )
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      this.runTimeline(timelineKey.action, timelineKey.alone);
-      return;
-    }
-    if (action === null) return;
-    if (action.type !== 'toggle' && (!this.open || this.workspaces.thumbnail)) return;
-    // The arrows move the clips selected only while the monitor has the keyboard (and some are
-    // selected); else they are the player's jumps.
-    if (
-      action.type === 'nudge' &&
-      !(this.monitor.focused && this.state.selected.clips.length > 0)
-    ) {
-      return;
-    }
-    if (action.type === 'nudge' && this.nudging.active) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.act(action);
-      return;
-    }
-    // Any other key ends a run of moves first.
-    this.nudging.end();
-    // While something is dragged, keys would change the project under the drag.
-    if (this.config.state.dragging || this.timeline.dragging) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
-      return;
-    // Delete acts on the element when it was selected last; else on the timeline's clips.
-    if (action.type === 'delete' && this.config.state.lastSelected !== 'element') {
-      const timeline = matchTimelineKey(event);
-      if (timeline !== null) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.runTimeline(timeline.action, timeline.alone);
-      }
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.act(action);
-  }
-
-  /**
-   * Esc in the studio: cancels a drag, pauses the preview, drops the selection. With nothing to
-   * cancel it does nothing, so that a press too many loses no work: it neither closes the studio
-   * (E does) nor goes back to the library as the player's Esc does, and it never leaves
-   * fullscreen (F11 does). Returns whether the key is taken from the player.
-   */
-  private escape(): boolean {
-    if (this.open && this.workspaces.thumbnail) {
-      this.workspaces.escape();
-      return true;
-    }
-    if (this.nudging.cancel()) return true;
-    if (this.monitor.cancel() || this.timeline.cancel()) return true;
-    if (this.preview.playing) {
-      this.preview.pause();
-      return true;
-    }
-    if (!this.open) return false;
-    const { state } = this.config;
-    if (this.timeline.razorOn) {
-      this.timeline.setRazor(false);
-      return true;
-    }
-    if (state.element !== null || state.hasSelection) {
-      state.deselectAll();
-      return true;
-    }
-    return true;
-  }
 
   destroy(): void {
     this.nudging.dispose();
