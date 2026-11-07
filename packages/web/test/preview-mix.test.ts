@@ -76,7 +76,6 @@ function setUp(options: { normalize?: number | null } = {}) {
     frameMs: 1000 / 60,
     offline: new Set<string>(),
     volume: { music: 100, effects: 100 },
-    fades: { inMs: 0, outMs: 0 },
     solo: new Set<string>(),
     normalize: options.normalize ?? null,
   } satisfies MixProject;

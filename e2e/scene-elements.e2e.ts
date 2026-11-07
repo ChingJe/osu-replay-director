@@ -864,7 +864,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
     // When the play fails is what the engine finds: a short export of it says.
     const probe = structuredClone(job);
     probe.source = source;
-    probe.output = { ...probe.output, range: { start: 0, end: 500 } };
+    probe.output = { ...probe.output, range: { start: 0, end: 500, fadeMs: 0 } };
     const probed = await runExport(
       page,
       quickJob(probe, path.join(launched.tempDir, 'out'), 'probe'),

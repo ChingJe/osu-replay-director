@@ -45,7 +45,6 @@ export interface MixProject {
   /** The hashes of the files the library lacks. */
   readonly offline: ReadonlySet<string>;
   readonly volume: { readonly music: number; readonly effects: number };
-  readonly fades: { readonly inMs: number; readonly outMs: number };
   /** The audio tracks soloed in the timeline. */
   readonly solo: ReadonlySet<string>;
   /** The loudness the export normalises to (LUFS); null when it does not normalise. */
@@ -105,7 +104,7 @@ export class PreviewMix {
       // On the sound's own frame grid, so that the plan's time 0 is a whole sample of the video.
       const fromFrame = frameOfMs(Math.max(0, start));
       const from = (fromFrame * 1000) / PREVIEW_RATE;
-      // A cut that starts at the end has nothing to say; the master fades are the export's, at the video's own ends.
+      // A cut that starts at the end has nothing to say.
       if (!(from < total)) return null;
       const plan = mixPlanOf({
         timeline: project.timeline,
@@ -117,10 +116,9 @@ export class PreviewMix {
         sounds,
         media,
         volume: project.volume,
-        // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
-        fades: { inMs: from > 0 ? 0 : project.fades.inMs, outMs: project.fades.outMs },
         solo: { preview: true, tracks: project.solo },
-        range: from > 0 ? { start: from, end: total } : null,
+        // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
+        range: from > 0 ? { start: from, end: total, fadeMs: 0 } : null,
       });
       return { plan, fromFrame };
     };
@@ -157,12 +155,7 @@ export class PreviewMix {
    * mixing came before is not applied (the newer one measures again).
    */
   private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
-    const key = JSON.stringify([
-      project.volume,
-      project.fades,
-      project.normalize,
-      [...project.offline],
-    ]);
+    const key = JSON.stringify([project.volume, project.normalize, [...project.offline]]);
     const last = this.measured;
     if (
       last !== null &&
@@ -204,7 +197,6 @@ export class PreviewMix {
       sounds,
       media,
       volume: project.volume,
-      fades: project.fades,
       solo: { preview: false, tracks: new Set() },
       range: null,
     });

@@ -81,7 +81,6 @@ export async function exportAudio(
     sounds,
     media: mixed,
     volume: job.audio,
-    fades: { inMs: job.audio.fadeInMs, outMs: job.audio.fadeOutMs },
     solo: { preview: false, tracks: new Set() },
     range: job.output.range,
   });

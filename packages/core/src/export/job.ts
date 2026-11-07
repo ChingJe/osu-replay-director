@@ -353,9 +353,11 @@ export interface ExportJob {
   /**
    * Where and under which name, and `range`: only video ms `[start, end)` (from the in point to
    * the out point; `start` on a frame of the video), the frames of which are the whole video's
-   * own; null for the whole video.
+   * own; null for the whole video. `fadeMs`: the picture fades in from black and out to black
+   * over this long at the two ends of the range, and so does the sound; 0 (no fade) or
+   * `RANGE_FADE_LIMITS`. Each fade lasts at most half the range.
    */
-  output: OutputSettings & { range: { start: number; end: number } | null };
+  output: OutputSettings & { range: { start: number; end: number; fadeMs: number } | null };
   /**
    * What the osu! website told of the play when the job was made (`online.ts`), which the video
    * draws instead of asking again: it asks the website nothing.

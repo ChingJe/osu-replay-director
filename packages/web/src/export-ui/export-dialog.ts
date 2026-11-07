@@ -269,6 +269,14 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     /** The marks on the frame grid of the video as it is set to be written. */
     const gridRange = (): ReturnType<typeof rangeOnGrid> | null =>
       marked === null ? null : rangeOnGrid(marked, draft.video.fps, host.marks.end);
+    /** `range` as the job writes it: the fade at its ends stays as it is (none until it is offered). */
+    const withFade = (range: {
+      start: number;
+      end: number;
+    }): NonNullable<typeof draft.output.range> => ({
+      ...range,
+      fadeMs: draft.output.range?.fadeMs ?? 0,
+    });
     const rangeSelect = new Segmented<'whole' | 'marks'>({
       label: 'Range',
       name: 'export-range',
@@ -278,7 +286,8 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       ],
       value: draft.output.range === null ? 'whole' : 'marks',
       onChange: (value) => {
-        draft.output.range = value === 'marks' ? (gridRange()?.range ?? null) : null;
+        const range = value === 'marks' ? gridRange()?.range : undefined;
+        draft.output.range = range === undefined ? null : withFade(range);
         update();
       },
     });
@@ -292,7 +301,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     /** Keeps the range on the frame grid of the frame rate now, and says so beside it. */
     const updateRange = (): void => {
       const grid = gridRange();
-      if (draft.output.range !== null && grid !== null) draft.output.range = grid.range;
+      if (draft.output.range !== null && grid !== null) draft.output.range = withFade(grid.range);
       rangeNote.textContent =
         grid === null
           ? 'Set In and Out in the studio (I and O) to write only a part.'

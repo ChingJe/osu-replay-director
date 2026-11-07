@@ -124,7 +124,7 @@ describe('the shells of later steps', () => {
       ...current,
       version: EXPORT_JOB_VERSION,
       timeline: timeline(),
-      output: { ...current.output, range: { start: 10_000, end: 20_000 } },
+      output: { ...current.output, range: { start: 10_000, end: 20_000, fadeMs: 0 } },
     };
     expect(EXPORT_JOB_VERSION).toBe(1);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);

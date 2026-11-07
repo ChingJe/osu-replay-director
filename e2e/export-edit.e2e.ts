@@ -163,7 +163,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     // animations have been running since the clip began.
     const from = 60;
     const to = 100;
-    const range = { start: from * FRAME_MS, end: to * FRAME_MS };
+    const range = { start: from * FRAME_MS, end: to * FRAME_MS, fadeMs: 0 };
     const item = await runExport(page, named(pictures, 'range', range));
     expect(item.error).toBeNull();
     const part = await drawnFrameHashes(page, item);
@@ -180,6 +180,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
       named(pictures, 'range-card', {
         start: cardFrom * FRAME_MS,
         end: (cardFrom + 10) * FRAME_MS,
+        fadeMs: 0,
       }),
     );
     expect(card.error).toBeNull();
@@ -187,7 +188,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     // And from the very first frame of a clip, and with motion blur.
     const start = await runExport(
       page,
-      named(pictures, 'range-start', { start: 0, end: 20 * FRAME_MS }),
+      named(pictures, 'range-start', { start: 0, end: 20 * FRAME_MS, fadeMs: 0 }),
     );
     expect(await drawnFrameHashes(page, start)).toEqual(whole.slice(0, 20));
     const blurred = structuredClone(pictures);
@@ -195,7 +196,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     const blurWhole = await runExport(page, named(blurred, 'blur-whole'));
     const blurRange = await runExport(
       page,
-      named(blurred, 'blur-range', { start: 70 * FRAME_MS, end: 80 * FRAME_MS }),
+      named(blurred, 'blur-range', { start: 70 * FRAME_MS, end: 80 * FRAME_MS, fadeMs: 0 }),
     );
     expect(await drawnFrameHashes(page, blurRange)).toEqual(
       (await drawnFrameHashes(page, blurWhole)).slice(70, 80),

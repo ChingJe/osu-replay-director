@@ -386,9 +386,11 @@ describe('audioSchedule: failure', () => {
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     value.links.push(link('f', 'fs'));
     const whole = schedule(value, {}, facts4800).gameplay.find((s) => s.kind === 'fail')!;
-    const cut = schedule(value, { range: { start: 5300, end: 6000 } }, facts4800).gameplay.find(
-      (s) => s.kind === 'fail',
-    )!;
+    const cut = schedule(
+      value,
+      { range: { start: 5300, end: 6000, fadeMs: 0 } },
+      facts4800,
+    ).gameplay.find((s) => s.kind === 'fail')!;
     expect(whole.source.from).toBe(4800);
     // The speed falls 1 → 0 over 1500 ms: 300 ms in, 300 − 300² / 3000 = 270 ms of the source passed.
     expect(cut.source.from).toBeCloseTo(4800 + 270, 9);

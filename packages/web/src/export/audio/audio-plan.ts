@@ -76,12 +76,14 @@ export interface MixPlanInput {
   readonly media: Pick<MixedMedia, 'files' | 'gainOf'>;
   /** The music and effects volumes, 0–100. */
   readonly volume: { readonly music: number; readonly effects: number };
-  /** The whole video's fades, ms (see `AudioScheduleOptions.fadeInMs`). */
-  readonly fades: { readonly inMs: number; readonly outMs: number };
   /** Preview: the user's solo applies. The export never has it. */
   readonly solo: { readonly preview: boolean; readonly tracks: ReadonlySet<string> };
-  /** Only video ms `[start, end)`, as time 0 on; null for the whole video. */
-  readonly range: { readonly start: number; readonly end: number } | null;
+  /** Only video ms `[start, end)`, as time 0 on, fading over `fadeMs` at its ends; null for the whole video. */
+  readonly range: {
+    readonly start: number;
+    readonly end: number;
+    readonly fadeMs: number;
+  } | null;
 }
 
 /** The plan of the time line for `input`. Pure. */
@@ -93,8 +95,6 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     offline: input.offline,
     elements: jobElements(input.layout, input.assets),
     frameMs: input.frameMs,
-    fadeInMs: input.fades.inMs,
-    fadeOutMs: input.fades.outMs,
   });
   const { sounds } = input;
   return planMix({

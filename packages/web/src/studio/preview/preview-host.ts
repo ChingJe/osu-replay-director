@@ -423,7 +423,6 @@ export class PreviewHost {
       frameMs: 1000 / prefs.export.video.fps,
       offline: absent,
       volume: prefs.volume,
-      fades: { inMs: prefs.export.audio.fadeInMs, outMs: prefs.export.audio.fadeOutMs },
       solo: this.config.solo(),
       normalize: prefs.export.audio.normalize ? prefs.export.audio.targetLufs : null,
     };

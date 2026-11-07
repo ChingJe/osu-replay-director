@@ -1,70 +1,109 @@
 import { describe, expect, it } from 'vitest';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { gainAt } from '../src/edit/gain-curve.ts';
-import { playTimeline, schedule } from './edit-audio-fixtures.ts';
-import { scene, videoTrack } from './edit-fixtures.ts';
-
-const FADES = { fadeInMs: 500, fadeOutMs: 1000 };
+import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { media, scene, song, audioTrack, videoTrack } from './edit-fixtures.ts';
 
 /** A 4 s video of gameplay, or of a card first and then the gameplay. */
-function video(cardFirst: boolean) {
+function video(cardFirst = false): EditTimeline {
   const value = playTimeline([[1000, 5000]]);
   if (cardFirst) value.video.unshift(videoTrack('c', [scene('card', 0, 1000)]));
   return value;
 }
 
-describe('audioSchedule: the whole video fades', () => {
-  it('fades the master in and out when the video starts with gameplay', () => {
-    const { master, durationMs } = schedule(video(false), FADES);
-    expect(durationMs).toBe(4000);
-    expect(gainAt(master, 0)).toBe(0);
-    expect(gainAt(master, 250)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 500)).toBe(1);
-    expect(gainAt(master, 3000)).toBe(1);
-    expect(gainAt(master, 3500)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 4000)).toBe(0);
+/** A video with every kind of sound the schedule has levels for. */
+function everything(masterDb: number): EditTimeline {
+  const value = playTimeline([[1000, 5000]]);
+  value.audio.push(audioTrack('m', [song('song', 0, 0, 2000), media('file', 500, 1000)]));
+  value.master = { ...value.master, volumeDb: masterDb };
+  return value;
+}
+
+/** Every level of a schedule that is not a stem's, to compare two schedules. */
+function levels(value: ReturnType<typeof schedule>) {
+  return [
+    ...value.gameplay.map((entry) => entry.level),
+    ...value.songs.map((entry) => entry.level),
+    ...value.media.map((entry) => entry.level),
+    ...value.oneShots.map((entry) => entry.level),
+  ];
+}
+
+describe('audioSchedule: the master volume', () => {
+  it('multiplies the level of every sound by the master volume', () => {
+    const plain = schedule(everything(0));
+    const quieter = schedule(everything(-6));
+    expect(levels(plain).length).toBeGreaterThanOrEqual(2);
+    levels(quieter).forEach((level, index) => {
+      expect(level.constant).toBeCloseTo(levels(plain)[index]!.constant * 10 ** (-6 / 20), 12);
+      expect(level.constant).toBeCloseTo(0.501187, 5);
+    });
   });
 
-  it("defaults to the export's one second in and two seconds out", () => {
-    const { master } = schedule(video(false));
-    expect(gainAt(master, 500)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 1000)).toBe(1);
-    expect(gainAt(master, 2000)).toBe(1);
-    expect(gainAt(master, 3000)).toBeCloseTo(0.5, 9);
+  it('is a gain of exactly 1 and no master curve at 0 dB', () => {
+    const value = schedule(everything(0));
+    for (const level of levels(value)) expect(level.constant).toBe(1);
+    expect(value.master).toEqual([]);
   });
 
-  it('does not fade in a video that starts with something other than gameplay', () => {
-    const { master } = schedule(video(true), FADES);
-    expect(gainAt(master, 0)).toBe(1);
-    expect(gainAt(master, 3500)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 4000)).toBe(0);
+  it('takes a master of -60 dB as silence', () => {
+    for (const level of levels(schedule(everything(-60)))) expect(level.constant).toBe(0);
   });
 
-  it('puts the fades at both ends of a range, whatever the video starts with', () => {
+  it('does not touch the stems, which are the clips’ own', () => {
+    const [entry] = schedule(everything(-6)).gameplay;
+    expect(entry!.stems.music.constant).toBe(1);
+  });
+});
+
+describe('audioSchedule: the fades of a range', () => {
+  it('has no master curve for a range with no fade, and does not fade in at its start', () => {
     for (const cardFirst of [false, true]) {
       const { master, durationMs } = schedule(video(cardFirst), {
-        ...FADES,
-        range: { start: 1000, end: 3000 },
+        range: { start: 1000, end: 3000, fadeMs: 0 },
+      });
+      expect(durationMs).toBe(2000);
+      expect(master).toEqual([]);
+    }
+  });
+
+  it('has no master curve for the whole video, and does not fade a video that starts with gameplay', () => {
+    expect(schedule(video(false)).master).toEqual([]);
+    expect(schedule(video(true)).master).toEqual([]);
+  });
+
+  it('fades in and out at both ends of a range with a fade, whatever the video starts with', () => {
+    for (const cardFirst of [false, true]) {
+      const { master, durationMs } = schedule(video(cardFirst), {
+        range: { start: 1000, end: 3000, fadeMs: 500 },
       });
       expect(durationMs).toBe(2000);
       expect(gainAt(master, 0)).toBe(0);
+      expect(gainAt(master, 250)).toBeCloseTo(0.5, 9);
       expect(gainAt(master, 500)).toBe(1);
       expect(gainAt(master, 1000)).toBe(1);
-      expect(gainAt(master, 1500)).toBeCloseTo(0.5, 9);
+      expect(gainAt(master, 1750)).toBeCloseTo(0.5, 9);
       expect(gainAt(master, 2000)).toBe(0);
     }
   });
 
-  it('does not fade in a range from 0 of a video that starts with something other than gameplay', () => {
-    const { master } = schedule(video(true), { ...FADES, range: { start: 0, end: 2000 } });
-    expect(gainAt(master, 0)).toBe(1);
-    expect(gainAt(master, 2000)).toBe(0);
+  it('lasts half the range at most: 1000 ms over a range of 1500 ms is 750 ms', () => {
+    const { master, durationMs } = schedule(video(false), {
+      range: { start: 0, end: 1500, fadeMs: 1000 },
+    });
+    expect(durationMs).toBe(1500);
+    expect(gainAt(master, 0)).toBe(0);
+    expect(gainAt(master, 375)).toBeCloseTo(0.5, 9);
+    expect(gainAt(master, 750)).toBe(1);
+    expect(gainAt(master, 1125)).toBeCloseTo(0.5, 9);
+    expect(gainAt(master, 1500)).toBe(0);
   });
 
-  it('takes the lower of overlapping fades', () => {
-    const { master } = schedule(video(false), { fadeInMs: 3000, fadeOutMs: 3000 });
-    // Rising over 0–3000 and falling over 1000–4000: both are 2/3 at 2000.
-    expect(gainAt(master, 2000)).toBeCloseTo(2 / 3, 9);
-    expect(gainAt(master, 0)).toBe(0);
-    expect(gainAt(master, 4000)).toBe(0);
+  it('does not change the sounds’ levels', () => {
+    const plain = schedule(everything(0));
+    const faded = schedule(everything(0), { range: { start: 0, end: 4000, fadeMs: 500 } });
+    expect(faded.gameplay.map((entry) => levelAt(entry.level, 1000))).toEqual(
+      plain.gameplay.map((entry) => levelAt(entry.level, 1000)),
+    );
   });
 });

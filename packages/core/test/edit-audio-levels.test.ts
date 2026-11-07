@@ -267,7 +267,7 @@ describe('audioSchedule: range', () => {
   it('cuts the span out of the whole schedule and starts it at 0', () => {
     const value = base();
     const whole = schedule(value);
-    const part = schedule(value, { range: { start: 1800, end: 4000 } });
+    const part = schedule(value, { range: { start: 1800, end: 4000, fadeMs: 0 } });
     expect(part.durationMs).toBe(2200);
     expect(part.gameplay.map((s) => s.clipId)).toEqual(['s0', 's1']);
     for (const sound of part.gameplay) {
@@ -291,12 +291,12 @@ describe('audioSchedule: range', () => {
 
   it('leaves out what is outside and cuts the sounds off at the end', () => {
     const value = base();
-    const part = schedule(value, { range: { start: 3000, end: 3500 } });
+    const part = schedule(value, { range: { start: 3000, end: 3500, fadeMs: 0 } });
     expect(part.gameplay.map((s) => s.clipId)).toEqual(['s1']);
     expect(part.gameplay[0]).toMatchObject({ at: 0, duration: 500 });
     expect(part.songs).toHaveLength(1);
     expect(part.songs[0]).toMatchObject({ at: 0, duration: 500, from: 32_500 });
-    expect(schedule(value, { range: { start: 4600, end: 5000 } }).songs).toEqual([]);
+    expect(schedule(value, { range: { start: 4600, end: 5000, fadeMs: 0 } }).songs).toEqual([]);
     expect(part.durationMs).toBe(500);
   });
 
@@ -311,22 +311,24 @@ describe('audioSchedule: range', () => {
     const whole = schedule(value);
     const at = whole.oneShots[0]!.at;
     const length = whole.oneShots[0]!.duration;
-    const part = schedule(value, { range: { start: at, end: 5000 } });
+    const part = schedule(value, { range: { start: at, end: 5000, fadeMs: 0 } });
     expect(part.oneShots).toHaveLength(1);
     expect(part.oneShots[0]).toMatchObject({ at: 0, offset: 0 });
     near(part.oneShots[0]!.duration, length, 9);
     // Starting 300 ms into the whoosh keeps the rest of it, 300 ms gone.
-    const cut = schedule(value, { range: { start: at + 300, end: 5000 } }).oneShots[0]!;
+    const cut = schedule(value, { range: { start: at + 300, end: 5000, fadeMs: 0 } }).oneShots[0]!;
     expect(cut.at).toBe(0);
     near(cut.offset, 300, 9);
     near(cut.duration, length - 300, 9);
     // Ending 300 ms into it keeps the first 300 ms.
-    const head = schedule(value, { range: { start: 0, end: at + 300 } }).oneShots[0]!;
+    const head = schedule(value, { range: { start: 0, end: at + 300, fadeMs: 0 } }).oneShots[0]!;
     near(head.at, at, 9);
     near(head.duration, 300, 9);
     expect(head.offset).toBe(0);
     // Starting after the whoosh leaves it out.
-    expect(schedule(value, { range: { start: at + length, end: 5000 } }).oneShots).toEqual([]);
+    expect(
+      schedule(value, { range: { start: at + length, end: 5000, fadeMs: 0 } }).oneShots,
+    ).toEqual([]);
   });
 
   it('cuts silent windows of media to the range', () => {
@@ -388,7 +390,8 @@ describe('audioSchedule: range', () => {
     ]);
     const whole = schedule(value, { elements }).media[0]!;
     expect(whole.silentDuring).toEqual([{ at: 1500, duration: 1000 }]);
-    const part = schedule(value, { elements, range: { start: 2000, end: 5000 } }).media[0]!;
+    const part = schedule(value, { elements, range: { start: 2000, end: 5000, fadeMs: 0 } })
+      .media[0]!;
     expect(part.silentDuring).toEqual([{ at: 0, duration: 500 }]);
     expect(part.at).toBe(0);
     expect(part.inPoint).toBe(2000);
@@ -397,8 +400,10 @@ describe('audioSchedule: range', () => {
 
   it('clamps the range to the video and refuses an empty or malformed one', () => {
     const value = base();
-    expect(schedule(value, { range: { start: -500, end: 1_000_000 } }).durationMs).toBe(6000);
-    expect(schedule(value, { range: { start: 7000, end: 9000 } })).toStrictEqual({
+    expect(schedule(value, { range: { start: -500, end: 1_000_000, fadeMs: 0 } }).durationMs).toBe(
+      6000,
+    );
+    expect(schedule(value, { range: { start: 7000, end: 9000, fadeMs: 0 } })).toStrictEqual({
       durationMs: 0,
       master: [],
       gameplay: [],
@@ -406,14 +411,22 @@ describe('audioSchedule: range', () => {
       songs: [],
       media: [],
     });
-    expect(() => schedule(value, { range: { start: 100, end: 100 } })).toThrow(RangeError);
-    expect(() => schedule(value, { range: { start: 100, end: 50 } })).toThrow(RangeError);
-    expect(() => schedule(value, { range: { start: Number.NaN, end: 50 } })).toThrow(RangeError);
+    expect(() => schedule(value, { range: { start: 100, end: 100, fadeMs: 0 } })).toThrow(
+      RangeError,
+    );
+    expect(() => schedule(value, { range: { start: 100, end: 50, fadeMs: 0 } })).toThrow(
+      RangeError,
+    );
+    expect(() => schedule(value, { range: { start: Number.NaN, end: 50, fadeMs: 0 } })).toThrow(
+      RangeError,
+    );
   });
 
   it('is the same schedule as the whole one when the range is the whole video', () => {
     const value = base();
-    expect(schedule(value, { range: { start: 0, end: 6000 } })).toStrictEqual(schedule(value));
+    expect(schedule(value, { range: { start: 0, end: 6000, fadeMs: 0 } })).toStrictEqual(
+      schedule(value),
+    );
   });
 });
 
@@ -518,14 +531,14 @@ describe('audioSchedule: details that numbers pin down', () => {
     const value = playTimeline([[3000, 9000]], [], 1.5);
     value.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000, 'play')]));
     const play = facts({ start: 0, end: 100_000, clockRate: 1.5 });
-    const part = schedule(value, { range: { start: 1000, end: 3000 } }, play);
+    const part = schedule(value, { range: { start: 1000, end: 3000, fadeMs: 0 } }, play);
     expect(part.gameplay[0]!.source.from).toBe(3000 + 1000 * 1.5);
     expect(part.songs[0]!.from).toBe(10_000 + 1000 * 1.5);
     const normal = playTimeline([[3000, 9000]], [], 1.5);
     normal.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000)]));
-    expect(schedule(normal, { range: { start: 1000, end: 3000 } }, play).songs[0]!.from).toBe(
-      11_000,
-    );
+    expect(
+      schedule(normal, { range: { start: 1000, end: 3000, fadeMs: 0 } }, play).songs[0]!.from,
+    ).toBe(11_000);
   });
 
   it('does not include a one-shot at the end of the range', () => {
@@ -537,8 +550,10 @@ describe('audioSchedule: details that numbers pin down', () => {
       [{ kind: 'fastForward', speed: 16 }],
     );
     const at = schedule(value).oneShots[0]!.at;
-    expect(schedule(value, { range: { start: 0, end: at } }).oneShots).toEqual([]);
-    expect(schedule(value, { range: { start: 0, end: at + 1 } }).oneShots).toHaveLength(1);
+    expect(schedule(value, { range: { start: 0, end: at, fadeMs: 0 } }).oneShots).toEqual([]);
+    expect(schedule(value, { range: { start: 0, end: at + 1, fadeMs: 0 } }).oneShots).toHaveLength(
+      1,
+    );
   });
 
   it('lists only the silent windows that meet a media clip', () => {

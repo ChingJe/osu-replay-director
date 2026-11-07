@@ -20,11 +20,9 @@ import type {
   GameplayAudioClip,
   MediaAudioClip,
   SongClip,
-  VideoClip,
 } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { minCurve, rampDown, rampUp } from './gain-curve.ts';
-import { DEFAULT_AUDIO_MIX } from '../export/job.ts';
 import { gameplayAudioPair } from './links.ts';
 import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -36,8 +34,11 @@ export interface AudioScheduleOptions {
   preview: boolean;
   /** The soloed audio tracks' ids (the preview only). */
   solo: ReadonlySet<string>;
-  /** Only video ms `[start, end)`, with the video's fades at its ends; null for the whole video. */
-  range: { start: number; end: number } | null;
+  /**
+   * Only video ms `[start, end)`; null for the whole video. `fadeMs` fades the sound in and out
+   * at the two ends of the span (each fade at most half the span); 0: the span is cut hard.
+   */
+  range: { start: number; end: number; fadeMs: number } | null;
   /** The hashes of missing files: their clips are left out (silent). */
   offline: ReadonlySet<string>;
   /**
@@ -48,17 +49,12 @@ export interface AudioScheduleOptions {
   elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /** The project's frame length, ms (a transition under two frames is a cut). */
   frameMs: number;
-  /**
-   * The whole video's fade in at its start, ms: the master curve rises over this. Applies only
-   * when the video starts with a gameplay clip (as the export's does), or when `range` starts
-   * after 0 (the span must not begin with a click). Default: the export's, `DEFAULT_AUDIO_MIX`.
-   */
-  fadeInMs?: number;
-  /** The fade out at the video's end (the range's end with a `range`), ms. Default as `fadeInMs`. */
-  fadeOutMs?: number;
 }
 
-/** A linear gain over video time: `constant` times every curve; exactly 1 (no curves) at 0 dB. */
+/**
+ * A linear gain over video time: `constant` times every curve; exactly 1 (no curves) at 0 dB. The
+ * master volume (`EditTimeline.master`) is part of `constant`.
+ */
 export interface Level {
   constant: number;
   curves: GainCurve[];
@@ -80,9 +76,9 @@ export interface AudioSchedule {
   /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
   /**
-   * The whole mix's gain over the video's time: its fade in and out (see `fadeInMs`,
-   * `fadeOutMs`); the schedule's other levels do not include it. Loudness normalisation is the
-   * mixer's.
+   * The whole mix's gain over the video's time: the fades at the two ends of an exported range
+   * (`range.fadeMs`); empty without them. The schedule's other levels do not include it. Loudness
+   * normalisation is the mixer's.
    */
   master: GainCurve;
   /** Gameplay sound: each a source range played at a steady rate (or muted, in a fast-forward) at a time of the video, with its gains. */
@@ -169,31 +165,16 @@ interface FailJoin {
   edge: number;
 }
 
-/** Whether the first enabled picture of the video is gameplay (the export fades in only then). */
-function startsWithGameplay(timeline: Readonly<EditTimeline>): boolean {
-  let first: Readonly<VideoClip> | null = null;
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (!clip.disabled && (first === null || clip.start < first.start)) first = clip;
-    }
-  }
-  return first?.kind === 'gameplay';
-}
-
-/** The master curve of the span `[from, to)` of the video (in the span's own time, from 0). */
-function masterCurve(
-  timeline: Readonly<EditTimeline>,
-  options: Readonly<AudioScheduleOptions>,
-  from: number,
-  to: number,
-): GainCurve {
+/**
+ * The master curve of the span `[from, to)` of the video (in the span's own time, from 0): the
+ * range's fade in and out, each at most half the span; empty when the range does not fade.
+ */
+function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: number): GainCurve {
+  const fadeMs = options.range?.fadeMs ?? 0;
   const length = to - from;
-  const fadeInMs = options.fadeInMs ?? DEFAULT_AUDIO_MIX.fadeInMs;
-  const fadeOutMs = options.fadeOutMs ?? DEFAULT_AUDIO_MIX.fadeOutMs;
-  const fadeIn =
-    from > 0 || startsWithGameplay(timeline) ? rampUp(0, Math.min(fadeInMs, length)) : [];
-  return minCurve(fadeIn, rampDown(Math.max(0, length - fadeOutMs), length));
+  const fade = Math.min(fadeMs, length / 2);
+  if (!(fade > 0)) return [];
+  return minCurve(rampUp(0, fade), rampDown(length - fade, length));
 }
 
 /** Whether `track` is mixed: not muted (itself or by its group) and, with solo on, soloed. */
@@ -213,7 +194,8 @@ interface Span {
 
 /**
  * The level of a clip: its track's volume × its group's × its gain × its fades × its volume line
- * (`toVideo` maps the line's source time to video time), and the `extra` curves.
+ * (`toVideo` maps the line's source time to video time) × the master volume, and the `extra`
+ * curves.
  */
 function clipLevel(
   ctx: Context,
@@ -227,7 +209,13 @@ function clipLevel(
   const ofGroup: SpanGain =
     group === undefined ? { constant: 1, curve: [] } : groupVolumeGain(group, span.at, span.last);
   const line = volumeLineGain(clip.volume, toVideo, span.at, span.last);
-  return levelOf(dbGain(track.volumeDb) * dbGain(clip.gainDb) * ofGroup.constant * line.constant, [
+  const constant =
+    dbGain(track.volumeDb) *
+    dbGain(clip.gainDb) *
+    ofGroup.constant *
+    line.constant *
+    dbGain(ctx.timeline.master.volumeDb);
+  return levelOf(constant, [
     ofGroup.curve,
     rampUp(span.start, span.start + clip.fadeInMs),
     rampDown(span.end - clip.fadeOutMs, span.end),
@@ -486,7 +474,10 @@ function addWhoosh(
       duration: join.duration,
       offset: 0,
       sample: 'whoosh',
-      level: levelOf(dbGain(place.track.volumeDb) * ofGroup.constant, [ofGroup.curve]),
+      level: levelOf(
+        dbGain(place.track.volumeDb) * ofGroup.constant * dbGain(ctx.timeline.master.volumeDb),
+        [ofGroup.curve],
+      ),
     });
     return;
   }
@@ -511,11 +502,11 @@ function addWhoosh(
  *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
  *   40 ms).
  * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
- *   and the shapes above; 0 dB is exactly 1 and makes no curve.
+ *   the master volume and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose linked picture is an element following a track is silent in that
  *   track's fast-forwards and time skips; one whose file is missing (`options.offline`) is left out.
- * - **Master**: the whole mix fades in and out (`fadeInMs`, `fadeOutMs`); with a `range`, at both
- *   ends of that span.
+ * - **Master**: with a `range` that has a `fadeMs`, the whole mix fades in and out at both ends of
+ *   that span; nothing else fades it.
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
  *
  * Pure: the same input gives the same schedule.
@@ -594,5 +585,5 @@ export function audioSchedule(
   out.oneShots.sort((a, b) => a.at - b.at);
   out.songs.sort((a, b) => a.at - b.at);
   out.media.sort((a, b) => a.at - b.at);
-  return cutSchedule(out, from, to, timeline.clockRate, masterCurve(timeline, options, from, to));
+  return cutSchedule(out, from, to, timeline.clockRate, masterCurve(options, from, to));
 }

@@ -81,5 +81,8 @@ export const VOLUME_LIMITS = Object.freeze({
   gain: { min: -60, max: 24 },
 });
 
+/** The lengths of the fade at the ends of an exported range, ms (0 switches it off). */
+export const RANGE_FADE_LIMITS = Object.freeze({ min: 100, max: 10_000 });
+
 /** The loudness targets the master bus accepts, LUFS (YouTube plays at -14). */
 export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });

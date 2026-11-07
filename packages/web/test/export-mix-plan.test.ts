@@ -71,7 +71,7 @@ function scheduleOf(
   return audioSchedule(value, facts, {
     preview: false,
     solo: new Set(),
-    range,
+    range: range === null ? null : { ...range, fadeMs: 0 },
     offline: new Set(),
     elements: new Map(),
     frameMs: FRAME_MS,

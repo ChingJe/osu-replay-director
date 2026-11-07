@@ -50,7 +50,6 @@ function input(range: MixPlanInput['range']): MixPlanInput {
     sounds: sounds(),
     media: { files: new Map(), gainOf: () => 1 },
     volume: { music: 100, effects: 100 },
-    fades: { inMs: range === null ? 1000 : 0, outMs: 2000 },
     solo: { preview: true, tracks: new Set() },
     range,
   };
@@ -98,7 +97,7 @@ describe('the preview’s mix of the time line', () => {
     // Inside the play, well away from the video's own fades: a cut on the sound's frame grid.
     const from = 14_000;
     const fromFrame = frameOfMs(from);
-    const range = { start: (fromFrame * 1000) / PREVIEW_RATE, end: total };
+    const range = { start: (fromFrame * 1000) / PREVIEW_RATE, end: total, fadeMs: 0 };
     const heard = feed(mixPlanOf(input(range)), fromFrame);
     expect(heard.length).toBe(whole.length - fromFrame);
     // Over the span in which the whole mix has no fade of its own (before the last two seconds): the
@@ -122,7 +121,7 @@ describe('the preview’s mix of the time line', () => {
     const from = 14_000;
     const fromFrame = frameOfMs(from);
     const heard = feed(
-      mixPlanOf(input({ start: (fromFrame * 1000) / PREVIEW_RATE, end: total })),
+      mixPlanOf(input({ start: (fromFrame * 1000) / PREVIEW_RATE, end: total, fadeMs: 0 })),
       fromFrame,
     );
     const tail = heard.subarray(heard.length - 100);

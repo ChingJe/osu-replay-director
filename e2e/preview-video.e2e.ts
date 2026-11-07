@@ -208,7 +208,7 @@ async function editedBoxIsTheExports(
     ...job.output,
     folder: path.join(launched.tempDir, 'out'),
     fileNameTemplate: `compare-${name}`,
-    range: { start: first, end: first + 1700 },
+    range: { start: first, end: first + 1700, fadeMs: 0 },
   };
   const item = await runExport(page, job);
   expect(item.error).toBeNull();
