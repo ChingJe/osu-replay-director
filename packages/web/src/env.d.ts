@@ -114,8 +114,16 @@ interface OrdPreviewSnapshot {
   readonly dropped: number;
   /** The playbacks the preview holds. */
   readonly sessions: number;
-  /** Whether it has a sound, where the sound is (video ms) and whether it has run out of sound to play. */
-  readonly audio: { readonly on: boolean; readonly ms: number | null; readonly starved: boolean };
+  /**
+   * Whether it has a sound, where the sound is (video ms), whether it has run out of sound to
+   * play, and the gain at its output (the listening volume).
+   */
+  readonly audio: {
+    readonly on: boolean;
+    readonly ms: number | null;
+    readonly starved: boolean;
+    readonly gain: number;
+  };
   readonly size: { readonly width: number; readonly height: number } | null;
   /** A hash of the canvas's pixels, as the export's frame hashes are. */
   readonly hash: string | null;

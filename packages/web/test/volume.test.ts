@@ -4,6 +4,7 @@ import { MusicPlayer } from '../src/audio/music-player.ts';
 import { SampleBank } from '../src/audio/sample-bank.ts';
 import { DEFAULT_VOLUME, applyVolume, normalizePercent, volumeGain } from '../src/audio/volume.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
+import { listenGain, setListenMuted } from '../src/studio/listen-control.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 
 describe('volume gains', () => {
@@ -16,8 +17,8 @@ describe('volume gains', () => {
     expect(volumeGain(Number.NaN)).toBe(0);
   });
 
-  it('defaults to half the master volume, the music and the effects a little under full', () => {
-    expect(DEFAULT_VOLUME).toEqual({ master: 50, music: 80, effects: 80 });
+  it('defaults to half the master volume, the music, the effects and the studio a little under full', () => {
+    expect(DEFAULT_VOLUME).toEqual({ master: 50, music: 80, effects: 80, listen: 80 });
   });
 
   it('sets the master, music and effects gains on their nodes', () => {
@@ -25,13 +26,19 @@ describe('volume gains', () => {
     const master = context.createGain();
     const music = new MusicPlayer(context, { now: context.now, destination: master });
     const bank = new SampleBank(context, { destination: master });
-    applyVolume({ master: 50, music: 80, effects: 25 }, { master, music, effects: bank });
+    applyVolume(
+      { master: 50, music: 80, effects: 25, listen: 80 },
+      { master, music, effects: bank },
+    );
     const [, musicGain, bankGain] = context.gains;
     expect(master.gain.value).toBe(0.5);
     expect(musicGain!.gain.value).toBeCloseTo(0.8, 9);
     expect(bankGain!.gain.value).toBe(0.25);
     // Without the effects loaded yet, the others are set all the same.
-    applyVolume({ master: 100, music: 10, effects: 90 }, { master, music, effects: null });
+    applyVolume(
+      { master: 100, music: 10, effects: 90, listen: 80 },
+      { master, music, effects: null },
+    );
     expect(master.gain.value).toBe(1);
     expect(musicGain!.gain.value).toBeCloseTo(0.1, 9);
     expect(bankGain!.gain.value).toBe(0.25);
@@ -69,13 +76,30 @@ describe('stored volumes', () => {
     expect(normalizePercent(250)).toBe(100);
     expect(normalizePercent(-1)).toBe(0);
     expect(normalizePercent('50')).toBeNull();
-    expect(parsePrefs({ volume: { master: 20, music: 'loud', effects: 120 } }).volume).toEqual({
-      master: 20,
-      music: 80,
-      effects: 100,
-    });
+    expect(
+      parsePrefs({ volume: { master: 20, music: 'loud', effects: 120, listen: 33.3 } }).volume,
+    ).toEqual({ master: 20, music: 80, effects: 100, listen: 33 });
+    // Prefs saved before the studio had a listening volume of its own.
+    expect(parsePrefs({ volume: { master: 20, music: 30, effects: 40 } }).volume.listen).toBe(80);
+    expect(parsePrefs({ volume: { listen: 'loud' } }).volume.listen).toBe(80);
     expect(parsePrefs({ volume: 7 }).volume).toEqual(DEFAULT_PREFS.volume);
     // Prefs saved before there was a volume.
     expect(parsePrefs({ showHit300: true }).volume).toEqual(DEFAULT_VOLUME);
+  });
+});
+
+describe("the studio's listening volume", () => {
+  it('is a gain of its own, 80 % to start with, and 0 while it is muted', () => {
+    expect(DEFAULT_PREFS.volume.listen).toBe(80);
+    expect(listenGain(DEFAULT_PREFS.volume.listen)).toBe(0.8);
+    expect(listenGain(0)).toBe(0);
+    expect(listenGain(100)).toBe(1);
+    setListenMuted(true);
+    try {
+      expect(listenGain(80)).toBe(0);
+    } finally {
+      setListenMuted(false);
+    }
+    expect(listenGain(80)).toBe(0.8);
   });
 });

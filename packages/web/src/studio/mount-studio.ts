@@ -45,6 +45,8 @@ export interface StudioHost {
   frameMs(): number;
   /** The player's settings now. */
   prefs(): Prefs;
+  /** Keeps `percent` as the studio's listening volume. */
+  setListenVolume(percent: number): void;
   /** Applies settings a layout preset gives; the playback loads again when the look changed. */
   applyPrefs(next: Prefs): void;
   /** The user's layout presets. */
@@ -168,6 +170,7 @@ export function mountStudio(host: StudioHost): Studio {
     file: host.file,
     layout: host.layout,
     prefs: () => host.prefs(),
+    setListenVolume: (percent) => host.setListenVolume(percent),
     applyPrefs: (next) => host.applyPrefs(next),
     onToggle(open) {
       // Open, its button ("Player view") is in the top bar; closed, in the transport row,
@@ -186,6 +189,7 @@ export function mountStudio(host: StudioHost): Studio {
   top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);
   panel.insertControl(studio.inOutControls);
+  panel.insertControl(studio.listenControl);
   panel.insertControl(studio.button);
   return studio;
 }

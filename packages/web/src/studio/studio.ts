@@ -27,6 +27,7 @@ import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { IoControls } from './io-controls.ts';
+import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
@@ -71,6 +72,8 @@ export class Studio {
   readonly saveStatus: HTMLElement;
   /** The In and Out controls for the transport row under the monitor. */
   readonly inOutControls: HTMLElement;
+  /** The listening volume for the transport row, right of the In and Out controls. */
+  readonly listenControl: HTMLElement;
   /** The video's and the thumbnail's workspaces, and the top bar's switch between them. */
   readonly workspaces: StudioWorkspaces;
   private readonly config: StudioConfig;
@@ -86,6 +89,7 @@ export class Studio {
   private readonly zoom: MonitorZoom;
   private readonly preview: StudioPreview;
   private readonly io: IoControls;
+  private readonly listen: ListenControl;
   private readonly saved: SaveStatusChip;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
@@ -136,6 +140,12 @@ export class Studio {
     this.status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
     this.io = new IoControls({ run: (action) => this.runTimeline(action, false) });
     this.inOutControls = this.io.element;
+    this.listen = new ListenControl({
+      volume: () => this.config.prefs().volume.listen,
+      setVolume: (percent) => this.config.setListenVolume(percent),
+      changed: () => this.preview.volumeChanged(),
+    });
+    this.listenControl = this.listen.element;
     this.saved = new SaveStatusChip(config.file);
     this.saveStatus = this.saved.element;
 
@@ -278,6 +288,7 @@ export class Studio {
       open: () => this.open,
       looping: () => this.looping,
       solo: () => this.timeline.soloed,
+      listenGain: () => this.listenGain(),
       seekVideo: (ms) => this.seekVideo(ms),
       place: () => this.place(),
     });
@@ -319,6 +330,11 @@ export class Studio {
 
   get active(): boolean {
     return this.open;
+  }
+
+  /** The gain the preview plays at: the listening volume, 0 while it is muted. */
+  listenGain(): number {
+    return listenGain(this.config.prefs().volume.listen);
   }
 
   toggle(): void {

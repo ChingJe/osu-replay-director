@@ -60,7 +60,7 @@ export interface Prefs {
   auto: AutoSettings;
   /** Whether 300 judgements are drawn; off by default. */
   showHit300: boolean;
-  /** The master, music and effects volumes, in percent. */
+  /** The master, music and effects volumes of the player, and the studio's listening volume, in percent. */
   volume: VolumeSettings;
   library: LibraryPrefs;
   /** What the library does as the selection moves: the song preview, the leaderboard. */
@@ -178,6 +178,7 @@ function parseVolume(value: unknown): VolumeSettings {
   for (const channel of VOLUME_CHANNELS) {
     volume[channel] = normalizePercent(source[channel]) ?? DEFAULT_VOLUME[channel];
   }
+  volume.listen = normalizePercent(source.listen) ?? DEFAULT_VOLUME.listen;
   return volume;
 }
 

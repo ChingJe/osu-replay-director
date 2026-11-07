@@ -75,7 +75,7 @@ class FakeAudio implements PreviewAudio {
 describe('the preview player', () => {
   const streams: FakeAudio[] = [];
   const statuses: (PreviewStatus | null)[] = [];
-  let volume = { master: 100, music: 100, effects: 100 };
+  let volume = { master: 100, music: 100, effects: 100, listen: 80 };
 
   function make(): PreviewPlayer {
     return new PreviewPlayer({
@@ -103,7 +103,7 @@ describe('the preview player', () => {
     vi.stubGlobal('window', { setInterval, clearInterval, setTimeout, clearTimeout });
     streams.length = 0;
     statuses.length = 0;
-    volume = { master: 100, music: 100, effects: 100 };
+    volume = { master: 100, music: 100, effects: 100, listen: 80 };
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -139,7 +139,7 @@ describe('the preview player', () => {
   });
 
   it('follows the curve with the volume, then rests, then starts again from the preview time', async () => {
-    volume = { master: 50, music: 80, effects: 0 };
+    volume = { master: 50, music: 80, effects: 0, listen: 80 };
     const gain = volumeGain(50) * volumeGain(80);
     const player = make();
     player.setEnabled(true);
@@ -314,7 +314,7 @@ describe('the preview player', () => {
     last().ready();
     await wait(FADE_IN_MS + 500);
     expect(last().volume).toBeCloseTo(1, 5);
-    volume = { master: 20, music: 100, effects: 100 };
+    volume = { master: 20, music: 100, effects: 100, listen: 80 };
     await wait(100);
     expect(last().volume).toBeCloseTo(0.2, 5);
   });

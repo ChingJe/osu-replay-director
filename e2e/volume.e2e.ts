@@ -75,7 +75,7 @@ describe('the volume popover', () => {
     expect(after.gains.effects).toBeCloseTo(0.8, 6);
     expect(after.time).toBeCloseTo(paused.time, 3);
     expect(after.playing).toBe(false);
-    expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80 });
+    expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80, listen: 80 });
     expect(await page.textContent('[data-volume="popover"]')).toContain('40');
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({ path: path.join(screenshotDir, 'volume-popover.png') });
@@ -98,6 +98,59 @@ describe('the volume popover', () => {
     const state = await waitForPlayback(page, (snapshot) => snapshot.playing);
     expect(state.gains.master).toBeCloseTo(0.4, 6);
     expect(state.gains.music).toBeCloseTo(0.3, 6);
+  });
+});
+
+describe('the studio’s listening volume', () => {
+  const LISTEN = '[data-studio="listen-volume"]';
+  const gain = (): Promise<number> =>
+    page.evaluate(() => window.__ordTestPreview!.snapshot().audio.gain);
+  const gainIs = (expected: number): Promise<unknown> =>
+    page.waitForFunction(
+      (value) => Math.abs(window.__ordTestPreview!.snapshot().audio.gain - value) < 1e-9,
+      expected,
+    );
+
+  it('starts at 80 % in the transport row and is the only volume the preview plays at', async () => {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForFunction(() => window.__ordTestPreview?.snapshot().audio.on === true);
+    // The player's three volumes (40, 30, 80 %) do nothing in the studio, and their button gives its place.
+    expect(await page.isVisible('[data-player="volume"]')).toBe(false);
+    expect(await page.inputValue(LISTEN)).toBe('80');
+    expect(await page.textContent('[data-studio="listen-read"]')).toBe('80%');
+    await gainIs(0.8);
+    expect(await page.textContent('[data-studio="listen"]')).toContain('not in the video');
+    await mkdir(screenshotDir, { recursive: true });
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.screenshot({ path: path.join(screenshotDir, `studio-listen-${width}.png`) });
+    }
+  });
+
+  it('changes what is heard and keeps it as a machine setting, apart from the player’s volumes', async () => {
+    await page.locator(LISTEN).fill('30');
+    await gainIs(0.3);
+    expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80, listen: 30 });
+    // Muting silences the preview without touching the volume: the slider keeps its place.
+    await page.click('[data-studio="listen-mute"]');
+    await gainIs(0);
+    expect(await page.getAttribute('[data-studio="listen-mute"]', 'aria-pressed')).toBe('true');
+    expect(await page.inputValue(LISTEN)).toBe('30');
+    expect((await storedVolume()) as { listen: number }).toMatchObject({ listen: 30 });
+    // Moving the slider takes the mute off; the button does as well.
+    await page.locator(LISTEN).fill('50');
+    await gainIs(0.5);
+    expect(await page.getAttribute('[data-studio="listen-mute"]', 'aria-pressed')).toBe('false');
+    await page.click('[data-studio="listen-mute"]');
+    await gainIs(0);
+    await page.click('[data-studio="listen-mute"]');
+    await gainIs(0.5);
+    expect(await gain()).toBe(0.5);
+    expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80, listen: 50 });
   });
 
   it('logged no console errors', () => {

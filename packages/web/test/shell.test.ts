@@ -119,7 +119,7 @@ describe('remembered choices', () => {
         mods: [],
       },
       showHit300: false,
-      volume: { master: 50, music: 80, effects: 80 },
+      volume: { master: 50, music: 80, effects: 80, listen: 80 },
       library: {
         tab: 'beatmaps',
         filter: EMPTY_FILTER,
@@ -243,7 +243,7 @@ describe('remembered choices', () => {
         mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
       },
       showHit300: true,
-      volume: { master: 30, music: 100, effects: 0 },
+      volume: { master: 30, music: 100, effects: 0, listen: 80 },
       library: {
         tab: 'replays',
         filter: {

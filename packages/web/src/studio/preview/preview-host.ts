@@ -14,8 +14,6 @@ import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { LayoutRect, SceneKind, SceneLook } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import type { VolumeSettings } from '../../audio/volume.ts';
-import { volumeGain } from '../../audio/volume.ts';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
@@ -57,8 +55,10 @@ export interface PreviewHostConfig {
   readonly facts: Readonly<PlayFacts>;
   /** The playback to draw; null until it is loaded. */
   playback(): PreviewPlayback | null;
-  /** The player's settings now, with the volumes as they are set. */
+  /** The player's settings now. */
   prefs(): Prefs;
+  /** The gain the preview plays at: the listening volume, 0 while it is muted. */
+  listenGain(): number;
   /** Whether the player hides the HUD (H). */
   hudHidden(): boolean;
   /** The play's scene data, asked for when the time line shows scenes (made once). */
@@ -116,6 +116,8 @@ export class PreviewHost {
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
   private slowedBy = 0;
   private volumeAt = 0;
+  /** The gain the output was set to last. */
+  private listened = 1;
   private disposed = false;
   private lostReported = false;
 
@@ -186,9 +188,19 @@ export class PreviewHost {
   }
 
   /** Whether the preview has a sound (the computer has an audio output), and where it is, video ms. */
-  get audio(): { readonly on: boolean; readonly ms: number | null; readonly starved: boolean } {
+  get audio(): {
+    readonly on: boolean;
+    readonly ms: number | null;
+    readonly starved: boolean;
+    readonly gain: number;
+  } {
     const sound = this.sound;
-    return { on: sound !== null, ms: sound?.videoMs() ?? null, starved: sound?.starved ?? false };
+    return {
+      on: sound !== null,
+      ms: sound?.videoMs() ?? null,
+      starved: sound?.starved ?? false,
+      gain: this.listened,
+    };
   }
 
   /** The most playbacks the preview holds at once (see `PreviewRenderer.sessions`). */
@@ -320,7 +332,7 @@ export class PreviewHost {
         (ms) => this.config.seekPlayhead(ms),
       );
       this.config.stage.toggleAttribute('data-preview-on', this.visible);
-      this.applyVolume();
+      this.volumeChanged();
       this.dirty = true;
       this.config.changed();
     } catch (error) {
@@ -426,9 +438,10 @@ export class PreviewHost {
     };
   }
 
-  private applyVolume(): void {
-    const volume: VolumeSettings = this.config.prefs().volume;
-    this.sound?.setVolume(volumeGain(volume.master));
+  /** Takes the listening gain up at the output (the user moved the slider or muted). */
+  volumeChanged(): void {
+    this.listened = this.config.listenGain();
+    this.sound?.setVolume(this.listened);
   }
 
   /**
@@ -445,10 +458,10 @@ export class PreviewHost {
       this.lastHidden = hidden;
       this.dirty = true;
     }
-    // The volume of the sliders is the gain at the output; it is not in the mix.
+    // The listening volume is the gain at the output; it is not in the mix.
     if (now - this.volumeAt > 250) {
       this.volumeAt = now;
-      this.applyVolume();
+      this.volumeChanged();
     }
     transport.setLoop(this.config.loop());
     if (this.dirty) {

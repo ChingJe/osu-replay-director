@@ -102,7 +102,7 @@ describe('the prefs at start', () => {
     const { portable, machine } = splitPrefs({
       ...DEFAULT_PREFS,
       skinId: 'builtin:neon',
-      volume: { master: 10, music: 20, effects: 30 },
+      volume: { master: 10, music: 20, effects: 30, listen: 40 },
     });
     page({
       portable: { ...portable, selectedLayoutPreset: { id: 'layoutPreset:7', name: 'Mine' } },
@@ -111,7 +111,7 @@ describe('the prefs at start', () => {
     });
     expect(await initPrefs()).toEqual(['x']);
     expect(loadPrefs().skinId).toBe('builtin:neon');
-    expect(loadPrefs().volume).toEqual({ master: 10, music: 20, effects: 30 });
+    expect(loadPrefs().volume).toEqual({ master: 10, music: 20, effects: 30, listen: 40 });
     expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
@@ -140,12 +140,12 @@ describe('writing the prefs', () => {
   it('writes a run of changes once, a moment after the last, and only the half that changed', async () => {
     const { writes } = page(NONE);
     await initPrefs();
-    savePrefs({ ...loadPrefs(), volume: { master: 1, music: 2, effects: 3 } });
-    savePrefs({ ...loadPrefs(), volume: { master: 4, music: 5, effects: 6 } });
+    savePrefs({ ...loadPrefs(), volume: { master: 1, music: 2, effects: 3, listen: 7 } });
+    savePrefs({ ...loadPrefs(), volume: { master: 4, music: 5, effects: 6, listen: 8 } });
     expect(writes).toEqual([]);
     await vi.advanceTimersByTimeAsync(1000);
     expect(writes.map((write) => write.channel)).toEqual(['settings.writeMachine']);
-    expect(writes[0]!.settings.volume).toEqual({ master: 4, music: 5, effects: 6 });
+    expect(writes[0]!.settings.volume).toEqual({ master: 4, music: 5, effects: 6, listen: 8 });
     savePrefs({ ...loadPrefs(), skinId: 'builtin:neon' });
     await vi.advanceTimersByTimeAsync(1000);
     expect(writes.map((write) => write.channel)).toEqual([

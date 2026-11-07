@@ -88,6 +88,8 @@ export interface StudioConfig {
   readonly layoutPresets: LayoutPresetLibrary;
   /** The player's settings now. */
   prefs(): Prefs;
+  /** Keeps `percent` as the studio's listening volume (what the preview plays at; a machine setting). */
+  setListenVolume(percent: number): void;
   /** Applies settings a layout preset gives (the skin, the gameplay look, Auto, the export). */
   applyPrefs(next: Prefs): void;
   /** Where the thumbnail's data comes from. */

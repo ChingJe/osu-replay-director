@@ -29,6 +29,8 @@ export interface PreviewOwner {
   looping(): boolean;
   /** The audio tracks soloed in the timeline. */
   solo(): ReadonlySet<string>;
+  /** The gain the preview plays at: the listening volume, 0 while it is muted. */
+  listenGain(): number;
   /** Moves the playhead to video time `ms` and redraws what depends on it. */
   seekVideo(ms: number): void;
   /** Fits the monitor's layer to the picture (the preview's canvas came or went). */
@@ -64,6 +66,7 @@ export class StudioPreview {
           : { parts: config.parts(), session: current.session, songUrl: config.songUrl };
       },
       prefs: () => config.prefs(),
+      listenGain: () => this.studio.listenGain(),
       hudHidden: () => config.controller.hudHidden,
       scenes: () => config.scenes.playScenes(),
       solo: () => this.studio.solo(),
@@ -234,6 +237,11 @@ export class StudioPreview {
         return { time: this.beatmapTime, playing: this.host.playing };
       },
     };
+  }
+
+  /** The listening volume or its mute changed: the output takes it up at once. */
+  volumeChanged(): void {
+    this.host.volumeChanged();
   }
 
   /** One animation frame while the studio plays the video: the preview, the playhead. */

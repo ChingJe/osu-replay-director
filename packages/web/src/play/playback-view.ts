@@ -601,6 +601,10 @@ function mountOnce(
         videoPrefs: () => videoPrefs,
         frameMs: () => project.frameMs(),
         prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
+        setListenVolume: (listen) => {
+          volume = { ...volume, listen };
+          options.onVolumeChange(volume);
+        },
         applyPrefs: (next) => applyPrefs(next, here),
         layout: {
           prefs: loadPrefs().studio,

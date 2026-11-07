@@ -270,8 +270,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'The volume button opens three sliders: Master for everything, Music for the song and Effects for the hitsounds.',
       'The volumes are remembered for the next playback.',
+      'In the studio the preview plays at the Listen volume beside the In and Out controls instead (80% to start with), with a mute button. It changes only what you hear: the video is mixed by the project, never by these sliders.',
     ],
-    keywords: ['sound', 'audio', 'music', 'hitsound', 'effects', 'master', 'mute'],
+    keywords: ['sound', 'audio', 'music', 'hitsound', 'effects', 'master', 'mute', 'listen'],
     screen: 'player',
   },
   {

@@ -74,12 +74,13 @@ describe('buildExportJob', () => {
       buildExportJob({ source: auto, prefs: { ...DEFAULT_PREFS, volume }, project: project() });
     const reference = build(DEFAULT_PREFS.volume);
     const volumes: Prefs['volume'][] = [
-      { master: 0, music: 0, effects: 0 },
-      { master: 100, music: 100, effects: 100 },
-      { master: 10, music: 35, effects: 90 },
+      { master: 0, music: 0, effects: 0, listen: 0 },
+      { master: 100, music: 100, effects: 100, listen: 100 },
+      { master: 10, music: 35, effects: 90, listen: 55 },
       { ...DEFAULT_PREFS.volume, master: 3 },
       { ...DEFAULT_PREFS.volume, music: 99 },
       { ...DEFAULT_PREFS.volume, effects: 1 },
+      { ...DEFAULT_PREFS.volume, listen: 7 },
     ];
     for (const volume of volumes)
       expect(build(volume), JSON.stringify(volume)).toStrictEqual(reference);
@@ -90,7 +91,7 @@ describe('buildExportJob', () => {
       ...DEFAULT_PREFS,
       skinId: 'imported:mine',
       showHit300: true,
-      volume: { master: 10, music: 35, effects: 90 },
+      volume: { master: 10, music: 35, effects: 90, listen: 80 },
       playback: {
         ...DEFAULT_PREFS.playback,
         backgroundDim: 40,

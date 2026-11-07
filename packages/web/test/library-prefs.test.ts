@@ -19,7 +19,7 @@ describe('prefs saved before the library, appearance and Auto mods existed', () 
     expect(prefs.skinId).toBe('builtin:neon');
     expect(prefs.auto.cursor.style).toBe('lazer');
     expect(prefs.auto.mods).toEqual([]);
-    expect(prefs.volume).toEqual({ master: 10, music: 20, effects: 30 });
+    expect(prefs.volume).toEqual({ master: 10, music: 20, effects: 30, listen: 80 });
     expect(prefs.library).toEqual(DEFAULT_LIBRARY_PREFS);
     expect(prefs.appearance).toEqual(DEFAULT_APPEARANCE);
   });

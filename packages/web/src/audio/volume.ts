@@ -3,6 +3,9 @@
  * (the hit sounds') under it, each in percent. The gain a sound plays at is the product of
  * the volumes on its way out: master x music for the music, master x effects x the
  * beatmap's own sample volume for a hit sound.
+ *
+ * The studio has one volume of its own, `listen`: how loud its preview plays, whatever the
+ * player's three are. It changes what is heard only, never what a video is mixed to.
  */
 
 import { clampVolume } from './context.ts';
@@ -13,14 +16,22 @@ export interface VolumeSettings {
   readonly master: number;
   readonly music: number;
   readonly effects: number;
+  /** The studio's listening volume (percent, 0-100). */
+  readonly listen: number;
 }
 
-export type VolumeChannel = keyof VolumeSettings;
+/** The volumes of the player's popover and settings: all but the studio's. */
+export type VolumeChannel = Exclude<keyof VolumeSettings, 'listen'>;
 
 export const VOLUME_CHANNELS: readonly VolumeChannel[] = ['master', 'music', 'effects'];
 
 /** Full volume is far too loud next to other applications: half, with the parts a little under. */
-export const DEFAULT_VOLUME: VolumeSettings = Object.freeze({ master: 50, music: 80, effects: 80 });
+export const DEFAULT_VOLUME: VolumeSettings = Object.freeze({
+  master: 50,
+  music: 80,
+  effects: 80,
+  listen: 80,
+});
 
 /** A volume in percent, as stored: a whole number 0-100; anything else that is not a number is null. */
 export function normalizePercent(value: unknown): number | null {
