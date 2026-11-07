@@ -27,6 +27,7 @@ import type { Prefs } from '../../prefs.ts';
 import type { ToastKind } from '../../ui/toast.ts';
 import type { PlayScenes } from '../play-scenes.ts';
 import type { StudioState } from '../studio-state.ts';
+import type { MeterReading } from './level-bank.ts';
 import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
@@ -201,6 +202,11 @@ export class PreviewHost {
       starved: sound?.starved ?? false,
       gain: this.listened,
     };
+  }
+
+  /** The peaks of the sound being heard (the mixer's meters); null while nothing sounds. */
+  levels(): MeterReading | null {
+    return this.sound?.levels() ?? null;
   }
 
   /** The most playbacks the preview holds at once (see `PreviewRenderer.sessions`). */

@@ -16,6 +16,8 @@ import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
 import type { MediaCue, MixPlan, MusicCue, Pcm, SoundCue } from './mix-types.ts';
 import type { MixAssets } from './mixer.ts';
+import { TrackBuses } from './mix-meter.ts';
+import type { RenderLevels } from './mix-meter.ts';
 import { whoosh } from './whoosh.ts';
 
 const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
@@ -218,6 +220,7 @@ export class MixRenderer {
   private nextSound = 0;
   private soundVoices: SoundVoice[] = [];
   private readonly whooshes: {
+    track: string | undefined;
     first: number;
     end: number;
     /** The frames of the whoosh already gone when the cue starts. */
@@ -237,10 +240,16 @@ export class MixRenderer {
   /** One curve's gains while `fillLevel` multiplies a level's curves. */
   private levelScratch = new Float32Array(0);
   private scratch: Stereo = [new Float32Array(0), new Float32Array(0)];
+  /** Whether the peaks of each track are collected (the preview's meters; the export does not). */
+  private readonly metered: boolean;
+  /** The sums of the tracks in the block being rendered (only while metered). */
+  private buses: TrackBuses | null = null;
+  private levels: RenderLevels | null = null;
 
-  constructor(plan: MixPlan, assets: MixAssets) {
+  constructor(plan: MixPlan, assets: MixAssets, metered = false) {
     this.plan = plan;
     this.assets = assets;
+    this.metered = metered;
     this.length = Math.max(0, frameAt(plan.durationMs));
     this.source = assets.music === null ? null : songSource(assets.music);
     const span = (at: number, duration: number) => ({
@@ -264,6 +273,7 @@ export class MixRenderer {
       .filter((entry) => entry.end > entry.first)
       .sort((a, b) => a.first - b.first || a.index - b.index);
     this.whooshes = plan.whooshes.map((entry) => ({
+      track: entry.track,
       ...span(entry.at, entry.duration),
       offset: frameAt(entry.offset),
       level: entry.level,
@@ -290,8 +300,10 @@ export class MixRenderer {
     const end = Math.min(this.length, first + Math.max(0, Math.floor(count)));
     const size = end - first;
     const out: [Float32Array, Float32Array] = [new Float32Array(size), new Float32Array(size)];
+    this.levels = null;
     if (size === 0) return out;
     this.reserve(size);
+    this.buses = this.metered ? new TrackBuses(size) : null;
     this.renderMusic(out, first, end);
     this.renderSounds(out, first, end);
     this.renderMedia(out, first, end);
@@ -303,8 +315,16 @@ export class MixRenderer {
       out[0][i]! *= gain;
       out[1][i]! *= gain;
     }
+    // Read after the mix is done: the meters only look.
+    if (this.buses !== null) this.levels = this.buses.levels(out);
+    this.buses = null;
     this.frame = end;
     return out;
+  }
+
+  /** The peaks of the block `render` returned last; null when not metered (or nothing was rendered). */
+  get lastLevels(): RenderLevels | null {
+    return this.levels;
   }
 
   private reserve(size: number): void {
@@ -342,10 +362,15 @@ export class MixRenderer {
       voice.render(scratch, count);
       fillLevel(voice.cue.level, from, gainBuffer, this.levelScratch, count);
       const offset = from - first;
+      const bus = this.buses?.of(voice.cue.track) ?? null;
       for (let i = 0; i < count; i++) {
         const gain = gainBuffer[i]!;
         out[0][offset + i]! += scratch[0][i]! * gain;
         out[1][offset + i]! += scratch[1][i]! * gain;
+        if (bus !== null) {
+          bus[0][offset + i]! += scratch[0][i]! * gain;
+          bus[1][offset + i]! += scratch[1][i]! * gain;
+        }
       }
     }
     this.musicVoices = this.musicVoices.filter((voice) => voice.end > end);
@@ -373,15 +398,20 @@ export class MixRenderer {
       const gain = 1;
       const offset = from - first;
       const [left, right] = voice.sample;
+      const bus = this.buses?.of(cue.track) ?? null;
       if (cue.loopUntil === undefined) {
         const start = from - voice.first;
         for (let i = 0; i < count; i++) {
           const g = gainBuffer[i]! * gain;
           out[0][offset + i]! += left[start + i]! * g;
           out[1][offset + i]! += right[start + i]! * g;
+          if (bus !== null) {
+            bus[0][offset + i]! += left[start + i]! * g;
+            bus[1][offset + i]! += right[start + i]! * g;
+          }
         }
       } else {
-        this.renderLoop(voice, out, offset, from, count, gain);
+        this.renderLoop(voice, out, bus, offset, from, count, gain);
       }
     }
     this.soundVoices = this.soundVoices.filter((voice) => voice.end > end);
@@ -394,6 +424,7 @@ export class MixRenderer {
   private renderLoop(
     voice: SoundVoice,
     out: Stereo,
+    bus: Stereo | null,
     offset: number,
     from: number,
     count: number,
@@ -420,6 +451,10 @@ export class MixRenderer {
       const g = gainBuffer[i]! * gain * fade;
       out[0][offset + i]! += (left[k]! + (left[k1]! - left[k]!) * t) * g;
       out[1][offset + i]! += (right[k]! + (right[k1]! - right[k]!) * t) * g;
+      if (bus !== null) {
+        bus[0][offset + i]! += (left[k]! + (left[k1]! - left[k]!) * t) * g;
+        bus[1][offset + i]! += (right[k]! + (right[k1]! - right[k]!) * t) * g;
+      }
     }
   }
 
@@ -446,6 +481,7 @@ export class MixRenderer {
       fillLevel(entry.cue.level, from, gainBuffer, this.levelScratch, count);
       const gain = 1;
       const offset = from - first;
+      const bus = this.buses?.of(entry.cue.track) ?? null;
       for (let i = 0; i < count; i++) {
         let at = entry.from + (from + i - entry.first);
         if (entry.period > 0) at %= entry.period;
@@ -453,6 +489,10 @@ export class MixRenderer {
         const g = gainBuffer[i]! * gain;
         out[0][offset + i]! += left[at]! * g;
         out[1][offset + i]! += right[at]! * g;
+        if (bus !== null) {
+          bus[0][offset + i]! += left[at]! * g;
+          bus[1][offset + i]! += right[at]! * g;
+        }
       }
     }
   }
@@ -467,11 +507,16 @@ export class MixRenderer {
       entry.samples ??= whoosh((entry.end - entry.first + entry.offset) * MS_PER_FRAME);
       const samples = entry.samples;
       fillLevel(entry.level, from, gainBuffer, this.levelScratch, to - from);
+      const bus = this.buses?.of(entry.track) ?? null;
       for (let frame = from; frame < to; frame++) {
         const value =
           (samples[entry.offset + frame - entry.first] ?? 0) * gainBuffer[frame - from]!;
         out[0][frame - first]! += value;
         out[1][frame - first]! += value;
+        if (bus !== null) {
+          bus[0][frame - first]! += value;
+          bus[1][frame - first]! += value;
+        }
       }
     }
   }

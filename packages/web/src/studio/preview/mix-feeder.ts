@@ -11,6 +11,7 @@
  */
 
 import { MixRenderer } from '../../export/audio/mix-render.ts';
+import type { RenderLevels } from '../../export/audio/mix-meter.ts';
 import type { MixAssets } from '../../export/audio/mixer.ts';
 import type { MixPlan } from '../../export/audio/mix-types.ts';
 import { PREVIEW_RATE, SEAM_FRAMES } from './preview-stream.ts';
@@ -44,6 +45,8 @@ export interface FedChunk {
   readonly left: Float32Array;
   readonly right: Float32Array;
   readonly mode: JoinMode;
+  /** The peaks of the tracks and of the mix in it, when the feeder meters; else null. */
+  readonly levels: RenderLevels | null;
 }
 
 /** Frames in a chunk: about 85 ms. */
@@ -67,9 +70,12 @@ export class MixFeeder {
   private lap: Lap | null = null;
   private nextMode: JoinMode = 'append';
   private done = false;
+  private readonly metered: boolean;
 
-  constructor(assets: MixAssets) {
+  /** `metered`: the chunks carry the peaks of the tracks and of the mix (the sound is the same). */
+  constructor(assets: MixAssets, metered = false) {
     this.assets = assets;
+    this.metered = metered;
   }
 
   /** Mixes `start` from now on. */
@@ -82,7 +88,7 @@ export class MixFeeder {
 
   private lapOf(plan: FeedPlan, loopEnd: number | null): Lap {
     return {
-      renderer: new MixRenderer(plan.plan, this.assets),
+      renderer: new MixRenderer(plan.plan, this.assets, this.metered),
       fromFrame: plan.fromFrame,
       limit: loopEnd === null ? null : loopEnd + SEAM_FRAMES,
     };
@@ -111,7 +117,7 @@ export class MixFeeder {
         return null;
       }
       const [left, right] = renderer.render(frames);
-      return this.chunk(start.gen, at, left, right);
+      return this.chunk(start.gen, at, left, right, renderer.lastLevels);
     }
     const want = Math.min(frames, lap.limit - at);
     if (want <= 0) {
@@ -128,13 +134,19 @@ export class MixFeeder {
     const right = new Float32Array(want);
     left.set(mixed[0]);
     right.set(mixed[1]);
-    return this.chunk(start.gen, at, left, right);
+    return this.chunk(start.gen, at, left, right, renderer.lastLevels);
   }
 
-  private chunk(gen: number, video: number, left: Float32Array, right: Float32Array): FedChunk {
+  private chunk(
+    gen: number,
+    video: number,
+    left: Float32Array,
+    right: Float32Array,
+    levels: RenderLevels | null,
+  ): FedChunk {
     const mode = this.nextMode;
     this.nextMode = 'append';
-    return { gen, video, left, right, mode };
+    return { gen, video, left, right, mode, levels };
   }
 
   /**

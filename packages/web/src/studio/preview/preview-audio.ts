@@ -8,7 +8,9 @@
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
-import type { Tick, ToWorker, ToWorklet } from './audio-protocol.ts';
+import type { Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
+import { LevelBank } from './level-bank.ts';
+import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 
@@ -33,6 +35,11 @@ export interface PreviewSound {
    * worklet's reports, and stands still while the sound is paused, starved or all played.
    */
   videoMs(): number | null;
+  /**
+   * The peaks of the tracks and of the mix at the sound being heard (what the mixer's meters
+   * show); null while it is not playing or the worker has reported none for this place.
+   */
+  levels(): MeterReading | null;
   /** Whether the sound is all played (the video's end). */
   readonly drained: boolean;
   /** Whether it has been starved of sound since playing began (the mix could not keep up). */
@@ -48,6 +55,7 @@ export class PreviewAudio implements PreviewSound {
   private readonly node: AudioWorkletNode;
   private readonly volume: GainNode;
   private readonly worker: Worker;
+  private readonly bank = new LevelBank();
   private tick: Tick | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
   private seeking: number | null = null;
@@ -65,6 +73,9 @@ export class PreviewAudio implements PreviewSound {
     this.toWorker({ type: 'link', port: channel.port2 }, [channel.port2]);
     node.port.onmessage = (event: MessageEvent<Tick>) => {
       this.tick = event.data;
+    };
+    this.worker.onmessage = (event: MessageEvent<ToPage>) => {
+      if (event.data.type === 'levels') this.bank.push(event.data);
     };
   }
 
@@ -113,6 +124,7 @@ export class PreviewAudio implements PreviewSound {
 
   discard(): void {
     this.tick = null;
+    this.bank.clear();
     this.toWorklet({ type: 'clear' });
   }
 
@@ -155,6 +167,13 @@ export class PreviewAudio implements PreviewSound {
       frame += Math.max(0, this.context.currentTime - tick.time) * PREVIEW_RATE;
     }
     return (frame * 1000) / PREVIEW_RATE;
+  }
+
+  levels(): MeterReading | null {
+    const { tick } = this;
+    if (tick === null || !tick.playing || tick.starved) return null;
+    const ms = this.videoMs();
+    return ms === null ? null : this.bank.at(Math.round((ms * PREVIEW_RATE) / 1000));
   }
 
   get drained(): boolean {

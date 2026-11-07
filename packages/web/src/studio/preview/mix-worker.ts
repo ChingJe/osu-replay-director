@@ -8,7 +8,7 @@ import { measureLoudness, normalizationGain } from '../../export/audio/loudness.
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { mix } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
-import type { Tick, ToStream, ToWorker } from './audio-protocol.ts';
+import type { Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 
 /** How much sound is kept mixed ahead of the playhead: half a second. */
@@ -18,13 +18,16 @@ const PUMP_MS = 10;
 
 /** Mutable copies of what a `MixAssets` has: the sound arrives in messages. */
 const assets = { music: null as Pcm | null, samples: new Map<string, Pcm>() };
-const feeder = new MixFeeder(assets);
+// Metered: the page's mixer shows the peaks of the tracks and of the mix.
+const feeder = new MixFeeder(assets, true);
 let stream: MessagePort | null = null;
 /** What the worklet held at its last tick, and the chunks sent that it had not taken in by then. */
 let held = 0;
 let sentSeq = 0;
 let inFlight: { seq: number; frames: number }[] = [];
 let ended = false;
+/** The loudness normalisation's gain the worklet was last told: the mix's meter shows the level after it. */
+let normGain = 1;
 
 const onTheWay = (): number => inFlight.reduce((sum, chunk) => sum + chunk.frames, 0);
 
@@ -34,7 +37,24 @@ function pump(): void {
   const more = feeder.fill(held + onTheWay(), TARGET_FRAMES, (chunk) => {
     const frames = chunk.left.length;
     const seq = ++sentSeq;
-    const message: ToStream = { type: 'chunk', seq, ...chunk };
+    const { levels, ...sound } = chunk;
+    const message: ToStream = { type: 'chunk', seq, ...sound };
+    // The peaks go to the page first: sending the chunk detaches its buffers, not the peaks'.
+    if (levels !== null) {
+      const master = levels.master.map((peak) => peak * normGain);
+      const report: ToPage = {
+        type: 'levels',
+        gen: chunk.gen,
+        video: chunk.video,
+        master,
+        tracks: levels.tracks,
+      };
+      const transfer = [
+        master.buffer,
+        ...Object.values(levels.tracks).map((peaks) => peaks.buffer),
+      ];
+      self.postMessage(report, { transfer });
+    }
     port.postMessage(message, [chunk.left.buffer, chunk.right.buffer]);
     inFlight.push({ seq, frames });
   });
@@ -67,6 +87,7 @@ async function measure(plan: MixPlan | null, target: number | null): Promise<voi
     }
   }
   if (control.signal.aborted || stream === null) return;
+  normGain = gain;
   stream.postMessage({ type: 'gain', gain } satisfies ToStream);
 }
 

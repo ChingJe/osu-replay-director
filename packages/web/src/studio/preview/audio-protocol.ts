@@ -5,6 +5,7 @@
  *                     worklet), `begin` (what to mix), `stop`
  *   page → worklet:   `playing`, `clear`
  *   worker → worklet: `chunk` (mixed sound, over the linked port)
+ *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk)
  *   worklet → page:   `tick` (where it plays, how much it holds)
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
@@ -61,3 +62,14 @@ export type ToStream =
   | { readonly type: 'end' }
   /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped). */
   | { readonly type: 'gain'; readonly gain: number };
+
+/** What the worker tells the page. */
+export type ToPage = {
+  readonly type: 'levels';
+  /** Which mixing (`FeedStart.gen`) and which video frame (at `PREVIEW_RATE`) the chunk starts at. */
+  readonly gen: number;
+  readonly video: number;
+  /** Peak per `METER_BLOCK` frames of the chunk: the whole mix (after the normalisation), and each track by id. */
+  readonly master: Float32Array;
+  readonly tracks: Readonly<Record<string, Float32Array>>;
+};

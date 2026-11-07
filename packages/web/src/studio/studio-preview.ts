@@ -11,6 +11,7 @@ import type { TransportDelegate } from '../play/playback-controller.ts';
 import { playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import { PreviewHost } from './preview/preview-host.ts';
+import type { MeterReading } from './preview/level-bank.ts';
 import type { MixLoop } from './preview/preview-mix.ts';
 import type { StudioConfig } from './studio-config.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
@@ -108,6 +109,11 @@ export class StudioPreview {
   /** Frames not drawn in the last second because the computer was behind. */
   get dropped(): number {
     return this.host.dropped;
+  }
+
+  /** The peaks of the sound being heard; null while nothing sounds. */
+  levels(): MeterReading | null {
+    return this.host.levels();
   }
 
   /** The preview's time: video ms. */
