@@ -202,7 +202,7 @@ describe('a track’s fader', () => {
   });
 });
 
-describe('a focused fader', () => {
+describe('the keys on the Mixer tab', () => {
   it('nudge a focused fader with the arrows without moving the playhead, as one step', async () => {
     await showTab('mixer');
     const game = gameTrack(await savedTimeline(page)).id;
@@ -219,10 +219,31 @@ describe('a focused fader', () => {
     await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
     expect(await page.evaluate(() => window.__ordTestPreview!.snapshot().time)).toBe(timeBefore);
   });
+
+  it('leave the clips of the hidden timeline alone: Delete removes nothing', async () => {
+    await showTab('timeline');
+    const before = await savedTimeline(page);
+    const clip = gameClips(before)[0]!;
+    await clickClip(clip.id);
+    await showTab('mixer');
+    const count = (t: EditTimeline): number =>
+      [...t.video, ...t.audio].reduce((sum, entry) => sum + entry.clips.length, 0);
+    await page.keyboard.press('Delete');
+    await page.waitForTimeout(500);
+    expect(count(await savedTimeline(page))).toBe(count(before));
+    expect(await page.textContent('[data-studio="status-line"]')).toContain('Timeline tab');
+    // Back on the Timeline tab the same key works.
+    await showTab('timeline');
+    await page.keyboard.press('Delete');
+    await savedWhen(page, (t) => count(t) < count(before));
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => count(t) === count(before));
+  });
 });
 
 describe('the master', () => {
   it('has its fader off while the mix is normalised, and back when it is not', async () => {
+    await showTab('mixer');
     const note = '[data-mixer-note="master"]';
     expect((await savedTimeline(page)).master.normalize).toBe(true);
     expect(await page.isVisible(note)).toBe(true);

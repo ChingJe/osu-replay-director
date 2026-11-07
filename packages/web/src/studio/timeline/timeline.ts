@@ -733,6 +733,11 @@ export class StudioTimeline {
   /** Runs a timeline action of a key or a button; false when the timeline does not handle it. */
   run(action: TimelineAction, alone: boolean): boolean {
     const { state } = this.config;
+    // The Mixer tab hides the clips: their keys (Delete, split, nudge…) must not act on them unseen.
+    if (this.view === 'mixer') {
+      state.say('The timeline’s keys work on the Timeline tab');
+      return true;
+    }
     switch (action.type) {
       case 'tool':
         this.setRazor(action.tool === 'razor');
