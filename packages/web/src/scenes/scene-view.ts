@@ -90,7 +90,8 @@ interface PlacedElement {
   motion: SceneTemplate['elements'][number]['enter'];
 }
 
-class PixiSceneView implements SceneView {
+/** The scene as PixiJS draws it; made by `createSceneView` once its images are loaded (exported for the tests). */
+export class PixiSceneView implements SceneView {
   readonly display = new Container();
   private readonly background = new Container();
   private readonly card = new Container();
@@ -101,8 +102,9 @@ class PixiSceneView implements SceneView {
   /** The dimming over the background, and the level it is drawn at. */
   private readonly dim = new Graphics();
   private dimDrawn = Number.NaN;
-  /** Whether the blur filter is on the background. */
+  /** Whether the blur filter is on the background, and the strength it was last given (NaN before the first). */
   private blurred = true;
+  private blurDrawn = Number.NaN;
   /** The output frame, in pixels (set by `layout`). */
   private frame: { width: number; height: number } = FRAME;
   /** Frame pixels per template pixel. */
@@ -190,7 +192,10 @@ class PixiSceneView implements SceneView {
     backdrop.scale.set(cover);
     backdrop.position.set(width / 2, height / 2);
     if (this.blur) {
-      this.blur.strength = strength;
+      if (strength !== this.blurDrawn) {
+        this.blur.strength = strength;
+        this.blurDrawn = strength;
+      }
       // A blur of nothing is no filter: the picture is drawn as it is.
       const filtered = strength > 0;
       if (filtered !== this.blurred) {
