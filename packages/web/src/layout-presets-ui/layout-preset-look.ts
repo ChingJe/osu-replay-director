@@ -68,7 +68,12 @@ export function currentParts(
     scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
     timeline: timelineRulesOf(project.timeline, {
       ...prefs.export.timeline,
-      ...(base.timeline === undefined ? {} : { transition: base.timeline.transition }),
+      ...(base.timeline === undefined
+        ? {}
+        : {
+            transition: base.timeline.transition,
+            cardTransition: base.timeline.cardTransition,
+          }),
     }),
     cursor: { auto: prefs.auto.cursor },
     export: {

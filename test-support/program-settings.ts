@@ -119,9 +119,14 @@ interface BridgeInput {
 function transitionOf(studio: Readonly<LegacyTransition>): Transition {
   switch (studio.kind) {
     case 'fade':
-      return { kind: 'fade', durationMs: studio.fadeMs };
+      return { kind: 'fade', durationMs: studio.fadeMs, align: 'center', fadeGameplaySound: false };
     case 'crossfade':
-      return { kind: 'crossfade', durationMs: studio.crossfadeMs };
+      return {
+        kind: 'crossfade',
+        durationMs: studio.crossfadeMs,
+        align: 'center',
+        fadeGameplaySound: false,
+      };
     case 'fastForward':
       return { kind: 'fastForward', speed: studio.speed };
     case 'card':
@@ -152,6 +157,8 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
     },
     hudContinuity: program.hudContinuity,
     transition: DEFAULT_TIMELINE_RULES.transition,
+    // The tests compare cards and plays picture for picture, with no card transition between.
+    cardTransition: { kind: 'cut' },
     mix: DEFAULT_TIMELINE_RULES.mix,
   };
 }

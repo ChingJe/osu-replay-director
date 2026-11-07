@@ -292,12 +292,17 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
     },
     hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
     transition: fallback.transition,
+    cardTransition: fallback.cardTransition,
     mix: parseMix(source.mix),
   };
   try {
-    const withTransition = { ...parsed, transition: source.transition };
-    checkTimelineRules(withTransition, 'timeline');
-    return withTransition as TimelineRules;
+    const withTransitions = {
+      ...parsed,
+      transition: source.transition,
+      cardTransition: source.cardTransition,
+    };
+    checkTimelineRules(withTransitions, 'timeline');
+    return withTransitions as TimelineRules;
   } catch {
     return parsed;
   }

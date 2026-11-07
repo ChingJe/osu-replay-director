@@ -86,7 +86,12 @@ describe('framePlanAt: the fades of a clip', () => {
           videoTrack('main', [
             gameplay('a', 0, 0, 10_000, { fadeOutMs: 1000 }),
             gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: { kind: 'crossfade', durationMs: 1000 },
+              transitionIn: {
+                kind: 'crossfade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
             }),
           ]),
           videoTrack('hud', [element('h', 'hud-score', 0, 20_000, { follows: 'main' })]),
@@ -138,7 +143,12 @@ describe('framePlanAt: the fades of a clip', () => {
           videoTrack('main', [
             gameplay('a', 0, 0, 10_000, { fadeOutMs: 1000 }),
             gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: { kind: 'crossfade', durationMs: 1000 },
+              transitionIn: {
+                kind: 'crossfade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
               fadeInMs: 1000,
             }),
           ]),

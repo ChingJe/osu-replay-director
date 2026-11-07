@@ -63,7 +63,14 @@ describe('hudBlendAt after a cut', () => {
       video: [
         videoTrack('v', [
           gameplay('a', 0, 0, 10_000),
-          gameplay('b', 10_000, 20_000, 30_000, { transitionIn: { kind: 'fade', durationMs: 20 } }),
+          gameplay('b', 10_000, 20_000, 30_000, {
+            transitionIn: {
+              kind: 'fade',
+              durationMs: 20,
+              align: 'center',
+              fadeGameplaySound: false,
+            },
+          }),
         ]),
       ],
     });
@@ -72,7 +79,12 @@ describe('hudBlendAt after a cut', () => {
 });
 
 describe('hudBlendAt across a fade', () => {
-  const value = joined({ kind: 'fade', durationMs: 1000 });
+  const value = joined({
+    kind: 'fade',
+    durationMs: 1000,
+    align: 'center',
+    fadeGameplaySound: false,
+  });
 
   it('multiplies the HUD by one minus the black, and runs the numbers over the second half', () => {
     expect(blend(value, 9499)).toEqual({ opacity: 1, carry: null });
@@ -84,7 +96,10 @@ describe('hudBlendAt across a fade', () => {
   });
 
   it('fades the HUD out over 300 ms of the window and back in over 300 ms after it with `hide`', () => {
-    const hidden = joined({ kind: 'fade', durationMs: 1000 }, 'hide');
+    const hidden = joined(
+      { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      'hide',
+    );
     expect(blend(hidden, 9400)).toEqual({ opacity: 1, carry: null });
     expect(blend(hidden, 9500)).toEqual({ opacity: 1, carry: null });
     // 150 ms into the window: out ramp 0.5, black ease(0.3) = 2 · 0.09 = 0.18.
@@ -98,7 +113,10 @@ describe('hudBlendAt across a fade', () => {
   });
 
   it('shortens the out ramp to half of a short window', () => {
-    const hidden = joined({ kind: 'fade', durationMs: 400 }, 'hide');
+    const hidden = joined(
+      { kind: 'fade', durationMs: 400, align: 'center', fadeGameplaySound: false },
+      'hide',
+    );
     // Window [9800, 10 200): the ramp is 200 ms long, so it is gone at the centre.
     expect(blend(hidden, 10_000).opacity).toBe(0);
     expect(blend(hidden, 9900).opacity).toBeCloseTo(0.5 * (1 - 0.5), 12);
@@ -106,7 +124,12 @@ describe('hudBlendAt across a fade', () => {
 });
 
 describe('hudBlendAt across a crossfade', () => {
-  const value = joined({ kind: 'crossfade', durationMs: 1000 });
+  const value = joined({
+    kind: 'crossfade',
+    durationMs: 1000,
+    align: 'center',
+    fadeGameplaySound: false,
+  });
 
   it('keeps the HUD and runs the numbers from the left clip to the right over the second half', () => {
     expect(blend(value, 9500)).toEqual({ opacity: 1, carry: null });
@@ -117,7 +140,10 @@ describe('hudBlendAt across a crossfade', () => {
   });
 
   it('hides the HUD for the window with `hide`, then fades it back in', () => {
-    const hidden = joined({ kind: 'crossfade', durationMs: 1000 }, 'hide');
+    const hidden = joined(
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      'hide',
+    );
     expect(blend(hidden, 9500)).toEqual({ opacity: 1, carry: null });
     expect(blend(hidden, 9650)).toEqual({ opacity: 0.5, carry: null });
     expect(blend(hidden, 9800)).toEqual({ opacity: 0, carry: null });
@@ -206,7 +232,12 @@ describe('hudBlendAt on a clip still settling when the next window starts', () =
           gameplay('a', 0, 0, 1000),
           gameplay('b', 1000, 5000, 5400, { transitionIn: { kind: 'cut' } }),
           gameplay('c', 1400, 9000, 12_000, {
-            transitionIn: { kind: 'crossfade', durationMs: 400 },
+            transitionIn: {
+              kind: 'crossfade',
+              durationMs: 400,
+              align: 'center',
+              fadeGameplaySound: false,
+            },
           }),
         ]),
       ],

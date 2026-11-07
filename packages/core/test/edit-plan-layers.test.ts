@@ -238,7 +238,12 @@ describe('framePlanAt: determinism', () => {
           videoTrack('main', [
             gameplay('a', 0, 0, 10_000),
             gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: { kind: 'crossfade', durationMs: 1000 },
+              transitionIn: {
+                kind: 'crossfade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
             }),
           ]),
         ],
@@ -346,7 +351,12 @@ describe('framePlanAt: the frame time picks the clips', () => {
           videoTrack('main', [
             gameplay('a', 0, 0, 10_000),
             gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: { kind: 'fade', durationMs: 1000 },
+              transitionIn: {
+                kind: 'fade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
             }),
           ]),
         ],
@@ -367,7 +377,7 @@ describe('framePlanAt: sharing nothing with the input', () => {
   it("copies the clip's box, and gives a cover a placement of its own", () => {
     const rect = { ...RECT };
     const clip = gameplay('b', 10_000, 0, 10_000, {
-      transitionIn: { kind: 'fade', durationMs: 1000 },
+      transitionIn: { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
       transform: transform(rect),
     });
     const value = input(

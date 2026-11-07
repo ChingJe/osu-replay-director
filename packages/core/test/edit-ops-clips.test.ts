@@ -204,11 +204,21 @@ describe('move', () => {
     const crossfade = ok(
       base,
       { op: 'move', clips: ['g3'], delta: -10_000, alone: true },
-      { ...CTX, defaultTransition: { kind: 'crossfade', durationMs: 500 } },
+      {
+        ...CTX,
+        defaultTransition: {
+          kind: 'crossfade',
+          durationMs: 500,
+          align: 'center',
+          fadeGameplaySound: false,
+        },
+      },
     ).timeline;
     expect((clipOf(crossfade, 'g3') as { transitionIn: unknown }).transitionIn).toEqual({
       kind: 'crossfade',
       durationMs: 500,
+      align: 'center',
+      fadeGameplaySound: false,
     });
     const away = ok(touching, { op: 'move', clips: ['g3'], delta: 2000, alone: true }).timeline;
     expect((clipOf(away, 'g3') as { transitionIn: unknown }).transitionIn).toBeNull();

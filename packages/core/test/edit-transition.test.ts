@@ -44,12 +44,16 @@ describe('effectiveTransition', () => {
 
   it('plays the set length when the clips have room', () => {
     for (const kind of ['fade', 'crossfade', 'timeJump'] as const) {
+      const transition: Transition =
+        kind === 'timeJump'
+          ? { kind, durationMs: 1200 }
+          : { kind, durationMs: 1200, align: 'center', fadeGameplaySound: false };
       const value = cuts(
         [
           [0, 2000],
           [5000, 9000],
         ],
-        [{ kind, durationMs: 1200 }],
+        [transition],
       );
       expect(effectiveTransition(value, 'c1', AT)).toMatchObject({
         kind,
@@ -67,7 +71,7 @@ describe('effectiveTransition', () => {
         [0, 800],
         [5000, 9000],
       ],
-      [{ kind: 'fade', durationMs: 3000 }],
+      [{ kind: 'fade', durationMs: 3000, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(value, 'c1', AT)).toMatchObject({
       kind: 'fade',
@@ -80,13 +84,18 @@ describe('effectiveTransition', () => {
         [0, 9000],
         [10_000, 10_600],
       ],
-      [{ kind: 'crossfade', durationMs: 3000 }],
+      [{ kind: 'crossfade', durationMs: 3000, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(right, 'c1', AT)).toMatchObject({ duration: 1200, shortened: true });
   });
 
   it('keeps a window out of the one at the clip’s other end: the earlier cut keeps its length', () => {
-    const crossfade: Transition = { kind: 'crossfade', durationMs: 1600 };
+    const crossfade: Transition = {
+      kind: 'crossfade',
+      durationMs: 1600,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
     const value = cuts(
       [
         [0, 1000],
@@ -105,8 +114,8 @@ describe('effectiveTransition', () => {
 
   it('never takes more of a shared middle clip than it has, whatever the two joins are', () => {
     const kinds: Record<string, Transition> = {
-      crossfade: { kind: 'crossfade', durationMs: 3000 },
-      fade: { kind: 'fade', durationMs: 3000 },
+      crossfade: { kind: 'crossfade', durationMs: 3000, align: 'center', fadeGameplaySound: false },
+      fade: { kind: 'fade', durationMs: 3000, align: 'center', fadeGameplaySound: false },
       fast8: { kind: 'fastForward', speed: 8 },
       fast32: { kind: 'fastForward', speed: 32 },
     };
@@ -137,7 +146,7 @@ describe('effectiveTransition', () => {
         [0, 2000],
         [5000, 9000],
       ],
-      [{ kind: 'fade', durationMs: 200 }],
+      [{ kind: 'fade', durationMs: 200, align: 'center', fadeGameplaySound: false }],
     );
     // At 150 ms per frame, 200 ms is under two frames.
     expect(effectiveTransition(value, 'c1', { facts: PLAY, frameMs: 150 })).toMatchObject({
@@ -149,7 +158,12 @@ describe('effectiveTransition', () => {
   });
 
   it('plays a transition shortened below two frames as a cut', () => {
-    const crossfade: Transition = { kind: 'crossfade', durationMs: 1990 };
+    const crossfade: Transition = {
+      kind: 'crossfade',
+      durationMs: 1990,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
     const value = cuts(
       [
         [0, 1000],
@@ -176,7 +190,7 @@ describe('effectiveTransition', () => {
         [0, 2000],
         [5000, 9000],
       ],
-      [{ kind: 'fade', durationMs: 200 }],
+      [{ kind: 'fade', durationMs: 200, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(short, 'c1', { facts: PLAY, frameMs: 101 })).toMatchObject({
       kind: 'cut',
@@ -300,7 +314,7 @@ describe('effectiveTransition', () => {
         [99_000, 100_000],
         [0, 3000],
       ],
-      [{ kind: 'crossfade', durationMs: 1000 }],
+      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(value, 'c1', AT)!.hold).toEqual({ left: 500, right: 500 });
     const partly = cuts(
@@ -308,7 +322,7 @@ describe('effectiveTransition', () => {
         [98_800, 99_800],
         [300, 3000],
       ],
-      [{ kind: 'crossfade', durationMs: 1000 }],
+      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
     );
     const holds = effectiveTransition(partly, 'c1', AT)!.hold;
     expect(holds.left).toBeCloseTo(300, 9);
@@ -320,7 +334,7 @@ describe('effectiveTransition', () => {
         [98_000, 99_000],
         [5000, 8000],
       ],
-      [{ kind: 'crossfade', durationMs: 2000 }],
+      [{ kind: 'crossfade', durationMs: 2000, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(atFail, 'c1', failed)!.hold.left).toBeCloseTo(500, 9);
     // A fade uses only the clips' own pictures.
@@ -329,7 +343,7 @@ describe('effectiveTransition', () => {
         [99_000, 100_000],
         [0, 3000],
       ],
-      [{ kind: 'fade', durationMs: 1000 }],
+      [{ kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(fade, 'c1', AT)!.hold).toEqual({ left: 0, right: 0 });
   });
@@ -340,7 +354,7 @@ describe('effectiveTransition', () => {
         [0, 2000],
         [5000, 9000],
       ],
-      [{ kind: 'fade', durationMs: 600 }],
+      [{ kind: 'fade', durationMs: 600, align: 'center', fadeGameplaySound: false }],
     );
     expect(effectiveTransition(value, 'c0', AT)).toBe(null);
     expect(effectiveTransition(value, 'nothing', AT)).toBe(null);
@@ -350,7 +364,14 @@ describe('effectiveTransition', () => {
       video: [
         videoTrack('v', [
           element('e', 'x', 0, 2000),
-          gameplay('g', 2000, 0, 1000, { transitionIn: { kind: 'fade', durationMs: 600 } }),
+          gameplay('g', 2000, 0, 1000, {
+            transitionIn: {
+              kind: 'fade',
+              durationMs: 600,
+              align: 'center',
+              fadeGameplaySound: false,
+            },
+          }),
         ]),
       ],
     });
@@ -365,7 +386,7 @@ describe('effectiveTransition', () => {
         [4000, 5000],
       ],
       [
-        { kind: 'crossfade', durationMs: 1700 },
+        { kind: 'crossfade', durationMs: 1700, align: 'center', fadeGameplaySound: false },
         { kind: 'fastForward', speed: 16 },
       ],
     );

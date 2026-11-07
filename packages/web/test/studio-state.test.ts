@@ -195,7 +195,9 @@ describe('the project of a replay', () => {
       {} as never,
       () => ({
         ...DEFAULT_TIMELINE_RULES,
-        transition: fade ? { kind: 'fade', durationMs: 600 } : { kind: 'cut' },
+        transition: fade
+          ? { kind: 'fade', durationMs: 600, align: 'center', fadeGameplaySound: false }
+          : { kind: 'cut' },
       }),
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),

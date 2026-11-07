@@ -76,7 +76,16 @@ export function scene(
   duration: number,
   extra: Partial<SceneClip> = {},
 ): SceneClip {
-  const base = { id, kind: 'scene', start, ...CLIP, scene: 'playerCard', duration, inPoint: 0 };
+  const base = {
+    id,
+    kind: 'scene',
+    start,
+    ...CLIP,
+    scene: 'playerCard',
+    duration,
+    inPoint: 0,
+    transitionIn: null,
+  };
   return { ...base, transform: transform(), ...extra } as SceneClip;
 }
 

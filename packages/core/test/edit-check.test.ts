@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { checkEditTimeline, editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditCheckContext } from '../src/edit/check-refs.ts';
-import type { EditTimeline, Keyframe, Vec2 } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, Keyframe, Transition, Vec2 } from '../src/edit/edit-timeline.ts';
 import { EDIT_LIMITS, MAX_KEYS_PER_PROPERTY, MAX_VOLUME_POINTS } from '../src/edit/limits.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import {
   audioTrack,
   element,
+  fail,
   gameplay,
   layoutWithMedia,
   media,
   playAudio,
+  scene,
   timeline,
   videoGroup,
   videoTrack,
@@ -34,7 +36,12 @@ function valid(): EditTimeline {
       videoTrack('main', [
         gameplay('g1', 0, 1000, 11_000),
         gameplay('g2', 10_000, 20_000, 30_000, {
-          transitionIn: { kind: 'crossfade', durationMs: 600 },
+          transitionIn: {
+            kind: 'crossfade',
+            durationMs: 600,
+            align: 'center',
+            fadeGameplaySound: false,
+          },
         }),
       ]),
       videoTrack('cam', [element('e1', 'custom-video', 0, 5000, { follows: 'main' })], {
@@ -300,7 +307,7 @@ describe('checkEditTimeline', () => {
 
   it('requires a join exactly where two gameplay clips touch', () => {
     expect(problem((v) => (v.video[0].clips[1].transitionIn = null))).toMatch(
-      /clips\[1\]\.transitionIn must be a transition: the gameplay clip before it touches it/,
+      /clips\[1\]\.transitionIn must be a transition: the gameplay clip before it joins it/,
     );
     expect(problem((v) => (v.video[0].clips[0].transitionIn = { kind: 'cut' }))).toMatch(
       /clips\[0\]\.transitionIn must be null/,
@@ -326,6 +333,119 @@ describe('checkEditTimeline', () => {
     expect(
       problem((v) => (v.video[0].clips[1].transitionIn = { kind: 'fastForward', speed: 16 })),
     ).toBe(null);
+  });
+
+  describe('card joins', () => {
+    const CARD: Transition = {
+      kind: 'crossfade',
+      durationMs: 800,
+      align: 'card',
+      fadeGameplaySound: false,
+    };
+    /** A card, a play, the failure effect, a failure card and the results, each where the one before ends. */
+    function cards(): EditTimeline {
+      return timeline({
+        video: [
+          videoTrack('main', [
+            scene('c1', 0, 3000, { scene: 'beatmapCard' }),
+            gameplay('g1', 3000, 1000, 11_000, { transitionIn: { ...CARD } }),
+            fail('f1', 13_000),
+            scene('c2', 14_500, 3000, { scene: 'failCard', transitionIn: { ...CARD } }),
+            scene('c3', 17_500, 3000, { scene: 'results', transitionIn: { kind: 'cut' } }),
+          ]),
+        ],
+      });
+    }
+    const cardProblem = (change: (value: Damaged) => void) => {
+      const value = JSON.parse(JSON.stringify(cards()));
+      change(value);
+      return editTimelineProblem(value, CONTEXT);
+    };
+
+    it('accepts a join at every card next to a play, a failure effect or another card', () => {
+      expect(editTimelineProblem(cards(), CONTEXT)).toBe(null);
+    });
+
+    it('requires a join exactly where a card touches a play, a failure effect or another card', () => {
+      expect(cardProblem((v) => (v.video[0].clips[1].transitionIn = null))).toMatch(
+        /clips\[1\]\.transitionIn must be a transition: the scene clip before it joins it/,
+      );
+      expect(cardProblem((v) => (v.video[0].clips[3].transitionIn = null))).toMatch(
+        /clips\[3\]\.transitionIn must be a transition: the fail clip before it joins it/,
+      );
+      expect(cardProblem((v) => (v.video[0].clips[4].transitionIn = null))).toMatch(
+        /clips\[4\]\.transitionIn must be a transition: the scene clip before it joins it/,
+      );
+      // The first clip, a gap, the play after a failure effect and a card cut in two have no join.
+      expect(cardProblem((v) => (v.video[0].clips[0].transitionIn = { kind: 'cut' }))).toMatch(
+        /clips\[0\]\.transitionIn must be null/,
+      );
+      expect(
+        cardProblem((v) => {
+          v.video[0].clips[3].start = 14_600;
+          v.video[0].clips[4].start = 17_600;
+        }),
+      ).toMatch(/clips\[3\]\.transitionIn must be null/);
+      expect(
+        cardProblem((v) => {
+          v.video[0].clips[4].scene = 'failCard';
+        }),
+      ).toMatch(/clips\[4\]\.transitionIn must be null/);
+    });
+
+    it('refuses a fast-forward or a time skip at a card', () => {
+      expect(
+        cardProblem((v) => (v.video[0].clips[1].transitionIn = { kind: 'fastForward', speed: 8 })),
+      ).toMatch(/clips\[1\]\.transitionIn\.kind must be cut, fade or crossfade/);
+      expect(
+        cardProblem(
+          (v) => (v.video[0].clips[3].transitionIn = { kind: 'timeJump', durationMs: 1000 }),
+        ),
+      ).toMatch(/clips\[3\]\.transitionIn\.kind must be cut, fade or crossfade/);
+    });
+
+    it('takes the card side and the gameplay sound at a join with a play, not between two cards', () => {
+      const sound = { ...CARD, fadeGameplaySound: true };
+      expect(cardProblem((v) => (v.video[0].clips[1].transitionIn = sound))).toBe(null);
+      expect(cardProblem((v) => (v.video[0].clips[3].transitionIn = sound))).toBe(null);
+      // Two cards: the window is centred and there is no gameplay sound.
+      expect(cardProblem((v) => (v.video[0].clips[4].transitionIn = { ...CARD }))).toMatch(
+        /clips\[4\]\.transitionIn\.align must be center at a join between cards/,
+      );
+      expect(
+        cardProblem(
+          (v) =>
+            (v.video[0].clips[4].transitionIn = {
+              ...CARD,
+              align: 'center',
+              fadeGameplaySound: true,
+            }),
+        ),
+      ).toMatch(
+        /clips\[4\]\.transitionIn\.fadeGameplaySound must be false at a join between cards/,
+      );
+    });
+
+    it('refuses the card side and the gameplay sound at a join between plays', () => {
+      expect(problem((v) => (v.video[0].clips[1].transitionIn.align = 'card'))).toMatch(
+        /clips\[1\]\.transitionIn\.align must be center at a join between plays/,
+      );
+      expect(problem((v) => (v.video[0].clips[1].transitionIn.fadeGameplaySound = true))).toMatch(
+        /clips\[1\]\.transitionIn\.fadeGameplaySound must be false at a join between plays/,
+      );
+    });
+
+    it('refuses a transition without its align or gameplay sound field', () => {
+      expect(cardProblem((v) => delete v.video[0].clips[1].transitionIn.align)).toMatch(
+        /transitionIn\.align must be present/,
+      );
+      expect(cardProblem((v) => delete v.video[0].clips[1].transitionIn.fadeGameplaySound)).toMatch(
+        /transitionIn\.fadeGameplaySound must be present/,
+      );
+      expect(cardProblem((v) => (v.video[0].clips[1].transitionIn.align = 'left'))).toMatch(
+        /transitionIn\.align must be one of center, card/,
+      );
+    });
   });
 
   it('refuses groups that are missing, of the other kind, empty or not adjacent', () => {
@@ -574,6 +694,8 @@ describe('checkEditTimeline', () => {
         v.links = [];
       });
     expect(touching({ kind: 'cut' })).toBe(null);
-    expect(touching({ kind: 'crossfade', durationMs: 400 })).toMatch(/at most 4 gameplay clips/);
+    expect(
+      touching({ kind: 'crossfade', durationMs: 400, align: 'center', fadeGameplaySound: false }),
+    ).toMatch(/at most 4 gameplay clips/);
   });
 });

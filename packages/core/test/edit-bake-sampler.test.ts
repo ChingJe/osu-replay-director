@@ -34,7 +34,7 @@ function randomGroup(seed: number) {
         clip = gameplay(id, at, 1000, 1000 + length, {
           transitionIn:
             clips.length > 0 && clips[clips.length - 1]!.kind === 'gameplay'
-              ? { kind: 'crossfade', durationMs: 1000 }
+              ? { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }
               : null,
         });
       } else if (kind === 1) clip = scene(id, at, Math.max(1000, length));

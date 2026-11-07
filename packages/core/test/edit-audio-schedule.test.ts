@@ -70,13 +70,17 @@ describe('audioSchedule: gameplay sound alone', () => {
   });
 
   it('plays a sound without a link, out of sync or of another range as a clip of its own', () => {
-    const base = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const base = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     const unlinked = { ...base, links: base.links.filter((l) => l.audio !== 's1') };
     const outOfSync = {
       ...base,
       links: [base.links[0]!, { ...base.links[1]!, sync: 300, fadesLinked: true }],
     };
-    const otherRange = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const otherRange = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     otherRange.audio[0]!.clips[1] = playAudio('s1', 2000, 5000, 8500);
     for (const value of [unlinked, outOfSync, otherRange]) {
       const [a, b] = schedule(value).gameplay;
@@ -138,7 +142,9 @@ describe('audioSchedule: cut', () => {
   });
 
   it('crosses over a transition set shorter than two frames as a cut', () => {
-    const value = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 200 }]);
+    const value = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 200, align: 'center', fadeGameplaySound: false },
+    ]);
     const [a] = schedule(value, { frameMs: 150 }).gameplay;
     expect(a!.at + a!.duration).toBe(2020);
   });
@@ -146,7 +152,11 @@ describe('audioSchedule: cut', () => {
 
 describe('audioSchedule: fade', () => {
   it('fades the left sound out over the first half and the right in over the second', () => {
-    const [a, b] = schedule(playTimeline(RANGES, [{ kind: 'fade', durationMs: 1000 }])).gameplay;
+    const [a, b] = schedule(
+      playTimeline(RANGES, [
+        { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      ]),
+    ).gameplay;
     // Neither sound plays past the cut.
     expect(a!.at + a!.duration).toBe(2000);
     expect(b!.at).toBe(2000);
@@ -163,7 +173,9 @@ describe('audioSchedule: fade', () => {
 describe('audioSchedule: crossfade', () => {
   it('plays both sounds across the window in equal power', () => {
     const [a, b] = schedule(
-      playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]),
+      playTimeline(RANGES, [
+        { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      ]),
     ).gameplay;
     expect(a!.at + a!.duration).toBe(2500);
     expect(b!.at).toBe(1500);
@@ -180,7 +192,9 @@ describe('audioSchedule: crossfade', () => {
     // The first clip ends where the play does: the whole second half of the window is held.
     const play = facts({ start: 0, end: 2000 });
     const [a, b] = schedule(
-      playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]),
+      playTimeline(RANGES, [
+        { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      ]),
       {},
       play,
     ).gameplay;
@@ -196,7 +210,7 @@ describe('audioSchedule: crossfade', () => {
         [0, 2000],
         [200, 4200],
       ],
-      [{ kind: 'crossfade', durationMs: 1000 }],
+      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
     );
     const [a, b] = schedule(value, {}, facts({ start: 0, end: 100_000 })).gameplay;
     expect(a!.at + a!.duration).toBe(2500);
@@ -206,7 +220,9 @@ describe('audioSchedule: crossfade', () => {
   });
 
   it('shapes a sound by a join even when its neighbour is muted', () => {
-    const value = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const value = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     const [track] = value.audio;
     const [first, second] = track!.clips;
     value.audio = [
@@ -219,7 +235,9 @@ describe('audioSchedule: crossfade', () => {
   });
 
   it('shapes only sounds whose neighbour is also paired', () => {
-    const value = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const value = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     value.links = value.links.filter((l) => l.audio !== 's1');
     const [a, b] = schedule(value).gameplay;
     expect(a!.at + a!.duration).toBe(2000);
@@ -638,14 +656,18 @@ describe('audioSchedule: what is mixed', () => {
   });
 
   it('is the same for the same input', () => {
-    const value = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const value = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     const first = schedule(value);
     expect(schedule(structuredClone(value))).toStrictEqual(first);
     expect(JSON.parse(JSON.stringify(first))).toStrictEqual(first);
   });
 
   it('does not change its input', () => {
-    const value = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
+    const value = playTimeline(RANGES, [
+      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    ]);
     const copy = structuredClone(value);
     schedule(value);
     expect(value).toStrictEqual(copy);

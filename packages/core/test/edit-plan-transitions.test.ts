@@ -31,7 +31,12 @@ describe('framePlanAt: a cut', () => {
   });
 
   it('plays a transition shortened under two frames as a cut', () => {
-    const value = joined({ kind: 'fade', durationMs: 20 });
+    const value = joined({
+      kind: 'fade',
+      durationMs: 20,
+      align: 'center',
+      fadeGameplaySound: false,
+    });
     expect(kinds(layersAt(value, 10_000 - 1))).toEqual(['play']);
     expect(kinds(layersAt(value, 10_000 + 1))).toEqual(['play']);
   });
@@ -39,7 +44,12 @@ describe('framePlanAt: a cut', () => {
 
 describe('framePlanAt: a fade', () => {
   // The window is [9500, 10 500).
-  const value = joined({ kind: 'fade', durationMs: 1000 });
+  const value = joined({
+    kind: 'fade',
+    durationMs: 1000,
+    align: 'center',
+    fadeGameplaySound: false,
+  });
   const black = (t: number) => ofKind(layersAt(value, t), 'cover')[0]!;
 
   it('draws the play with no cover before the window', () => {
@@ -72,7 +82,12 @@ describe('framePlanAt: a fade', () => {
 });
 
 describe('framePlanAt: a crossfade', () => {
-  const value = joined({ kind: 'crossfade', durationMs: 1000 });
+  const value = joined({
+    kind: 'crossfade',
+    durationMs: 1000,
+    align: 'center',
+    fadeGameplaySound: false,
+  });
 
   it('draws a and b with b above, b mixed in by the eased progress', () => {
     expect(kinds(layersAt(value, 9499))).toEqual(['play']);
@@ -103,7 +118,8 @@ describe('framePlanAt: a crossfade', () => {
 
   it('holds the frame where a handle runs out of the play', () => {
     const edges = input(
-      joined({ kind: 'crossfade', durationMs: 1000 }).timeline,
+      joined({ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false })
+        .timeline,
       // The play ends 300 ms after a's out point and starts 100 ms before b's in point... on the
       // other side: b's in point is 20 000, so its handle reaches 19 500; the play starts at 19 800.
       { facts: facts({ start: 19_800, end: 10_300 + 20_000 }) },
@@ -113,9 +129,13 @@ describe('framePlanAt: a crossfade', () => {
     const late = ofKind(layersAt(edges, 10_450), 'play');
     // a would be at 10 450 beatmap ms, inside the play... which starts at 19 800, so it is held.
     expect(late[0]!.time).toBe(19_800);
-    const ending = input(joined({ kind: 'crossfade', durationMs: 1000 }).timeline, {
-      facts: facts({ start: 0, end: 10_300 }),
-    });
+    const ending = input(
+      joined({ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false })
+        .timeline,
+      {
+        facts: facts({ start: 0, end: 10_300 }),
+      },
+    );
     expect(ofKind(layersAt(ending, 10_450), 'play')[0]!.time).toBe(10_300);
     expect(ofKind(layersAt(ending, 10_200), 'play')[0]!.time).toBe(10_200);
   });
@@ -220,7 +240,14 @@ describe('framePlanAt: windows shortened by their clips', () => {
         video: [
           videoTrack('main', [
             gameplay('a', 0, 0, 800),
-            gameplay('b', 800, 5000, 9000, { transitionIn: { kind: 'fade', durationMs: 3000 } }),
+            gameplay('b', 800, 5000, 9000, {
+              transitionIn: {
+                kind: 'fade',
+                durationMs: 3000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
+            }),
           ]),
         ],
       }),
@@ -238,8 +265,22 @@ describe('framePlanAt: windows shortened by their clips', () => {
         video: [
           videoTrack('main', [
             gameplay('a', 0, 0, 1000),
-            gameplay('b', 1000, 5000, 6000, { transitionIn: { kind: 'fade', durationMs: 1000 } }),
-            gameplay('c', 2000, 9000, 10_000, { transitionIn: { kind: 'fade', durationMs: 1000 } }),
+            gameplay('b', 1000, 5000, 6000, {
+              transitionIn: {
+                kind: 'fade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
+            }),
+            gameplay('c', 2000, 9000, 10_000, {
+              transitionIn: {
+                kind: 'fade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
+            }),
           ]),
         ],
       }),
@@ -262,7 +303,12 @@ describe('framePlanAt: windows shortened by their clips', () => {
             gameplay('a', 0, 0, 10_000),
             gameplay('b', 10_000, 20_000, 30_000, {
               disabled: true,
-              transitionIn: { kind: 'crossfade', durationMs: 1000 },
+              transitionIn: {
+                kind: 'crossfade',
+                durationMs: 1000,
+                align: 'center',
+                fadeGameplaySound: false,
+              },
             }),
           ]),
         ],
@@ -277,7 +323,8 @@ describe('framePlanAt: windows shortened by their clips', () => {
       timeline({
         video: [
           videoTrack('under', [gameplay('u', 0, 0, 20_000)]),
-          joined({ kind: 'crossfade', durationMs: 1000 }).timeline.video[0]!,
+          joined({ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false })
+            .timeline.video[0]!,
         ],
       }),
     );

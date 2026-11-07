@@ -5,7 +5,7 @@
  */
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
-import { checkTransition } from './check-clips.ts';
+import { checkJoinTransition } from './check-clips.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
 import type { MasterBus, Transition } from './edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, VOLUME_LIMITS } from './limits.ts';
@@ -49,8 +49,13 @@ export interface TimelineRules {
    */
   failure: { style: FailureStyle; effectMs: number; card: CardRule; continueToOutro: boolean };
   hudContinuity: HudContinuity;
-  /** The transition a new cut starts with. */
+  /** The transition a new cut between two plays starts with (centred, no gameplay sound to fade). */
   transition: Transition;
+  /**
+   * The transition a new join with a card starts with (a card and a play, a failure effect and the
+   * failure card, two cards). Between two cards it is used centred and without the gameplay sound.
+   */
+  cardTransition: Transition;
   /** How a new time line is mixed. */
   mix: TimelineMixRules;
 }
@@ -83,6 +88,12 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   }),
   hudContinuity: 'continue',
   transition: Object.freeze({ kind: 'cut' }),
+  cardTransition: Object.freeze({
+    kind: 'crossfade',
+    durationMs: 800,
+    align: 'card',
+    fadeGameplaySound: false,
+  }),
   mix: DEFAULT_MIX_RULES,
 });
 
@@ -128,6 +139,7 @@ export function checkTimelineRules(value: unknown, path: string): void {
     'failure',
     'hudContinuity',
     'transition',
+    'cardTransition',
     'mix',
   ]);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
@@ -148,6 +160,11 @@ export function checkTimelineRules(value: unknown, path: string): void {
   checkCard(failure.card, `${path}.failure.card`);
   boolean(failure.continueToOutro, `${path}.failure.continueToOutro`);
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
-  checkTransition(fields.transition, `${path}.transition`);
+  checkJoinTransition(fields.transition, `${path}.transition`, { kind: 'play' });
+  // A card join takes the same transitions on either side of the card.
+  checkJoinTransition(fields.cardTransition, `${path}.cardTransition`, {
+    kind: 'card',
+    card: 'left',
+  });
   checkMixRules(fields.mix, `${path}.mix`);
 }

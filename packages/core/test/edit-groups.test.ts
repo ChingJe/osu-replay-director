@@ -249,7 +249,12 @@ describe('groupPivot', () => {
     const left = gameplay('a', 0, 0, 1000, { transform: transform(box(0, 0, 100, 100)) });
     const right = gameplay('b', 1000, 5000, 6000, {
       transform: transform(box(1000, 0, 100, 100)),
-      transitionIn: { kind: 'crossfade', durationMs: 400 },
+      transitionIn: {
+        kind: 'crossfade',
+        durationMs: 400,
+        align: 'center',
+        fadeGameplaySound: false,
+      },
     });
     const value = timeline({
       video: [videoTrack('v', [left, right], { group: 'g' })],
@@ -260,12 +265,22 @@ describe('groupPivot', () => {
     expect(groupPivot(value, 'g', 1100, NO_RECTS, FRAME)).toEqual([550, 50]);
     expect(groupPivot(value, 'g', 1200, NO_RECTS, FRAME)).toEqual([1050, 50]);
     // A fade's window counts both too; a cut has none.
-    right.transitionIn = { kind: 'fade', durationMs: 400 };
+    right.transitionIn = {
+      kind: 'fade',
+      durationMs: 400,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
     expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([550, 50]);
     right.transitionIn = { kind: 'cut' };
     expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([50, 50]);
     // A disabled clip has no window.
-    right.transitionIn = { kind: 'crossfade', durationMs: 400 };
+    right.transitionIn = {
+      kind: 'crossfade',
+      durationMs: 400,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
     left.disabled = true;
     expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([960, 540]);
   });

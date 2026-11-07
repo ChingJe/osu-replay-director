@@ -12,6 +12,7 @@ import { isLocked } from '../src/edit/ops/draft.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
 import type { EditTimeline, Transition } from '../src/edit/edit-timeline.ts';
 import { unitEdgeMembers, unitsOf } from '../src/edit/groups.ts';
+import { joinKind } from '../src/edit/join-kind.ts';
 import { linkOffset } from '../src/edit/links.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -46,8 +47,8 @@ function clipsOf(
 
 const TRANSITIONS: Transition[] = [
   { kind: 'cut' },
-  { kind: 'fade', durationMs: 500 },
-  { kind: 'crossfade', durationMs: 600 },
+  { kind: 'fade', durationMs: 500, align: 'center', fadeGameplaySound: false },
+  { kind: 'crossfade', durationMs: 600, align: 'center', fadeGameplaySound: false },
   { kind: 'fastForward', speed: 8 },
   { kind: 'timeJump', durationMs: 1000 },
 ];
@@ -276,11 +277,12 @@ function checkInvariants(timeline: EditTimeline): void {
   expect(problemOf(timeline)).toBeNull();
   for (const track of timeline.video) {
     track.clips.forEach((clip, index) => {
-      if (clip.kind !== 'gameplay') return;
+      if (clip.kind !== 'gameplay' && clip.kind !== 'scene') return;
       const before = index > 0 ? track.clips[index - 1]! : null;
       const touching =
-        before?.kind === 'gameplay' &&
-        Math.abs(clipEnd(before, timeline.clockRate) - clip.start) <= TIME_EPSILON;
+        before !== null &&
+        Math.abs(clipEnd(before, timeline.clockRate) - clip.start) <= TIME_EPSILON &&
+        joinKind(before, clip) !== null;
       expect(clip.transitionIn !== null).toBe(touching);
     });
   }

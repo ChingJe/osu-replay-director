@@ -7,6 +7,7 @@
 import { copyData } from '../field-checks.ts';
 import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
+import { fitTransition, joinKind } from './join-kind.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
@@ -194,7 +195,8 @@ function moveLinkedAudio(
 
 /**
  * A track after its clips moved: none overlapping the one before it (a later one starts where
- * the earlier one ends), and a join exactly where two gameplay clips touch (a new one is a cut).
+ * the earlier one ends), and a join exactly where two clips that make one touch (a new one is a
+ * cut; one whose neighbour changed keeps what still fits it).
  */
 function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
   clips.sort((a, b) => a.start - b.start);
@@ -203,13 +205,14 @@ function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
     if (previous !== null) {
       const end = clipEnd(previous, rate);
       if (clip.start < end - TIME_EPSILON) clip.start = end;
-      if (clip.kind === 'gameplay') {
-        const touching = previous.kind === 'gameplay' && Math.abs(end - clip.start) <= TIME_EPSILON;
-        if (!touching) clip.transitionIn = null;
-        else if (clip.transitionIn === null) clip.transitionIn = { kind: 'cut' };
-      }
-    } else if (clip.kind === 'gameplay') {
-      clip.transitionIn = null;
+    }
+    if (clip.kind === 'gameplay' || clip.kind === 'scene') {
+      const touching =
+        previous !== null && Math.abs(clipEnd(previous, rate) - clip.start) <= TIME_EPSILON;
+      const join = touching ? joinKind(previous as VideoClip, clip) : null;
+      if (join === null) clip.transitionIn = null;
+      else if (clip.transitionIn === null) clip.transitionIn = { kind: 'cut' };
+      else clip.transitionIn = fitTransition(clip.transitionIn, join) ?? { kind: 'cut' };
     }
     previous = clip;
   }

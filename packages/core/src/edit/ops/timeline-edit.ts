@@ -202,6 +202,11 @@ export interface EditContext {
   resolvedRects: ReadonlyMap<string, LayoutRect>;
   /** The transition a new join between touching gameplay clips starts with; a cut when left out. */
   defaultTransition?: Transition;
+  /**
+   * The transition a new join with a card starts with (see `joinKind`); a cut when left out. At a
+   * join between two cards it is used as `fitTransition` makes it fit.
+   */
+  defaultCardTransition?: Transition;
 }
 
 /**

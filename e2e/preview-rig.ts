@@ -201,9 +201,13 @@ export function scenarioTimeline(
   run({
     op: 'setTransition',
     clip: play()[1]!.id,
-    transition: { kind: 'crossfade', durationMs: 1500 },
+    transition: { kind: 'crossfade', durationMs: 1500, align: 'center', fadeGameplaySound: false },
   });
-  run({ op: 'setTransition', clip: play()[2]!.id, transition: { kind: 'fade', durationMs: 1200 } });
+  run({
+    op: 'setTransition',
+    clip: play()[2]!.id,
+    transition: { kind: 'fade', durationMs: 1200, align: 'center', fadeGameplaySound: false },
+  });
   // The part between 10 s and 12.5 s is cut out, and the join skips ahead: the time skip card has something to say.
   run({ op: 'rippleDelete', clips: [play()[3]!.id], alone: false });
   run({

@@ -258,7 +258,7 @@ describe('audioSchedule: range', () => {
         [0, 2000],
         [5000, 9000],
       ],
-      [{ kind: 'crossfade', durationMs: 1000 }],
+      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
     );
     value.audio.push(audioTrack('m', [{ ...song('song', 500, 30_000, 4000), fadeInMs: 1000 }]));
     return value;

@@ -213,6 +213,7 @@ export async function startExportMode(): Promise<void> {
             facts,
             frameMs: 1000 / prefs.export.video.fps,
             defaultTransition: prefs.export.timeline.transition,
+            defaultCardTransition: prefs.export.timeline.cardTransition,
             mediaLengths: new Map(),
             resolvedRects: new Map(),
           }),

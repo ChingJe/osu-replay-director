@@ -1,9 +1,9 @@
 /**
  * The strict check of an edit time line from outside (a project, an export job, a style
  * layout preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
- * fitting together: ids unique, clips sorted and not overlapping, joins exactly where gameplay
- * clips touch, groups of adjacent tracks of their own kind, links between a video clip and an
- * audio clip, references to the layout's elements and the job's files, and the limits.
+ * fitting together: ids unique, clips sorted and not overlapping, joins exactly where two clips
+ * that make one touch, groups of adjacent tracks of their own kind, links between a video clip and
+ * an audio clip, references to the layout's elements and the job's files, and the limits.
  *
  * Only references are checked, never whether a file exists: a missing file draws a placeholder
  * and is silent, it does not make a job invalid.
@@ -15,6 +15,7 @@ import {
   checkAnimated,
   checkAudioClip,
   checkId,
+  checkJoinTransition,
   checkOpacity,
   checkPriority,
   checkRotation,
@@ -43,6 +44,7 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
+import { joinKind } from './join-kind.ts';
 import { HUD_CONTINUITY } from './play-facts.ts';
 import { trackJoins } from './transition.ts';
 
@@ -198,7 +200,7 @@ interface TrackCheck {
   clips: { count: number };
 }
 
-/** A track's own fields and clips: sorted, not overlapping, joins exactly where gameplay clips touch. */
+/** A track's own fields and clips: sorted, not overlapping, joins exactly where two clips that make one touch. */
 function checkTrack(
   value: unknown,
   path: string,
@@ -241,15 +243,16 @@ function checkTrack(
     if (!(clip.start >= previousEnd - TIME_EPSILON)) {
       fail(`${at}.start`, 'at or after the end of the clip before it');
     }
-    if (clip.kind === 'gameplay') {
-      const joined =
-        previous?.kind === 'gameplay' && Math.abs(previousEnd - clip.start) <= TIME_EPSILON;
-      if (joined && clip.transitionIn === null) {
-        fail(`${at}.transitionIn`, 'a transition: the gameplay clip before it touches it');
+    if (clip.kind === 'gameplay' || clip.kind === 'scene') {
+      const touching = previous !== null && Math.abs(previousEnd - clip.start) <= TIME_EPSILON;
+      const join = touching ? joinKind(previous as VideoClip, clip) : null;
+      if (join !== null && clip.transitionIn === null) {
+        fail(`${at}.transitionIn`, `a transition: the ${previous?.kind} clip before it joins it`);
       }
-      if (!joined && clip.transitionIn !== null) {
-        fail(`${at}.transitionIn`, 'null: no gameplay clip ends where it starts');
+      if (join === null && clip.transitionIn !== null) {
+        fail(`${at}.transitionIn`, 'null: no clip before it makes a join with it');
       }
+      if (join !== null) checkJoinTransition(clip.transitionIn, `${at}.transitionIn`, join);
     }
     previous = clip;
   });

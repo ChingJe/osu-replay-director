@@ -238,22 +238,44 @@ interface ClipBase {
 // ---- Transitions --------------------------------------------------------------------------
 
 /**
- * The transition at a cut (where two gameplay clips touch on one track), over a window centred on
- * the cut: it never makes the video longer. `durationMs` is the length the user set; the length
- * played can be shorter when the clips around the cut are short (`effectiveTransition`).
+ * Where a transition's window lies. `center`: centred on the cut. `card`: the whole window is on
+ * the card's side of the cut (card joins only), so that the gameplay side holds one frame and
+ * nothing is taken from the play.
+ */
+export type TransitionAlign = 'center' | 'card';
+
+/**
+ * The transition at a join (where two clips of a track touch), over a window that never makes the
+ * video longer. `durationMs` is the length the user set; the length played can be shorter when
+ * the clips around the cut are short (`effectiveTransition`). The joins are of two kinds
+ * (`joinKind`): a play join between two gameplay clips, and a card join with a card on one side
+ * or both.
  * - `cut`: no window.
  * - `fade`: through black: the left clip fades to black over the first half, the right one fades
  *   in from black over the second. 200–3,000 ms.
- * - `crossfade`: the right clip blends in over the left one, both playing (the left one past its
- *   end, the right one before its start: their handles). 200–3,000 ms.
+ * - `crossfade`: the right clip blends in over the left one, both showing (at a play join both
+ *   playing: the left one past its end, the right one before its start, their handles; at a
+ *   card join the card blends into or out of the gameplay side, which holds one frame unless the
+ *   window is centred and has handles). 200–3,000 ms.
  * - `fastForward`: the window plays the left clip's tail, the skipped part and the right clip's
- *   head sped up; its length follows from `speed`.
+ *   head sped up; its length follows from `speed`. Play joins only.
  * - `timeJump`: a time skip card ("skipped 0:42 → 1:10") over the dimmed, frozen frames.
- *   500–5,000 ms.
+ *   500–5,000 ms. Play joins only.
+ *
+ * `align` and `fadeGameplaySound` only mean something at a card join: at a play join, and between
+ * two cards, `align` is `center` and `fadeGameplaySound` false. `align: 'card'` puts the window
+ * entirely on the card's side. `fadeGameplaySound` fades the gameplay sound in (or out) over the
+ * same time as the gameplay picture instead of leaving it at full volume.
  */
 export type Transition =
   | { kind: 'cut' }
-  | { kind: 'fade' | 'crossfade' | 'timeJump'; durationMs: number }
+  | {
+      kind: 'fade' | 'crossfade';
+      durationMs: number;
+      align: TransitionAlign;
+      fadeGameplaySound: boolean;
+    }
+  | { kind: 'timeJump'; durationMs: number }
   | { kind: 'fastForward'; speed: FastForwardSpeed };
 
 // ---- Video clips --------------------------------------------------------------------------
@@ -270,7 +292,8 @@ export interface GameplayClip extends ClipBase {
   outPoint: number;
   /**
    * The join with the clip before it on its track: not null exactly when that clip is a gameplay
-   * clip ending where this one starts (`cut` by default); null otherwise.
+   * clip (a play join, `cut` by default) or a card (a card join, the rules' `cardTransition` by
+   * default) ending where this one starts; null otherwise.
    */
   transitionIn: Transition | null;
   /**
@@ -293,6 +316,12 @@ export interface SceneClip extends ClipBase {
    * the card lasts `inPoint + duration` in all, so its exit ends with the clip.
    */
   inPoint: number;
+  /**
+   * The join with the clip before it on its track: not null exactly when that clip makes a card
+   * join with this one (a gameplay clip, a failure effect, or another kind of card ending where
+   * this card starts; see `joinKind`), by default the rules' `cardTransition`; null otherwise.
+   */
+  transitionIn: Transition | null;
   transform: ClipTransform;
 }
 

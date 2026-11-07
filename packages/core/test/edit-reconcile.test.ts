@@ -351,6 +351,65 @@ describe('applyTimelineRules', () => {
   });
 });
 
+describe('the card transition of a time line', () => {
+  const layout = defaultLayout();
+  const transitionOf = (timeline: EditTimeline, id: string) => {
+    const clip = timeline.video.flatMap((track) => track.clips).find((c) => c.id === id);
+    return clip as { transitionIn: unknown; disabled: boolean };
+  };
+
+  it('is the one the user gave the first join of the opening, a 1.2 s crossfade', () => {
+    const timeline = build(layout);
+    transitionOf(timeline, 'gameplay-1').transitionIn = {
+      kind: 'crossfade',
+      durationMs: 1200,
+      align: 'card',
+      fadeGameplaySound: true,
+    };
+    const read = timelineRulesOf(timeline, rules());
+    expect(read.cardTransition).toEqual({
+      kind: 'crossfade',
+      durationMs: 1200,
+      align: 'card',
+      fadeGameplaySound: true,
+    });
+    // The rules it reads stay valid ones.
+    expect(firstProblem(() => checkTimelineRules(read, 'rules'))).toBeNull();
+  });
+
+  it('comes from the end when the opening is off', () => {
+    const timeline = build(layout);
+    transitionOf(timeline, 'gameplay-1').transitionIn = { kind: 'cut' };
+    transitionOf(timeline, 'results').transitionIn = {
+      kind: 'fade',
+      durationMs: 600,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
+    // The opening comes first, even when it is a cut.
+    expect(timelineRulesOf(timeline, rules()).cardTransition.kind).toBe('cut');
+    transitionOf(timeline, 'beatmap-card').disabled = true;
+    expect(timelineRulesOf(timeline, rules()).cardTransition).toMatchObject({
+      kind: 'fade',
+      durationMs: 600,
+    });
+  });
+
+  it('is the base rules’ when no card is joined to a play, and ignores the join between two cards', () => {
+    const timeline = build(layout);
+    transitionOf(timeline, 'beatmap-card').transitionIn = { kind: 'cut' };
+    for (const id of ['gameplay-1', 'results']) transitionOf(timeline, id).disabled = true;
+    const base = rules();
+    base.cardTransition = {
+      kind: 'fade',
+      durationMs: 900,
+      align: 'card',
+      fadeGameplaySound: false,
+    };
+    expect(timelineRulesOf(timeline, base).cardTransition).toEqual(base.cardTransition);
+  });
+});
+
 describe('the mix rules on a time line', () => {
   /** Rules with a mix that is not the default anywhere. */
   function mixed(): TimelineRules {

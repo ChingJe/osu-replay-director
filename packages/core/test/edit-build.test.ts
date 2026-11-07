@@ -102,6 +102,95 @@ describe('buildEditTimeline: the mix and the fades', () => {
   });
 });
 
+const CROSSFADE = {
+  kind: 'crossfade',
+  durationMs: 800,
+  align: 'card',
+  fadeGameplaySound: false,
+} as const;
+
+describe('buildEditTimeline: the card joins', () => {
+  /** The transition into each clip of the main track, by id. */
+  const joinsOf = (value: EditTimeline) =>
+    Object.fromEntries(
+      main(value).clips.flatMap((clip) =>
+        clip.kind === 'gameplay' || clip.kind === 'scene' ? [[clip.id, clip.transitionIn]] : [],
+      ),
+    );
+
+  it('puts the rules’ card transition at every card join of the default time line', () => {
+    expect(joinsOf(build())).toEqual({
+      'player-card': null,
+      // Two cards: the window is centred, and there is no gameplay sound to fade.
+      'beatmap-card': { ...CROSSFADE, align: 'center' },
+      'gameplay-1': CROSSFADE,
+      results: CROSSFADE,
+    });
+  });
+
+  it('joins the failure effect to the failure card, and that card to the results when continuing', () => {
+    const failed = facts({ end: 31_000, failTime: 31_000 });
+    const value = build(defaultLayout(), {
+      facts: failed,
+      rules: rules((r) => {
+        r.failure.continueToOutro = true;
+      }),
+    });
+    expect(joinsOf(value)).toEqual({
+      'player-card': null,
+      'beatmap-card': { ...CROSSFADE, align: 'center' },
+      'gameplay-1': CROSSFADE,
+      'fail-card': CROSSFADE,
+      results: { ...CROSSFADE, align: 'center' },
+    });
+  });
+
+  it('has no join at the start when the cards before the play are off, and no card join at a cut-off card', () => {
+    const value = build(defaultLayout(), {
+      rules: rules((r) => {
+        r.intro.playerCard.enabled = false;
+        r.intro.beatmapCard.enabled = false;
+        r.outro.results.enabled = false;
+      }),
+    });
+    expect(joinsOf(value)).toEqual({ 'gameplay-1': null });
+  });
+
+  it('starts every card join as the rules say, and the rules’ transition between plays plays no part', () => {
+    const value = build(defaultLayout(), {
+      rules: rules((r) => {
+        r.cardTransition = {
+          kind: 'fade',
+          durationMs: 500,
+          align: 'center',
+          fadeGameplaySound: true,
+        };
+        r.transition = { kind: 'fastForward', speed: 8 };
+      }),
+    });
+    const fade = { kind: 'fade', durationMs: 500, align: 'center', fadeGameplaySound: true };
+    expect(joinsOf(value)).toEqual({
+      'player-card': null,
+      'beatmap-card': { ...fade, fadeGameplaySound: false },
+      'gameplay-1': fade,
+      results: fade,
+    });
+  });
+
+  it('starts a cut card transition as a cut at every join', () => {
+    const value = build(defaultLayout(), {
+      rules: rules((r) => {
+        r.cardTransition = { kind: 'cut' };
+      }),
+    });
+    expect(Object.values(joinsOf(value)).filter((join) => join !== null)).toEqual([
+      { kind: 'cut' },
+      { kind: 'cut' },
+      { kind: 'cut' },
+    ]);
+  });
+});
+
 describe('buildEditTimeline', () => {
   it('lays out the cards, the whole play and the results on the main track', () => {
     const value = build();
@@ -122,7 +211,8 @@ describe('buildEditTimeline', () => {
       kind: 'gameplay',
       inPoint: 1000,
       outPoint: 61_000,
-      transitionIn: null,
+      // The card before it joins it with the rules' card transition.
+      transitionIn: { kind: 'crossfade', durationMs: 800, align: 'card', fadeGameplaySound: false },
       followsPlay: { start: true, end: true },
     });
     expect(main(value).name).toBe('Main');

@@ -123,11 +123,13 @@ describe('transition', () => {
     const result = ok(scenario(), {
       op: 'setTransition',
       clip: 'g2',
-      transition: { kind: 'crossfade', durationMs: 600 },
+      transition: { kind: 'crossfade', durationMs: 600, align: 'center', fadeGameplaySound: false },
     });
     expect((clipOf(result.timeline, 'g2') as GameplayClip).transitionIn).toEqual({
       kind: 'crossfade',
       durationMs: 600,
+      align: 'center',
+      fadeGameplaySound: false,
     });
     expect(result.label).toBe('Set crossfade transition on ‘Gameplay’');
     const fast = ok(scenario(), {
@@ -150,7 +152,7 @@ describe('transition', () => {
       refused(scenario(), {
         op: 'setTransition',
         clip: 'g2',
-        transition: { kind: 'fade', durationMs: 10 },
+        transition: { kind: 'fade', durationMs: 10, align: 'center', fadeGameplaySound: false },
       }),
     ).toContain('not valid');
     expect(

@@ -178,6 +178,7 @@ export class ProjectHost {
       facts,
       frameMs: this.frameLength(),
       defaultTransition: this.rules().transition,
+      defaultCardTransition: this.rules().cardTransition,
     });
     if (this.current === null) {
       const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);

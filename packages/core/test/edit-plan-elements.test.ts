@@ -103,7 +103,9 @@ describe('framePlanAt: elements that follow nothing', () => {
     const main = faded.timeline.video[0]!;
     main.clips = [
       gameplay('a', 0, 0, 10_000),
-      gameplay('b', 10_000, 20_000, 30_000, { transitionIn: { kind: 'fade', durationMs: 1000 } }),
+      gameplay('b', 10_000, 20_000, 30_000, {
+        transitionIn: { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+      }),
     ];
     const layers = layersAt(faded, 10_000);
     const free = ofKind(layers, 'element').find((layer) => layer.clipId === 'f1')!;
@@ -123,7 +125,12 @@ describe('framePlanAt: elements that follow nothing', () => {
               [
                 gameplay('a', 0, 0, 10_000),
                 gameplay('b', 10_000, 20_000, 30_000, {
-                  transitionIn: { kind: 'fade', durationMs: 1000 },
+                  transitionIn: {
+                    kind: 'fade',
+                    durationMs: 1000,
+                    align: 'center',
+                    fadeGameplaySound: false,
+                  },
                 }),
               ],
               { priority },
@@ -160,7 +167,14 @@ describe('framePlanAt: elements that follow nothing', () => {
 
 describe('framePlanAt: elements across a transition', () => {
   it('reads a before the cut of a crossfade and b from it on', () => {
-    const value = across({ transitionIn: { kind: 'crossfade', durationMs: 1000 } });
+    const value = across({
+      transitionIn: {
+        kind: 'crossfade',
+        durationMs: 1000,
+        align: 'center',
+        fadeGameplaySound: false,
+      },
+    });
     const before = ofKind(layersAt(value, 9800), 'element')[0]!;
     expect(before.data).toMatchObject({ kind: 'live', play: 0 });
     const after = ofKind(layersAt(value, 10_000), 'element')[0]!;
@@ -169,7 +183,9 @@ describe('framePlanAt: elements across a transition', () => {
   });
 
   it("takes the fade's black as its opacity, with the plan's layers around it", () => {
-    const value = across({ transitionIn: { kind: 'fade', durationMs: 1000 } });
+    const value = across({
+      transitionIn: { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+    });
     const layers = layersAt(value, 9750);
     expect(kinds(layers)).toEqual(['play', 'cover', 'element']);
     const hud = ofKind(layers, 'element')[0]!;
@@ -180,8 +196,8 @@ describe('framePlanAt: elements across a transition', () => {
     for (const continuity of ['continue', 'hide'] as const) {
       for (const transition of [
         { kind: 'cut' },
-        { kind: 'fade', durationMs: 1000 },
-        { kind: 'crossfade', durationMs: 1000 },
+        { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
+        { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
         { kind: 'fastForward', speed: 8 },
         { kind: 'timeJump', durationMs: 1000 },
       ] as const) {

@@ -35,8 +35,11 @@ function transitionOfKind(kind: Transition['kind'], from: Transition): Transitio
       return { kind };
     case 'fastForward':
       return { kind, speed: from.kind === 'fastForward' ? from.speed : 16 };
-    default:
+    case 'timeJump':
       return { kind, durationMs: duration };
+    default:
+      // Only plays are joined here: the window is centred and the game sound is left alone.
+      return { kind, durationMs: duration, align: 'center', fadeGameplaySound: false };
   }
 }
 

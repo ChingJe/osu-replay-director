@@ -312,6 +312,8 @@ describe('bake: sampling', () => {
     (before.video[0]!.clips[1] as GameplayClip).transitionIn = {
       kind: 'crossfade',
       durationMs: 1000,
+      align: 'center',
+      fadeGameplaySound: false,
     };
     const result = ok(before, { op: 'ungroup', group: 'main-group' }).timeline;
     // g1 is on the picture until 20.5 s and g2 from 19.5 s, the window being 1 s around the cut.
