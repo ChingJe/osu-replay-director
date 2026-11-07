@@ -19,10 +19,14 @@ const crossfade = (
   align: 'card' | 'center' = 'card',
   fadeGameplaySound = false,
 ): Transition => ({ kind: 'crossfade', durationMs, align, fadeGameplaySound });
-const fadeThroughBlack = (durationMs: number, fadeGameplaySound = false): Transition => ({
+const fadeThroughBlack = (
+  durationMs: number,
+  fadeGameplaySound = false,
+  align: 'card' | 'center' = 'card',
+): Transition => ({
   kind: 'fade',
   durationMs,
-  align: 'card',
+  align,
   fadeGameplaySound,
 });
 
@@ -214,5 +218,104 @@ describe('audioSchedule: the music of a card', () => {
     const [a, b] = schedule(value, {}, WIDE).songs;
     expect(levelAt(a!.level, 2900)).toBe(1);
     expect(levelAt(b!.level, 3100)).toBe(1);
+  });
+});
+
+describe('audioSchedule: a fade through black centred on the cut', () => {
+  it('starts the sound at the cut: nothing of the handle shows, so none is borrowed', () => {
+    const plain = gameplaySound(whole(fadeThroughBlack(800, false, 'center'), null));
+    expect(plain).toMatchObject({ at: 5000, source: { from: 10_000 } });
+    expect(levelAt(plain.level, 5100)).toBe(1);
+    // With the gameplay sound faded it rises over the half that shows the play, from the cut.
+    const faded = gameplaySound(whole(fadeThroughBlack(800, true, 'center'), null));
+    expect(faded.at).toBe(5000);
+    near(levelAt(faded.level, 5200), 0.5);
+    expect(levelAt(faded.level, 5400)).toBe(1);
+  });
+
+  it('ends the sound at the cut, falling over the half that shows the play', () => {
+    const plain = gameplaySound(whole(null, fadeThroughBlack(800, false, 'center')));
+    expect(plain.duration).toBe(10_000);
+    expect(levelAt(plain.level, 14_900)).toBe(1);
+    const faded = gameplaySound(whole(null, fadeThroughBlack(800, true, 'center')));
+    expect(faded.duration).toBe(10_000);
+    expect(levelAt(faded.level, 14_600)).toBe(1);
+    near(levelAt(faded.level, 14_800), 0.5);
+    expect(levelAt(faded.level, 15_000)).toBe(0);
+  });
+
+  it('fades the music of the card over its half of the window', () => {
+    const [intro] = songs(whole(fadeThroughBlack(800, false, 'center'), null));
+    expect(levelAt(intro!.level, 4600)).toBe(1);
+    near(levelAt(intro!.level, 4800), 0.5);
+    expect(levelAt(intro!.level, 5000)).toBe(0);
+    const [, results] = songs(whole(null, fadeThroughBlack(800, false, 'center')));
+    expect(levelAt(results!.level, 15_000)).toBe(0);
+    near(levelAt(results!.level, 15_200), 0.5);
+    expect(levelAt(results!.level, 15_400)).toBe(1);
+  });
+});
+
+describe('audioSchedule: a window the card is too short for', () => {
+  /** A card of `cardMs` with a song, then the play (beatmap 10 000–20 000) joined by `transition`. */
+  function shortCard(cardMs: number, transition: Transition) {
+    return timeline({
+      video: [
+        videoTrack('v', [
+          scene('card', 0, cardMs, { scene: 'beatmapCard' }),
+          gameplay('c0', cardMs, 10_000, 20_000, { transitionIn: transition }),
+        ]),
+      ],
+      audio: [
+        audioTrack('a', [playAudio('s0', cardMs, 10_000, 20_000)]),
+        audioTrack('music', [song('m0', 0, 0, cardMs)]),
+      ],
+      links: [link('c0', 's0'), link('card', 'm0')],
+    });
+  }
+
+  it('follows the window as shortened on the card’s side', () => {
+    // 800 ms asked for, 300 ms of card: the window is [0, 300).
+    const value = shortCard(300, crossfade(800, 'card', true));
+    const sound = gameplaySound(value);
+    expect(sound.at).toBe(300);
+    expect(levelAt(sound.level, 300)).toBe(0);
+    near(levelAt(sound.level, 450), 0.5);
+    expect(levelAt(sound.level, 600)).toBe(1);
+    const [music] = songs(value);
+    expect(levelAt(music!.level, 0)).toBe(1);
+    near(levelAt(music!.level, 150), 0.5);
+    expect(levelAt(music!.level, 300)).toBe(0);
+  });
+
+  it('follows the window as shortened when centred, borrowing the shortened handle', () => {
+    // 800 ms asked for, 300 ms of card: 300 ms is all that lies on the card, so the window is
+    // [0, 600) and the handle 300 ms.
+    const value = shortCard(300, crossfade(800, 'center', true));
+    const sound = gameplaySound(value);
+    expect(sound).toMatchObject({ at: 0, source: { from: 9700 } });
+    near(levelAt(sound.level, 150), 0.25);
+    near(levelAt(sound.level, 300), 0.5);
+    expect(levelAt(sound.level, 600)).toBe(1);
+    const [music] = songs(value);
+    near(levelAt(music!.level, 150), 0.5);
+    expect(levelAt(music!.level, 300)).toBe(0);
+  });
+});
+
+describe('audioSchedule: a centred window at the end of the play', () => {
+  it('borrows only the sound the play has after the clip', () => {
+    // The clip ends 200 ms before the play does: of the 500 ms handle, 200 ms has sound.
+    const sound = gameplaySound(whole(null, crossfade(1000, 'center'), 89_800));
+    expect(sound.at).toBe(5000);
+    expect(sound.duration).toBe(10_200);
+    expect(levelAt(sound.level, 15_000)).toBeGreaterThan(0.5);
+    expect(levelAt(sound.level, 15_200)).toBe(0);
+  });
+
+  it('borrows nothing where the clip ends at the end of the play', () => {
+    const sound = gameplaySound(whole(null, crossfade(1000, 'center'), 90_000));
+    expect(sound.duration).toBe(10_000);
+    expect(levelAt(sound.level, 15_000)).toBe(0);
   });
 });
