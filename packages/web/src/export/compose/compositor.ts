@@ -11,6 +11,8 @@
  *   drawn once from a playback of its own, blended under the newest.
  * - **Covers** (a fade's black, a time skip's dimming and card), **failure effects** and **cards**
  *   are drawn with the same map as the play they belong to.
+ * - **The fade to black** at the ends of an exported range is a black layer over the finished
+ *   frame (`FramePlan.fadeToBlack`); a clip's own fade is in its placement's opacity.
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
  *   reads (the HUD's numbers, carried from the earlier clip when the plan says so) or of the
  *   play's result, and drawn under its clip's transform. An element whose file is missing is
@@ -46,7 +48,7 @@ import { carryHud, hudNumbers } from '../hud-carry.ts';
 import type { HudNumbers } from '../hud-carry.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { FastForwardBadge, SkipCard } from '../transition-overlays.ts';
-import { croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
+import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
 import {
   REFERENCE_FRAME,
   boxOfPlay,
@@ -241,6 +243,13 @@ export class Compositor {
     });
     for (const draw of waiting.splice(0)) draw();
     this.ensureBase(target, canvas, dry);
+    if (!dry && plan.fadeToBlack > 0) this.drawFadeToBlack(plan.fadeToBlack, target);
+  }
+
+  /** Lays black over the whole finished frame, `amount` (0 to 1) of the way to all black. */
+  private drawFadeToBlack(amount: number, target: RenderTexture | null): void {
+    this.black.alpha = Math.min(1, amount);
+    this.kit.drawMapped([this.black], IDENTITY, 1, null, target);
   }
 
   // ---- sessions ------------------------------------------------------------------------------

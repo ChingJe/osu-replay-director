@@ -18,7 +18,7 @@ export interface Affine {
   readonly ty: number;
 }
 
-/** @internal Used by the tests of the maps only. */
+/** The map that leaves a picture as it is. */
 export const IDENTITY: Affine = Object.freeze({ a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 });
 
 /** `second` after `first`. */

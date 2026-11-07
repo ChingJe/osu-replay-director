@@ -3,7 +3,7 @@
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FramePlan, Layer, Placement } from '@ord/core/edit';
-import { croppedBox, placementMap } from '../src/geometry/affine.ts';
+import { IDENTITY, croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor, GHOSTS } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
@@ -149,6 +149,11 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
 
 function planOf(...layers: Layer[]): FramePlan {
   return { layers, fadeToBlack: 0, durationMs: 10_000 };
+}
+
+/** A plan with `fadeToBlack` over `layers`. */
+function fadingPlan(fadeToBlack: number, ...layers: Layer[]): FramePlan {
+  return { ...planOf(...layers), fadeToBlack };
 }
 
 interface Rig {
@@ -647,5 +652,60 @@ describe('the cards', () => {
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
+  });
+});
+
+describe('the fade to black at the ends of a range', () => {
+  it('lays black at that opacity over the whole finished frame, after every layer', () => {
+    const rigged = rig({}, ['hud']);
+    frame(rigged, fadingPlan(0.4, play(), element('hud')));
+    const draws = callsOf('drawMapped');
+    expect(draws).toHaveLength(2);
+    // The last draw is the black, over the frame as a whole: no transform, no crop.
+    expect(draws[1]).toMatchObject({
+      alphas: [0.4],
+      map: IDENTITY,
+      opacity: 1,
+      crop: null,
+      target: null,
+    });
+    expect(draws[0]).toMatchObject({ contents: ['hud:front'] });
+  });
+
+  it('is black alone over an empty frame, and draws into the target the frame is composed on', () => {
+    const rigged = rig();
+    rigged.compositor.beginFrame();
+    const target = { texture: 'frame' } as never;
+    rigged.compositor.compose(fadingPlan(1), 0, target, false);
+    rigged.compositor.endFrame();
+    expect(hoisted.calls.map((call) => call.op)).toEqual(['clearBlack', 'drawMapped']);
+    expect(callsOf('drawMapped')[0]).toMatchObject({ alphas: [1], target });
+  });
+
+  it('draws nothing without a fade, and nothing in a frame that is only gone through', () => {
+    const none = rig();
+    frame(none, planOf(play()));
+    expect(hoisted.calls).toEqual([]);
+    const dry = rig();
+    frame(dry, fadingPlan(0.5, play()), true);
+    expect(hoisted.calls).toEqual([]);
+  });
+});
+
+describe('the clips fades', () => {
+  it('draws a clip faded in its placement’s opacity, a cover or a card as well', () => {
+    const rigged = rig({}, ['hud']);
+    const faded = placement({ opacity: 0.25 });
+    frame(
+      rigged,
+      planOf(play({ placement: faded }), element('hud', { placement: faded }), {
+        kind: 'cover',
+        track: 0,
+        placement: faded,
+        cover: { kind: 'black', opacity: 1 },
+      } as Layer),
+    );
+    expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 0.25 });
+    expect(callsOf('drawMapped').map((call) => call.opacity)).toEqual([0.25, 0.25]);
   });
 });
