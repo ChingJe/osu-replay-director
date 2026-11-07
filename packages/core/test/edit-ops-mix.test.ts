@@ -178,13 +178,30 @@ describe('fades of the clips', () => {
     expect(result.label).toBe('Set fadeInMs of ‘Gameplay’');
   });
 
-  it('refuses when the partner could not hold the same fades', () => {
-    // m1 lasts 8 s: with a 7 s fade in it has no room for the 3 s fade out that v1 is given.
+  it('gives the partner as much of the fade as fits beside its other one', () => {
+    // m1 lasts 8 s: with a 7 s fade in it has room for 1 s of the 3 s fade out v1 is given.
     const base = ok(scenario(), patch('m1', { fadeInMs: 7000 }, true)).timeline;
-    expect(refused(base, patch('v1', { fadeOutMs: 3000 }))).toContain('linked partner');
-    expect(fades(ok(base, patch('v1', { fadeOutMs: 3000 }, true)).timeline, 'v1')).toEqual([
-      0, 3000,
-    ]);
+    const result = ok(base, patch('v1', { fadeOutMs: 3000 }));
+    expect(fades(result.timeline, 'v1')).toEqual([0, 3000]);
+    expect(fades(result.timeline, 'm1')).toEqual([7000, 1000]);
+  });
+
+  it('clamps the fade to a partner that is a little shorter instead of refusing', () => {
+    const base = scenario();
+    // Within half a frame (10 ms) of v1's 8 s: still a partner.
+    (clipOf(base, 'm1') as { duration: number }).duration = 7995;
+    const result = ok(base, patch('v1', { fadeInMs: 8000 }));
+    expect(fades(result.timeline, 'v1')).toEqual([8000, 0]);
+    expect(fades(result.timeline, 'm1')).toEqual([7995, 0]);
+  });
+
+  it('says how to go on when the partner’s track is locked', () => {
+    const base = scenario();
+    base.audio.find((track) => track.id === 'voice')!.locked = true;
+    const reason = refused(base, patch('v1', { fadeInMs: 500 }));
+    expect(reason).toContain('is locked');
+    expect(reason).toContain('hold Alt');
+    expect(fades(ok(base, patch('v1', { fadeInMs: 500 }, true)).timeline, 'v1')).toEqual([500, 0]);
   });
 });
 

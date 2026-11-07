@@ -10,7 +10,16 @@ import { clipDuration, fitFades } from '../clips.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import { findTrack, partnerOf, placeOf, quoted, refuse, touch } from './draft.ts';
+import {
+  findTrack,
+  isLocked,
+  partnerOf,
+  placeOf,
+  quoted,
+  refuse,
+  touch,
+  trackLabel,
+} from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
@@ -65,14 +74,19 @@ function followFade(
   if (joined.kind === 'apart') {
     return ` (not linked: ${quoted(draft, partner)} is out of sync or has another length)`;
   }
-  const length = clipDuration(partner, draft.tl.clockRate);
-  const other = field === 'fadeInMs' ? partner.fadeOutMs : partner.fadeInMs;
-  if (ms + other > length) {
+  const place = placeOf(draft, partner.id);
+  if (isLocked(draft.tl, place.track)) {
     refuse(
-      `Its linked partner ${quoted(draft, partner)} could not hold the same fade beside its other one. Unlink the fades, or hold Alt to change only this clip.`,
+      `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
     );
   }
-  touch(draft, partner.id, 'partner').clip[field] = ms;
+  // The partner holds as much of the fade as fits beside its other one (it can be a little
+  // shorter, within half a frame).
+  const length = clipDuration(partner, draft.tl.clockRate);
+  const other = field === 'fadeInMs' ? partner.fadeOutMs : partner.fadeInMs;
+  const target = touch(draft, partner.id, 'partner').clip;
+  target[field] = Math.min(ms, Math.max(0, length - other));
+  fitFades(target, length);
   return '';
 }
 
