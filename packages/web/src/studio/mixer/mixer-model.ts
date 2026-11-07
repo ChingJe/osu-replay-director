@@ -125,6 +125,13 @@ export function nudgeOf(
   return { db: Math.min(scale.max, Math.max(scale.min, level)), alt: false };
 }
 
+/** How far a key moves a focused fader, dB: the up and down arrows by half a dB; no other key. */
+export function faderKeyStep(key: string): number | null {
+  if (key === 'ArrowUp') return 0.5;
+  if (key === 'ArrowDown') return -0.5;
+  return null;
+}
+
 /**
  * The stem edit of a fader gesture that reached `db`: an Alt gesture (or a nudge of mixed values)
  * moves every clip by how far the fader moved from `base`, which keeps the differences between

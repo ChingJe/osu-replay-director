@@ -202,6 +202,25 @@ describe('a track’s fader', () => {
   });
 });
 
+describe('a focused fader', () => {
+  it('nudge a focused fader with the arrows without moving the playhead, as one step', async () => {
+    await showTab('mixer');
+    const game = gameTrack(await savedTimeline(page)).id;
+    const timeBefore = await page.evaluate(() => window.__ordTestPreview!.snapshot().time);
+    await page.locator(`[data-fader="track-${game}"]`).focus();
+    await page.keyboard.press('ArrowDown');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === -0.5);
+    await page.keyboard.press('ArrowUp');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
+    // Two keys, two steps; the picture's time did not move (the arrows would step a frame).
+    await page.keyboard.press('ArrowDown');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === -0.5);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
+    expect(await page.evaluate(() => window.__ordTestPreview!.snapshot().time)).toBe(timeBefore);
+  });
+});
+
 describe('the master', () => {
   it('has its fader off while the mix is normalised, and back when it is not', async () => {
     const note = '[data-mixer-note="master"]';

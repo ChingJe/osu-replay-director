@@ -7,7 +7,14 @@
  */
 
 import { el } from '../../dom.ts';
-import { TRACK_SCALE, dbToPlace, formatDb, nudgeOf, placeToDb } from './mixer-model.ts';
+import {
+  TRACK_SCALE,
+  dbToPlace,
+  faderKeyStep,
+  formatDb,
+  nudgeOf,
+  placeToDb,
+} from './mixer-model.ts';
 import type { FaderScale, Spread } from './mixer-model.ts';
 
 /** The space above and below the track where the cap's centre can still go, px. */
@@ -81,6 +88,14 @@ export class Fader {
     this.element.addEventListener('dblclick', () => {
       if (this.disabled) return;
       config.reset();
+    });
+    // The arrows nudge a fader that has the focus, and stay the fader's: the studio would seek.
+    this.element.addEventListener('keydown', (event) => {
+      const step = faderKeyStep(event.key);
+      if (step === null || this.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.nudge(step);
     });
     this.element.addEventListener(
       'wheel',

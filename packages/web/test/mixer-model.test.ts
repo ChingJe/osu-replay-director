@@ -7,6 +7,7 @@ import {
   TRACK_SCALE,
   PEAK_HOLD_MS,
   dbToPlace,
+  faderKeyStep,
   formatDb,
   meterFraction,
   nudgeOf,
@@ -192,5 +193,15 @@ describe('the stem faders’ scale', () => {
     // The base above +12 is reachable on this scale, so the first move does not jump.
     const base = spread([12, 24]).value;
     expect(placeToDb(dbToPlace(base, STEM_SCALE), STEM_SCALE)).toBeCloseTo(base, 6);
+  });
+});
+
+describe('the keys of a focused fader', () => {
+  it('are the up and down arrows, half a dB each, and nothing else', () => {
+    expect(faderKeyStep('ArrowUp')).toBe(0.5);
+    expect(faderKeyStep('ArrowDown')).toBe(-0.5);
+    for (const key of ['ArrowLeft', 'ArrowRight', ' ', 'Delete', 'k']) {
+      expect(faderKeyStep(key)).toBeNull();
+    }
   });
 });
