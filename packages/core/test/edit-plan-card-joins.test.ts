@@ -3,6 +3,7 @@ import type { ElementType } from '../src/styles/element-types.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
 import type { Transition, VideoClip } from '../src/edit/edit-timeline.ts';
 import { hudBlendAt } from '../src/edit/frame-plan.ts';
+import { effectiveTransition } from '../src/edit/transition.ts';
 import { element, fail, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import {
   FRAME,
@@ -424,5 +425,163 @@ describe('hudBlendAt: a card join', () => {
     expect(blendAfter(9999)).toEqual({ opacity: 1, carry: null });
     expect(blendAfter(10_400)).toEqual({ opacity: 0.5, carry: null });
     expect(blendAfter(10_800)).toEqual({ opacity: 0, carry: null });
+  });
+});
+
+describe('framePlanAt: a window centred on the cut at the end of the play', () => {
+  /** A play of 10 s ending at beatmap time `outPoint`, then the results card with a centred crossfade of 1 s. */
+  const ending = (outPoint: number) =>
+    input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('g', 0, outPoint - 10_000, outPoint),
+            scene('end', 10_000, 5000, {
+              scene: 'results',
+              transitionIn: crossfade(1000, 'center'),
+            }),
+          ]),
+        ],
+      }),
+    );
+
+  it('plays the handle after the clip while the play has one, then holds the play’s last frame', () => {
+    // 300 ms of play after the clip: the 500 ms handle runs 200 ms past the end of the play.
+    const value = ending(99_700);
+    expect(ofKind(layersAt(value, 10_100), 'play')[0]!.time).toBe(99_800);
+    expect(ofKind(layersAt(value, 10_300), 'play')[0]!.time).toBe(100_000);
+    expect(ofKind(layersAt(value, 10_499), 'play')[0]!.time).toBe(100_000);
+    const window = effectiveTransition(value.timeline, 'end', { facts: PLAY, frameMs: FRAME })!;
+    expect(window.hold).toEqual({ left: 200, right: 500 });
+  });
+
+  it('holds the last frame for the whole handle when the clip ends where the play does', () => {
+    const value = ending(100_000);
+    for (const t of [9600, 9999]) {
+      expect(ofKind(layersAt(value, t), 'play')[0]!.time).toBeLessThan(100_000);
+    }
+    for (const t of [10_000, 10_250, 10_499]) {
+      expect(ofKind(layersAt(value, t), 'play')[0]!.time).toBe(100_000);
+    }
+  });
+});
+
+describe('framePlanAt: the fades of a play beside a card', () => {
+  const opacity = (value: ReturnType<typeof input>, t: number) =>
+    ofKind(layersAt(value, t), 'play')[0]!.placement.opacity;
+  const opened = (transition: Transition, fades: { fadeInMs?: number; fadeOutMs?: number }) =>
+    input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            scene('card', 0, 5000, { scene: 'beatmapCard' }),
+            gameplay('g', 5000, 10_000, 20_000, { transitionIn: transition, ...fades }),
+          ]),
+        ],
+      }),
+    );
+  const closed = (transition: Transition, fades: { fadeInMs?: number; fadeOutMs?: number }) =>
+    input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('g', 0, 10_000, 20_000, fades),
+            scene('end', 10_000, 5000, { scene: 'results', transitionIn: transition }),
+          ]),
+        ],
+      }),
+    );
+
+  it('gives the first frame held before the clip the fade in the clip has: none of it shown yet', () => {
+    const value = opened(crossfade(800), { fadeInMs: 400, fadeOutMs: 400 });
+    for (const t of [4200, 4600, 4999, 5000]) expect(opacity(value, t)).toBe(0);
+    expect(opacity(value, 5200)).toBe(0.5);
+    expect(opacity(value, 5400)).toBe(1);
+  });
+
+  it('gives the last frame held after the clip the fade out the clip has', () => {
+    const value = closed(crossfade(800), { fadeInMs: 400, fadeOutMs: 400 });
+    expect(opacity(value, 9800)).toBe(0.5);
+    for (const t of [10_000, 10_400, 10_799]) expect(opacity(value, t)).toBe(0);
+  });
+
+  it('leaves a held frame whole when only the fade at the other end is set', () => {
+    expect(opacity(opened(crossfade(800), { fadeOutMs: 400 }), 4600)).toBe(1);
+    expect(opacity(closed(crossfade(800), { fadeInMs: 400 }), 10_400)).toBe(1);
+  });
+
+  it('gives the handle drawn before the clip in a centred window the fade in', () => {
+    const value = opened(crossfade(1000, 'center'), { fadeInMs: 500 });
+    expect(opacity(value, 4750)).toBe(0);
+    expect(opacity(value, 5250)).toBe(0.5);
+    expect(opacity(opened(crossfade(1000, 'center'), {}), 4750)).toBe(1);
+  });
+
+  it('gives the handle drawn after the clip in a centred window the fade out', () => {
+    const value = closed(crossfade(1000, 'center'), { fadeOutMs: 500 });
+    expect(opacity(value, 9750)).toBe(0.5);
+    expect(opacity(value, 10_250)).toBe(0);
+  });
+});
+
+describe('framePlanAt and effectiveTransition: a card between two plays beside fast-forwards', () => {
+  // Play A (0-10 s), B (10-20 s, a fast-forward into it from A), a card (20-25 s) between B and C
+  // (25-35 s), D (35-45 s, a fast-forward into it from C).
+  const fastForward: Transition = { kind: 'fastForward', speed: 8 };
+  const sandwich = (middle: Transition, bLength = 10_000) =>
+    input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('a', 0, 0, 10_000),
+            gameplay('b', 10_000, 22_000, 22_000 + bLength, { transitionIn: fastForward }),
+            scene('card', 10_000 + bLength, 5000, { transitionIn: middle }),
+            gameplay('c', 15_000 + bLength, 40_000, 50_000, { transitionIn: middle }),
+            gameplay('d', 25_000 + bLength, 62_000, 72_000, { transitionIn: fastForward }),
+          ]),
+        ],
+      }),
+    );
+  const AT = { facts: PLAY, frameMs: FRAME };
+  const joinAt = (value: ReturnType<typeof input>, id: string) =>
+    effectiveTransition(value.timeline, id, AT)!;
+
+  it('keeps each window where it is: the fast-forwards centred, the card’s on the card', () => {
+    const value = sandwich(crossfade(800));
+    // 12 s of beatmap skipped at 8 times the speed take 12 / 7 s.
+    const ff = 12_000 / 7;
+    expect(joinAt(value, 'b')).toMatchObject({ kind: 'fastForward', shortened: false });
+    expect(joinAt(value, 'b').duration).toBeCloseTo(ff, 6);
+    expect(joinAt(value, 'card')).toMatchObject({ start: 20_000, end: 20_800, shortened: false });
+    expect(joinAt(value, 'c')).toMatchObject({ start: 24_200, end: 25_000, shortened: false });
+    expect(joinAt(value, 'd').duration).toBeCloseTo(ff, 6);
+    expect(joinAt(value, 'd').start).toBeCloseTo(35_000 - ff / 2, 6);
+  });
+
+  it('draws the play held under the card in its window and the fast-forward as it was', () => {
+    const value = sandwich(crossfade(800));
+    // Under the card after B: B's last frame.
+    const layers = layersAt(value, 20_400);
+    expect(layers.map((layer) => layer.kind)).toEqual(['play', 'scene']);
+    expect(ofKind(layers, 'play')[0]!.clipId).toBe('b');
+    expect(ofKind(layers, 'play')[0]!.time).toBeCloseTo(32_000 - FRAME, 6);
+    // Under the card before C: C's first frame.
+    expect(ofKind(layersAt(value, 24_600), 'play')[0]).toMatchObject({ clipId: 'c', time: 40_000 });
+    // The fast-forward into D plays C up to the cut and D from it, as it would with no card.
+    const ids = (t: number) => ofKind(layersAt(value, t), 'play').map((layer) => layer.clipId);
+    expect(ids(34_800)).toEqual(['c']);
+    expect(ids(35_200)).toEqual(['d']);
+  });
+
+  it('gives way to the fast-forward before it when a centred window comes after a short clip', () => {
+    // B lasts 1 s, and 6/7 of a second of the fast-forward into it lies on it: 1/7 s is left.
+    const value = sandwich(crossfade(800, 'center'), 1000);
+    const left = 1000 - 6000 / 7;
+    const card = joinAt(value, 'card');
+    expect(card.shortened).toBe(true);
+    expect(card.duration).toBeCloseTo(2 * left, 6);
+    expect(card.start).toBeCloseTo(11_000 - left, 6);
+    // The card's other window, to C, is not held back by B.
+    expect(joinAt(value, 'c')).toMatchObject({ shortened: false, duration: 800 });
   });
 });
