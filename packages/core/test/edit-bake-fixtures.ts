@@ -57,6 +57,7 @@ export function drawnLook(
       offline: new Map(),
       elements,
       resolvedRects: RECTS,
+      range: null,
     },
     time,
     frameTime,

@@ -34,6 +34,7 @@ function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
       offline: new Map(),
       elements: new Map(),
       resolvedRects: CONTEXT.resolvedRects,
+      range: null,
     },
     at,
     at,

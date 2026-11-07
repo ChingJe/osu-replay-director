@@ -81,6 +81,7 @@ class ExportFrameRenderer implements FrameRenderer {
         sceneData: loaded.scenes,
         result: resultHud(loaded.play.result, loaded.widgets, loaded.facts.play.end),
         preview: false,
+        range: job.output.range,
       },
     );
   }

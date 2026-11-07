@@ -42,19 +42,29 @@ export interface PlanInput {
    * of group adjustments need them, so without adjustments it can be empty.
    */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
+  /**
+   * The span being exported and the fade to black at its two ends (`ExportJob.output.range`);
+   * null for the whole video and for the preview, which fade nothing at their ends.
+   */
+  range: { start: number; end: number; fadeMs: number } | null;
 }
 
 export interface FramePlan {
   /** Back to front, in the draw order (`drawOrder`). */
   layers: Layer[];
+  /**
+   * How much black goes over the finished picture, 0 (none) to 1 (all black): the fade at the ends
+   * of an exported range (see {@link PlanInput.range}), drawn after every layer.
+   */
+  fadeToBlack: number;
   /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
 }
 
 /**
  * Where a layer is drawn: the clip's own transform (rect, position, scale, rotation, crop) and its
- * group's similarity, applied after it. `opacity` is the clip's own times its group's (not the
- * transition's mix, the HUD's or a cover's factor, which are given apart).
+ * group's similarity, applied after it. `opacity` is the clip's own times its group's and its
+ * fades' (not the transition's mix, the HUD's or a cover's factor, which are given apart).
  */
 export interface Placement {
   rect: LayoutRect | null;

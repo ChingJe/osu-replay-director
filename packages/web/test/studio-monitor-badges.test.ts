@@ -19,6 +19,7 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
       resolvedRects: new Map(
         layout.elements.map((e) => [e.id, e.rect ?? { x: 0, y: 0, width: 10, height: 10 }]),
       ),
+      range: null,
     },
     at,
     at,

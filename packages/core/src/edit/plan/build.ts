@@ -10,6 +10,7 @@ import type { FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder, groupPivot } from '../groups.ts';
 import type { HudBlend } from '../play-facts.ts';
 import { trackJoins } from '../transition.ts';
+import { clipFade, fadeToBlack } from './fade.ts';
 import { hudBlendOf } from './hud.ts';
 import { groupFrameAt, placementOf } from './placement.ts';
 import type { GroupFrame } from './placement.ts';
@@ -62,7 +63,7 @@ export function buildFramePlan(
     return frame;
   };
   const place = (state: TrackFrame, clip: Readonly<VideoClip>): Placement =>
-    placementOf(clip, time, frameOf(state.group), () => {
+    placementOf(clip, rate, time, frameOf(state.group), () => {
       const group = state.group!;
       let pivot = pivots.get(group.id);
       if (pivot === undefined) {
@@ -172,17 +173,23 @@ export function buildFramePlan(
     if (info === undefined) throw new RangeError(`No layout element ${clip.elementId}`);
     let data: ElementData;
     let card: Extract<Layer, { kind: 'element' }>['card'] = null;
+    // What follows a card has no HUD blend to carry the card's fades: they go on its opacity.
+    let cardFade = 1;
     if (clip.follows === null) {
       data = followData(primary, { opacity: 1, carry: null }, time, pending);
     } else {
       const followed = states[trackIndex.get(clip.follows) ?? -1];
       if (followed == null || followed.presence === null) continue;
+      const fade = followedFade(followed.presence, rate, time);
       if (followed.plays !== null) {
+        // The HUD is part of the picture it follows: it fades with it.
         const hud = hudBlendOf(followed.presence, timeline.hudContinuity, time, play);
+        if (fade !== 1) hud.opacity *= fade;
         data = followData(followed, hud, time, pending);
       } else if (followed.card !== null) {
         data = { kind: 'result' };
         card = followed.card;
+        cardFade = fade;
       } else {
         // A failure effect (the HUD is hidden during it).
         continue;
@@ -190,12 +197,14 @@ export function buildFramePlan(
     }
     const asset = info.asset;
     const fileName = asset === null ? undefined : input.offline.get(asset.sha256);
+    const placement = place(state, clip);
+    if (cardFade !== 1) placement.opacity *= cardFade;
     state.layers.push({
       kind: 'element',
       clipId: clip.id,
       track: state.index,
       elementId: clip.elementId,
-      placement: place(state, clip),
+      placement,
       clock: MEDIA_ELEMENT_TYPES.includes(info.type)
         ? clip.media.inPoint + (time - clip.start)
         : null,
@@ -214,7 +223,21 @@ export function buildFramePlan(
     }
   }
   for (const { data, layer } of pending) data.play = indexOf.get(layer)!;
-  return { layers, durationMs: timelineEnd(timeline) };
+  return {
+    layers,
+    fadeToBlack: fadeToBlack(input.range, time),
+    durationMs: timelineEnd(timeline),
+  };
+}
+
+/**
+ * The factor the fades of the picture a track shows give what follows it, at `t`: that of its
+ * clip, or in a transition's window that of the clip the window has reached (the left one before
+ * the cut, the right one from it on).
+ */
+function followedFade(presence: Readonly<Presence>, clockRate: number, t: number): number {
+  if (presence.kind === 'clip') return clipFade(presence.clip, clockRate, t);
+  return clipFade(t < presence.join.cut ? presence.left : presence.right, clockRate, t);
 }
 
 /** The data of an element that reads `from`'s play (`result` when there is none); the layer's index is filled in last. */

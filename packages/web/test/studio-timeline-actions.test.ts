@@ -245,6 +245,7 @@ describe('the picture of a frame', () => {
     elements: jobElements(defaultLayout(), []),
     offline: new Map<string, string>(),
     resolvedRects: new Map(),
+    range: null,
   };
   const at = (ms: number) => framePlanAt(input, ms, ms);
 

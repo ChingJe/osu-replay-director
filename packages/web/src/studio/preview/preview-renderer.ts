@@ -251,6 +251,7 @@ export class PreviewRenderer {
       sceneData: scenes?.data ?? null,
       result: project.result,
       preview: true,
+      range: null,
     };
     this.plan = new PlanRenderer(
       {

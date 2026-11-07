@@ -6,6 +6,7 @@
 import type { Vec2, VideoClip, VideoGroup } from '../edit-timeline.ts';
 import type { Placement } from '../frame-plan.ts';
 import { cropAt, numberAt, vec2At } from '../keyframes.ts';
+import { clipFade } from './fade.ts';
 
 /** A video group's adjustment at one instant of the video. */
 export interface GroupFrame {
@@ -30,25 +31,29 @@ export function groupFrameAt(group: Readonly<VideoGroup>, t: number): GroupFrame
 
 /**
  * The placement of `clip` at video time `t` (its own keyframes at `t − start`), in `group`'s
- * adjustment `frame` when it is in one. `pivot` is asked for only when the similarity is not the
- * identity. A clip outside any group, or in a group that does nothing, gets `group: null` and its
- * own opacity untouched.
+ * adjustment `frame` when it is in one, and the clip's fades. `pivot` is asked for only when the
+ * similarity is not the identity. A clip outside any group, or in a group that does nothing,
+ * gets `group: null`; a clip without fades keeps its opacity as it is.
  */
 export function placementOf(
   clip: Readonly<VideoClip>,
+  clockRate: number,
   t: number,
   frame: Readonly<GroupFrame> | null,
   pivot: () => Vec2,
 ): Placement {
   const { transform } = clip;
   const rel = t - clip.start;
-  const opacity = numberAt(transform.opacity, rel);
+  let opacity = numberAt(transform.opacity, rel);
+  if (frame !== null && frame.opacity !== 1) opacity *= frame.opacity;
+  const fade = clipFade(clip, clockRate, t);
+  if (fade !== 1) opacity *= fade;
   return {
     rect: transform.rect === null ? null : { ...transform.rect },
     position: vec2At(transform.position, rel),
     scale: numberAt(transform.scale, rel),
     rotation: numberAt(transform.rotation, rel),
-    opacity: frame === null || frame.opacity === 1 ? opacity : opacity * frame.opacity,
+    opacity,
     crop: cropAt(transform.crop, rel),
     group:
       frame === null || frame.similarity === null

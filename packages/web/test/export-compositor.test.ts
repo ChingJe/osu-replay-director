@@ -148,7 +148,7 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
 }
 
 function planOf(...layers: Layer[]): FramePlan {
-  return { layers, durationMs: 10_000 };
+  return { layers, fadeToBlack: 0, durationMs: 10_000 };
 }
 
 interface Rig {

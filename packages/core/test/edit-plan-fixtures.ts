@@ -20,6 +20,7 @@ export function input(timeline: EditTimeline, extra: Partial<PlanInput> = {}): P
     offline: new Map(),
     elements: new Map(),
     resolvedRects: new Map(),
+    range: null,
     ...extra,
   };
 }

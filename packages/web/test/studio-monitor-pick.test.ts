@@ -43,6 +43,7 @@ function planOf({ layout, timeline }: World, at: number, preview: boolean): Fram
       elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
       resolvedRects: rectsOf(layout),
+      range: null,
     },
     at,
     at,

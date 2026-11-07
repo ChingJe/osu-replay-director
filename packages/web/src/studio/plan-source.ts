@@ -142,6 +142,7 @@ export class PlanSource {
           elements: jobElements(layout, layoutAssets(layout, knownAssets())),
           offline: new Map<string, string>(),
           resolvedRects: this.resolvedRects(),
+          range: null,
         },
         ms,
         ms,

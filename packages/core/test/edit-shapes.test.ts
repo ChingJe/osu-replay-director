@@ -25,6 +25,7 @@ describe('the shells of later steps', () => {
   it('fix the frame plan’s shape', () => {
     const plan: FramePlan = {
       durationMs: 79_000,
+      fadeToBlack: 0.25,
       layers: [
         {
           kind: 'play',

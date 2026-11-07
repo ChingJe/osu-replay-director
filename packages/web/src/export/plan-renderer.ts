@@ -96,6 +96,8 @@ export interface PlanProject {
   readonly result: Readonly<HudState>;
   /** Whether the plan leaves out the tracks and groups the user hid (the preview does). */
   readonly preview: boolean;
+  /** The range an export writes, with the fade to black at its ends (`PlanInput.range`); null in the preview. */
+  readonly range: PlanInput['range'];
 }
 
 /** How `PlanRenderer.render` gets to a frame that does not follow the last one. */
@@ -180,6 +182,7 @@ export class PlanRenderer {
       offline: project.offline,
       elements: files,
       resolvedRects,
+      range: project.range,
     };
     this.compositor = new Compositor({
       game,

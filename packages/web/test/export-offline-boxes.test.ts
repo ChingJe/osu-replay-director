@@ -101,6 +101,7 @@ describe('a group around an element with a missing file', () => {
       offline: new Map([[SHA, 'cam.png']]),
       elements: jobElements(layout, [{ sha256: SHA, type: 'png', name: 'cam.png' }]),
       resolvedRects: boxes,
+      range: null,
     };
     const t = clip.start + 500;
     return framePlanAt(input, t, t);

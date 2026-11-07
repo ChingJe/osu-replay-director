@@ -129,7 +129,7 @@ describe('framePlanAt: one track', () => {
       }),
     );
     expect(planAt(off, 0).durationMs).toBe(5000);
-    expect(planAt(input(timeline()), 0)).toEqual({ layers: [], durationMs: 0 });
+    expect(planAt(input(timeline()), 0)).toEqual({ layers: [], fadeToBlack: 0, durationMs: 0 });
   });
 
   it('treats a disabled clip as empty time', () => {
