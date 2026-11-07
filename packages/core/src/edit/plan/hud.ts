@@ -3,9 +3,11 @@
  * its numbers from the clip before. The frame plan's element layers and `hudBlendAt` share it.
  */
 
+import type { GameplayClip } from '../edit-timeline.ts';
 import type { HudContinuity, PlayExtent } from '../play-facts.ts';
 import { playEnd } from '../play-facts.ts';
 import type { HudBlend } from '../play-facts.ts';
+import { cardMix } from './card-mix.ts';
 import type { Incoming, Presence } from './presence.ts';
 import {
   clamp,
@@ -33,7 +35,10 @@ function afterJoin(
   play: Readonly<PlayExtent>,
 ): HudBlend {
   const { join, left } = incoming;
-  const x = Math.max(0, t - (join.cut + join.duration / 2));
+  // A join with a card hides and carries nothing: the HUD of the play it leads into already
+  // faded in with the window itself (`cardMix`).
+  if (join.join.kind === 'card' || left.kind !== 'gameplay') return { opacity: 1, carry: null };
+  const x = Math.max(0, t - join.end);
   if (continuity === 'hide') {
     // A time skip's dimming already fades the HUD back in.
     if (join.kind === 'timeJump') return { opacity: 1, carry: null };
@@ -81,11 +86,19 @@ export function hudBlendOf(
   const { join, left, leftIncoming } = presence;
   const length = join.duration;
   const half = length / 2;
-  const u = fraction(t - (join.cut - half), length);
   // The left clip may still be settling from the join before it.
   const settling = leftIncoming === null ? 1 : afterJoin(leftIncoming, continuity, t, play).opacity;
+  if (join.join.kind === 'card') {
+    // Only the play of the join has a HUD; it takes the play side's share of the window.
+    const side = join.join.card;
+    const shown = side === 'left' ? presence.right : side === 'right' ? presence.left : null;
+    if (shown?.kind !== 'gameplay') return { ...NO_HUD };
+    const mix = cardMix(join, t);
+    return { opacity: (side === 'left' ? mix.right : mix.left) * settling, carry: null };
+  }
+  const u = fraction(t - join.start, length);
   const hidden = continuity === 'hide';
-  const fadedOut = 1 - fraction(t - (join.cut - half), Math.min(HUD_FADE_MS, half));
+  const fadedOut = 1 - fraction(t - join.start, Math.min(HUD_FADE_MS, half));
   let opacity = 1;
   let carry: HudBlend['carry'] = null;
   switch (join.kind) {
@@ -96,7 +109,7 @@ export function hudBlendOf(
         opacity = join.kind === 'fade' ? opacity * fadedOut : fadedOut;
       } else if (t >= join.cut) {
         carry = {
-          from: carryFrom(left.outPoint, play),
+          from: carryFrom((left as GameplayClip).outPoint, play),
           amount: ease(fraction(t - join.cut, half)),
         };
       }

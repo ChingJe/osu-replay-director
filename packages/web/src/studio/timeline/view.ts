@@ -103,14 +103,15 @@ function offsetsOf(timeline: Readonly<EditTimeline>, frameMs: number): Map<strin
 function joinNodes(model: ViewModel, clip: Readonly<GameplayClip>): HTMLElement[] {
   if (clip.transitionIn === null) return [];
   const join = effectiveTransition(model.timeline as EditTimeline, clip.id, model);
-  if (join === null) return [];
+  // A join with a card is not shown yet.
+  if (join === null || join.join.kind !== 'play') return [];
   const { axis } = model;
   const info = TRANSITION_INFO[join.kind];
   const nodes: HTMLElement[] = [];
   if (join.kind !== 'cut') {
     const window = place(
       el('div', { class: 'tl-window', attrs: { 'data-join': clip.id } }),
-      axis.x(clip.start - join.duration / 2),
+      axis.x(join.start),
       axis.x(join.duration),
     );
     window.style.setProperty('--chip', info.colour);

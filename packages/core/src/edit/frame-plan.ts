@@ -88,6 +88,19 @@ export interface Placement {
 }
 
 /**
+ * A card at one moment: which card, its own time and length, and which of its own entrance and
+ * exit play. A card with a transition on one side leaves that side to the transition (the
+ * renderer draws it as at rest there) and keeps its own on a side with a cut or none.
+ */
+export interface CardTime {
+  scene: SceneKind;
+  /** ms into the card, held within `[inPoint, sceneDuration]` of its clip when the plan draws it outside the clip. */
+  sceneTime: number;
+  sceneDuration: number;
+  edges: { entrance: boolean; exit: boolean };
+}
+
+/**
  * A layer of a frame; `track` is the index of its track in `video` (its position, not its place in
  * the draw order).
  */
@@ -136,6 +149,16 @@ export type Layer =
       sceneTime: number;
       sceneDuration: number;
       placement: Placement;
+      /** A transition's factor on the card's opacity (multiplying `placement.opacity`); 1 without one. */
+      mix: number;
+      /**
+       * How far the card's background has settled into the play's look in a crossfade into or out
+       * of a play: 0 is the card's own blur and dimming, 1 no blur and the play's background dim.
+       * Null when the card is not in such a crossfade.
+       */
+      settle: number | null;
+      /** Whether the card's own entrance and exit play (see {@link CardTime}). */
+      edges: CardTime['edges'];
     }
   | {
       kind: 'element';
@@ -155,7 +178,7 @@ export type Layer =
        */
       data: { kind: 'live'; play: number; hud: HudBlend } | { kind: 'result' };
       /** When the track it follows shows a card: the card's time and length (for its fade in and out). */
-      card: { scene: SceneKind; sceneTime: number; sceneDuration: number } | null;
+      card: CardTime | null;
     };
 
 /**

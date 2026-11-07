@@ -69,11 +69,8 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
       );
       if (clip.kind !== 'gameplay' || clip.transitionIn === null) continue;
       const join = effectiveTransition(timeline, clip.id, sources);
-      if (join === null || join.kind === 'cut') continue;
-      targets.push(
-        { at: clip.start - join.duration / 2, what: 'window' },
-        { at: clip.start + join.duration / 2, what: 'window' },
-      );
+      if (join === null || join.kind === 'cut' || join.join.kind !== 'play') continue;
+      targets.push({ at: join.start, what: 'window' }, { at: join.end, what: 'window' });
     }
   }
   return targets;

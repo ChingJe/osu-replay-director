@@ -333,7 +333,12 @@ describe('the layers as the compositor draws them', () => {
     expect(has(blended(0.004), pp.id)).toBe(false);
     expect(has(blended(0.01), pp.id)).toBe(true);
     // The card an element follows, as the compositor fades it.
-    const card = { scene: 'results', sceneTime: 10, sceneDuration: 5000 } as const;
+    const card = {
+      scene: 'results',
+      sceneTime: 10,
+      sceneDuration: 5000,
+      edges: { entrance: true, exit: true },
+    } as const;
     const following = (fade: number) =>
       targetsOf(
         w,

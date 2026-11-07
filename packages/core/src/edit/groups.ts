@@ -210,12 +210,12 @@ function membersAt(
 ): VideoClip[] {
   const joins = trackJoins(track, clockRate, frameMs);
   const windowAfter = new Map<string, number>();
-  for (const join of joins.values()) windowAfter.set(join.left, join.duration / 2);
+  for (const join of joins.values()) windowAfter.set(join.left, join.end - join.cut);
   const members: VideoClip[] = [];
   for (const clip of track.clips) {
     if (clip.disabled) continue;
-    const before = joins.get(clip.id)?.duration ?? 0;
-    const from = clip.start - before / 2;
+    const join = joins.get(clip.id);
+    const from = join === undefined ? clip.start : Math.min(clip.start, join.start);
     const to = clipEnd(clip, clockRate) + (windowAfter.get(clip.id) ?? 0);
     if (t >= from && t < to) members.push(clip);
   }

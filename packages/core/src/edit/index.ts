@@ -48,6 +48,7 @@ export { unitsOf, unitEdgeMembers, drawOrder, groupPivot } from './groups.ts';
 export type { Unit } from './groups.ts';
 export { linkOffset, linkedPartners } from './links.ts';
 export { effectiveTransition } from './transition.ts';
+export { joinKind } from './join-kind.ts';
 export type { EffectiveTransition } from './transition.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';

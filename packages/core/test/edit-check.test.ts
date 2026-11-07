@@ -448,6 +448,30 @@ describe('checkEditTimeline', () => {
     });
   });
 
+  it('counts the play held in the window of a join with a card, which a cut does not draw', () => {
+    const plays = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        videoTrack(`p${i}`, [gameplay(`pg${i}`, 0, 0, 1000)]),
+      );
+    const withCard = (transition: object) =>
+      problem((v) => {
+        v.video.push(...plays(4));
+        v.video[1].clips = [];
+        v.video[2].clips = [];
+        v.video[0].clips = [
+          scene('k', 0, 1000),
+          gameplay('b', 1000, 2000, 3000, { transitionIn: transition as never }),
+        ];
+        v.audio[0].clips = [];
+        v.links = [];
+      });
+    // Four plays end at 1000, where the fifth would start; its window starts 400 ms before.
+    expect(withCard({ kind: 'cut' })).toBe(null);
+    expect(
+      withCard({ kind: 'crossfade', durationMs: 400, align: 'card', fadeGameplaySound: false }),
+    ).toMatch(/at most 4 gameplay clips/);
+  });
+
   it('refuses groups that are missing, of the other kind, empty or not adjacent', () => {
     expect(problem((v) => (v.video[1].group = 'nowhere'))).toMatch(
       /video\[1\]\.group must be a video group/,

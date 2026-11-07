@@ -35,12 +35,15 @@ export function allWindows(
 ): MemberWindow[] {
   const joins = trackJoins(track, clockRate, frameMs);
   const after = new Map<string, number>();
-  for (const join of joins.values()) after.set(join.left, join.duration / 2);
-  return track.clips.map((clip) => ({
-    clip,
-    from: clip.start - (joins.get(clip.id)?.duration ?? 0) / 2,
-    to: clipEnd(clip, clockRate) + (after.get(clip.id) ?? 0),
-  }));
+  for (const join of joins.values()) after.set(join.left, join.end - join.cut);
+  return track.clips.map((clip) => {
+    const join = joins.get(clip.id);
+    return {
+      clip,
+      from: join === undefined ? clip.start : Math.min(clip.start, join.start),
+      to: clipEnd(clip, clockRate) + (after.get(clip.id) ?? 0),
+    };
+  });
 }
 
 /** The box a clip's own transform gives it at `t`, axis-aligned (no rotation, no crop). */

@@ -32,12 +32,17 @@ describe('effectiveTransition', () => {
     expect(effectiveTransition(value, 'c1', AT)).toEqual({
       left: 'c0',
       right: 'c1',
+      join: { kind: 'play' },
       cut: 2000,
       kind: 'cut',
+      align: 'center',
       duration: 0,
+      start: 2000,
+      end: 2000,
       requested: 0,
       shortened: false,
       speed: null,
+      fadeGameplaySound: false,
       hold: { left: 0, right: 0 },
     });
   });

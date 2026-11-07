@@ -51,7 +51,12 @@ describe('the opacity of an element layer', () => {
     };
     expect(elementOpacity(element({}), fade)).toBeCloseTo(0.4, 12);
     expect(elementOpacity(element({ data: { kind: 'result' } }), fade)).toBeCloseTo(0.8, 12);
-    const card = { scene: 'results', sceneTime: 1, sceneDuration: 9 } as const;
+    const card = {
+      scene: 'results',
+      sceneTime: 1,
+      sceneDuration: 9,
+      edges: { entrance: true, exit: true },
+    } as const;
     expect(elementOpacity(element({ card }), fade)).toBeCloseTo(0.2, 12);
     expect(fades).toEqual([card]);
   });

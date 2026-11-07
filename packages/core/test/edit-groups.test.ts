@@ -178,6 +178,47 @@ describe('groupPivot', () => {
     expect(groupPivot(value, 'g', 1200, NO_RECTS, FRAME)).toEqual([1100, 650]);
   });
 
+  it('counts a play as a member through the whole window of a card join on the card side', () => {
+    const crossfade = {
+      kind: 'crossfade',
+      durationMs: 400,
+      align: 'card',
+      fadeGameplaySound: false,
+    } as const;
+    const card = scene('k', 0, 1000, { transform: transform(box(0, 0, 100, 100)) });
+    const play = gameplay('p', 1000, 0, 1000, {
+      transitionIn: crossfade,
+      transform: transform(box(500, 500, 100, 100)),
+    });
+    const value = timeline({
+      video: [videoTrack('a', [card, play], { group: 'g' })],
+      groups: [videoGroup('g')],
+    });
+    // The window is [600, 1000): the play is drawn from 600 (held), before its own start.
+    expect(groupPivot(value, 'g', 500, NO_RECTS, FRAME)).toEqual([50, 50]);
+    expect(groupPivot(value, 'g', 700, NO_RECTS, FRAME)).toEqual([300, 300]);
+    expect(groupPivot(value, 'g', 1100, NO_RECTS, FRAME)).toEqual([550, 550]);
+    // A card after the play: the play is a member through the window on the card.
+    const after = timeline({
+      video: [
+        videoTrack(
+          'a',
+          [
+            gameplay('p', 0, 0, 1000, { transform: transform(box(500, 500, 100, 100)) }),
+            scene('k', 1000, 1000, {
+              transitionIn: crossfade,
+              transform: transform(box(0, 0, 100, 100)),
+            }),
+          ],
+          { group: 'g' },
+        ),
+      ],
+      groups: [videoGroup('g')],
+    });
+    expect(groupPivot(after, 'g', 1200, NO_RECTS, FRAME)).toEqual([300, 300]);
+    expect(groupPivot(after, 'g', 1500, NO_RECTS, FRAME)).toEqual([50, 50]);
+  });
+
   it('is the frame’s centre with no member on the picture', () => {
     expect(groupPivot(pivoted(), 'g', 5000, NO_RECTS, FRAME)).toEqual([960, 540]);
     const disabled = pivoted();

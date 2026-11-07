@@ -4,7 +4,7 @@
  * can shorten it) and what it does.
  */
 
-import { effectiveTransition } from '@ord/core/edit';
+import { effectiveTransition, joinKind } from '@ord/core/edit';
 import type { ClipPlace, Transition } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { Select } from '../../ui/select.ts';
@@ -43,7 +43,7 @@ function transitionOfKind(kind: Transition['kind'], from: Transition): Transitio
   }
 }
 
-/** The rows of the transition into `place`'s clip; none for a clip that is no gameplay at a cut. */
+/** The rows of the transition into `place`'s clip; none for a clip that is no gameplay at a cut between plays. */
 export function transitionRows(
   ctx: PanelContext,
   place: Extract<ClipPlace, { kind: 'video' }>,
@@ -51,6 +51,9 @@ export function transitionRows(
   const { state, facts, frameMs } = ctx;
   const clip = place.clip;
   if (clip.kind !== 'gameplay' || clip.transitionIn === null) return [];
+  // A join with a card has no rows here yet.
+  const before = place.track.clips[place.track.clips.indexOf(clip) - 1];
+  if (before === undefined || joinKind(before, clip)?.kind !== 'play') return [];
   const transition = clip.transitionIn;
   const join = effectiveTransition(state.timeline, clip.id, { facts, frameMs });
   const set = (next: Transition): void => {
