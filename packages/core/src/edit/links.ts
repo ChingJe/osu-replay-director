@@ -4,7 +4,7 @@
  * which gameplay clip.
  */
 
-import { clipPlaces, TIME_EPSILON } from './clips.ts';
+import { clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.ts';
 
 /**
@@ -144,4 +144,40 @@ export function linkedPartners(
     if (listed.has(link.audio) && !listed.has(link.video)) partners.add(link.video);
   }
   return partners;
+}
+
+/**
+ * Whose fades follow a clip's. `partner`: the clip is in a link whose fades are linked, the pair
+ * is in sync (offset under half a frame) and both clips start and end together (within half a
+ * frame): setting one clip's fade sets the other's. `apart`: the link's fades are linked but the
+ * pair is out of sync or of another length, so the clips' fades are separate for now. Null: the
+ * clip is in no link, or its link's fades are not linked.
+ */
+export type FadeLink = { kind: 'partner' | 'apart'; clip: string; link: string };
+
+/** The `FadeLink` of clip `clipId`; `places` as for `gameplayAudioPair`. */
+export function fadeLinkOf(
+  timeline: Readonly<EditTimeline>,
+  clipId: string,
+  frameMs: number,
+  places: ReturnType<typeof clipPlaces> = clipPlaces(timeline),
+): FadeLink | null {
+  const link = timeline.links.find(
+    (candidate) => candidate.video === clipId || candidate.audio === clipId,
+  );
+  if (link === undefined || !link.fadesLinked) return null;
+  const video = places.get(link.video);
+  const audio = places.get(link.audio);
+  if (video?.kind !== 'video' || audio?.kind !== 'audio') return null;
+  const rate = timeline.clockRate;
+  const half = frameMs / 2;
+  const together =
+    Math.abs(pairOffset(video.clip, audio.clip, link.sync, rate)) < half &&
+    Math.abs(video.clip.start - audio.clip.start) < half &&
+    Math.abs(clipEnd(video.clip, rate) - clipEnd(audio.clip, rate)) < half;
+  return {
+    kind: together ? 'partner' : 'apart',
+    clip: link.video === clipId ? link.audio : link.video,
+    link: link.id,
+  };
 }

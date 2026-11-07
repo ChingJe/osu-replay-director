@@ -17,6 +17,7 @@ import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
 import { linkClips, moveIntoSync, setTransition, unlinkClip } from './links.ts';
 import { monitorDrag } from './monitor-drag.ts';
+import { setLinkFades, setMaster, setStems } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
@@ -90,6 +91,12 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addClip(draft, edit.track, edit.clip);
     case 'setClip':
       return setClip(draft, edit);
+    case 'setStems':
+      return setStems(draft, edit);
+    case 'setMaster':
+      return setMaster(draft, edit.patch);
+    case 'setLinkFades':
+      return setLinkFades(draft, edit);
     case 'setProperty':
       return setProperty(draft, edit);
     case 'keyframe':

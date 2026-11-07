@@ -14,6 +14,7 @@ import type {
   Curve,
   EditTimeline,
   FailClip,
+  MasterBus,
   Transition,
   Vec2,
   VideoClip,
@@ -51,8 +52,9 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
 
 /**
  * The fields of a clip the properties panel sets: its name, the track it follows, its in-point
- * (a slip: the content moves, the clip stays; the partner slips the same video time), an audio
- * clip's gain, fades and stems, a looping sound, a failure effect's style.
+ * (a slip: the content moves, the clip stays; the partner slips the same video time), its fades
+ * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
+ * clip's gain and stems, a looping sound, a failure effect's style.
  */
 export interface ClipPatch {
   name?: string | null;
@@ -148,6 +150,25 @@ export type TimelineEdit =
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
+  /**
+   * The stem faders of the mixer: `clips` are game sound clips (the selected ones, or all of a
+   * track's). `set`: every clip's `stem` becomes `value` dB; `offset`: `value` dB is added to
+   * each, keeping the differences between them. A result outside -60 to +12 dB refuses the edit.
+   */
+  | {
+      op: 'setStems';
+      clips: string[];
+      stem: 'musicDb' | 'hitsoundsDb' | 'effectsDb';
+      mode: 'set' | 'offset';
+      value: number;
+    }
+  /** The master bus: the fields given change, the others stay. */
+  | { op: 'setMaster'; patch: Partial<MasterBus> }
+  /**
+   * Whether a link's fades follow each other. Turning it on copies the fades of `from` (one of the
+   * link's clips) to the other; refused while the pair is out of sync or of other lengths.
+   */
+  | { op: 'setLinkFades'; link: string; linked: boolean; from: string }
   /** Set a clip property at video time `at` (keyed when it has keys) or, `at` null, its value. */
   | {
       op: 'setProperty';

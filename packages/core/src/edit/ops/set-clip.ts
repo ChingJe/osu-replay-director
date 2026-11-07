@@ -1,6 +1,6 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, the
- * track an element follows, the in-point (a slip), an audio clip's gain, fades and stems, a
+ * track an element follows, the in-point (a slip), its fades, an audio clip's gain and stems, a
  * sound's loop, a failure effect's style.
  */
 
@@ -8,9 +8,10 @@ import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.t
 import { checkStems } from '../check-clips.ts';
 import { clipDuration } from '../clips.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
+import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import { findTrack, partnerOf, quoted, refuse, touch } from './draft.ts';
-import type { Draft } from './draft.ts';
+import { findTrack, partnerOf, placeOf, quoted, refuse, touch } from './draft.ts';
+import type { AnyClip, Draft } from './draft.ts';
 import { fitFades, inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
@@ -46,6 +47,35 @@ function slip(draft: Draft, clipId: string, to: number, alone: boolean): string 
   return `Slip ${quoted(draft, clip)}`;
 }
 
+/**
+ * Carries a clip's new fade over to its linked partner when the link's fades are linked and the
+ * pair is in sync and level; the note (for the label) says so when the link's fades are linked but
+ * the pair is not, and is empty otherwise. Refuses when the partner could not hold the same fade
+ * beside its other one.
+ */
+function followFade(
+  draft: Draft,
+  clip: Readonly<AnyClip>,
+  field: 'fadeInMs' | 'fadeOutMs',
+  ms: number,
+): string {
+  const joined = fadeLinkOf(draft.tl, clip.id, draft.ctx.frameMs);
+  if (joined === null) return '';
+  const partner = placeOf(draft, joined.clip).clip;
+  if (joined.kind === 'apart') {
+    return ` (not linked: ${quoted(draft, partner)} is out of sync or has another length)`;
+  }
+  const length = clipDuration(partner, draft.tl.clockRate);
+  const other = field === 'fadeInMs' ? partner.fadeOutMs : partner.fadeInMs;
+  if (ms + other > length) {
+    refuse(
+      `Its linked partner ${quoted(draft, partner)} could not hold the same fade beside its other one. Unlink the fades, or hold Alt to change only this clip.`,
+    );
+  }
+  touch(draft, partner.id, 'partner').clip[field] = ms;
+  return '';
+}
+
 export function setClip(
   draft: Draft,
   edit: { clip: string; patch: ClipPatch; alone: boolean },
@@ -58,6 +88,8 @@ export function setClip(
     if (!ok) refuse(`${before} is not ${kind}, so it has no ${field}`);
   };
   let label = `Set ${fields.map(([field]) => field).join(', ')} of ${before}`;
+  // Said in the label when a fade could not go to the linked partner.
+  let note = '';
   for (const [field, value] of fields) {
     switch (field) {
       case 'name':
@@ -105,6 +137,7 @@ export function setClip(
         if (ms + other > length) refuse('The two fades together cannot be longer than the clip');
         clip[field] = ms;
         fitFades(clip, length);
+        if (!edit.alone) note = followFade(draft, clip, field, ms);
         break;
       }
       case 'stems':
@@ -127,5 +160,5 @@ export function setClip(
         refuse(`A clip has no ${field} to set`);
     }
   }
-  return { label, select: [edit.clip] };
+  return { label: `${label}${note}`, select: [edit.clip] };
 }

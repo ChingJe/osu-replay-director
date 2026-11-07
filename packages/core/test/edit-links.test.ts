@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, GameplayClip } from '../src/edit/edit-timeline.ts';
-import { clipOrigin, gameplayAudioPair, isNaturalPair, linkOffset } from '../src/edit/links.ts';
+import {
+  clipOrigin,
+  fadeLinkOf,
+  gameplayAudioPair,
+  isNaturalPair,
+  linkOffset,
+} from '../src/edit/links.ts';
 import {
   audioTrack,
   element,
@@ -131,5 +137,46 @@ describe('gameplayAudioPair', () => {
     expect(gameplayAudioPair(shorter, 'ga', FRAME)).toBe(null);
     expect(gameplayAudioPair(paired(), 's', FRAME)).toBe(null);
     expect(gameplayAudioPair(paired(), 'missing', FRAME)).toBe(null);
+  });
+});
+
+describe('fadeLinkOf', () => {
+  function paired(): EditTimeline {
+    return timeline({
+      video: [videoTrack('v', [gameplay('g', 2000, 1000, 5000)])],
+      audio: [audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)])],
+      links: [{ id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true }],
+    });
+  }
+
+  it('names the partner from either side of a link whose fades are linked', () => {
+    expect(fadeLinkOf(paired(), 'g', FRAME)).toEqual({ kind: 'partner', clip: 'ga', link: 'l1' });
+    expect(fadeLinkOf(paired(), 'ga', FRAME)).toEqual({ kind: 'partner', clip: 'g', link: 'l1' });
+  });
+
+  it('is null for a clip with no link, an unknown clip and a link whose fades are not linked', () => {
+    expect(fadeLinkOf(paired(), 's', FRAME)).toBe(null);
+    expect(fadeLinkOf(paired(), 'missing', FRAME)).toBe(null);
+    const apart = paired();
+    apart.links[0]!.fadesLinked = false;
+    expect(fadeLinkOf(apart, 'g', FRAME)).toBe(null);
+  });
+
+  it('is apart when the pair is out of sync, or starts or ends apart (half a frame is level)', () => {
+    const late = paired();
+    late.links[0]!.sync = FRAME;
+    expect(fadeLinkOf(late, 'g', FRAME)?.kind).toBe('apart');
+    const nearly = paired();
+    nearly.links[0]!.sync = FRAME / 4;
+    expect(fadeLinkOf(nearly, 'g', FRAME)?.kind).toBe('partner');
+    const shorter = paired();
+    (shorter.audio[0]!.clips[0] as { outPoint: number }).outPoint = 4000;
+    expect(fadeLinkOf(shorter, 'g', FRAME)?.kind).toBe('apart');
+    const moved = paired();
+    moved.audio[0]!.clips[0]!.start = 2000 + FRAME;
+    expect(fadeLinkOf(moved, 'g', FRAME)?.kind).toBe('apart');
+    const trimmed = paired();
+    (trimmed.video[0]!.clips[0] as { outPoint: number }).outPoint = 5000 - FRAME / 4;
+    expect(fadeLinkOf(trimmed, 'g', FRAME)?.kind).toBe('partner');
   });
 });
