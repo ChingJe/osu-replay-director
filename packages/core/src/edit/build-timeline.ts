@@ -23,6 +23,7 @@ import type {
 import {
   AUDIO_DEFAULTS,
   CATEGORY_GROUPS,
+  CLIP_DEFAULTS,
   audioTrack,
   elementCategory,
   elementClips,
@@ -35,7 +36,7 @@ import { fixed } from './keyframes.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
-import type { CardRule, TimelineRules } from './rules.ts';
+import type { CardRule, TimelineMixRules, TimelineRules } from './rules.ts';
 import { withLayoutPresetTracks } from './layout-preset-place.ts';
 import type { LayoutPresetTracks } from './layout-preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
@@ -73,8 +74,7 @@ function mainClips(
       id,
       kind: 'scene',
       start: at,
-      disabled: false,
-      name: null,
+      ...CLIP_DEFAULTS,
       scene,
       duration: rule.duration,
       inPoint: 0,
@@ -91,8 +91,7 @@ function mainClips(
     id: 'gameplay-1',
     kind: 'gameplay',
     start: at,
-    disabled: false,
-    name: null,
+    ...CLIP_DEFAULTS,
     inPoint,
     outPoint,
     transitionIn: null,
@@ -112,8 +111,7 @@ function mainClips(
       id: 'fail',
       kind: 'fail',
       start: at,
-      disabled: false,
-      name: null,
+      ...CLIP_DEFAULTS,
       style,
       duration: effectMs,
       transform,
@@ -129,9 +127,17 @@ function gameplayAudio(
   id: string,
   start: number,
   part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
+  stems: Readonly<TimelineMixRules['gameplay']['stems']>,
 ): GameplayAudioClip {
-  const stems = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 };
-  return { id, kind: 'gameplayAudio', start, ...AUDIO_DEFAULTS, volume: [], stems, ...part };
+  return {
+    id,
+    kind: 'gameplayAudio',
+    start,
+    ...AUDIO_DEFAULTS,
+    volume: [],
+    stems: { ...stems },
+    ...part,
+  };
 }
 
 /**
@@ -165,6 +171,7 @@ export function buildEditTimeline(
   report?: { unplaced: number; dropped: number },
 ): EditTimeline {
   const { rules, layout, facts } = input;
+  const { mix } = rules;
   const { play } = facts;
   const rate = play.clockRate;
   if (!(rate > 0) || !Number.isFinite(rate))
@@ -176,7 +183,13 @@ export function buildEditTimeline(
   const links: Link[] = [];
   const link = (video: VideoClip, audio: AudioClip): void => {
     const sync = clipOrigin(video, rate) - clipOrigin(audio, rate);
-    links.push({ id: `link-${video.id}`, video: video.id, audio: audio.id, sync });
+    links.push({
+      id: `link-${video.id}`,
+      video: video.id,
+      audio: audio.id,
+      sync,
+      fadesLinked: true,
+    });
   };
 
   const below: VideoTrack[] = [];
@@ -227,19 +240,22 @@ export function buildEditTimeline(
   for (const clip of main) {
     if (clip.kind === 'gameplay') {
       const { inPoint, outPoint } = clip;
-      const sound = gameplayAudio('gameplay-audio-1', clip.start, {
-        part: 'play',
-        inPoint,
-        outPoint,
-      });
+      const sound = gameplayAudio(
+        'gameplay-audio-1',
+        clip.start,
+        { part: 'play', inPoint, outPoint },
+        mix.gameplay.stems,
+      );
       gameplaySounds.push(sound);
       link(clip, sound);
       stoppedAt = outPoint;
     } else if (clip.kind === 'fail') {
-      const sound = gameplayAudio('fail-audio', clip.start, {
-        part: 'fail',
-        duration: clip.duration,
-      });
+      const sound = gameplayAudio(
+        'fail-audio',
+        clip.start,
+        { part: 'fail', duration: clip.duration },
+        mix.gameplay.stems,
+      );
       gameplaySounds.push(sound);
       link(clip, sound);
     } else if (clip.kind === 'scene') {
@@ -263,13 +279,19 @@ export function buildEditTimeline(
     clockRate: rate,
     video: [...below, videoTrack(STRUCTURE_IDS.main, 'Main', main), ...over],
     audio: [
-      audioTrack(STRUCTURE_IDS.gameplayAudio, 'Gameplay audio', gameplaySounds),
-      audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', music),
+      audioTrack(
+        STRUCTURE_IDS.gameplayAudio,
+        'Gameplay audio',
+        gameplaySounds,
+        mix.gameplay.volumeDb,
+      ),
+      audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', music, mix.cardMusic.volumeDb),
       ...elementSounds,
     ],
     groups,
     links,
     hudContinuity: rules.hudContinuity,
+    master: { ...mix.master },
   };
   if (input.tracks === null) return built;
   const laid = withLayoutPresetTracks(built, input.tracks, layout, facts.appears);

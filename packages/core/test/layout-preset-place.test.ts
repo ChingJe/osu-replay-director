@@ -254,6 +254,8 @@ describe('placing clips', () => {
         kind: 'element',
         disabled: false,
         name: null,
+        fadeInMs: 0,
+        fadeOutMs: 0,
         elementId: 'custom-note',
         follows: 'main',
         media: { inPoint: 0 },

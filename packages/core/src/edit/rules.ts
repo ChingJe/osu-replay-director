@@ -6,8 +6,13 @@
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkTransition } from './check-clips.ts';
-import type { Transition } from './edit-timeline.ts';
-import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS } from './limits.ts';
+import type { MasterBus, Transition } from './edit-timeline.ts';
+import {
+  FAIL_CLIP_LIMITS,
+  SCENE_CLIP_LIMITS,
+  TARGET_LUFS_LIMITS,
+  VOLUME_LIMITS,
+} from './limits.ts';
 import { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
 import type { FailureStyle, HudContinuity } from './play-facts.ts';
 
@@ -15,6 +20,21 @@ import type { FailureStyle, HudContinuity } from './play-facts.ts';
 export interface CardRule {
   enabled: boolean;
   duration: number;
+}
+
+/**
+ * How a new time line is mixed: the faders of the game sound track and the cards' music track,
+ * the stems of every game sound clip, and the master bus.
+ */
+export interface TimelineMixRules {
+  /** The "Gameplay audio" track's fader and the stems of each game sound clip, dB. */
+  gameplay: {
+    volumeDb: number;
+    stems: { musicDb: number; hitsoundsDb: number; effectsDb: number };
+  };
+  /** The "Card music" track's fader, dB. */
+  cardMusic: { volumeDb: number };
+  master: MasterBus;
 }
 
 export interface TimelineRules {
@@ -35,7 +55,19 @@ export interface TimelineRules {
   hudContinuity: HudContinuity;
   /** The transition a new cut starts with. */
   transition: Transition;
+  /** How a new time line is mixed. */
+  mix: TimelineMixRules;
 }
+
+/** The mix of a new time line: every fader at 0 dB, the master normalised to YouTube's loudness. */
+export const DEFAULT_MIX_RULES: Readonly<TimelineMixRules> = Object.freeze({
+  gameplay: Object.freeze({
+    volumeDb: 0,
+    stems: Object.freeze({ musicDb: 0, hitsoundsDb: 0, effectsDb: 0 }),
+  }),
+  cardMusic: Object.freeze({ volumeDb: 0 }),
+  master: Object.freeze({ volumeDb: 0, normalize: true, targetLufs: -14 }),
+});
 
 export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   intro: Object.freeze({
@@ -55,6 +87,7 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   }),
   hudContinuity: 'continue',
   transition: Object.freeze({ kind: 'cut' }),
+  mix: DEFAULT_MIX_RULES,
 });
 
 function checkCard(value: unknown, path: string): void {
@@ -63,11 +96,47 @@ function checkCard(value: unknown, path: string): void {
   number(fields.duration, `${path}.duration`, SCENE_CLIP_LIMITS.min, SCENE_CLIP_LIMITS.max);
 }
 
+function checkFader(value: unknown, path: string): void {
+  number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
+}
+
+/** A master bus: the fader within the faders' range, the target within the loudness targets. */
+export function checkMasterBus(value: unknown, path: string): void {
+  const fields = object(value, path, ['volumeDb', 'normalize', 'targetLufs']);
+  checkFader(fields.volumeDb, `${path}.volumeDb`);
+  boolean(fields.normalize, `${path}.normalize`);
+  number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
+}
+
+function checkMixRules(value: unknown, path: string): void {
+  const fields = object(value, path, ['gameplay', 'cardMusic', 'master']);
+  const gameplay = object(fields.gameplay, `${path}.gameplay`, ['volumeDb', 'stems']);
+  checkFader(gameplay.volumeDb, `${path}.gameplay.volumeDb`);
+  const stems = object(gameplay.stems, `${path}.gameplay.stems`, [
+    'musicDb',
+    'hitsoundsDb',
+    'effectsDb',
+  ]);
+  for (const stem of ['musicDb', 'hitsoundsDb', 'effectsDb']) {
+    checkFader(stems[stem], `${path}.gameplay.stems.${stem}`);
+  }
+  const cardMusic = object(fields.cardMusic, `${path}.cardMusic`, ['volumeDb']);
+  checkFader(cardMusic.volumeDb, `${path}.cardMusic.volumeDb`);
+  checkMasterBus(fields.master, `${path}.master`);
+}
+
 /**
  * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
  */
 export function checkTimelineRules(value: unknown, path: string): void {
-  const fields = object(value, path, ['intro', 'outro', 'failure', 'hudContinuity', 'transition']);
+  const fields = object(value, path, [
+    'intro',
+    'outro',
+    'failure',
+    'hudContinuity',
+    'transition',
+    'mix',
+  ]);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
   checkCard(intro.playerCard, `${path}.intro.playerCard`);
   checkCard(intro.beatmapCard, `${path}.intro.beatmapCard`);
@@ -87,4 +156,5 @@ export function checkTimelineRules(value: unknown, path: string): void {
   boolean(failure.continueToOutro, `${path}.failure.continueToOutro`);
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   checkTransition(fields.transition, `${path}.transition`);
+  checkMixRules(fields.mix, `${path}.mix`);
 }

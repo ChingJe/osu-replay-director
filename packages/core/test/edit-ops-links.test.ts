@@ -192,7 +192,7 @@ describe('slip', () => {
     base.audio[0]!.clips = [
       { ...(base.audio[0]!.clips[0] as GameplayAudioClip & { part: 'play' }), outPoint: 11_000 },
     ];
-    base.links = [{ id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0 }];
+    base.links = [{ id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0, fadesLinked: true }];
     base.video[2]!.clips = [];
     base.audio[1]!.clips = [];
     const result = ok(base, slip('g1', 3000));

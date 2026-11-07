@@ -3,6 +3,7 @@ import type { Fields } from '../field-checks.ts';
 import { ELEMENT_ID } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import {
+  checkFades,
   checkId,
   checkMediaSource,
   checkPriority,
@@ -64,7 +65,7 @@ function checkTiming(value: unknown, path: string): number | null {
   return null;
 }
 
-const CLIP_KEYS = ['id', 'kind', 'disabled', 'name', 'timing'];
+const CLIP_KEYS = ['id', 'kind', 'disabled', 'name', 'timing', 'fadeInMs', 'fadeOutMs'];
 
 function checkElementClip(value: unknown, path: string, counts: CheckCounts): ElementClip {
   const fields = object(value, path, [...CLIP_KEYS, 'elementId', 'follows', 'media', 'transform']);
@@ -82,19 +83,14 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
   const fields = object(value, path, [
     ...CLIP_KEYS,
     'gainDb',
-    'fadeInMs',
-    'fadeOutMs',
     'volume',
     'source',
     'inPoint',
     'loop',
   ]);
   oneOf(fields.kind, `${path}.kind`, ['media']);
-  const length = checkClipShared(fields, path) ?? MAX_VIDEO_MS;
+  checkClipShared(fields, path);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
-  const fadeIn = number(fields.fadeInMs, `${path}.fadeInMs`, 0, length);
-  const fadeOut = number(fields.fadeOutMs, `${path}.fadeOutMs`, 0, length);
-  if (!(fadeIn + fadeOut <= length)) fail(`${path}.fadeOutMs`, 'with the fade in at most the clip');
   checkVolumeLine(fields.volume, `${path}.volume`);
   checkMediaSource(fields.source, `${path}.source`);
   number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
@@ -102,12 +98,16 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
   return value as MediaAudioClip;
 }
 
-/** The fields every saved clip has; its length when its timing gives one. */
-function checkClipShared(fields: Fields, path: string): number | null {
+/**
+ * The fields every saved clip has; its fades are held to the clip's length when its timing gives
+ * one (placing it on a play cuts them to fit the length it has there).
+ */
+function checkClipShared(fields: Fields, path: string): void {
   checkId(fields.id, `${path}.id`);
   boolean(fields.disabled, `${path}.disabled`);
   if (fields.name !== null) text(fields.name, `${path}.name`, NAME_LIMITS.clip, 0);
-  return checkTiming(fields.timing, `${path}.timing`);
+  const length = checkTiming(fields.timing, `${path}.timing`) ?? MAX_VIDEO_MS;
+  checkFades(fields, path, length);
 }
 
 interface SavedTracks {

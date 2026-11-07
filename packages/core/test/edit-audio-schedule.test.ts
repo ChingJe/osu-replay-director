@@ -72,7 +72,10 @@ describe('audioSchedule: gameplay sound alone', () => {
   it('plays a sound without a link, out of sync or of another range as a clip of its own', () => {
     const base = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
     const unlinked = { ...base, links: base.links.filter((l) => l.audio !== 's1') };
-    const outOfSync = { ...base, links: [base.links[0]!, { ...base.links[1]!, sync: 300 }] };
+    const outOfSync = {
+      ...base,
+      links: [base.links[0]!, { ...base.links[1]!, sync: 300, fadesLinked: true }],
+    };
     const otherRange = playTimeline(RANGES, [{ kind: 'crossfade', durationMs: 1000 }]);
     otherRange.audio[0]!.clips[1] = playAudio('s1', 2000, 5000, 8500);
     for (const value of [unlinked, outOfSync, otherRange]) {

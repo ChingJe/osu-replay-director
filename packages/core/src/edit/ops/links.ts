@@ -37,7 +37,7 @@ export function linkClips(draft: Draft, videoId: string, audioId: string): Outco
   // A natural pair is in sync when its files line up; any other pair is in sync as it is now.
   const sync = isNaturalPair(v, a) ? 0 : clipOrigin(v, rate) - clipOrigin(a, rate);
   const id = newId(draft, `link-${v.id}`);
-  draft.tl.links.push({ id, video: v.id, audio: a.id, sync });
+  draft.tl.links.push({ id, video: v.id, audio: a.id, sync, fadesLinked: true });
   sortLinks(draft);
   const offset = pairOffset(v, a, sync, rate);
   const note =

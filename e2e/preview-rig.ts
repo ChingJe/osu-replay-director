@@ -210,6 +210,8 @@ export function scenarioTimeline(
       start: start + 2000,
       disabled: false,
       name: null,
+      fadeInMs: 0,
+      fadeOutMs: 0,
       inPoint: source.inPoint + 12_000,
       outPoint: source.inPoint + 16_000,
       transitionIn: null,

@@ -31,6 +31,8 @@ function withText(start: number, duration: number) {
     start,
     disabled: false,
     name: null,
+    fadeInMs: 0,
+    fadeOutMs: 0,
     elementId: added.id,
     duration,
     follows: null,

@@ -37,4 +37,30 @@ describe('checkTimelineRules', () => {
     expect(problem((v) => (v.hudContinuity = 'fade'))).toMatch(/hudContinuity/);
     expect(problem((v) => (v.extra = true))).toMatch(/^rules must be an object with the fields/);
   });
+
+  it('accepts the mix at the ends of its ranges', () => {
+    expect(
+      problem((v) => {
+        v.mix.gameplay.volumeDb = -60;
+        v.mix.gameplay.stems.musicDb = 12;
+        v.mix.cardMusic.volumeDb = 12;
+        v.mix.master = { volumeDb: -60, normalize: false, targetLufs: -9 };
+      }),
+    ).toBe(null);
+  });
+
+  it('refuses a mix out of range or of the wrong shape', () => {
+    expect(problem((v) => (v.mix.gameplay.volumeDb = 13))).toMatch(/mix\.gameplay\.volumeDb/);
+    expect(problem((v) => (v.mix.gameplay.stems.hitsoundsDb = -61))).toMatch(
+      /mix\.gameplay\.stems\.hitsoundsDb/,
+    );
+    expect(problem((v) => (v.mix.cardMusic.volumeDb = Number.NaN))).toMatch(
+      /mix\.cardMusic\.volumeDb/,
+    );
+    expect(problem((v) => (v.mix.master.volumeDb = 12.5))).toMatch(/mix\.master\.volumeDb/);
+    expect(problem((v) => (v.mix.master.targetLufs = -25))).toMatch(/mix\.master\.targetLufs/);
+    expect(problem((v) => (v.mix.master.normalize = 'yes'))).toMatch(/mix\.master\.normalize/);
+    expect(problem((v) => delete v.mix)).toMatch(/rules\.mix must be present/);
+    expect(problem((v) => (v.mix.gameplay.extra = 1))).toMatch(/mix\.gameplay must be an object/);
+  });
 });

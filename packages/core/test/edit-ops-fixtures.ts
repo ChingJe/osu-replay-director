@@ -118,9 +118,9 @@ export function scenario(): EditTimeline {
       audioTrack('voice', [media('m1', 30_000, 8000)]),
     ],
     links: [
-      { id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0 },
-      { id: 'link-g2', video: 'g2', audio: 'pa2', sync: 0 },
-      { id: 'link-v1', video: 'v1', audio: 'm1', sync: 0 },
+      { id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0, fadesLinked: true },
+      { id: 'link-g2', video: 'g2', audio: 'pa2', sync: 0, fadesLinked: true },
+      { id: 'link-v1', video: 'v1', audio: 'm1', sync: 0, fadesLinked: true },
     ],
   });
 }

@@ -6,7 +6,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import { fail, list, number, object } from '../field-checks.ts';
+import { boolean, fail, list, number, object } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { checkId } from './check-clips.ts';
@@ -138,7 +138,7 @@ export function checkLinks(
   let previous: string | null = null;
   list(value, path, EDIT_LIMITS.links).forEach((link, index) => {
     const at = `${path}[${index}]`;
-    const fields = object(link, at, ['id', 'video', 'audio', 'sync']);
+    const fields = object(link, at, ['id', 'video', 'audio', 'sync', 'fadesLinked']);
     const id = unique(fields.id, `${at}.id`);
     if (previous !== null && !(id > previous)) fail(`${at}.id`, 'after the link before it by id');
     previous = id;
@@ -149,5 +149,6 @@ export function checkLinks(
       linked.add(clip);
     }
     number(fields.sync, `${at}.sync`, -Number.MAX_VALUE, Number.MAX_VALUE);
+    boolean(fields.fadesLinked, `${at}.fadesLinked`);
   });
 }

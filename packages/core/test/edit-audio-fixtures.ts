@@ -45,7 +45,7 @@ export function levelAt(level: Level, t: number): number {
 }
 
 export function link(video: string, audio: string, sync = 0): Link {
-  return { id: `link-${video}`, video, audio, sync };
+  return { id: `link-${video}`, video, audio, sync, fadesLinked: true };
 }
 
 /**

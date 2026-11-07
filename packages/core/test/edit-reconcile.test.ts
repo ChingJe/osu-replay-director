@@ -350,6 +350,61 @@ describe('applyTimelineRules', () => {
   });
 });
 
+describe('the mix rules on a time line', () => {
+  /** Rules with a mix that is not the default anywhere. */
+  function mixed(): TimelineRules {
+    const value = rules();
+    value.mix = {
+      gameplay: { volumeDb: -3, stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1 } },
+      cardMusic: { volumeDb: -9 },
+      master: { volumeDb: 2, normalize: false, targetLufs: -16 },
+    };
+    return value;
+  }
+
+  it('reads back the mix of a time line it built', () => {
+    const layout = defaultLayout();
+    expect(timelineRulesOf(build(layout, mixed()), rules()).mix).toEqual(mixed().mix);
+  });
+
+  it('reads the faders of the tracks, the stems of the first game sound and the master', () => {
+    const layout = defaultLayout();
+    const timeline = build(layout);
+    const game = timeline.audio.find((track) => track.id === 'gameplay-audio')!;
+    game.volumeDb = -3;
+    const sound = game.clips[0]!;
+    if (sound.kind !== 'gameplayAudio') throw new Error('expected game sound');
+    sound.stems = { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 };
+    timeline.master = { volumeDb: -1, normalize: false, targetLufs: -23 };
+    const read = timelineRulesOf(timeline, rules()).mix;
+    expect(read.gameplay).toEqual({
+      volumeDb: -3,
+      stems: { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 },
+    });
+    expect(read.cardMusic).toEqual({ volumeDb: 0 });
+    expect(read.master).toEqual({ volumeDb: -1, normalize: false, targetLufs: -23 });
+  });
+
+  it('keeps the base mix for what the time line has no track or clip of', () => {
+    const layout = defaultLayout();
+    const timeline = build(layout);
+    timeline.audio = timeline.audio.filter((track) => track.id !== 'gameplay-audio');
+    timeline.links = timeline.links.filter((link) => link.audio !== 'gameplay-audio-1');
+    const read = timelineRulesOf(timeline, mixed()).mix;
+    expect(read.gameplay).toEqual(mixed().mix.gameplay);
+  });
+
+  it('applies the mix of the rules to an existing time line', () => {
+    const layout = defaultLayout();
+    const timeline = build(layout);
+    const result = applyTimelineRules(timeline, layout, mixed(), CTX);
+    if (!result.ok) throw new Error(result.reason);
+    valid(result.timeline, layout);
+    expect(timelineRulesOf(result.timeline, rules()).mix).toEqual(mixed().mix);
+    expect(timeline.master.volumeDb).toBe(0);
+  });
+});
+
 describe('layoutAfterClipsLeft', () => {
   /** `timeline` without the clips (and sounds) of element `id`. */
   function without(timeline: EditTimeline, id: string): EditTimeline {

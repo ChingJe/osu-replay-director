@@ -271,7 +271,7 @@ export const EXPORT_AUDIO_CHANNELS = 2;
 /** The integrated loudness YouTube plays at, LUFS. */
 export const DEFAULT_TARGET_LUFS = -14;
 /** The loudness targets accepted, LUFS. */
-export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });
+export { TARGET_LUFS_LIMITS } from '../edit/limits.ts';
 
 /**
  * How the audio is mixed. The volumes are the player's music and effect sliders when the job was

@@ -49,9 +49,9 @@ describe('linkOffset', () => {
         audioTrack('b', [media('m', 0, 4000)]),
       ],
       links: [
-        { id: 'l1', video: 'g', audio: 'ga', sync: 0 },
-        { id: 'l2', video: 'c', audio: 's', sync: 30_000 },
-        { id: 'l3', video: 'e', audio: 'm', sync: 0 },
+        { id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true },
+        { id: 'l2', video: 'c', audio: 's', sync: 30_000, fadesLinked: true },
+        { id: 'l3', video: 'e', audio: 'm', sync: 0, fadesLinked: true },
       ],
     });
   }
@@ -83,7 +83,7 @@ describe('linkOffset', () => {
   it('refuses an unknown link and a link of a missing clip', () => {
     const value = linked();
     expect(() => linkOffset(value, 'nothing')).toThrow(RangeError);
-    value.links[0] = { id: 'l1', video: 'gone', audio: 'ga', sync: 0 };
+    value.links[0] = { id: 'l1', video: 'gone', audio: 'ga', sync: 0, fadesLinked: true };
     expect(() => linkOffset(value, 'l1')).toThrow(RangeError);
   });
 
@@ -107,7 +107,7 @@ describe('gameplayAudioPair', () => {
     return timeline({
       video: [videoTrack('v', [gameplay('g', 2000, 1000, 5000)])],
       audio: [audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)])],
-      links: [{ id: 'l1', video: 'g', audio: 'ga', sync: 0 }],
+      links: [{ id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true }],
     });
   }
 

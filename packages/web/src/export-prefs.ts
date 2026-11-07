@@ -31,11 +31,13 @@ import type {
   VideoSettings,
 } from '@ord/core';
 import {
+  DEFAULT_MIX_RULES,
   DEFAULT_TIMELINE_RULES,
   FAILURE_STYLES,
   FAIL_CLIP_LIMITS,
   HUD_CONTINUITY,
   SCENE_CLIP_LIMITS,
+  VOLUME_LIMITS,
   checkTimelineRules,
 } from '@ord/core/edit';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
@@ -232,6 +234,40 @@ function parseCard(value: unknown, fallback: CardRule): CardRule {
   };
 }
 
+/** A fader, dB; the default for a value that is not one within the faders' range. */
+function fader(value: unknown, fallback: number): number {
+  return inRange(value, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max, fallback);
+}
+
+function parseMix(value: unknown): TimelineRules['mix'] {
+  const source = record(value);
+  const fallback = DEFAULT_MIX_RULES;
+  const gameplay = record(source.gameplay);
+  const stems = record(gameplay.stems);
+  const master = record(source.master);
+  return {
+    gameplay: {
+      volumeDb: fader(gameplay.volumeDb, fallback.gameplay.volumeDb),
+      stems: {
+        musicDb: fader(stems.musicDb, fallback.gameplay.stems.musicDb),
+        hitsoundsDb: fader(stems.hitsoundsDb, fallback.gameplay.stems.hitsoundsDb),
+        effectsDb: fader(stems.effectsDb, fallback.gameplay.stems.effectsDb),
+      },
+    },
+    cardMusic: { volumeDb: fader(record(source.cardMusic).volumeDb, fallback.cardMusic.volumeDb) },
+    master: {
+      volumeDb: fader(master.volumeDb, fallback.master.volumeDb),
+      normalize: flag(master.normalize, fallback.master.normalize),
+      targetLufs: inRange(
+        master.targetLufs,
+        TARGET_LUFS_LIMITS.min,
+        TARGET_LUFS_LIMITS.max,
+        fallback.master.targetLufs,
+      ),
+    },
+  };
+}
+
 function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
   const source = record(value);
   const fallback = DEFAULT_TIMELINE_RULES;
@@ -261,6 +297,7 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
     },
     hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
     transition: fallback.transition,
+    mix: parseMix(source.mix),
   };
   try {
     const withTransition = { ...parsed, transition: source.transition };

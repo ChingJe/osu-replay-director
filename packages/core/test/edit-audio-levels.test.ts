@@ -149,6 +149,8 @@ describe('audioSchedule: volume line', () => {
       start: 5000,
       disabled: false,
       name: null,
+      fadeInMs: 0,
+      fadeOutMs: 0,
       style: 'classic',
       duration: 1500,
       transform: value.video[0]!.clips[0]!.transform,
@@ -345,6 +347,8 @@ describe('audioSchedule: range', () => {
           start: 0,
           disabled: false,
           name: null,
+          fadeInMs: 0,
+          fadeOutMs: 0,
           elementId: 'custom-video',
           duration: 6000,
           follows: 'v',
@@ -372,7 +376,7 @@ describe('audioSchedule: range', () => {
         },
       ]),
     );
-    value.links.push({ id: 'link-e1', video: 'e1', audio: 'm1', sync: 0 });
+    value.links.push({ id: 'link-e1', video: 'e1', audio: 'm1', sync: 0, fadesLinked: true });
     const elements = new Map([
       [
         'custom-video',

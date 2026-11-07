@@ -252,6 +252,12 @@ export function layLayoutPresetTracks(
         placedClips.add(id);
         if (!item.placed) unplaced++;
         const disabled = item.saved.disabled || !item.placed;
+        // A shorter place holds shorter fades.
+        const fadeIn = Math.min(item.saved.fadeInMs, item.length);
+        const fades = {
+          fadeInMs: fadeIn,
+          fadeOutMs: Math.min(item.saved.fadeOutMs, item.length - fadeIn),
+        };
         if (item.saved.kind === 'element') {
           const { timing: _timing, ...saved } = item.saved;
           const follows = saved.follows === null ? null : (rename.get(saved.follows) ?? null);
@@ -261,19 +267,18 @@ export function layLayoutPresetTracks(
             start: item.start,
             disabled,
             duration: item.length,
+            ...fades,
             follows,
           });
         } else {
           const { timing: _timing, ...saved } = item.saved;
-          const fadeIn = Math.min(saved.fadeInMs, item.length);
           (current.clips as MediaAudioClip[]).push({
             ...saved,
             id,
             start: item.start,
             disabled,
             duration: item.length,
-            fadeInMs: fadeIn,
-            fadeOutMs: Math.min(saved.fadeOutMs, item.length - fadeIn),
+            ...fades,
           });
         }
         groupOf(track.group)?.clips.push({ start: item.start });
@@ -319,7 +324,13 @@ export function layLayoutPresetTracks(
     const audio = rename.get(link.audio);
     if (video === undefined || audio === undefined) continue;
     if (!placedClips.has(video) || !placedClips.has(audio)) continue;
-    result.links.push({ id: fresh(link.id), video, audio, sync: link.sync });
+    result.links.push({
+      id: fresh(link.id),
+      video,
+      audio,
+      sync: link.sync,
+      fadesLinked: link.fadesLinked,
+    });
   }
   result.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const problem = editTimelineProblem(result, { layout, assets: timelineAssets(result) });

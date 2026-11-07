@@ -68,9 +68,9 @@ function valid(): EditTimeline {
       },
     ],
     links: [
-      { id: 'l-e1', video: 'e1', audio: 'm2', sync: 0 },
-      { id: 'l-g1', video: 'g1', audio: 'ga1', sync: 0 },
-      { id: 'l-g2', video: 'g2', audio: 'ga2', sync: 0 },
+      { id: 'l-e1', video: 'e1', audio: 'm2', sync: 0, fadesLinked: true },
+      { id: 'l-g1', video: 'g1', audio: 'ga1', sync: 0, fadesLinked: true },
+      { id: 'l-g2', video: 'g2', audio: 'ga2', sync: 0, fadesLinked: true },
     ],
   });
 }
@@ -168,6 +168,7 @@ describe('checkEditTimeline', () => {
           video: 'g1',
           audio: 'ga1',
           sync: 0,
+          fadesLinked: true,
         }));
       }),
     ).toMatch(/links must be a list of at most 1000/);
@@ -414,6 +415,52 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.groups[1].adjust.volumeDb.keys[0].at = -1))).toMatch(
       /volumeDb\.keys\[0\]\.at/,
     );
+  });
+
+  it('refuses video clips whose fades are out of range or longer than the clip together', () => {
+    // g1 lasts 10 s, e1 5 s, e2 5 s.
+    expect(problem((v) => (v.video[0].clips[0].fadeInMs = 10_001))).toMatch(/clips\[0\]\.fadeInMs/);
+    expect(problem((v) => (v.video[0].clips[0].fadeInMs = -1))).toMatch(/fadeInMs/);
+    expect(problem((v) => (v.video[1].clips[0].fadeOutMs = 5001))).toMatch(/fadeOutMs/);
+    expect(
+      problem((v) => {
+        v.video[1].clips[0].fadeInMs = 3000;
+        v.video[1].clips[0].fadeOutMs = 2001;
+      }),
+    ).toMatch(/fadeOutMs must be with the fade in at most the clip/);
+    expect(
+      problem((v) => {
+        v.video[0].clips[0].fadeInMs = 4000;
+        v.video[0].clips[0].fadeOutMs = 6000;
+      }),
+    ).toBe(null);
+    // A gameplay clip lasts its range over the clock rate.
+    expect(
+      problem((v) => {
+        v.clockRate = 2;
+        v.video[0].clips[0].fadeInMs = 5001;
+      }),
+    ).toMatch(/clips\[0\]\.fadeInMs/);
+    expect(problem((v) => delete v.video[0].clips[0].fadeInMs)).toMatch(
+      /clips\[0\] must be an object with the fields|fadeInMs must be present/,
+    );
+  });
+
+  it('refuses a master bus out of range or of the wrong shape', () => {
+    expect(problem((v) => (v.master.volumeDb = 12))).toBe(null);
+    expect(problem((v) => (v.master.volumeDb = 12.1))).toMatch(/master\.volumeDb/);
+    expect(problem((v) => (v.master.volumeDb = -61))).toMatch(/master\.volumeDb/);
+    expect(problem((v) => (v.master.targetLufs = -30))).toMatch(/master\.targetLufs/);
+    expect(problem((v) => (v.master.targetLufs = -9))).toBe(null);
+    expect(problem((v) => (v.master.normalize = 'on'))).toMatch(/master\.normalize/);
+    expect(problem((v) => delete v.master)).toMatch(/timeline\.master must be present/);
+    expect(problem((v) => (v.master.ceiling = -1))).toMatch(/master must be an object/);
+  });
+
+  it('refuses a link whose fades are not linked or unlinked', () => {
+    expect(problem((v) => (v.links[0].fadesLinked = false))).toBe(null);
+    expect(problem((v) => (v.links[0].fadesLinked = 1))).toMatch(/links\[0\]\.fadesLinked/);
+    expect(problem((v) => delete v.links[0].fadesLinked)).toMatch(/fadesLinked must be present/);
   });
 
   it('refuses audio clips whose fades, gains or volume points are out of range', () => {

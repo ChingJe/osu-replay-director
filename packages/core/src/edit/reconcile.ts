@@ -153,6 +153,7 @@ function addSound(
       video: clip.id,
       audio: sound.id,
       sync: clipOrigin(clip, timeline.clockRate) - clipOrigin(sound, timeline.clockRate),
+      fadesLinked: true,
     };
     timeline.links.push(link);
     return sound;

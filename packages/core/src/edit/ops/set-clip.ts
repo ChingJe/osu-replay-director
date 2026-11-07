@@ -98,17 +98,15 @@ export function setClip(
         }
         break;
       case 'fadeInMs':
-      case 'fadeOutMs':
-        only('an audio clip', 'fadeInMs' in clip, 'fades');
-        if ('fadeInMs' in clip) {
-          const length = clipDuration(clip, draft.tl.clockRate);
-          const ms = valid(field, () => number(value, field, 0, length));
-          const other = field === 'fadeInMs' ? clip.fadeOutMs : clip.fadeInMs;
-          if (ms + other > length) refuse('The two fades together cannot be longer than the clip');
-          clip[field] = ms;
-          fitFades(clip, length);
-        }
+      case 'fadeOutMs': {
+        const length = clipDuration(clip, draft.tl.clockRate);
+        const ms = valid(field, () => number(value, field, 0, length));
+        const other = field === 'fadeInMs' ? clip.fadeOutMs : clip.fadeInMs;
+        if (ms + other > length) refuse('The two fades together cannot be longer than the clip');
+        clip[field] = ms;
+        fitFades(clip, length);
         break;
+      }
       case 'stems':
         only('game audio', clip.kind === 'gameplayAudio', 'stems');
         if (clip.kind === 'gameplayAudio') {

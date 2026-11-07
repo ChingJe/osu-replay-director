@@ -143,14 +143,11 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
     case 'fail':
       break;
   }
-  if ('fadeInMs' in clip) {
-    const left = clip as AudioClip;
-    const second = right as AudioClip;
-    left.fadeOutMs = 0;
-    second.fadeInMs = 0;
-    fitFades(left, rel);
-    fitFades(second, length - rel);
-  }
+  // The cut is not an edge of the clip: the left half does not fade out there, nor the right one in.
+  clip.fadeOutMs = 0;
+  right.fadeInMs = 0;
+  fitFades(clip, rel);
+  fitFades(right, length - rel);
   return right;
 }
 
@@ -234,6 +231,7 @@ function assignLinks(
           video: rightId,
           audio: rights.get(other)!,
           sync: link.sync,
+          fadesLinked: link.fadesLinked,
         });
       }
       continue;

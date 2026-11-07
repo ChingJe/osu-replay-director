@@ -53,6 +53,55 @@ function expectLinksInSync(value: EditTimeline): void {
   }
 }
 
+describe('buildEditTimeline: the mix and the fades', () => {
+  it('starts every fader at 0 dB and every fade off, with the master normalised to -14 LUFS', () => {
+    const value = build(layoutWithMedia(), { rules: rules(withPreview) });
+    expect(value.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
+    for (const track of value.audio) expect(track.volumeDb).toBe(0);
+    const clips: { id: string; fadeInMs: number; fadeOutMs: number }[] = [
+      ...value.video.flatMap((track) => track.clips),
+      ...value.audio.flatMap((track) => track.clips),
+    ];
+    for (const clip of clips)
+      expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([clip.id, 0, 0]);
+    for (const link of value.links) expect(link.fadesLinked).toBe(true);
+    expect(value.links.length).toBeGreaterThan(2);
+  });
+
+  it('writes the mix rules on the sound tracks, the game sound clips and the master', () => {
+    const failed = facts({ end: 31_000, failTime: 31_000 });
+    const value = build(defaultLayout(), {
+      facts: failed,
+      rules: rules((r) => {
+        withPreview(r);
+        r.mix.gameplay = {
+          volumeDb: -3,
+          stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 },
+        };
+        r.mix.cardMusic.volumeDb = -9;
+        r.mix.master = { volumeDb: 2, normalize: false, targetLufs: -16 };
+      }),
+    });
+    expect(audioTrack(value, 'gameplay-audio').volumeDb).toBe(-3);
+    expect(audioTrack(value, 'card-music').volumeDb).toBe(-9);
+    const game = audioTrack(value, 'gameplay-audio').clips;
+    expect(game.map((clip) => clip.id)).toEqual(['gameplay-audio-1', 'fail-audio']);
+    for (const clip of game) {
+      expect(clip).toMatchObject({ stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 } });
+    }
+    expect(value.master).toEqual({ volumeDb: 2, normalize: false, targetLufs: -16 });
+  });
+
+  it('gives each game sound clip stems of its own, not shared with the rules', () => {
+    const base = rules();
+    const value = build(defaultLayout(), { rules: base });
+    const [first] = audioTrack(value, 'gameplay-audio').clips;
+    if (first?.kind !== 'gameplayAudio') throw new Error('expected game sound');
+    first.stems.musicDb = -5;
+    expect(base.mix.gameplay.stems.musicDb).toBe(0);
+  });
+});
+
 describe('buildEditTimeline', () => {
   it('lays out the cards, the whole play and the results on the main track', () => {
     const value = build();
@@ -133,6 +182,7 @@ describe('buildEditTimeline', () => {
       video: 'fail',
       audio: 'fail-audio',
       sync: 0,
+      fadesLinked: true,
     });
     // The failure card has no music.
     expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual([
@@ -182,10 +232,34 @@ describe('buildEditTimeline', () => {
       { id: 'results-music', start: 70_000, inPoint: 61_000, duration: 9000, speed: 'play' },
     ]);
     expect(value.links).toEqual([
-      { id: 'link-beatmap-card', video: 'beatmap-card', audio: 'beatmap-card-music', sync: 35_000 },
-      { id: 'link-gameplay-1', video: 'gameplay-1', audio: 'gameplay-audio-1', sync: 0 },
-      { id: 'link-player-card', video: 'player-card', audio: 'player-card-music', sync: 30_000 },
-      { id: 'link-results', video: 'results', audio: 'results-music', sync: 61_000 },
+      {
+        id: 'link-beatmap-card',
+        video: 'beatmap-card',
+        audio: 'beatmap-card-music',
+        sync: 35_000,
+        fadesLinked: true,
+      },
+      {
+        id: 'link-gameplay-1',
+        video: 'gameplay-1',
+        audio: 'gameplay-audio-1',
+        sync: 0,
+        fadesLinked: true,
+      },
+      {
+        id: 'link-player-card',
+        video: 'player-card',
+        audio: 'player-card-music',
+        sync: 30_000,
+        fadesLinked: true,
+      },
+      {
+        id: 'link-results',
+        video: 'results',
+        audio: 'results-music',
+        sync: 61_000,
+        fadesLinked: true,
+      },
     ]);
     expectLinksInSync(value);
   });
@@ -406,6 +480,7 @@ describe('buildEditTimeline', () => {
       video: `element-${videoAt}-1`,
       audio: `element-${videoAt}-audio-1`,
       sync: 0,
+      fadesLinked: true,
     });
     const video = value.video.flatMap((t) => t.clips).find((c) => c.id === link.video)!;
     expect(isNaturalPair(video, sound.clips[0]!)).toBe(true);

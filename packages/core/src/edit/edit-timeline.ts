@@ -50,6 +50,25 @@ export interface EditTimeline {
   links: Link[];
   /** What the HUD does across the transitions between gameplay clips; one for the whole time line. */
   hudContinuity: HudContinuity;
+  /** The master bus: the volume and the loudness of the whole mix. */
+  master: MasterBus;
+}
+
+/**
+ * The master bus, the last stage of the mix: the whole video's volume and its loudness
+ * normalisation.
+ */
+export interface MasterBus {
+  /** -60 (taken as silence) to +12 dB, multiplying the whole mix before the normalisation. */
+  volumeDb: number;
+  /**
+   * Scale the finished mix to `targetLufs` integrated loudness (ITU-R BS.1770-4, gated), but never
+   * so far that a sample peak goes above -1 dBFS (no limiter: the gain is lowered instead). Off:
+   * the mix is written at the volumes as they are.
+   */
+  normalize: boolean;
+  /** `TARGET_LUFS_LIMITS`: -24 to -9 LUFS. */
+  targetLufs: number;
 }
 
 /**
@@ -73,6 +92,12 @@ export interface Link {
   audio: string;
   /** Finite, ms. */
   sync: number;
+  /**
+   * Whether the two clips' fades follow each other: setting one clip's fade in (or out) sets the
+   * other's the same, while the pair is in sync and starts and ends together (within half a
+   * frame, as trimming). True when the link is made.
+   */
+  fadesLinked: boolean;
 }
 
 /**
@@ -196,6 +221,14 @@ interface ClipBase {
   disabled: boolean;
   /** The name the time line shows, 0–80 characters; null shows the kind's (or the element's) name. */
   name: string | null;
+  /**
+   * Fade in and out, ms, each from 0 to the clip's length, together at most its length. A video
+   * clip's picture rises from transparent over the fade in and sinks to transparent over the fade
+   * out (its opacity is multiplied by the fade; with nothing under it that is a fade to or from
+   * black); a sound clip's gain follows the same ramps.
+   */
+  fadeInMs: number;
+  fadeOutMs: number;
 }
 
 // ---- Transitions --------------------------------------------------------------------------
@@ -361,9 +394,6 @@ export type AudioClip = GameplayAudioClip | SongClip | MediaAudioClip;
 interface AudioClipBase extends ClipBase {
   /** The clip's gain, -60 to +24 dB (0 multiplies by exactly 1). */
   gainDb: number;
-  /** Fade in and out, each from 0 to the clip's length, together at most its length. */
-  fadeInMs: number;
-  fadeOutMs: number;
   /**
    * The volume line's points, in source time (the unit of the clip's `inPoint`; a gameplay
    * audio clip of a failure has none, so its points are ms from the clip's start), dB added to
@@ -386,8 +416,8 @@ export interface VolumePoint {
 export type GameplayAudioClip = AudioClipBase & {
   kind: 'gameplayAudio';
   /**
-   * Relative volumes (dB, 0 keeps it), on top of the export's music and effect volumes
-   * (`AudioSettings.music` and `effects`); each -60 to +24 dB.
+   * Relative volumes (dB, 0 keeps the samples' own level) of the song, the hit sounds and the
+   * skin's sounds; each -60 to +24 dB.
    */
   stems: { musicDb: number; hitsoundsDb: number; effectsDb: number };
 } & (

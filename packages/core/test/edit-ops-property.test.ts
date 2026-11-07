@@ -207,6 +207,8 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           start: timeAt(),
           disabled: false,
           name: null,
+          fadeInMs: 0,
+          fadeOutMs: 0,
           elementId: pick(r, ['custom-text', 'custom-video']),
           duration: 1000 + whole(r, 40) * 20,
           follows: null,
@@ -512,7 +514,7 @@ function crowded(): EditTimeline {
   base.video[1]!.locked = true;
   for (const clip of base.video[1]!.clips) (clip as { follows: string | null }).follows = 'main';
   base.audio.push(audioTrack('music', [song('s1', 40_000, 0, 5000)]));
-  base.links.unshift({ id: 'link-card', video: 'card', audio: 's1', sync: 0 });
+  base.links.unshift({ id: 'link-card', video: 'card', audio: 's1', sync: 0, fadesLinked: true });
   return base;
 }
 

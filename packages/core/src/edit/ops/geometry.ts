@@ -5,7 +5,7 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
-import type { AudioClip, ClipTransform } from '../edit-timeline.ts';
+import type { ClipTransform } from '../edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from '../play-facts.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
@@ -77,8 +77,8 @@ export function shiftKeys(transform: ClipTransform, delta: number): void {
   }
 }
 
-/** Keeps an audio clip's fades inside its length (a shorter clip cannot hold the longer fades). */
-export function fitFades(clip: AudioClip, length: number): void {
+/** Keeps a clip's fades inside its length (a shorter clip cannot hold the longer fades). */
+export function fitFades(clip: AnyClip, length: number): void {
   clip.fadeInMs = Math.min(clip.fadeInMs, length);
   clip.fadeOutMs = Math.min(clip.fadeOutMs, length - clip.fadeInMs);
 }
@@ -186,7 +186,7 @@ export function trimClip(
     if (clip.kind !== 'gameplayAudio' && 'transform' in clip) shiftKeys(clip.transform, -dv);
     clip.start = to;
   }
-  if ('fadeInMs' in clip) fitFades(clip, length);
+  fitFades(clip, length);
 }
 
 /** A clip's in-point in its own source's time, or undefined when it has none to slip. */

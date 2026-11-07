@@ -79,6 +79,8 @@ function sampleTracks(): LayoutPresetTracks {
             kind: 'element',
             disabled: false,
             name: null,
+            fadeInMs: 0,
+            fadeOutMs: 0,
             elementId: 'custom-1',
             follows: 'main',
             media: { inPoint: 0 },
@@ -111,7 +113,7 @@ function sampleTracks(): LayoutPresetTracks {
       },
     ],
     groups: [],
-    links: [{ id: 'link-logo-1', video: 'logo-1', audio: 'voice-1', sync: 0 }],
+    links: [{ id: 'link-logo-1', video: 'logo-1', audio: 'voice-1', sync: 0, fadesLinked: true }],
   };
 }
 

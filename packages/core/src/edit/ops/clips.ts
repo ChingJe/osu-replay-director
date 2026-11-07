@@ -151,7 +151,7 @@ export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome 
   const id = newId(draft, input.kind, taken);
   const clip = { ...copyData(input), id } as AnyClip;
   const problem = firstProblem(() => {
-    if (track.kind === 'video') checkVideoClip(clip, 'clip', { keys: 0 });
+    if (track.kind === 'video') checkVideoClip(clip, 'clip', { keys: 0 }, draft.tl.clockRate);
     else checkAudioClip(clip, 'clip', draft.tl.clockRate);
   });
   if (problem !== null) refuse(`That clip is not valid: ${problem}`);
@@ -207,6 +207,7 @@ function addElementSound(
     video: clip.id,
     audio: sound.id,
     sync: 0,
+    fadesLinked: true,
   };
   draft.tl.links.push(link);
   sortLinks(draft);

@@ -152,6 +152,7 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
     },
     hudContinuity: program.hudContinuity,
     transition: DEFAULT_TIMELINE_RULES.transition,
+    mix: DEFAULT_TIMELINE_RULES.mix,
   };
 }
 

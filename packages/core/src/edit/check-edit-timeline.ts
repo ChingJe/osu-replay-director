@@ -43,6 +43,7 @@ import {
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { HUD_CONTINUITY } from './play-facts.ts';
+import { checkMasterBus } from './rules.ts';
 import { trackJoins } from './transition.ts';
 
 /** Keys of a group's adjustment: video time, from the video's start to its longest. */
@@ -64,6 +65,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     'groups',
     'links',
     'hudContinuity',
+    'master',
   ]);
   const clockRate = number(
     fields.clockRate,
@@ -72,6 +74,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     CLOCK_RATE_LIMITS.max,
   );
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
+  checkMasterBus(fields.master, `${path}.master`);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
   const groupKinds = checkGroups(fields.groups, `${path}.groups`, unique, counts);
@@ -217,7 +220,7 @@ function checkTrack(
     const at = `${path}.clips[${index}]`;
     const clip =
       kind === 'video'
-        ? checkVideoClip(entry, at, check.counts)
+        ? checkVideoClip(entry, at, check.counts, check.clockRate)
         : checkAudioClip(entry, at, check.clockRate);
     check.unique(clip.id, `${at}.id`);
     const end = clipEnd(clip, check.clockRate);

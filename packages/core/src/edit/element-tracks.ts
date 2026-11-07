@@ -61,13 +61,15 @@ export function restingTransform(
   };
 }
 
-export const AUDIO_DEFAULTS = Object.freeze({
+/** What a clip has before the user sets anything: enabled, unnamed and without fades. */
+export const CLIP_DEFAULTS = Object.freeze({
   disabled: false,
   name: null,
-  gainDb: 0,
   fadeInMs: 0,
   fadeOutMs: 0,
 });
+
+export const AUDIO_DEFAULTS = Object.freeze({ ...CLIP_DEFAULTS, gainDb: 0 });
 
 export function trackName(name: string): string {
   return name.slice(0, NAME_LIMITS.track);
@@ -78,9 +80,9 @@ export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoT
   return { ...shared, kind: 'video', hidden: false, disabled: false, priority: null, clips };
 }
 
-export function audioTrack(id: string, name: string, clips: AudioClip[]): AudioTrack {
+export function audioTrack(id: string, name: string, clips: AudioClip[], volumeDb = 0): AudioTrack {
   const shared = { id, name: trackName(name), group: null, locked: false };
-  return { ...shared, kind: 'audio', muted: false, volumeDb: 0, clips };
+  return { ...shared, kind: 'audio', muted: false, volumeDb, clips };
 }
 
 /** The scene of the video a main clip shows, for the elements' `scenes`; null for a failure effect. */
@@ -124,8 +126,7 @@ export function elementClips(
     id: `${key}-${index + 1}`,
     kind: 'element',
     start: run.start,
-    disabled: false,
-    name: null,
+    ...CLIP_DEFAULTS,
     elementId: element.id,
     duration: run.end - run.start,
     follows,

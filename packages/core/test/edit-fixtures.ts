@@ -47,7 +47,7 @@ export function transform(rect: LayoutRect | null = null): ClipTransform {
   };
 }
 
-const CLIP = { disabled: false, name: null } as const;
+const CLIP = { disabled: false, name: null, fadeInMs: 0, fadeOutMs: 0 } as const;
 
 export function gameplay(
   id: string,
@@ -105,7 +105,7 @@ export function element(
   };
 }
 
-const AUDIO = { ...CLIP, gainDb: 0, fadeInMs: 0, fadeOutMs: 0, volume: [] } as const;
+const AUDIO = { ...CLIP, gainDb: 0, volume: [] } as const;
 
 export function playAudio(
   id: string,
@@ -204,6 +204,7 @@ export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
     groups: [],
     links: [],
     hudContinuity: 'continue',
+    master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     ...extra,
   };
 }

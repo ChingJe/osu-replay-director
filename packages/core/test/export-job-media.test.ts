@@ -62,6 +62,8 @@ function jobWithMedia(): ExportJob {
     start,
     disabled: false,
     name: null,
+    fadeInMs: 0,
+    fadeOutMs: 0,
     elementId,
     duration: 5000,
     follows: null,

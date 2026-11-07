@@ -9,10 +9,11 @@ import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd, clipPlaces } from './clips.ts';
-import type { EditTimeline, SceneClip } from './edit-timeline.ts';
+import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
+import { structureTracks } from './structure-tracks.ts';
 
 /** The rule of the card of scene `scene`; null for a scene the rules do not give a card. */
 function cardRule(rules: Readonly<TimelineRules>, scene: SceneKind): CardRule | null {
@@ -154,15 +155,50 @@ export function applyTimelineRules(
     }
   }
 
-  const next: EditTimeline = { ...current, hudContinuity: rules.hudContinuity };
+  const next: EditTimeline = {
+    ...current,
+    hudContinuity: rules.hudContinuity,
+    audio: withMix(current, rules.mix),
+    master: { ...rules.mix.master },
+  };
   return { ok: true, timeline: next, label: 'Apply timeline rules', history: true };
+}
+
+/**
+ * The audio tracks of `timeline` mixed as `mix` says: the faders of the gameplay audio and the
+ * cards' music tracks (those the time line has) and the stems of every game sound clip.
+ */
+function withMix(
+  timeline: Readonly<EditTimeline>,
+  mix: Readonly<TimelineRules['mix']>,
+): AudioTrack[] {
+  const structure = structureTracks(timeline);
+  return timeline.audio.map((track): AudioTrack => {
+    const clips = track.clips.map((clip) =>
+      clip.kind === 'gameplayAudio' ? { ...clip, stems: { ...mix.gameplay.stems } } : clip,
+    );
+    let volumeDb = track.volumeDb;
+    if (track.id === structure.gameplayAudio) volumeDb = mix.gameplay.volumeDb;
+    else if (track.id === structure.cardMusic) volumeDb = mix.cardMusic.volumeDb;
+    return { ...track, volumeDb, clips };
+  });
+}
+
+/** The first game sound clip of the time line, by track then by start; undefined without one. */
+function firstGameSound(timeline: Readonly<EditTimeline>): GameplayAudioClip | undefined {
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) if (clip.kind === 'gameplayAudio') return clip;
+  }
+  return undefined;
 }
 
 /**
  * The rules `timeline` comes to: each card's switch and length, the failure effect's style and
  * length, the music of the cards and the HUD across cuts. What the time line has no clip for
  * (a card a play without a failure never had) is `base`'s, as is the transition new cuts start
- * with.
+ * with. The mix is the time line's own: the faders of the gameplay audio and the cards' music
+ * tracks (`base`'s for a track the time line lacks), the stems of its first game sound clip
+ * (`base`'s without one) and the master bus.
  */
 export function timelineRulesOf(
   timeline: Readonly<EditTimeline>,
@@ -199,5 +235,13 @@ export function timelineRulesOf(
   const outro = musicOn('results');
   if (outro !== null) rules.outro.music = outro ? 'continue' : 'none';
   rules.hudContinuity = timeline.hudContinuity;
+  const structure = structureTracks(timeline);
+  const faderOf = (id: string | null, fallback: number): number =>
+    timeline.audio.find((track) => track.id === id)?.volumeDb ?? fallback;
+  rules.mix.gameplay.volumeDb = faderOf(structure.gameplayAudio, rules.mix.gameplay.volumeDb);
+  rules.mix.cardMusic.volumeDb = faderOf(structure.cardMusic, rules.mix.cardMusic.volumeDb);
+  const game = firstGameSound(timeline);
+  if (game !== undefined) rules.mix.gameplay.stems = { ...game.stems };
+  rules.mix.master = { ...timeline.master };
   return rules;
 }

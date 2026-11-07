@@ -172,14 +172,14 @@ export function checkTransition(value: unknown, path: string): void {
 }
 
 /** The keys every clip has, and those of each kind. */
-const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name'];
+const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
   gameplay: ['inPoint', 'outPoint', 'transitionIn', 'followsPlay', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
   element: ['elementId', 'duration', 'follows', 'media', 'transform'],
 } as const;
-const AUDIO_KEYS = ['gainDb', 'fadeInMs', 'fadeOutMs', 'volume'];
+const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
   gameplayAudio: ['stems', 'part'],
   song: ['inPoint', 'duration', 'speed'],
@@ -206,6 +206,13 @@ function checkClipBase(fields: Fields, path: string): void {
   if (fields.name !== null) text(fields.name, `${path}.name`, NAME_LIMITS.clip, 0);
 }
 
+/** A clip's fades: each within its length, together at most that. */
+export function checkFades(fields: Fields, path: string, length: number): void {
+  const fadeIn = number(fields.fadeInMs, `${path}.fadeInMs`, 0, length);
+  const fadeOut = number(fields.fadeOutMs, `${path}.fadeOutMs`, 0, length);
+  if (!(fadeIn + fadeOut <= length)) fail(`${path}.fadeOutMs`, 'with the fade in at most the clip');
+}
+
 function checkSourceRange(fields: Fields, path: string): void {
   const inPoint = number(fields.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
   const outPoint = number(fields.outPoint, `${path}.outPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
@@ -214,14 +221,25 @@ function checkSourceRange(fields: Fields, path: string): void {
   }
 }
 
-/** A video clip's own fields (what it refers to is checked with the whole time line). */
-export function checkVideoClip(value: unknown, path: string, counts: CheckCounts): VideoClip {
-  const { kind, extra } = clipFields(value, path, VIDEO_CLIP_KEYS);
+/**
+ * A video clip's own fields (what it refers to is checked with the whole time line); `clockRate`
+ * gives a gameplay clip's length.
+ */
+export function checkVideoClip(
+  value: unknown,
+  path: string,
+  counts: CheckCounts,
+  clockRate: number,
+): VideoClip {
+  const { kind: found, extra } = clipFields(value, path, VIDEO_CLIP_KEYS);
+  const kind = found as VideoClip['kind'];
   const fields = object(value, path, [...CLIP_KEYS, ...extra]);
   checkClipBase(fields, path);
+  let length: number;
   switch (kind) {
     case 'gameplay': {
       checkSourceRange(fields, path);
+      length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
       if (fields.transitionIn !== null)
         checkTransition(fields.transitionIn, `${path}.transitionIn`);
       const follows = object(fields.followsPlay, `${path}.followsPlay`, ['start', 'end']);
@@ -231,16 +249,26 @@ export function checkVideoClip(value: unknown, path: string, counts: CheckCounts
     }
     case 'scene':
       oneOf(fields.scene, `${path}.scene`, SCENE_KINDS);
-      number(fields.duration, `${path}.duration`, SCENE_CLIP_LIMITS.min, SCENE_CLIP_LIMITS.max);
+      length = number(
+        fields.duration,
+        `${path}.duration`,
+        SCENE_CLIP_LIMITS.min,
+        SCENE_CLIP_LIMITS.max,
+      );
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
       break;
     case 'fail':
       oneOf(fields.style, `${path}.style`, FAILURE_STYLES);
-      number(fields.duration, `${path}.duration`, FAIL_CLIP_LIMITS.min, FAIL_CLIP_LIMITS.max);
+      length = number(
+        fields.duration,
+        `${path}.duration`,
+        FAIL_CLIP_LIMITS.min,
+        FAIL_CLIP_LIMITS.max,
+      );
       break;
     case 'element': {
       pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
-      number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
+      length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       if (fields.follows !== null) checkId(fields.follows, `${path}.follows`);
       const media = object(fields.media, `${path}.media`, ['inPoint']);
       // Negative only for an element without a file; `checkElementRefs` holds the others to 0.
@@ -248,6 +276,7 @@ export function checkVideoClip(value: unknown, path: string, counts: CheckCounts
       break;
     }
   }
+  checkFades(fields, path, length);
   checkTransform(fields.transform, `${path}.transform`, counts);
   return value as VideoClip;
 }
@@ -329,8 +358,6 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       boolean(fields.loop, `${path}.loop`);
   }
-  const fadeIn = number(fields.fadeInMs, `${path}.fadeInMs`, 0, length);
-  const fadeOut = number(fields.fadeOutMs, `${path}.fadeOutMs`, 0, length);
-  if (!(fadeIn + fadeOut <= length)) fail(`${path}.fadeOutMs`, 'with the fade in at most the clip');
+  checkFades(fields, path, length);
   return value as AudioClip;
 }

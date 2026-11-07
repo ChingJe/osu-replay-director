@@ -72,8 +72,14 @@ export const TRANSFORM_LIMITS = Object.freeze({
   rotation: { min: -3600, max: 3600 },
 });
 
-/** Volumes, dB: a track's and an audio group's, a clip's gain, a volume point or a stem. */
+/**
+ * Volumes, dB: a track's, an audio group's and the master bus's (also the stem faders of the mix
+ * rules and the mixer), a clip's gain, a volume point or a stem.
+ */
 export const VOLUME_LIMITS = Object.freeze({
   track: { min: -60, max: 12 },
   gain: { min: -60, max: 24 },
 });
+
+/** The loudness targets the master bus accepts, LUFS (YouTube plays at -14). */
+export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });

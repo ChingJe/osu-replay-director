@@ -68,7 +68,7 @@ describe('trim', () => {
     const base = scenario();
     (base.video[1]!.clips[0] as ElementClip).media.inPoint = 2000;
     base.audio[1]!.clips.push(media('m2', 5000, 3000, { inPoint: 2000 }));
-    base.links.unshift({ id: 'link-a1', video: 'e1', audio: 'm2', sync: 0 });
+    base.links.unshift({ id: 'link-a1', video: 'e1', audio: 'm2', sync: 0, fadesLinked: true });
     const before = linkOffset(base, 'link-a1');
     const result = ok(base, trim('e1', 'start', 3000));
     expect((clipOf(result.timeline, 'e1') as ElementClip).media.inPoint).toBe(0);
@@ -100,7 +100,7 @@ describe('trim', () => {
     base.clockRate = 2;
     base.video[0]!.clips = [gameplay('g1', 0, 1000, 21_000)];
     base.audio[0]!.clips = [playAudio('pa1', 0, 1000, 21_000)];
-    base.links = [{ id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0 }];
+    base.links = [{ id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0, fadesLinked: true }];
     base.video[2]!.clips = [];
     base.audio[1]!.clips = [];
     const result = ok(base, trim('g1', 'end', 8000));

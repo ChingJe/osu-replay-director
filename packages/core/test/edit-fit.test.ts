@@ -155,8 +155,8 @@ describe('fitTimelineToPlay', () => {
         ]),
       ],
       links: [
-        { id: 'la', video: 'a', audio: 'sa', sync: 0 },
-        { id: 'lb', video: 'b', audio: 'sb', sync: 0 },
+        { id: 'la', video: 'a', audio: 'sa', sync: 0, fadesLinked: true },
+        { id: 'lb', video: 'b', audio: 'sb', sync: 0, fadesLinked: true },
       ],
     });
     const fitted = fitTimelineToPlay(value, facts({ end: 30_000 }));

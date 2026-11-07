@@ -237,6 +237,8 @@ describeWithFfmpeg('Exporting the edit time line', () => {
           start: gameplay.start,
           disabled: false,
           name: null,
+          fadeInMs: 0,
+          fadeOutMs: 0,
           elementId: picture.id,
           duration: 2000,
           follows: null,

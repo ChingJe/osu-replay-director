@@ -168,6 +168,8 @@ describe('checkLayoutPresetTracks', () => {
               kind: 'element',
               disabled: false,
               name: null,
+              fadeInMs: 0,
+              fadeOutMs: 0,
               elementId: 'custom-video',
               follows: 'main',
               media: { inPoint: 300 },
@@ -236,7 +238,7 @@ describe('checkLayoutPresetTracks', () => {
           },
         },
       ],
-      links: [{ id: 'l1', video: 'e1', audio: 'm1', sync: 0 }],
+      links: [{ id: 'l1', video: 'e1', audio: 'm1', sync: 0, fadesLinked: true }],
     };
   }
 
