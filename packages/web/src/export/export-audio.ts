@@ -10,7 +10,7 @@ import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { mixMediaOf } from './audio/media-sources.ts';
-import { normalizationGain, measureLoudness } from './audio/loudness.ts';
+import { finishMix } from './audio/loudness.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import { mix } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
@@ -42,14 +42,6 @@ export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
   const samples = new Map<string, Pcm>();
   for (const [url, pcm] of decoded) if (pcm !== null) samples.set(url, pcm);
   return samples;
-}
-
-/** Multiplies every sample by `gain`, in place. */
-function scale(pcm: Pcm, gain: number): void {
-  if (gain === 1) return;
-  for (const channel of pcm.channels) {
-    for (let i = 0; i < channel.length; i++) channel[i]! *= gain;
-  }
 }
 
 export interface ExportAudioOptions {
@@ -87,7 +79,6 @@ export async function exportAudio(
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
-  const { normalize, targetLufs } = job.timeline.master;
-  if (normalize) scale(pcm, normalizationGain(measureLoudness(pcm), targetLufs));
+  finishMix(pcm, job.timeline.master);
   return pcm;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  finishMix,
   kWeightingFilters,
   measureLoudness,
   normalizationGain,
@@ -157,5 +158,34 @@ describe('normalizationGain', () => {
     expect(
       normalizationGain({ integratedLufs: Number.NEGATIVE_INFINITY, samplePeak: 0 }, -14),
     ).toBe(1);
+  });
+});
+
+describe('finishMix', () => {
+  const stereo = (dbfs: number): Pcm => {
+    const tone = sine(5, dbfs);
+    return { sampleRate: RATE, channels: [Float32Array.from(tone), Float32Array.from(tone)] };
+  };
+
+  it('scales the mix to the master’s target loudness when it normalises', () => {
+    for (const targetLufs of [-16, -14, -23]) {
+      const pcm = stereo(-20);
+      finishMix(pcm, { normalize: true, targetLufs });
+      expect(measureLoudness(pcm).integratedLufs, String(targetLufs)).toBeCloseTo(targetLufs, 1);
+    }
+  });
+
+  it('leaves the mix as it is when the master does not normalise', () => {
+    const pcm = stereo(-20);
+    const before = Float32Array.from(pcm.channels[0]!);
+    finishMix(pcm, { normalize: false, targetLufs: -14 });
+    // Compared without printing the arrays: a difference would make a huge report.
+    expect(pcm.channels[0]!.every((value, i) => value === before[i])).toBe(true);
+  });
+
+  it('lowers the gain instead of letting a peak pass -1 dBFS', () => {
+    const pcm = stereo(-3);
+    finishMix(pcm, { normalize: true, targetLufs: -9 });
+    expect(measureLoudness(pcm).samplePeak).toBeLessThanOrEqual(10 ** (-1 / 20) + 1e-6);
   });
 });

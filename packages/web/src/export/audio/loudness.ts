@@ -7,6 +7,7 @@
  * signals: a 997 Hz sine at -20 dBFS on both channels reads -20.0 ± 0.1 LUFS (the standard gives -3.01 LKFS for one channel at 0 dBFS).
  */
 
+import type { MasterBus } from '@ord/core/edit';
 import type { Pcm } from './mix-types.ts';
 
 export interface LoudnessMeasurement {
@@ -162,4 +163,17 @@ export function normalizationGain(
   const gain = 10 ** ((targetLufs - measure.integratedLufs) / 20);
   const ceiling = 10 ** (ceilingDbfs / 20);
   return measure.samplePeak > 0 ? Math.min(gain, ceiling / measure.samplePeak) : gain;
+}
+
+/**
+ * Finishes a mix by the master bus, in place: scaled to the bus's target loudness when it
+ * normalises (never so far that the peak goes over the ceiling), written as it is otherwise.
+ */
+export function finishMix(pcm: Pcm, master: Pick<MasterBus, 'normalize' | 'targetLufs'>): void {
+  if (!master.normalize) return;
+  const gain = normalizationGain(measureLoudness(pcm), master.targetLufs);
+  if (gain === 1) return;
+  for (const channel of pcm.channels) {
+    for (let i = 0; i < channel.length; i++) channel[i]! *= gain;
+  }
 }
