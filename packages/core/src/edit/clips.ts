@@ -35,11 +35,17 @@ export function clipDuration(clip: Readonly<VideoClip | AudioClip>, clockRate: n
 
 /**
  * Keeps a clip's fades inside its length, in place: each at most the length, and together at
- * most the length (a shorter clip cannot hold the longer fades; the fade out gives way).
+ * most the length (a shorter clip cannot hold the longer fades; the fade out gives way). The sum
+ * is never above the length even by rounding: `length - fadeIn` can round up, so the fade out is
+ * brought down until `fadeIn + fadeOut` is within the length as the check adds them.
  */
 export function fitFades(fades: { fadeInMs: number; fadeOutMs: number }, length: number): void {
   fades.fadeInMs = Math.min(fades.fadeInMs, length);
   fades.fadeOutMs = Math.min(fades.fadeOutMs, length - fades.fadeInMs);
+  const step = Math.max(Number.EPSILON * length, Number.MIN_VALUE);
+  while (fades.fadeInMs + fades.fadeOutMs > length && fades.fadeOutMs > 0) {
+    fades.fadeOutMs = Math.max(0, fades.fadeOutMs - step);
+  }
 }
 
 /** Where a clip ends, video ms. */
