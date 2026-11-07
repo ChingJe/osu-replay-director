@@ -23,6 +23,8 @@ import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
 import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
+import { audibleVolume } from '../audio/volume.ts';
+import { currentMutes } from '../audio/volume-sync.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import { currentBackdrop } from '../ui/appearance.ts';
@@ -188,7 +190,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   // ---- Parts -------------------------------------------------------------------------------
 
   const preview = new PreviewPlayer({
-    volume: () => prefs.volume,
+    volume: () => audibleVolume(prefs.volume, currentMutes()),
     onChange: (status) => topBar.setPreviewStatus(status),
   });
   preview.setEnabled(prefs.songSelect.musicPreview);

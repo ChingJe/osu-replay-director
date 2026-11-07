@@ -4,10 +4,12 @@
  * else: the video's sound is mixed in the project (the time line's faders and its master), so
  * nothing here reaches an export, which the label beside the slider says. The volume is a
  * machine setting (`Prefs.volume.listen`); the mute is only remembered until the application
- * closes, as a master mute is in lazer.
+ * closes, as a master mute is in lazer. Both are shared with the volume display, which changes
+ * them too (Alt+arrows, Ctrl+F4): the control shows them as they are when `update` is called.
  */
 
 import { volumeGain } from '../audio/volume.ts';
+import { currentMutes, setMuted } from '../audio/volume-sync.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 
@@ -21,17 +23,9 @@ export interface ListenControlHost {
   changed(): void;
 }
 
-/** Whether listening is muted: kept for the run of the application, not stored. */
-const memory = { muted: false };
-
-/** Mutes or un-mutes listening (the mute button does; so do the tests). */
-export function setListenMuted(muted: boolean): void {
-  memory.muted = muted;
-}
-
 /** The gain the preview plays at for a listening volume of `percent`: 0 while muted. */
 export function listenGain(percent: number): number {
-  return memory.muted ? 0 : volumeGain(percent);
+  return currentMutes().listen ? 0 : volumeGain(percent);
 }
 
 export class ListenControl {
@@ -59,7 +53,7 @@ export class ListenControl {
       [],
     );
     this.mute.addEventListener('click', () => {
-      setListenMuted(!memory.muted);
+      setMuted('listen', !currentMutes().listen);
       this.update();
       host.changed();
     });
@@ -77,9 +71,11 @@ export class ListenControl {
       },
     });
     this.slider.addEventListener('input', () => {
-      // Moving the slider is wanting to hear: it takes the mute off.
-      setListenMuted(false);
-      host.setVolume(Number(this.slider.value));
+      // Moving the slider is wanting to hear: it takes the mute off. The value is read first:
+      // ending the mute makes `update` draw the old volume on the slider.
+      const percent = Number(this.slider.value);
+      setMuted('listen', false);
+      host.setVolume(percent);
       this.update();
       host.changed();
     });
@@ -102,16 +98,17 @@ export class ListenControl {
   /** Shows the listening volume and the mute as they are now. Cheap when nothing changed. */
   update(): void {
     const percent = this.host.volume();
-    const key = `${percent}/${memory.muted}`;
+    const { listen: muted } = currentMutes();
+    const key = `${percent}/${muted}`;
     if (key === this.shown) return;
     this.shown = key;
-    const silent = memory.muted || percent === 0;
+    const silent = muted || percent === 0;
     this.mute.replaceChildren(icon(silent ? 'volume-x' : 'volume-2'));
-    this.mute.setAttribute('aria-pressed', String(memory.muted));
+    this.mute.setAttribute('aria-pressed', String(muted));
     this.slider.value = String(percent);
     this.slider.style.setProperty('--fill', `${percent}%`);
-    this.slider.setAttribute('aria-valuetext', memory.muted ? 'muted' : `${percent}%`);
-    this.read.textContent = memory.muted ? 'mute' : `${percent}%`;
-    this.element.toggleAttribute('data-muted', memory.muted);
+    this.slider.setAttribute('aria-valuetext', muted ? 'muted' : `${percent}%`);
+    this.read.textContent = muted ? 'mute' : `${percent}%`;
+    this.element.toggleAttribute('data-muted', muted);
   }
 }

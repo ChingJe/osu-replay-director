@@ -2,9 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { MusicPlayer } from '../src/audio/music-player.ts';
 import { SampleBank } from '../src/audio/sample-bank.ts';
-import { DEFAULT_VOLUME, applyVolume, normalizePercent, volumeGain } from '../src/audio/volume.ts';
+import {
+  DEFAULT_VOLUME,
+  applyVolume,
+  audibleVolume,
+  normalizePercent,
+  volumeGain,
+} from '../src/audio/volume.ts';
+import { setMuted } from '../src/audio/volume-sync.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
-import { listenGain, setListenMuted } from '../src/studio/listen-control.ts';
+import { listenGain } from '../src/studio/listen-control.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 
 describe('volume gains', () => {
@@ -94,12 +101,27 @@ describe("the studio's listening volume", () => {
     expect(listenGain(DEFAULT_PREFS.volume.listen)).toBe(0.8);
     expect(listenGain(0)).toBe(0);
     expect(listenGain(100)).toBe(1);
-    setListenMuted(true);
+    setMuted('listen', true);
     try {
       expect(listenGain(80)).toBe(0);
     } finally {
-      setListenMuted(false);
+      setMuted('listen', false);
     }
     expect(listenGain(80)).toBe(0.8);
+  });
+});
+
+describe('audibleVolume', () => {
+  it('silences a muted master or listening volume and nothing else', () => {
+    const volume = { master: 50, music: 80, effects: 70, listen: 60 };
+    expect(audibleVolume(volume, { master: false, listen: false })).toBe(volume);
+    expect(audibleVolume(volume, { master: true, listen: false })).toEqual({
+      ...volume,
+      master: 0,
+    });
+    expect(audibleVolume(volume, { master: false, listen: true })).toEqual({
+      ...volume,
+      listen: 0,
+    });
   });
 });

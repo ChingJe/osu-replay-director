@@ -58,3 +58,22 @@ export function applyVolume(volume: VolumeSettings, targets: VolumeTargets): voi
   targets.music.setVolume(volumeGain(volume.music));
   targets.effects?.setVolume(volumeGain(volume.effects));
 }
+
+/** The volumes the user can mute for the run of the application: not stored. */
+export interface VolumeMutes {
+  master: boolean;
+  listen: boolean;
+}
+
+/** `volume` as it sounds: a muted master (or listening volume) is 0. */
+export function audibleVolume(
+  volume: VolumeSettings,
+  mutes: Readonly<VolumeMutes>,
+): VolumeSettings {
+  if (!mutes.master && !mutes.listen) return volume;
+  return {
+    ...volume,
+    master: mutes.master ? 0 : volume.master,
+    listen: mutes.listen ? 0 : volume.listen,
+  };
+}

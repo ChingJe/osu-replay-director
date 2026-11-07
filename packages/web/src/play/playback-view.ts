@@ -12,8 +12,8 @@ import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
-import { applyVolume } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
+import { applyAudibleVolume, followVolume } from '../audio/volume-sync.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
@@ -27,7 +27,6 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import { openProjectExport } from '../export-ui/export-host.ts';
 import type { StudioLayoutPrefs } from '../studio/layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
-import { IpcCallError } from '../ipc.ts';
 import { loadPrefs } from '../prefs-store.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
@@ -42,7 +41,7 @@ import { AutoOptions } from './auto-options.ts';
 import { contextRecovery } from '../playback/context-recovery.ts';
 import { playerKey } from './controls.ts';
 import { clampToTimeline } from '../playback/timeline-range.ts';
-import { PlayLoadError } from '../playback/load.ts';
+import { loadErrorMessage } from './load-error.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
@@ -156,16 +155,6 @@ function markersOf(events: readonly GameEvent[]): MarkersContent {
 }
 
 /**
- * What to tell the user about a failed load: the messages written for them,
- * and a generic one for anything unexpected (its details go to the console).
- */
-function loadErrorMessage(error: unknown): string {
-  if (error instanceof PlayLoadError) return error.message;
-  if (error instanceof IpcCallError) return describeError(error);
-  return 'The playback could not be started.';
-}
-
-/**
  * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
  * the new skin, where it was.
  */
@@ -263,8 +252,10 @@ function mountOnce(
   let videoPrefs = loadPrefs();
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
   const applyVolumes = (): void =>
-    applyVolume(volume, { master, music, effects: loaded?.bank ?? null });
+    applyAudibleVolume(volume, { master, music, effects: loaded?.bank ?? null });
   applyVolumes();
+  // A mute from outside (Ctrl+F4) is heard at once.
+  followVolume(applyVolumes, lifetime.signal);
   const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
     music,
     output,
@@ -748,6 +739,12 @@ function mountOnce(
   );
   controller.start();
 
+  function setVolume(next: VolumeSettings): void {
+    volume = next;
+    applyVolumes();
+    loaded?.panel.setVolume(volume);
+  }
+
   function dispose(): void {
     if (disposed) return;
     disposed = true;
@@ -782,9 +779,7 @@ function mountOnce(
         cursorSize: look.cursorSize,
         automaticCursorSize: look.automaticCursorSize,
       });
-      volume = nextVolume;
-      applyVolumes();
-      loaded?.panel.setVolume(volume);
+      setVolume(nextVolume);
       wake();
     },
     hold() {

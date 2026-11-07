@@ -170,6 +170,11 @@ export interface SliderConfig {
   format(value: number): string;
   /** Every move of the slider. */
   onInput(value: number): void;
+  /**
+   * Called once with the function that shows a value set elsewhere on the slider (without
+   * calling `onInput`), for a setting that also changes from outside the settings.
+   */
+  follow?(show: (value: number) => void): void;
 }
 
 /** A range slider with its value beside it (`data-setting-slider` for tests). */
@@ -199,5 +204,6 @@ export function slider(config: SliderConfig): HTMLElement {
     config.onInput(value);
   });
   show(config.value);
+  config.follow?.(show);
   return el('div', { class: 'setting-slider' }, [input, output]);
 }

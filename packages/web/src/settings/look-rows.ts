@@ -7,6 +7,7 @@
 import { AUTO_CURSOR_STYLES } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
 import type { VolumeChannel } from '../audio/volume.ts';
+import { currentVolume, followVolume } from '../audio/volume-sync.ts';
 import { el } from '../dom.ts';
 import { skinOptions } from '../skin/skin-options.ts';
 import {
@@ -261,5 +262,7 @@ export function volumeControl(ctx: SettingsContext, channel: VolumeChannel): HTM
     value: ctx.prefs().volume[channel],
     format: (value) => `${value}%`,
     onInput: (value) => ctx.update({ volume: { ...ctx.prefs().volume, [channel]: value } }),
+    // The volume display and the player's popover change these too.
+    follow: (show) => followVolume(() => show(currentVolume()[channel]), ctx.signal),
   });
 }

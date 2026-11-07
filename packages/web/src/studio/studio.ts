@@ -27,6 +27,7 @@ import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { IoControls } from './io-controls.ts';
+import { followVolume, setStudioOpen } from '../audio/volume-sync.ts';
 import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
 import { Inspector } from './inspector.ts';
@@ -301,6 +302,11 @@ export class Studio {
       ...this.layout.borders,
     );
     this.unsubscribe = state.subscribe((change) => this.changed(change));
+    // The listening volume and its mute also change from outside (the volume display's keys).
+    followVolume(() => {
+      this.listen.update();
+      this.preview.volumeChanged();
+    }, this.lifetime.signal);
     // An undo can bring back a file the project as saved no longer names: it is not removed.
     this.lifetime.signal.addEventListener(
       'abort',
@@ -341,6 +347,7 @@ export class Studio {
     this.open = !this.open;
     const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
+    setStudioOpen(this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
     this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
     if (!this.open) {
@@ -758,6 +765,7 @@ export class Studio {
     this.layout.dispose();
     this.saved.dispose();
     this.lifetime.abort();
+    setStudioOpen(false);
     cancelAnimationFrame(this.frame);
     this.preview.dispose();
     this.playhead.dispose();

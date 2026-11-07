@@ -41,6 +41,7 @@ import './settings/settings.css';
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
+import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import { call, onEvent } from './ipc.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
@@ -206,8 +207,10 @@ function showPlayback(
     master,
     volume: prefs.volume,
     onVolumeChange(volume) {
+      const before = prefs.volume;
       prefs = { ...prefs, volume };
       savePrefs(prefs);
+      noteVolume(before, volume);
     },
     onSkinChange(skinId) {
       prefs = { ...prefs, skinId };
@@ -233,9 +236,11 @@ function showPlayback(
 setSettingsHost({
   prefs: () => prefs,
   setPrefs(next) {
+    const volumeBefore = prefs.volume;
     rememberPrefs(next);
     if (screen?.kind === 'library') screen.view.setPrefs(prefs);
     else screen?.view.setPrefs(prefs.playback, prefs.volume);
+    if (prefs.volume !== volumeBefore) noteVolume(volumeBefore, prefs.volume);
   },
   moveLibrary(start, onFinished) {
     openMoveDialog({
@@ -289,6 +294,7 @@ async function start(): Promise<void> {
   setTimelineKeymap(prefs.keymap);
   void layoutPresets.refresh();
   installTooltips();
+  setVolumeHost({ volume: () => prefs.volume });
   mountSaveIndicator();
   onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));
   // Only now can the window be asked before it closes.
