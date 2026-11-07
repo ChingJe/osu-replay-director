@@ -173,7 +173,7 @@ export class PreviewAudio implements PreviewSound {
     const { tick } = this;
     if (tick === null || !tick.playing || tick.starved) return null;
     const ms = this.videoMs();
-    return ms === null ? null : this.bank.at(Math.round((ms * PREVIEW_RATE) / 1000));
+    return ms === null ? null : this.bank.at(Math.round((ms * PREVIEW_RATE) / 1000), tick.gen);
   }
 
   get drained(): boolean {

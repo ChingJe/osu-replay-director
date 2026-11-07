@@ -164,9 +164,9 @@ describe('the feeder’s levels', () => {
 });
 
 describe('the bank of levels', () => {
-  const report = (video: number, peaks: number[]) => ({
+  const report = (video: number, peaks: number[], gen = 1) => ({
     type: 'levels' as const,
-    gen: 1,
+    gen,
     video,
     master: Float32Array.from(peaks),
     tracks: { a1: Float32Array.from(peaks.map((peak) => peak / 2)) },
@@ -176,21 +176,35 @@ describe('the bank of levels', () => {
     const bank = new LevelBank();
     bank.push(report(0, [0.1, 0.2, 0.3, 0.4]));
     bank.push(report(4096, [0.5, 0.6, 0.7, 0.8]));
-    expect(bank.at(0)?.master).toBeCloseTo(0.1);
-    expect(bank.at(0)?.tracks.a1).toBeCloseTo(0.05);
-    expect(bank.at(2 * METER_BLOCK + 5)?.master).toBeCloseTo(0.3);
-    expect(bank.at(4096 + METER_BLOCK)?.master).toBeCloseTo(0.6);
-    expect(bank.at(9000)).toBeNull();
-    expect(bank.at(-1)).toBeNull();
+    expect(bank.at(0, 1)?.master).toBeCloseTo(0.1);
+    expect(bank.at(0, 1)?.tracks.a1).toBeCloseTo(0.05);
+    expect(bank.at(2 * METER_BLOCK + 5, 1)?.master).toBeCloseTo(0.3);
+    expect(bank.at(4096 + METER_BLOCK, 1)?.master).toBeCloseTo(0.6);
+    expect(bank.at(9000, 1)).toBeNull();
+    expect(bank.at(-1, 1)).toBeNull();
     bank.clear();
-    expect(bank.at(0)).toBeNull();
+    expect(bank.at(0, 1)).toBeNull();
   });
 
   it('prefers the newest report when a frame was mixed twice (an edit)', () => {
     const bank = new LevelBank();
     bank.push(report(0, [0.1, 0.1, 0.1, 0.1]));
     bank.push(report(1024, [0.9, 0.9]));
-    expect(bank.at(100)?.master).toBeCloseTo(0.1);
-    expect(bank.at(1100)?.master).toBeCloseTo(0.9);
+    expect(bank.at(100, 1)?.master).toBeCloseTo(0.1);
+    expect(bank.at(1100, 1)?.master).toBeCloseTo(0.9);
+  });
+
+  it('answers only for the mixing being heard: another one’s peaks are for other sound', () => {
+    const bank = new LevelBank();
+    // The mixing before a seek (gen 1) covered the same frames as the one after it (gen 2).
+    bank.push(report(0, [0.9, 0.9, 0.9, 0.9], 1));
+    bank.push(report(8192, [0.2, 0.2, 0.2, 0.2], 2));
+    expect(bank.at(100, 1)?.master).toBeCloseTo(0.9);
+    // Heard sound of gen 2 at a frame only gen 1 covers: nothing, not the old mixing's peak.
+    expect(bank.at(100, 2)).toBeNull();
+    expect(bank.at(8192 + 100, 2)?.master).toBeCloseTo(0.2);
+    expect(bank.at(8192 + 100, 1)).toBeNull();
+    // Before any sound is heard there is no mixing to answer for.
+    expect(bank.at(100, null)).toBeNull();
   });
 });

@@ -31,10 +31,16 @@ export class LevelBank {
     this.reports = [];
   }
 
-  /** The peaks of video frame `frame` (at the mix's rate); null when no chunk covers it. */
-  at(frame: number): MeterReading | null {
+  /**
+   * The peaks of video frame `frame` (at the mix's rate) in the mixing `gen` (the one being heard:
+   * after a seek or an edit the older mixing's peaks are for other sound); null when no chunk of it
+   * covers the frame.
+   */
+  at(frame: number, gen: number | null): MeterReading | null {
+    if (gen === null) return null;
     for (let i = this.reports.length - 1; i >= 0; i--) {
       const report = this.reports[i]!;
+      if (report.gen !== gen) continue;
       const block = Math.floor((frame - report.video) / METER_BLOCK);
       if (block < 0 || block >= report.master.length) continue;
       const tracks: Record<string, number> = {};
