@@ -4,6 +4,7 @@
  * gameplay clip, a failure effect and the card after it, or two different cards.
  */
 
+import { copyData } from '../field-checks.ts';
 import type { Transition, VideoClip } from './edit-timeline.ts';
 
 /**
@@ -66,4 +67,18 @@ export function fitTransition(transition: Readonly<Transition>, join: JoinKind):
     return { ...transition, align: 'center', fadeGameplaySound: false };
   }
   return null;
+}
+
+/**
+ * The transition a new join of kind `join` starts with: the default `defaults` give for its kind
+ * (`play` for a join between plays, `card` for a join with a card), fitted to it; a cut when there
+ * is none or it cannot be one at this join. A copy, so that the join shares nothing with the default.
+ */
+export function startingTransition(
+  join: JoinKind,
+  defaults: { play?: Transition | undefined; card?: Transition | undefined } = {},
+): Transition {
+  const wanted = join.kind === 'play' ? defaults.play : defaults.card;
+  const cut: Transition = { kind: 'cut' };
+  return copyData(fitTransition(wanted ?? cut, join) ?? cut);
 }

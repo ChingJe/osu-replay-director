@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Transition } from '../src/edit/edit-timeline.ts';
-import { fitTransition, joinKind, transitionFits } from '../src/edit/join-kind.ts';
+import {
+  fitTransition,
+  joinKind,
+  startingTransition,
+  transitionFits,
+} from '../src/edit/join-kind.ts';
 import { element, fail, gameplay, scene } from './edit-fixtures.ts';
 
 const play = gameplay('g', 0, 0, 1000);
@@ -86,5 +91,48 @@ describe('transitionFits and fitTransition', () => {
   it('fits a cut everywhere', () => {
     const cut: Transition = { kind: 'cut' };
     expect(fitTransition(cut, { kind: 'card', card: 'both' })).toBe(cut);
+  });
+});
+
+describe('startingTransition', () => {
+  const CARD: Transition = {
+    kind: 'crossfade',
+    durationMs: 800,
+    align: 'card',
+    fadeGameplaySound: true,
+  };
+  const FADE: Transition = {
+    kind: 'fade',
+    durationMs: 300,
+    align: 'center',
+    fadeGameplaySound: false,
+  };
+
+  it('gives the default of the join’s kind, and a cut where there is none', () => {
+    const defaults = { play: FADE, card: CARD };
+    expect(startingTransition({ kind: 'play' }, defaults)).toEqual(FADE);
+    expect(startingTransition({ kind: 'card', card: 'left' }, defaults)).toEqual(CARD);
+    expect(startingTransition({ kind: 'play' }, { card: CARD })).toEqual({ kind: 'cut' });
+    expect(startingTransition({ kind: 'card', card: 'right' })).toEqual({ kind: 'cut' });
+  });
+
+  it('fits the default to the join', () => {
+    expect(startingTransition({ kind: 'card', card: 'both' }, { card: CARD })).toEqual({
+      ...CARD,
+      align: 'center',
+      fadeGameplaySound: false,
+    });
+    expect(
+      startingTransition(
+        { kind: 'card', card: 'left' },
+        { card: { kind: 'fastForward', speed: 8 } },
+      ),
+    ).toEqual({ kind: 'cut' });
+  });
+
+  it('copies the default', () => {
+    const made = startingTransition({ kind: 'card', card: 'left' }, { card: CARD });
+    expect(made).toEqual(CARD);
+    expect(made).not.toBe(CARD);
   });
 });

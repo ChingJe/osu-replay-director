@@ -7,7 +7,7 @@
 import { copyData } from '../field-checks.ts';
 import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
-import { joinKind } from './join-kind.ts';
+import { joinKind, startingTransition } from './join-kind.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
@@ -195,8 +195,8 @@ function moveLinkedAudio(
 
 /**
  * A track after its clips moved: none overlapping the one before it (a later one starts where
- * the earlier one ends), and a join exactly where two clips that make one touch (a new one is a
- * cut). The clips keep their kinds, so a join that stays keeps its transition as it fits.
+ * the earlier one ends), and a join exactly where two clips that make one touch (a new one starts
+ * as `startingTransition` gives, a cut here, as the fit knows no defaults). The clips keep their kinds, so a join that stays keeps its transition as it fits.
  */
 function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
   clips.sort((a, b) => a.start - b.start);
@@ -211,7 +211,7 @@ function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
         previous !== null && Math.abs(clipEnd(previous, rate) - clip.start) <= TIME_EPSILON;
       const join = touching ? joinKind(previous as VideoClip, clip) : null;
       if (join === null) clip.transitionIn = null;
-      else if (clip.transitionIn === null) clip.transitionIn = { kind: 'cut' };
+      else if (clip.transitionIn === null) clip.transitionIn = startingTransition(join);
     }
     previous = clip;
   }

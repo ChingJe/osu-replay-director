@@ -8,18 +8,17 @@
 import { copyData } from '../../field-checks.ts';
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
 import type { EditTimeline, Transition } from '../edit-timeline.ts';
-import { fitTransition, joinKind } from '../join-kind.ts';
+import { fitTransition, joinKind, startingTransition } from '../join-kind.ts';
 import type { JoinKind } from '../join-kind.ts';
 import { endOf } from './draft.ts';
 import type { Draft } from './draft.ts';
 
-const CUT: Transition = { kind: 'cut' };
-
-/** The transition a new join of kind `join` starts with: the context's default for it, fitted to it. */
+/** The transition a new join of kind `join` starts with: the context's default for its kind. */
 function freshTransition(draft: Draft, join: JoinKind): Transition {
-  const wanted =
-    join.kind === 'play' ? draft.ctx.defaultTransition : draft.ctx.defaultCardTransition;
-  return copyData(fitTransition(wanted ?? CUT, join) ?? CUT);
+  return startingTransition(join, {
+    play: draft.ctx.defaultTransition,
+    card: draft.ctx.defaultCardTransition,
+  });
 }
 
 /** The join each clip of `timeline` made with the clip before it, by clip id. */

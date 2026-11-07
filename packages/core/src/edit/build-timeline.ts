@@ -5,7 +5,6 @@
  * cards' music and the video elements' sounds; and the links between each picture and its sound.
  */
 
-import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
@@ -34,7 +33,7 @@ import {
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
 import { fixed } from './keyframes.ts';
-import { fitTransition, joinKind } from './join-kind.ts';
+import { joinKind, startingTransition } from './join-kind.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -128,7 +127,10 @@ function mainClips(
     const join = joinKind(clips[index - 1]!, clips[index]!);
     const clip = clips[index]!;
     if (join === null || (clip.kind !== 'scene' && clip.kind !== 'gameplay')) continue;
-    clip.transitionIn = copyData(fitTransition(rules.cardTransition, join) ?? { kind: 'cut' });
+    clip.transitionIn = startingTransition(join, {
+      play: rules.transition,
+      card: rules.cardTransition,
+    });
   }
   return clips;
 }
