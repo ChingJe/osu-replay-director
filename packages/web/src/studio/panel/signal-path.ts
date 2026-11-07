@@ -4,6 +4,7 @@
  * volume points".
  */
 
+import { dbGain, masterGain } from '@ord/core/edit';
 import type { AudioClip, AudioGroup, AudioTrack, EditTimeline } from '@ord/core/edit';
 
 /** One line of the path: what it is for (a stem, or the clip) and the text. */
@@ -23,9 +24,9 @@ export function signed(db: number): string {
   return `${db > 0 ? '+' : ''}${db.toFixed(1)}`;
 }
 
-/** The sum as the path ends it: `-2.5 dB`, or `-inf dB` for a sum the mix treats as silence. */
-function total(db: number): string {
-  return db <= -60 ? '-inf dB' : `${signed(db)} dB`;
+/** The sum as the path ends it: `-2.5 dB`, or `-inf dB` when a stage is silent. */
+function total(db: number, silent: boolean): string {
+  return silent ? '-inf dB' : `${signed(db)} dB`;
 }
 
 /**
@@ -50,19 +51,27 @@ export function signalPath(
   const masterText = master.normalize
     ? 'Master — (normalization sets the level)'
     : `Master ${signed(master.volumeDb)}`;
-  const line = (label: string, parts: string[], sum: number): PathLine => ({
+  // A stage at its floor (the same rule as the mix's: -60 dB is silence) silences the whole path,
+  // whatever the other stages add.
+  const stageSilent =
+    dbGain(clip.gainDb) === 0 ||
+    dbGain(track.volumeDb) === 0 ||
+    (group !== undefined && !animated && dbGain(groupDb) === 0) ||
+    masterGain(master) === 0;
+  const line = (label: string, parts: string[], sum: number, silent: boolean): PathLine => ({
     label,
-    text: `${[...parts, `${trackName} ${signed(track.volumeDb)}`, groupText, masterText].join(' · ')} = ${total(sum)}`,
+    text: `${[...parts, `${trackName} ${signed(track.volumeDb)}`, groupText, masterText].join(' · ')} = ${total(sum, silent)}`,
   });
   const base = clip.gainDb + track.volumeDb + groupDb + masterDb;
   if (clip.kind !== 'gameplayAudio') {
-    return [line('Signal path', [`clip ${signed(clip.gainDb)}`], base)];
+    return [line('Signal path', [`clip ${signed(clip.gainDb)}`], base, stageSilent)];
   }
   return STEMS.map(([key, name]) =>
     line(
       name,
       [`clip ${signed(clip.gainDb)}`, `stem ${name} ${signed(clip.stems[key])}`],
       base + clip.stems[key],
+      stageSilent || dbGain(clip.stems[key]) === 0,
     ),
   );
 }
