@@ -1,25 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import {
-  FADER_RANGE,
   MeterState,
+  STEM_SCALE,
+  TRACK_SCALE,
   PEAK_HOLD_MS,
   dbToPlace,
   formatDb,
   masterFactor,
   meterFraction,
+  nudgeOf,
   parseDb,
   placeToDb,
   scopeText,
   spread,
+  stemChange,
   stemTargets,
 } from '../src/studio/mixer/mixer-model.ts';
 
 describe('the fader law', () => {
   it('puts 0 dB at 78 % of the way up and the ends at the ends', () => {
     expect(dbToPlace(0)).toBeCloseTo(0.78);
-    expect(dbToPlace(FADER_RANGE.min)).toBe(0);
-    expect(dbToPlace(FADER_RANGE.max)).toBe(1);
+    expect(dbToPlace(TRACK_SCALE.min)).toBe(0);
+    expect(dbToPlace(TRACK_SCALE.max)).toBe(1);
     // Beyond the range it is held at the ends.
     expect(dbToPlace(-90)).toBe(0);
     expect(dbToPlace(30)).toBe(1);
@@ -36,9 +39,9 @@ describe('the fader law', () => {
   });
 
   it('reads the lowest places as -inf', () => {
-    expect(placeToDb(0)).toBe(FADER_RANGE.min);
-    expect(placeToDb(0.005)).toBe(FADER_RANGE.min);
-    expect(placeToDb(1)).toBe(FADER_RANGE.max);
+    expect(placeToDb(0)).toBe(TRACK_SCALE.min);
+    expect(placeToDb(0.005)).toBe(TRACK_SCALE.min);
+    expect(placeToDb(1)).toBe(TRACK_SCALE.max);
   });
 });
 
@@ -147,5 +150,47 @@ describe('the master factor', () => {
     expect(masterFactor({ volumeDb: 0, normalize: false })).toBe(1);
     expect(masterFactor({ volumeDb: -6, normalize: false })).toBeCloseTo(0.501, 3);
     expect(masterFactor({ volumeDb: -60, normalize: false })).toBe(0);
+  });
+});
+
+describe('the stem faders’ scale', () => {
+  it('reaches +24 dB, where a clip’s stem can be, and keeps the track scale at +12', () => {
+    expect(STEM_SCALE.max).toBe(24);
+    expect(dbToPlace(24, STEM_SCALE)).toBe(1);
+    expect(dbToPlace(18, STEM_SCALE)).toBeLessThan(1);
+    // A level above +12 is not squeezed to +12 as on the track scale.
+    expect(placeToDb(dbToPlace(18, STEM_SCALE), STEM_SCALE)).toBeCloseTo(18, 6);
+    expect(placeToDb(1, TRACK_SCALE)).toBe(12);
+    expect(parseDb('20', STEM_SCALE)).toBe(20);
+    expect(parseDb('20', TRACK_SCALE)).toBe(12);
+  });
+
+  it('keeps a +18 stem through a wheel tick instead of setting it to +12', () => {
+    const tick = nudgeOf(spread([18, 18]), 0.5, STEM_SCALE);
+    expect(tick).toEqual({ db: 18.5, alt: false });
+    expect(nudgeOf(spread([18]), -0.5, STEM_SCALE).db).toBe(17.5);
+    // The ends of the scale hold.
+    expect(nudgeOf(spread([24]), 0.5, STEM_SCALE).db).toBe(24);
+    expect(nudgeOf(spread([-60]), -0.5, STEM_SCALE).db).toBe(-60);
+  });
+
+  it('moves values that differ all by the step, so that their differences stay', () => {
+    const mixed = spread([-3, 18]);
+    const tick = nudgeOf(mixed, 0.5, STEM_SCALE);
+    expect(tick.alt).toBe(true);
+    // The edit is an offset of 0.5 for every clip: no clip is set to the mean.
+    expect(stemChange(tick.db, { alt: tick.alt, base: mixed.value })).toEqual({
+      mode: 'offset',
+      value: 0.5,
+    });
+  });
+
+  it('turns an Alt drag into an offset from where it began, and a plain drag into a level', () => {
+    // Pressed at the mean +9 of two clips and dragged to +12: both go up 3 dB.
+    expect(stemChange(12, { alt: true, base: 9 })).toEqual({ mode: 'offset', value: 3 });
+    expect(stemChange(12, { alt: false, base: 9 })).toEqual({ mode: 'set', value: 12 });
+    // The base above +12 is reachable on this scale, so the first move does not jump.
+    const base = spread([12, 24]).value;
+    expect(placeToDb(dbToPlace(base, STEM_SCALE), STEM_SCALE)).toBeCloseTo(base, 6);
   });
 });

@@ -6,62 +6,94 @@
 
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 
-/** The range of a fader, dB; its bottom is "-inf" (the mix treats it as silence). */
-export const FADER_RANGE = Object.freeze({ min: -60, max: 12 });
+/** How a fader maps levels to places: its range, the law between them and the marks it draws. */
+export interface FaderScale {
+  readonly min: number;
+  readonly max: number;
+  /** `[place on the fader (0 bottom – 1 top), dB]`: straight between the knots, closer together below 0 dB. */
+  readonly knots: readonly (readonly [number, number])[];
+  /** The marks of a tall fader; a short or narrow one keeps `shortTicks`. */
+  readonly ticks: readonly number[];
+  readonly shortTicks: readonly number[];
+}
 
-/** `[place on the fader (0 bottom – 1 top), dB]`: straight between the knots, closer together below 0 dB. */
-const KNOTS: readonly (readonly [number, number])[] = [
-  [0, -60],
-  [0.2, -40],
-  [0.4, -20],
-  [0.58, -10],
-  [0.78, 0],
-  [1, 12],
-];
+/** The scale of a track's and the master's fader: -60 ("-inf", the mix treats it as silence) to +12 dB. */
+export const TRACK_SCALE: FaderScale = {
+  min: -60,
+  max: 12,
+  knots: [
+    [0, -60],
+    [0.2, -40],
+    [0.4, -20],
+    [0.58, -10],
+    [0.78, 0],
+    [1, 12],
+  ],
+  ticks: [12, 6, 0, -6, -12, -20, -40, -60],
+  shortTicks: [0, -60],
+};
 
-/** The marks of a tall fader; a short one keeps only 0 and "-inf". */
-export const FADER_TICKS: readonly number[] = [12, 6, 0, -6, -12, -20, -40, -60];
-export const SHORT_FADER_TICKS: readonly number[] = [0, -60];
+/** The scale of a stem fader: a clip's stems go from -60 to +24 dB, as far as the edits allow. */
+export const STEM_SCALE: FaderScale = {
+  min: -60,
+  max: 24,
+  knots: [
+    [0, -60],
+    [0.2, -40],
+    [0.4, -20],
+    [0.55, -10],
+    [0.7, 0],
+    [0.85, 12],
+    [1, 24],
+  ],
+  ticks: [24, 12, 0, -20, -40, -60],
+  shortTicks: [0, -60],
+};
+
+/** The range of the track and master faders (the lowest level is "-inf"). */
+const FADER_RANGE = Object.freeze({ min: TRACK_SCALE.min, max: TRACK_SCALE.max });
 
 /** The place on the fader (0 at the bottom, 1 at the top) of `db`. */
-export function dbToPlace(db: number): number {
-  const level = Math.min(FADER_RANGE.max, Math.max(FADER_RANGE.min, db));
-  for (let i = 1; i < KNOTS.length; i++) {
-    const [p0, d0] = KNOTS[i - 1]!;
-    const [p1, d1] = KNOTS[i]!;
+export function dbToPlace(db: number, scale: FaderScale = TRACK_SCALE): number {
+  const level = Math.min(scale.max, Math.max(scale.min, db));
+  const { knots } = scale;
+  for (let i = 1; i < knots.length; i++) {
+    const [p0, d0] = knots[i - 1]!;
+    const [p1, d1] = knots[i]!;
     if (level <= d1) return p0 + ((p1 - p0) * (level - d0)) / (d1 - d0);
   }
   return 1;
 }
 
-/** The level at a place on the fader; the lowest places are "-inf" (-60 dB). */
-export function placeToDb(place: number): number {
+/** The level at a place on the fader; the lowest places are "-inf" (the scale's minimum). */
+export function placeToDb(place: number, scale: FaderScale = TRACK_SCALE): number {
   const p = Math.min(1, Math.max(0, place));
-  if (p < 0.012) return FADER_RANGE.min;
-  for (let i = 1; i < KNOTS.length; i++) {
-    const [p0, d0] = KNOTS[i - 1]!;
-    const [p1, d1] = KNOTS[i]!;
+  if (p < 0.012) return scale.min;
+  const { knots } = scale;
+  for (let i = 1; i < knots.length; i++) {
+    const [p0, d0] = knots[i - 1]!;
+    const [p1, d1] = knots[i]!;
     if (p <= p1) return d0 + ((d1 - d0) * (p - p0)) / (p1 - p0);
   }
-  return FADER_RANGE.max;
+  return scale.max;
 }
 
 /** A level as the fader's number box shows it: tenths, signed above 0, "-inf" at the bottom. */
 export function formatDb(db: number): string {
-  if (db <= FADER_RANGE.min) return '-inf';
+  if (db <= TRACK_SCALE.min) return '-inf';
   return `${db > 0 ? '+' : ''}${db.toFixed(1)}`;
 }
 
 /** What was typed into a fader's number box; null when it is no level. A typed level is kept within the range. */
-export function parseDb(text: string): number | null {
+export function parseDb(text: string, scale: FaderScale = TRACK_SCALE): number | null {
   const typed = text.trim().toLowerCase().replace('db', '').trim();
   if (typed === '-inf' || typed === '-∞' || typed === 'inf' || typed === '-infinity') {
-    return FADER_RANGE.min;
+    return scale.min;
   }
   if (typed === '') return null;
   const value = Number(typed);
   if (!Number.isFinite(value)) return null;
-  return Math.min(FADER_RANGE.max, Math.max(FADER_RANGE.min, value));
+  return Math.min(scale.max, Math.max(scale.min, value));
 }
 
 /** The values of a set of clips for one fader: their mean for the cap and their range for the bar. */
@@ -79,6 +111,35 @@ export function spread(values: readonly number[]): Spread {
   const max = Math.max(...values);
   const value = values.reduce((sum, entry) => sum + entry, 0) / values.length;
   return { value, min, max, mixed: max - min > 0.01 };
+}
+
+/**
+ * The level and mode of a step of `step` dB on a fader showing `spread`: values that differ all
+ * move by the step (`alt`: the caller offsets each from its own value, so the differences stay);
+ * one value is set to the stepped level, within the scale.
+ */
+export function nudgeOf(
+  spread: Spread,
+  step: number,
+  scale: FaderScale,
+): { db: number; alt: boolean } {
+  if (spread.mixed) return { db: spread.value + step, alt: true };
+  const level = Math.round((spread.value + step) * 10) / 10;
+  return { db: Math.min(scale.max, Math.max(scale.min, level)), alt: false };
+}
+
+/**
+ * The stem edit of a fader gesture that reached `db`: an Alt gesture (or a nudge of mixed values)
+ * moves every clip by how far the fader moved from `base`, which keeps the differences between
+ * them; otherwise every clip is set to `db`.
+ */
+export function stemChange(
+  db: number,
+  gesture: { alt: boolean; base: number },
+): { mode: 'set' | 'offset'; value: number } {
+  return gesture.alt
+    ? { mode: 'offset', value: Math.round((db - gesture.base) * 10) / 10 }
+    : { mode: 'set', value: db };
 }
 
 /** The game sound clips a track's stem faders act on, and why those. */

@@ -7,15 +7,8 @@
  */
 
 import { el } from '../../dom.ts';
-import {
-  FADER_RANGE,
-  FADER_TICKS,
-  SHORT_FADER_TICKS,
-  dbToPlace,
-  formatDb,
-  placeToDb,
-} from './mixer-model.ts';
-import type { Spread } from './mixer-model.ts';
+import { TRACK_SCALE, dbToPlace, formatDb, nudgeOf, placeToDb } from './mixer-model.ts';
+import type { FaderScale, Spread } from './mixer-model.ts';
 
 /** The space above and below the track where the cap's centre can still go, px. */
 const PAD = 6;
@@ -32,6 +25,8 @@ export interface FaderConfig {
   readonly label: string;
   /** A narrow fader with no numbers (the stem faders). */
   readonly mini?: boolean;
+  /** The range and law of the fader; the track scale (-60 to +12 dB) when not given. */
+  readonly scale?: FaderScale;
   /** The value(s) the fader shows now. */
   value(): Spread;
   /** A disabled fader shows its value and does not move. */
@@ -54,9 +49,11 @@ export class Fader {
   private readonly marks: HTMLElement;
   private drag: { offset: number; gesture: Gesture } | null = null;
   private short = false;
+  private readonly scale: FaderScale;
 
   constructor(config: FaderConfig) {
     this.config = config;
+    this.scale = config.scale ?? TRACK_SCALE;
     this.cap = el('div', { class: 'mx-fader__cap' });
     this.range = el('div', { class: 'mx-fader__range' });
     this.marks = el('div', { class: 'mx-fader__marks' });
@@ -68,8 +65,8 @@ export class Fader {
           'data-fader': config.name,
           role: 'slider',
           'aria-label': config.label,
-          'aria-valuemin': String(FADER_RANGE.min),
-          'aria-valuemax': String(FADER_RANGE.max),
+          'aria-valuemin': String(this.scale.min),
+          'aria-valuemax': String(this.scale.max),
           'aria-orientation': 'vertical',
           tabindex: '0',
         },
@@ -90,20 +87,22 @@ export class Fader {
       (event) => {
         if (this.disabled) return;
         event.preventDefault();
-        const spread = config.value();
-        const next = Math.min(
-          FADER_RANGE.max,
-          Math.max(
-            FADER_RANGE.min,
-            Math.round((spread.value + (event.deltaY < 0 ? 0.5 : -0.5)) * 10) / 10,
-          ),
-        );
-        config.begin?.();
-        config.live(next, { alt: false, base: spread.value });
-        config.end();
+        this.nudge(event.deltaY < 0 ? 0.5 : -0.5);
       },
       { passive: false },
     );
+  }
+
+  /**
+   * Moves the value by `step` dB as one step. Values that differ (mixed) all move by the step, so
+   * their differences stay; otherwise the value is set, within the scale.
+   */
+  private nudge(step: number): void {
+    const spread = this.config.value();
+    const { db, alt } = nudgeOf(spread, step, this.scale);
+    this.config.begin?.();
+    this.config.live(db, { alt, base: spread.value });
+    this.config.end();
   }
 
   private get disabled(): boolean {
@@ -119,10 +118,11 @@ export class Fader {
 
   private drawMarks(): void {
     if (this.config.mini === true) {
-      this.marks.replaceChildren(...[12, 0, -60].map((db) => this.mark(db, false)));
+      const { max, min } = this.scale;
+      this.marks.replaceChildren(...[max, 0, min].map((db) => this.mark(db, false)));
       return;
     }
-    const ticks = this.short ? SHORT_FADER_TICKS : FADER_TICKS;
+    const ticks = this.short ? this.scale.shortTicks : this.scale.ticks;
     this.marks.replaceChildren(...ticks.map((db) => this.mark(db, true)));
     this.element.toggleAttribute('data-short', this.short);
     this.place();
@@ -131,7 +131,7 @@ export class Fader {
   private mark(db: number, label: boolean): HTMLElement {
     const node = el('div', { class: `mx-fader__mark${db === 0 ? ' mx-fader__mark--zero' : ''}` }, [
       el('i'),
-      label ? el('span', { text: db <= FADER_RANGE.min ? '-inf' : String(db) }) : null,
+      label ? el('span', { text: db <= this.scale.min ? '-inf' : String(db) }) : null,
     ]);
     node.dataset.db = String(db);
     return node;
@@ -140,7 +140,7 @@ export class Fader {
   /** The y of `db` inside the fader, px. */
   private yOf(db: number): number {
     const height = this.element.clientHeight;
-    return PAD + (1 - dbToPlace(db)) * Math.max(1, height - 2 * PAD);
+    return PAD + (1 - dbToPlace(db, this.scale)) * Math.max(1, height - 2 * PAD);
   }
 
   private place(): void {
@@ -173,7 +173,7 @@ export class Fader {
   private dbAt(event: PointerEvent, offset: number): number {
     const box = this.element.getBoundingClientRect();
     const place = 1 - (event.clientY - box.top + offset - PAD) / Math.max(1, box.height - 2 * PAD);
-    const db = placeToDb(place);
+    const db = placeToDb(place, this.scale);
     return event.shiftKey ? Math.round(db) : Math.round(db * 10) / 10;
   }
 

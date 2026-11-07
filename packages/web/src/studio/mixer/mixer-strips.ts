@@ -10,7 +10,16 @@ import { el } from '../../dom.ts';
 import type { StudioState } from '../studio-state.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import { formatDb, gameClips, parseDb, scopeText, spread, stemTargets } from './mixer-model.ts';
+import {
+  STEM_SCALE,
+  formatDb,
+  gameClips,
+  parseDb,
+  scopeText,
+  spread,
+  stemChange,
+  stemTargets,
+} from './mixer-model.ts';
 
 /** The stems the faders edit, with their field in a clip's `stems`. */
 const STEM_FADERS = [
@@ -145,18 +154,13 @@ export class TrackStrip {
           name: `stem-${track.id}-${stem}`,
           label: `${label} of the game sound`,
           mini: true,
+          scale: STEM_SCALE,
           value: () => spread(this.targets().list.map((clip) => clip.stems[stem])),
           live: (db, gesture) => {
             const ids = this.targets().list.map((clip) => clip.id);
             if (ids.length === 0) return;
             // Alt keeps the differences between the clips: the drag moves each by the same dB.
-            state.previewEdit({
-              op: 'setStems',
-              clips: ids,
-              stem,
-              mode: gesture.alt ? 'offset' : 'set',
-              value: gesture.alt ? Math.round((db - gesture.base) * 10) / 10 : db,
-            });
+            state.previewEdit({ op: 'setStems', clips: ids, stem, ...stemChange(db, gesture) });
           },
           end: () => {
             state.finish(`${label} of the game sound`);
