@@ -150,14 +150,14 @@ export function transitionRows(
       ),
     );
   } else if (transition.kind !== 'cut') {
-    const label = 'Length of the transition';
+    const label = 'Duration of the transition';
     const limits = TRANSITION_LIMITS[transition.kind];
     rows.push(
       formRow(
         'Duration',
         numberField({
           value: transition.durationMs / 1000,
-          name: 'clip-transition-length',
+          name: 'clip-transition-duration',
           unit: 's',
           step: 0.1,
           scrub: {

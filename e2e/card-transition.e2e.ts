@@ -489,7 +489,7 @@ describeWithFfmpeg('the transitions at the cards', () => {
       );
     };
     // The length, the alignment and the game sound.
-    await row.locator('[data-setting-slider="card-transition-length"]').fill('1500');
+    await row.locator('[data-setting-slider="card-transition-duration"]').fill('1500');
     await page.click('[data-segmented="card-transition-align"] [data-value="center"]');
     await page.click('[data-switch="card-transition-sound"]');
     expect(await read()).toMatchObject({
@@ -512,6 +512,6 @@ describeWithFfmpeg('the transitions at the cards', () => {
     expect(await page.locator('[data-field="card-details"]').isHidden()).toBe(true);
     await chosen('crossfade');
     expect(await read()).toEqual({ ...DEFAULT });
-    expect(await page.inputValue('[data-setting-slider="card-transition-length"]')).toBe('800');
+    expect(await page.inputValue('[data-setting-slider="card-transition-duration"]')).toBe('800');
   }, 300_000);
 });

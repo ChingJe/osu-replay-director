@@ -53,10 +53,10 @@ export function cardTransitionControl(ctx: SettingsContext): HTMLElement {
     ]);
   details.append(
     labelled(
-      'Length',
+      'Duration',
       slider({
-        name: 'card-transition-length',
-        label: 'Length of the transition',
+        name: 'card-transition-duration',
+        label: 'Duration of the transition',
         min: lengths.min,
         max: lengths.max,
         step: 100,
