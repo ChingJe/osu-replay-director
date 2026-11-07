@@ -185,6 +185,32 @@ describe('effectiveTransition: a join with a card', () => {
     });
   });
 
+  it('holds nothing in a fade through black centred on the cut, which shows each side as it is', () => {
+    const opening = track(
+      scene('card', 0, 5000),
+      gameplay('g', 5000, 10_000, 20_000, {
+        transitionIn: { kind: 'fade', durationMs: 800, align: 'center', fadeGameplaySound: false },
+      }),
+    );
+    expect(effectiveTransition(opening, 'g', AT)).toMatchObject({
+      kind: 'fade',
+      start: 4600,
+      end: 5400,
+      hold: { left: 0, right: 0 },
+    });
+    // Not even where the play has no handle to show: the fade never draws it before its start.
+    const noHandle = effectiveTransition(opening, 'g', { ...AT, facts: facts({ start: 10_000 }) });
+    expect(noHandle!.hold).toEqual({ left: 0, right: 0 });
+    const closing = track(
+      gameplay('g', 0, 10_000, 20_000),
+      scene('end', 10_000, 5000, {
+        scene: 'results',
+        transitionIn: { kind: 'fade', durationMs: 800, align: 'center', fadeGameplaySound: false },
+      }),
+    );
+    expect(effectiveTransition(closing, 'end', AT)!.hold).toEqual({ left: 0, right: 0 });
+  });
+
   it('centres the window between two cards, whatever the transition says', () => {
     const value = track(
       scene('a', 0, 3000, { scene: 'playerCard' }),

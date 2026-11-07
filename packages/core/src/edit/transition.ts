@@ -65,11 +65,12 @@ export interface EffectiveTransition {
   /**
    * How long each side shows a held frame, video ms. At a join between plays, for a crossfade: a
    * handle that reaches past the play's extent (its start, or its end or fail) stops at that edge.
-   * At a card join, for a fade and a crossfade: the side that is not at the card's own time (the
-   * gameplay side of a window on the card's side holds one frame for the whole window; a centred
-   * window holds the card's last or first moment for half of it, and the gameplay side for the
-   * part of its handle that is past the play's extent). 0 when none, and for every other kind
-   * (they use only the clips' own pictures).
+   * At a card join, for a crossfade and for a fade through black whose window is on the card's
+   * side: the side that is not at its own time (the gameplay side of a window on the card's side
+   * holds one frame for the whole window; a centred crossfade holds the card's last or first
+   * moment for half of it, and the gameplay side for the part of its handle that is past the
+   * play's extent). 0 when none, and for every other kind, a centred fade through black among
+   * them (they use only the clips' own pictures).
    */
   hold: { left: number; right: number };
 }
@@ -224,18 +225,24 @@ function holdsOf(
   play: PlayFacts['play'],
 ): { left: number; right: number } {
   const hold = { left: 0, right: 0 };
-  if (join.kind !== 'crossfade' && !(join.join.kind === 'card' && join.kind === 'fade')) {
-    return hold;
-  }
+  // A fade through black shows one side at a time, each within its own time, so a centred one
+  // holds nothing; on the card's side it holds the play's one frame.
+  const heldFade = join.kind === 'fade' && join.join.kind === 'card' && join.align === 'card';
+  if (join.kind !== 'crossfade' && !heldFade) return hold;
   const half = join.duration / 2;
   /** How long a gameplay clip's handle on the cut's side is held, being past the play's extent. */
   const heldHandle = (clip: Readonly<VideoClip>, side: 'left' | 'right'): number => {
     if (clip.kind !== 'gameplay') return half;
-    const rate = clockRate;
     if (side === 'left') {
-      return Math.min(half, Math.max(0, (clip.outPoint + half * rate - playEnd(play)) / rate));
+      return Math.min(
+        half,
+        Math.max(0, (clip.outPoint + half * clockRate - playEnd(play)) / clockRate),
+      );
     }
-    return Math.min(half, Math.max(0, (play.start - (clip.inPoint - half * rate)) / rate));
+    return Math.min(
+      half,
+      Math.max(0, (play.start - (clip.inPoint - half * clockRate)) / clockRate),
+    );
   };
   if (join.join.kind === 'play') {
     hold.left = heldHandle(left, 'left');
