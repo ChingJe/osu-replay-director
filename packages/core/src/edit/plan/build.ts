@@ -229,12 +229,18 @@ export function buildFramePlan(
 
 /**
  * The factor the fades of the picture a track shows give what follows it, at `t`: that of its
- * clip, or in a transition's window that of the clip the window has reached (the left one before
- * the cut, the right one from it on).
+ * clip, or in a transition's window the two clips' factors blended by how far through the window
+ * `t` is, from the left clip's at its start to the right clip's at its end. The picture shows both
+ * clips there, and this way the factor is continuous when the window begins and ends and at the
+ * cut (a fade of one clip alone must not take what follows to 0 and back).
  */
 function followedFade(presence: Readonly<Presence>, clockRate: number, t: number): number {
   if (presence.kind === 'clip') return clipFade(presence.clip, clockRate, t);
-  return clipFade(t < presence.join.cut ? presence.left : presence.right, clockRate, t);
+  const { join } = presence;
+  const u = fraction(t - (join.cut - join.duration / 2), join.duration);
+  const left = clipFade(presence.left, clockRate, t);
+  const right = clipFade(presence.right, clockRate, t);
+  return (1 - u) * left + u * right;
 }
 
 /** The data of an element that reads `from`'s play (`result` when there is none); the layer's index is filled in last. */
