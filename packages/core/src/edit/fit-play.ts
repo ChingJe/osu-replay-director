@@ -5,7 +5,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { clipDuration, clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
+import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
@@ -146,6 +146,10 @@ export function fitTimelineToPlay(
   moveLinkedAudio(before, after, moved, rates);
   for (const track of [...after.video, ...after.audio]) settleTrack(track.clips, rate);
   keepOffsets(before, after);
+  // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
+  for (const track of [...after.video, ...after.audio]) {
+    for (const clip of track.clips) fitFades(clip, clipDuration(clip, rate));
+  }
   return after;
 }
 
@@ -184,8 +188,6 @@ function moveLinkedAudio(
       Math.abs(clipDuration(old.clip, rates.from) - clipDuration(from, rates.from)) <= TIME_EPSILON;
     if (aligned && (sound.kind === 'song' || sound.kind === 'media')) {
       sound.duration = Math.max(MIN_CLIP_MS, clipDuration(to, rates.to));
-      sound.fadeInMs = Math.min(sound.fadeInMs, sound.duration);
-      sound.fadeOutMs = Math.min(sound.fadeOutMs, sound.duration - sound.fadeInMs);
     }
   }
 }

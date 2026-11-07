@@ -5,7 +5,7 @@
  */
 
 import { copyData } from '../../field-checks.ts';
-import { TIME_EPSILON } from '../clips.ts';
+import { fitFades, TIME_EPSILON } from '../clips.ts';
 import type { AudioClip, ClipTransform, Link } from '../edit-timeline.ts';
 import { shapeOf, splitAnimated } from './animated.ts';
 import {
@@ -23,7 +23,7 @@ import {
   touch,
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
-import { fitFades, lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
+import { lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 
 const TRANSFORM_PROPERTIES = ['position', 'scale', 'rotation', 'opacity', 'crop'] as const;

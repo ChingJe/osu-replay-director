@@ -82,6 +82,23 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted)).toBe(null);
   });
 
+  it('holds shorter fades on every clip that gets shorter (gameplay, its HUD and its sound)', () => {
+    const value = built();
+    // The 60 s play has fades of 30 s in and 30 s out, as its HUD and sound have.
+    for (const id of ['gameplay-1', 'gameplay-audio-1', 'element-2-1']) {
+      Object.assign(clip(value, id), { fadeInMs: 30_000, fadeOutMs: 30_000 });
+    }
+    expect(valid(value)).toBe(null);
+    // DT 1.5: the play lasts 40 s.
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    for (const id of ['gameplay-1', 'gameplay-audio-1', 'element-2-1']) {
+      const faded = clip(fitted, id) as unknown as { fadeInMs: number; fadeOutMs: number };
+      expect(faded.fadeInMs, id).toBe(30_000);
+      expect(faded.fadeInMs + faded.fadeOutMs, id).toBeLessThanOrEqual(40_000);
+    }
+    expect(valid(fitted)).toBe(null);
+  });
+
   it('keeps an offset that was there', () => {
     const value = built();
     clip(value, 'results-music').start += 500;

@@ -5,14 +5,13 @@
  */
 
 import { firstProblem } from '../../field-checks.ts';
-import { clipDuration, clipPlaces } from '../clips.ts';
+import { clipDuration, clipPlaces, fitFades } from '../clips.ts';
 import type { MasterBus } from '../edit-timeline.ts';
 import { VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { checkMasterBus } from '../rules.ts';
 import { listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
-import { fitFades } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 

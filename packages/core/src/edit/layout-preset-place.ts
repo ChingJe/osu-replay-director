@@ -22,6 +22,7 @@ import type {
   MediaAudioClip,
   VideoTrack,
 } from './edit-timeline.ts';
+import { fitFades } from './clips.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
@@ -253,11 +254,8 @@ export function layLayoutPresetTracks(
         if (!item.placed) unplaced++;
         const disabled = item.saved.disabled || !item.placed;
         // A shorter place holds shorter fades.
-        const fadeIn = Math.min(item.saved.fadeInMs, item.length);
-        const fades = {
-          fadeInMs: fadeIn,
-          fadeOutMs: Math.min(item.saved.fadeOutMs, item.length - fadeIn),
-        };
+        const fades = { fadeInMs: item.saved.fadeInMs, fadeOutMs: item.saved.fadeOutMs };
+        fitFades(fades, item.length);
         if (item.saved.kind === 'element') {
           const { timing: _timing, ...saved } = item.saved;
           const follows = saved.follows === null ? null : (rename.get(saved.follows) ?? null);

@@ -6,13 +6,13 @@
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
-import { clipDuration } from '../clips.ts';
+import { clipDuration, fitFades } from '../clips.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import { findTrack, partnerOf, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
-import { fitFades, inPointOf, slipClip, sourceRate } from './geometry.ts';
+import { inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
 

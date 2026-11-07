@@ -4,7 +4,7 @@
  * clip that stays, and the lengths and source bounds each kind keeps.
  */
 
-import { MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
+import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from '../play-facts.ts';
@@ -75,12 +75,6 @@ export function shiftKeys(transform: ClipTransform, delta: number): void {
   ]) {
     for (const key of animated.keys) key.at += delta;
   }
-}
-
-/** Keeps a clip's fades inside its length (a shorter clip cannot hold the longer fades). */
-export function fitFades(clip: AnyClip, length: number): void {
-  clip.fadeInMs = Math.min(clip.fadeInMs, length);
-  clip.fadeOutMs = Math.min(clip.fadeOutMs, length - clip.fadeInMs);
 }
 
 /** Whether an element clip's element shows a file (so its clips have an in-point). */

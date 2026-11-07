@@ -33,6 +33,15 @@ export function clipDuration(clip: Readonly<VideoClip | AudioClip>, clockRate: n
   }
 }
 
+/**
+ * Keeps a clip's fades inside its length, in place: each at most the length, and together at
+ * most the length (a shorter clip cannot hold the longer fades; the fade out gives way).
+ */
+export function fitFades(fades: { fadeInMs: number; fadeOutMs: number }, length: number): void {
+  fades.fadeInMs = Math.min(fades.fadeInMs, length);
+  fades.fadeOutMs = Math.min(fades.fadeOutMs, length - fades.fadeInMs);
+}
+
 /** Where a clip ends, video ms. */
 export function clipEnd(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
   return clip.start + clipDuration(clip, clockRate);
