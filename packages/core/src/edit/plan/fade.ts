@@ -31,17 +31,19 @@ export function clipFade(clip: Readonly<VideoClip>, clockRate: number, t: number
  * How much black the exported range puts over the picture at video time `t`: 1 at the range's
  * first instant, falling linearly to 0 over `fadeMs`, and rising again over the last `fadeMs`
  * before its end. Each fade lasts at most half the range. 0 without a range or with `fadeMs` 0.
+ * The range is cut to the video (`videoMs` long) first, as the sound's is (`audioSchedule`), so
+ * that a range reaching past the end of the video fades at the video's end, picture and sound alike.
  */
 export function fadeToBlack(
   range: Readonly<{ start: number; end: number; fadeMs: number }> | null,
   t: number,
+  videoMs: number,
 ): number {
   if (range === null || range.fadeMs === 0) return 0;
-  const length = Math.min(range.fadeMs, (range.end - range.start) / 2);
+  const start = Math.min(videoMs, Math.max(0, range.start));
+  const end = Math.min(videoMs, Math.max(start, range.end));
+  const length = Math.min(range.fadeMs, (end - start) / 2);
   if (!(length > 0)) return 0;
-  const shown = Math.min(
-    clamp((t - range.start) / length, 0, 1),
-    clamp((range.end - t) / length, 0, 1),
-  );
+  const shown = Math.min(clamp((t - start) / length, 0, 1), clamp((end - t) / length, 0, 1));
   return 1 - shown;
 }

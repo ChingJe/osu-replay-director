@@ -171,6 +171,17 @@ describe('framePlanAt: the fade to black of a range', () => {
     expect(planAt(value, 3125).fadeToBlack).toBe(0.5);
   });
 
+  it('cuts a range that reaches past the video to the video, as the sound’s range is', () => {
+    // The video lasts 12 s; the range was written to end at 100 s.
+    const value = range(2000, 100_000, 1000);
+    expect(planAt(value, 11_500).fadeToBlack).toBe(0.5);
+    expect(planAt(value, 11_999).fadeToBlack).toBeCloseTo(0.999, 9);
+    expect(planAt(value, 6000).fadeToBlack).toBe(0);
+    // A range that starts before the video starts there.
+    expect(planAt(range(-5000, 6000, 1000), 0).fadeToBlack).toBe(1);
+    expect(planAt(range(-5000, 6000, 1000), 500).fadeToBlack).toBe(0.5);
+  });
+
   it('leaves the layers as they are', () => {
     const plain = planAt(faded(), 2400);
     const black = planAt(range(2000, 8000, 1000), 2400);

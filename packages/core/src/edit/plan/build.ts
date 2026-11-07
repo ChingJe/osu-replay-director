@@ -223,11 +223,8 @@ export function buildFramePlan(
     }
   }
   for (const { data, layer } of pending) data.play = indexOf.get(layer)!;
-  return {
-    layers,
-    fadeToBlack: fadeToBlack(input.range, time),
-    durationMs: timelineEnd(timeline),
-  };
+  const durationMs = timelineEnd(timeline);
+  return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
 }
 
 /**
