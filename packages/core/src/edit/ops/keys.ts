@@ -24,6 +24,7 @@ import { copyValue, freshKeyId, shapeOf, valueAt } from './animated.ts';
 import type { AnyAnimated } from './animated.ts';
 import { endOf, findGroup, quoted, refuse, snap, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { fieldName } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
 import type {
   GroupProperty,
@@ -49,7 +50,7 @@ const CHECKS: Readonly<Record<string, (value: unknown, path: string) => void>> =
 /** A value of `property`, copied; refuses one that is not valid for it. */
 function validValue(property: string, value: unknown): Value {
   const problem = firstProblem(() => CHECKS[property]!(value, 'value'));
-  if (problem !== null) refuse(`Not a valid ${property}: ${problem}`);
+  if (problem !== null) refuse(`Not a valid ${fieldName(property)}: ${problem}`);
   return copyValue(value as Value);
 }
 
@@ -88,24 +89,30 @@ export function setProperty(
   edit: { clip: string; property: TransformProperty; at: number | null; value: unknown },
 ): Outcome {
   const { clip } = touch(draft, edit.clip, 'own');
-  if (!('transform' in clip)) refuse(`${quoted(draft, clip)} has no ${edit.property} to set`);
+  if (!('transform' in clip))
+    refuse(`${quoted(draft, clip)} has no ${fieldName(edit.property)} to set`);
   const animated = clip.transform[edit.property] as AnyAnimated;
   const value = validValue(edit.property, edit.value);
   if (edit.at === null || keysOf(animated).length === 0) {
     if (edit.at === null && keysOf(animated).length > 0) {
-      refuse(`${edit.property} of ${quoted(draft, clip)} has keyframes: set it at a time instead`);
+      refuse(
+        `${fieldName(edit.property)} of ${quoted(draft, clip)} has keyframes: set it at a time instead`,
+      );
     }
     (animated as Animated<Value>).value = value;
   } else {
     const time = snap(draft, edit.at);
     if (time < clip.start - TIME_EPSILON || time > endOf(draft, clip) + TIME_EPSILON) {
       refuse(
-        `Move the playhead onto ${quoted(draft, clip)} to change its animated ${edit.property}`,
+        `Move the playhead onto ${quoted(draft, clip)} to change its animated ${fieldName(edit.property)}`,
       );
     }
     writeValue(animated, time - clip.start, value);
   }
-  return { label: `Set ${edit.property} of ${quoted(draft, clip)}`, select: [edit.clip] };
+  return {
+    label: `Set ${fieldName(edit.property)} of ${quoted(draft, clip)}`,
+    select: [edit.clip],
+  };
 }
 
 /** Applies a keyframe action to `animated` (keys in the time from `base`). */
@@ -120,7 +127,7 @@ function applyKeyAction(
   const shape = shapeOf(property);
   const find = (id: string): Key => {
     const key = keys.find((candidate) => candidate.id === id);
-    if (key === undefined) refuse(`There is no keyframe ${id} on ${property}`);
+    if (key === undefined) refuse(`There is no keyframe ${id} on ${fieldName(property)}`);
     return key;
   };
   const taken = (at: number, except: Key | null): boolean =>
@@ -128,7 +135,7 @@ function applyKeyAction(
   switch (action.kind) {
     case 'add': {
       const at = keyTime(draft, base, action.at);
-      if (taken(at, null)) refuse(`There is already a keyframe on ${property} there`);
+      if (taken(at, null)) refuse(`There is already a keyframe on ${fieldName(property)} there`);
       if (keys.length >= MAX_KEYS_PER_PROPERTY)
         refuse(`A property holds at most ${MAX_KEYS_PER_PROPERTY} keyframes`);
       keys.push({
@@ -138,30 +145,30 @@ function applyKeyAction(
         curve: [0, 0, 1, 1],
       });
       sortKeys(animated);
-      return `Add ${property} keyframe`;
+      return `Add ${fieldName(property)} keyframe`;
     }
     case 'remove': {
       const key = find(action.key);
       if (keys.length === 1) (animated as Animated<Value>).value = key.value;
       keys.splice(keys.indexOf(key), 1);
-      return `Delete ${property} keyframe`;
+      return `Delete ${fieldName(property)} keyframe`;
     }
     case 'move': {
       const key = find(action.key);
       const at = keyTime(draft, base, action.at);
-      if (taken(at, key)) refuse(`There is already a keyframe on ${property} there`);
+      if (taken(at, key)) refuse(`There is already a keyframe on ${fieldName(property)} there`);
       key.at = at;
       sortKeys(animated);
-      return `Move ${property} keyframe`;
+      return `Move ${fieldName(property)} keyframe`;
     }
     case 'setValue':
       find(action.key).value = validValue(property, action.value);
-      return `Set ${property} keyframe value`;
+      return `Set ${fieldName(property)} keyframe value`;
     case 'setCurve': {
       const problem = firstProblem(() => checkCurve(action.curve, 'curve'));
       if (problem !== null) refuse(`Not a valid curve: ${problem}`);
       find(action.key).curve = Array.isArray(action.curve) ? [...action.curve] : action.curve;
-      return `Set ${property} keyframe curve`;
+      return `Set ${fieldName(property)} keyframe curve`;
     }
   }
 }
@@ -171,7 +178,8 @@ export function keyframe(
   edit: { clip: string; property: TransformProperty; action: KeyframeAction },
 ): Outcome {
   const { clip } = touch(draft, edit.clip, 'own');
-  if (!('transform' in clip)) refuse(`${quoted(draft, clip)} has no ${edit.property} to animate`);
+  if (!('transform' in clip))
+    refuse(`${quoted(draft, clip)} has no ${fieldName(edit.property)} to animate`);
   const label = applyKeyAction(
     draft,
     clip.transform[edit.property] as AnyAnimated,
@@ -198,7 +206,7 @@ function groupProperty(
   const group = findGroup(draft, groupId);
   const fits =
     group.kind === 'video' ? VIDEO_GROUP_PROPERTIES.includes(property) : property === 'volumeDb';
-  if (!fits) refuse(`A ${group.kind} group has no ${property} to adjust`);
+  if (!fits) refuse(`A ${group.kind} group has no ${fieldName(property)} to adjust`);
   const adjust = group.adjust as unknown as Record<string, AnyAnimated>;
   return { animated: adjust[property]!, name: group.name };
 }
@@ -211,13 +219,13 @@ export function setGroupProperty(
   const value = validValue(edit.property, edit.value);
   if (edit.at === null || keysOf(animated).length === 0) {
     if (edit.at === null && keysOf(animated).length > 0) {
-      refuse(`${edit.property} of ‘${name}’ has keyframes: set it at a time instead`);
+      refuse(`${fieldName(edit.property)} of ‘${name}’ has keyframes: set it at a time instead`);
     }
     (animated as Animated<Value>).value = value;
   } else {
     writeValue(animated, snap(draft, edit.at), value);
   }
-  return { label: `Set ${edit.property} of ‘${name}’`, select: [edit.group] };
+  return { label: `Set ${fieldName(edit.property)} of ‘${name}’`, select: [edit.group] };
 }
 
 export function groupKeyframe(

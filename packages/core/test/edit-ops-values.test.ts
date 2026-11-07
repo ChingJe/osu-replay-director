@@ -245,7 +245,7 @@ describe('group adjustments', () => {
       action: { kind: 'add', at: 1000 },
     });
     expect((added.timeline.groups[1] as AudioGroup).adjust.volumeDb.keys).toHaveLength(1);
-    expect(added.label).toBe('Add volumeDb keyframe of ‘Voices’');
+    expect(added.label).toBe('Add volume keyframe of ‘Voices’');
   });
 
   it('removes and moves group keys like clip keys', () => {
@@ -281,7 +281,7 @@ describe('group adjustments', () => {
         at: null,
         value: 0,
       }),
-    ).toContain('has no volumeDb');
+    ).toContain('has no volume');
     expect(
       refused(base, {
         op: 'setGroupProperty',
@@ -308,7 +308,7 @@ describe('group adjustments', () => {
         at: null,
         value: 20,
       }),
-    ).toContain('Not a valid volumeDb');
+    ).toContain('Not a valid volume');
     const animated = ok(base, {
       op: 'groupKeyframe',
       group: 'cam-group',
@@ -434,8 +434,8 @@ describe('clip fields', () => {
     expect(
       refused(scenario(), patch('e1', { stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 } })),
     ).toContain('not game audio');
-    expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gainDb');
-    expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fadeInMs');
+    expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gain');
+    expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fade in');
     expect(refused(scenario(), patch('e1', { follows: 'over' }))).toContain(
       'follows another video track',
     );

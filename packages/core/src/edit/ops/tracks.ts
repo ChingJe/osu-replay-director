@@ -22,6 +22,7 @@ import {
   trackLabel,
 } from './draft.ts';
 import type { AnyTrack, Draft } from './draft.ts';
+import { fieldName } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
@@ -142,7 +143,7 @@ const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
     locked: FLAG,
     muted: FLAG,
     volumeDb: (value) =>
-      number(value, 'volumeDb', VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max),
+      number(value, fieldName('volumeDb'), VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max),
   },
 };
 
@@ -168,11 +169,11 @@ function checkedPatch(
   for (const [field, value] of Object.entries(patch)) {
     if (value === undefined) continue;
     const rule = rules[field];
-    if (rule === undefined) refuse(`${what} has no ${field} to set`);
+    if (rule === undefined) refuse(`${what} has no ${fieldName(field)} to set`);
     const problem = firstProblem(() => {
       entries.push([field, rule(value)]);
     });
-    if (problem !== null) refuse(`Not a valid ${field}: ${problem}`);
+    if (problem !== null) refuse(`Not a valid ${fieldName(field)}: ${problem}`);
   }
   if (entries.length === 0) refuse('Nothing to change');
   return entries;
@@ -198,7 +199,7 @@ function changeLabel(entries: readonly [string, unknown][], target: string): str
     case 'priority':
       return `Set draw priority of ${target}`;
     default:
-      return `Set ${field} of ${target}`;
+      return `Set ${fieldName(field)} of ${target}`;
   }
 }
 

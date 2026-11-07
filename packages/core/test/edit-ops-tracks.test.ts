@@ -332,13 +332,13 @@ describe('set a track or group', () => {
     const base = scenario();
     expect(ok(base, setTrack('voice', { muted: true })).label).toBe('Mute A2');
     expect(ok(base, setTrack('voice', { volumeDb: -12 })).timeline.audio[1]!.volumeDb).toBe(-12);
-    expect(ok(base, setTrack('voice', { volumeDb: 12 })).label).toBe('Set volumeDb of A2');
+    expect(ok(base, setTrack('voice', { volumeDb: 12 })).label).toBe('Set volume of A2');
   });
 
   it('refuses fields the track does not have, bad values and an empty patch', () => {
     const base = scenario();
-    expect(refused(base, setTrack('over', { muted: true }))).toContain('no muted to set');
-    expect(refused(base, setTrack('voice', { hidden: true }))).toContain('no hidden to set');
+    expect(refused(base, setTrack('over', { muted: true }))).toContain('no mute to set');
+    expect(refused(base, setTrack('voice', { hidden: true }))).toContain('no visibility to set');
     expect(refused(base, setTrack('over', { name: 'x'.repeat(41) }))).toContain('Not a valid');
     expect(refused(base, setTrack('over', { priority: 100 }))).toContain('Not a valid');
     expect(refused(base, setTrack('over', { priority: 1.5 }))).toContain('Not a valid');
@@ -369,7 +369,7 @@ describe('set a track or group', () => {
 
   it('refuses group fields of the other kind, a bad name and an empty name', () => {
     const base = grouped();
-    expect(refused(base, setGroup('cam-group', { muted: true }))).toContain('no muted');
+    expect(refused(base, setGroup('cam-group', { muted: true }))).toContain('no mute');
     expect(refused(base, setGroup('cam-group', { name: '' }))).toContain('Not a valid');
     expect(refused(base, setGroup('cam-group', { priority: 0.5 }))).toContain('Not a valid');
     expect(refused(base, setGroup('nope', { locked: true }))).toContain('no group');

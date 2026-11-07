@@ -21,6 +21,7 @@ import {
   trackLabel,
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
+import { fieldName, fieldNames } from './field-names.ts';
 import { inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
@@ -31,7 +32,7 @@ function valid<T>(field: string, check: () => T): T {
   const problem = firstProblem(() => {
     value = check();
   });
-  if (problem !== null) refuse(`Not a valid ${field}: ${problem}`);
+  if (problem !== null) refuse(`Not a valid ${fieldName(field)}: ${problem}`);
   return value;
 }
 
@@ -99,9 +100,9 @@ export function setClip(
   const { clip } = touch(draft, edit.clip, 'own');
   const before = quoted(draft, clip);
   const only = (kind: string, ok: boolean, field: string): void => {
-    if (!ok) refuse(`${before} is not ${kind}, so it has no ${field}`);
+    if (!ok) refuse(`${before} is not ${kind}, so it has no ${fieldName(field)}`);
   };
-  let label = `Set ${fields.map(([field]) => field).join(', ')} of ${before}`;
+  let label = `Set ${fieldNames(fields.map(([field]) => field))} of ${before}`;
   // Said in the label when a fade could not go to the linked partner.
   let note = '';
   for (const [field, value] of fields) {
@@ -131,7 +132,9 @@ export function setClip(
         label = slip(
           draft,
           edit.clip,
-          valid('inPoint', () => number(value, 'inPoint', -Number.MAX_VALUE, Number.MAX_VALUE)),
+          valid('inPoint', () =>
+            number(value, fieldName('inPoint'), -Number.MAX_VALUE, Number.MAX_VALUE),
+          ),
           edit.alone,
         );
         break;
@@ -139,14 +142,14 @@ export function setClip(
         only('an audio clip', 'gainDb' in clip, 'gain');
         if ('gainDb' in clip) {
           clip.gainDb = valid('gainDb', () =>
-            number(value, 'gainDb', VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max),
+            number(value, fieldName('gainDb'), VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max),
           );
         }
         break;
       case 'fadeInMs':
       case 'fadeOutMs': {
         const length = clipDuration(clip, draft.tl.clockRate);
-        const ms = valid(field, () => number(value, field, 0, length));
+        const ms = valid(field, () => number(value, fieldName(field), 0, length));
         const other = field === 'fadeInMs' ? clip.fadeOutMs : clip.fadeInMs;
         if (ms + other > length) refuse('The two fades together cannot be longer than the clip');
         clip[field] = ms;
@@ -171,7 +174,7 @@ export function setClip(
           clip.style = valid('style', () => oneOf(value, 'style', FAILURE_STYLES));
         break;
       default:
-        refuse(`A clip has no ${field} to set`);
+        refuse(`A clip has no ${fieldName(field)} to set`);
     }
   }
   return { label: `${label}${note}`, select: [edit.clip] };

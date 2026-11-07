@@ -120,7 +120,7 @@ describe('fades of the clips', () => {
   });
 
   it('refuses fades beyond a video clip or together longer than it', () => {
-    expect(refused(scenario(), patch('e1', { fadeInMs: 3001 }))).toContain('Not a valid fadeInMs');
+    expect(refused(scenario(), patch('e1', { fadeInMs: 3001 }))).toContain('Not a valid fade in');
     const faded = ok(scenario(), patch('e1', { fadeInMs: 2000 })).timeline;
     expect(refused(faded, patch('e1', { fadeOutMs: 1500 }))).toContain('together');
   });
@@ -134,7 +134,7 @@ describe('fades of the clips', () => {
     const back = ok(result.timeline, patch('pa1', { fadeOutMs: 700 }));
     expect(fades(back.timeline, 'g1')).toEqual([500, 700]);
     expect(fades(back.timeline, 'pa1')).toEqual([500, 700]);
-    expect(result.label).toBe('Set fadeInMs of ‘Gameplay’');
+    expect(result.label).toBe('Set fade in of ‘Gameplay’');
   });
 
   it('changes only the clip itself with alone (the Alt key)', () => {
@@ -150,7 +150,7 @@ describe('fades of the clips', () => {
     expect(fades(result.timeline, 'v1')).toEqual([500, 0]);
     expect(fades(result.timeline, 'm1')).toEqual([0, 0]);
     expect(result.label).toBe(
-      'Set fadeInMs of ‘video’ (not linked: ‘Video sound’ is out of sync or has another length)',
+      'Set fade in of ‘video’ (not linked: ‘Video sound’ is out of sync or has another length)',
     );
     const shorter = ok(scenario(), {
       op: 'trim',
@@ -175,7 +175,7 @@ describe('fades of the clips', () => {
     }).timeline;
     const result = ok(apart, patch('g1', { fadeInMs: 500 }));
     expect(fades(result.timeline, 'pa1')).toEqual([0, 0]);
-    expect(result.label).toBe('Set fadeInMs of ‘Gameplay’');
+    expect(result.label).toBe('Set fade in of ‘Gameplay’');
   });
 
   it('gives the partner as much of the fade as fits beside its other one', () => {

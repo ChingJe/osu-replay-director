@@ -12,6 +12,7 @@ import { fadeLinkOf } from '../links.ts';
 import { checkMasterBus } from '../check-edit-timeline.ts';
 import { listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { fieldNames } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
@@ -69,8 +70,7 @@ export function setMaster(draft: Draft, patch: Partial<MasterBus>): Outcome {
   });
   if (problem !== null) refuse(`Not a valid master: ${problem}`);
   draft.tl.master = next;
-  const names = fields.map(([field]) => field).join(', ');
-  return { label: `Set master ${names}` };
+  return { label: `Set master ${fieldNames(fields.map(([field]) => field))}` };
 }
 
 /**
