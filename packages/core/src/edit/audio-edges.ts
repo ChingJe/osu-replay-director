@@ -153,6 +153,11 @@ export function failTailEdge(end: number, style: 'classic' | 'freeze', edge: num
 /**
  * The end of the sound of a gameplay clip before a card, as {@link cardLeadEdge} is for the
  * start: it ends with its picture, falling over the time the picture does, timed from the cut.
+ *
+ * Where the picture holds the play's last frame (a window on the card's side) the sound is not
+ * stretched or kept going to match it: it ends at the cut, as the clip does, and with
+ * `fadeGameplaySound` falls over the `duration` before the cut. That takes the end of the song
+ * out, as it does the start of one at a card before a play; it is what the user asked for.
  */
 function cardTailEdge(
   end: number,
