@@ -274,6 +274,7 @@ export class StudioTimeline {
       if (
         this.router.doublePress(event) &&
         (this.keys.doubleClick(event) ||
+          this.router.doublePressOnFade(event) ||
           this.audio.doubleClick(event) ||
           this.router.doublePressOnGap(event))
       ) {

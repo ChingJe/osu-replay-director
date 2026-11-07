@@ -10,8 +10,9 @@ import type { Unit } from '@ord/core/edit';
 import type { TimelineDrag } from '../../play/timeline-drag.ts';
 import type { StudioState } from '../studio-state.ts';
 import { crossing } from './actions.ts';
-import { fadeDrag, pointDrag } from './audio-drag.ts';
+import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
+import { fadeDrag, fadeField } from './fade-drag.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { marqueeDrag, marqueeMode } from './marquee.ts';
@@ -231,6 +232,27 @@ export class PointerRouter {
         start: Number(gap.dataset.gapStart),
         end: Number(gap.dataset.gapEnd),
       },
+    });
+    return true;
+  }
+
+  /** The second press of a double press on a fade handle sets that fade to 0 (Alt: only this clip's). */
+  doublePressOnFade(event: PointerEvent): boolean {
+    // By position: the first press may have drawn the timeline again (the event's target is then the grid).
+    const stack = document.elementsFromPoint(event.clientX, event.clientY);
+    const handle = stack.find((item): item is HTMLElement => item.matches('.tl-fade'));
+    const clipNode = handle?.closest<HTMLElement>('[data-clip]');
+    if (handle === undefined || !clipNode) return false;
+    const side = handle.dataset.fade as 'in' | 'out';
+    const { state } = this.host;
+    const clip = clipPlaces(state.timeline).get(clipNode.dataset.clip!)?.clip;
+    if (clip === undefined) return true;
+    if ((side === 'in' ? clip.fadeInMs : clip.fadeOutMs) === 0) return true;
+    state.edit({
+      op: 'setClip',
+      clip: clip.id,
+      patch: { [fadeField(side)]: 0 },
+      alone: event.altKey,
     });
     return true;
   }

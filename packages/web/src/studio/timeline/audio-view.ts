@@ -10,9 +10,8 @@ import type { AudioClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { levelToFraction, lineDbAt, pointTimeAt, relOfPoint } from './audio-model.ts';
 import type { TimeAxis } from './axis.ts';
+import { fadeHandles, fadeShapes, svg } from './fade-view.ts';
 import { WAVE_HEIGHT } from './wave/wave-layer.ts';
-
-const SVG = 'http://www.w3.org/2000/svg';
 
 /** A volume point selected: the clip's and its own id. */
 export interface PointSelection {
@@ -25,15 +24,6 @@ export interface AudioViewModel {
   readonly axis: TimeAxis;
   readonly clockRate: number;
   readonly pointSel: PointSelection | null;
-}
-
-function svg<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string>,
-): SVGElementTagNameMap[K] {
-  const node = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-  return node;
 }
 
 /** The nodes of an audio clip's strip (they go inside its clip node). */
@@ -74,34 +64,10 @@ export function audioDecor(model: AudioViewModel, clip: Readonly<AudioClip>): HT
     'data-aline': clip.id,
   });
   overlay.setAttribute('preserveAspectRatio', 'none');
-  if (fadeIn > 0) {
-    overlay.append(svg('path', { class: 'tl-fade-shade', d: `M0,0L${fadeIn},0L0,${height}Z` }));
-  }
-  if (fadeOut > 0) {
-    overlay.append(
-      svg('path', {
-        class: 'tl-fade-shade',
-        d: `M${width},0L${width - fadeOut},0L${width},${height}Z`,
-      }),
-    );
-  }
+  overlay.append(...fadeShapes(width, height, fadeIn, fadeOut));
   overlay.append(svg('polyline', { class: 'tl-vline', points }));
   const nodes: HTMLElement[] = [canvas, overlay as unknown as HTMLElement];
-  const handle = (side: 'in' | 'out', left: number): HTMLElement => {
-    const node = el('i', {
-      class: `tl-fade tl-fade--${side}`,
-      attrs: {
-        'data-fade': side,
-        'data-tip': `Fade ${side} ${((side === 'in' ? clip.fadeInMs : clip.fadeOutMs) / 1000).toFixed(2)} s`,
-      },
-    });
-    node.style.left = `${left}px`;
-    return node;
-  };
-  nodes.push(
-    handle('in', Math.max(4.5, fadeIn)),
-    handle('out', Math.min(width - 4.5, width - fadeOut)),
-  );
+  nodes.push(...fadeHandles(clip, width, model.axis));
   for (const point of inside) {
     const node = el('i', {
       class: 'tl-vpoint',

@@ -31,6 +31,20 @@
 .tl-fade-shade {
   fill: rgba(0, 0, 0, 0.45);
 }
+.tl-fade-ramp {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+/* The fades of a picture clip: over the whole box of the clip, below its name. */
+.tl-vfade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
 .tl-vline {
   fill: none;
   stroke: var(--color-warning);

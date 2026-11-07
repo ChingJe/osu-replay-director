@@ -31,6 +31,7 @@ import {
   joinLabel,
 } from './labels.ts';
 import { audioDecor } from './audio-view.ts';
+import { pictureFadeDecor } from './fade-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
 import type { AnyTrack, TimelineRow } from './model.ts';
 import { timelineRows } from './model.ts';
@@ -235,6 +236,10 @@ function clipNode(
       clip,
     );
     node.prepend(wave!, line!);
+    node.append(...handles);
+  } else {
+    const [shade, ...handles] = pictureFadeDecor(clip, end - clip.start, axis);
+    node.prepend(shade!);
     node.append(...handles);
   }
   const offset = context.offsets.get(clip.id);
