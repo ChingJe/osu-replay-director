@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { masterGain } from '@ord/core/edit';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import {
   MeterState,
@@ -7,7 +8,6 @@ import {
   PEAK_HOLD_MS,
   dbToPlace,
   formatDb,
-  masterFactor,
   meterFraction,
   nudgeOf,
   parseDb,
@@ -143,13 +143,13 @@ describe('the meter', () => {
   });
 });
 
-describe('the master factor', () => {
+describe('the master gain the meters divide by (the schedule’s own rule)', () => {
   it('is what the schedule multiplies by: 1 while normalising, except at the bottom', () => {
-    expect(masterFactor({ volumeDb: -6, normalize: true })).toBe(1);
-    expect(masterFactor({ volumeDb: -60, normalize: true })).toBe(0);
-    expect(masterFactor({ volumeDb: 0, normalize: false })).toBe(1);
-    expect(masterFactor({ volumeDb: -6, normalize: false })).toBeCloseTo(0.501, 3);
-    expect(masterFactor({ volumeDb: -60, normalize: false })).toBe(0);
+    expect(masterGain({ volumeDb: -6, normalize: true, targetLufs: -14 })).toBe(1);
+    expect(masterGain({ volumeDb: -60, normalize: true, targetLufs: -14 })).toBe(0);
+    expect(masterGain({ volumeDb: 0, normalize: false, targetLufs: -14 })).toBe(1);
+    expect(masterGain({ volumeDb: -6, normalize: false, targetLufs: -14 })).toBeCloseTo(0.501, 3);
+    expect(masterGain({ volumeDb: -60, normalize: false, targetLufs: -14 })).toBe(0);
   });
 });
 

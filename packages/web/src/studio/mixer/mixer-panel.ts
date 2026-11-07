@@ -5,13 +5,13 @@
  * and edits them through the studio state; the meters show the peaks of the sound being heard.
  */
 
+import { masterGain } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { MeterReading } from '../preview/level-bank.ts';
 import type { StudioState } from '../studio-state.ts';
 import { groupHues, trackLabel } from '../timeline/model.ts';
 import { MasterStrip } from './mixer-master.ts';
-import { masterFactor } from './mixer-model.ts';
 import { TrackStrip, hasGameSound } from './mixer-strips.ts';
 
 /** Below this height a fader is short: only 0 and "-inf" are marked, px. */
@@ -133,7 +133,7 @@ export class Mixer {
     if (!this.visible) return;
     // The tracks' sums include the master volume (it is part of each cue's gain); a track's meter
     // is before the master, so that is taken out again.
-    const factor = masterFactor(this.config.state.timeline.master);
+    const factor = masterGain(this.config.state.timeline.master);
     for (const strip of this.tracks) {
       const peak = reading?.tracks[strip.id];
       strip.meter.update(now, reading === null ? null : (peak ?? 0) / (factor > 0 ? factor : 1));

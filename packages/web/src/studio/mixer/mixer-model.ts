@@ -50,9 +50,6 @@ export const STEM_SCALE: FaderScale = {
   shortTicks: [0, -60],
 };
 
-/** The range of the track and master faders (the lowest level is "-inf"). */
-const FADER_RANGE = Object.freeze({ min: TRACK_SCALE.min, max: TRACK_SCALE.max });
-
 /** The place on the fader (0 at the bottom, 1 at the top) of `db`. */
 export function dbToPlace(db: number, scale: FaderScale = TRACK_SCALE): number {
   const level = Math.min(scale.max, Math.max(scale.min, db));
@@ -224,14 +221,4 @@ export class MeterState {
     this.hold = 0;
     this.lastAt = 0;
   }
-}
-
-/**
- * The factor the master bus multiplies the mix by (what the schedule folds into every cue's
- * gain): a master that normalises leaves the level to the target, except at its lowest setting,
- * which mutes.
- */
-export function masterFactor(master: { volumeDb: number; normalize: boolean }): number {
-  if (master.normalize && master.volumeDb > FADER_RANGE.min) return 1;
-  return master.volumeDb <= FADER_RANGE.min ? 0 : 10 ** (master.volumeDb / 20);
 }

@@ -38,6 +38,7 @@ export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
 export { ALWAYS_SEEN, playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
+export { masterGain } from './audio-levels.ts';
 export { framePlanAt } from './frame-plan.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, timelineEnd } from './clips.ts';
