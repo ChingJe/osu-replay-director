@@ -1,0 +1,71 @@
+/**
+ * The transition the Inspector's kind menu makes for a join: it keeps the length, and the
+ * alignment and game sound where the join has a use for them, and starts from the default for a
+ * card when the join was a cut.
+ */
+import { describe, expect, it } from 'vitest';
+import type { JoinKind, Transition } from '@ord/core/edit';
+import { transitionOfKind } from '../src/studio/panel/clip-transition.ts';
+
+const OPENING: JoinKind = { kind: 'card', card: 'left' };
+const CARDS: JoinKind = { kind: 'card', card: 'both' };
+const PLAYS: JoinKind = { kind: 'play' };
+const DEFAULT: Transition = {
+  kind: 'crossfade',
+  durationMs: 800,
+  align: 'card',
+  fadeGameplaySound: false,
+};
+
+describe('the transition a kind menu makes', () => {
+  it('keeps the length, alignment and game sound of a card and a play', () => {
+    const from: Transition = {
+      kind: 'crossfade',
+      durationMs: 1200,
+      align: 'center',
+      fadeGameplaySound: true,
+    };
+    expect(transitionOfKind('fade', from, OPENING, DEFAULT)).toEqual({
+      kind: 'fade',
+      durationMs: 1200,
+      align: 'center',
+      fadeGameplaySound: true,
+    });
+  });
+
+  it('starts a cut at a card from the default for cards', () => {
+    expect(transitionOfKind('crossfade', { kind: 'cut' }, OPENING, DEFAULT)).toEqual(DEFAULT);
+    expect(transitionOfKind('fade', { kind: 'cut' }, OPENING, DEFAULT)).toEqual({
+      ...DEFAULT,
+      kind: 'fade',
+    });
+  });
+
+  it('centres a join of two cards, with no game sound', () => {
+    const from: Transition = { ...DEFAULT, fadeGameplaySound: true };
+    expect(transitionOfKind('crossfade', from, CARDS, DEFAULT)).toEqual({
+      ...DEFAULT,
+      align: 'center',
+    });
+    expect(transitionOfKind('crossfade', { kind: 'cut' }, CARDS, DEFAULT)).toEqual({
+      ...DEFAULT,
+      align: 'center',
+    });
+  });
+
+  it('centres a join of two plays and leaves its sound alone', () => {
+    expect(transitionOfKind('fade', { kind: 'cut' }, PLAYS, DEFAULT)).toEqual({
+      kind: 'fade',
+      durationMs: 600,
+      align: 'center',
+      fadeGameplaySound: false,
+    });
+    expect(transitionOfKind('timeJump', { kind: 'fastForward', speed: 8 }, PLAYS, DEFAULT)).toEqual(
+      { kind: 'timeJump', durationMs: 1500 },
+    );
+    expect(transitionOfKind('fastForward', { kind: 'cut' }, PLAYS, DEFAULT)).toEqual({
+      kind: 'fastForward',
+      speed: 16,
+    });
+  });
+});

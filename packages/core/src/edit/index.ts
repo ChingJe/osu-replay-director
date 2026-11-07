@@ -50,6 +50,7 @@ export type { Unit } from './groups.ts';
 export { linkOffset, linkedPartners } from './links.ts';
 export { effectiveTransition } from './transition.ts';
 export { joinKind } from './join-kind.ts';
+export type { JoinKind } from './join-kind.ts';
 export type { EffectiveTransition } from './transition.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';

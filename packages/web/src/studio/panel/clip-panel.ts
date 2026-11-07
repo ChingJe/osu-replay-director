@@ -275,7 +275,9 @@ function videoRows(
   const clip = place.clip;
   const rows: HTMLElement[] = [];
   if (clip.kind === 'scene' || clip.kind === 'fail') rows.push(lengthRow(ctx, clip));
-  if (clip.kind === 'scene') rows.push(...sceneLookParts(state, clip.scene));
+  if (clip.kind === 'scene') {
+    rows.push(...transitionRows(ctx, place), ...sceneLookParts(state, clip.scene));
+  }
   if (clip.kind === 'fail') {
     rows.push(
       formRow(
