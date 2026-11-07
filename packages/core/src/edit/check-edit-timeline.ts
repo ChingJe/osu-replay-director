@@ -294,11 +294,18 @@ function checkSimultaneousPlays(
     const after = new Map<string, number>();
     const before = new Map<string, number>();
     for (const join of joins.values()) {
-      // A card's window draws the play next to it too, held or not; a fade draws it for half.
-      if (join.kind !== 'crossfade' && !(join.kind === 'fade' && join.join.kind === 'card'))
-        continue;
-      after.set(join.left, join.end - join.cut);
-      before.set(join.right, join.cut - join.start);
+      // A crossfade draws both clips for the whole of its window, a play next to a card held or
+      // not. A fade through black draws one side at a time, so a play only lies outside its own
+      // time in the half of a window on the card's side that shows it (a centred one never).
+      const drawn = (outside: number): number => {
+        if (join.kind === 'crossfade') return outside;
+        if (join.kind === 'fade' && join.join.kind === 'card') {
+          return join.align === 'card' ? outside / 2 : 0;
+        }
+        return 0;
+      };
+      after.set(join.left, drawn(join.end - join.cut));
+      before.set(join.right, drawn(join.cut - join.start));
     }
     for (const clip of track.clips) {
       if (clip.kind !== 'gameplay' || clip.disabled) continue;

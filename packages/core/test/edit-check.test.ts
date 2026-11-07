@@ -722,4 +722,45 @@ describe('checkEditTimeline', () => {
       touching({ kind: 'crossfade', durationMs: 400, align: 'center', fadeGameplaySound: false }),
     ).toMatch(/at most 4 gameplay clips/);
   });
+
+  it('counts a play drawn beside a card only for the time it is drawn outside its own range', () => {
+    // Four plays on other tracks drawn during [from, to); the track `main` holds a card and a play
+    // that meet at 1000, or a play and a card, joined by `transition` (400 ms).
+    const crowded = (opening: boolean, transition: Transition, from: number, to: number) =>
+      problem((v) => {
+        v.video.push(
+          ...Array.from({ length: 4 }, (_, i) =>
+            videoTrack(`p${i}`, [gameplay(`pg${i}`, from, 0, to - from)]),
+          ),
+        );
+        v.video[1].clips = [];
+        v.video[2].clips = [];
+        v.video[0].clips = opening
+          ? [scene('card', 0, 1000), gameplay('b', 1000, 2000, 3000, { transitionIn: transition })]
+          : [gameplay('a', 0, 0, 1000), scene('card', 1000, 1000, { transitionIn: transition })];
+        v.audio[0].clips = [];
+        v.links = [];
+      });
+    const FIVE = /at most 4 gameplay clips/;
+    const crossfade: Transition = {
+      kind: 'crossfade',
+      durationMs: 400,
+      align: 'card',
+      fadeGameplaySound: false,
+    };
+    const fade = (align: 'card' | 'center'): Transition => ({
+      kind: 'fade',
+      durationMs: 400,
+      align,
+      fadeGameplaySound: false,
+    });
+    // A crossfade on the card's side draws the play held from 600; a fade only from 800.
+    expect(crowded(true, crossfade, 0, 700)).toMatch(FIVE);
+    expect(crowded(true, fade('card'), 0, 700)).toBe(null);
+    expect(crowded(true, fade('card'), 0, 850)).toMatch(FIVE);
+    // A fade centred on the cut shows the play only within its own time.
+    expect(crowded(true, fade('center'), 0, 900)).toBe(null);
+    expect(crowded(false, fade('center'), 1100, 2000)).toBe(null);
+    expect(crowded(false, { ...crossfade, align: 'center' }, 1100, 2000)).toMatch(FIVE);
+  });
 });
