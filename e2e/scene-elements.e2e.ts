@@ -52,6 +52,7 @@ import {
   exportedExtent,
   extractFrame,
   runExport,
+  transitionWindows,
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -300,21 +301,6 @@ function clipOfFrame(clips: readonly ProgramClip[], n: number): ProgramClip | nu
 /** The name of a clip in the tallies below: its scene, or its kind. */
 function clipName(clip: ProgramClip | null): string {
   return clip === null ? 'none' : clip.kind === 'scene' ? clip.scene : clip.kind;
-}
-
-/**
- * The stretches of video time where a transition at a join is under way, as `[start, end)`: a
- * card is drawn over its neighbour there, and what follows the card with it.
- */
-function transitionWindows(job: ExportJob): [number, number][] {
-  const { timeline } = job;
-  const windows: [number, number][] = [];
-  for (const track of timeline.video) {
-    for (const join of trackJoins(track, timeline.clockRate, 1000 / FPS).values()) {
-      if (join.kind !== 'cut') windows.push([join.start, join.end]);
-    }
-  }
-  return windows;
 }
 
 /**

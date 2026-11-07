@@ -9,11 +9,12 @@
 // test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { frameTime } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement, StoredLayoutPreset } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { withLayout, withoutCardTransitions } from '../test-support/edit-timeline.ts';
+import { withLayout } from '../test-support/edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
@@ -22,6 +23,7 @@ import {
   extractFrame,
   mixedAudioHash,
   runExport,
+  transitionWindows,
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -368,10 +370,8 @@ describeWithFfmpeg('the video element', () => {
       rect: { x: 0, y: 0, width: 1920, height: 1080 },
       options: { ...base.options, file: open.sha256, fit: 'stretch', loop, audio: 'muted' },
     });
-    // No crossfade at the cards: the video is on top of everything and is read in every frame of
-    // the export, which a crossfade would show through the card (twice over for the second video).
     const withVideo = (elements: PlacedElement[]): ExportJob => {
-      const copy = withLayout(withoutCardTransitions(job), (layout) => {
+      const copy = withLayout(job, (layout) => {
         layout.elements = [...layout.elements.filter((entry) => entry.id !== id), ...elements];
       });
       copy.look.assets = [{ sha256: open.sha256, type: 'mp4', name: 'Open groups.mp4' }];
@@ -390,10 +390,24 @@ describeWithFfmpeg('the video element', () => {
       quick(withVideo([whole('custom-91', false), whole('custom-90', true)]), out(), 'open-seek'),
     );
     expect(seeking.error).toBeNull();
+    // The frames in the window of a transition are left out: a crossfade shows what follows the
+    // play (this video, laid over everything) through the card at a partial opacity, and two
+    // videos laid over each other do not blend as one does. Everywhere else the video is
+    // what is drawn, however its frames were reached.
+    const windows = transitionWindows(straight.job);
+    const outside = (hashes: string[]): string[] =>
+      hashes.filter((_, n) => {
+        const time = frameTime(n, straight.job.video.fps);
+        return !windows.some(([start, end]) => start <= time && time < end);
+      });
     const drawn = await drawnFrameHashes(page, straight);
-    expect(await drawnFrameHashes(page, seeking)).toEqual(drawn);
+    const sought = await drawnFrameHashes(page, seeking);
+    expect(outside(sought)).toEqual(outside(drawn));
+    // The windows were there to leave out (the default project crosses its cards), and few.
+    expect(outside(drawn).length).toBeLessThan(drawn.length);
+    expect(outside(drawn).length).toBeGreaterThan(drawn.length - 100);
     // The video plays: its frames differ.
-    expect(new Set(drawn).size).toBeGreaterThan(50);
+    expect(new Set(outside(drawn)).size).toBeGreaterThan(50);
   });
 
   it('mixes in its sound only when asked, the same in every export', async () => {
