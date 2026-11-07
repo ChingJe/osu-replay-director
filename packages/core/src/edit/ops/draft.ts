@@ -33,6 +33,8 @@ export type AnyTrack = VideoTrack | AudioTrack;
 
 /** The copy an edit works on, with what the edit has changed so far. */
 export interface Draft {
+  /** The time line the edit started from, unchanged. */
+  before: Readonly<EditTimeline>;
   /** A deep copy of the time line: edits change it freely; a refusal throws it away. */
   tl: EditTimeline;
   layout: Readonly<VideoLayout>;
@@ -53,6 +55,7 @@ export function newDraft(
   ctx: Readonly<EditContext>,
 ): Draft {
   return {
+    before: timeline,
     tl: copyData(timeline) as EditTimeline,
     layout,
     ctx,

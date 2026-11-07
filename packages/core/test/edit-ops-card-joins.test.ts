@@ -80,7 +80,7 @@ describe('card joins kept by the edits', () => {
     expect(right!.transitionIn).toBeNull();
   });
 
-  it('fits the transition of a join to its new kind when the card between two plays goes', () => {
+  it('starts the join of two plays afresh when the card between them goes', () => {
     const base = timeline({
       video: [
         videoTrack('main', [
@@ -90,13 +90,66 @@ describe('card joins kept by the edits', () => {
         ]),
       ],
     });
-    const result = ok(base, { op: 'rippleDelete', clips: ['card'], alone: false }).timeline;
-    // The plays now touch: the join is one between plays, centred and without a gameplay sound.
-    expect((clipOf(result, 'b') as GameplayClip).transitionIn).toEqual({
-      ...CARD_SIDE,
+    const edit: TimelineEdit = { op: 'rippleDelete', clips: ['card'], alone: false };
+    // The plays now touch. The card's crossfade was not made for plays: the join gets the
+    // default for plays, a cut when there is none, not the card's crossfade eating into the plays.
+    expect((clipOf(ok(base, edit).timeline, 'b') as GameplayClip).transitionIn).toEqual({
+      kind: 'cut',
+    });
+    const wanted: Transition = {
+      kind: 'fade',
+      durationMs: 400,
       align: 'center',
       fadeGameplaySound: false,
+    };
+    const context = { ...CTX, defaultTransition: wanted };
+    expect((clipOf(ok(base, edit, context).timeline, 'b') as GameplayClip).transitionIn).toEqual(
+      wanted,
+    );
+  });
+
+  it('starts a card join afresh when a play with a join of its own comes to touch a card', () => {
+    const PLAY_JOIN: Transition = {
+      kind: 'crossfade',
+      durationMs: 1500,
+      align: 'center',
+      fadeGameplaySound: false,
+    };
+    const base = timeline({
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 21_000),
+          gameplay('b', 20_000, 21_000, 41_000, { transitionIn: { ...PLAY_JOIN } }),
+        ]),
+        videoTrack('alt', [scene('card', 50_000, 5000)]),
+      ],
     });
+    // b leaves its play join for the track where the card is, and lands right after the card.
+    const edit: TimelineEdit = {
+      op: 'move',
+      clips: ['b'],
+      delta: 35_000,
+      toTrack: 'alt',
+      alone: false,
+    };
+    const context = { ...CTX, defaultCardTransition: CARD_SIDE };
+    expect((clipOf(ok(base, edit, context).timeline, 'b') as GameplayClip).transitionIn).toEqual(
+      CARD_SIDE,
+    );
+    // The same kind of join with another neighbour keeps what it has.
+    const kept = ok(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('a', 0, 1000, 21_000),
+            gameplay('b', 20_000, 21_000, 41_000, { transitionIn: { ...PLAY_JOIN } }),
+          ]),
+          videoTrack('alt', [gameplay('c', 50_000, 41_000, 61_000)]),
+        ],
+      }),
+      { op: 'move', clips: ['b'], delta: 50_000, toTrack: 'alt', alone: false },
+    );
+    expect((clipOf(kept.timeline, 'b') as GameplayClip).transitionIn).toEqual(PLAY_JOIN);
   });
 
   it('starts a card join afresh when the transition the play had cannot be one at a card', () => {
