@@ -214,6 +214,11 @@ function fader(value: unknown, fallback: number): number {
   return inRange(value, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max, fallback);
 }
 
+/** A stem, dB: the clips' own range. */
+function stem(value: unknown, fallback: number): number {
+  return inRange(value, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max, fallback);
+}
+
 function parseMix(value: unknown): TimelineRules['mix'] {
   const source = record(value);
   const fallback = DEFAULT_MIX_RULES;
@@ -224,9 +229,9 @@ function parseMix(value: unknown): TimelineRules['mix'] {
     gameplay: {
       volumeDb: fader(gameplay.volumeDb, fallback.gameplay.volumeDb),
       stems: {
-        musicDb: fader(stems.musicDb, fallback.gameplay.stems.musicDb),
-        hitsoundsDb: fader(stems.hitsoundsDb, fallback.gameplay.stems.hitsoundsDb),
-        effectsDb: fader(stems.effectsDb, fallback.gameplay.stems.effectsDb),
+        musicDb: stem(stems.musicDb, fallback.gameplay.stems.musicDb),
+        hitsoundsDb: stem(stems.hitsoundsDb, fallback.gameplay.stems.hitsoundsDb),
+        effectsDb: stem(stems.effectsDb, fallback.gameplay.stems.effectsDb),
       },
     },
     cardMusic: { volumeDb: fader(record(source.cardMusic).volumeDb, fallback.cardMusic.volumeDb) },

@@ -153,7 +153,7 @@ export type TimelineEdit =
   /**
    * The stem faders of the mixer: `clips` are game sound clips (the selected ones, or all of a
    * track's). `set`: every clip's `stem` becomes `value` dB; `offset`: `value` dB is added to
-   * each, keeping the differences between them. A result outside -60 to +12 dB refuses the edit.
+   * each, keeping the differences between them. A result outside -60 to +24 dB (a clip stem's range) refuses the edit.
    */
   | {
       op: 'setStems';

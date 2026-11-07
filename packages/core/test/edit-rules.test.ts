@@ -42,7 +42,7 @@ describe('checkTimelineRules', () => {
     expect(
       problem((v) => {
         v.mix.gameplay.volumeDb = -60;
-        v.mix.gameplay.stems.musicDb = 12;
+        v.mix.gameplay.stems.musicDb = 24;
         v.mix.cardMusic.volumeDb = 12;
         v.mix.master = { volumeDb: -60, normalize: false, targetLufs: -9 };
       }),
@@ -51,6 +51,9 @@ describe('checkTimelineRules', () => {
 
   it('refuses a mix out of range or of the wrong shape', () => {
     expect(problem((v) => (v.mix.gameplay.volumeDb = 13))).toMatch(/mix\.gameplay\.volumeDb/);
+    expect(problem((v) => (v.mix.gameplay.stems.effectsDb = 24.5))).toMatch(
+      /mix\.gameplay\.stems\.effectsDb/,
+    );
     expect(problem((v) => (v.mix.gameplay.stems.hitsoundsDb = -61))).toMatch(
       /mix\.gameplay\.stems\.hitsoundsDb/,
     );

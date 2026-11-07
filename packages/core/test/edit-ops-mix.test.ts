@@ -56,12 +56,20 @@ describe('setStems', () => {
     );
   });
 
-  it('refuses a result beyond the faders (-60 to +12 dB) instead of clamping it', () => {
-    expect(refused(stemmed(), stems(['pa1', 'pa2'], 'offset', 9))).toContain(
-      'beyond -60 to +12 dB',
+  it('takes the range of a clip’s stems, -60 to +24 dB, and lowers a stem above +12 by an offset', () => {
+    const loud = ok(stemmed(), stems(['pa1', 'pa2'], 'set', 18)).timeline;
+    expect(stemsOf(loud, 'pa1').hitsoundsDb).toBe(18);
+    const lower = ok(loud, stems(['pa1', 'pa2'], 'offset', -3)).timeline;
+    expect(stemsOf(lower, 'pa2').hitsoundsDb).toBe(15);
+    expect(stemsOf(ok(stemmed(), stems(['pa1'], 'set', 24)).timeline, 'pa1').hitsoundsDb).toBe(24);
+  });
+
+  it('refuses a result beyond the stems’ range (-60 to +24 dB) instead of clamping it', () => {
+    expect(refused(stemmed(), stems(['pa1', 'pa2'], 'offset', 21))).toContain(
+      'beyond -60 to +24 dB',
     );
-    expect(refused(stemmed(), stems(['pa1'], 'set', 13))).toContain('beyond -60 to +12 dB');
-    expect(refused(stemmed(), stems(['pa1'], 'set', -61))).toContain('beyond -60 to +12 dB');
+    expect(refused(stemmed(), stems(['pa1'], 'set', 25))).toContain('beyond -60 to +24 dB');
+    expect(refused(stemmed(), stems(['pa1'], 'set', -61))).toContain('beyond -60 to +24 dB');
     expect(refused(stemmed(), stems(['pa1'], 'set', Number.NaN))).toContain('number of dB');
   });
 

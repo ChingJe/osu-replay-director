@@ -6,8 +6,9 @@ import { clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
 import { layoutAfterClipsLeft, reconcileElementClips } from '../src/edit/reconcile.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { checkTimelineRules, DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
+import { firstProblem } from '../src/field-checks.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
 import { FACTS, addedElement } from './edit-fixtures.ts';
@@ -383,6 +384,16 @@ describe('the mix rules on a time line', () => {
     });
     expect(read.cardMusic).toEqual({ volumeDb: 0 });
     expect(read.master).toEqual({ volumeDb: -1, normalize: false, targetLufs: -23 });
+  });
+
+  it('reads a stem a clip may have above +12 dB into rules that are valid', () => {
+    const timeline = build(defaultLayout());
+    const sound = timeline.audio.find((track) => track.id === 'gameplay-audio')!.clips[0]!;
+    if (sound.kind !== 'gameplayAudio') throw new Error('expected game sound');
+    sound.stems = { musicDb: 18, hitsoundsDb: 24, effectsDb: -60 };
+    const read = timelineRulesOf(timeline, rules());
+    expect(read.mix.gameplay.stems).toEqual({ musicDb: 18, hitsoundsDb: 24, effectsDb: -60 });
+    expect(firstProblem(() => checkTimelineRules(read, 'rules'))).toBe(null);
   });
 
   it('keeps the base mix for what the time line has no track or clip of', () => {

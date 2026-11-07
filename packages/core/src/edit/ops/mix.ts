@@ -33,7 +33,7 @@ function decibels(db: number): string {
  */
 export function setStems(draft: Draft, edit: Extract<TimelineEdit, { op: 'setStems' }>): Outcome {
   const ids = listed(draft, edit.clips);
-  const { min, max } = VOLUME_LIMITS.track;
+  const { min, max } = VOLUME_LIMITS.gain;
   if (edit.mode !== 'set' && edit.mode !== 'offset') refuse('A stem is set or offset');
   if (!Object.hasOwn(STEM_NAMES, edit.stem))
     refuse(`A game sound has no stem ${String(edit.stem)}`);

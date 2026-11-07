@@ -73,8 +73,8 @@ export const TRANSFORM_LIMITS = Object.freeze({
 });
 
 /**
- * Volumes, dB: a track's, an audio group's and the master bus's (also the stem faders of the mix
- * rules and the mixer), a clip's gain, a volume point or a stem.
+ * Volumes, dB: `track` for a track's, an audio group's and the master bus's; `gain` for a clip's
+ * gain, a volume point and a stem (the stems of a clip, of the mix rules and of the mixer alike).
  */
 export const VOLUME_LIMITS = Object.freeze({
   track: { min: -60, max: 12 },

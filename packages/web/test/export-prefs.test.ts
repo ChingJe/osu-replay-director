@@ -76,7 +76,7 @@ describe('reading stored settings', () => {
         intro: { playerCard: { enabled: false, duration: 1 }, music: 'none' },
         failure: { style: 'classic', effectMs: 99_999 },
         mix: {
-          gameplay: { volumeDb: -3, stems: { musicDb: 40, hitsoundsDb: -2 } },
+          gameplay: { volumeDb: -3, stems: { musicDb: 40, hitsoundsDb: -2, effectsDb: 18 } },
           cardMusic: { volumeDb: 'loud' },
           master: { volumeDb: 2, normalize: false, targetLufs: -40 },
         },
@@ -93,7 +93,7 @@ describe('reading stored settings', () => {
     });
     // Each bad field of the mix falls back alone: the rest is kept.
     expect(prefs.timeline.mix).toEqual({
-      gameplay: { volumeDb: -3, stems: { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 } },
+      gameplay: { volumeDb: -3, stems: { musicDb: 0, hitsoundsDb: -2, effectsDb: 18 } },
       cardMusic: { volumeDb: 0 },
       master: { volumeDb: 2, normalize: false, targetLufs: -14 },
     });

@@ -118,7 +118,12 @@ function checkMixRules(value: unknown, path: string): void {
     'effectsDb',
   ]);
   for (const stem of ['musicDb', 'hitsoundsDb', 'effectsDb']) {
-    checkFader(stems[stem], `${path}.gameplay.stems.${stem}`);
+    number(
+      stems[stem],
+      `${path}.gameplay.stems.${stem}`,
+      VOLUME_LIMITS.gain.min,
+      VOLUME_LIMITS.gain.max,
+    );
   }
   const cardMusic = object(fields.cardMusic, `${path}.cardMusic`, ['volumeDb']);
   checkFader(cardMusic.volumeDb, `${path}.cardMusic.volumeDb`);
