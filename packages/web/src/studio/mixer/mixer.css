@@ -15,6 +15,11 @@
   min-height: 0;
   display: flex;
   background: var(--color-bg);
+  /* A press on a fader that is off must not select the numbers around it. */
+  user-select: none;
+}
+.mx input {
+  user-select: text;
 }
 .mx[hidden] {
   display: none;
