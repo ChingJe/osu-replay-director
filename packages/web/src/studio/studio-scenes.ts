@@ -10,7 +10,7 @@ import type { SceneKind, SceneLook } from '@ord/core';
 import type { FollowedCard } from '../geometry/layer-place.ts';
 import { projectScenes } from '../playback/video-look.ts';
 import { cardAlpha } from '../scenes/scene-timing.ts';
-import { settledTime } from './scene-inspector.ts';
+import { shownTime } from './scene-inspector.ts';
 import type { StudioState } from './studio-state.ts';
 
 export interface StudioScenesConfig {
@@ -40,9 +40,12 @@ export class StudioScenes {
     );
   }
 
-  /** The time into a card of `duration` ms at which all of it has appeared and none has gone. */
-  settled(kind: SceneKind, duration: number): number {
-    return settledTime(this.lookOf(kind).template, duration);
+  /** The time into the card clip `clip` at which all of it has appeared, none has gone and no transition is under way (`shownTime`). */
+  settled(
+    clip: { scene: SceneKind; start: number; duration: number },
+    joins: Parameters<typeof shownTime>[2],
+  ): number {
+    return shownTime(this.lookOf(clip.scene).template, clip, joins);
   }
 
   /** Scene `kind` of the project, as the export draws it. */

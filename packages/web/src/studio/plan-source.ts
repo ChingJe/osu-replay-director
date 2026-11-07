@@ -6,8 +6,8 @@
 
 import { jobElements } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt, groupPivot } from '@ord/core/edit';
-import type { FramePlan, PlayFacts } from '@ord/core/edit';
+import { effectiveTransition, framePlanAt, groupPivot } from '@ord/core/edit';
+import type { EffectiveTransition, FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import type { FollowedCard } from '../geometry/layer-place.ts';
@@ -128,6 +128,18 @@ export class PlanSource {
   playfieldAt(ms: number): LayoutRect | null {
     const plan = this.planned(ms).plan;
     return plan === null ? null : playfieldOfPlan(plan, this.resolvedRects());
+  }
+
+  /** The transitions into the clip `id` and out of it (into the clip after it): null for none. */
+  joinsAround(id: string): { into: EffectiveTransition | null; out: EffectiveTransition | null } {
+    const { state, facts } = this.config;
+    const context = { facts, frameMs: this.config.frameMs() };
+    const track = state.timeline.video.find((entry) => entry.clips.some((clip) => clip.id === id));
+    const next = track?.clips[(track?.clips.findIndex((clip) => clip.id === id) ?? -2) + 1];
+    return {
+      into: effectiveTransition(state.timeline, id, context),
+      out: next === undefined ? null : effectiveTransition(state.timeline, next.id, context),
+    };
   }
 
   private make(ms: number): FramePlan | null {
