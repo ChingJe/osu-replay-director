@@ -41,6 +41,9 @@ export async function dragField(
   keys: readonly ('Shift' | 'Alt' | 'Control')[] = [],
 ): Promise<FieldDrag> {
   await field.waitFor({ state: 'visible' });
+  // A panel with many rows scrolls: the press must land on the field, not on what is over its place.
+  // (Scrolled by the page itself: the panel may draw its rows again while Playwright waits for the node to be still.)
+  await field.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
