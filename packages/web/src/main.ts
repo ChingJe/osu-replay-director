@@ -7,6 +7,7 @@ import './ui/base.css';
 import './ui/controls.css';
 import './ui/containers.css';
 import './ui/backdrop.css';
+import './ui/volume-overlay.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/library.css';
@@ -42,6 +43,7 @@ import './settings/settings.css';
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
 import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
+import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
@@ -62,6 +64,7 @@ import { mountSaveIndicator } from './shell/save-indicator.ts';
 import { askUnsaved } from './shell/unsaved-dialog.ts';
 import { showToast } from './ui/toast.ts';
 import { installTooltips } from './ui/tooltip.ts';
+import { mountVolumeOverlay } from './ui/volume-overlay.ts';
 
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
@@ -145,6 +148,17 @@ function rememberPrefs(next: Prefs): void {
   if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
   if (keymapChanged) setTimelineKeymap(prefs.keymap);
   savePrefs(prefs);
+}
+
+/**
+ * Keeps `volume` (changed by the volume display) and shows it on the screen. The followers are
+ * told by the caller, once the mutes are settled.
+ */
+function applyVolume(volume: VolumeSettings): void {
+  prefs = { ...prefs, volume };
+  savePrefs(prefs);
+  if (screen?.kind === 'library') screen.view.setPrefs(prefs);
+  else screen?.view.setVolume(volume);
 }
 
 function showLibrary(): void {
@@ -294,7 +308,8 @@ async function start(): Promise<void> {
   setTimelineKeymap(prefs.keymap);
   void layoutPresets.refresh();
   installTooltips();
-  setVolumeHost({ volume: () => prefs.volume });
+  setVolumeHost({ volume: () => prefs.volume, apply: applyVolume });
+  mountVolumeOverlay();
   mountSaveIndicator();
   onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));
   // Only now can the window be asked before it closes.

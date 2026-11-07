@@ -1,15 +1,28 @@
-/** The shared mutes and followers of the volumes. */
+/** The shared volumes: one change shows everywhere, and a raised volume ends its mute. */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   currentMutes,
   currentVolume,
   followVolume,
-  noteVolume,
   setMuted,
   setStudioOpen,
+  setVolume,
   setVolumeHost,
 } from '../src/audio/volume-sync.ts';
 import { DEFAULT_VOLUME } from '../src/audio/volume.ts';
+import type { VolumeSettings } from '../src/audio/volume.ts';
+
+/** Installs a host that keeps the volumes in a variable; returns a reader of them. */
+function install(start: VolumeSettings = DEFAULT_VOLUME): () => VolumeSettings {
+  let volume = start;
+  setVolumeHost({
+    volume: () => volume,
+    apply: (next) => {
+      volume = next;
+    },
+  });
+  return () => volume;
+}
 
 afterEach(() => {
   setVolumeHost(null);
@@ -18,39 +31,53 @@ afterEach(() => {
   setStudioOpen(false);
 });
 
-describe('the volumes', () => {
-  it('are the host’s, or the defaults without one', () => {
-    expect(currentVolume()).toBe(DEFAULT_VOLUME);
-    const volume = { ...DEFAULT_VOLUME, music: 5 };
-    setVolumeHost({ volume: () => volume });
-    expect(currentVolume()).toBe(volume);
+describe('setVolume', () => {
+  it('keeps one volume, rounded and within 0-100, and tells the followers after the host has it', () => {
+    const read = install();
+    const seen: number[] = [];
+    followVolume(() => seen.push(read().music));
+    setVolume('music', 61.4);
+    setVolume('music', 250);
+    setVolume('music', -4);
+    expect(seen).toEqual([61, 100, 0]);
+    expect(read()).toEqual({ ...DEFAULT_VOLUME, music: 0 });
+    expect(currentVolume()).toBe(read());
   });
 
-  it('tell a follower of every change until its signal aborts', () => {
+  it('ignores a value that is not a number', () => {
+    const read = install();
+    setVolume('master', Number.NaN);
+    expect(read()).toEqual(DEFAULT_VOLUME);
+  });
+
+  it('stops telling a follower whose signal aborted', () => {
+    install();
     const control = new AbortController();
     let calls = 0;
     followVolume(() => calls++, control.signal);
-    noteVolume(DEFAULT_VOLUME, { ...DEFAULT_VOLUME, music: 1 });
+    setVolume('master', 10);
     control.abort();
-    noteVolume(DEFAULT_VOLUME, { ...DEFAULT_VOLUME, music: 2 });
+    setVolume('master', 11);
     expect(calls).toBe(1);
   });
 });
 
 describe('the mutes', () => {
   it('end when the muted volume is raised, but not when it is lowered or another one is raised', () => {
-    const before = { ...DEFAULT_VOLUME, master: 50, listen: 50 };
+    install({ ...DEFAULT_VOLUME, master: 50, listen: 50 });
     setMuted('master', true);
     setMuted('listen', true);
-    noteVolume(before, { ...before, master: 40, music: 90 });
+    setVolume('master', 40);
+    setVolume('music', 90);
     expect(currentMutes()).toEqual({ master: true, listen: true });
-    noteVolume(before, { ...before, master: 51 });
+    setVolume('master', 41);
     expect(currentMutes()).toEqual({ master: false, listen: true });
-    noteVolume(before, { ...before, listen: 51 });
+    setVolume('listen', 51);
     expect(currentMutes()).toEqual({ master: false, listen: false });
   });
 
   it('tell the followers when they change, and only then', () => {
+    install();
     let calls = 0;
     followVolume(() => calls++);
     setMuted('master', true);

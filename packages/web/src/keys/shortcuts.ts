@@ -39,9 +39,11 @@ export interface KeyChord {
 /**
  * Where a row's key works inside a screen. A row without a scope works on the whole screen;
  * a `timeline` row only while the timeline has the focus, so it can share its key with a row
- * of another scope (the arrows step a frame there and move a selection elsewhere).
+ * of another scope (the arrows step a frame there and move a selection elsewhere). A
+ * `volumeDisplay` row works only while the volume display shows (and not in the studio), which
+ * takes the key first; it clashes with no other row.
  */
-export type KeyScope = 'timeline';
+export type KeyScope = 'timeline' | 'volumeDisplay';
 
 /** A key bound to an action. */
 export interface ShortcutBinding<A> {
@@ -87,7 +89,15 @@ export interface KeyPress {
  * Shortcuts that work on every screen. `fullScreen` (F11) is the window's: the desktop app's
  * main process takes the key before the page sees it, so the row is only listed.
  */
-export type CommonAction = 'shortcuts' | 'close' | 'fullScreen';
+export type CommonAction =
+  | 'shortcuts'
+  | 'close'
+  | 'fullScreen'
+  | 'volumeUp'
+  | 'volumeDown'
+  | 'volumePrevious'
+  | 'volumeNext'
+  | 'volumeMute';
 
 /** Shortcuts of the library screen. */
 export type LibraryAction =
@@ -105,11 +115,15 @@ export type PlayerAction =
 
 const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
 
+/** An Alt chord (the volume keys). */
+const alt = (code: string): KeyChord => ({ code, shift: false, alt: true });
+
 const bind = <A>(chord: KeyChord, action: A): ShortcutBinding<A> => ({ chord, action });
 
 /**
  * F1 opens the shortcut list; Esc closes whatever is open on top (a popover, the manual, a
  * dialog); F11 puts the window in full screen (it belongs to the window, so it cannot change).
+ * The volume keys (Alt with the arrows, Ctrl+F4) are the volume display's; they are fixed too.
  */
 export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
   screen: 'common',
@@ -129,6 +143,19 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
     {
       bindings: [bind(key('F11'), 'fullScreen')],
       text: 'Fullscreen on / off (also the player’s fullscreen button)',
+    },
+    {
+      bindings: [bind(alt('ArrowUp'), 'volumeUp'), bind(alt('ArrowDown'), 'volumeDown')],
+      text: 'Volume up / down, and show the volume display (Alt+scroll does too)',
+    },
+    {
+      bindings: [bind(alt('ArrowLeft'), 'volumePrevious'), bind(alt('ArrowRight'), 'volumeNext')],
+      text: 'Pick Master, Music or Effects in the volume display (while it shows)',
+      scope: 'volumeDisplay',
+    },
+    {
+      bindings: [bind({ code: 'F4', shift: false, ctrl: true }, 'volumeMute')],
+      text: 'Mute / unmute (Master; Listen in the studio)',
     },
   ],
 };
@@ -279,6 +306,7 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
   if (WINDOW_KEYS.has(chord.code)) {
     return 'F11 (full screen) and F12 (developer tools) belong to the window; choose another key.';
   }
+  if (isVolumeKey(chord)) return 'This key changes the volume everywhere; choose another key.';
   if (id.startsWith('studio.')) return timelineKeyRefusal(chord);
   if (chord.ctrl === true || chord.alt === true) {
     return 'Keys with Ctrl, Alt or ⌘ work only for the timeline; choose another key.';
@@ -287,6 +315,12 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
     return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F10).';
   }
   return null;
+}
+
+/** The keys of the volume display that no row can take (Alt+←/→ are also the timeline's nudge). */
+function isVolumeKey(chord: KeyChord): boolean {
+  if (chord.ctrl === true && chord.code === 'F4') return true;
+  return chord.alt === true && (chord.code === 'ArrowUp' || chord.code === 'ArrowDown');
 }
 
 /**

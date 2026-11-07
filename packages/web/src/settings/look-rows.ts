@@ -266,3 +266,28 @@ export function volumeControl(ctx: SettingsContext, channel: VolumeChannel): HTM
     follow: (show) => followVolume(() => show(currentVolume()[channel]), ctx.signal),
   });
 }
+
+/** The keys that change the volume anywhere in the program, as a line of keys. */
+export function volumeKeysControl(): HTMLElement {
+  const key = (text: string): HTMLElement => el('kbd', { class: 'kbd', text });
+  return el('span', { class: 'setting-volume-keys faint' }, [
+    key('Alt'),
+    '+scroll · ',
+    key('Alt'),
+    '+',
+    key('↑'),
+    key('↓'),
+    ' adjust · ',
+    key('Alt'),
+    '+',
+    key('←'),
+    key('→'),
+    ' switch · ',
+    key('Ctrl'),
+    '+',
+    key('F4'),
+    ' mute · ',
+    key('F3'),
+    ' music preview (library)',
+  ]);
+}

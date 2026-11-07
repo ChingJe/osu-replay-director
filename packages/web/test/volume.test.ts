@@ -4,11 +4,14 @@ import { MusicPlayer } from '../src/audio/music-player.ts';
 import { SampleBank } from '../src/audio/sample-bank.ts';
 import {
   DEFAULT_VOLUME,
+  INITIAL_STEP,
   applyVolume,
   audibleVolume,
   normalizePercent,
   volumeGain,
+  volumeStep,
 } from '../src/audio/volume.ts';
+import type { StepState } from '../src/audio/volume.ts';
 import { setMuted } from '../src/audio/volume-sync.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
 import { listenGain } from '../src/studio/listen-control.ts';
@@ -123,5 +126,92 @@ describe('audibleVolume', () => {
       ...volume,
       listen: 0,
     });
+  });
+});
+
+describe('volumeStep', () => {
+  /** Runs the steps `[amount, precise, at]` from `value`; the values after each. */
+  function run(
+    value: number,
+    steps: readonly (readonly [number, boolean, number])[],
+    from: StepState = INITIAL_STEP,
+  ): number[] {
+    const values: number[] = [];
+    let state = from;
+    for (const [amount, precise, at] of steps) {
+      const result = volumeStep(state, value, amount, precise, at);
+      state = result.state;
+      value = result.value;
+      values.push(value);
+    }
+    return values;
+  }
+
+  it('changes the volume by one percent for a single step, up or down', () => {
+    expect(run(50, [[1, false, 1000]])).toEqual([51]);
+    expect(run(50, [[-1, false, 1000]])).toEqual([49]);
+  });
+
+  it('speeds up in a quick run: 1, 1.8 and 3.24 steps (rounded to a whole percent)', () => {
+    // 50 -> 51 -> 52.8 (53) -> 56.24 (56).
+    expect(
+      run(50, [
+        [1, false, 1000],
+        [1, false, 1050],
+        [1, false, 1100],
+      ]),
+    ).toEqual([51, 53, 56]);
+  });
+
+  it('starts again from a single step after a pause of 150 ms', () => {
+    // 150 ms between is still a run (x1.8), 151 ms is not.
+    expect(
+      run(50, [
+        [1, false, 1000],
+        [1, false, 1150],
+      ]),
+    ).toEqual([51, 53]);
+    expect(
+      run(50, [
+        [1, false, 1000],
+        [1, false, 1151],
+      ]),
+    ).toEqual([51, 52]);
+  });
+
+  it('never takes a step of more than five times the first', () => {
+    const times = Array.from({ length: 10 }, (_, i) => [1, false, 1000 + i * 10] as const);
+    const values = run(0, times);
+    const steps = values.map((value, i) => value - (values[i - 1] ?? 0));
+    expect(Math.max(...steps)).toBe(5);
+    expect(steps.at(-1)).toBe(5);
+  });
+
+  it('adds up the small amounts of a touchpad and changes the volume once a whole percent is reached', () => {
+    expect(
+      run(50, [
+        [0.3, true, 1000],
+        [0.3, true, 1010],
+        [0.4, true, 1020],
+      ]),
+    ).toEqual([50, 50, 51]);
+    expect(
+      run(50, [
+        [-0.6, true, 1000],
+        [-0.6, true, 1010],
+      ]),
+    ).toEqual([50, 49]);
+  });
+
+  it('keeps the volume within 0 and 100', () => {
+    expect(run(100, [[1, false, 1000]])).toEqual([100]);
+    expect(run(0, [[-1, false, 1000]])).toEqual([0]);
+    expect(
+      run(98, [
+        [1, false, 1000],
+        [1, false, 1010],
+        [1, false, 1020],
+      ]),
+    ).toEqual([99, 100, 100]);
   });
 });

@@ -1,0 +1,155 @@
+/* The volume display: round meters in the bottom right corner of the window (see volume-overlay.ts). */
+.volume-overlay {
+  /* A popover has the browser's own box (centered, bordered); this one is placed by hand. */
+  position: fixed;
+  inset: auto 18px var(--volume-overlay-bottom, 18px) auto;
+  margin: 0;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 100ms linear;
+}
+
+.volume-overlay[data-shown] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.volume-overlay__rings {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.volume-ring {
+  --ring-color: var(--color-accent);
+  --ring-size: 66px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: ns-resize;
+  transition: transform 150ms var(--ease-out);
+}
+
+.volume-ring[data-meter='master'] {
+  --ring-color: #ff7fb0;
+  --ring-size: 88px;
+}
+
+.volume-ring[data-meter='effects'] {
+  --ring-color: #5fd3e8;
+}
+
+.volume-ring[data-meter='listen'] {
+  --ring-size: 92px;
+}
+
+.volume-ring[data-selected] {
+  transform: scale(1.06);
+}
+
+.volume-ring__gauge {
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+}
+
+.volume-ring[data-selected] .volume-ring__gauge {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ring-color) 70%, transparent));
+}
+
+.volume-ring__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.volume-ring__svg circle {
+  fill: none;
+  stroke-width: 9;
+}
+
+.volume-ring__track {
+  stroke: rgba(255, 255, 255, 0.13);
+}
+
+.volume-ring__fill {
+  stroke: var(--ring-color);
+  stroke-linecap: round;
+  transition: stroke-dasharray 120ms;
+}
+
+.volume-ring[data-muted] .volume-ring__fill {
+  stroke: var(--color-text-disabled);
+}
+
+.volume-ring__number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 calc(var(--ring-size) * 0.3) / 1 var(--font-display);
+}
+
+.volume-ring__label {
+  font: 600 10.5px / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--color-text-2);
+}
+
+.volume-ring[data-selected] .volume-ring__label {
+  color: #fff;
+}
+
+.volume-ring__mute {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--color-text-2);
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.volume-ring__mute:hover {
+  color: #fff;
+}
+
+.volume-ring__mute .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.volume-overlay__hint {
+  font: 500 10.5px / 14px var(--font-mono);
+  color: var(--color-text-3);
+  white-space: nowrap;
+}
+
+.volume-overlay__keys {
+  font-family: var(--font-keys);
+}

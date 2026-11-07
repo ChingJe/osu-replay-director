@@ -341,6 +341,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'volume-master',
     category: 'playback',
     label: 'Master volume',
+    description:
+      'Listening preferences only. They never change the exported video: its mix is set in the studio’s Mixer. The volume display (Alt+arrows) changes the same three values.',
     keywords: 'volume sound audio',
     help: 'volume',
   },
@@ -357,6 +359,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Effects volume',
     description: 'The hitsounds.',
     keywords: 'volume hitsound sfx',
+    help: 'volume',
+  },
+  {
+    id: 'volume-keys',
+    category: 'playback',
+    label: 'Volume keys',
+    description:
+      'They work on every screen. Alt+←/→ switch between Master, Music and Effects while the volume display shows; in the studio the display has the Listen volume only.',
+    keywords: 'volume shortcut keys alt scroll mute ctrl f4 f3',
     help: 'volume',
   },
   // ---- Video export

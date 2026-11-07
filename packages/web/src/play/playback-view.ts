@@ -127,6 +127,8 @@ export interface MountedPlayback {
   dispose(): void;
   /** The Playback settings or the volumes were changed elsewhere (the settings): shown at once. */
   setPrefs(look: PlaybackPrefs, volume: VolumeSettings): void;
+  /** The volumes were changed elsewhere (the volume display): shown at once. */
+  setVolume(volume: VolumeSettings): void;
   /**
    * Pauses it while something covers it (the settings); the function returned plays it on if it
    * was playing.
@@ -223,6 +225,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       timelineRules = exported.timeline;
       latest = { ...latest, playback, volume };
       mounted.setPrefs(playback, volume);
+    },
+    setVolume(volume) {
+      latest = { ...latest, volume };
+      mounted.setVolume(volume);
     },
     hold: () => mounted.hold(),
   };
@@ -782,6 +788,7 @@ function mountOnce(
       setVolume(nextVolume);
       wake();
     },
+    setVolume,
     hold() {
       const wasPlaying = controller.playing;
       controller.pause();

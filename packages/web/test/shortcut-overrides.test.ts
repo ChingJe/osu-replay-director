@@ -37,9 +37,15 @@ describe('the rebindable rows', () => {
       for (const row of table.rows) {
         // The timeline's rows (`studio.*`) are all rebindable, see timeline-keys.test.ts.
         if (row.scope === 'timeline') continue;
-        // Esc always closes or goes back, and F11 is the window's: neither can change.
-        const code = row.bindings[0]!.chord.code;
-        const single = row.bindings.length === 1 && code !== 'Escape' && code !== 'F11';
+        // Esc always closes or goes back, F11 is the window's, and the volume display's keys are
+        // fixed (they carry Ctrl or Alt): none of these can change.
+        const { code, ctrl, alt } = row.bindings[0]!.chord;
+        const single =
+          row.bindings.length === 1 &&
+          code !== 'Escape' &&
+          code !== 'F11' &&
+          ctrl !== true &&
+          alt !== true;
         expect(row.id !== undefined, row.text).toBe(single);
         if (row.id === undefined) continue;
         expect(row.id.startsWith(`${table.screen}.`)).toBe(true);

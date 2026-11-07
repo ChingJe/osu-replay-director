@@ -42,6 +42,7 @@ import {
   skipIntroControl,
   themeControl,
   volumeControl,
+  volumeKeysControl,
 } from './look-rows.ts';
 import type {
   SettingsContext,
@@ -137,6 +138,7 @@ const BUILDERS: Readonly<
   'volume-master': { build: (ctx) => volumeControl(ctx, 'master') },
   'volume-music': { build: (ctx) => volumeControl(ctx, 'music') },
   'volume-effects': { build: (ctx) => volumeControl(ctx, 'effects') },
+  'volume-keys': { build: volumeKeysControl },
   encoder: { build: encoderControl },
   codec: { build: codecControl, shown: (ctx) => !usesFfmpeg(ctx) },
   ffmpeg: { build: ffmpegControl, shown: usesFfmpeg },

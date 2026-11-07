@@ -268,7 +268,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'volume',
     title: 'Volume',
     body: [
-      'The volume button opens three sliders: Master for everything, Music for the song and Effects for the hitsounds.',
+      'The volume button opens three sliders: Master for everything, Music for the song and Effects for the hitsounds. The volume display (Alt+arrows, on every screen) changes the same three values.',
       'The volumes are remembered for the next playback.',
       'In the studio the preview plays at the Listen volume beside the In and Out controls instead (80% to start with), with a mute button. It changes only what you hear: the video is mixed by the project, never by these sliders.',
     ],
@@ -375,10 +375,33 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: SHORTCUTS_TOPIC,
     title: 'Keyboard shortcuts',
     body: [
-      'F1 shows the shortcuts of the current screen. Hold no Ctrl or Alt with them.',
+      'F1 shows the shortcuts of the current screen.',
       'Keys of a single key can be changed in the settings (the gear), category Keyboard shortcuts; the lists here show the keys as changed.',
     ],
     keywords: ['keyboard', 'keys', 'hotkeys', 'F1', 'Esc'],
+    screen: 'common',
+  },
+  {
+    id: 'volume-display',
+    title: 'The volume display',
+    body: [
+      'Alt+↑ / Alt+↓, or Alt with the mouse wheel, change the volume from any screen and show round meters in the bottom right corner for Master, Music and Effects. Alt+← / Alt+→ pick which one while they show. Ctrl+F4 mutes Master (it stays muted until the app closes, and turning the volume up ends it).',
+      'Point at a meter and turn the wheel, or drag it up and down, to change that one. The meters fade after a second, unless the pointer is on them. In the studio there is one meter, the Listen volume, which is the same as the slider beside the In and Out controls.',
+      'These volumes are what you hear. They never change an exported video. Unlike in osu!, the first Alt+↑ / Alt+↓ already changes the volume. The same three values are in the settings, under Playback.',
+    ],
+    keywords: [
+      'volume',
+      'mute',
+      'alt',
+      'scroll',
+      'wheel',
+      'ctrl f4',
+      'master',
+      'music',
+      'effects',
+      'listen',
+      'sound',
+    ],
     screen: 'common',
   },
   {

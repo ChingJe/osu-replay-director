@@ -96,6 +96,10 @@ describe('windowKeyAction', () => {
       press('Alt'),
       press('ArrowLeft', { alt: true }),
       press('ArrowRight', { alt: true }),
+      // The volume keys: Ctrl+F4 closes a window in Windows applications, here it mutes.
+      press('F4', { control: true }),
+      press('ArrowUp', { alt: true }),
+      press('ArrowDown', { alt: true }),
       press('F5'),
       press('F1'),
       press('f'),

@@ -28,3 +28,14 @@ export function controlUsesKey(target: Element | null, key: string): boolean {
   if (target.matches('button, summary')) return key === ' ' || key === 'Enter';
   return false;
 }
+
+/**
+ * Whether `target` is somewhere to type text (a text-like field, a text area, an editable
+ * element): the keys that move its caret are its own then.
+ */
+export function isTextEntry(target: Element | null): boolean {
+  if (!target?.matches) return false;
+  return target.matches(
+    'input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="file"], [type="image"]), textarea, [contenteditable]:not([contenteditable="false"])',
+  );
+}

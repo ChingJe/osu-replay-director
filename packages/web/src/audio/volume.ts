@@ -77,3 +77,58 @@ export function audibleVolume(
     listen: mutes.listen ? 0 : volume.listen,
   };
 }
+
+/** One step of an adjustment, in percent. */
+const STEP_PERCENT = 1;
+/** Every step in a quick run is this many times the step before it, up to `MAX_STEP_FACTOR`. */
+const STEP_ACCELERATION = 1.8;
+const MAX_STEP_FACTOR = 5;
+/** A pause this long (ms) ends a run: the next step is a single one again. */
+export const STEP_RUN_GAP_MS = 150;
+
+/** What `volumeStep` remembers between two adjustments. */
+export interface StepState {
+  /** When the last step was taken, ms; -Infinity before any. */
+  readonly at: number;
+  /** The factor of the last step. */
+  readonly factor: number;
+  /** The part of a precise (touchpad) scroll not yet applied, percent. */
+  readonly remainder: number;
+}
+
+export const INITIAL_STEP: StepState = Object.freeze({
+  at: Number.NEGATIVE_INFINITY,
+  factor: 1,
+  remainder: 0,
+});
+
+/**
+ * The volume after one adjustment of `amount` (a signed number of steps; a fraction of a step
+ * when `precise`). Steps in a quick run grow (x1.8 each, five times a step at most) and a pause
+ * of 150 ms starts again from a single step. Precise amounts (a touchpad's small scrolls) add
+ * up and change the volume once a whole percent is reached. The result is a whole percent, 0-100.
+ */
+export function volumeStep(
+  state: StepState,
+  value: number,
+  amount: number,
+  precise: boolean,
+  now: number,
+): { value: number; state: StepState } {
+  if (precise) {
+    const sum = state.remainder + amount * STEP_PERCENT;
+    const whole = Math.trunc(sum + Math.sign(sum) * 1e-9);
+    return {
+      value: Math.round(Math.min(100, Math.max(0, value + whole))),
+      state: { at: now, factor: 1, remainder: sum - whole },
+    };
+  }
+  const factor =
+    now - state.at <= STEP_RUN_GAP_MS
+      ? Math.min(MAX_STEP_FACTOR, state.factor * STEP_ACCELERATION)
+      : 1;
+  return {
+    value: Math.round(Math.min(100, Math.max(0, value + amount * STEP_PERCENT * factor))),
+    state: { at: now, factor, remainder: 0 },
+  };
+}

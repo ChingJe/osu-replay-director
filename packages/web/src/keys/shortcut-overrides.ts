@@ -88,6 +88,7 @@ export function shortcutEntries(overrides: ShortcutOverrides): ShortcutEntry[] {
 
 /** Whether rows of `a` and `b` can be set off by the same press. */
 function sameScope(a: ShortcutEntry, b: ShortcutEntry): boolean {
+  if (a.scope === 'volumeDisplay' || b.scope === 'volumeDisplay') return false;
   if (a.screen === 'common' || b.screen === 'common') return true;
   return a.screen === b.screen && a.scope === b.scope;
 }

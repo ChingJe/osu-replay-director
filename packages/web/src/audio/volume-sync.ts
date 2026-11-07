@@ -10,13 +10,15 @@
  * of the player.
  */
 
-import { DEFAULT_VOLUME, applyVolume, audibleVolume } from './volume.ts';
+import { DEFAULT_VOLUME, applyVolume, audibleVolume, normalizePercent } from './volume.ts';
 import type { VolumeMutes, VolumeSettings, VolumeTargets } from './volume.ts';
 
 /** What the page's owner does for the volumes. */
 export interface VolumeHost {
   /** The volumes now. */
   volume(): VolumeSettings;
+  /** Keeps `next` as the volumes and shows it on the screen. Does not call `volumeChanged`. */
+  apply(next: VolumeSettings): void;
 }
 
 /** The volume that has a mute: all but the music and the effects. */
@@ -74,6 +76,16 @@ export function noteVolume(before: VolumeSettings, after: VolumeSettings): void 
   volumeChanged();
 }
 
+/** Sets one volume, in percent (rounded and kept within 0-100), and shows it everywhere. */
+export function setVolume(channel: keyof VolumeSettings, percent: number): void {
+  if (host === null) return;
+  const before = host.volume();
+  const value = normalizePercent(percent) ?? before[channel];
+  const after = { ...before, [channel]: value };
+  host.apply(after);
+  noteVolume(before, after);
+}
+
 /** Mutes or un-mutes `channel`. */
 export function setMuted(channel: MutableChannel, muted: boolean): void {
   if (mutes[channel] === muted) return;
@@ -86,4 +98,8 @@ export function setStudioOpen(open: boolean): void {
   if (studioOpen === open) return;
   studioOpen = open;
   volumeChanged();
+}
+
+export function isStudioOpen(): boolean {
+  return studioOpen;
 }

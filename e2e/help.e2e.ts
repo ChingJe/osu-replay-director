@@ -88,8 +88,9 @@ describe('the help', () => {
       page.$$eval('section[data-topic]:not([hidden])', (elements) =>
         elements.map((element) => element.getAttribute('data-topic')),
       );
-    expect(await visible()).toEqual(['volume']);
-    expect(await page.textContent('[data-manual="count"]')).toBe('1 matching section');
+    // The volume topics, and the shortcut list (its volume keys name them).
+    expect(await visible()).toEqual(['volume', 'shortcuts', 'volume-display']);
+    expect(await page.textContent('[data-manual="count"]')).toBe('3 matching sections');
     expect(await page.locator('section[data-topic="volume"] mark').allTextContents()).toEqual(
       expect.arrayContaining(['Music', 'Effects']),
     );

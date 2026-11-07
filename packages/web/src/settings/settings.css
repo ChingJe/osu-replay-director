@@ -742,3 +742,7 @@
     padding: var(--space-5) var(--space-5) var(--space-10);
   }
 }
+
+.setting-volume-keys {
+  line-height: 2;
+}

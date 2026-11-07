@@ -143,7 +143,14 @@ describe('the shortcut tables', () => {
       ['F3'],
       ['Del'],
     ]);
-    expect(labels(COMMON_SHORTCUTS)).toEqual([['F1'], ['Esc'], ['F11']]);
+    expect(labels(COMMON_SHORTCUTS)).toEqual([
+      ['F1'],
+      ['Esc'],
+      ['F11'],
+      ['Alt+↑', 'Alt+↓'],
+      ['Alt+←', 'Alt+→'],
+      ['Ctrl+F4'],
+    ]);
   });
 
   it('describe every speed key in the speed row', () => {
@@ -268,7 +275,10 @@ describe('the manual search', () => {
   });
 
   it('finds the shortcuts by the real manual’s words', () => {
-    expect(searchTopics(HELP_TOPICS, 'volume effects').map((t) => t.id)).toEqual(['volume']);
+    expect(searchTopics(HELP_TOPICS, 'volume effects').map((t) => t.id)).toEqual([
+      'volume',
+      'volume-display',
+    ]);
     expect(searchTopics(HELP_TOPICS, 'osz').map((t) => t.id)).toContain('import');
   });
 
