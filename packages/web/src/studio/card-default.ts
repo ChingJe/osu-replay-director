@@ -5,7 +5,7 @@
  */
 
 import type { Transition } from '@ord/core/edit';
-import { joinKind } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, joinKind } from '@ord/core/edit';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { StudioState } from './studio-state.ts';
@@ -31,8 +31,11 @@ export function cardDefaultFrom(
   join: { kind: 'card'; card: 'left' | 'right' | 'both' },
   before: Readonly<Transition>,
 ): Transition {
-  if (join.card !== 'both' || !('align' in before)) return { ...current };
-  return { ...current, align: before.align, fadeGameplaySound: before.fadeGameplaySound };
+  if (join.card !== 'both') return { ...current };
+  // A default that is a cut has no alignment to keep: the usual one stands.
+  const kept = 'align' in before ? before : DEFAULT_TIMELINE_RULES.cardTransition;
+  const { align, fadeGameplaySound } = 'align' in kept ? kept : current;
+  return { ...current, align, fadeGameplaySound };
 }
 
 /** Makes the transition into the clip `clipId` the default for cards; says so in a toast. */

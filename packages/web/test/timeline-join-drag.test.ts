@@ -209,6 +209,14 @@ describe('making a card join’s transition the default', () => {
     });
   });
 
+  it('takes the usual alignment between two cards when the default is a cut', () => {
+    const current = { ...CENTRED, durationMs: 1000 } as const;
+    expect(cardDefaultFrom(current, { kind: 'card', card: 'both' }, { kind: 'cut' })).toEqual({
+      ...CARD_SIDE,
+      durationMs: 1000,
+    });
+  });
+
   it('writes the settings and tells it in a toast', () => {
     const { state, play, set } = setUp();
     const id = play().id;
