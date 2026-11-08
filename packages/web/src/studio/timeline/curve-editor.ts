@@ -8,7 +8,7 @@
 
 import type { Curve } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { attachScrub } from '../scrub.ts';
+import { attachScrub } from '../number-scrub.ts';
 import type { StudioState } from '../studio-state.ts';
 import { setCurve } from './key-actions.ts';
 import { isLastSelection, keyOf, propertyLabel } from './key-model.ts';

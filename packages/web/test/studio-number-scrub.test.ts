@@ -4,7 +4,7 @@
  * what the user already typed, or the next key would replace it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachScrub } from '../src/studio/scrub.ts';
+import { attachScrub } from '../src/studio/number-scrub.ts';
 
 class FakeInput extends EventTarget {
   dataset: Record<string, string> = {};

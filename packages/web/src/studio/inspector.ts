@@ -32,7 +32,7 @@ import { formRow, numberField } from './options-form.ts';
 import { editLayout, styleRows } from './panel/element-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
-import { isScrubbing } from './scrub.ts';
+import { isScrubbing } from './number-scrub.ts';
 import { elementNames } from './timeline/labels.ts';
 import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';

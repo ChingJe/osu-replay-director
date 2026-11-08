@@ -12,8 +12,8 @@ import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
-import { attachScrub } from './scrub.ts';
-import type { ScrubConfig } from './scrub.ts';
+import { attachScrub } from './number-scrub.ts';
+import type { ScrubConfig } from './number-scrub.ts';
 
 /** A form row: a label and its control. */
 export function formRow(label: string, control: HTMLElement): HTMLElement {
@@ -46,7 +46,7 @@ function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => v
 
 /**
  * A number field; `onCommit` gets a finite number when the user leaves it or presses Enter. With
- * `scrub` the field can also be dragged sideways to change its value (see `scrub.ts`).
+ * `scrub` the field can also be dragged sideways to change its value (see `number-scrub.ts`).
  */
 export function numberField(config: {
   /** The number shown; null leaves the field empty (a value that is not set). */
