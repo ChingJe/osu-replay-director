@@ -9,7 +9,6 @@ import { el } from '../dom.ts';
 import { retrySaves } from '../save-guard.ts';
 import { ago } from '../time-ago.ts';
 import { icon } from '../ui/icons.ts';
-import type { VersionFile } from './version-actions.ts';
 import { showToast } from '../ui/toast.ts';
 import { onWriteStatus, writeStatusOf } from './project-files.ts';
 import type { WriteStatus } from './project-files.ts';
@@ -52,7 +51,7 @@ export interface SaveStatusHost {
 
 export class SaveStatusChip {
   readonly element: HTMLElement;
-  private readonly host: SaveStatusHost & Pick<VersionFile, 'play'>;
+  private readonly host: SaveStatusHost;
   private readonly name: HTMLButtonElement;
   private readonly nameText: HTMLElement;
   private readonly chip: HTMLElement;
@@ -65,10 +64,7 @@ export class SaveStatusChip {
   /**
    * `openMenu` is called with the name's button when it is pressed (the menu of the versions).
    */
-  constructor(
-    host: SaveStatusHost & Pick<VersionFile, 'play'>,
-    openMenu: (anchor: HTMLElement) => void,
-  ) {
+  constructor(host: SaveStatusHost, openMenu: (anchor: HTMLElement) => void) {
     this.host = host;
     this.nameText = el('span', { class: 'studio-project__text', text: host.name() });
     this.name = el(
@@ -139,8 +135,6 @@ export class SaveStatusChip {
     if (key === this.shown) return;
     this.shown = key;
     this.nameText.textContent = name;
-    // The title beside it says the same while the version is named for the play.
-    this.name.dataset.titled = String(name === this.host.play().title);
     this.chip.dataset.state = flashing ? 'flash' : state.kind;
     this.name.dataset.draft = String(state.kind === 'draft');
     const tips: Record<SaveState['kind'], string> = {

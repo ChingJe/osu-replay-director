@@ -4,16 +4,17 @@
 }
 .studio-project {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 .studio-project__name {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
-  min-width: 0;
+  min-width: 32px;
   max-width: 220px;
   height: 26px;
   padding: 0 var(--space-1-5) 0 var(--space-2);
@@ -45,14 +46,11 @@
   font-weight: var(--weight-medium);
 }
 /*
- * On a narrower window the name is left to the title beside it while it is the same (the menu's
- * button is then its arrow alone); a name of its own keeps a few letters.
+ * On a narrower window the name takes the title's place (it is the title while the version is
+ * named for the play), and gives way itself before the bar overflows, to its arrow alone.
  */
 @media (max-width: 1759px) {
-  .studio-project__name {
-    max-width: 120px;
-  }
-  .studio-project__name[data-titled='true'] .studio-project__text {
+  .playback[data-studio] .playback-title {
     display: none;
   }
 }

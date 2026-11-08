@@ -61,7 +61,7 @@ async function edit(): Promise<void> {
 }
 
 describe('the save state in the header', () => {
-  it('stays readable in full on a narrow window, the title giving way first', async () => {
+  it('stays readable in full on a narrow window, the name taking the title’s place', async () => {
     await open();
     for (const [width, height] of [
       [1280, 720],
@@ -83,13 +83,15 @@ describe('the save state in the header', () => {
         expect(box.cut, `${width} ${label}: the state is cut`).toBe(false);
         expect(box.right).toBeLessThanOrEqual(width);
         expect(box.text).toBe(label === 'draft' ? 'Unsaved draft' : 'Saved · just now');
-        // The bar itself does not overflow, and the title is what was shortened.
+        // The bar itself does not overflow; the name (the version's menu) stands where the title was.
         const bar = await page.locator('.playback-top').evaluate((node) => ({
           over: node.scrollWidth > node.clientWidth + 1,
           title: (node.querySelector('.playback-title') as HTMLElement).clientWidth,
+          name: (node.querySelector('[data-studio="project-name"]') as HTMLElement).clientWidth,
         }));
         expect(bar.over, `${width} ${label}: the bar overflows`).toBe(false);
-        expect(bar.title, `${width} ${label}: the title is gone`).toBeGreaterThan(50);
+        expect(bar.title, `${width} ${label}: the title is still there`).toBe(0);
+        expect(bar.name, `${width} ${label}: the name is gone`).toBeGreaterThan(30);
         await page.screenshot({
           path: path.join(screenshotDir, `studio-save-bar-${width}-${label}.png`),
           clip: { x: 0, y: 0, width, height: 44 },
