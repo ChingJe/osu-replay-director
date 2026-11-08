@@ -31,7 +31,11 @@ export function settingsButton(onClick: () => void): HTMLButtonElement {
  * The project's menu: export the project as a file. The project is written first (`keep`, which
  * also makes the file of a play not changed yet), so that the file holds what the studio shows.
  */
-export function projectMenuButton(key: string, keep: () => Promise<void>): HTMLButtonElement {
+export function projectMenuButton(project: {
+  /** The id of the project's file; null while it is a draft with none. */
+  readonly id: string | null;
+  keep(): Promise<void>;
+}): HTMLButtonElement {
   const button = el(
     'button',
     {
@@ -54,8 +58,9 @@ export function projectMenuButton(key: string, keep: () => Promise<void>): HTMLB
         name: 'export-project',
         run: () => {
           void (async () => {
-            await keep();
-            const found = (await call('projects.list', {})).find((entry) => entry.key === key);
+            await project.keep();
+            const { id } = project;
+            const found = (await call('projects.list', {})).find((entry) => entry.id === id);
             if (found === undefined) {
               showToast('The project has not been saved yet; try again in a moment.', 'warning');
             } else {

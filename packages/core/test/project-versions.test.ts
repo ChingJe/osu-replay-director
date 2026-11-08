@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest';
+import { isProjectId, newProjectId, playKeyOf } from '../src/api-projects.ts';
+import type { ProjectMeta, ProjectPlay, ProjectSummary } from '../src/api-projects.ts';
+import {
+  checkProjectMeta,
+  freeProjectName,
+  latestVersion,
+  nextProjectName,
+  projectNameProblem,
+  versionNames,
+} from '../src/project-versions.ts';
+
+const REPLAY: ProjectPlay = { kind: 'replay', hash: 'a'.repeat(32) };
+const AUTO: ProjectPlay = { kind: 'auto', md5: 'b'.repeat(32) };
+
+const META: ProjectMeta = {
+  name: 'Song',
+  plays: [REPLAY],
+  title: 'Artist - Song [Hard]',
+  subtitle: 'Replay by someone',
+  beatmapMd5: 'c'.repeat(32),
+  durationMs: 90_000,
+  mediaCount: 2,
+  createdAt: 1000,
+};
+
+describe('project ids', () => {
+  it('are 12 characters of 0-9 and a-z, and different every time', () => {
+    const ids = new Set(Array.from({ length: 500 }, () => newProjectId()));
+    expect(ids.size).toBe(500);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-z]{12}$/);
+    // Every character of the alphabet turns up, so that none is left out.
+    const seen = new Set([...ids].join(''));
+    expect(seen.size).toBe(36);
+  });
+
+  it('are told from other strings, such as the 32 characters the files of keys had', () => {
+    expect(isProjectId('0123456789ab')).toBe(true);
+    for (const value of [
+      '',
+      'abc',
+      'ABCDEFGHIJKL',
+      '0123456789abc',
+      'a'.repeat(32),
+      '../etc/pas',
+      12,
+      null,
+    ]) {
+      expect(isProjectId(value), String(value)).toBe(false);
+    }
+  });
+});
+
+describe('the key of a play', () => {
+  it('is the same for the same play and different for another', () => {
+    expect(playKeyOf(REPLAY)).toBe(`replay:${'a'.repeat(32)}`);
+    expect(playKeyOf(AUTO)).toBe(`auto:${'b'.repeat(32)}`);
+    expect(playKeyOf({ kind: 'replay', hash: 'a'.repeat(32) })).toBe(playKeyOf(REPLAY));
+    // The same digits as a replay and as a difficulty are not the same play.
+    expect(playKeyOf({ kind: 'auto', md5: 'a'.repeat(32) })).not.toBe(playKeyOf(REPLAY));
+  });
+});
+
+describe('the name of a version', () => {
+  it('is 1 to 80 characters without the spaces around it, and has no control characters', () => {
+    expect(projectNameProblem('Final cut')).toBeNull();
+    expect(projectNameProblem('x'.repeat(80))).toBeNull();
+    expect(projectNameProblem(`  ${'x'.repeat(80)}  `)).toBeNull();
+    expect(projectNameProblem('x'.repeat(81))).toMatch(/80/);
+    expect(projectNameProblem('')).toMatch(/empty/);
+    expect(projectNameProblem('   ')).toMatch(/empty/);
+    expect(projectNameProblem('tab\there')).toMatch(/control/);
+    expect(projectNameProblem('line\nbreak')).toMatch(/control/);
+    expect(projectNameProblem('nul\0')).toMatch(/control/);
+    expect(projectNameProblem('del\u007f')).toMatch(/control/);
+    // Characters count, not UTF-16 units.
+    expect(projectNameProblem('🎵'.repeat(80))).toBeNull();
+    expect(projectNameProblem('🎵'.repeat(81))).not.toBeNull();
+  });
+
+  it('for a copy is the first free "<name> <n>", counting on from a number that ends the name', () => {
+    expect(nextProjectName('A', [])).toBe('A 2');
+    expect(nextProjectName('A', ['A'])).toBe('A 2');
+    expect(nextProjectName('A', ['A', 'A 2'])).toBe('A 3');
+    // Not "Final cut 2 2".
+    expect(nextProjectName('Final cut 2', ['Final cut', 'Final cut 2'])).toBe('Final cut 3');
+    expect(nextProjectName('Final cut 2', [])).toBe('Final cut 2');
+    expect(nextProjectName('Final cut 7', ['Final cut 2'])).toBe('Final cut 3');
+    // A gap is filled; case is not a difference.
+    expect(nextProjectName('A', ['A 2', 'A 4'])).toBe('A 3');
+    expect(nextProjectName('A', ['a 2'])).toBe('A 3');
+    expect(nextProjectName('é', ['é 2'.normalize('NFD')])).toBe('é 3');
+    // A number that is part of the name, not a copy's, has no space before it.
+    expect(nextProjectName('Song2024', [])).toBe('Song2024 2');
+    // The result still fits a name.
+    const long = 'x'.repeat(80);
+    const next = nextProjectName(long, [long]);
+    expect(next).toBe(`${'x'.repeat(78)} 2`);
+    expect(projectNameProblem(next)).toBeNull();
+  });
+
+  it('is kept as it is when it is free', () => {
+    expect(freeProjectName('Song', [])).toBe('Song');
+    expect(freeProjectName('Song', ['Other'])).toBe('Song');
+    expect(freeProjectName('Song', ['song'])).toBe('Song 2');
+    expect(freeProjectName('Song', ['Song', 'Song 2'])).toBe('Song 3');
+  });
+});
+
+function summary(
+  id: string,
+  over: { modifiedAt?: number; createdAt?: number; plays?: ProjectPlay[]; damaged?: boolean },
+): ProjectSummary {
+  const damaged = over.damaged ?? false;
+  return {
+    id,
+    meta: damaged
+      ? null
+      : { ...META, name: id, plays: over.plays ?? [REPLAY], createdAt: over.createdAt ?? 0 },
+    modifiedAt: over.modifiedAt ?? 0,
+    bytes: 10,
+    damaged,
+  };
+}
+
+describe('the version a play opens with', () => {
+  it('is the one saved last', () => {
+    const projects = [
+      summary('older', { modifiedAt: 100 }),
+      summary('newest', { modifiedAt: 300 }),
+      summary('middle', { modifiedAt: 200 }),
+    ];
+    expect(latestVersion(projects, REPLAY)?.id).toBe('newest');
+  });
+
+  it('is decided by the time it was made, then the smaller id, whatever the order of the list', () => {
+    const projects = [
+      summary('b', { modifiedAt: 100, createdAt: 5 }),
+      summary('c', { modifiedAt: 100, createdAt: 9 }),
+      summary('a', { modifiedAt: 100, createdAt: 9 }),
+      summary('d', { modifiedAt: 99, createdAt: 99 }),
+    ];
+    for (const order of [
+      [0, 1, 2, 3],
+      [3, 2, 1, 0],
+      [2, 0, 3, 1],
+      [1, 3, 0, 2],
+    ]) {
+      expect(
+        latestVersion(
+          order.map((i) => projects[i]!),
+          REPLAY,
+        )?.id,
+      ).toBe('a');
+    }
+  });
+
+  it('ignores damaged files and the versions of other plays; none gives null', () => {
+    const projects = [
+      summary('damaged', { modifiedAt: 900, damaged: true }),
+      summary('other', { modifiedAt: 800, plays: [AUTO] }),
+      summary('mine', { modifiedAt: 100 }),
+    ];
+    expect(latestVersion(projects, REPLAY)?.id).toBe('mine');
+    expect(latestVersion(projects, AUTO)?.id).toBe('other');
+    expect(latestVersion(projects, { kind: 'auto', md5: 'f'.repeat(32) })).toBeNull();
+    expect(latestVersion([], REPLAY)).toBeNull();
+  });
+
+  it('is found by any play of a project, and names are those of the play’s versions only', () => {
+    const projects = [
+      summary('one', { plays: [REPLAY] }),
+      summary('two', { plays: [AUTO, REPLAY] }),
+      summary('three', { plays: [AUTO] }),
+      summary('broken', { damaged: true }),
+    ];
+    expect(versionNames(projects, REPLAY).sort()).toEqual(['one', 'two']);
+    expect(versionNames(projects, AUTO).sort()).toEqual(['three', 'two']);
+  });
+});
+
+describe('the meta of a project', () => {
+  const problem = (value: unknown): string | undefined => {
+    const checked = checkProjectMeta(value);
+    return 'problem' in checked ? checked.problem : undefined;
+  };
+
+  it('is accepted whole, with the name cut of the spaces around it', () => {
+    expect(checkProjectMeta(META)).toEqual(META);
+    expect(checkProjectMeta({ ...META, name: '  Final cut  ' })).toMatchObject({
+      name: 'Final cut',
+    });
+    expect(checkProjectMeta({ ...META, plays: [AUTO], beatmapMd5: null })).toMatchObject({
+      plays: [AUTO],
+      beatmapMd5: null,
+    });
+  });
+
+  it('has exactly one play, for now', () => {
+    expect(problem({ ...META, plays: [] })).toMatch(/plays/);
+    expect(problem({ ...META, plays: [REPLAY, AUTO] })).toMatch(/plays/);
+    expect(problem({ ...META, plays: [REPLAY, REPLAY] })).toMatch(/plays/);
+    expect(problem({ ...META, plays: REPLAY })).toMatch(/plays/);
+    const without: Partial<ProjectMeta> = { ...META };
+    delete without.plays;
+    expect(problem(without)).toMatch(/plays/);
+  });
+
+  it('names a play by the right kind of hash', () => {
+    for (const play of [
+      { kind: 'replay', hash: 'abc' },
+      { kind: 'replay', hash: 'A'.repeat(32) },
+      { kind: 'replay', md5: 'a'.repeat(32) },
+      { kind: 'auto', md5: 'xyz' },
+      { kind: 'auto', hash: 'a'.repeat(32) },
+      { kind: 'auto' },
+      { kind: 'other', hash: 'a'.repeat(32) },
+      { kind: 'replay', hash: 'a'.repeat(32), extra: 1 },
+      'replay',
+      null,
+    ]) {
+      expect(problem({ ...META, plays: [play] }), JSON.stringify(play)).toMatch(/plays\[0\]/);
+    }
+  });
+
+  it('has a name that passes the name rules', () => {
+    for (const name of ['', '   ', 'x'.repeat(81), 'bell\u0007', 7, null]) {
+      expect(problem({ ...META, name }), String(name)).toMatch(/meta\.name/);
+    }
+  });
+
+  it('has whole, non-negative numbers and an MD5 or null', () => {
+    expect(problem({ ...META, durationMs: -1 })).toMatch(/durationMs/);
+    expect(problem({ ...META, durationMs: 1.5 })).toMatch(/durationMs/);
+    expect(problem({ ...META, mediaCount: Number.NaN })).toMatch(/mediaCount/);
+    expect(problem({ ...META, createdAt: '1' })).toMatch(/createdAt/);
+    expect(problem({ ...META, beatmapMd5: 'zz' })).toMatch(/beatmapMd5/);
+    expect(problem({ ...META, beatmapMd5: undefined })).toMatch(/beatmapMd5/);
+  });
+
+  it('has exactly the fields it is made of', () => {
+    expect(problem({ ...META, extra: 1 })).toBeDefined();
+    expect(problem({ ...META, key: 'replay:abc' })).toBeDefined();
+    expect(problem(null)).toBeDefined();
+    expect(problem([])).toBeDefined();
+    expect(problem('meta')).toBeDefined();
+  });
+
+  it('keeps 200 characters of a long title and subtitle, and refuses far longer ones', () => {
+    const checked = checkProjectMeta({
+      ...META,
+      title: 't'.repeat(900),
+      subtitle: 's'.repeat(300),
+    });
+    expect(checked).toMatchObject({ title: 't'.repeat(200), subtitle: 's'.repeat(200) });
+    expect(problem({ ...META, title: 't'.repeat(2001) })).toMatch(/title/);
+    expect(problem({ ...META, subtitle: 7 })).toMatch(/subtitle/);
+  });
+});

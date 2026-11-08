@@ -71,8 +71,8 @@ export interface PlaybackOptions {
   readonly title: string;
   /** The MD5 of the beatmap's difficulty (lower-case hex). */
   readonly beatmapMd5: string;
-  /** The key of the project to open (a copy of the play's); by default the play's own. */
-  readonly projectKey?: string | undefined;
+  /** The id of the project to open; by default the play's version saved last. */
+  readonly projectId?: string | undefined;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
@@ -182,7 +182,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
   const studio = new ProjectHost(
-    play.key,
+    { play: play.play, id: options.projectId },
     options.scenes,
     () => timelineRules,
     () => frameMs,
@@ -333,7 +333,7 @@ function mountOnce(
     title,
     toastSlot,
     exportButton,
-    projectMenuButton(project.key, () => project.keep()),
+    projectMenuButton(project),
     queuePanel.button,
     skinMenu.element,
     settings,
@@ -610,7 +610,7 @@ function mountOnce(
         },
         layoutPresets: options.layoutPresets,
         file: {
-          key: project.key,
+          id: () => project.id,
           name: project.name,
           storedAt: () => project.storedAt,
           save: () => project.keep(),

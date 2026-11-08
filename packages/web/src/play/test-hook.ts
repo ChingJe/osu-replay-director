@@ -91,7 +91,7 @@ export function exposePlaybackHook(
  * as it is now, which is a file only once it has been changed. Does nothing outside test builds.
  */
 export function exposeProjectHook(
-  read: () => { key: string; meta: ProjectMeta; project: unknown } | null,
+  read: () => { id: string | null; meta: ProjectMeta; project: unknown } | null,
 ): void {
   if (!__ORD_TEST_HOOKS__) return;
   window.__ordTestProject = () => read();

@@ -35,6 +35,7 @@ import {
 } from '@ord/core';
 import type {
   ComponentTheme,
+  ProjectPlay,
   SceneChoice,
   SceneKind,
   ThumbnailDesign,
@@ -471,18 +472,16 @@ export function projectOf(
 const REPLAY_HASH = /^[0-9a-f]{32}$/;
 
 /**
- * The keys projects are kept under. A key says what the project was made for, in a form that is
- * the same on every computer and in every source: `replay:<hash of the replay file>`, or
- * `auto:<MD5 of the difficulty Auto plays>`. A copy of a project (an imported one that was kept
- * beside the one the library has) adds `~<n>`.
+ * The play a project is made for, in a form that is the same on every computer and in every
+ * source: a replay by the hash of its file, or the difficulty Auto plays by its MD5.
  */
-export const projectKey = {
-  replay: (replayId: string): string => {
+export const projectPlay = {
+  replay: (replayId: string): ProjectPlay => {
     const hash = parseLibraryId(replayId)?.id ?? '';
     if (!REPLAY_HASH.test(hash)) throw new Error(`Not a replay id: ${JSON.stringify(replayId)}`);
-    return `replay:${hash}`;
+    return { kind: 'replay', hash };
   },
-  auto: (beatmapMd5: string): string => `auto:${beatmapMd5}`,
+  auto: (beatmapMd5: string): ProjectPlay => ({ kind: 'auto', md5: beatmapMd5 }),
 };
 
 /**

@@ -3,13 +3,12 @@
  * `api.ts`).
  *
  * The main process keeps the projects in the library folder, one file each in `projects`. A
- * project is named by its key, which says what it was made for and is the same on every
- * computer: `replay:<hash of the replay file>` (the id every source gives the replay, without
- * the source) or `auto:<MD5 of the difficulty>`, with `~<n>` after it for a copy of the project
- * (made when a project was imported over one the library has). The page defines what a project
- * holds; the main process stores it as plain JSON (with the few facts it needs to list the
- * project) and reads which files of the asset folder it names, so that removing unused files
- * keeps them.
+ * project is named by its own id (a random string, see {@link newProjectId}); the play it was made
+ * for (a replay by the hash of its file, or the difficulty Auto plays by its MD5) is a fact the
+ * project keeps (`plays` of {@link ProjectMeta}), so a play can have any number of versions. The
+ * page defines what a project holds; the main process stores it as plain JSON (with the few facts
+ * it needs to list the project) and reads which files of the asset folder it names, so that
+ * removing unused files keeps them.
  */
 
 import type { EmptyRequest } from './api.ts';
@@ -25,48 +24,76 @@ export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 /** Longest title and subtitle a project keeps, characters. */
 export const MAX_PROJECT_TEXT = 200;
 
-const PROJECT_KEY_PARTS = /^(replay|auto):([0-9a-f]{32})(?:~([0-9a-z]{1,8}))?$/;
+/** What a project id looks like: 12 characters of `0-9a-z`. */
+export const PROJECT_ID = /^[0-9a-z]{12}$/;
 
-/** Whether `key` has the form of a project key. */
-export function isProjectKey(key: unknown): key is string {
-  return typeof key === 'string' && PROJECT_KEY_PARTS.test(key);
+/** Whether `value` has the form of a project id. */
+export function isProjectId(value: unknown): value is string {
+  return typeof value === 'string' && PROJECT_ID.test(value);
 }
 
-/** What a project key names: a replay (by its file hash) or Auto's difficulty (by its MD5); and which copy. */
-export type ProjectTarget =
-  | { readonly kind: 'replay'; readonly hash: string; readonly copy: string | null }
-  | { readonly kind: 'auto'; readonly md5: string; readonly copy: string | null };
+/** `getRandomValues` exists wherever the core runs, but its type environment declares no platform globals. */
+const { crypto: webCrypto } = globalThis as unknown as {
+  crypto: { getRandomValues(bytes: Uint8Array): Uint8Array };
+};
 
-/** The play a project key names; null for a string that is not a project key. */
-export function parseProjectKey(key: string): ProjectTarget | null {
-  const match = PROJECT_KEY_PARTS.exec(key);
-  if (match === null) return null;
-  const copy = match[3] ?? null;
-  return match[1] === 'replay'
-    ? { kind: 'replay', hash: match[2]!, copy }
-    : { kind: 'auto', md5: match[2]!, copy };
+const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
+/** The largest multiple of the alphabet's size in a byte: bytes from it up are skipped, so that no character is likelier. */
+const ID_BYTE_LIMIT = 252;
+
+/** A new random project id (about 62 bits). The main process refuses an id that is already in use. */
+export function newProjectId(): string {
+  let id = '';
+  while (id.length < 12) {
+    for (const byte of webCrypto.getRandomValues(new Uint8Array(16))) {
+      if (byte < ID_BYTE_LIMIT && id.length < 12) id += ID_ALPHABET[byte % ID_ALPHABET.length];
+    }
+  }
+  return id;
+}
+
+/**
+ * The play a project was made for: a replay (by the hash of its file, the same whatever source
+ * lists the replay) or the difficulty Auto plays (by its MD5).
+ */
+export type ProjectPlay =
+  | { readonly kind: 'replay'; readonly hash: string }
+  | { readonly kind: 'auto'; readonly md5: string };
+
+/** A string that is the same for the same play, to group and compare by: `replay:<hash>` or `auto:<md5>`. */
+export function playKeyOf(play: ProjectPlay): string {
+  return play.kind === 'replay' ? `replay:${play.hash}` : `auto:${play.md5}`;
 }
 
 /** What the project list shows of a project, kept with it by the page. */
 export interface ProjectMeta {
+  /** The version's name; the versions of one play have different names (see `projectNameProblem`). */
+  name: string;
+  /**
+   * The plays the project was made for: exactly one for now (`checkProjectMeta`). Projects are
+   * grouped by the first.
+   */
+  plays: ProjectPlay[];
   /** The play's title (`Artist - Title [Difficulty]`). */
   title: string;
   /** Whose play: `Replay by <player>`, or `Auto`. */
   subtitle: string;
   /** The beatmap's MD5 (lower-case hex), used to find the beatmap on another computer; null if unknown. */
   beatmapMd5: string | null;
+  /** The video's length, ms. */
+  durationMs: number;
+  /** How many files the project lists as its media. */
+  mediaCount: number;
+  /** When the version was made, ms since 1970-01-01 UTC. */
+  createdAt: number;
 }
 
 /** One project of the library, as listed. */
 export interface ProjectSummary {
-  /** Names the file (for `projects.delete` and the export): the same for the same key. */
+  /** The project's id; it names the file. */
   id: string;
-  /** The key; null for a file whose header cannot be read. */
-  key: string | null;
-  kind: 'replay' | 'auto' | null;
-  title: string;
-  subtitle: string;
-  beatmapMd5: string | null;
+  /** What the project says of itself; null for a file whose header cannot be read. */
+  meta: ProjectMeta | null;
   /** When it was last saved, ms since 1970-01-01 UTC. */
   modifiedAt: number;
   /** The file's size, bytes. */
@@ -86,24 +113,26 @@ export interface ProjectChannels {
   /** The library's projects, the most recently saved first. */
   'projects.list': { request: EmptyRequest; response: ProjectSummary[] };
   /**
-   * The project of `key`. A file that cannot be read is set aside (kept as `.damaged`) and
+   * The project `id`. A file that cannot be read is set aside (kept as `.damaged`) and
    * answered as damaged, so that it affects no other project; with `peek` (the render window,
    * which changes nothing) it is only answered as damaged and left where it is.
    */
-  'projects.get': { request: { key: string; peek?: boolean }; response: StoredProject };
+  'projects.get': { request: { id: string; peek?: boolean }; response: StoredProject };
   /**
-   * Sets the file of the project `key` aside (as `.damaged`, never over an earlier one) because
+   * Sets the file of the project `id` aside (as `.damaged`, never over an earlier one) because
    * the page found it unusable, so that the project starts afresh without overwriting it. The
    * name it was kept as, or null when there was no file.
    */
-  'projects.setAside': { request: { key: string }; response: { fileName: string | null } };
+  'projects.setAside': { request: { id: string }; response: { fileName: string | null } };
   /**
-   * Replaces the project of `key` (plain JSON of at most {@link MAX_PROJECT_BYTES}) with
-   * `project`, written at once and whole. WRITE_FAILED (or NO_SPACE) when the file cannot be
-   * written.
+   * Writes the project `id` (plain JSON of at most {@link MAX_PROJECT_BYTES}) with `meta` and
+   * `project`, at once and whole. With `create` the file must not be there yet (CONFLICT when the
+   * id is taken, or when another version of the same play already has the name `meta.name`);
+   * without it the file must be there (NOT_FOUND when it is not: the version was deleted
+   * meanwhile). WRITE_FAILED (or NO_SPACE) when the file cannot be written.
    */
   'projects.save': {
-    request: { key: string; meta: ProjectMeta; project: unknown };
+    request: { id: string; meta: ProjectMeta; project: unknown; create: boolean };
     response: null;
   };
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
@@ -146,12 +175,12 @@ export interface ProjectChannels {
   /**
    * Reads and checks the file again, then adds what it holds: its asset files to the asset
    * folder, its replay and beatmap set to the library (through the checks of an import), and
-   * the project. If the library has a project for the same play, `onExisting` says whether the
-   * imported one replaces it or is kept beside it as a copy. BAD_REQUEST, writing nothing,
-   * when the file is no longer the one previewed (`sha256` is the preview's).
+   * the project, always as a new version (with a new id, and the next free name when the play
+   * already has a version of that name). BAD_REQUEST, writing nothing, when the file is no
+   * longer the one previewed (`sha256` is the preview's).
    */
   'projects.import': {
-    request: { token: string; sha256: string; onExisting: 'replace' | 'copy' };
+    request: { token: string; sha256: string };
     response: ProjectImportResult;
   };
 }
@@ -206,11 +235,9 @@ export interface ProjectImportPreview {
   bytes: number;
   /** The SHA-256 of the whole file, hex: the import checks the file is still this one. */
   sha256: string;
-  /** The project's key; its play is what the key names. */
-  key: string;
   meta: ProjectMeta;
-  /** The library's project for the same play; null when it has none. */
-  existing: ProjectSummary | null;
+  /** How many versions of the same play the library has (only shown). */
+  versions: number;
   /** The asset files it lists: how many, how many are in the file, how many are only named. */
   assets: { total: number; packed: number; named: number };
   /** The replay: in the file, or already in the library (or neither: not for Auto). */
@@ -221,12 +248,10 @@ export interface ProjectImportPreview {
 
 /** What an import wrote. */
 export interface ProjectImportResult {
-  /** The key the project was stored under (a copy has another than the file's). */
-  key: string;
-  /** Whether it replaced the library's project for the same play. */
-  replaced: boolean;
-  /** Whether it was stored as a copy. */
-  copied: boolean;
+  /** The id of the new version. */
+  id: string;
+  /** The name it was given: the file's, or the next free one when the play has a version of that name. */
+  name: string;
   beatmap: ProjectBeatmapState;
   /** The asset files that were added to the asset folder, and those left missing. */
   assets: { added: number; missing: number };

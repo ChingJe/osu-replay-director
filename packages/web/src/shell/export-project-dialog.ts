@@ -23,9 +23,7 @@ import { beatmapSetBlock, packBlocks, replayBlock } from './pack-model.ts';
  * Exports the project after what is waiting has been written; when it cannot be, nothing is
  * exported (the file would hold an older version of the project than the page has).
  */
-export async function exportProject(
-  project: Pick<ProjectSummary, 'id' | 'title' | 'subtitle'>,
-): Promise<void> {
+export async function exportProject(project: Pick<ProjectSummary, 'id' | 'meta'>): Promise<void> {
   if (!(await settleSaves())) {
     showToast(
       `${saveProblem()?.short ?? 'Not saved.'} The file would hold an older version of the project, so it was not exported.`,
@@ -53,7 +51,7 @@ function row(box: HTMLInputElement, name: string, bytes: number, extra: string):
 }
 
 function openExportProjectDialog(
-  project: Pick<ProjectSummary, 'id' | 'title' | 'subtitle'>,
+  project: Pick<ProjectSummary, 'id' | 'meta'>,
   plan: ProjectExportPlan,
 ): void {
   const { body, footer, close } = openDialog({
@@ -161,7 +159,11 @@ function openExportProjectDialog(
     total.textContent = `Total: ${formatBytes(bytes)} (and the project)`;
   });
   body.append(
-    el('p', {}, [el('b', { text: project.title }), el('br'), project.subtitle]),
+    el('p', {}, [
+      el('b', { text: project.meta?.title ?? '' }),
+      el('br'),
+      project.meta?.subtitle ?? '',
+    ]),
     el('p', {
       class: 'faint',
       text: 'Tick what the file takes along. What is not ticked is only named in it: a picture, video or sound shows as missing where the project is opened, and can be pointed to a file with Replace file….',

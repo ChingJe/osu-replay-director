@@ -15,7 +15,8 @@
  */
 
 import type { ProjectMeta } from './api-projects.ts';
-import { MAX_PROJECT_BYTES, MAX_PROJECT_TEXT, isProjectKey } from './api-projects.ts';
+import { MAX_PROJECT_BYTES } from './api-projects.ts';
+import { checkProjectMeta } from './project-versions.ts';
 import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from './asset-refs.ts';
 import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from './layout-preset/archive.ts';
 import type { ArchiveEntry } from './layout-preset/archive.ts';
@@ -23,6 +24,7 @@ import { LAYOUT_PRESET_LIMITS } from './layout-preset/layout-preset.ts';
 import type { LayoutPresetAsset } from './layout-preset/layout-preset.ts';
 import {
   boolean,
+  fail,
   firstProblem,
   integer,
   list,
@@ -31,7 +33,6 @@ import {
   pattern,
   text,
 } from './field-checks.ts';
-import { isMd5Hex } from './api-library.ts';
 
 export const PROJECT_FILE_EXTENSION = '.ordproject';
 
@@ -73,8 +74,7 @@ export interface ProjectArchive {
   createdAt: string;
   /** The version of the application that made it; only shown. */
   appVersion: string;
-  /** The project's key (it says what the project was made for). */
-  key: string;
+  /** The project's name, the play it was made for and what the project list shows of it. */
   meta: ProjectMeta;
   /** The project as the page saved it (plain data, checked by the page when it is opened). */
   project: unknown;
@@ -157,7 +157,7 @@ function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
       SHA256_HEX,
       'a SHA-256 in lower-case hex',
     );
-    if (listed.has(sha256)) throw new Error(`${at}.sha256 must be a file not listed before`);
+    if (listed.has(sha256)) fail(`${at}.sha256`, 'a file not listed before');
     listed.add(sha256);
     const packed = boolean(fields.packed, `${at}.packed`);
     // A file only named may be any size: it is not in the archive.
@@ -169,9 +169,7 @@ function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
     );
     if (packed) packedBytes += bytes;
     if (packedBytes > PROJECT_ARCHIVE_LIMITS.assetsTotalBytes) {
-      throw new Error(
-        `${path} must be files of at most ${PROJECT_ARCHIVE_LIMITS.assetsTotalBytes} bytes in all`,
-      );
+      fail(path, `files of at most ${PROJECT_ARCHIVE_LIMITS.assetsTotalBytes} bytes in all`);
     }
     return {
       sha256,
@@ -197,7 +195,6 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
       'version',
       'createdAt',
       'appVersion',
-      'key',
       'meta',
       'project',
       'assets',
@@ -205,32 +202,23 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
       'beatmapSet',
     ]);
     if (fields.format !== PROJECT_ARCHIVE_FORMAT) {
-      throw new Error('format must be the one of a project file');
+      fail('format', 'the one of a project file');
     }
     if (fields.version !== PROJECT_ARCHIVE_VERSION) {
-      throw new Error(`version must be ${PROJECT_ARCHIVE_VERSION}`);
+      fail('version', String(PROJECT_ARCHIVE_VERSION));
     }
-    if (!isProjectKey(fields.key)) throw new Error('key must be a project key');
-    const meta = object(fields.meta, 'meta', ['title', 'subtitle', 'beatmapMd5']);
-    const beatmapMd5 = meta.beatmapMd5;
-    if (beatmapMd5 !== null && !isMd5Hex(beatmapMd5)) {
-      throw new Error('meta.beatmapMd5 must be an MD5 in lower-case hex, or null');
-    }
+    const meta = checkProjectMeta(fields.meta);
+    if ('problem' in meta) fail('meta', `a project's meta (${meta.problem})`);
     const replay = checkArchivedFile(fields.replay, 'replay', PROJECT_ARCHIVE_LIMITS.replayBytes);
-    if (replay !== null && !fields.key.startsWith('replay:')) {
-      throw new Error('replay must be absent from the project of Auto');
+    if (replay !== null && meta.plays.some((play) => play.kind !== 'replay')) {
+      fail('replay', 'absent from the project of Auto');
     }
     checked = {
       format: PROJECT_ARCHIVE_FORMAT,
       version: PROJECT_ARCHIVE_VERSION,
       createdAt: pattern(fields.createdAt, 'createdAt', ISO_TIME, 'an ISO 8601 UTC time'),
       appVersion: pattern(fields.appVersion, 'appVersion', /^[0-9A-Za-z.+-]{1,32}$/, 'a version'),
-      key: fields.key,
-      meta: {
-        title: text(meta.title, 'meta.title', MAX_PROJECT_TEXT, 0),
-        subtitle: text(meta.subtitle, 'meta.subtitle', MAX_PROJECT_TEXT, 0),
-        beatmapMd5,
-      },
+      meta,
       project: fields.project,
       assets: checkAssets(fields.assets, 'assets'),
       replay,

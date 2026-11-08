@@ -6,11 +6,9 @@
 import type { ProjectBeatmapState, ProjectImportPreview } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import { formatReplayDate } from '../library/replay-model.ts';
 import { describeError, formatBytes } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { Segmented } from '../ui/segmented.ts';
 import { showToast } from '../ui/toast.ts';
 
 function button(
@@ -58,25 +56,17 @@ function assetsLine(assets: ProjectImportPreview['assets']): string | null {
 }
 
 /** What importing the project file `token` names did, in words for the user. */
-function importedText(result: {
-  replaced: boolean;
-  copied: boolean;
-  beatmap: ProjectBeatmapState;
-}): string {
-  const how = result.copied
-    ? 'Imported as a copy'
-    : result.replaced
-      ? 'Imported, replacing yours'
-      : 'Imported';
+function importedText(result: { name: string; beatmap: ProjectBeatmapState }): string {
+  const how = `Imported as “${result.name}”`;
   return result.beatmap === 'missing'
     ? `${how}. Its beatmap is not in the library yet.`
     : `${how}.`;
 }
 
 /**
- * Reads the project file `token` names and shows what it holds; the user can import it (and, for
- * a play the library has a project for, choose between replacing that and keeping both).
- * `onImported` runs when the project has been added.
+ * Reads the project file `token` names and shows what it holds; the user can import it, as a new
+ * version of its play (the versions the library has are not touched). `onImported` runs when the
+ * project has been added.
  */
 export function openImportProjectDialog(token: string, onImported: () => void): void {
   call('projects.previewImport', { token }).then(
@@ -116,34 +106,20 @@ function showImportDialog(
       lines.map((line) => el('li', { text: line })),
     ),
   );
-  let choice: 'replace' | 'copy' = 'copy';
-  if (preview.existing !== null) {
-    const choose = new Segmented<'replace' | 'copy'>({
-      label: 'What to do with your project for this play',
-      name: 'import-project-existing',
-      value: choice,
-      options: [
-        { value: 'copy', label: 'Keep both' },
-        { value: 'replace', label: 'Replace mine' },
-      ],
-      onChange: (value) => {
-        choice = value;
-      },
-    });
+  if (preview.versions > 0) {
     body.append(
       el('div', { class: 'missing-note', attrs: { 'data-field': 'existing' } }, [
         el('b', {}, [icon('triangle-alert'), 'You already have a project for this play']),
         el('p', {
-          text: `Yours was saved ${formatReplayDate(preview.existing.modifiedAt)}. Keep both to add the imported one as a copy (opened from the Projects tab), or replace yours with it.`,
+          text: `The library has ${preview.versions} version${preview.versions === 1 ? '' : 's'} of this play. The imported project is added as a new version; yours are not changed.`,
         }),
-        choose.element,
       ]),
     );
   }
   const cancel = button(['Cancel'], 'btn', 'cancel', close);
   const importButton = button([icon('upload'), 'Import'], 'btn btn--primary', 'import', () => {
     importButton.disabled = true;
-    call('projects.import', { token, sha256: preview.sha256, onExisting: choice }).then(
+    call('projects.import', { token, sha256: preview.sha256 }).then(
       (result) => {
         close();
         showToast(importedText(result), result.beatmap === 'missing' ? 'warning' : 'success');

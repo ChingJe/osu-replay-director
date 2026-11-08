@@ -83,14 +83,19 @@ interface Stored {
  * has none, the project as the studio of that play has it.
  */
 async function stored(play: ImportedPlay): Promise<Stored> {
-  // A project is named by the hash of its replay file, the same in every source.
-  const key = `replay:${play.replay.id.slice(play.replay.id.indexOf(':') + 1)}`;
+  // The replay is named by the hash of its file, the same in every source.
+  const hash = play.replay.id.slice(play.replay.id.indexOf(':') + 1);
+  const isThis = (plays: readonly { kind: string; hash?: string }[] | undefined): boolean =>
+    plays?.some((entry) => entry.kind === 'replay' && entry.hash === hash) ?? false;
   await flushSaves(page);
-  const found = await invoke(page, 'projects.get', { key });
-  if (found.status === 'ok') return found.project as Stored;
+  const latest = (await invoke(page, 'projects.list', {})).find((entry) =>
+    isThis(entry.meta?.plays),
+  );
+  const found = latest === undefined ? null : await invoke(page, 'projects.get', { id: latest.id });
+  if (found?.status === 'ok') return found.project as Stored;
   const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
-  if (live?.key === key) return live.project as Stored;
-  throw new Error(`The project ${key} is not saved`);
+  if (live !== null && isThis(live.meta.plays)) return live.project as Stored;
+  throw new Error(`The project of replay ${hash} is not saved`);
 }
 
 /** Waits until `play`'s project is there to read (the studio of the play has made it). */

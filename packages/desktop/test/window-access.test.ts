@@ -113,6 +113,7 @@ describe('channelAllowed', () => {
       'osuApi.avatars',
       'assets.list',
       'settings.read',
+      'projects.list',
       'projects.get',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);

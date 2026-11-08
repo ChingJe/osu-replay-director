@@ -4,7 +4,7 @@
  */
 
 import path from 'node:path';
-import { isProjectKey } from '@ord/core';
+import { isProjectId } from '@ord/core';
 import type {
   ProjectExportPlan,
   ProjectExportResult,
@@ -26,9 +26,9 @@ export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'sto
   libraryDir(): string;
 }
 
-function checkedKey(key: string): string {
-  if (!isProjectKey(key)) throw new OrdError('BAD_REQUEST', 'That is not a project key.');
-  return key;
+function checkedId(id: string): string {
+  if (!isProjectId(id)) throw new OrdError('BAD_REQUEST', 'That is not a project id.');
+  return id;
 }
 
 export class ProjectService {
@@ -49,20 +49,20 @@ export class ProjectService {
     return this.#store.list();
   }
 
-  /** The project of `key`; `peek` leaves a file that cannot be read where it is. */
-  get(key: string, peek = false): Promise<StoredProject> {
-    return this.#store.get(checkedKey(key), peek);
+  /** The project `id`; `peek` leaves a file that cannot be read where it is. */
+  get(id: string, peek = false): Promise<StoredProject> {
+    return this.#store.get(checkedId(id), peek);
   }
 
-  /** Saves `project` under `key`; the project list is told. */
-  async save(key: string, meta: ProjectMeta, project: unknown): Promise<void> {
-    await this.#store.save(checkedKey(key), checkedMeta(meta), project);
+  /** Saves `project` as the project `id` (a new one with `create`, see `projects.save`); the project list is told. */
+  async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
+    await this.#store.save(checkedId(id), checkedMeta(meta), project, create);
     this.#options.onChange();
   }
 
-  /** Sets the file of the project `key` aside (the name it was kept as; null: no file). */
-  setAside(key: string): Promise<string | null> {
-    return this.#store.setAside(checkedKey(key));
+  /** Sets the file of the project `id` aside (the name it was kept as; null: no file). */
+  setAside(id: string): Promise<string | null> {
+    return this.#store.setAside(checkedId(id));
   }
 
   /** Resolves once the writes asked for so far have ended. */
@@ -105,11 +105,7 @@ export class ProjectService {
   }
 
   /** Imports the `.ordproject` file `file` (see `projects.import`). */
-  import(
-    file: string,
-    sha256: string,
-    onExisting: 'replace' | 'copy',
-  ): Promise<ProjectImportResult> {
-    return this.#transfer.import(file, sha256, onExisting);
+  import(file: string, sha256: string): Promise<ProjectImportResult> {
+    return this.#transfer.import(file, sha256);
   }
 }

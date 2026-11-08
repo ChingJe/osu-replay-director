@@ -8,6 +8,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { newProjectId } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
@@ -88,20 +89,25 @@ describeWithLocalData(
           });
           expect(found, `a ${origin} replay with its beatmap`).toBeDefined();
           const hash = found!.id.slice(found!.id.indexOf(':') + 1);
-          const key = `replay:${hash}`;
+          const id = newProjectId();
           await source.projects.save(
-            key,
+            id,
             {
+              name: 'Real play',
+              plays: [{ kind: 'replay', hash }],
               title: 'Real play',
               subtitle: `Replay by ${found!.playerName}`,
               beatmapMd5: found!.beatmapMd5,
+              durationMs: 60_000,
+              mediaCount: 0,
+              createdAt: 1_700_000_000_000,
             },
             { real: origin },
+            true,
           );
-          const [entry] = (await source.projects.list()).filter((project) => project.key === key);
           const file = path.join(root, `${origin}.ordproject`);
           const result = await source.projects.exportFile(
-            entry!.id,
+            id,
             { assets: [], replay: true, beatmapSet: true },
             file,
           );
@@ -110,8 +116,8 @@ describeWithLocalData(
           const target = await start(`target-${origin}`, null);
           const preview = await target.projects.previewImport(file);
           expect(preview).toMatchObject({ replay: 'included', beatmap: 'included' });
-          const imported = await target.projects.import(file, preview.sha256, 'replace');
-          expect(imported).toMatchObject({ key, beatmap: 'in-library', notices: [] });
+          const imported = await target.projects.import(file, preview.sha256);
+          expect(imported).toMatchObject({ name: 'Real play', beatmap: 'in-library', notices: [] });
           // The same replay file: the hash in the id is the file's.
           const [arrived] = await target.library.listReplays();
           expect(arrived!.id).toBe(`imported:${hash}`);
@@ -119,7 +125,7 @@ describeWithLocalData(
             set.difficulties.some((difficulty) => difficulty.md5 === found!.beatmapMd5),
           );
           expect(arrivedSet).toBeDefined();
-          expect(await target.projects.get(key)).toMatchObject({
+          expect(await target.projects.get(imported.id)).toMatchObject({
             status: 'ok',
             project: { real: origin },
           });

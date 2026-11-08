@@ -50,8 +50,8 @@ function topBar(): { x: number; y: number; width: number; height: number } {
 
 /** The file of the open play's project: whether the library has it. */
 async function hasFile(): Promise<boolean> {
-  const key = (await page.evaluate(() => window.__ordTestProject?.()))!.key;
-  return (await invoke(page, 'projects.get', { key })).status === 'ok';
+  const id = (await page.evaluate(() => window.__ordTestProject?.()))!.id;
+  return id !== null && (await invoke(page, 'projects.get', { id })).status === 'ok';
 }
 
 /** Deletes the first scene clip of the main track: an edit of the project. */
@@ -151,7 +151,7 @@ describe('the save state in the header', () => {
       (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'flash',
       chip,
     );
-    expect((await lastSavedProject(page))?.key).toBeDefined();
+    expect((await lastSavedProject(page))?.id).toMatch(/^[0-9a-z]{12}$/);
   });
 
   it('says "Save failed · Retry" when the library cannot be written, and a click tries again', async () => {

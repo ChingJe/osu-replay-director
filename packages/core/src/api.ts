@@ -86,6 +86,8 @@ export const API_ERROR_CODES = [
   /** A single file (not an archive) is larger than the importer accepts. */
   'FILE_TOO_LARGE',
   'NOT_FOUND',
+  /** The request asks for something that is there already (a project id or a name that is taken). */
+  'CONFLICT',
   /** A file or folder is locked by another program (common on Windows); retrying later may work. */
   'IN_USE',
   /**

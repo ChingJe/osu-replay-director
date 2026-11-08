@@ -19,11 +19,21 @@ export interface SavedProjectData {
   [field: string]: unknown;
 }
 
-/** A project the page keeps: its key, what the list shows of it, and the project. */
+/** A project the page keeps: its id (null for a draft with no file), what the list shows of it, and the project. */
 export interface SavedProject {
-  key: string;
+  id: string | null;
   meta: ProjectMeta;
   project: SavedProjectData;
+}
+
+/** The project saved last, read from its file (not from the open play); null when there is none. */
+export async function newestStoredProject(page: Page): Promise<SavedProject | null> {
+  await flushSaves(page);
+  const [latest] = await invoke(page, 'projects.list', {});
+  if (latest === undefined || latest.damaged) return null;
+  const stored = await invoke(page, 'projects.get', { id: latest.id });
+  if (stored.status !== 'ok') return null;
+  return { id: latest.id, meta: stored.meta, project: stored.project as SavedProjectData };
 }
 
 /**
@@ -35,17 +45,13 @@ export async function lastSavedProject(page: Page): Promise<SavedProject | null>
   await flushSaves(page);
   const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
   if (live !== null) {
-    const kept = await invoke(page, 'projects.get', { key: live.key });
-    if (kept.status === 'ok') {
-      return { key: live.key, meta: kept.meta, project: kept.project as SavedProjectData };
+    const kept = live.id === null ? null : await invoke(page, 'projects.get', { id: live.id });
+    if (kept?.status === 'ok') {
+      return { id: live.id, meta: kept.meta, project: kept.project as SavedProjectData };
     }
-    return { key: live.key, meta: live.meta, project: live.project as SavedProjectData };
+    return { id: live.id, meta: live.meta, project: live.project as SavedProjectData };
   }
-  const [latest] = await invoke(page, 'projects.list', {});
-  if (latest?.key == null) return null;
-  const stored = await invoke(page, 'projects.get', { key: latest.key });
-  if (stored.status !== 'ok') return null;
-  return { key: latest.key, meta: stored.meta, project: stored.project as SavedProjectData };
+  return newestStoredProject(page);
 }
 
 /** The project saved last; throws when none is. */
@@ -79,11 +85,13 @@ export async function patchSavedProject(
   patch: (project: SavedProjectData) => void,
 ): Promise<void> {
   const saved = await savedProject(page);
+  if (saved.id === null) throw new Error('The project has no file to patch');
   patch(saved.project);
   await invoke(page, 'projects.save', {
-    key: saved.key,
+    id: saved.id,
     meta: saved.meta,
     project: saved.project,
+    create: false,
   });
 }
 

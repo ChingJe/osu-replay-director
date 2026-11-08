@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, importFiles, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
+import { newestStoredProject, savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -134,8 +134,13 @@ describe('projects kept as files', () => {
     before = await savedProject(page);
     const files = await readdir(path.join(library, 'projects'));
     expect(files).toHaveLength(1);
-    expect(files[0]).toMatch(/^[0-9a-f]{32}\.json$/);
-    expect(before.key).toMatch(/^auto:[0-9a-f]{32}$/);
+    expect(files[0]).toMatch(/^[0-9a-z]{12}\.json$/);
+    expect(files[0]).toBe(`${before.id}.json`);
+    // The play is a fact the project keeps; the first version is named by the play's title.
+    expect(before.meta.plays).toEqual([
+      { kind: 'auto', md5: expect.stringMatching(/^[0-9a-f]{32}$/) },
+    ]);
+    expect(before.meta.name).toBe(before.meta.title);
     // The page's storage holds nothing of the application's.
     expect(
       await page.evaluate(() => [
@@ -202,25 +207,34 @@ describe('projects kept as files', () => {
     );
     await page.click('dialog[data-dialog="import-project"] [data-action="import"]');
     await page.waitForSelector('#project-list[data-count="1"]');
-    const after = await savedProject(page);
-    expect(after.key).toBe(before.key);
+    // The import is a new project (another id), the same in everything else.
+    const after = (await newestStoredProject(page))!;
+    expect(after.id).toMatch(/^[0-9a-z]{12}$/);
+    expect(after.id).not.toBe(before.id);
+    expect(after.meta).toMatchObject({ name: before.meta.name, plays: before.meta.plays });
     expect(after.project.layout).toEqual(before.project.layout);
     expect(after.project.timeline).toEqual(before.project.timeline);
   });
 
-  it('asks before an imported project replaces the library’s, and keeps both as a copy', async () => {
+  it('adds an imported project as a new version beside the library’s, under the next free name', async () => {
     await answerImportDialog(launched.app, [exported]);
     await page.click('[data-action="import-project"]');
     await page.waitForSelector('dialog[data-dialog="import-project"] [data-field="existing"]');
+    expect(
+      await page.textContent('dialog[data-dialog="import-project"] [data-field="existing"]'),
+    ).toContain('1 version');
     await shot('import-conflict');
-    await page.click('[data-segmented="import-project-existing"] [data-value="copy"]');
     await page.click('dialog[data-dialog="import-project"] [data-action="import"]');
     await page.waitForSelector('#project-list[data-count="2"]');
-    const titles = await page.locator('#project-list [data-project] b').allTextContents();
-    expect(titles.filter((title) => /\(copy \d+\)$/.test(title))).toHaveLength(1);
-    // The copy opens by its own key; the original is still the play's own.
+    const names = await page.locator('#project-list [data-project] b').allTextContents();
+    expect(names.filter((name) => / 2$/.test(name))).toHaveLength(1);
+    // Both are versions of the same play.
     const list = await invoke(page, 'projects.list', {});
-    expect(list.map((entry) => entry.key).sort()).toEqual([before.key, `${before.key}~2`].sort());
+    expect(list.map((entry) => entry.meta?.name).sort()).toEqual(
+      [before.meta.name, `${before.meta.name} 2`].sort(),
+    );
+    expect(new Set(list.map((entry) => entry.id)).size).toBe(2);
+    expect(list[0]!.meta!.plays).toEqual(list[1]!.meta!.plays);
   });
 
   it('says what is not saved for as long as it lasts, asks before leaving, and saves with a retry', async () => {

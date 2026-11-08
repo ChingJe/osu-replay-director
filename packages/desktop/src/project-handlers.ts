@@ -4,7 +4,7 @@
  * file to import is named by a random token the main process gave for it, for a file the user
  * picked in the open dialog or dropped on the page (whose path the preload gave the page, as
  * for any dropped file; only absolute paths on this computer are taken). A project is exported
- * under its own title, made safe for a file name.
+ * under its own name, made safe for a file name.
  */
 import { PROJECT_FILE_EXTENSION } from '@ord/core';
 import type { IpcEventName, IpcEvents, LibraryKind, ProjectChannels } from '@ord/core';
@@ -45,9 +45,9 @@ export const PROJECT_OPEN_DIALOG: OpenDialogOptions = {
   filters: [PROJECT_FILTER, { name: 'All files', extensions: ['*'] }],
 };
 
-/** The file name a project titled `title` is offered under. */
-export function projectFileName(title: string): string {
-  return offeredFileName(title, PROJECT_FILE_EXTENSION, 'project');
+/** The file name a project called `name` is offered under. */
+export function projectFileName(name: string): string {
+  return offeredFileName(name, PROJECT_FILE_EXTENSION, 'project');
 }
 
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
@@ -63,10 +63,10 @@ export function createProjectHandlers(
   );
   return {
     'projects.list': () => projects.list(),
-    'projects.get': ({ key, peek }) => projects.get(key, peek === true),
-    'projects.setAside': async ({ key }) => ({ fileName: await projects.setAside(key) }),
-    'projects.save': async ({ key, meta, project }) => {
-      await projects.save(key, meta, project);
+    'projects.get': ({ id, peek }) => projects.get(id, peek === true),
+    'projects.setAside': async ({ id }) => ({ fileName: await projects.setAside(id) }),
+    'projects.save': async ({ id, meta, project, create }) => {
+      await projects.save(id, meta, project, create);
       return null;
     },
     'projects.delete': async ({ id }) => {
@@ -75,10 +75,11 @@ export function createProjectHandlers(
     },
     'projects.exportPlan': ({ id }) => projects.exportPlan(id),
     'projects.exportFile': async ({ id, pack }) => {
-      const title = (await projects.list()).find((entry) => entry.id === id)?.title ?? '';
+      // Offered under the version's name; a play with several versions has a file for each.
+      const name = (await projects.list()).find((entry) => entry.id === id)?.meta?.name ?? '';
       const chosen = await context.showSaveDialog({
         title: 'Export a project',
-        defaultPath: projectFileName(title),
+        defaultPath: projectFileName(name),
         // Only the project filter, so that the dialog itself adds the extension (where the
         // system's dialog does) and asks before replacing a file of that name.
         filters: [PROJECT_FILTER],
@@ -94,8 +95,8 @@ export function createProjectHandlers(
     },
     'projects.dropFile': async ({ path: file }) => offered.offer(file),
     'projects.previewImport': async ({ token }) => projects.previewImport(offered.path(token)),
-    'projects.import': async ({ token, sha256, onExisting }) => {
-      const result = await projects.import(offered.path(token), sha256, onExisting);
+    'projects.import': async ({ token, sha256 }) => {
+      const result = await projects.import(offered.path(token), sha256);
       // Sent once the library already holds what the file brought, so a page that refreshes on
       // the event lists it.
       const kinds: LibraryKind[] = result.changed;

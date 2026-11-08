@@ -1,21 +1,25 @@
 /**
- * The project of a replay (or difficulty) on the player screen, through reloads of the playback.
+ * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
+ * the version of the play that was asked for, else the one saved last, else a draft.
  * Its look (layout, theme, scenes) is known before the playback loads, which the renderer needs
  * to be made (a new project reads the layout preset it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
  * state to the facts it has now. The project is kept as a file of the library (`project-files.ts`)
  * from its first change on, or when it is asked to be kept (`keep`): a play only watched leaves
- * no file, and what it would export is the time line the rules lay out again.
+ * no file (it is a draft, with no id yet), and what it would export is the time line the rules
+ * lay out again.
  */
 
-import { parseProjectKey } from '@ord/core';
-import type { ProjectMeta } from '@ord/core';
+import { freeProjectName, latestVersion, newProjectId, versionNames } from '@ord/core';
+import type { ProjectMeta, ProjectPlay } from '@ord/core';
+import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
+import { layoutAssets } from '../assets/asset-catalogue.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
-import { openProject, projectKey, projectOf } from './project.ts';
+import { openProject, projectOf, projectPlay } from './project.ts';
 import { call } from '../ipc.ts';
 import {
   flushProjects,
@@ -23,27 +27,32 @@ import {
   loadStoredProject,
   saveProject,
 } from './project-files.ts';
-import type { OpenedProject, SceneDefaults, TimelineOrigin } from './project.ts';
+import type { OpenedProject, SceneDefaults, StudioProject, TimelineOrigin } from './project.ts';
 import { StudioState } from './studio-state.ts';
 
+/** What the project list shows of the play a project is made for. */
+export interface PlayDescription {
+  /** The play's title (`Artist - Title [Difficulty]`). */
+  readonly title: string;
+  /** Whose play: `Replay by <player>`, or `Auto`. */
+  readonly subtitle: string;
+  readonly beatmapMd5: string | null;
+}
+
 /**
- * The project of a play: its key (the play's own unless a copy was asked for) and what the
- * project list shows of it, read at every save.
+ * The play on the player screen as a project is made for it: the play itself, and what the
+ * project list shows of it (read at every save).
  */
 export function projectOfPlay(play: {
   readonly replay: ReplayInfo | null;
   readonly beatmapMd5: string;
   readonly title: string;
-  readonly projectKey?: string | undefined;
-}): { key: string; describe: () => ProjectMeta } {
-  const key =
-    play.projectKey ??
-    (play.replay === null ? projectKey.auto(play.beatmapMd5) : projectKey.replay(play.replay.id));
-  const copy = parseProjectKey(key)?.copy ?? null;
+}): { play: ProjectPlay; describe: () => PlayDescription } {
   return {
-    key,
+    play:
+      play.replay === null ? projectPlay.auto(play.beatmapMd5) : projectPlay.replay(play.replay.id),
     describe: () => ({
-      title: copy === null ? play.title : `${play.title} (copy ${copy})`,
+      title: play.title,
       subtitle: play.replay === null ? 'Auto' : `Replay by ${playerLabel(play.replay)}`,
       beatmapMd5: play.beatmapMd5,
     }),
@@ -62,7 +71,20 @@ export interface Attached {
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
 
 export class ProjectHost {
-  readonly key: string;
+  /** The play the project is made for. */
+  readonly play: ProjectPlay;
+  /** The version asked to be opened; undefined: the play's latest. */
+  private readonly requested: string | undefined;
+  /** The project's id: known when it has a file, made at its first write; null for a draft. */
+  private projectId: string | null = null;
+  /** The version's name; null until it is read, or chosen at the first write. */
+  private versionName: string | null = null;
+  /** When the version was made; null until it is read, or set at the first write. */
+  private createdAt: number | null = null;
+  /** Whether the version has a file: a write makes the file when it has not. */
+  private hasFile = false;
+  /** The names the play's other versions have (read at opening, to choose a free name). */
+  private taken: string[] = [];
   private opened: OpenedProject;
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
@@ -75,26 +97,28 @@ export class ProjectHost {
   private readonly rules: () => Readonly<TimelineRules>;
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
-  private readonly describe: () => ProjectMeta;
+  private readonly describe: () => PlayDescription;
 
   /**
-   * `describe` gives what the project list shows of the project (read at every save). The stored
+   * `target` names the play, and the version to open (`id`; without one, the play's latest).
+   * `describe` gives what the project list shows of the play (read at every save). The stored
    * project is read when the look is first asked for ({@link ready}).
    */
   constructor(
-    key: string,
+    target: { readonly play: ProjectPlay; readonly id?: string | undefined },
     scenes: SceneDefaults,
     rules: () => Readonly<TimelineRules>,
     frameMs: () => number,
     begin: Begin,
-    describe: () => ProjectMeta,
+    describe: () => PlayDescription,
   ) {
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
     this.rules = rules;
     this.frameLength = frameMs;
-    this.key = key;
+    this.play = target.play;
+    this.requested = target.id;
     this.opened = openProject(scenes);
   }
 
@@ -112,14 +136,26 @@ export class ProjectHost {
   }
 
   private async start(): Promise<void> {
-    const stored = await loadStoredProject(this.key);
+    const listed = await call('projects.list', {});
+    this.taken = versionNames(listed, this.play);
+    const id = this.requested ?? latestVersion(listed, this.play)?.id ?? null;
+    const stored = id === null ? ({ status: 'missing' } as const) : await loadStoredProject(id);
     const damaged = stored.status === 'damaged';
     this.storedModifiedAt = stored.status === 'ok' ? stored.modifiedAt : null;
+    // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
+    // its own when it is first written.
+    this.projectId = stored.status === 'ok' ? id : null;
+    this.hasFile = stored.status === 'ok';
+    if (stored.status === 'ok') {
+      this.versionName = stored.meta.name;
+      this.createdAt = stored.meta.createdAt;
+    }
     let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
     if (stored.status === 'ok' && opened.kept === null) {
       // The file is there but its look cannot be used: it is set aside before a new project is
-      // written over it.
-      const { fileName } = await call('projects.setAside', { key: this.key });
+      // written over it (the version keeps its id and name).
+      const { fileName } = await call('projects.setAside', { id: id! });
+      this.hasFile = false;
       opened = {
         ...opened,
         notice: `The saved project of this play could not be used, so it starts afresh${fileName === null ? '' : ` (the old file was kept as ${fileName})`}`,
@@ -136,15 +172,20 @@ export class ProjectHost {
     );
   }
 
+  /** The project's id; null while it is a draft with no file. */
+  get id(): string | null {
+    return this.projectId;
+  }
+
   /** The look the video is drawn with: the state's project once there is one. */
   get video(): ProjectVideo {
     if (this.current !== null) return this.current.project;
     return { ...this.opened.look, timeline: null };
   }
 
-  /** The project's name as the project list shows it. */
+  /** The name the header shows: the version's, else (a draft) the play's title. */
   get name(): string {
-    return this.describe().title;
+    return this.versionName ?? this.describe().title;
   }
 
   /** When the file the play had at opening was written; null when it had none (a draft). */
@@ -189,7 +230,9 @@ export class ProjectHost {
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
-        holdProjectWrites(() => call('projects.setAside', { key: this.key }));
+        const id = this.projectId;
+        if (id !== null) holdProjectWrites(() => call('projects.setAside', { id }));
+        this.hasFile = false;
       }
       return { state, origin, notes };
     }
@@ -232,17 +275,41 @@ export class ProjectHost {
     return flushProjects();
   }
 
-  /** The project as the studio has it now, as plain data (what a file of it would hold), with its key and what the list shows of it; null before the playback has loaded. */
-  snapshot(): { key: string; meta: ProjectMeta; project: unknown } | null {
+  /**
+   * The project as the studio has it now, as plain data (what a file of it would hold), with its
+   * id (null for a draft) and what the list shows of it; null before the playback has loaded.
+   */
+  snapshot(): { id: string | null; meta: ProjectMeta; project: unknown } | null {
     if (this.current === null) return null;
     return {
-      key: this.key,
-      meta: this.describe(),
+      id: this.projectId,
+      meta: this.metaOf(this.current.committed),
       project: JSON.parse(JSON.stringify(this.current.committed)) as unknown,
     };
   }
 
+  /** What the list shows of the project `project`: the version's name (that it would get, for a draft), the play and the project's size. */
+  private metaOf(project: StudioProject): ProjectMeta {
+    const play = this.describe();
+    return {
+      name: this.versionName ?? freeProjectName(play.title, this.taken),
+      plays: [this.play],
+      title: play.title,
+      subtitle: play.subtitle,
+      beatmapMd5: play.beatmapMd5,
+      durationMs: Math.round(timelineEnd(project.timeline)),
+      mediaCount: layoutAssets(project.layout, undefined, project.timeline).length,
+      createdAt: this.createdAt ?? Date.now(),
+    };
+  }
+
   private write(state: StudioState): void {
-    saveProject(this.key, this.describe(), state.committed);
+    // The first write makes the version: its id, name and time are fixed from here on.
+    this.projectId ??= newProjectId();
+    const meta = this.metaOf(state.committed);
+    this.versionName = meta.name;
+    this.createdAt = meta.createdAt;
+    saveProject(this.projectId, meta, state.committed, !this.hasFile);
+    this.hasFile = true;
   }
 }

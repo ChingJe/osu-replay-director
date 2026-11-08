@@ -37,8 +37,17 @@ describe('the files the page keeps while it holds unwritten changes', () => {
     const added = addCustomElement(defaultLayout(), 'image')!;
     const layout = setOption(added.layout, added.id, 'file', hash('a'));
     saveProject(
-      `auto:${'1'.repeat(32)}`,
-      { title: 'T', subtitle: 'S', beatmapMd5: null },
+      '111111111111',
+      {
+        name: 'T',
+        plays: [{ kind: 'auto', md5: '1'.repeat(32) }],
+        title: 'T',
+        subtitle: 'S',
+        beatmapMd5: null,
+        durationMs: 0,
+        mediaCount: 0,
+        createdAt: 0,
+      },
       {
         layout,
         theme: null,
@@ -47,6 +56,7 @@ describe('the files the page keeps while it holds unwritten changes', () => {
         thumbnail: templateDesign(),
         youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
       },
+      true,
     );
     await flushProjects();
     expect(pageAssetKeep()).toEqual(new Set([hash('a')]));

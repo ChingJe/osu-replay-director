@@ -49,9 +49,9 @@ export function ago(at: number, now: number): string {
 
 /** What the project can tell the header. */
 export interface SaveStatusHost {
-  /** The key of the play's project file. */
-  readonly key: string;
-  /** The project's name: the play's title, until a project can have a name of its own. */
+  /** The id of the project's file; null while it is a draft with none. */
+  id(): string | null;
+  /** The project's name (the play's title, for a draft). */
   readonly name: string;
   /** When the file the play had at opening was written; null when it had none. */
   storedAt(): number | null;
@@ -97,7 +97,7 @@ export class SaveStatusChip {
 
   /** Ctrl+S wrote the project: "Saved" is lit for a moment (not over a failure). */
   flash(): void {
-    if (writeStatusOf(this.host.key).failed) return;
+    if (writeStatusOf(this.host.id()).failed) return;
     this.flashUntil = Date.now() + FLASH_MS;
     clearTimeout(this.flashTimer);
     this.flashTimer = setTimeout(() => this.update(), FLASH_MS + 20);
@@ -107,7 +107,7 @@ export class SaveStatusChip {
   /** Draws the chip for the state as it is, touching the page only when it changed. */
   update(): void {
     const now = Date.now();
-    const state = saveStateOf(writeStatusOf(this.host.key), this.host.storedAt());
+    const state = saveStateOf(writeStatusOf(this.host.id()), this.host.storedAt());
     const flashing = state.kind === 'saved' && now < this.flashUntil;
     const text = flashing
       ? 'Saved'

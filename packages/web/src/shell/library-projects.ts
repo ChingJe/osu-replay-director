@@ -19,9 +19,9 @@ export interface LibraryProjectsOptions {
   index(): Pick<LibraryIndex, 'sets' | 'replays'>;
   /**
    * Plays a difficulty with Auto (`replay` null) or with a replay: opens the studio, on the
-   * project `projectKey`.
+   * project `projectId`.
    */
-  play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectKey: string): void;
+  play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectId: string): void;
   onError(error: unknown): void;
 }
 
@@ -97,7 +97,7 @@ export class LibraryProjects {
         'warning',
       );
     } else {
-      this.options.play(play.difficulty, play.replay, play.key);
+      this.options.play(play.difficulty, play.replay, play.id);
     }
   }
 
@@ -124,7 +124,7 @@ export class LibraryProjects {
     confirmDelete({
       title: 'Delete this project?',
       text: [
-        `The project of ${project.title} (${project.subtitle || 'a play'}) is removed from the library. Opening that play again starts a new project.`,
+        `The project ${project.meta?.name ?? 'file'} (${project.meta?.subtitle || 'a play'}) is removed from the library.`,
       ],
       offerDontAsk: false,
       onConfirm: () => {

@@ -5,8 +5,17 @@ import { onSaveProblem, saveProblem } from '../src/save-problems.ts';
 import { loadPrefs, savePrefs } from '../src/prefs-store.ts';
 import { flushProjects, saveProject } from '../src/studio/project-files.ts';
 
-const META = { title: 'T', subtitle: 'S', beatmapMd5: null };
-const KEY = `auto:${'1'.repeat(32)}`;
+const META = {
+  name: 'T',
+  plays: [{ kind: 'auto' as const, md5: '1'.repeat(32) }],
+  title: 'T',
+  subtitle: 'S',
+  beatmapMd5: null,
+  durationMs: 0,
+  mediaCount: 0,
+  createdAt: 0,
+};
+const ID = '111111111111';
 
 function page(state: { fail: boolean }): void {
   (globalThis as unknown as { window: unknown }).window = {
@@ -33,7 +42,7 @@ describe('saves settled', () => {
     page(state);
     const seen: Array<string | null> = [];
     const stop = onSaveProblem(() => seen.push(saveProblem()?.short ?? null));
-    saveProject(KEY, META, { a: 1 });
+    saveProject(ID, META, { a: 1 }, true);
     expect(await settleSaves()).toBe(false);
     expect(saveProblem()?.short).toBe('Not saved — the drive is full.');
     // Settings and projects both fail: the mark shows one reason; retrying still fails.

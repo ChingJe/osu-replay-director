@@ -32,8 +32,10 @@ export const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'osuApi.avatars',
   // The names of the pictures a job made in the render window lists.
   'assets.list',
-  // The settings and the stored project a job made in the render window starts from.
+  // The settings and the stored project a job made in the render window starts from (the
+  // newest version of the replay's projects).
   'settings.read',
+  'projects.list',
   'projects.get',
 ]);
 

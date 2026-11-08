@@ -1,6 +1,6 @@
 /**
  * The projects tab: every project of the library, the most recently saved first. A row shows the
- * play's title and whose play it is, whether its beatmap is in the library, when it was saved
+ * project's name and whose play it is, whether its beatmap is in the library, when it was saved
  * and how large the file is, and opens the project in the studio; its menu deletes it (into
  * the system's trash).
  */
@@ -139,8 +139,8 @@ export class ProjectsTab {
       },
       [
         el('span', { class: 'project-row__title' }, [
-          el('b', { text: project.title }),
-          el('span', { class: 'faint', text: project.subtitle }),
+          el('b', { text: project.meta?.name ?? '(unreadable project)' }),
+          el('span', { class: 'faint', text: project.meta?.subtitle ?? '' }),
         ]),
         el('span', { class: 'project-row__status' }, [this.status(play)]),
         el('span', { class: 'project-row__date', text: formatReplayDate(project.modifiedAt) }),

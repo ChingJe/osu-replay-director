@@ -1,7 +1,7 @@
 /** The project an export job without a playback starts from. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
-import type { LayoutPreset } from '@ord/core';
+import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
@@ -25,13 +25,21 @@ function layoutMoved(dx: number) {
  * A page whose library has the layout preset "7" (the studio's choice; none when `chosen` is null) and a
  * log of what was read.
  */
-function page(chosen: LayoutPreset | null): { reads: string[] } {
+function page(
+  chosen: LayoutPreset | null,
+  versions: ProjectSummary[] = [],
+): { reads: string[]; gets: Array<{ id: string; peek?: boolean }> } {
   const reads: string[] = [];
+  const gets: Array<{ id: string; peek?: boolean }> = [];
   const ord = {
-    invoke: async (channel: string, request: { id: string }) => {
+    invoke: async (channel: string, request: { id: string; peek?: boolean }) => {
       // Keeping the settings is not what is looked at here, and no project is stored.
       if (channel.startsWith('settings.')) return { ok: true, value: null };
-      if (channel === 'projects.get') return { ok: true, value: { status: 'missing' } };
+      if (channel === 'projects.list') return { ok: true, value: versions };
+      if (channel === 'projects.get') {
+        gets.push(request);
+        return { ok: true, value: { status: 'missing' } };
+      }
       if (channel !== 'layoutPresets.get') throw new Error(channel);
       reads.push(request.id);
       if (chosen === null) return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
@@ -41,7 +49,7 @@ function page(chosen: LayoutPreset | null): { reads: string[] } {
   };
   (globalThis as unknown as { window: unknown }).window = { ord };
   rememberLayoutPreset({ id: 'layoutPreset:7', name: 'Studio choice' });
-  return { reads };
+  return { reads, gets };
 }
 
 afterEach(() => {
@@ -69,6 +77,42 @@ describe('the project of a job for a replay never opened', () => {
     expect(reads).toEqual([]);
     expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(90)));
     expect(opened.look.layoutPresetId).toBeNull();
+  });
+});
+
+describe('the project of a job for a replay that has versions', () => {
+  const version = (id: string, modifiedAt: number, hash = 'ab'.repeat(16)): ProjectSummary => ({
+    id,
+    meta: {
+      name: id,
+      plays: [{ kind: 'replay', hash }],
+      title: 'Song',
+      subtitle: 'Replay by Someone',
+      beatmapMd5: null,
+      durationMs: 1000,
+      mediaCount: 0,
+      createdAt: 0,
+    },
+    modifiedAt,
+    bytes: 10,
+    damaged: false,
+  });
+
+  it('reads the version saved last, without changing anything', async () => {
+    const { gets } = page(null, [
+      version('olderversion', 100),
+      version('newerversion', 300),
+      version('othersreplay', 900, 'cd'.repeat(16)),
+      version('middleversio', 200),
+    ]);
+    await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
+    expect(gets).toEqual([{ id: 'newerversion', peek: true }]);
+  });
+
+  it('reads no project when the replay has none', async () => {
+    const { gets } = page(null, [version('othersreplay', 900, 'cd'.repeat(16))]);
+    await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
+    expect(gets).toEqual([]);
   });
 });
 

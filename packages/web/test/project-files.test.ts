@@ -1,7 +1,7 @@
 /** How the page writes the projects as files and reads them back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SCENE_STYLE } from '@ord/core';
-import type { ProjectMeta } from '@ord/core';
+import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
 import {
   flushProjects,
   loadStoredProject,
@@ -15,46 +15,99 @@ import { settingsScenes } from '../src/studio/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';
 
-const AUTO_KEY = `auto:${'b'.repeat(32)}`;
-const META: ProjectMeta = { title: 'Song', subtitle: 'Auto', beatmapMd5: null };
+const AUTO_MD5 = 'b'.repeat(32);
+const PLAY: ProjectPlay = { kind: 'auto', md5: AUTO_MD5 };
+const META: ProjectMeta = {
+  name: 'Song',
+  plays: [PLAY],
+  title: 'Song',
+  subtitle: 'Auto',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 5,
+};
+const ID_A = 'aaaaaaaaaaaa';
+const ID_B = 'bbbbbbbbbbbb';
 
 interface Call {
   channel: string;
-  request: { key: string; project?: unknown };
+  request: { id: string; project?: unknown; meta?: ProjectMeta; create?: boolean };
 }
 
 /** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
 function page() {
   const calls: Call[] = [];
+  /** The projects by id. */
   const files = new Map<string, unknown>();
+  /** What the list shows of a project; by default the facts of {@link META}. */
+  const metas = new Map<string, ProjectMeta>();
+  /** When each was saved last (the list answers newest first). */
+  const saved = new Map<string, number>();
   const state: {
     fail: boolean;
     damaged: boolean;
     failGet: boolean;
     failAside: boolean;
     asideGate: Promise<void> | null;
-  } = { fail: false, damaged: false, failGet: false, failAside: false, asideGate: null };
+    /** Holds the answer to every save until it settles. */
+    saveGate: Promise<void> | null;
+  } = {
+    fail: false,
+    damaged: false,
+    failGet: false,
+    failAside: false,
+    asideGate: null,
+    saveGate: null,
+  };
+  const metaOf = (id: string): ProjectMeta => metas.get(id) ?? { ...META, name: `Version ${id}` };
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
       calls.push({ channel, request });
+      if (channel === 'projects.list') {
+        return {
+          ok: true,
+          value: [...files.keys()].map((id) => ({
+            id,
+            meta: metaOf(id),
+            modifiedAt: saved.get(id) ?? 1,
+            bytes: 10,
+            damaged: false,
+          })),
+        };
+      }
       if (channel === 'projects.save') {
+        await state.saveGate;
         if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
-        files.set(request.key, request.project);
+        if (request.create === true && files.has(request.id)) {
+          return { ok: false, error: { code: 'CONFLICT', message: 'taken' } };
+        }
+        if (request.create === false && !files.has(request.id)) {
+          return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
+        }
+        files.set(request.id, request.project);
+        metas.set(request.id, request.meta!);
+        saved.set(request.id, Date.now());
         return { ok: true, value: null };
       }
       if (channel === 'projects.setAside') {
         await state.asideGate;
         if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
-        files.delete(request.key);
+        files.delete(request.id);
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
       }
       if (channel === 'projects.get') {
         if (state.failGet) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
         if (state.damaged) return { ok: true, value: { status: 'damaged' } };
-        return files.has(request.key)
+        return files.has(request.id)
           ? {
               ok: true,
-              value: { status: 'ok', project: files.get(request.key), meta: META, modifiedAt: 1 },
+              value: {
+                status: 'ok',
+                project: files.get(request.id),
+                meta: metaOf(request.id),
+                modifiedAt: 1,
+              },
             }
           : { ok: true, value: { status: 'missing' } };
       }
@@ -67,7 +120,7 @@ function page() {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, state, listeners };
+  return { calls, files, metas, saved, state, listeners };
 }
 
 beforeEach(() => {
@@ -85,24 +138,24 @@ const saves = (calls: Call[]) => calls.filter((call) => call.channel === 'projec
 describe('writing projects', () => {
   it('collects changes: a project edited all the time is written once a second, the latest', async () => {
     const { calls, files } = page();
-    for (let i = 0; i < 20; i++) saveProject('replay:a', META, { i });
-    saveProject('replay:b', META, { b: 1 });
+    for (let i = 0; i < 20; i++) saveProject(ID_A, META, { i }, i === 0);
+    saveProject(ID_B, META, { b: 1 }, true);
     expect(saves(calls)).toEqual([]);
     await vi.advanceTimersByTimeAsync(1100);
     expect(saves(calls)).toHaveLength(2);
-    expect(files.get('replay:a')).toEqual({ i: 19 });
-    saveProject('replay:a', META, { i: 20 });
+    expect(files.get(ID_A)).toEqual({ i: 19 });
+    saveProject(ID_A, META, { i: 20 }, false);
     await vi.advanceTimersByTimeAsync(1100);
-    expect(files.get('replay:a')).toEqual({ i: 20 });
+    expect(files.get(ID_A)).toEqual({ i: 20 });
     expect(saves(calls)).toHaveLength(3);
   });
 
   it('writes what is waiting at once on a flush, and when the page is hidden', async () => {
     const { calls, listeners } = page();
-    saveProject('replay:a', META, { x: 1 });
+    saveProject(ID_A, META, { x: 1 }, true);
     await flushProjects();
     expect(saves(calls)).toHaveLength(1);
-    saveProject('replay:a', META, { x: 2 });
+    saveProject(ID_A, META, { x: 2 }, false);
     for (const listener of listeners) listener();
     await vi.advanceTimersByTimeAsync(0);
     expect(saves(calls)).toHaveLength(2);
@@ -111,44 +164,102 @@ describe('writing projects', () => {
   it('writes the project as it was when saved, not as it was edited on', async () => {
     const { files } = page();
     const project = { list: [1] };
-    saveProject('replay:a', META, project);
+    saveProject(ID_A, META, project, true);
     project.list.push(2);
     await flushProjects();
-    expect(files.get('replay:a')).toEqual({ list: [1] });
+    expect(files.get(ID_A)).toEqual({ list: [1] });
   });
 
   it('shows a failed write for as long as it lasts, keeps the project in memory, and writes it with the next change', async () => {
     const { calls, files, state } = page();
     state.fail = true;
-    saveProject('replay:a', META, { v: 1 });
+    saveProject(ID_A, META, { v: 1 }, true);
     await flushProjects();
-    saveProject('replay:a', META, { v: 2 });
+    saveProject(ID_A, META, { v: 2 }, false);
     await flushProjects();
     expect(saveProblem()?.short).toBe('Not saved — the library folder cannot be written.');
     expect(saveProblem()?.detail).toMatch(/could not be saved \(read-only\)/);
     // Shown for as long as it lasts, and gone once it is written.
     expect(saveProblem()).not.toBeNull();
     // Opening it again gives what was not written.
-    const reopened = await loadStoredProject('replay:a');
+    const reopened = await loadStoredProject(ID_A);
     expect(reopened).toMatchObject({ status: 'ok', project: { v: 2 } });
     expect(files.size).toBe(0);
     state.fail = false;
-    saveProject('replay:a', META, { v: 3 });
+    saveProject(ID_A, META, { v: 3 }, false);
     await flushProjects();
-    expect(files.get('replay:a')).toEqual({ v: 3 });
+    expect(files.get(ID_A)).toEqual({ v: 3 });
     expect(saveProblem()).toBeNull();
     expect(saves(calls).length).toBeGreaterThanOrEqual(3);
     // A failure after a success is shown again.
     state.fail = true;
-    saveProject('replay:a', META, { v: 4 });
+    saveProject(ID_A, META, { v: 4 }, false);
     await flushProjects();
     expect(saveProblem()).not.toBeNull();
     state.fail = false;
   });
 
+  it('creates the file of a project at its first write and replaces it after that', async () => {
+    const { calls } = page();
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    saveProject(ID_A, META, { v: 2 }, false);
+    saveProject(ID_B, META, { v: 1 }, true);
+    await flushProjects();
+    expect(saves(calls).map((call) => [call.request.id, call.request.create])).toEqual([
+      [ID_A, true],
+      [ID_A, false],
+      [ID_B, true],
+    ]);
+  });
+
+  it('keeps a change that comes before the file is made part of the creating write', async () => {
+    const { calls, state } = page();
+    state.fail = true;
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    saveProject(ID_A, META, { v: 2 }, false);
+    state.fail = false;
+    await flushProjects();
+    expect(saves(calls).map((call) => call.request.create)).toEqual([true, true]);
+  });
+
+  it('makes a change that comes while the file is made replace it', async () => {
+    const { calls, files, state } = page();
+    let release = (): void => {};
+    state.saveGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    saveProject(ID_A, META, { v: 1 }, true);
+    const flushing = flushProjects();
+    await vi.advanceTimersByTimeAsync(0);
+    // The first write is under way; the next change is made meanwhile.
+    saveProject(ID_A, META, { v: 2 }, false);
+    release();
+    await flushing;
+    await flushProjects();
+    expect(saves(calls).map((call) => call.request.create)).toEqual([true, false]);
+    expect(files.get(ID_A)).toEqual({ v: 2 });
+  });
+
+  it('keeps a change when the file was deleted meanwhile: the write fails and says so', async () => {
+    const { files } = page();
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    files.delete(ID_A);
+    saveProject(ID_A, META, { v: 2 }, false);
+    await flushProjects();
+    expect(writeStatusOf(ID_A)).toMatchObject({ failed: true, unwritten: true });
+    expect(await loadStoredProject(ID_A)).toMatchObject({ project: { v: 2 } });
+    // The version is there again (restored): the waiting change goes through.
+    files.set(ID_A, {});
+    await flushProjects();
+    expect(writeStatusOf(ID_A)).toMatchObject({ failed: false, unwritten: false });
+  });
+
   it('writes nothing in a plain browser', () => {
     (globalThis as unknown as { window: unknown }).window = {};
-    saveProject('replay:a', META, { v: 1 });
+    saveProject(ID_A, META, { v: 1 }, true);
     expect(vi.getTimerCount()).toBe(0);
   });
 });
@@ -156,11 +267,11 @@ describe('writing projects', () => {
 describe('what is known of the writes of a project', () => {
   it('has a change unwritten until it is written, then dates the write', async () => {
     page();
-    const key = 'replay:status-a';
+    const key = 'statusaaaaaa';
     expect(writeStatusOf(key)).toEqual({ unwritten: false, savedAt: null, failed: false });
     const seen: boolean[] = [];
     const stop = onWriteStatus(() => seen.push(writeStatusOf(key).unwritten));
-    saveProject(key, META, { v: 1 });
+    saveProject(key, META, { v: 1 }, true);
     expect(writeStatusOf(key).unwritten).toBe(true);
     await vi.advanceTimersByTimeAsync(1100);
     const done = writeStatusOf(key);
@@ -173,15 +284,16 @@ describe('what is known of the writes of a project', () => {
     expect(seen[0]).toBe(true);
     expect(seen.at(-1)).toBe(false);
     stop();
-    // Another project's status is its own.
-    expect(writeStatusOf('replay:status-other').savedAt).toBeNull();
+    // Another project's status is its own, and a draft (no id) has none.
+    expect(writeStatusOf('statusother1').savedAt).toBeNull();
+    expect(writeStatusOf(null)).toEqual({ unwritten: false, savedAt: null, failed: false });
   });
 
   it('says a write failed, keeps the change unwritten, and clears it with the next success', async () => {
     const { state } = page();
-    const key = 'replay:status-b';
+    const key = 'statusbbbbbb';
     state.fail = true;
-    saveProject(key, META, { v: 1 });
+    saveProject(key, META, { v: 1 }, true);
     await flushProjects();
     expect(writeStatusOf(key)).toMatchObject({ failed: true, unwritten: true });
     state.fail = false;
@@ -194,39 +306,84 @@ describe('what is known of the writes of a project', () => {
 describe('reading projects', () => {
   it('waits for a write under way, so that what was saved is what is read', async () => {
     const { files } = page();
-    saveProject('replay:a', META, { v: 1 });
+    saveProject(ID_A, META, { v: 1 }, true);
     const flushing = flushProjects();
-    const read = loadStoredProject('replay:a');
+    const read = loadStoredProject(ID_A);
     await flushing;
     expect(await read).toMatchObject({ status: 'ok', project: { v: 1 } });
-    expect(files.get('replay:a')).toEqual({ v: 1 });
+    expect(files.get(ID_A)).toEqual({ v: 1 });
   });
 });
 
 describe('a project host', () => {
-  const host = () =>
+  const host = (id?: string) =>
     new ProjectHost(
-      AUTO_KEY,
+      { play: PLAY, id },
       settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
       () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),
-      () => META,
+      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
-  it('keeps nothing of a play only watched; its first change is kept, described as the list shows it', async () => {
+  it('keeps nothing of a play only watched; its first change makes a version, described as the list shows it', async () => {
     const { calls, files } = page();
     const projects = host();
     await projects.ready();
     projects.attach(FACTS, context);
     await flushProjects();
-    expect(files.has(AUTO_KEY)).toBe(false);
+    expect(files.size).toBe(0);
     expect(saves(calls)).toHaveLength(0);
+    // A draft has no id and is named by its play.
+    expect(projects.id).toBeNull();
+    expect(projects.name).toBe('Song');
     projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
-    expect(files.has(AUTO_KEY)).toBe(true);
-    expect(saves(calls)[0]!.request).toMatchObject({ key: AUTO_KEY, meta: META });
+    const id = projects.id!;
+    expect(id).toMatch(/^[0-9a-z]{12}$/);
+    expect([...files.keys()]).toEqual([id]);
+    expect(saves(calls)[0]!.request).toMatchObject({
+      id,
+      create: true,
+      meta: {
+        name: 'Song',
+        plays: [PLAY],
+        title: 'Song',
+        subtitle: 'Auto',
+        beatmapMd5: null,
+        // The length of the video and how many files the project uses.
+        durationMs: expect.any(Number),
+        mediaCount: 0,
+      },
+    });
+    expect(saves(calls)[0]!.request.meta!.durationMs).toBeGreaterThan(0);
+    expect(Number.isInteger(saves(calls)[0]!.request.meta!.durationMs)).toBe(true);
+    // The id, the name and the time are fixed from then on.
+    const { createdAt } = saves(calls)[0]!.request.meta!;
+    projects.state!.commit({ edited: false }, 'Edit');
+    await flushProjects();
+    expect(saves(calls)[1]!.request).toMatchObject({
+      id,
+      create: false,
+      meta: { name: 'Song', createdAt },
+    });
+    expect(projects.id).toBe(id);
+  });
+
+  it('names the version by the first free name when the play has a version of that name', async () => {
+    const { calls, files, metas } = page();
+    files.set(ID_A, { x: 1 });
+    metas.set(ID_A, { ...META, name: 'Song' });
+    // Asked to start from nothing: a new version is made beside the one that is there.
+    const projects = host(ID_B);
+    await projects.ready();
+    expect(projects.id).toBeNull();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ edited: true }, 'Edit');
+    await flushProjects();
+    expect(saves(calls)[0]!.request).toMatchObject({ create: true, meta: { name: 'Song 2' } });
+    expect(files.size).toBe(2);
   });
 
   it('keeps the project of a play not changed when asked to', async () => {
@@ -234,10 +391,10 @@ describe('a project host', () => {
     const projects = host();
     await projects.ready();
     await projects.keep();
-    expect(files.has(AUTO_KEY)).toBe(false);
+    expect(files.size).toBe(0);
     projects.attach(FACTS, context);
     await projects.keep();
-    expect(files.has(AUTO_KEY)).toBe(true);
+    expect(files.size).toBe(1);
   });
 
   it('does not keep the time line fitted again to a play that changed', async () => {
@@ -247,11 +404,35 @@ describe('a project host', () => {
     projects.attach(FACTS, context);
     projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
-    const written = JSON.stringify(files.get(AUTO_KEY));
+    const written = JSON.stringify([...files.values()]);
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 5000 } };
     expect(projects.attach(longer, context).origin).toBe('fitted');
     await flushProjects();
-    expect(JSON.stringify(files.get(AUTO_KEY))).toBe(written);
+    expect(JSON.stringify([...files.values()])).toBe(written);
+  });
+
+  it('opens the version saved last, or the one asked for', async () => {
+    const { files, metas, saved } = page();
+    for (const [id, at] of [
+      [ID_A, 100],
+      [ID_B, 200],
+    ] as const) {
+      files.set(id, { layout: 5 });
+      metas.set(id, { ...META, name: id });
+      saved.set(id, at);
+    }
+    const latest = host();
+    await latest.ready();
+    expect(latest.id).toBe(ID_B);
+    expect(latest.name).toBe(ID_B);
+    const asked = host(ID_A);
+    await asked.ready();
+    expect(asked.id).toBe(ID_A);
+    expect(asked.storedAt).toBe(1);
+    // A version that is not there any more leaves a draft.
+    const gone = host('cccccccccccc');
+    await gone.ready();
+    expect(gone.id).toBeNull();
   });
 
   it('opens what was saved, and tells when the saved file could not be read', async () => {
@@ -263,6 +444,7 @@ describe('a project host', () => {
     await flushProjects();
     const second = host();
     await second.ready();
+    expect(second.id).toBe(first.id);
     expect(second.attach(FACTS, context).origin).toBe('kept');
     expect(second.state!.project.edited).toBe(true);
     state.damaged = true;
@@ -271,11 +453,13 @@ describe('a project host', () => {
     const attached = third.attach(FACTS, context);
     expect(attached.origin).toBe('new');
     expect(attached.notes.join(' ')).toMatch(/could not be read/);
+    // What could not be read is a draft: its changes make a version with an id of its own.
+    expect(third.id).toBeNull();
   });
 
   it('sets an unusable saved project aside before a new one is written over it', async () => {
     const { calls, files } = page();
-    files.set(AUTO_KEY, { layout: 5 });
+    files.set(ID_A, { layout: 5 });
     const projects = host();
     await projects.ready();
     const attached = projects.attach(FACTS, context);
@@ -286,6 +470,9 @@ describe('a project host', () => {
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeGreaterThan(-1);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
+    // The version keeps its id; its file is made again.
+    expect(projects.id).toBe(ID_A);
+    expect(saves(calls)[0]!.request).toMatchObject({ id: ID_A, create: true });
   });
 
   it('sets the file aside before writing over a time line that could not be used', async () => {
@@ -295,8 +482,9 @@ describe('a project host', () => {
     first.attach(FACTS, context);
     first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
-    const stored = files.get(AUTO_KEY) as { timeline: unknown };
-    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    const id = first.id!;
+    const stored = files.get(id) as { timeline: unknown };
+    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
     calls.length = 0;
     const second = host();
     await second.ready();
@@ -305,6 +493,7 @@ describe('a project host', () => {
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
+    expect(saves(calls).at(-1)!.request).toMatchObject({ id, create: true });
   });
 
   it('writes nothing over a file until its setting aside has finished, and not at all if that fails', async () => {
@@ -318,8 +507,9 @@ describe('a project host', () => {
     first.attach(FACTS, context);
     first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
-    const stored = files.get(AUTO_KEY) as { timeline: unknown };
-    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    const id = first.id!;
+    const stored = files.get(id) as { timeline: unknown };
+    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
     const second = host();
     await second.ready();
     calls.length = 0;
@@ -333,7 +523,7 @@ describe('a project host', () => {
     await flushing;
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
     // A failing set aside: nothing is written over the file, and the page says so.
-    files.set(AUTO_KEY, { ...stored, timeline: { video: [{ id: 'x' }] } });
+    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
     state.asideGate = null;
     state.failAside = true;
     const third = host();
@@ -356,7 +546,8 @@ describe('a project host', () => {
   });
 
   it('does not keep a failed start: asking again tries again', async () => {
-    const { state } = page();
+    const { state, files } = page();
+    files.set(ID_A, { layout: 5 });
     const projects = host();
     state.failGet = true;
     await expect(projects.ready()).rejects.toThrow();
@@ -367,16 +558,20 @@ describe('a project host', () => {
 });
 
 describe('the project of a play', () => {
-  it('is the play’s own, or a copy opened by its key, titled as such in the list', () => {
-    const own = projectOfPlay({ replay: null, beatmapMd5: 'c'.repeat(32), title: 'Song' });
-    expect(own.key).toBe(`auto:${'c'.repeat(32)}`);
-    expect(own.describe().title).toBe('Song');
-    const copy = projectOfPlay({
-      replay: null,
+  it('is the play’s own: a replay by its file’s hash, Auto by the difficulty’s MD5', () => {
+    const auto = projectOfPlay({ replay: null, beatmapMd5: 'c'.repeat(32), title: 'Song' });
+    expect(auto.play).toEqual({ kind: 'auto', md5: 'c'.repeat(32) });
+    expect(auto.describe()).toEqual({
+      title: 'Song',
+      subtitle: 'Auto',
+      beatmapMd5: 'c'.repeat(32),
+    });
+    const replay = projectOfPlay({
+      replay: { id: `stable:${'d'.repeat(32)}`, playerName: 'Someone' } as unknown as ReplayInfo,
       beatmapMd5: 'c'.repeat(32),
       title: 'Song',
-      projectKey: `auto:${'c'.repeat(32)}~3`,
     });
-    expect(copy.describe()).toMatchObject({ title: 'Song (copy 3)', subtitle: 'Auto' });
+    expect(replay.play).toEqual({ kind: 'replay', hash: 'd'.repeat(32) });
+    expect(replay.describe().subtitle).toMatch(/^Replay by /);
   });
 });

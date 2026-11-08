@@ -24,6 +24,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   INVALID_REPLAY: 'The file is not a valid osu!standard replay.',
   FILE_TOO_LARGE: 'The file is too large.',
   NOT_FOUND: 'Not found.',
+  CONFLICT: 'That is already there, or the name is taken. Choose another name.',
   SOURCE_UNAVAILABLE: 'This osu! folder cannot be read right now. Check the osu! folder settings.',
   BAD_REQUEST: 'The request was malformed.',
   IN_USE: 'The files are in use (for example by a playing beatmap). Close it and try again.',

@@ -1,6 +1,8 @@
 /**
- * The projects as files of the library folder, through the main process: a project is read when
- * its play is opened and written a moment after it changes. Changes are collected: a project
+ * The projects as files of the library folder, through the main process, each by its id: a
+ * project is read when its play is opened and written a moment after it changes. The first write
+ * of a project creates its file (the main process refuses an id or a name that is taken); later
+ * writes replace it. Changes are collected: a project
  * edited all the time is written at most once per {@link WRITE_INTERVAL_MS}, and all that is
  * waiting is written at once when the user leaves the player (`flushProjects`) or the page is
  * closed. A write that fails is told once, the project stays in memory (and is what opening it
@@ -17,9 +19,11 @@ const WRITE_INTERVAL_MS = 1000;
 interface Pending {
   readonly meta: ProjectMeta;
   readonly project: unknown;
+  /** The write makes the project's file (it has none yet) instead of replacing it. */
+  readonly create: boolean;
 }
 
-/** Projects not written yet, by key (the latest change of each). */
+/** Projects not written yet, by id (the latest change of each). */
 const pending = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
@@ -40,21 +44,22 @@ export interface WriteStatus {
 }
 
 const savedAt = new Map<string, number>();
-const failedKeys = new Set<string>();
-/** The key of the project being written now. */
-let writingKey: string | null = null;
+const failedIds = new Set<string>();
+/** The id of the project being written now. */
+let writingId: string | null = null;
 const statusListeners = new Set<() => void>();
 
 function statusChanged(): void {
   for (const listener of statusListeners) listener();
 }
 
-/** What is known of the writes of the project under `key`. */
-export function writeStatusOf(key: string): WriteStatus {
+/** What is known of the writes of the project `id` (null: a draft, which has none). */
+export function writeStatusOf(id: string | null): WriteStatus {
+  if (id === null) return { unwritten: false, savedAt: null, failed: false };
   return {
-    unwritten: pending.has(key) || writingKey === key,
-    savedAt: savedAt.get(key) ?? null,
-    failed: failedKeys.has(key),
+    unwritten: pending.has(id) || writingId === id,
+    savedAt: savedAt.get(id) ?? null,
+    failed: failedIds.has(id),
   };
 }
 
@@ -78,27 +83,34 @@ async function writePending(): Promise<void> {
       barriers.splice(barriers.indexOf(run), 1);
     } catch (error) {
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
-      for (const key of pending.keys()) failedKeys.add(key);
+      for (const id of pending.keys()) failedIds.add(id);
       statusChanged();
       return;
     }
   }
-  for (const [key, entry] of [...pending]) {
+  for (const [id, entry] of [...pending]) {
     try {
-      writingKey = key;
+      writingId = id;
       statusChanged();
-      await call('projects.save', { key, meta: entry.meta, project: entry.project });
-      // Kept if it changed while it was written.
-      if (pending.get(key) === entry) pending.delete(key);
-      savedAt.set(key, Date.now());
-      failedKeys.delete(key);
+      await call('projects.save', {
+        id,
+        meta: entry.meta,
+        project: entry.project,
+        create: entry.create,
+      });
+      // Kept if it changed while it was written; the file is there now, so it replaces it.
+      const newer = pending.get(id);
+      if (newer === entry) pending.delete(id);
+      else if (newer !== undefined) pending.set(id, { ...newer, create: false });
+      savedAt.set(id, Date.now());
+      failedIds.delete(id);
     } catch (error) {
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
-      failedKeys.add(key);
+      failedIds.add(id);
       // The others are not tried again before the next change: they would fail the same way.
       return;
     } finally {
-      writingKey = null;
+      writingId = null;
       statusChanged();
     }
   }
@@ -127,13 +139,23 @@ export function flushProjects(): Promise<void> {
 }
 
 /**
- * Keeps `project` (plain data) under `key`, described by `meta`: written within
- * {@link WRITE_INTERVAL_MS}.
+ * Keeps `project` (plain data) as the project `id`, described by `meta`: written within
+ * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
+ * project); a change that comes before that write has been made is still part of it.
  */
-export function saveProject(key: string, meta: ProjectMeta, project: unknown): void {
+export function saveProject(
+  id: string,
+  meta: ProjectMeta,
+  project: unknown,
+  create: boolean,
+): void {
   if (!hasBridge()) return;
   // A copy, as it is now: the project is edited on.
-  pending.set(key, { meta, project: JSON.parse(JSON.stringify(project)) as unknown });
+  pending.set(id, {
+    meta,
+    project: JSON.parse(JSON.stringify(project)) as unknown,
+    create: create || pending.get(id)?.create === true,
+  });
   if (listeningOn !== window) {
     listeningOn = window;
     window.addEventListener('pagehide', () => void flushProjects());
@@ -143,18 +165,19 @@ export function saveProject(key: string, meta: ProjectMeta, project: unknown): v
 }
 
 /**
- * The project stored under `key` (`peek`: a damaged file is left where it is, for the window that changes nothing): what is waiting to be written when there is such a change (a
- * failed write included), else what the main process has.
+ * The project `id` (`peek`: a damaged file is left where it is, for the window that changes
+ * nothing): what is waiting to be written when there is such a change (a failed write
+ * included), else what the main process has.
  */
 export async function loadStoredProject(
-  key: string,
+  id: string,
   options: { peek?: boolean } = {},
 ): Promise<StoredProject> {
-  const waiting = pending.get(key);
+  const waiting = pending.get(id);
   if (waiting !== undefined) {
     return { status: 'ok', project: waiting.project, meta: waiting.meta, modifiedAt: Date.now() };
   }
   // A write under way may be this project's.
   await writing;
-  return call('projects.get', options.peek === true ? { key, peek: true } : { key });
+  return call('projects.get', options.peek === true ? { id, peek: true } : { id });
 }

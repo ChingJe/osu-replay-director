@@ -18,9 +18,18 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const KEY_A = `replay:${'a'.repeat(32)}`;
-const KEY_B = `auto:${'b'.repeat(32)}`;
-const META = { title: 'T', subtitle: 'S', beatmapMd5: null };
+const ID_A = 'aaaaaaaaaaaa';
+const ID_B = 'bbbbbbbbbbbb';
+const META = {
+  name: 'T',
+  plays: [{ kind: 'replay' as const, hash: 'a'.repeat(32) }],
+  title: 'T',
+  subtitle: 'S',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 1,
+};
 
 async function setup() {
   const projects = new ProjectService({
@@ -53,14 +62,17 @@ describe('removing the files nothing uses', () => {
   it('removes a file no project names, and keeps one that a project names', async () => {
     const { projects, assets } = await setup();
     expect(await assets.unusedSize([])).toMatchObject({ files: 1 });
-    await projects.save(KEY_A, META, { layout: { picture: TINY_PNG_SHA256 } });
+    await projects.save(ID_A, META, { layout: { picture: TINY_PNG_SHA256 } }, true);
     expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
     expect(await assets.removeUnused([])).toBe(0);
-    // Whatever the shape that names it, and in a project of any key.
-    await projects.save(KEY_A, META, { other: 1 });
-    await projects.save(KEY_B, META, {
-      deep: [[{ x: `ord://asset/${TINY_PNG_SHA256}` }]],
-    });
+    // Whatever the shape that names it, and in any project.
+    await projects.save(ID_A, META, { other: 1 }, false);
+    await projects.save(
+      ID_B,
+      { ...META, name: 'Other' },
+      { deep: [[{ x: `ord://asset/${TINY_PNG_SHA256}` }]] },
+      true,
+    );
     expect(await assets.removeUnused([])).toBe(0);
   });
 
@@ -75,7 +87,7 @@ describe('removing the files nothing uses', () => {
   it('refuses to remove anything when a project file cannot be read', async () => {
     if (process.platform === 'win32' || process.getuid?.() === 0) return;
     const { projects, assets } = await setup();
-    await projects.save(KEY_A, META, { a: 1 });
+    await projects.save(ID_A, META, { a: 1 }, true);
     const [entry] = await projects.list();
     const { chmod } = await import('node:fs/promises');
     const file = path.join(root, 'projects', `${entry!.id}.json`);

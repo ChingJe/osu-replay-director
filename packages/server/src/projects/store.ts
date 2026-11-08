@@ -1,9 +1,10 @@
 /**
  * The studio's projects, one file each in the library's `projects` folder. A file is named by
- * the SHA-256 of its project's key (a key holds characters a file name cannot), and its text is
- * one JSON object whose first line holds everything but the project itself:
+ * its project's id (`<id>.json`; a file whose name is not an id is not a project and is left
+ * alone), and its text is one JSON object whose first line holds everything but the project
+ * itself:
  *
- *     {"format":"…","version":1,"key":"…","meta":{…},"project":
+ *     {"format":"…","version":1,"id":"…","meta":{…},"project":
  *     <the project, compact JSON>}
  *
  * so that listing the projects reads one short line of each file, however large the projects
@@ -12,16 +13,16 @@
  * other project and a new project can take its place.
  */
 
-import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
 import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
-  MAX_PROJECT_TEXT,
   PROJECT_FORMAT,
-  isMd5Hex,
-  isProjectKey,
+  checkProjectMeta,
+  foldName,
+  isProjectId,
+  versionNames,
 } from '@ord/core';
 import type { ProjectMeta, ProjectSummary, StoredProject } from '@ord/core';
 import { setAside } from '../aside.ts';
@@ -38,39 +39,29 @@ const PROJECT_VERSION = 1;
 /** The first line of a project file is at most this long, bytes. */
 const HEADER_BYTES = 16 * 1024;
 
-const FILE = /^([0-9a-f]{32})\.json$/;
-
-/** The id (the name of the file without `.json`) of the project with `key`. */
-export function projectIdOf(key: string): string {
-  return createHash('sha256').update(key, 'utf-8').digest('hex').slice(0, 32);
-}
+const FILE = /^([0-9a-z]{12})\.json$/;
 
 /** The file text of a project: the header on the first line, then the project. */
-export function projectFileText(key: string, meta: ProjectMeta, project: unknown): string {
-  const header = JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, key, meta });
+function projectFileText(id: string, meta: ProjectMeta, project: unknown): string {
+  const header = JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id, meta });
   // The header without its closing brace, to which the project is added as the last field.
   return `${header.slice(0, -1)},"project":\n${JSON.stringify(project)}}\n`;
 }
 
 /** `meta` as the page gave it, cut and checked; BAD_REQUEST when it is not a project's meta. */
 export function checkedMeta(meta: unknown): ProjectMeta {
-  if (
-    !isRecord(meta) ||
-    typeof meta.title !== 'string' ||
-    typeof meta.subtitle !== 'string' ||
-    !(meta.beatmapMd5 === null || isMd5Hex(meta.beatmapMd5))
-  ) {
-    throw new OrdError('BAD_REQUEST', 'That project is not described properly.');
+  const checked = checkProjectMeta(meta);
+  if ('problem' in checked) {
+    throw new OrdError(
+      'BAD_REQUEST',
+      `That project is not described properly: ${checked.problem}.`,
+    );
   }
-  return {
-    title: meta.title.slice(0, MAX_PROJECT_TEXT),
-    subtitle: meta.subtitle.slice(0, MAX_PROJECT_TEXT),
-    beatmapMd5: meta.beatmapMd5,
-  };
+  return checked;
 }
 
 interface Header {
-  key: string;
+  id: string;
   meta: ProjectMeta;
 }
 
@@ -79,12 +70,9 @@ function headerOf(value: unknown): Header | null {
   if (!isRecord(value) || value.format !== PROJECT_FORMAT || value.version !== PROJECT_VERSION) {
     return null;
   }
-  if (!isProjectKey(value.key)) return null;
-  try {
-    return { key: value.key, meta: checkedMeta(value.meta) };
-  } catch {
-    return null;
-  }
+  if (!isProjectId(value.id)) return null;
+  const meta = checkProjectMeta(value.meta);
+  return 'problem' in meta ? null : { id: value.id, meta };
 }
 
 /** The first line of the file `file`, parsed as a header; null when it cannot be. */
@@ -132,6 +120,8 @@ export class ProjectStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
   readonly #writes = new WriteTracker();
+  /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
+  #lastSave: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
   constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
@@ -171,16 +161,14 @@ export class ProjectStore {
           this.#warn(`The project file ${id} cannot be read.`, error);
         }
         if (info === undefined) return null;
+        // A header that names another project than the file's is not the file's own.
+        const own = header !== null && header.id === id ? header : null;
         return {
           id,
-          key: header?.key ?? null,
-          kind: header === null ? null : header.key.startsWith('auto:') ? 'auto' : 'replay',
-          title: header?.meta.title ?? '(unreadable project)',
-          subtitle: header?.meta.subtitle ?? '',
-          beatmapMd5: header?.meta.beatmapMd5 ?? null,
+          meta: own?.meta ?? null,
           modifiedAt: Math.floor(info.mtimeMs),
           bytes: info.size,
-          damaged: header === null || projectIdOf(header.key) !== id,
+          damaged: own === null,
         };
       }),
     );
@@ -189,9 +177,8 @@ export class ProjectStore {
       .sort((a, b) => b.modifiedAt - a.modifiedAt || (a.id < b.id ? -1 : 1));
   }
 
-  /** The project of `key`; a file that cannot be read is set aside and answered as damaged. */
-  async get(key: string, peek = false): Promise<StoredProject> {
-    const id = projectIdOf(key);
+  /** The project `id`; a file that cannot be read is set aside and answered as damaged. */
+  async get(id: string, peek = false): Promise<StoredProject> {
     const file = this.#file(id);
     let modifiedAt: number;
     let text: string;
@@ -212,7 +199,7 @@ export class ProjectStore {
       return this.#damaged(file, 'it is not JSON', peek);
     }
     const header = headerOf(parsed);
-    if (header === null || header.key !== key || !isRecord(parsed) || !('project' in parsed)) {
+    if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
       return this.#damaged(file, 'it is not the project it is named for', peek);
     }
     return { status: 'ok', project: parsed.project, meta: header.meta, modifiedAt };
@@ -236,44 +223,60 @@ export class ProjectStore {
   }
 
   /**
-   * Sets the file of the project `key` aside (the page found it unusable): the name it was kept
+   * Sets the file of the project `id` aside (the page found it unusable): the name it was kept
    * under, or null when there is no file.
    */
-  async setAside(key: string): Promise<string | null> {
-    const file = this.#file(projectIdOf(key));
+  async setAside(id: string): Promise<string | null> {
     try {
-      return path.basename(await setAside(file));
+      return path.basename(await setAside(this.#file(id)));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+
+  /** Whether the project file `id` is there. */
+  async #exists(id: string): Promise<boolean> {
+    try {
+      return (await stat(this.#file(id))).isFile();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
       throw error;
     }
   }
 
   /**
-   * The key of the project file `id`; null when there is no such file or its first line cannot
-   * be read.
+   * Writes the project `id`, replacing the one there. With `create` it must be a new project:
+   * CONFLICT when the id is taken or another version of the same play has the name (the checks and
+   * the write are one step, however many saves are asked for). Without it the project must be
+   * there: NOT_FOUND when it was deleted meanwhile.
    */
-  async keyOf(id: string): Promise<string | null> {
-    try {
-      const header = await readHeader(this.#file(id));
-      return header !== null && projectIdOf(header.key) === id ? header.key : null;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw error;
-    }
-  }
-
-  /** Writes `project` under `key`, replacing the one there. */
-  async save(key: string, meta: ProjectMeta, project: unknown): Promise<void> {
-    const text = projectFileText(key, meta, project);
+  async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
+    const text = projectFileText(id, meta, project);
     if (Buffer.byteLength(text, 'utf-8') > MAX_PROJECT_BYTES) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
+    const write = async (): Promise<void> => {
+      const exists = await this.#exists(id);
+      if (create) {
+        if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
+        const wanted = foldName(meta.name);
+        const same = versionNames(await this.list(), meta.plays[0]!).find(
+          (name) => foldName(name) === wanted,
+        );
+        if (same !== undefined) {
+          throw new OrdError('CONFLICT', `This play already has a version called "${same}".`);
+        }
+      } else if (!exists) {
+        throw new OrdError('NOT_FOUND', 'That project is not there any more.');
+      }
+      await mkdir(this.#folder(), { recursive: true });
+      await writeFileAtomic(this.#file(id), text);
+    };
+    const run = this.#lastSave.then(write, write);
+    this.#lastSave = run.catch(() => undefined);
     try {
-      await this.#writes.track(async () => {
-        await mkdir(this.#folder(), { recursive: true });
-        await writeFileAtomic(this.#file(projectIdOf(key)), text);
-      });
+      await this.#writes.track(() => run);
     } catch (error) {
       throw writeError(error);
     }

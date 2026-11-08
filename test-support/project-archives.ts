@@ -13,7 +13,7 @@ export function sha256Hex(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** A valid project archive description for the play `key`; `over` changes fields. */
+/** A valid project archive description for the play `key` (`replay:<hash>` or `auto:<md5>`); `over` changes fields. */
 export function sampleProjectArchive(
   key: string,
   over: Partial<ProjectArchive> = {},
@@ -23,8 +23,20 @@ export function sampleProjectArchive(
     version: PROJECT_ARCHIVE_VERSION,
     createdAt: '2026-11-04T12:00:00Z',
     appVersion: '0.0.0-test',
-    key,
-    meta: { title: 'Artist - Song [Hard]', subtitle: 'Auto', beatmapMd5: null },
+    meta: {
+      name: 'Artist - Song [Hard]',
+      plays: [
+        key.startsWith('auto:')
+          ? { kind: 'auto', md5: key.slice('auto:'.length) }
+          : { kind: 'replay', hash: key.slice('replay:'.length) },
+      ],
+      title: 'Artist - Song [Hard]',
+      subtitle: 'Auto',
+      beatmapMd5: null,
+      durationMs: 60_000,
+      mediaCount: 0,
+      createdAt: 1_700_000_000_000,
+    },
     project: { layout: { note: 'a project' } },
     assets: [],
     replay: null,

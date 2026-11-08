@@ -482,7 +482,7 @@ describeWithFfmpeg('the transitions at the cards', () => {
     await page.keyboard.press('Escape');
     await page.click('[data-tip="Back to the library"]');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await invoke(page, 'projects.setAside', { key: (await savedProject(page)).key });
+    await invoke(page, 'projects.setAside', { id: (await savedProject(page)).id! });
     await openPlay(page);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
