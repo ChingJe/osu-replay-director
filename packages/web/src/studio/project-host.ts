@@ -294,6 +294,8 @@ export class ProjectHost {
         ? 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.'
         : 'This version was deleted. Your next edit saves it as a new version.',
       'warning',
+      // Too long for the top bar's slot, and worth being read to the end.
+      { inPage: true, durationMs: 8000 },
     );
     this.changed();
   }

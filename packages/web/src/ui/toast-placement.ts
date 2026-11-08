@@ -47,10 +47,11 @@ export class ToastPlacement<T> {
 
   /**
    * Adds a toast as the newest: into the slot while it is on the page,
-   * otherwise into the bottom stack. The oldest go when there are too many.
+   * otherwise into the bottom stack. The oldest go when there are too many. A toast that is
+   * `inPage` goes to the bottom stack even then (a message too long for the slot).
    */
-  add(toast: T): void {
-    const slot = this.slot?.isConnected ? this.slot : null;
+  add(toast: T, inPage = false): void {
+    const slot = !inPage && this.slot?.isConnected ? this.slot : null;
     const host = slot ?? this.bottomStack();
     // The bottom stack shows its children bottom-up, so the newest goes to
     // the bottom; in a slot the newest is the only one left.

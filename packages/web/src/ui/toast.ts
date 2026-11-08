@@ -19,6 +19,8 @@ export interface ToastOptions {
   readonly action?: { readonly label: string; run(): void };
   /** Replaces the usual time on screen, ms. */
   readonly durationMs?: number;
+  /** Shows it at the bottom of the page, where a long message wraps, though a top bar has a slot. */
+  readonly inPage?: boolean;
 }
 
 /** A toast shown: `dismiss` takes it away at once (what it offered is over). */
@@ -105,7 +107,7 @@ export function showToast(
     options.action?.run();
     dismiss();
   });
-  placement.add(toast);
+  placement.add(toast, options.inPage === true);
   run();
   return { dismiss };
 }

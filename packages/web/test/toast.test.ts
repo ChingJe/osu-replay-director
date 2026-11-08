@@ -48,15 +48,25 @@ function setup() {
     regions.push(region);
     return region;
   });
-  const add = (name: string): Toast => {
+  const add = (name: string, inPage = false): Toast => {
     const toast = { name, parent: null };
-    placement.add(toast);
+    placement.add(toast, inPage);
     return toast;
   };
   return { placement, regions, add };
 }
 
 describe('the toast placement', () => {
+  it('puts a toast that asks for the page at the bottom although a slot is there', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    add('short');
+    add('long', true);
+    expect(slot.names).toEqual(['short']);
+    expect(regions[0]!.names).toEqual(['long']);
+  });
+
   it('stacks up to three at the bottom, newest first, dropping the oldest', () => {
     const { regions, add } = setup();
     for (const name of ['a', 'b', 'c', 'd']) add(name);

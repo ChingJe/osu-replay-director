@@ -639,6 +639,8 @@
   justify-content: flex-end;
   flex: 0 1 auto;
   min-width: 0;
+  /* A toast the bar leaves no room for is cut off, not drawn over what is beside it. */
+  overflow: hidden;
   margin-left: auto;
 }
 .toast-slot .toast {
