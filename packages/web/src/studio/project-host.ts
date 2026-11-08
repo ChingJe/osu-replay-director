@@ -39,6 +39,9 @@ import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StudioState } from './studio-state.ts';
 
+/** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
+const CHECK_QUIET_MS = 2000;
+
 /** What the project list shows of the play a project is made for. */
 export interface PlayDescription {
   /** The play's title (`Artist - Title [Difficulty]`). */
@@ -132,6 +135,7 @@ export class ProjectHost {
    * is opened, or by the next change.
    */
   private orphaned = false;
+  private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly stopFlushing: () => void;
   private readonly stopFiles: () => void;
   private readonly stopListing: () => void;
@@ -182,8 +186,17 @@ export class ProjectHost {
     this.stopListing = onEvent(
       typeof window === 'undefined' ? undefined : window.ord,
       'projects.changed',
-      () => void this.checkFile(),
+      () => this.scheduleCheck(),
     );
+  }
+
+  /**
+   * The library's projects changed. Every write of this page's own says so too, so the version is
+   * looked for once things have been quiet for a moment, not after every autosave.
+   */
+  private scheduleCheck(): void {
+    clearTimeout(this.checkTimer);
+    this.checkTimer = setTimeout(() => void this.checkFile(), CHECK_QUIET_MS);
   }
 
   /** Whether the version's file is still in the library; when it is not, the version is a draft. */
@@ -224,6 +237,7 @@ export class ProjectHost {
   dispose(): void {
     // The page writes what it holds after this; what is only in memory goes with it.
     if (!this.ops.busy) this.keepOrphan();
+    clearTimeout(this.checkTimer);
     this.stopFlushing();
     this.stopFiles();
     this.stopListing();

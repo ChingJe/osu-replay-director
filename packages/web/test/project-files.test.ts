@@ -844,23 +844,23 @@ describe('a project host', () => {
     projects.attach(FACTS, context);
     // A draft has no file to lose.
     emit('projects.changed');
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
     expect(toasts).toEqual([]);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     // Its file is being made: the library does not list it yet, and nothing is lost.
     emit('projects.changed');
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
     expect(projects.id).not.toBeNull();
     await flushProjects();
     const id = projects.id!;
     // Another file changed: this one is still there.
     emit('projects.changed');
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
     expect(projects.id).toBe(id);
     // Deleted (the Projects tab of another window, or by hand), with nothing waiting.
     files.delete(id);
     emit('projects.changed');
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2500);
     expect(projects.id).toBeNull();
     expect(toasts).toEqual([expect.stringMatching(/was deleted/)]);
     // The changes are still the studio's, and the next one makes a version.
@@ -871,8 +871,26 @@ describe('a project host', () => {
     expect(projects.id).not.toBe(id);
   });
 
-  it('leaves it to the waiting write to find the file gone, rather than telling by the list', async () => {
-    const { files, emit } = page();
+  it('does not list the library after every autosave, but once things are quiet', async () => {
+    const { calls, emit } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    const lists = () => calls.filter((call) => call.channel === 'projects.list').length;
+    const before = lists();
+    // The main process says the projects changed after each of the page's own writes.
+    for (let i = 0; i < 10; i++) {
+      projects.state!.commit({ layoutPresetId: `edit ${i}` }, 'Edit');
+      await vi.advanceTimersByTimeAsync(1100);
+      emit('projects.changed');
+    }
+    expect(lists()).toBe(before);
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(lists()).toBe(before + 1);
+  });
+
+  it('leaves it to the write under way to find the file gone, rather than telling by the list', async () => {
+    const { files, emit, state } = page();
     const projects = host();
     await projects.ready();
     projects.attach(FACTS, context);
@@ -880,11 +898,15 @@ describe('a project host', () => {
     await flushProjects();
     const id = projects.id!;
     files.delete(id);
+    // The next write is held, as one is that has been sent and not answered.
+    let release!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (release = resolve));
     projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
     emit('projects.changed');
-    await vi.advanceTimersByTimeAsync(0);
-    // The change is still to be written; the write is what finds the file gone.
+    await vi.advanceTimersByTimeAsync(2500);
     expect(projects.id).toBe(id);
+    release();
+    state.saveGate = null;
     await flushProjects();
     expect(projects.id).toBeNull();
   });
