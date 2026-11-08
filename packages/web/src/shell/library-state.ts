@@ -76,6 +76,14 @@ export function withSearch(state: ScreenState, input: string): ScreenState {
   return { ...state, search: input, filter: filterFromSearch(state.filter, parseSearch(input)) };
 }
 
+/**
+ * The library on its Projects tab with an empty search box, as it opens when the studio shows a
+ * play's versions: a search left in the box would hide the versions it was asked to show.
+ */
+export function showingProjects(state: ScreenState): ScreenState {
+  return withSearch({ ...state, tab: 'projects' }, '');
+}
+
 /** The panel or a chip changed the filter: the search box is written again from it. */
 export function withFilter(state: ScreenState, filter: LibraryFilter): ScreenState {
   return { ...state, filter, search: formatSearch(filter) };

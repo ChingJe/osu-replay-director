@@ -14,6 +14,7 @@ import {
   reconcileSelection,
   replayCountText,
   selectedDifficulty,
+  showingProjects,
   sliderPositions,
   stepDifficulty,
   stepReplay,
@@ -64,6 +65,15 @@ describe('the screen state and the prefs', () => {
     expect(state.tab).toBe('replays');
     expect(state.search).toBe('ar>9');
     expect(state.scroll).toEqual({ beatmaps: 0, replays: 0, projects: 0 });
+  });
+
+  it('opens on the Projects tab with the search box empty, whatever was typed in it', () => {
+    const typed = withSearch(initialState(DEFAULT_LIBRARY_PREFS), 'alpha ar>=8');
+    const state = showingProjects(typed);
+    expect(state.tab).toBe('projects');
+    expect(state.search).toBe('');
+    expect(state.filter.text).toBe('');
+    expect(state.filter.ranges.ar.min).toBeNull();
   });
 
   it('remembers everything but the free text of the search box', () => {

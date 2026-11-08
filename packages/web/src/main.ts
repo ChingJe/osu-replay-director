@@ -55,7 +55,7 @@ import { DEFAULT_PREFS, mergeAutoChange } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs-store.ts';
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
-import { initialState } from './shell/library-state.ts';
+import { initialState, showingProjects } from './shell/library-state.ts';
 import { revealPlay } from './shell/project-groups.ts';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
@@ -172,7 +172,7 @@ function applyVolume(volume: VolumeSettings): void {
 function showLibrary(show?: ProjectPlay): void {
   dispose();
   if (show !== undefined) {
-    libraryPosition = { ...(libraryPosition ?? initialState(prefs.library)), tab: 'projects' };
+    libraryPosition = showingProjects(libraryPosition ?? initialState(prefs.library));
     revealPlay(show);
   }
   // Nothing plays outside a playback: a suspended context stops the audio

@@ -216,6 +216,8 @@ describe('the versions of a play', () => {
     expect(last).toBe(`${title} 2`);
     await page.click('button:has-text("Library")');
     await page.waitForSelector('.library-top');
+    // A search is left in the box (it keeps the beatmap, and would keep no project).
+    await page.fill('#library-search', 'ar>=0');
     await page.click('#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     if ((await page.locator('.playback[data-studio]').count()) === 0)
@@ -275,6 +277,8 @@ describe('the versions of a play', () => {
     await page.waitForSelector('.library-top');
     await page.waitForSelector('.library-body[data-tab="projects"]');
     await page.waitForSelector('#project-list[data-state="ready"]');
+    // The search left in the box does not hide the versions it was asked to show.
+    expect(await page.inputValue('#library-search')).toBe('');
     expect(await page.locator('#project-list [data-project]').count()).toBe(2);
     await page.click('#play-button').catch(() => {});
   });
