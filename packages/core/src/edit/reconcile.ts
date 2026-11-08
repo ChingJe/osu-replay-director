@@ -105,7 +105,7 @@ function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAud
 }
 
 /** Removes the clips `gone` (and links that name them); the tracks they leave empty go too. */
-function removeClips(timeline: EditTimeline, gone: ReadonlySet<string>): void {
+export function removeClips(timeline: EditTimeline, gone: ReadonlySet<string>): void {
   if (gone.size === 0) return;
   timeline.links = timeline.links.filter((link) => !gone.has(link.video) && !gone.has(link.audio));
   const emptied = new Set<string>();
