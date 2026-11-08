@@ -107,6 +107,7 @@ header. Run it with `--help` for the options.
 | `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                |
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`) |
+| `npm run lint:layers` | `scripts/check-web-layers.mjs`         | The folders of `packages/web/src` against the tiers in `packages/web/folder-tiers.json`: every folder is in a tier, and `biome.jsonc` bans each tier's imports of the tiers above it         |
 
 Packages may depend on each other only in this direction: `server` uses `core`;
 `desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
@@ -129,11 +130,13 @@ schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
 and only the IPC contract builds on `layout-preset/`.
 Inside `web` the folders are layered too, lowest first, and a folder may
 import only the ones before it (types included): the building blocks
-(`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`); `prefs/`;
+(`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`, `fonts/`); `prefs/`;
 `assets/`, `playback/` and `scenes/`; `project/` (what a project is and how it
 is stored and edited); `layout-presets/`; `export/`; then the interface:
 `ui/`, then `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`,
-then the screens `studio/`, `settings/`, `shell/` and `play/`. The modules at
+then the screens `studio/`, `settings/`, `shell/` and `play/`.
+The tiers are listed in `packages/web/folder-tiers.json`, and
+`npm run lint:layers` fails for a folder that is in none. The modules at
 the top of `packages/web/src` (`ipc.ts`, `dom.ts`, `messages.ts`, ...) are
 shared by every folder and import none. Everything up to `export/` also runs in
 the hidden render window, without any interface. That window loads a page of

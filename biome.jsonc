@@ -65,8 +65,10 @@
   // layout preset: layout preset builds on it.
   //
   // Inside web the folders are layered, lowest first, and a folder may import only the
-  // ones before it (types included):
-  //   1. render, audio, skin, library, keys, geometry: the building blocks;
+  // ones before it (types included). packages/web/folder-tiers.json lists the tiers;
+  // scripts/check-web-layers.mjs fails when this file does not match it (and for a folder
+  // that is in no tier). In short:
+  //   1. render, audio, skin, library, keys, geometry, fonts: the building blocks;
   //   2. prefs: the settings the page keeps;
   //   3. assets, playback, scenes: the library's files, the playback engine and the scenes;
   //   4. project: what a project is, how it is stored and edited (it reads the playback's
@@ -952,6 +954,7 @@
         "packages/web/src/library/**",
         "packages/web/src/keys/**",
         "packages/web/src/geometry/**",
+        "packages/web/src/fonts/**",
       ],
       "linter": {
         "rules": {
@@ -1561,6 +1564,7 @@
                       "**/library/**",
                       "**/keys/**",
                       "**/geometry/**",
+                      "**/fonts/**",
                       "**/prefs/**",
                       "**/assets/**",
                       "**/playback/**",

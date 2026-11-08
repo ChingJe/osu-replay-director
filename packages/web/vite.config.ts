@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
@@ -73,18 +74,15 @@ const pages = {
   export: fileURLToPath(new URL('export.html', import.meta.url)),
 };
 
+/** The tiers of `src`'s folders (`folder-tiers.json`), lowest first; the lint checks the rest of the repo against it. */
+const folderTiers = JSON.parse(
+  readFileSync(fileURLToPath(new URL('folder-tiers.json', import.meta.url)), 'utf8'),
+) as { tiers: { folders: string[]; interface?: boolean }[] };
+
 /** The folders of the interface, which the render window's page must not contain. */
-const INTERFACE_FOLDERS = [
-  'play',
-  'shell',
-  'settings',
-  'ui',
-  'export-ui',
-  'help',
-  'studio',
-  'thumbnail',
-  'layout-presets-ui',
-];
+const INTERFACE_FOLDERS = folderTiers.tiers
+  .filter((tier) => tier.interface === true)
+  .flatMap((tier) => tier.folders);
 
 /**
  * Fails the build when the render window's page contains a module of the interface. The lint

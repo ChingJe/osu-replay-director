@@ -1,0 +1,26 @@
+{
+  "comment": "The layering of the folders in packages/web/src, lowest tier first. A folder may import only the folders of the tiers before it (types included). This file is the one list of the folders: biome.jsonc (a noRestrictedImports override per tier), the render window's page check in vite.config.ts (the interface tiers) and the README are checked against it by scripts/check-web-layers.mjs, which also fails for a folder that is not listed here. A tier's files are modules at the top of src that belong to it. The entries bring the folders together and the other modules at the top of src import no folder.",
+  "tiers": [
+    {
+      "name": "building blocks",
+      "folders": ["render", "audio", "skin", "library", "keys", "geometry", "fonts"]
+    },
+    { "name": "prefs", "folders": ["prefs"] },
+    { "name": "assets, playback and scenes", "folders": ["assets", "playback", "scenes"] },
+    { "name": "project", "folders": ["project"] },
+    { "name": "layout-presets", "folders": ["layout-presets"] },
+    { "name": "export", "folders": ["export"], "files": ["export-main.ts"] },
+    { "name": "ui", "folders": ["ui"], "interface": true },
+    {
+      "name": "help, layout-presets-ui and export-ui",
+      "folders": ["help", "layout-presets-ui", "export-ui"],
+      "interface": true
+    },
+    { "name": "thumbnail", "folders": ["thumbnail"], "interface": true },
+    { "name": "studio", "folders": ["studio"], "interface": true },
+    { "name": "settings", "folders": ["settings"], "interface": true },
+    { "name": "shell", "folders": ["shell"], "interface": true },
+    { "name": "play", "folders": ["play"], "interface": true }
+  ],
+  "entries": ["main.ts", "export-main.ts"]
+}
