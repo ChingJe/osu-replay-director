@@ -11,8 +11,8 @@ import type { EffectiveTransition, FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import type { FollowedCard } from '../geometry/layer-place.ts';
-import { pickTargets } from './monitor-pick.ts';
-import type { PickTarget, Point } from './monitor-pick.ts';
+import { pickTargets } from './monitor/monitor-pick.ts';
+import type { PickTarget, Point } from './monitor/monitor-pick.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { elementNames } from './timeline/labels.ts';
 

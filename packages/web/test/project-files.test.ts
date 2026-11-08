@@ -12,7 +12,7 @@ import {
 import { saveProblem } from '../src/save-problems.ts';
 import { onProjectFile } from '../src/project/project-files.ts';
 import type { ProjectFileEvent } from '../src/project/project-files.ts';
-import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
+import { ProjectHost, projectOfPlay } from '../src/studio/versions/project-host.ts';
 import { settingsScenes } from '../src/project/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';

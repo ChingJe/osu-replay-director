@@ -9,21 +9,21 @@
 
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef } from '@ord/core';
-import { assetName, hasAsset, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
-import { el } from '../dom.ts';
-import { attachDropdown, openContextMenu } from '../ui/dropdown.ts';
-import type { DropdownItem } from '../ui/dropdown.ts';
-import { icon } from '../ui/icons.ts';
-import { isBeingAdded } from './library-add.ts';
-import type { LibraryItem } from './library-add.ts';
+import { assetName, hasAsset, knownAssets, mediaLengths } from '../../assets/asset-catalogue.ts';
+import { el } from '../../dom.ts';
+import { attachDropdown, openContextMenu } from '../../ui/dropdown.ts';
+import type { DropdownItem } from '../../ui/dropdown.ts';
+import { icon } from '../../ui/icons.ts';
+import { isBeingAdded } from '../library-add.ts';
+import type { LibraryItem } from '../library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
 import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
-import type { FileChooser } from '../ui/options-form.ts';
-import type { StudioState } from '../project/studio-state.ts';
-import { formatLength } from '../ui/time-format.ts';
+import type { FileChooser } from '../../ui/options-form.ts';
+import type { StudioState } from '../../project/studio-state.ts';
+import { formatLength } from '../../ui/time-format.ts';
 
 export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
   readonly state: StudioState;

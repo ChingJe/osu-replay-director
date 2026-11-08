@@ -5,15 +5,15 @@
  */
 
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
-import { el } from '../dom.ts';
-import { shortcutLabel } from '../keys/shortcuts.ts';
-import { Select } from '../ui/select.ts';
+import { el } from '../../dom.ts';
+import { shortcutLabel } from '../../keys/shortcuts.ts';
+import { Select } from '../../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
-import { PREVIEW_MAX_HEIGHT } from './preview/preview-host.ts';
-import type { InOut } from '../project/project.ts';
-import { formatTenths } from '../ui/time-format.ts';
+import { PREVIEW_MAX_HEIGHT } from '../preview/preview-host.ts';
+import type { InOut } from '../../project/project.ts';
+import { formatTenths } from '../../ui/time-format.ts';
 
 /** What the marks are drawn from. */
 export interface HeaderMarks {

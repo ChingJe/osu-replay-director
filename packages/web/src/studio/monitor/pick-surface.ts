@@ -11,7 +11,7 @@
 
 import type { LayoutRect, PlacedElement } from '@ord/core';
 import type { Texture } from 'pixi.js';
-import type { AssetMedia } from '../render/media/asset-media.ts';
+import type { AssetMedia } from '../../render/media/asset-media.ts';
 import type { AlphaQuery, PickSurface } from './monitor-pick.ts';
 
 /** The longest side of a mask, pixels: a thin frame of a large picture is still in it. */

@@ -5,10 +5,10 @@
  */
 import { defaultLayout } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hitsAt } from '../src/studio/monitor-pick.ts';
-import type { PickSurface } from '../src/studio/monitor-pick.ts';
-import { MonitorInput } from '../src/studio/monitor-input.ts';
-import type { MonitorView } from '../src/studio/monitor-view.ts';
+import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
+import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
+import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
+import type { MonitorView } from '../src/studio/monitor/monitor-view.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { FACTS } from './project-fixtures.ts';

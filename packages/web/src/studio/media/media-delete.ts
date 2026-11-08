@@ -7,17 +7,17 @@
  */
 
 import type { AssetRef, AssetUsage } from '@ord/core';
-import { knownAssets } from '../assets/asset-catalogue.ts';
-import { GRACE_MS, startTrash, takeBack } from '../assets/trash-queue.ts';
-import { el } from '../dom.ts';
-import { IpcCallError, call } from '../ipc.ts';
-import { countOf, formatBytes } from '../messages.ts';
-import { openDialog } from '../ui/dialog.ts';
-import { icon } from '../ui/icons.ts';
-import { showToast } from '../ui/toast.ts';
+import { knownAssets } from '../../assets/asset-catalogue.ts';
+import { GRACE_MS, startTrash, takeBack } from '../../assets/trash-queue.ts';
+import { el } from '../../dom.ts';
+import { IpcCallError, call } from '../../ipc.ts';
+import { countOf, formatBytes } from '../../messages.ts';
+import { openDialog } from '../../ui/dialog.ts';
+import { icon } from '../../ui/icons.ts';
+import { showToast } from '../../ui/toast.ts';
 import { commitRemoval, projectWithout } from './media-remove.ts';
 import { useText } from './media-rows.ts';
-import type { StudioState } from '../project/studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 
 /** Most other projects and layout presets the dialog names; the rest are counted. */
 const MAX_LISTED = 8;

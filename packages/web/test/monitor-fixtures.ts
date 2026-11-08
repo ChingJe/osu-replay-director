@@ -3,8 +3,8 @@
 import type { LayoutRect, VideoLayout } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { pickTargets } from '../src/studio/monitor-pick.ts';
-import type { PickTarget } from '../src/studio/monitor-pick.ts';
+import { pickTargets } from '../src/studio/monitor/monitor-pick.ts';
+import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';

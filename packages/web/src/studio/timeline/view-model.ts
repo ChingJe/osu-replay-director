@@ -5,7 +5,7 @@
  */
 
 import type { PlayFacts } from '@ord/core/edit';
-import type { MediaSource } from '../media-status.ts';
+import type { MediaSource } from '../media/media-status.ts';
 import type { TimelineSelection } from '../../project/studio-state.ts';
 import type { PointSelection } from './audio-view.ts';
 import type { ElementNames } from './labels.ts';

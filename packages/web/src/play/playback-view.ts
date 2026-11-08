@@ -46,7 +46,7 @@ import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio } from './mount-studio.ts';
-import { ProjectHost, projectOfPlay } from '../studio/project-host.ts';
+import { ProjectHost, projectOfPlay } from '../studio/versions/project-host.ts';
 import { projectMenuButton, settingsButton } from './top-buttons.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
 import type { SceneDefaults } from '../project/project.ts';

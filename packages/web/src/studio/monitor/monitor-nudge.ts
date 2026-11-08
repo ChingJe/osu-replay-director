@@ -3,8 +3,8 @@
 import type { TimelineEdit } from '@ord/core/edit';
 import { clipsOnPicture } from './monitor-pick.ts';
 import type { PickTarget } from './monitor-pick.ts';
-import { Nudge } from '../ui/nudge.ts';
-import type { StudioState } from '../project/studio-state.ts';
+import { Nudge } from '../../ui/nudge.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 
 /** The edit that moves the clips `ids` by `dx`, `dy` reference pixels at video time `at`. */
 export function nudgeClips(

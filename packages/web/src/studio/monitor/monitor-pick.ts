@@ -11,13 +11,18 @@
 
 import type { ElementType, LayoutRect } from '@ord/core';
 import type { EditTimeline, FramePlan, Layer, Placement, VideoClip } from '@ord/core/edit';
-import { apply, invert, placementMap } from '../geometry/affine.ts';
-import type { Affine } from '../geometry/affine.ts';
-import { REFERENCE_FRAME, boxOfPlay, centreOf, elementOpacity } from '../geometry/layer-place.ts';
-import type { FollowedCard } from '../geometry/layer-place.ts';
-import { clipName, clipTag } from './timeline/labels.ts';
-import type { ElementNames } from './timeline/labels.ts';
-import { trackLabel } from './timeline/model.ts';
+import { apply, invert, placementMap } from '../../geometry/affine.ts';
+import type { Affine } from '../../geometry/affine.ts';
+import {
+  REFERENCE_FRAME,
+  boxOfPlay,
+  centreOf,
+  elementOpacity,
+} from '../../geometry/layer-place.ts';
+import type { FollowedCard } from '../../geometry/layer-place.ts';
+import { clipName, clipTag } from '../timeline/labels.ts';
+import type { ElementNames } from '../timeline/labels.ts';
+import { trackLabel } from '../timeline/model.ts';
 
 export interface Point {
   readonly x: number;

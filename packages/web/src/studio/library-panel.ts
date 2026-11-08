@@ -16,7 +16,7 @@ import { icon } from '../ui/icons.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
-import { MediaTab } from './media-tab.ts';
+import { MediaTab } from './media/media-tab.ts';
 import { LayoutsTab } from './layouts-tab.ts';
 import type { LayoutsTabConfig } from './layouts-tab.ts';
 import type { FileChooser } from '../ui/options-form.ts';

@@ -8,19 +8,25 @@
 import { defaultLayout } from '@ord/core';
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { factorOf, movedBy, opposite, scaledTo, tidy } from '../src/studio/monitor-gesture.ts';
-import { nudgeClips } from '../src/studio/monitor-nudge.ts';
-import { clipsOnPicture } from '../src/studio/monitor-pick.ts';
-import type { PickTarget } from '../src/studio/monitor-pick.ts';
+import {
+  factorOf,
+  movedBy,
+  opposite,
+  scaledTo,
+  tidy,
+} from '../src/studio/monitor/monitor-gesture.ts';
+import { nudgeClips } from '../src/studio/monitor/monitor-nudge.ts';
+import { clipsOnPicture } from '../src/studio/monitor/monitor-pick.ts';
+import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import {
   moveClips,
   moveGroup,
   movePivot,
   scaleClips,
   scaleGroup,
-} from '../src/studio/monitor-sessions.ts';
-import type { GroupDrag } from '../src/studio/monitor-sessions.ts';
-import { pictureSpot } from '../src/studio/pick-surface.ts';
+} from '../src/studio/monitor/monitor-sessions.ts';
+import type { GroupDrag } from '../src/studio/monitor/monitor-sessions.ts';
+import { pictureSpot } from '../src/studio/monitor/pick-surface.ts';
 import { snapLines } from '../src/geometry/snapping.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';

@@ -3,8 +3,8 @@ import { defaultLayout } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { clipMedia } from '../src/studio/media-status.ts';
-import type { MediaSource } from '../src/studio/media-status.ts';
+import { clipMedia } from '../src/studio/media/media-status.ts';
+import type { MediaSource } from '../src/studio/media/media-status.ts';
 import {
   replaceEverywhere,
   replaceSoundFile,

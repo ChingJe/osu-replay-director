@@ -6,18 +6,23 @@
 
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage } from '@ord/core';
-import { hasAsset, knownAssets, mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
-import { el } from '../dom.ts';
-import { call } from '../ipc.ts';
-import { countOf, formatBytes } from '../messages.ts';
-import { openDialog } from '../ui/dialog.ts';
-import { Segmented } from '../ui/segmented.ts';
-import { showToast } from '../ui/toast.ts';
+import {
+  hasAsset,
+  knownAssets,
+  mediaLengths,
+  refreshAssets,
+} from '../../assets/asset-catalogue.ts';
+import { el } from '../../dom.ts';
+import { call } from '../../ipc.ts';
+import { countOf, formatBytes } from '../../messages.ts';
+import { openDialog } from '../../ui/dialog.ts';
+import { Segmented } from '../../ui/segmented.ts';
+import { showToast } from '../../ui/toast.ts';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
 import { mediaKind } from './media-rows.ts';
-import type { FileChooser } from '../ui/options-form.ts';
-import type { StudioState } from '../project/studio-state.ts';
-import { formatLength } from '../ui/time-format.ts';
+import type { FileChooser } from '../../ui/options-form.ts';
+import type { StudioState } from '../../project/studio-state.ts';
+import { formatLength } from '../../ui/time-format.ts';
 
 /** What the dialog needs of the studio. */
 export interface ImportHost {

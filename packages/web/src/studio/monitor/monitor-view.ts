@@ -10,12 +10,12 @@
 
 import { REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { el } from '../dom.ts';
+import { el } from '../../dom.ts';
 import { CORNERS } from './monitor-gesture.ts';
 import { keepTagInView, turnOfBox } from './monitor-tags.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
-import { SAFE_AREAS, safeRect } from '../geometry/snapping.ts';
-import type { Guide } from '../geometry/snapping.ts';
+import { SAFE_AREAS, safeRect } from '../../geometry/snapping.ts';
+import type { Guide } from '../../geometry/snapping.ts';
 
 /** What is selected on the monitor, as drawn. */
 export interface SelectionShape {

@@ -1,6 +1,6 @@
 /** What the studio header says of the project's save state, and how long ago. */
 import { describe, expect, it } from 'vitest';
-import { saveStateOf } from '../src/studio/save-status.ts';
+import { saveStateOf } from '../src/studio/versions/save-status.ts';
 import { ago } from '../src/time-ago.ts';
 
 const IDLE = { unwritten: false, savedAt: null, failed: false } as const;

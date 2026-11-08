@@ -1,6 +1,6 @@
 /** The monitor's zoom controller: what it tells the menu, and the keys it takes. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MonitorZoom } from '../src/studio/monitor-zoom.ts';
+import { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 
 /** A stage of `width` × 600 that can change size, a 1920 × 1080 video, and no holder. */
 function setUp() {

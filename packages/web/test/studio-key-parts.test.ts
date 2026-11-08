@@ -4,8 +4,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultLayout } from '@ord/core';
-import { MonitorNudge } from '../src/studio/monitor-nudge.ts';
-import type { PickTarget } from '../src/studio/monitor-pick.ts';
+import { MonitorNudge } from '../src/studio/monitor/monitor-nudge.ts';
+import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { Renaming } from '../src/studio/timeline/renaming.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';

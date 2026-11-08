@@ -8,17 +8,17 @@
 import { newProjectId, versionsOf } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import type { PlayFacts, TimelineRules } from '@ord/core/edit';
-import { IpcCallError, call } from '../ipc.ts';
+import { IpcCallError, call } from '../../ipc.ts';
 import {
   createProjectNow,
   flushProjects,
   holdProjectWrites,
   isBeingWritten,
   loadStoredProject,
-} from '../project/project-files.ts';
-import { openProject, projectOf } from '../project/project.ts';
-import type { SceneDefaults, StudioProject } from '../project/project.ts';
-import type { StudioState } from '../project/studio-state.ts';
+} from '../../project/project-files.ts';
+import { openProject, projectOf } from '../../project/project.ts';
+import type { SceneDefaults, StudioProject } from '../../project/project.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {

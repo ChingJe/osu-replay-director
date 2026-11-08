@@ -9,7 +9,7 @@ import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { studioKey } from './studio-actions.ts';
-import type { MonitorNudge } from './monitor-nudge.ts';
+import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 /** What the studio's keys act on. */

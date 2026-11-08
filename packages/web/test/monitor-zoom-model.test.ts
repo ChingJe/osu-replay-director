@@ -15,8 +15,8 @@ import {
   zoomAround,
   zoomLabel,
   exceedsQuickPicture,
-} from '../src/studio/monitor-zoom-model.ts';
-import type { ZoomSizes } from '../src/studio/monitor-zoom-model.ts';
+} from '../src/studio/monitor/monitor-zoom-model.ts';
+import type { ZoomSizes } from '../src/studio/monitor/monitor-zoom-model.ts';
 
 /** A 1000 × 600 area for a 1920 × 1080 picture: Fit is 1000 px wide (600 px tall would give 1066). */
 const SIZES: ZoomSizes = {

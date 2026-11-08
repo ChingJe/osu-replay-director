@@ -22,7 +22,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 
-const { projectWithout, removeFromProject } = await import('../src/studio/media-remove.ts');
+const { projectWithout, removeFromProject } = await import('../src/studio/media/media-remove.ts');
 
 const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', name });
 

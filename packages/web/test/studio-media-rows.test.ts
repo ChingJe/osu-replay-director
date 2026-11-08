@@ -7,8 +7,8 @@ import { defaultLayout } from '@ord/core';
 import type { AssetInfo, AssetRef, PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
-import { withMedia, withoutMedia } from '../src/studio/media-list.ts';
-import { mediaRows, mediaUse, useText } from '../src/studio/media-rows.ts';
+import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
+import { mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);

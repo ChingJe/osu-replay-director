@@ -11,7 +11,7 @@ import { el } from '../../dom.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
-import type { ClipMedia } from '../media-status.ts';
+import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
 import type { AssetType } from '@ord/core';

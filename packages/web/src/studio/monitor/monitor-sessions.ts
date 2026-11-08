@@ -13,8 +13,8 @@ import { CORNERS, factorOf, movedBy, opposite, scaledTo, tidy } from './monitor-
 import type { Corner } from './monitor-gesture.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
-import { snapLines, snapMove } from '../geometry/snapping.ts';
-import type { Guide, SnapLines } from '../geometry/snapping.ts';
+import { snapLines, snapMove } from '../../geometry/snapping.ts';
+import type { Guide, SnapLines } from '../../geometry/snapping.ts';
 
 export interface DragSession {
   /** The name of the history step the drag makes. */

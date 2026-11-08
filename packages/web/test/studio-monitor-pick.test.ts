@@ -10,8 +10,8 @@ import { ALWAYS_SEEN, drawOrder, framePlanAt, reconcileElementClips } from '@ord
 import type { EditTimeline, FramePlan, Layer, VideoClip } from '@ord/core/edit';
 import type { FollowedCard } from '../src/geometry/layer-place.ts';
 import { describe, expect, it } from 'vitest';
-import { chooseHit, hitsAt, pickTargets } from '../src/studio/monitor-pick.ts';
-import type { LastPick, PickSurface, PickTarget } from '../src/studio/monitor-pick.ts';
+import { chooseHit, hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
+import type { LastPick, PickSurface, PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 

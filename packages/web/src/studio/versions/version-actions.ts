@@ -4,10 +4,10 @@
  */
 
 import { namesOf } from '@ord/core';
-import { describeError } from '../messages.ts';
-import type { ToastKind } from '../messages.ts';
-import { Exclusive } from '../ui/exclusive.ts';
-import { askCopyVersion, askRenameVersion } from '../ui/version-dialog.ts';
+import { describeError } from '../../messages.ts';
+import type { ToastKind } from '../../messages.ts';
+import { Exclusive } from '../../ui/exclusive.ts';
+import { askCopyVersion, askRenameVersion } from '../../ui/version-dialog.ts';
 import type { VersionFile } from './file-host.ts';
 
 type Toast = (message: string, kind?: ToastKind) => void;

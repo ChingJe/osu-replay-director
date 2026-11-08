@@ -1,6 +1,6 @@
 /** What the import dialog says of where a file of the library is used. */
 import { describe, expect, it } from 'vitest';
-import { usedInText } from '../src/studio/media-import.ts';
+import { usedInText } from '../src/studio/media/media-import.ts';
 
 describe('usedInText', () => {
   it('says where a file is used', () => {

@@ -10,7 +10,7 @@ import { linkOffset, linkedPartners, unseenSpans } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, ElementClip, Group, Unit, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { clipMedia } from '../media-status.ts';
+import { clipMedia } from '../media/media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
 import { clipName, clipTag } from './labels.ts';

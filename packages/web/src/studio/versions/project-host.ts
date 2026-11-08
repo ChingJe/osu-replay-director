@@ -15,13 +15,13 @@ import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
-import { assetName, knownAssets } from '../assets/asset-catalogue.ts';
-import { mediaRows } from './media-rows.ts';
-import type { ProjectVideo } from '../playback/video-look.ts';
+import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
+import { mediaRows } from '../media/media-rows.ts';
+import type { ProjectVideo } from '../../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
-import { playerLabel } from '../library/replay-model.ts';
-import { openProject, projectOf, projectPlay } from '../project/project.ts';
-import { call, onEvent } from '../ipc.ts';
+import { playerLabel } from '../../library/replay-model.ts';
+import { openProject, projectOf, projectPlay } from '../../project/project.ts';
+import { call, onEvent } from '../../ipc.ts';
 import {
   flushProjects,
   holdProjectWrites,
@@ -30,19 +30,19 @@ import {
   onProjectFile,
   saveProject,
   writeStatusOf,
-} from '../project/project-files.ts';
-import type { ProjectFileEvent } from '../project/project-files.ts';
-import { showToast } from '../ui/toast.ts';
+} from '../../project/project-files.ts';
+import type { ProjectFileEvent } from '../../project/project-files.ts';
+import { showToast } from '../../ui/toast.ts';
 import type {
   OpenedProject,
   SceneDefaults,
   StudioProject,
   TimelineOrigin,
-} from '../project/project.ts';
+} from '../../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
-import { StudioState } from '../project/studio-state.ts';
+import { StudioState } from '../../project/studio-state.ts';
 
 /** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
 const CHECK_QUIET_MS = 2000;

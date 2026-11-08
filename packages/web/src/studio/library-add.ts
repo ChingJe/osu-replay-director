@@ -21,7 +21,7 @@ import {
   setOption,
 } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
-import { MEDIA_FULL, withMedia } from './media-list.ts';
+import { MEDIA_FULL, withMedia } from './media/media-list.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 /** What the library offers to put on the time line. */

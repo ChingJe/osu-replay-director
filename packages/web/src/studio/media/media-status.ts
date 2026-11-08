@@ -6,7 +6,7 @@
 
 import { MEDIA_ELEMENT_TYPES, clipDuration } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
-import type { ElementNames } from './timeline/labels.ts';
+import type { ElementNames } from '../timeline/labels.ts';
 
 /** What the status needs of the library. */
 export interface MediaSource {

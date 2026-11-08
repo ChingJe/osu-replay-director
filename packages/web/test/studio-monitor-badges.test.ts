@@ -2,7 +2,7 @@
 import { defaultLayout } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { monitorBadges } from '../src/studio/monitor-badges.ts';
+import { monitorBadges } from '../src/studio/monitor/monitor-badges.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
 const layout = defaultLayout();
