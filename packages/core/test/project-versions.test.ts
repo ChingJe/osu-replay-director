@@ -158,6 +158,8 @@ describe('the version a play opens with', () => {
   it('ignores damaged files and the versions of other plays; none gives null', () => {
     const projects = [
       summary('damaged', { modifiedAt: 900, damaged: true }),
+      // Whatever the header says, a file marked damaged is not a version to open.
+      { ...summary('flagged', { modifiedAt: 950 }), damaged: true },
       summary('other', { modifiedAt: 800, plays: [AUTO] }),
       summary('mine', { modifiedAt: 100 }),
     ];
