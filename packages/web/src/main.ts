@@ -117,7 +117,7 @@ function dispose(): void {
 }
 
 const closeRequestDeps: CloseRequestDeps = {
-  settle: settleSaves,
+  settle: () => settleSaves({ trashes: true }),
   ask: () =>
     askUnsaved({
       title: 'Quit with changes not saved?',

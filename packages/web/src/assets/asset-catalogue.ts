@@ -24,6 +24,8 @@ const names = new Map<string, string>();
 /** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
 const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
+/** Files that were moved to the trash while a listing was under way: that listing still has them. */
+let trashedWhileLoading = new Set<string>();
 /** Counts the changes of the files known, for panels that show them. */
 let version = 0;
 /**
@@ -65,10 +67,15 @@ function rememberNames(assets: readonly { sha256: string; name: string }[]): voi
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
 export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
+  if (loading === null) trashedWhileLoading = new Set();
   loading ??= call('assets.list', {})
     .then(
       (assets) => {
-        known = new Map(assets.map((asset) => [asset.sha256, asset]));
+        known = new Map(
+          assets
+            .filter((asset) => !trashedWhileLoading.has(asset.sha256))
+            .map((asset) => [asset.sha256, asset]),
+        );
         version++;
         rememberNames(assets);
       },
@@ -99,6 +106,15 @@ export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
   version++;
   rememberNames([asset]);
+}
+
+/** Forgets the file `sha256`, which was moved to the trash (a listing begun before still has it). */
+export function forgetAsset(sha256: string): void {
+  trashedWhileLoading.add(sha256);
+  if (!known.has(sha256)) return;
+  known = new Map(known);
+  known.delete(sha256);
+  version++;
 }
 
 /** Whether the library has the file `sha256` (as last read), and it is not being trashed. */

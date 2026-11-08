@@ -24,7 +24,7 @@ import { beatmapSetBlock, packBlocks, replayBlock } from './pack-model.ts';
  * exported (the file would hold an older version of the project than the page has).
  */
 export async function exportProject(project: Pick<ProjectSummary, 'id' | 'meta'>): Promise<void> {
-  if (!(await settleSaves())) {
+  if (!(await settleSaves({ trashes: true }))) {
     showToast(
       `${saveProblem()?.short ?? 'Not saved.'} The file would hold an older version of the project, so it was not exported.`,
       'error',

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { retrySaves, settleSaves } from '../src/save-guard.ts';
 import { onSaveProblem, saveProblem } from '../src/save-problems.ts';
 import { loadPrefs, savePrefs } from '../src/prefs-store.ts';
+import { startTrash, undoTrash } from '../src/assets/trash-queue.ts';
 import { flushProjects, saveProject } from '../src/studio/project-files.ts';
 
 const META = {
@@ -59,5 +60,40 @@ describe('saves settled', () => {
   it('are settled at once when there is nothing to write', async () => {
     page({ fail: false });
     expect(await settleSaves()).toBe(true);
+  });
+});
+
+describe('files deleted from the library, waiting for their Undo', () => {
+  const FILE = 'a'.repeat(64);
+
+  /** A page that records the channels it is asked. */
+  function recordingPage(): string[] {
+    const calls: string[] = [];
+    (globalThis as unknown as { window: unknown }).window = {
+      ord: {
+        invoke: async (channel: string) => {
+          calls.push(channel);
+          return { ok: true, value: channel === 'assets.list' ? [] : null };
+        },
+      },
+      addEventListener: () => {},
+    };
+    return calls;
+  }
+
+  it('stay while the storage sizes are read, so that Undo still works', async () => {
+    const calls = recordingPage();
+    startTrash(FILE, 'logo.png', () => {});
+    expect(await settleSaves()).toBe(true);
+    expect(calls).not.toContain('assets.trash');
+    expect(undoTrash(FILE)).toBe(true);
+  });
+
+  it('go to the trash when the page ends its hold on the library', async () => {
+    const calls = recordingPage();
+    startTrash(FILE, 'logo.png', () => {});
+    expect(await settleSaves({ trashes: true })).toBe(true);
+    expect(calls).toContain('assets.trash');
+    expect(undoTrash(FILE)).toBe(false);
   });
 });

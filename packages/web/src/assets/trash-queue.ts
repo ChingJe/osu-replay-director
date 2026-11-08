@@ -8,7 +8,7 @@
  */
 
 import { IpcCallError, call } from '../ipc.ts';
-import { refreshAssets, setPendingTrash } from './asset-catalogue.ts';
+import { forgetAsset, refreshAssets, setPendingTrash } from './asset-catalogue.ts';
 
 /** How long a deleted file can still be taken back, ms. */
 export const GRACE_MS = 6000;
@@ -45,7 +45,8 @@ function move(sha256: string, entry: Waiting): Promise<void> {
     } catch (error) {
       problem = problemOf(entry.name, error);
     }
-    // The library is read again before the file counts as there: a file moved is gone from it.
+    // A file moved is gone from the library, whatever a listing begun before it says.
+    if (problem === null) forgetAsset(sha256);
     await refreshAssets();
     waiting.delete(sha256);
     setPendingTrash(sha256, false);

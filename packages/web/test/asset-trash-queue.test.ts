@@ -10,6 +10,8 @@ let listing: AssetInfo[] = [];
 let trashFails: { code: string } | null = null;
 /** While set, a call of `assets.trash` waits for it (the move is under way). */
 let hold: Promise<void> | null = null;
+/** While set, a listing waits for it before it answers. */
+let listHold: Promise<void> | null = null;
 
 vi.mock('../src/ipc.ts', () => {
   class IpcCallError extends Error {
@@ -23,7 +25,12 @@ vi.mock('../src/ipc.ts', () => {
     IpcCallError,
     call: vi.fn(async (channel: string, request: unknown) => {
       calls.push({ channel, request });
-      if (channel === 'assets.list') return listing;
+      if (channel === 'assets.list') {
+        // What the folder holds when asked; the answer may come later.
+        const snapshot = [...listing];
+        await listHold;
+        return snapshot;
+      }
       if (channel === 'assets.trash') {
         await hold;
         if (trashFails !== null) throw new IpcCallError(trashFails.code, 'refused');
@@ -58,6 +65,7 @@ beforeEach(async () => {
   calls.length = 0;
   trashFails = null;
   hold = null;
+  listHold = null;
   listing = [info(SHA)];
   await refreshAssets();
 });
@@ -149,6 +157,23 @@ describe('a file deleted from the library', () => {
     expect(takeBack(SHA, 'logo.png')).toContain('logo.png');
     release();
     await vi.advanceTimersByTimeAsync(10);
+  });
+
+  it('is not brought back by a listing that began before it was moved', async () => {
+    let release: () => void = () => {};
+    listHold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    startTrash(SHA, 'logo.png', () => {});
+    // A listing starts now, while the file is still in the folder, and answers late.
+    const stale = refreshAssets();
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+    expect(trashCalls()).toHaveLength(1);
+    release();
+    await stale;
+    await vi.advanceTimersByTimeAsync(10);
+    expect(hasAsset(SHA)).toBe(false);
+    expect(availableAssets().has(SHA)).toBe(false);
   });
 
   it('goes to the trash at once when the studio is left, whatever time is left', async () => {
