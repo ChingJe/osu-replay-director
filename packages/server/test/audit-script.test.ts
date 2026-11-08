@@ -73,6 +73,21 @@ describe('judgeAudit', () => {
     expect(judgeAudit(JSON.stringify(lookup)).verdict).toBe('offline');
   });
 
+  it('fails when the registry answers with an error, whatever it says', () => {
+    for (const statusCode of [401, 403, 429, 500, 503]) {
+      const answered = {
+        statusCode,
+        error: { summary: 'audit endpoint returned an error', detail: '' },
+      };
+      const judged = judgeAudit(JSON.stringify(answered));
+      expect(judged.verdict, String(statusCode)).toBe('error');
+      expect(judged.lines[0]).toContain(`HTTP ${statusCode}`);
+    }
+    // Npm's own wording of an endpoint error is no sign of being offline.
+    const said = { error: { summary: 'audit endpoint returned an error', detail: '' } };
+    expect(judgeAudit(JSON.stringify(said)).verdict).toBe('error');
+  });
+
   it('fails on any other error, and on output that is not a report', () => {
     const other = {
       error: { code: 'ENOLOCK', summary: 'requires an existing lockfile', detail: '' },

@@ -4,9 +4,12 @@
 /** The severities that fail the check. */
 const FAILING = ['high', 'critical'];
 
-/** What npm says when the registry could not be reached (or does not answer an audit). */
+/**
+ * What npm says when the registry could not be reached. An answer with an HTTP status (401, 403,
+ * 429, 5xx...) is not this: the registry is there, and the audit failed.
+ */
 const OFFLINE =
-  /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPROXY|ENOAUDIT|socket hang up|fetch failed|audit endpoint returned an error/i;
+  /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPROXY|socket hang up|fetch failed/i;
 
 /**
  * What to do with the output of `npm audit --json`: `pass`, `offline` (the registry could not be
@@ -23,8 +26,13 @@ export function judgeAudit(output) {
     return { verdict: 'error', lines: ['npm audit did not print a report.'] };
   }
   if (report.error !== undefined || report.message !== undefined) {
-    const { code, summary, detail } = report.error ?? {};
+    const { code, summary, detail, statusCode: nested } = report.error ?? {};
+    const status = report.statusCode ?? nested;
     const said = [report.message, code, summary, detail].filter(Boolean).join(' ');
+    if (status !== undefined) {
+      const lines = [`npm audit: the registry answered with HTTP ${status}: ${said}`];
+      return { verdict: 'error', lines };
+    }
     return { verdict: OFFLINE.test(said) ? 'offline' : 'error', lines: [`npm audit: ${said}`] };
   }
   const found = Object.values(report.vulnerabilities ?? {}).filter((entry) =>
