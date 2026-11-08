@@ -807,6 +807,24 @@ describe('a project host', () => {
     expect(projects.id).not.toBe(id);
   });
 
+  it('leaves it to the waiting write to find the file gone, rather than telling by the list', async () => {
+    const { files, emit } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    await flushProjects();
+    const id = projects.id!;
+    files.delete(id);
+    projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(0);
+    // The change is still to be written; the write is what finds the file gone.
+    expect(projects.id).toBe(id);
+    await flushProjects();
+    expect(projects.id).toBeNull();
+  });
+
   it('keeps the project of a play not changed when asked to', async () => {
     const { files } = page();
     const projects = host();

@@ -160,6 +160,18 @@ describe('the projects grouped by play', () => {
     ).toEqual([['f'], ['b'], ['c', 'a', 'd']]);
   });
 
+  it('puts a project in the group of the first of its plays only', () => {
+    const second = { kind: 'auto' as const, md5: other };
+    const two = summary(
+      { id: 'g'.repeat(12), modifiedAt: 500 },
+      { name: 'Both', title: 'Song', plays: [{ kind: 'replay', hash: HASH }, second] },
+    );
+    const { groups } = groupProjects([...projects, two], '');
+    const of = (key: string) => ids(groups.find((group) => group.key === key)!.versions);
+    expect(of(`replay:${HASH}`)).toEqual(['g', 'c', 'a', 'd']);
+    expect(of(`auto:${other}`)).toEqual(['f']);
+  });
+
   it('lists the versions the search keeps, a play with none is not listed, and the latest stays the latest', () => {
     const found = groupProjects(projects, 'cut');
     expect(found.groups.map((group) => ids(group.shown))).toEqual([['f'], ['a']]);
