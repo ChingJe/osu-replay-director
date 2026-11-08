@@ -572,7 +572,8 @@ function addWhoosh(
  *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on
  *   40 ms into the effect, a linear crossfade with the failure's sound fading in (the two gains
  *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
- *   40 ms).
+ *   40 ms). The skin's failsound plays to its own end: the failure clip's fade out does not cut
+ *   it off, so it goes on past the failure effect, into the results.
  * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.

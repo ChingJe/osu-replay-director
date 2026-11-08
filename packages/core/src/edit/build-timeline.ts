@@ -163,8 +163,8 @@ function gameplayAudio(
  *
  * Audio: "Gameplay audio" with the play's sound and the failure's, "Card music" with a song clip
  * per card that has music (the intro cards continue one preview, the results of a passed play
- * play on at the play's rate; those of a failed play have none), then a track per video element whose sound is mixed in. Every picture is linked to its
- * sound, in sync.
+ * play on at the play's rate; those of a failed play have none), then a track per video element
+ * whose sound is mixed in. Every picture is linked to its sound, in sync.
  *
  * With layout preset tracks (`input.tracks`), the main track and the sound of the play and the cards are
  * laid out as above and the element tracks, their folders, clips and links are the layout preset's

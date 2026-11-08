@@ -3,8 +3,8 @@
  * its style (thumbnails of the styles of its type the renderer draws), the style's options (a
  * form made from the style's option schema), its place, size, turn, opacity and anchor, the
  * scenes it shows in, and a reset to its defaults. For a clip of the time line: whether an intro
- * or outro card plays and how long, and its scene's style and options (the failure clip's card
- * too), a gameplay clip's bounds, a transition's kind and length.
+ * or outro card plays and how long, and its scene's style and options, a gameplay clip's bounds,
+ * a transition's kind and length.
  * Every change is one step of the studio's history.
  */
 
