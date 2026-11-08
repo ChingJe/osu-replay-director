@@ -133,6 +133,8 @@ describe('channelAllowed', () => {
       'settings.writePortable',
       'settings.writeMachine',
       'projects.save',
+      'projects.rename',
+      'projects.duplicate',
       'projects.delete',
       'export.enqueue',
       'export.cancel',

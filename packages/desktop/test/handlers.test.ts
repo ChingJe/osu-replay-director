@@ -622,6 +622,8 @@ describe('library files', () => {
         project: {},
         create: true,
       },
+      'projects.rename': { id: 'a'.repeat(12), name: 'New' },
+      'projects.duplicate': { id: 'a'.repeat(12), name: 'Copy' },
       'projects.delete': { id: 'a'.repeat(12) },
       'projects.exportPlan': { id: 'a'.repeat(12) },
       'projects.exportFile': {

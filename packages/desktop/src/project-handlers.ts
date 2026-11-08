@@ -22,6 +22,8 @@ export interface ProjectHandlerContext {
     | 'get'
     | 'setAside'
     | 'save'
+    | 'rename'
+    | 'duplicate'
     | 'delete'
     | 'exportFile'
     | 'exportPlan'
@@ -69,6 +71,8 @@ export function createProjectHandlers(
       await projects.save(id, meta, project, create);
       return null;
     },
+    'projects.rename': ({ id, name }) => projects.rename(id, name),
+    'projects.duplicate': ({ id, name }) => projects.duplicate(id, name),
     'projects.delete': async ({ id }) => {
       await projects.delete(id, context.trashItem);
       return null;

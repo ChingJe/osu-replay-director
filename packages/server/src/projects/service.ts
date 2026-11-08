@@ -60,6 +60,20 @@ export class ProjectService {
     this.#options.onChange();
   }
 
+  /** Renames the project `id` (see `projects.rename`); the project list is told. */
+  async rename(id: string, name: string): Promise<ProjectSummary> {
+    const renamed = await this.#store.rename(checkedId(id), name);
+    this.#options.onChange();
+    return renamed;
+  }
+
+  /** Copies the project `id` under `name` (see `projects.duplicate`); the project list is told. */
+  async duplicate(id: string, name: string): Promise<ProjectSummary> {
+    const copy = await this.#store.duplicate(checkedId(id), name);
+    this.#options.onChange();
+    return copy;
+  }
+
   /** Sets the file of the project `id` aside (the name it was kept as; null: no file). */
   setAside(id: string): Promise<string | null> {
     return this.#store.setAside(checkedId(id));

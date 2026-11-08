@@ -135,6 +135,18 @@ export interface ProjectChannels {
     request: { id: string; meta: ProjectMeta; project: unknown; create: boolean };
     response: null;
   };
+  /**
+   * Gives the project `id` the name `name` (the spaces around it are cut) and changes nothing
+   * else of it. Resolves to the project as listed. NOT_FOUND when it is not there, CONFLICT when
+   * another version of its play has the name, BAD_REQUEST for a name that is not a version's
+   * (empty, over 80 characters, with a control character).
+   */
+  'projects.rename': { request: { id: string; name: string }; response: ProjectSummary };
+  /**
+   * Copies the project `id` as a new project called `name`: a new id and creation time, the same
+   * project. Resolves to the copy as listed. The errors of `projects.rename`.
+   */
+  'projects.duplicate': { request: { id: string; name: string }; response: ProjectSummary };
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
   'projects.delete': { request: { id: string }; response: null };
   /**
@@ -267,6 +279,8 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.get',
   'projects.setAside',
   'projects.save',
+  'projects.rename',
+  'projects.duplicate',
   'projects.delete',
   'projects.exportPlan',
   'projects.exportFile',

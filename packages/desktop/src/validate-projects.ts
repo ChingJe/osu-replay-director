@@ -14,6 +14,11 @@ import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isEmptyRequest, isJsonObject } from './request-shapes.ts';
 
+/** A name as asked for: a text of a sane length (the main process checks it as a name). */
+function isName(value: unknown): boolean {
+  return typeof value === 'string' && value.length <= 1000;
+}
+
 function isMeta(value: unknown): boolean {
   return !('problem' in checkProjectMeta(value));
 }
@@ -47,6 +52,10 @@ export const PROJECT_VALIDATORS: {
     typeof value.create === 'boolean' &&
     isMeta(value.meta) &&
     isJsonObject(value.project, MAX_PROJECT_BYTES),
+  'projects.rename': (value) =>
+    hasExactKeys(value, ['id', 'name']) && isProjectId(value.id) && isName(value.name),
+  'projects.duplicate': (value) =>
+    hasExactKeys(value, ['id', 'name']) && isProjectId(value.id) && isName(value.name),
   'projects.delete': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.exportPlan': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.exportFile': (value) =>

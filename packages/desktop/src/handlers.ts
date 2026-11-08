@@ -170,6 +170,8 @@ export const REFUSED_WHILE_MOVING = [
   'projects.get',
   'projects.setAside',
   'projects.save',
+  'projects.rename',
+  'projects.duplicate',
   'projects.delete',
   'projects.exportPlan',
   'projects.exportFile',

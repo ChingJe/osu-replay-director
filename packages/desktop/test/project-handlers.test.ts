@@ -309,6 +309,128 @@ describe('project files', () => {
     expect(together.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
   });
 
+  it('are renamed in their header alone: the project, id and time made stay as they were', async () => {
+    const { handlers, changes } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: [1, 2] }, create: true });
+    await handlers['projects.save']({
+      id: idOf(2),
+      meta: { ...META, name: 'Other cut' },
+      project: {},
+      create: true,
+    });
+    const file = path.join(root, 'projects', `${ID}.json`);
+    const before = await readFile(file, 'utf-8');
+    changes.length = 0;
+    const renamed = await handlers['projects.rename']({ id: ID, name: '  Final cut  ' });
+    expect(renamed).toMatchObject({ id: ID, damaged: false, meta: { ...META, name: 'Final cut' } });
+    expect(changes).toHaveLength(1);
+    const after = await readFile(file, 'utf-8');
+    // Only the name differs; the project is the same bytes.
+    expect(after.replace('"name":"Final cut"', `"name":"${META.name}"`)).toBe(before);
+    expect(after.split('\n').slice(1)).toEqual(before.split('\n').slice(1));
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
+      status: 'ok',
+      project: { a: [1, 2] },
+      meta: { name: 'Final cut', createdAt: META.createdAt },
+    });
+    // The same name again, and the same name in other letters, are the version's own.
+    await handlers['projects.rename']({ id: ID, name: 'Final cut' });
+    expect((await handlers['projects.rename']({ id: ID, name: 'FINAL CUT' })).meta?.name).toBe(
+      'FINAL CUT',
+    );
+  });
+
+  it('are not renamed to a name another version of the play has, a name that is none, or when absent', async () => {
+    const { handlers, changes } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });
+    await handlers['projects.save']({
+      id: idOf(2),
+      meta: { ...META, name: 'Other cut' },
+      project: {},
+      create: true,
+    });
+    // Another play's version of that name is no hindrance.
+    await handlers['projects.save']({
+      id: idOf(3),
+      meta: { ...metaOf(3), name: 'Elsewhere' },
+      project: {},
+      create: true,
+    });
+    changes.length = 0;
+    await expect(handlers['projects.rename']({ id: ID, name: 'other CUT' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+      message: expect.stringContaining('Other cut'),
+    });
+    await handlers['projects.rename']({ id: ID, name: 'Elsewhere' });
+    for (const name of ['', '   ', 'x'.repeat(81), 'bell\u0007']) {
+      await expect(handlers['projects.rename']({ id: ID, name })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+    }
+    await expect(handlers['projects.rename']({ id: idOf(9), name: 'X' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(changes).toHaveLength(1);
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
+      meta: { name: 'Elsewhere' },
+    });
+  });
+
+  it('are duplicated as a new version: another id, name and time, the project the same bytes', async () => {
+    const { handlers, changes } = setup();
+    await handlers['projects.save']({
+      id: ID,
+      meta: META,
+      project: { layout: [1, 2], text: 'x\ny' },
+      create: true,
+    });
+    const before = await readFile(path.join(root, 'projects', `${ID}.json`), 'utf-8');
+    changes.length = 0;
+    const copy = await handlers['projects.duplicate']({ id: ID, name: 'Take two' });
+    expect(changes).toHaveLength(1);
+    expect(copy.id).toMatch(/^[0-9a-z]{12}$/);
+    expect(copy.id).not.toBe(ID);
+    expect(copy.meta).toMatchObject({ ...META, name: 'Take two', createdAt: expect.any(Number) });
+    expect(copy.meta!.createdAt).toBeGreaterThan(META.createdAt);
+    const text = await readFile(path.join(root, 'projects', `${copy.id}.json`), 'utf-8');
+    expect(text.split('\n').slice(1)).toEqual(before.split('\n').slice(1));
+    expect(await readFile(path.join(root, 'projects', `${ID}.json`), 'utf-8')).toBe(before);
+    expect((await handlers['projects.list']({})).map((entry) => entry.id).sort()).toEqual(
+      [ID, copy.id].sort(),
+    );
+    // A name taken, or a project not there.
+    await expect(
+      handlers['projects.duplicate']({ id: ID, name: 'take TWO' }),
+    ).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(handlers['projects.duplicate']({ id: ID, name: META.name })).rejects.toMatchObject(
+      {
+        code: 'CONFLICT',
+      },
+    );
+    await expect(handlers['projects.duplicate']({ id: idOf(9), name: 'Y' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(handlers['projects.duplicate']({ id: ID, name: ' ' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await handlers['projects.list']({})).toHaveLength(2);
+  });
+
+  it('are not renamed or duplicated when the file cannot be read', async () => {
+    const { handlers } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });
+    await writeFile(path.join(root, 'projects', `${ID}.json`), 'broken');
+    await expect(handlers['projects.rename']({ id: ID, name: 'X' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await expect(handlers['projects.duplicate']({ id: ID, name: 'X' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await readFile(path.join(root, 'projects', `${ID}.json`), 'utf-8')).toBe('broken');
+  });
+
   it('leave a file named otherwise than by an id alone: it is not listed, read or removed', async () => {
     const { handlers, projects } = setup();
     const folder = path.join(root, 'projects');
@@ -348,7 +470,12 @@ describe('project files', () => {
   it('are refused by the dispatcher when the request is not what the channel takes', async () => {
     const { dispatch } = setup();
     const code = async (
-      channel: 'projects.get' | 'projects.save' | 'projects.delete',
+      channel:
+        | 'projects.get'
+        | 'projects.save'
+        | 'projects.delete'
+        | 'projects.rename'
+        | 'projects.duplicate',
       request: unknown,
     ) => {
       const result = await dispatch(channel, request);
@@ -360,6 +487,14 @@ describe('project files', () => {
     expect(await code('projects.get', { id: 'a'.repeat(32) })).toBe('BAD_REQUEST');
     expect(await code('projects.delete', { id: '../x' })).toBe('BAD_REQUEST');
     expect(await code('projects.delete', { id: 'g'.repeat(32) })).toBe('BAD_REQUEST');
+    expect(await code('projects.rename', { id: ID, name: 'X' })).not.toBe('BAD_REQUEST');
+    expect(await code('projects.rename', { id: ID })).toBe('BAD_REQUEST');
+    expect(await code('projects.rename', { id: ID, name: 7 })).toBe('BAD_REQUEST');
+    expect(await code('projects.rename', { id: 'nope', name: 'X' })).toBe('BAD_REQUEST');
+    expect(await code('projects.duplicate', { id: ID, name: 'x'.repeat(1001) })).toBe(
+      'BAD_REQUEST',
+    );
+    expect(await code('projects.duplicate', { id: ID, name: 'X', extra: 1 })).toBe('BAD_REQUEST');
     const save = (over: Record<string, unknown>) =>
       code('projects.save', { id: ID, meta: META, project: {}, create: true, ...over });
     expect(await save({})).toBe('ok');

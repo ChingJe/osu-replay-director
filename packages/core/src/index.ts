@@ -26,6 +26,7 @@ export {
   checkProjectMeta,
   freeProjectName,
   latestVersion,
+  projectNameProblem,
   versionNames,
 } from './project-versions.ts';
 export type * from './api-settings.ts';

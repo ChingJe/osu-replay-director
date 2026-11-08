@@ -22,9 +22,11 @@ import {
   checkProjectMeta,
   foldName,
   isProjectId,
+  newProjectId,
+  projectNameProblem,
   versionNames,
 } from '@ord/core';
-import type { ProjectMeta, ProjectSummary, StoredProject } from '@ord/core';
+import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@ord/core';
 import { setAside } from '../aside.ts';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
@@ -41,11 +43,15 @@ const HEADER_BYTES = 16 * 1024;
 
 const FILE = /^([0-9a-z]{12})\.json$/;
 
+/** The first line of a project file: the header without its closing brace, up to the project field. */
+function headerLine(id: string, meta: ProjectMeta): string {
+  const header = JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id, meta });
+  return `${header.slice(0, -1)},"project":`;
+}
+
 /** The file text of a project: the header on the first line, then the project. */
 function projectFileText(id: string, meta: ProjectMeta, project: unknown): string {
-  const header = JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id, meta });
-  // The header without its closing brace, to which the project is added as the last field.
-  return `${header.slice(0, -1)},"project":\n${JSON.stringify(project)}}\n`;
+  return `${headerLine(id, meta)}\n${JSON.stringify(project)}}\n`;
 }
 
 /** `meta` as the page gave it, cut and checked; BAD_REQUEST when it is not a project's meta. */
@@ -58,6 +64,13 @@ export function checkedMeta(meta: unknown): ProjectMeta {
     );
   }
   return checked;
+}
+
+/** `name` cut of the spaces around it; BAD_REQUEST when it is not a version's name. */
+function checkedName(name: string): string {
+  const problem = projectNameProblem(name);
+  if (problem !== null) throw new OrdError('BAD_REQUEST', problem);
+  return name.trim();
 }
 
 interface Header {
@@ -75,6 +88,16 @@ function headerOf(value: unknown): Header | null {
   return 'problem' in meta ? null : { id: value.id, meta };
 }
 
+/** `line`, the first line of a project file, parsed as a header; null when it cannot be. */
+function parseHeaderLine(line: string): Header | null {
+  if (!line.endsWith(',"project":')) return null;
+  try {
+    return headerOf(JSON.parse(`${line.slice(0, -'"project":'.length)}"project":null}`));
+  } catch {
+    return null;
+  }
+}
+
 /** The first line of the file `file`, parsed as a header; null when it cannot be. */
 async function readHeader(file: string): Promise<Header | null> {
   const handle = await open(file, 'r');
@@ -84,13 +107,7 @@ async function readHeader(file: string): Promise<Header | null> {
     const text = buffer.subarray(0, bytesRead).toString('utf-8');
     const end = text.indexOf('\n');
     if (end < 0) return null;
-    const line = text.slice(0, end);
-    if (!line.endsWith(',"project":')) return null;
-    try {
-      return headerOf(JSON.parse(`${line.slice(0, -'"project":'.length)}"project":null}`));
-    } catch {
-      return null;
-    }
+    return parseHeaderLine(text.slice(0, end));
   } finally {
     await handle.close();
   }
@@ -256,30 +273,108 @@ export class ProjectStore {
     if (Buffer.byteLength(text, 'utf-8') > MAX_PROJECT_BYTES) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
-    const write = async (): Promise<void> => {
+    await this.#serial(async () => {
       const exists = await this.#exists(id);
       if (create) {
         if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
-        const wanted = foldName(meta.name);
-        const same = versionNames(await this.list(), meta.plays[0]!).find(
-          (name) => foldName(name) === wanted,
-        );
-        if (same !== undefined) {
-          throw new OrdError('CONFLICT', `This play already has a version called "${same}".`);
-        }
+        await this.#requireFreeName(meta.plays[0]!, meta.name, null);
       } else if (!exists) {
         throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       }
       await mkdir(this.#folder(), { recursive: true });
       await writeFileAtomic(this.#file(id), text);
-    };
-    const run = this.#lastSave.then(write, write);
+    });
+  }
+
+  /**
+   * Runs `task` (a change of the files) after those asked for before it, counted as in flight
+   * for {@link idle}; a failed write is told as the page shows it.
+   */
+  async #serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#lastSave.then(task, task);
     this.#lastSave = run.catch(() => undefined);
     try {
-      await this.#writes.track(() => run);
+      return await this.#writes.track(() => run);
     } catch (error) {
       throw writeError(error);
     }
+  }
+
+  /** CONFLICT when a version of the play other than `except` already has `name` (case aside). */
+  async #requireFreeName(play: ProjectPlay, name: string, except: string | null): Promise<void> {
+    const others = (await this.list()).filter((entry) => entry.id !== except);
+    const wanted = foldName(name);
+    const same = versionNames(others, play).find((taken) => foldName(taken) === wanted);
+    if (same !== undefined) {
+      throw new OrdError('CONFLICT', `This play already has a version called "${same}".`);
+    }
+  }
+
+  /** The header and the rest of the file of the project `id` (the project as it was written). */
+  async #readForCopy(id: string): Promise<{ meta: ProjectMeta; rest: string }> {
+    const file = this.#file(id);
+    let text: string;
+    try {
+      const info = await stat(file);
+      if (!info.isFile() || info.size > MAX_PROJECT_BYTES * 2) throw new Error('not a project');
+      text = await readFile(file, 'utf-8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        throw new OrdError('NOT_FOUND', 'That project is not there.');
+      }
+      throw new OrdError('BAD_REQUEST', 'That project file cannot be read.', error);
+    }
+    const end = text.indexOf('\n');
+    const header = end < 0 ? null : parseHeaderLine(text.slice(0, end));
+    if (header === null || header.id !== id) {
+      throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
+    }
+    return { meta: header.meta, rest: text.slice(end + 1) };
+  }
+
+  /** The summary of the project `id` as listed. */
+  async #summaryOf(id: string): Promise<ProjectSummary> {
+    const found = (await this.list()).find((entry) => entry.id === id);
+    if (found === undefined) throw new OrdError('NOT_FOUND', 'That project is not there.');
+    return found;
+  }
+
+  /**
+   * Gives the project `id` the name `name` (cut of the spaces around it) and changes nothing
+   * else of it. NOT_FOUND when it is not there, CONFLICT when another version of its play has the
+   * name, BAD_REQUEST for a name that is not one.
+   */
+  async rename(id: string, name: string): Promise<ProjectSummary> {
+    const wanted = checkedName(name);
+    await this.#serial(async () => {
+      const { meta, rest } = await this.#readForCopy(id);
+      await this.#requireFreeName(meta.plays[0]!, wanted, id);
+      await writeFileAtomic(
+        this.#file(id),
+        `${headerLine(id, { ...meta, name: wanted })}\n${rest}`,
+      );
+    });
+    return this.#summaryOf(id);
+  }
+
+  /**
+   * Copies the project `id` as a new project called `name`, made now (its id, name and creation
+   * time are new; the project itself is the same bytes). The errors of {@link rename}.
+   */
+  async duplicate(id: string, name: string): Promise<ProjectSummary> {
+    const wanted = checkedName(name);
+    const copy = await this.#serial(async () => {
+      const { meta, rest } = await this.#readForCopy(id);
+      await this.#requireFreeName(meta.plays[0]!, wanted, null);
+      let copyId = newProjectId();
+      while (await this.#exists(copyId)) copyId = newProjectId();
+      await writeFileAtomic(
+        this.#file(copyId),
+        `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() })}\n${rest}`,
+      );
+      return copyId;
+    });
+    return this.#summaryOf(copy);
   }
 
   /** Moves the project file `id` to the trash; NOT_FOUND when there is none. */
