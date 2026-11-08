@@ -16,13 +16,15 @@ import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { isBeingAdded } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
+import { deleteFromLibrary } from './media-delete.ts';
+import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaRows, mediaUse, useText } from './media-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
 
-export interface MediaTabConfig {
+export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
   readonly state: StudioState;
   readonly files: FileChooser;
   /** Puts `item` on the timeline (a button pressed); settles once it is, or why not is said. */
@@ -91,6 +93,13 @@ export class MediaTab {
         icon: 'x',
         note: 'Del',
         run: () => void removeFromProject(this.config.state, asset),
+      },
+      {
+        name: 'delete',
+        label: 'Delete file from library…',
+        icon: 'trash-2',
+        danger: true,
+        run: () => void deleteFromLibrary(this.config, asset),
       },
     ];
   }

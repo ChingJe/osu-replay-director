@@ -36,7 +36,7 @@ import { studioTiming } from './studio-timing.ts';
 import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
-import { assetsVersion } from '../assets/asset-catalogue.ts';
+import { assetsVersion, onAssetsChanged } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor.ts';
 import { MonitorHeader } from './monitor-header.ts';
 import { MonitorZoom } from './monitor-zoom.ts';
@@ -205,12 +205,18 @@ export class Studio {
     });
     const stop = windowAssetMedia().subscribe(() => config.controller.wake());
     this.lifetime.signal.addEventListener('abort', stop);
+    // A file deleted from the library counts as missing at once, and again as there if it is taken back.
+    this.lifetime.signal.addEventListener(
+      'abort',
+      onAssetsChanged(() => this.filesChanged()),
+    );
     this.library = new LibraryPanel({
       state,
       styleName,
       scene: () => this.playhead.card() ?? 'gameplay',
       playhead: () => this.playhead.time,
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+      projectId: () => config.file.id(),
       layoutPresets: config.layoutPresets,
       prefs: () => config.prefs(),
       applyPrefs: (next) => config.applyPrefs(next),
@@ -551,6 +557,11 @@ export class Studio {
     const before = assetsVersion();
     await refreshAssets();
     if (assetsVersion() === before) return;
+    this.filesChanged();
+  }
+
+  /** Draws what depends on the library's files again (they changed, or a deleted one is as good as gone). */
+  private filesChanged(): void {
     this.inspector.redraw();
     this.library.update();
     this.timeline.update();

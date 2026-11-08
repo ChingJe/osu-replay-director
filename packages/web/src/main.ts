@@ -23,6 +23,7 @@ import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
 import { flushProjects } from './studio/project-files.ts';
+import { settleTrashes } from './assets/trash-queue.ts';
 import { LayoutPresetLibrary } from './layout-presets-ui/layout-preset-library.ts';
 import './play/natural-panel.css';
 import './studio/studio.css';
@@ -111,6 +112,8 @@ function dispose(): void {
   screen = null;
   // What the studio changed last is written now, before the library lists projects.
   void flushProjects();
+  // Files deleted from the library in it go to the trash now: they can no longer be taken back.
+  void settleTrashes();
 }
 
 const closeRequestDeps: CloseRequestDeps = {

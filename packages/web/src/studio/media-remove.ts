@@ -122,6 +122,20 @@ function thumbnailUses(project: StudioProject, sha256: string): boolean {
   return JSON.stringify(project.thumbnail).includes(sha256);
 }
 
+/** The step the removal of `asset` makes in the history. */
+const removalLabel = (asset: AssetRef): string => `Remove ‘${asset.name}’ from the project`;
+
+/**
+ * Removes `asset` from the project as one step without asking (the caller has told the user what
+ * goes along); null when it was, else why it was not (a locked track holds a clip to delete).
+ */
+export function commitRemoval(state: StudioState, asset: AssetRef): string | null {
+  const now = projectWithout(state.committed, asset.sha256);
+  if (!now.ok) return `${now.reason}: unlock it to remove “${asset.name}”.`;
+  state.commit(now.change, removalLabel(asset), now.layoutChanged);
+  return null;
+}
+
 /**
  * Removes `asset` from the project as one step (the elements and clips that use it, and its place
  * in the media list), after the user has been told what goes along when anything does. A refusal
@@ -141,13 +155,12 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     }
   }
   // What the project is now (it was not edited while the dialog was open, but it is read again).
-  const now = projectWithout(state.committed, asset.sha256);
-  if (!now.ok) {
-    showToast(`${now.reason}: unlock it to remove “${asset.name}”.`, 'error');
+  const problem = commitRemoval(state, asset);
+  if (problem !== null) {
+    showToast(problem, 'error');
     return false;
   }
-  const label = `Remove ‘${asset.name}’ from the project`;
-  state.commit(now.change, label, now.layoutChanged);
+  const label = removalLabel(asset);
   showToast(`Removed “${asset.name}” from the project`, 'info', {
     durationMs: UNDO_TOAST_MS,
     action: {

@@ -42,6 +42,8 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   playhead(): number;
   /** How files are chosen (the Media tab's buttons). */
   readonly files: FileChooser;
+  /** The id of the project's file; null while it is a draft with none. */
+  projectId(): string | null;
 }
 
 export class LibraryPanel {
@@ -63,6 +65,7 @@ export class LibraryPanel {
     this.media = new MediaTab({
       state: config.state,
       files: config.files,
+      projectId: () => config.projectId(),
       add: (item) => this.add(item),
       draggable: (node, item) => this.draggable(node, item),
     });

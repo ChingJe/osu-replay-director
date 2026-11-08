@@ -26,6 +26,32 @@ const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
 /** Counts the changes of the files known, for panels that show them. */
 let version = 0;
+/**
+ * Files the user deleted from the library that are not in the system's trash yet (they can still
+ * be undone): they count as missing, though the folder still has them.
+ */
+const pendingTrash = new Set<string>();
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever the files known, or which of them are as good as gone, change. */
+export function onAssetsChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Notes that the files changed: `assetsVersion` moves on and the listeners are called. */
+function changed(): void {
+  version++;
+  for (const listener of listeners) listener();
+}
+
+/** Counts `sha256` as missing (`gone`) or as there again (see {@link hasAsset}). */
+export function setPendingTrash(sha256: string, gone: boolean): void {
+  if (pendingTrash.has(sha256) === gone) return;
+  if (gone) pendingTrash.add(sha256);
+  else pendingTrash.delete(sha256);
+  changed();
+}
 
 /** A number that changes whenever the files known do. */
 export function assetsVersion(): number {
@@ -66,9 +92,9 @@ export function rememberAsset(asset: AssetInfo): void {
   rememberNames([asset]);
 }
 
-/** Whether the library has the file `sha256` (as last read). */
+/** Whether the library has the file `sha256` (as last read), and it is not being trashed. */
 export function hasAsset(sha256: string): boolean {
-  return known.has(sha256);
+  return known.has(sha256) && !pendingTrash.has(sha256);
 }
 
 /** Remembers that the sound file `sha256` plays for `durationMs` (measured by decoding it). */

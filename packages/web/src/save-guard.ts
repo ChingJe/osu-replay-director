@@ -6,11 +6,13 @@
 
 import { prefsBlocked, flushPrefs } from './prefs-store.ts';
 import { saveProblem } from './save-problems.ts';
+import { settleTrashes } from './assets/trash-queue.ts';
 import { flushProjects } from './studio/project-files.ts';
 
 /** Writes the projects and the settings waiting; whether everything is saved now. */
 export async function settleSaves(): Promise<boolean> {
-  await Promise.all([flushProjects(), flushPrefs()]);
+  // A file deleted from the library goes to the trash now: the window is closing.
+  await Promise.all([flushProjects(), flushPrefs(), settleTrashes()]);
   return saveProblem() === null;
 }
 
