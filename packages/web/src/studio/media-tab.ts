@@ -17,6 +17,7 @@ import { icon } from '../ui/icons.ts';
 import { isBeingAdded } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
+import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaRows, mediaUse, useText } from './media-rows.ts';
@@ -74,6 +75,17 @@ export class MediaTab {
           button.disabled = false;
         });
     });
+    return button;
+  }
+
+  /** The button that opens the library's files to put some in the project. */
+  private importButton(): HTMLElement {
+    const button = el('button', {
+      class: 'btn btn--sm',
+      attrs: { type: 'button', 'data-media-import': '' },
+    });
+    button.append(icon('plus', 'sm'), 'Import from library…');
+    button.addEventListener('click', () => void importFromLibrary(this.config));
     return button;
   }
 
@@ -233,11 +245,13 @@ export class MediaTab {
         this.addButton('Picture or video…', 'visual', [...PICTURE_TYPES, ...VIDEO_TYPES]),
         this.addButton('Audio…', 'audio', AUDIO_TYPES),
       ]),
-      el('div', {
-        class: 'studio-sec',
-        text: `Media · ${assets.length} file${assets.length === 1 ? '' : 's'}`,
-        attrs: { 'data-media-count': String(assets.length) },
-      }),
+      el('div', { class: 'studio-sec studio-media__head' }, [
+        el('span', {
+          text: `Media · ${assets.length} file${assets.length === 1 ? '' : 's'}`,
+          attrs: { 'data-media-count': String(assets.length) },
+        }),
+        this.importButton(),
+      ]),
       ...(assets.length > 0
         ? rows
         : [
