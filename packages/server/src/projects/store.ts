@@ -194,8 +194,11 @@ export class ProjectStore {
       .sort((a, b) => b.modifiedAt - a.modifiedAt || (a.id < b.id ? -1 : 1));
   }
 
-  /** The project `id`; a file that cannot be read is set aside and answered as damaged. */
-  async get(id: string, peek = false): Promise<StoredProject> {
+  /**
+   * The project `id` as its file holds it, or, as a text, why the file cannot be read as a
+   * project.
+   */
+  async #read(id: string): Promise<StoredProject | string> {
     const file = this.#file(id);
     let modifiedAt: number;
     let text: string;
@@ -203,7 +206,7 @@ export class ProjectStore {
       const info = await stat(file);
       if (!info.isFile()) return { status: 'missing' };
       modifiedAt = Math.floor(info.mtimeMs);
-      if (info.size > MAX_PROJECT_BYTES * 2) return this.#damaged(file, 'it is too large', peek);
+      if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 'missing' };
@@ -213,30 +216,39 @@ export class ProjectStore {
     try {
       parsed = JSON.parse(text);
     } catch {
-      return this.#damaged(file, 'it is not JSON', peek);
+      return 'it is not JSON';
     }
     const header = headerOf(parsed);
     if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
-      return this.#damaged(file, 'it is not the project it is named for', peek);
+      return 'it is not the project it is named for';
     }
     return { status: 'ok', project: parsed.project, meta: header.meta, modifiedAt };
   }
 
   /**
-   * A file that cannot be read as a project: set aside, unless the reader only peeks (a window
-   * that must change nothing).
+   * The project `id`; a file that cannot be read is set aside and answered as damaged, unless the
+   * reader only peeks (a window that must change nothing).
    */
-  async #damaged(file: string, why: string, peek: boolean): Promise<StoredProject> {
+  async get(id: string, peek = false): Promise<StoredProject> {
+    const first = await this.#read(id);
+    if (typeof first !== 'string') return first;
     if (peek) return { status: 'damaged' };
-    try {
-      const aside = await setAside(file);
-      this.#warn(
-        `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${why}.`,
-      );
-    } catch (error) {
-      this.#warn(`The project file ${path.basename(file)} cannot be read (${why}).`, error);
-    }
-    return { status: 'damaged' };
+    // Moving a file is a change like a write: in order with them. A change made meanwhile may have
+    // mended the file, so only a file that is still unreadable is set aside.
+    return this.#serial(async () => {
+      const again = await this.#read(id);
+      if (typeof again !== 'string') return again;
+      const file = this.#file(id);
+      try {
+        const aside = await setAside(file);
+        this.#warn(
+          `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
+        );
+      } catch (error) {
+        this.#warn(`The project file ${path.basename(file)} cannot be read (${again}).`, error);
+      }
+      return { status: 'damaged' };
+    });
   }
 
   /**
@@ -244,12 +256,14 @@ export class ProjectStore {
    * under, or null when there is no file.
    */
   async setAside(id: string): Promise<string | null> {
-    try {
-      return path.basename(await setAside(this.#file(id)));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw error;
-    }
+    return this.#serial(async () => {
+      try {
+        return path.basename(await setAside(this.#file(id)));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    });
   }
 
   /** Whether the project file `id` is there. */
@@ -266,23 +280,32 @@ export class ProjectStore {
    * Writes the project `id`, replacing the one there. With `create` it must be a new project:
    * CONFLICT when the id is taken or another version of the same play has the name (the checks and
    * the write are one step, however many saves are asked for). Without it the project must be
-   * there: NOT_FOUND when it was deleted meanwhile.
+   * there: NOT_FOUND when it was deleted meanwhile; its name, play and creation time stay as the
+   * file has them (another window may have renamed it), and the rest of `meta` and the project
+   * are replaced.
    */
   async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
-    const text = projectFileText(id, meta, project);
-    if (Buffer.byteLength(text, 'utf-8') > MAX_PROJECT_BYTES) {
+    if (Buffer.byteLength(projectFileText(id, meta, project), 'utf-8') > MAX_PROJECT_BYTES) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     await this.#serial(async () => {
       const exists = await this.#exists(id);
+      let written = meta;
       if (create) {
         if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
         await this.#requireFreeName(meta.plays[0]!, meta.name, null);
       } else if (!exists) {
         throw new OrdError('NOT_FOUND', 'That project is not there any more.');
+      } else {
+        // A file whose header cannot be read is replaced as the page describes it.
+        const own = await readHeader(this.#file(id)).catch(() => null);
+        if (own?.id === id) {
+          const { name, plays, createdAt } = own.meta;
+          written = { ...meta, name, plays, createdAt };
+        }
       }
       await mkdir(this.#folder(), { recursive: true });
-      await writeFileAtomic(this.#file(id), text);
+      await writeFileAtomic(this.#file(id), projectFileText(id, written, project));
     });
   }
 
@@ -377,12 +400,17 @@ export class ProjectStore {
     return this.#summaryOf(copy);
   }
 
-  /** Moves the project file `id` to the trash; NOT_FOUND when there is none. */
+  /**
+   * Moves the project file `id` to the trash; NOT_FOUND when there is none. In order with the
+   * writes, so that a rename or copy under way cannot bring the file back.
+   */
   async delete(id: string, trash: TrashItem): Promise<void> {
-    if (!(await this.#ids()).includes(id)) {
-      throw new OrdError('NOT_FOUND', 'That project is not there.');
-    }
-    await trash(this.#file(id));
+    await this.#serial(async () => {
+      if (!(await this.#ids()).includes(id)) {
+        throw new OrdError('NOT_FOUND', 'That project is not there.');
+      }
+      await trash(this.#file(id));
+    });
   }
 
   /** Resolves once the writes asked for so far have ended. */

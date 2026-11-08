@@ -555,7 +555,7 @@ app
           { main: mainWindow, render: renderWindows?.current ?? null },
           (url) => isAppUrl(url, devServer),
         );
-        if (!allowed(from, channel)) {
+        if (!allowed(from, channel, request)) {
           return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
         }
         return dispatch(channel, request);

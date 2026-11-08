@@ -49,14 +49,27 @@ function isDropChannel(channel: unknown): boolean {
   return (DROP_CHANNELS as readonly unknown[]).includes(channel);
 }
 
+/** Whether `request` is a read of a project that changes nothing (`projects.get` with `peek`). */
+function isPeek(request: unknown): boolean {
+  return (
+    typeof request === 'object' && request !== null && (request as { peek?: unknown }).peek === true
+  );
+}
+
 /**
- * Whether a call of `channel` from `from` (null: not one of the app's pages) is allowed over the
- * channel of `window.ord.invoke`.
+ * Whether a call of `channel` (with `request`) from `from` (null: not one of the app's pages) is
+ * allowed over the channel of `window.ord.invoke`. The render window only reads: it may not make
+ * `projects.get` move a damaged file aside, so it must say it only peeks.
  */
-export function channelAllowed(from: CallerWindow | null, channel: unknown): boolean {
+export function channelAllowed(
+  from: CallerWindow | null,
+  channel: unknown,
+  request?: unknown,
+): boolean {
   if (isDropChannel(channel)) return false;
   if (from === 'main') return !isWorkerChannel(channel);
   if (from === 'render') {
+    if (channel === 'projects.get') return isPeek(request);
     return (
       isWorkerChannel(channel) || (typeof channel === 'string' && RENDER_WINDOW_READS.has(channel))
     );

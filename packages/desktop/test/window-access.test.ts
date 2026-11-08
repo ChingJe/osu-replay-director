@@ -100,6 +100,26 @@ describe('permissionAllowed', () => {
 });
 
 describe('channelAllowed', () => {
+  it('lets the render window read a project only by peeking, so that it never moves a file aside', () => {
+    const id = 'aaaaaaaaaaaa';
+    expect(channelAllowed('render', 'projects.get', { id, peek: true })).toBe(true);
+    for (const request of [
+      { id },
+      { id, peek: false },
+      { id, peek: 'true' },
+      null,
+      'x',
+      undefined,
+    ]) {
+      expect(channelAllowed('render', 'projects.get', request), JSON.stringify(request)).toBe(
+        false,
+      );
+    }
+    expect(channelAllowed('render', 'projects.get')).toBe(false);
+    // The main window reads however it likes.
+    expect(channelAllowed('main', 'projects.get', { id })).toBe(true);
+  });
+
   it('lets the render window call its own channels and the reads an export needs, nothing else', () => {
     for (const channel of [
       'exportWorker.next',
@@ -114,7 +134,6 @@ describe('channelAllowed', () => {
       'assets.list',
       'settings.read',
       'projects.list',
-      'projects.get',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);
     }
