@@ -374,7 +374,10 @@ describeWithFfmpeg('the transitions at the cards', () => {
       );
     });
     await selectJoin((await card('beatmapCard')).id);
-    expect(await page.locator('[data-segmented="clip-transition-align"]').count()).toBe(0);
+    // The panel still shows the join selected before for a moment; wait for it to change.
+    await expect
+      .poll(() => page.locator('[data-segmented="clip-transition-align"]').count())
+      .toBe(0);
     expect(await page.locator('[data-switch="clip-transition-sound"]').count()).toBe(0);
     await shot('card-transition-inspector-cards');
     expect(render.errors).toEqual([]);
