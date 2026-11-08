@@ -14,7 +14,7 @@
  */
 
 import type { Stats } from 'node:fs';
-import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -334,12 +334,14 @@ export class ProjectStore {
   }
 
   /** The header and the rest of the file of the project `id` (the project as it was written). */
-  async #readForCopy(id: string): Promise<{ meta: ProjectMeta; rest: string }> {
+  async #readForCopy(id: string): Promise<{ meta: ProjectMeta; rest: string; modifiedMs: number }> {
     const file = this.#file(id);
     let text: string;
+    let modifiedMs: number;
     try {
       const info = await stat(file);
       if (!info.isFile() || info.size > MAX_PROJECT_BYTES * 2) throw new Error('not a project');
+      modifiedMs = Math.floor(info.mtimeMs);
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -352,7 +354,7 @@ export class ProjectStore {
     if (header === null || header.id !== id) {
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
     }
-    return { meta: header.meta, rest: text.slice(end + 1) };
+    return { meta: header.meta, rest: text.slice(end + 1), modifiedMs };
   }
 
   /** The summary of the project `id` as listed. */
@@ -364,18 +366,22 @@ export class ProjectStore {
 
   /**
    * Gives the project `id` the name `name` (cut of the spaces around it) and changes nothing
-   * else of it. NOT_FOUND when it is not there, CONFLICT when another version of its play has the
+   * else of it, the time it was saved last included: a rename is not an edit, so it does not
+   * make the version the play opens with. NOT_FOUND when it is not there, CONFLICT when another version of its play has the
    * name, BAD_REQUEST for a name that is not one.
    */
   async rename(id: string, name: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
     await this.#serial(async () => {
-      const { meta, rest } = await this.#readForCopy(id);
+      const { meta, rest, modifiedMs } = await this.#readForCopy(id);
       await this.#requireFreeName(meta.plays[0]!, wanted, id);
       await writeFileAtomic(
         this.#file(id),
         `${headerLine(id, { ...meta, name: wanted })}\n${rest}`,
       );
+      // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
+      const time = (modifiedMs + 0.5) / 1000;
+      await utimes(this.#file(id), time, time);
     });
     return this.#summaryOf(id);
   }

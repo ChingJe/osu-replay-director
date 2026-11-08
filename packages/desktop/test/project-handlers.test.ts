@@ -2,6 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { latestVersion } from '@ord/core';
 import { ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import type { IpcHandlers } from '../src/dispatcher.ts';
@@ -340,6 +341,32 @@ describe('project files', () => {
     );
   });
 
+  it('are not made the version a play opens with by a rename, which is not an edit', async () => {
+    const { handlers } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    await handlers['projects.save']({
+      id: idOf(2),
+      meta: { ...META, name: 'Newer' },
+      project: {},
+      create: true,
+    });
+    const { utimes } = await import('node:fs/promises');
+    const old = new Date(Date.now() - 100_000);
+    await utimes(path.join(root, 'projects', `${ID}.json`), old, old);
+    const before = await handlers['projects.list']({});
+    expect(latestVersion(before, META.plays[0]!)?.id).toBe(idOf(2));
+    const renamed = await handlers['projects.rename']({ id: ID, name: 'Edited name' });
+    const after = await handlers['projects.list']({});
+    expect(renamed.modifiedAt).toBe(before.find((entry) => entry.id === ID)!.modifiedAt);
+    expect(after.map((entry) => [entry.id, entry.modifiedAt])).toEqual(
+      before.map((entry) => [entry.id, entry.modifiedAt]),
+    );
+    expect(latestVersion(after, META.plays[0]!)?.id).toBe(idOf(2));
+    // A copy is made now, so it is the newest.
+    const copy = await handlers['projects.duplicate']({ id: ID, name: 'A copy' });
+    expect(latestVersion(await handlers['projects.list']({}), META.plays[0]!)?.id).toBe(copy.id);
+  });
+
   it('are not renamed to a name another version of the play has, a name that is none, or when absent', async () => {
     const { handlers, changes } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });
@@ -485,7 +512,8 @@ describe('project files', () => {
       handlers['projects.get']({ id: ID }),
       handlers['projects.get']({ id: ID }),
     ]);
-    expect(reads.map((read) => read.status)).toEqual(['damaged', 'missing']);
+    // Whichever read came first moved the file; the other found it gone.
+    expect(reads.map((read) => read.status).sort()).toEqual(['damaged', 'missing']);
     expect(warnings.filter((warning) => warning.includes('set aside'))).toHaveLength(1);
     expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('broken');
   });
