@@ -533,7 +533,7 @@ describe('a project host', () => {
     projects.onChange(() => told++);
     files.delete(first);
     projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
-    await flushProjects();
+    await vi.advanceTimersByTimeAsync(1100);
     expect(projects.id).toBeNull();
     expect(projects.name).toBe('Song');
     expect(projects.storedAt).toBeNull();
@@ -907,7 +907,7 @@ describe('a project host', () => {
     expect(projects.id).toBe(id);
     release();
     state.saveGate = null;
-    await flushProjects();
+    await vi.advanceTimersByTimeAsync(1100);
     expect(projects.id).toBeNull();
   });
 
@@ -945,7 +945,7 @@ describe('a project host', () => {
     projects.attach(FACTS, context);
     projects.state!.commit({ layoutPresetId: 'only in memory' }, 'Edit');
     fake.files.delete(ID_A);
-    await flushProjects();
+    await vi.advanceTimersByTimeAsync(1100);
     expect(projects.id).toBeNull();
     expect(fake.files.has(ID_A)).toBe(false);
     return { ...fake, projects };
@@ -966,6 +966,22 @@ describe('a project host', () => {
     // Once, not at every flush.
     await flushProjects();
     expect(files.size).toBe(2);
+  });
+
+  it('keeps an edit made against a version deleted before the host knew, when one flush ends the page', async () => {
+    const { files } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    files.delete(ID_A);
+    projects.state!.commit({ layoutPresetId: 'last edit' }, 'Edit');
+    // One flush, as closing the window makes: the write finds the file gone, and what the studio
+    // holds must still be written by it.
+    await flushProjects();
+    const made = [...files.keys()].filter((id) => id !== ID_B);
+    expect(made).toHaveLength(1);
+    expect(files.get(made[0]!)).toMatchObject({ layoutPresetId: 'last edit' });
+    expect(projects.id).toBe(made[0]);
   });
 
   it('writes it as a new version before opening another version', async () => {

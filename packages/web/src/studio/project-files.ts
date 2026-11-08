@@ -208,6 +208,8 @@ export function pendingProjects(): unknown[] {
 }
 
 const beforeFlush = new Set<() => void>();
+/** How many writes were asked for (by `saveProject`) so far. */
+let queued = 0;
 
 /**
  * Calls `hook` at the start of every flush, so that a project can have written what it holds in
@@ -219,13 +221,42 @@ export function onBeforeFlush(hook: () => void): () => void {
   return () => beforeFlush.delete(hook);
 }
 
-/** Writes what is waiting; resolves when it has been tried (never rejects). */
+/**
+ * Writes what is waiting, and what projects hold in memory only (see {@link onBeforeFlush}):
+ * what the page does when it is left, or before a file operation. Resolves when it has been
+ * tried (never rejects).
+ */
 export function flushProjects(): Promise<void> {
   for (const hook of beforeFlush) hook();
   clearTimeout(timer);
   timer = undefined;
+  writing = writing.then(writeAndKeep);
+  return writing;
+}
+
+/** The write that follows a change a moment after it: only what waits (what is kept in memory waits for the page to be left). */
+function autosave(): Promise<void> {
+  timer = undefined;
   writing = writing.then(writePending);
   return writing;
+}
+
+/** How many more times a flush writes after the hooks have asked for something to be written. */
+const KEEP_ROUNDS = 2;
+
+/**
+ * Writes what is waiting, and then once more when that made a project ask for a write of what it
+ * holds (a write found its version deleted, so what was meant for it is kept for a new one): a
+ * flush that ends the page's life has no later one to write it.
+ */
+async function writeAndKeep(): Promise<void> {
+  await writePending();
+  for (let round = 0; round < KEEP_ROUNDS; round++) {
+    const before = queued;
+    for (const hook of beforeFlush) hook();
+    if (queued === before) return;
+    await writePending();
+  }
 }
 
 /**
@@ -240,6 +271,7 @@ export function saveProject(
   create: boolean,
 ): void {
   if (!hasBridge()) return;
+  queued++;
   // A copy, as it is now: the project is edited on.
   pending.set(id, {
     meta,
@@ -250,7 +282,7 @@ export function saveProject(
     listeningOn = window;
     window.addEventListener('pagehide', () => void flushProjects());
   }
-  timer ??= setTimeout(() => void flushProjects(), WRITE_INTERVAL_MS);
+  timer ??= setTimeout(() => void autosave(), WRITE_INTERVAL_MS);
   statusChanged();
 }
 
