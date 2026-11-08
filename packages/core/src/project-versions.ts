@@ -57,8 +57,21 @@ export function nextProjectName(name: string, taken: readonly string[]): string 
   }
 }
 
-/** `name` when no name of `taken` is the same, else {@link nextProjectName}. */
-export function freeProjectName(name: string, taken: readonly string[]): string {
+/** What a name is called when nothing is left of the text it was made from. */
+const UNTITLED = 'Untitled';
+
+/**
+ * A name made from `text` (a play's title, say) that {@link projectNameProblem} accepts and no
+ * name of `taken` is: the text without its control characters and the spaces around it, cut to
+ * the limit of a name ("Untitled" when nothing is left), and, when that is taken, the next free
+ * name of {@link nextProjectName}.
+ */
+export function freeProjectName(text: string, taken: readonly string[]): string {
+  const cleaned = Array.from(text.replaceAll(/\p{Cc}/gu, ' ').trim())
+    .slice(0, PROJECT_NAME_LIMITS.max)
+    .join('')
+    .trim();
+  const name = cleaned === '' ? UNTITLED : cleaned;
   const used = new Set(taken.map(foldName));
   return used.has(foldName(name)) ? nextProjectName(name, taken) : name;
 }

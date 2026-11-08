@@ -105,6 +105,30 @@ describe('the name of a version', () => {
     expect(freeProjectName('Song', ['song'])).toBe('Song 2');
     expect(freeProjectName('Song', ['Song', 'Song 2'])).toBe('Song 3');
   });
+
+  it('is always a name the rules accept, whatever the text it is made from', () => {
+    const long = 'x'.repeat(90);
+    const cut = 'x'.repeat(80);
+    expect(freeProjectName(long, [])).toBe(cut);
+    // The cut name is taken: the next one still fits.
+    const next = freeProjectName(long, [cut]);
+    expect(next).toBe(`${'x'.repeat(78)} 2`);
+    expect(projectNameProblem(next)).toBeNull();
+    // Control characters go, the spaces around the text too.
+    expect(freeProjectName('Song\u0007 \n[Hard]\u0000', [])).toBe('Song   [Hard]');
+    expect(freeProjectName('  Song  ', [])).toBe('Song');
+    // Nothing left: a name of its own.
+    for (const empty of ['', '   ', '\u0007\n', '\t']) {
+      const name = freeProjectName(empty, []);
+      expect(name).toBe('Untitled');
+      expect(projectNameProblem(name)).toBeNull();
+    }
+    expect(freeProjectName('', ['untitled'])).toBe('Untitled 2');
+    // A cut that lands on a surrogate pair keeps whole characters.
+    const name = freeProjectName('🎵'.repeat(90), []);
+    expect(Array.from(name)).toHaveLength(80);
+    expect(projectNameProblem(name)).toBeNull();
+  });
 });
 
 function summary(
