@@ -78,13 +78,7 @@ export interface ElementTypeInfo {
 
 const GAMEPLAY: readonly VideoScene[] = ['gameplay'];
 const GAMEPLAY_AND_RESULTS: readonly VideoScene[] = ['gameplay', 'results'];
-const ANY_SCENE: readonly VideoScene[] = [
-  'gameplay',
-  'playerCard',
-  'beatmapCard',
-  'results',
-  'failCard',
-];
+const ANY_SCENE: readonly VideoScene[] = ['gameplay', 'playerCard', 'beatmapCard', 'results'];
 
 function hud(
   name: string,

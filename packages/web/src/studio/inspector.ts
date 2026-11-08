@@ -48,7 +48,6 @@ export const SCENE_LABELS: Readonly<Record<VideoScene, string>> = {
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
   results: 'Results',
-  failCard: 'Fail',
 };
 
 const ANCHOR_LABELS: Readonly<Record<Anchor, string>> = {

@@ -1,7 +1,7 @@
 /**
  * The flat scene templates, made for themes of flat plates and condensed numbers (the showcase
  * look): compact intro cards, the showcase results (a large grade in a ring between what the
- * play was played against and what it scored) and a compact failure card.
+ * play was played against and what it scored).
  *
  * Like the other built-in templates, each describes the scene with all its data present; what is
  * missing is left out when it is drawn and the cards close up around it. Parts the user can leave
@@ -348,82 +348,6 @@ export function showcaseResults(): SceneTemplate {
         enter: motion('fade', 1200),
         requires: ['pp'],
         option: 'ppSource',
-      }),
-    ],
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Failure card
-// ---------------------------------------------------------------------------
-
-/**
- * The compact failure card: FAILED, the beatmap, player and mods, where the play failed and how
- * much of the beatmap it got through, its score, accuracy and max combo, and its judgements
- * (switch `judgements`).
- */
-export function compactFailCard(): SceneTemplate {
-  const x = 600;
-  const width = 720;
-  const failed: SceneRequirement[] = ['failed'];
-  return {
-    id: 'fail-card-compact',
-    kind: 'failCard',
-    name: 'Compact failure card',
-    background: { ...FLAT_BACKGROUND, dim: 0.86 },
-    inMs: 400,
-    outMs: CARD_OUT_MS,
-    idealMs: 2500,
-    elements: [
-      element('card', 'panel', rect(560, 250, 800, 580), { enter: motion('rise', 0) }),
-      element('failed', 'text', rect(x, 290, width, 110), {
-        text: 'FAILED',
-        style: { size: 96, weight: 700, colour: 'judgement', align: 'center', font: 'display' },
-        enter: motion('scale', 80),
-      }),
-      element('beatmap', 'text', rect(x, 410, width, 40), {
-        text: '{beatmap.title} [{beatmap.version}]',
-        style: { size: 28, weight: 600, colour: 'text', align: 'center' },
-        enter: motion('rise', 160),
-      }),
-      element('player', 'text', rect(x, 452, width, 30), {
-        text: 'played by {player.name}',
-        style: { size: 20, align: 'center' },
-        enter: motion('rise', 200),
-      }),
-      element('mods', 'modBadges', rect(x, 492, width, 32), {
-        style: { size: 18, weight: 800, colour: 'text', align: 'center' },
-        enter: motion('rise', 200),
-      }),
-      element('failed-at', 'text', rect(x, 546, 360, 30), {
-        text: 'Failed at {play.failedAt}',
-        style: { size: 22, colour: 'text', font: 'numbers' },
-        enter: motion('rise', 260),
-        requires: failed,
-      }),
-      element('fraction', 'text', rect(x + 360, 546, 360, 30), {
-        text: '{play.failedFraction} of the map',
-        style: { size: 22, colour: 'text', align: 'right', font: 'numbers' },
-        enter: motion('rise', 260),
-        requires: failed,
-      }),
-      element('progress', 'progressBar', rect(x, 586, width, 12), {
-        enter: motion('rise', 300),
-        requires: failed,
-      }),
-      element('statistics', 'statGrid', rect(x, 620, width, 88), {
-        fields: [
-          { label: 'Score', field: 'play.score' },
-          { label: 'Accuracy', field: 'play.accuracy' },
-          { label: 'Max combo', field: 'play.maxCombo' },
-        ],
-        style: { ...figure(32), align: 'center' },
-        enter: motion('rise', 360),
-      }),
-      element('judgements', 'judgementTiles', rect(x, 720, width, 70), {
-        style: figure(26),
-        enter: motion('rise', 420),
-        option: 'judgements',
       }),
     ],
   };

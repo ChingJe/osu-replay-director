@@ -608,15 +608,14 @@ describeWithLocalData(
         const program: ProgramSettings = {
           ...plain,
           outro: { ...plain.outro, results: { enabled: true, durationMs: 3000 } },
-          failure: { ...plain.failure, showCard: true, continueToOutro: true },
         };
         const item = await runExport(
           page,
           jobOf(name, start, Math.round(end), program, failEvent?.time ?? null),
         );
         const snapshot = await snapshotOf(item);
-        // The gameplay up to the end of the segment (or the fail), the failure effect and card,
-        // then the results.
+        // The gameplay up to the end of the segment (or the fail), the failure effect, then the
+        // results (a failed play gets them too).
         const { failure } = program;
         // The time line cuts the kept part out of the whole play (which starts at beatmap time 0 at
         // video time 0, with no card before it): a cut snaps to the nearest frame, so the part
@@ -629,8 +628,7 @@ describeWithLocalData(
           failEvent !== undefined
             ? failEvent.time / play.rate - snapped(start)
             : snapped(Math.round(end)) - snapped(start);
-        const programMs =
-          gameplayMs + (failEvent !== undefined ? failure.effectMs + failure.cardMs : 0) + 3000;
+        const programMs = gameplayMs + (failEvent !== undefined ? failure.effectMs : 0) + 3000;
         const last = programMs / 1000;
         const file = checkFile(item, snapshot, programMs, [1, last - 4.5, last - 1]);
 
@@ -645,7 +643,6 @@ describeWithLocalData(
           expect(programClipsOf(item.job.timeline).map((clip) => clip.kind)).toEqual([
             'gameplay',
             'failEffect',
-            'scene',
             'scene',
           ]);
         }

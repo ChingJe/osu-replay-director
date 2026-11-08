@@ -12,7 +12,7 @@ import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
-import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
+import { projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
@@ -70,7 +70,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       gameplay: gameplayLook(prefs),
       layout,
       theme: projectTheme(project, prefs),
-      scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
+      scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
       assets: layoutAssets(layout, input.assets ?? new Map(), timeline),
     },
     timeline,

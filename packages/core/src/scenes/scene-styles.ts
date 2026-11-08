@@ -6,7 +6,6 @@
  * video already made.
  */
 
-import type { FailureStyle } from '../edit/play-facts.ts';
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -16,12 +15,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { builtinTemplate } from './builtin-templates.ts';
-import {
-  compactBeatmapCard,
-  compactFailCard,
-  compactPlayerCard,
-  showcaseResults,
-} from './flat-templates.ts';
+import { compactBeatmapCard, compactPlayerCard, showcaseResults } from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
 /** The style every scene of a video shares. */
@@ -39,17 +33,14 @@ export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
 
 /** The built-in template each built-in scene style stands for. */
 const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
-  'builtin:playerCard.centred': () => builtinTemplate('playerCard', 'freeze', 'center'),
-  'builtin:playerCard.left': () => builtinTemplate('playerCard', 'freeze', 'left'),
-  'builtin:beatmapCard.centred': () => builtinTemplate('beatmapCard', 'freeze', 'center'),
-  'builtin:beatmapCard.left': () => builtinTemplate('beatmapCard', 'freeze', 'left'),
-  'builtin:results.classic': () => builtinTemplate('results', 'freeze', 'center'),
-  'builtin:failCard.failed': () => builtinTemplate('failCard', 'classic', 'center'),
-  'builtin:failCard.partial': () => builtinTemplate('failCard', 'freeze', 'center'),
+  'builtin:playerCard.centred': () => builtinTemplate('playerCard', 'center'),
+  'builtin:playerCard.left': () => builtinTemplate('playerCard', 'left'),
+  'builtin:beatmapCard.centred': () => builtinTemplate('beatmapCard', 'center'),
+  'builtin:beatmapCard.left': () => builtinTemplate('beatmapCard', 'left'),
+  'builtin:results.classic': () => builtinTemplate('results', 'center'),
   'builtin:playerCard.compact': compactPlayerCard,
   'builtin:beatmapCard.compact': compactBeatmapCard,
   'builtin:results.showcase': showcaseResults,
-  'builtin:failCard.compact': compactFailCard,
 };
 
 /**
@@ -128,14 +119,10 @@ export function sceneChoices(
 export const LEFT_PLAYER_CARD = 'builtin:playerCard.left';
 
 /**
- * The scenes of the settings the player has (one scene style for every card, and a failure
- * style): the intro cards centred or to the left, the classic results, and the failure card of
- * the failure style.
+ * The scenes of the settings the player has (one scene style for every card): the intro cards
+ * centred or to the left, and the classic results.
  */
-export function builtinSceneLooks(
-  style: Pick<SceneStyle, 'align'>,
-  failureStyle: FailureStyle,
-): Record<SceneKind, SceneLook> {
+export function builtinSceneLooks(style: Pick<SceneStyle, 'align'>): Record<SceneKind, SceneLook> {
   const left = style.align === 'left';
   return {
     playerCard: builtinSceneLook(
@@ -147,9 +134,5 @@ export function builtinSceneLooks(
       left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',
     ),
     results: builtinSceneLook('results', 'builtin:results.classic'),
-    failCard: builtinSceneLook(
-      'failCard',
-      failureStyle === 'classic' ? 'builtin:failCard.failed' : 'builtin:failCard.partial',
-    ),
   };
 }

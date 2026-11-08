@@ -77,7 +77,7 @@ export function sampleExportJob(): ExportJob {
       },
       layout,
       theme: classicThemeWithAccent(DEFAULT_SCENE_STYLE.accent),
-      scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE, DEFAULT_TIMELINE_RULES.failure.style),
+      scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE),
       assets: [],
     },
     timeline: buildEditTimeline({

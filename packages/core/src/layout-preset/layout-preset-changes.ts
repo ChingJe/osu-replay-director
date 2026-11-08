@@ -43,7 +43,6 @@ const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
   results: 'Results',
-  failCard: 'Failure card',
 };
 
 const GAMEPLAY_NAMES: Readonly<Record<string, string>> = {
@@ -156,10 +155,7 @@ export function layoutPresetChanges(
     push('timeline', 'Intro music', before.intro.music, after.intro.music);
     push('timeline', 'Outro music', before.outro.music, after.outro.music);
     push('timeline', 'Failure screen', before.failure.style, after.failure.style);
-    const { style: _s1, card: cardBefore, ...failBefore } = before.failure;
-    const { style: _s2, card: cardAfter, ...failAfter } = after.failure;
-    push('timeline', 'Failure card', slot(cardBefore), slot(cardAfter));
-    if (!sameData(failBefore, failAfter)) {
+    if (before.failure.effectMs !== after.failure.effectMs) {
       changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
     }
     push('timeline', 'HUD across cuts', before.hudContinuity, after.hudContinuity);

@@ -1,4 +1,4 @@
-// Screenshots of the scenes (player card, beatmap card, results, the two failure cards) and of
+// Screenshots of the scenes (player card, beatmap card, results, failed and passed) and of
 // the failure effects, drawn with made-up data (`test-support/scene-data.ts`) on a page of their
 // own (`packages/web/test/scene-harness/`), built with Vite and opened in Electron. Every template is drawn with
 // and without the osu! API and for a passed and a failed play; the pictures are kept in
@@ -120,16 +120,10 @@ function settled(
   };
 }
 
-const TEMPLATES: {
-  name: string;
-  kind: SceneShot['kind'];
-  failureStyle?: SceneShot['failureStyle'];
-}[] = [
+const TEMPLATES: { name: string; kind: SceneShot['kind'] }[] = [
   { name: 'player-card', kind: 'playerCard' },
   { name: 'beatmap-card', kind: 'beatmapCard' },
   { name: 'results', kind: 'results' },
-  { name: 'fail-card-classic', kind: 'failCard', failureStyle: 'classic' },
-  { name: 'fail-card-freeze', kind: 'failCard', failureStyle: 'freeze' },
 ];
 
 describe('scenes', () => {
@@ -138,27 +132,16 @@ describe('scenes', () => {
       const pictures = new Map<string, string>();
       for (const online of [true, false]) {
         for (const failed of [false, true]) {
-          // The failure cards are only shown for failed plays.
-          if (template.kind === 'failCard' && !failed) continue;
           const name = `${template.name}-${online ? 'api' : 'no-api'}-${failed ? 'failed' : 'passed'}`;
-          const picture = await scene(
-            settled(template.kind, {
-              online,
-              failed,
-              ...(template.failureStyle ? { failureStyle: template.failureStyle } : {}),
-            }),
-          );
+          const picture = await scene(settled(template.kind, { online, failed }));
           await save(name, picture);
           pictures.set(name, picture);
         }
       }
-      const failedOrPassed = template.kind === 'failCard' ? 'failed' : 'passed';
-      // Without the API something is left out (the beatmap card and the failure cards show
-      // nothing online in this design, the others do).
-      const api = pictures.get(`${template.name}-api-${failedOrPassed}`);
-      const noApi = pictures.get(`${template.name}-no-api-${failedOrPassed}`);
-      if (['playerCard', 'beatmapCard', 'results'].includes(template.kind))
-        expect(api, template.name).not.toBe(noApi);
+      // Without the API something is left out.
+      const api = pictures.get(`${template.name}-api-passed`);
+      const noApi = pictures.get(`${template.name}-no-api-passed`);
+      expect(api, template.name).not.toBe(noApi);
     }
     expect(pageErrors).toEqual([]);
   });
@@ -168,7 +151,6 @@ describe('scenes', () => {
       'builtin:playerCard.compact',
       'builtin:beatmapCard.compact',
       'builtin:results.showcase',
-      'builtin:failCard.compact',
     ];
     for (const styleId of styles) {
       const kind = styleId.slice(
@@ -179,8 +161,7 @@ describe('scenes', () => {
       const pictures = new Map<string, string>();
       for (const online of [true, false]) {
         for (const failed of [false, true]) {
-          if (kind === 'failCard' && !failed) continue;
-          if (kind !== 'results' && kind !== 'failCard' && failed) continue;
+          if (kind !== 'results' && failed) continue;
           const shot = settled(kind, { online, failed, styleId, preset: 'builtin:showcase' });
           const picture = await scene(shot);
           const label = `${name}-${online ? 'api' : 'no-api'}-${failed ? 'failed' : 'passed'}`;
@@ -188,10 +169,9 @@ describe('scenes', () => {
           pictures.set(label, picture);
         }
       }
-      if (kind !== 'failCard')
-        expect(pictures.get(`${name}-api-passed`), name).not.toBe(
-          pictures.get(`${name}-no-api-passed`),
-        );
+      expect(pictures.get(`${name}-api-passed`), name).not.toBe(
+        pictures.get(`${name}-no-api-passed`),
+      );
     }
     // The results with every switch off: only the grade and the figures.
     const minimal = settled('results', {
@@ -287,13 +267,7 @@ describe('scenes', () => {
     for (const style of ['classic', 'freeze'] as const) {
       const pictures: string[] = [];
       for (const progress of [0, 0.15, 0.5, 1]) {
-        const picture = await failure({
-          style,
-          progress,
-          effectMs: 1500,
-          showCard: true,
-          ...FULL_HD,
-        });
+        const picture = await failure({ style, progress, effectMs: 1500, ...FULL_HD });
         await save(`effect-${style}-${Math.round(progress * 100)}`, picture);
         pictures.push(picture);
       }
@@ -302,33 +276,6 @@ describe('scenes', () => {
       expect(new Set(moving).size, style).toBe(moving.length);
       if (style === 'freeze') expect(pictures[3]).toBe(pictures[2]);
     }
-    // Without a failure card to follow, the freeze stamp lands in the middle instead.
-    const alone = await failure({
-      style: 'freeze',
-      progress: 1,
-      effectMs: 1500,
-      showCard: false,
-      ...FULL_HD,
-    });
-    await save('effect-freeze-100-no-card', alone);
-    // A card without a stamp (the compact one) follows: the stamp lands in the middle too.
-    const compact = await failure({
-      style: 'freeze',
-      progress: 1,
-      effectMs: 1500,
-      showCard: true,
-      cardStyle: 'builtin:failCard.compact',
-      ...FULL_HD,
-    });
-    expect((await compare(alone, compact)).pixels).toBe(0);
-    const withCard = await failure({
-      style: 'freeze',
-      progress: 1,
-      effectMs: 1500,
-      showCard: true,
-      ...FULL_HD,
-    });
-    expect((await compare(alone, withCard)).pixels).toBeGreaterThan(1000);
     expect(pageErrors).toEqual([]);
   });
 });

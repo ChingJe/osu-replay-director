@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { builtinSceneTemplate } from '../src/scenes/scene-data.ts';
+import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 import type { SceneTemplate } from '../src/scenes/scene-data.ts';
 import { checkSceneTemplate } from '../src/scenes/check-template.ts';
 import {
@@ -78,9 +78,6 @@ describe('scene styles', () => {
       'builtin:beatmapCard.compact',
       'builtin:results.classic',
       'builtin:results.showcase',
-      'builtin:failCard.failed',
-      'builtin:failCard.partial',
-      'builtin:failCard.compact',
     ]);
     expect(
       Object.fromEntries(
@@ -93,7 +90,6 @@ describe('scene styles', () => {
       'builtin:playerCard.compact': ['stats=true', 'playCount=false'],
       'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
-      'builtin:failCard.compact': ['judgements=true'],
     });
   });
 
@@ -104,18 +100,13 @@ describe('scene styles', () => {
     expect(sceneStyleTemplate('builtin:beatmapCard.centred')).toEqual(
       builtinSceneTemplate('beatmapCard', { align: 'center' }),
     );
-    expect(sceneStyleTemplate('builtin:failCard.failed')).toEqual(
-      builtinSceneTemplate('failCard', { failureStyle: 'classic', align: 'center' }),
-    );
-    expect(sceneStyleTemplate('builtin:failCard.partial')).toEqual(
-      builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
-    );
+    expect(sceneStyleTemplate('builtin:failCard.failed')).toBeNull();
   });
 });
 
 describe('resolveSceneLooks', () => {
   it('gives each scene its style, options and template, falling back where it must', () => {
-    const choices = sceneChoices(builtinSceneLooks({ align: 'left' }, 'classic'));
+    const choices = sceneChoices(builtinSceneLooks({ align: 'left' }));
     expect(choices.playerCard).toEqual({ styleId: 'builtin:playerCard.left', options: {} });
     const { scenes, warnings } = resolveSceneLooks(
       {
@@ -127,7 +118,6 @@ describe('resolveSceneLooks', () => {
       BUILTIN_STYLES,
     );
     expect(scenes.playerCard).toEqual(builtinSceneLook('playerCard', 'builtin:playerCard.left'));
-    expect(scenes.failCard.styleId).toBe('builtin:failCard.failed');
     expect(scenes.results).toEqual(builtinSceneLook('results', 'builtin:results.classic'));
     expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([

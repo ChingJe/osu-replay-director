@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 import {
   EXPORT_JOB_VERSION,
   builtinSceneLooks,
-  builtinSceneTemplate,
   checkExportJob,
   parseExportJob,
 } from '../src/index.ts';
@@ -76,13 +76,11 @@ describe('parseExportJob', () => {
 });
 
 describe('builtinSceneLooks', () => {
-  it('carries the templates the scene style and failure style draw', () => {
+  it('carries the templates the scene style draws', () => {
     for (const align of ['center', 'left'] as const) {
-      for (const failureStyle of ['classic', 'freeze'] as const) {
-        const looks = builtinSceneLooks({ align }, failureStyle);
-        for (const kind of ['playerCard', 'beatmapCard', 'results', 'failCard'] as const) {
-          expect(looks[kind].template).toEqual(builtinSceneTemplate(kind, { failureStyle, align }));
-        }
+      const looks = builtinSceneLooks({ align });
+      for (const kind of ['playerCard', 'beatmapCard', 'results'] as const) {
+        expect(looks[kind].template).toEqual(builtinSceneTemplate(kind, { align }));
       }
     }
   });
@@ -281,8 +279,13 @@ describe('checkExportJob', () => {
         edited((job) => (job.look.scenes.results.template = job.look.scenes.playerCard.template)),
       ],
       [
-        'look.scenes.failCard must be present',
-        edited((job) => Reflect.deleteProperty(job.look.scenes, 'failCard')),
+        'look.scenes.results must be present',
+        edited((job) => Reflect.deleteProperty(job.look.scenes, 'results')),
+      ],
+      [
+        // A job made before the failure card went has one: it is no longer a valid job.
+        'look.scenes must be an object with the fields playerCard, beatmapCard, results',
+        edited((job) => Object.assign(job.look.scenes, { failCard: job.look.scenes.results })),
       ],
       [
         'look.assets[1].sha256 must be a file not listed before',

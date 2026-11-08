@@ -14,7 +14,6 @@ import {
 import type { SceneTemplate } from '@ord/core';
 import { PixiSceneView, SCENE_AT_REST } from '../src/scenes/scene-view.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
-import { projectScenes } from '../src/playback/video-look.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 
 // PixiJS asks a canvas for a WebGL context to learn the shader precision the first time a filter is
@@ -29,10 +28,8 @@ const THEME = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:sho
 
 /** A card with a blurred, dimmed beatmap background and nothing on it, over a one-pixel picture. */
 function view() {
-  const base = resolveSceneLooks(
-    projectScenes({ scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }) } as never),
-    BUILTIN_STYLES,
-  ).scenes.beatmapCard;
+  const base = resolveSceneLooks(settingsScenes({ scenes: DEFAULT_SCENE_STYLE }), BUILTIN_STYLES)
+    .scenes.beatmapCard;
   const template: SceneTemplate = {
     ...base.template,
     elements: [],

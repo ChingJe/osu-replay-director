@@ -206,7 +206,7 @@ describe('framePlanAt: a failure effect before a card', () => {
       video: [
         videoTrack('main', [
           fail('fx', 0, 1500),
-          scene('end', 1500, 4000, { scene: 'failCard', transitionIn: crossfade(800) }),
+          scene('end', 1500, 4000, { scene: 'results', transitionIn: crossfade(800) }),
         ]),
       ],
     }),

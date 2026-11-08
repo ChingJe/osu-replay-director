@@ -239,8 +239,9 @@ describe('the look of a new project', () => {
     const track = tracks.video.find((entry) => 'clips' in entry && entry.clips.length > 0)!;
     if ('clips' in track) {
       track.clips[0]!.timing = {
-        start: { to: 'sceneStart', scene: 'failCard', offset: 100 },
-        end: { duration: 1000 },
+        // It ends before it starts: there is no place for it.
+        start: { to: 'sceneStart', scene: 'results', offset: 100 },
+        end: { to: 'sceneStart', scene: 'playerCard', offset: 0 },
       };
     }
     const store = projectMemory();

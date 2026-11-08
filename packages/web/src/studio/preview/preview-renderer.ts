@@ -73,7 +73,7 @@ export interface PreviewRendererInput {
   readonly project: PreviewProject;
 }
 
-/** The kinds of scene (cards, failure card) the clips of `timeline` show. */
+/** The kinds of scene (the cards and the results) the clips of `timeline` show. */
 function sceneKinds(timeline: Readonly<EditTimeline>): Set<SceneKind> {
   const kinds = new Set<SceneKind>();
   for (const track of timeline.video) {

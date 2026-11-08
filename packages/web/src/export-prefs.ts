@@ -287,8 +287,6 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
         FAIL_CLIP_LIMITS.max,
         fallback.failure.effectMs,
       ),
-      card: parseCard(failure.card, fallback.failure.card),
-      continueToOutro: flag(failure.continueToOutro, fallback.failure.continueToOutro),
     },
     hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
     transition: fallback.transition,

@@ -230,7 +230,7 @@ describe('effectiveTransition: a join with a card', () => {
     const value = track(
       fail('fx', 0, 1500),
       scene('end', 1500, 4000, {
-        scene: 'failCard',
+        scene: 'results',
         transitionIn: crossfade(800, 'center'),
       }),
     );

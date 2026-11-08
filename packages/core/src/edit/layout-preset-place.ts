@@ -46,7 +46,6 @@ const STRUCTURE_ORDER: readonly (SceneKind | 'gameplay')[] = [
   'playerCard',
   'beatmapCard',
   'gameplay',
-  'failCard',
   'results',
 ];
 

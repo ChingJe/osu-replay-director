@@ -245,37 +245,6 @@ const SCENE_THUMBS: Readonly<Record<string, SceneThumb>> = {
       ['tile', 70, 58, 26, 9],
     ],
   },
-  'builtin:failCard.failed': {
-    look: 'glass',
-    parts: [
-      ['card', 27, 19, 46, 61],
-      ['fail', 31, 25, 38, 13, 'FAILED'],
-      ['line', 33, 42, 34, 5],
-      ['line', 33, 56, 34, 3],
-      ['tile', 33, 63, 34, 9],
-    ],
-  },
-  'builtin:failCard.partial': {
-    look: 'glass',
-    parts: [
-      ['fail', 10, 32, 38, 18, 'FAILED'],
-      ['card', 64, 0, 36, 100],
-      ['line', 67, 22, 26, 6],
-      ['line', 67, 54, 26, 3],
-      ['tile', 67, 60, 26, 18],
-    ],
-  },
-  'builtin:failCard.compact': {
-    look: 'flat',
-    parts: [
-      ['card', 29, 23, 42, 54],
-      ['fail', 33, 27, 34, 11, 'FAILED'],
-      ['line', 33, 42, 34, 4],
-      ['line', 33, 52, 34, 2],
-      ['tile', 33, 58, 34, 7],
-      ['tile', 33, 67, 34, 6],
-    ],
-  },
 };
 
 /** A thumbnail of the scene style `styleId`: a miniature of where it places its parts. */

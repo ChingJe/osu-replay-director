@@ -215,7 +215,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-card-transition',
     'Card transitions',
     [
-      'The transition a new project starts with where a card meets the gameplay: the opening cards into the play, the play into the results, the failure effect into the failure card (and one card into the next). Crossfade lets the blurred card background sharpen into the gameplay background while the card text fades out and the HUD fades in; it never goes through black.',
+      'The transition a new project starts with where a card meets the gameplay: the opening cards into the play, the play, or the failure effect of a failed play, into the results (and one card into the next). Crossfade lets the blurred card background sharpen into the gameplay background while the card text fades out and the HUD fades in; it never goes through black.',
       'Align decides where it plays. On the card side the whole transition happens on the card and no gameplay time is lost: the gameplay side holds its first frame (its last frame at the end). Centered on the cut puts half of it on each side of the cut, over the gameplay that plays there.',
       'The gameplay sound is not faded by default, since the song would lose its first or last seconds. Between two cards the transition is always centered.',
       'This is only where new projects start: each transition can be changed on the time line, and dragging its edge offers to make that duration the default.',

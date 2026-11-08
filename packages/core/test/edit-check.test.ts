@@ -342,7 +342,7 @@ describe('checkEditTimeline', () => {
       align: 'card',
       fadeGameplaySound: false,
     };
-    /** A card, a play, the failure effect, a failure card and the results, each where the one before ends. */
+    /** A card, a play, the failure effect, the results and a last card, each where the one before ends. */
     function cards(): EditTimeline {
       return timeline({
         video: [
@@ -350,8 +350,8 @@ describe('checkEditTimeline', () => {
             scene('c1', 0, 3000, { scene: 'beatmapCard' }),
             gameplay('g1', 3000, 1000, 11_000, { transitionIn: { ...CARD } }),
             fail('f1', 13_000),
-            scene('c2', 14_500, 3000, { scene: 'failCard', transitionIn: { ...CARD } }),
-            scene('c3', 17_500, 3000, { scene: 'results', transitionIn: { kind: 'cut' } }),
+            scene('c2', 14_500, 3000, { scene: 'results', transitionIn: { ...CARD } }),
+            scene('c3', 17_500, 3000, { scene: 'playerCard', transitionIn: { kind: 'cut' } }),
           ]),
         ],
       });
@@ -388,7 +388,7 @@ describe('checkEditTimeline', () => {
       ).toMatch(/clips\[3\]\.transitionIn must be null/);
       expect(
         cardProblem((v) => {
-          v.video[0].clips[4].scene = 'failCard';
+          v.video[0].clips[4].scene = 'results';
         }),
       ).toMatch(/clips\[4\]\.transitionIn must be null/);
     });

@@ -158,7 +158,7 @@ describeWithLocalData(
     let real: Real;
     let start = 0;
     // The glow of the FAILED stamp (text drawn with a canvas shadow blur), on the effect and on the
-    // card, differs by one level in about a hundred pixels: what causes it is not known. A
+    // results of a failed play, differs by one level in about a hundred pixels: what causes it is not known. A
     // different picture is far beyond it.
     const effect: Comparison = {
       span: 6000,
@@ -168,10 +168,13 @@ describeWithLocalData(
         { name: 'failure effect later', at: 2200 },
       ],
     };
-    const card: Comparison = {
+    const results: Comparison = {
       span: 6000,
       tolerance: { pixels: 200, worst: 1 },
-      scenarios: [{ name: 'failure card', at: 3500 }],
+      scenarios: [
+        { name: 'failed results entering', at: 3000 },
+        { name: 'failed results', at: 5000 },
+      ],
     };
 
     beforeAll(async () => {
@@ -203,10 +206,10 @@ describeWithLocalData(
       );
 
       it(
-        'draws its failure card in the preview as the export does',
+        'draws the results of the failed play in the preview as the export does',
         async () => {
           const { page } = real;
-          const { unequal } = await comparePreviewWithExport(page, start, card);
+          const { unequal } = await comparePreviewWithExport(page, start, results);
           expect(unequal).toEqual([]);
         },
         TIMEOUT,

@@ -27,9 +27,9 @@ describe('joinKind', () => {
     expect(joinKind(failing, results)).toEqual({ kind: 'card', card: 'right' });
   });
 
-  it('joins two different cards, the player card to the beatmap card and the failure card to the results', () => {
+  it('joins two different cards, the player card to the beatmap card and the beatmap card to the results', () => {
     expect(joinKind(player, beatmap)).toEqual({ kind: 'card', card: 'both' });
-    expect(joinKind(scene('f', 0, 1000, { scene: 'failCard' }), results)).toEqual({
+    expect(joinKind(scene('f', 0, 1000, { scene: 'beatmapCard' }), results)).toEqual({
       kind: 'card',
       card: 'both',
     });

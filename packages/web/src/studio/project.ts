@@ -64,10 +64,7 @@ export interface StudioProject {
   layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
   theme: ComponentTheme | null;
-  /**
-   * Each scene's style and options (its card is the style's template); the failure card's is
-   * null while it follows the failure effect (see `ProjectScenes`).
-   */
+  /** Each scene's style and options (its card is the style's template). */
   scenes: ProjectScenes;
   /** The video's edit time line. */
   timeline: EditTimeline;
@@ -123,7 +120,7 @@ function readChoice(value: unknown): SceneChoice | null {
 /**
  * The scenes stored as `value`, resolved against the application's styles (a style it does not
  * have falls back to the scene's default); null when they are not scenes, or one is missing or
- * stored wrongly. A failure card stored as null, or not at all, follows the failure effect.
+ * stored wrongly.
  */
 function readScenes(value: unknown): ProjectScenes | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -131,17 +128,10 @@ function readScenes(value: unknown): ProjectScenes | null {
   const choices = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
     const choice = readChoice(source[kind]);
-    if (choice !== null) choices[kind] = choice;
-    else if (kind === 'failCard') {
-      // Resolved like the others, then left to follow the effect.
-      choices[kind] = { styleId: 'builtin:failCard.partial', options: {} };
-    } else {
-      return null;
-    }
+    if (choice === null) return null;
+    choices[kind] = choice;
   }
-  const resolved = sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
-  const failCard = readChoice(source.failCard) === null ? null : resolved.failCard;
-  return { ...resolved, failCard };
+  return sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
 }
 
 /**
@@ -257,23 +247,10 @@ function readKept(value: unknown): KeptProject | null {
   };
 }
 
-/**
- * The scenes the export settings give: the intro cards centred or to the left, the classic
- * results, and the failure card following the failure effect.
- */
+/** The scenes the export settings give: the intro cards centred or to the left, the classic results. */
 export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectScenes {
-  const { failCard: _effect, ...rest } = sceneChoices(builtinSceneLooks(settings.scenes, 'freeze'));
-  return { ...rest, failCard: null };
+  return sceneChoices(builtinSceneLooks(settings.scenes));
 }
-
-/**
- * The failure cards that belong to a failure effect (the FAILED card of the classic one, the
- * partial result of the freeze): a layout preset naming one keeps the card following the effect.
- */
-const EFFECT_CARDS: ReadonlySet<string> = new Set([
-  'builtin:failCard.failed',
-  'builtin:failCard.partial',
-]);
 
 /**
  * The look of a project nobody has edited: the default layout in the classic theme, with
@@ -532,14 +509,9 @@ export function layoutPresetLook(
   const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   // The classic theme follows the export settings' accent, as the default look does.
   const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
-  const scenes = sceneChoices(applied.scenes);
   return {
     layout: applied.layout,
     theme: classic ? null : applied.theme,
-    // A layout preset's own failure card is chosen; one that belongs to an effect follows it.
-    scenes: {
-      ...scenes,
-      failCard: EFFECT_CARDS.has(scenes.failCard.styleId) ? null : scenes.failCard,
-    },
+    scenes: sceneChoices(applied.scenes),
   };
 }

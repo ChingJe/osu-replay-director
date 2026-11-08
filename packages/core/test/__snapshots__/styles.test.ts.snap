@@ -53,8 +53,5 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:logo.ring",
   "builtin:logo.badge",
   "builtin:logo.picture",
-  "builtin:failCard.failed",
-  "builtin:failCard.partial",
-  "builtin:failCard.compact",
 ]
 `;

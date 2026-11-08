@@ -5,7 +5,7 @@
 // 1080p export with ffmpeg checks that the frames do not pile up in the main process on their way
 // to ffmpeg. The same short job with motion blur and transitions is then exported twice with
 // ffmpeg, and the pixels drawn must be the same in every frame. Last, the other transitions
-// (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
+// (fade, fast-forward, time skip card) and a replay that fails (its failure effect and results)
 // are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder). A layout that moves, scales, turns and hides
 // elements is exported and compared with the default one, region by region. A running export is
@@ -74,13 +74,7 @@ const PROGRAM: ProgramSettings = {
     music: 'preview',
   },
   outro: { results: { enabled: true, durationMs: 2000 }, music: 'continue' },
-  failure: {
-    style: 'freeze',
-    effectMs: 1500,
-    showCard: true,
-    cardMs: 2000,
-    continueToOutro: false,
-  },
+  failure: { style: 'freeze', effectMs: 1500 },
 };
 
 beforeAll(async () => {
@@ -487,8 +481,6 @@ describeWithFfmpeg('Exporting real videos', () => {
             failure: {
               style: failure.style,
               effectMs: failure.effectMs,
-              card: { enabled: failure.showCard, duration: failure.cardMs },
-              continueToOutro: failure.continueToOutro,
             },
             transition: { kind: 'cut' },
           },

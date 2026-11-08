@@ -14,7 +14,6 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
-import { FAILURE_STYLES } from '../edit/play-facts.ts';
 import { checkLayoutRect } from '../layout/check-layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { OPTION_KEY, checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
@@ -101,17 +100,18 @@ function checkElement(value: unknown, path: string): string {
 /** Throws `Invalid` at the first field of `value` that is not a valid `SceneTemplate`. */
 export function checkSceneTemplate(value: unknown, path: string): void {
   const limits = SCENE_TEMPLATE_LIMITS;
-  const fields = object(
-    value,
-    path,
-    ['id', 'kind', 'name', 'background', 'inMs', 'outMs', 'idealMs', 'elements'],
-    ['failureStyle'],
-  );
+  const fields = object(value, path, [
+    'id',
+    'kind',
+    'name',
+    'background',
+    'inMs',
+    'outMs',
+    'idealMs',
+    'elements',
+  ]);
   pattern(fields.id, `${path}.id`, TEMPLATE_ID, 'a template id');
   oneOf(fields.kind, `${path}.kind`, SCENE_KINDS);
-  if (Object.hasOwn(fields, 'failureStyle')) {
-    oneOf(fields.failureStyle, `${path}.failureStyle`, FAILURE_STYLES);
-  }
   text(fields.name, `${path}.name`, limits.name);
   const background = object(fields.background, `${path}.background`, [
     'kind',

@@ -16,8 +16,9 @@
 //   gameplay, those the thumbnail writes, and the export job carries the same date of the play.
 // - Removing the unused files in the settings keeps the files a layout preset, a project and a
 //   thumbnail use, each on its own, and removes the file nothing uses.
-// - A replay that fails draws the elements of the beatmap card and of the failure card in those
-//   scenes, and nothing of them in the failure effect or the gameplay.
+// - A replay that fails draws the elements of the beatmap card and of the results (which follow
+//   its failure effect) in those scenes, and nothing of them in the failure effect or the
+//   gameplay.
 //
 // Screenshots go to test-results/e2e (and ORD_SCENE_ELEMENT_SHOTS, when set).
 import { createHash } from 'node:crypto';
@@ -25,7 +26,6 @@ import { copyFile, mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
 import { cardMix } from '../packages/core/src/edit/plan/card-mix.ts';
-import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type {
@@ -850,7 +850,7 @@ describe('removing the unused files', () => {
 });
 
 describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
-  it('are drawn in the beatmap card and the failure card, faded with them, and nowhere else', async () => {
+  it('are drawn in the beatmap card and the results of a failed play, faded with them, and nowhere else', async () => {
     // The map with the highest HP drain, and a replay that never clicks: it fails.
     const hard = syntheticOsuFile('click.wav', 'Drain', 10);
     const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Drain Song.osz');
@@ -888,7 +888,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu',
     );
 
-    // The player card's picture, shown in the beatmap card and the failure card instead.
+    // The player card's picture, shown in the beatmap card and the results instead.
     const intro = job.look.layout.elements.find(
       (element) =>
         added.includes(element.id) &&
@@ -918,33 +918,26 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       songLength: 8000,
       appears: {},
     };
-    // The failure card is shown after the failure effect.
-    const FAILURE_WITH_CARD = {
-      failure: {
-        ...DEFAULT_TIMELINE_RULES.failure,
-        card: { ...DEFAULT_TIMELINE_RULES.failure.card, enabled: true },
-      },
-    };
     const plain = withLayout(
       job,
       (layout) => {
         layout.elements = layout.elements.filter((element) => !added.includes(element.id));
       },
-      { facts, rules: FAILURE_WITH_CARD },
+      { facts },
     );
     plain.source = source;
     plain.look.assets = [];
     const copy: PlacedElement = {
       ...structuredClone(intro),
       id: 'custom-90',
-      scenes: ['beatmapCard', 'failCard'],
+      scenes: ['beatmapCard', 'results'],
     };
     const shown = withLayout(
       plain,
       (layout) => {
         layout.elements.push(copy);
       },
-      { facts, rules: FAILURE_WITH_CARD },
+      { facts },
     );
     shown.look.assets = job.look.assets.filter((asset) => asset.name === 'Intro.png');
 
@@ -967,7 +960,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       with: path.join(out, first.fileName),
       without: path.join(out, without.fileName),
     };
-    for (const scene of ['beatmapCard', 'failCard'] as const) {
+    for (const scene of ['beatmapCard', 'results'] as const) {
       expectFadingWithCard({
         job: shown,
         scene,
@@ -980,7 +973,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
     }
     await mkdir(framesDir, { recursive: true });
     const extra = process.env.ORD_SCENE_ELEMENT_SHOTS;
-    for (const scene of ['beatmapCard', 'failCard'] as const) {
+    for (const scene of ['beatmapCard', 'results'] as const) {
       const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === scene)!;
       const png = path.join(framesDir, `export-failed-${scene}.png`);
       extractFrame(files.with, (clip.start + clip.duration / 2) / 1000, png);

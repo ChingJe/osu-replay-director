@@ -128,20 +128,14 @@ describe('buildEditTimeline: the card joins', () => {
     });
   });
 
-  it('joins the failure effect to the failure card, and that card to the results when continuing', () => {
+  it('joins the failure effect to the results with the rules’ card transition', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
-    const value = build(defaultLayout(), {
-      facts: failed,
-      rules: rules((r) => {
-        r.failure.continueToOutro = true;
-      }),
-    });
+    const value = build(defaultLayout(), { facts: failed });
     expect(joinsOf(value)).toEqual({
       'player-card': null,
       'beatmap-card': { ...CROSSFADE, align: 'center' },
       'gameplay-1': CROSSFADE,
-      'fail-card': CROSSFADE,
-      results: { ...CROSSFADE, align: 'center' },
+      results: CROSSFADE,
     });
   });
 
@@ -240,7 +234,7 @@ describe('buildEditTimeline', () => {
     expect(value.links.map((link) => link.id)).toEqual(['link-beatmap-card', 'link-gameplay-1']);
   });
 
-  it('plays the failure effect and card after a failed play, without the results', () => {
+  it('plays the failure effect and then the results after a failed play', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
     const value = build(defaultLayout(), { facts: failed, rules: rules(withPreview) });
     const clips = main(value).clips;
@@ -249,20 +243,20 @@ describe('buildEditTimeline', () => {
       'beatmap-card',
       'gameplay-1',
       'fail',
-      'fail-card',
+      'results',
     ]);
     expect(clips[2]).toMatchObject({ inPoint: 1000, outPoint: 31_000 });
     expect(clips[3]).toMatchObject({
       kind: 'fail',
-      style: 'freeze',
+      style: 'classic',
       start: 40_000,
       duration: 1500,
     });
     expect(clips[4]).toMatchObject({
       kind: 'scene',
-      scene: 'failCard',
+      scene: 'results',
       start: 41_500,
-      duration: 4500,
+      duration: 9000,
     });
     const sounds = audioTrack(value, 'gameplay-audio').clips;
     expect(sounds.map((clip) => clip.id)).toEqual(['gameplay-audio-1', 'fail-audio']);
@@ -274,42 +268,50 @@ describe('buildEditTimeline', () => {
       sync: 0,
       fadesLinked: true,
     });
-    // The failure card has no music.
-    expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual([
-      'player-card-music',
-      'beatmap-card-music',
-    ]);
     expectLinksInSync(value);
   });
 
-  it('follows the failure with the results only when the rules continue to the outro', () => {
+  it('has no song under the results of a failed play, whatever the rules’ outro music', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
-    const noCard = build(defaultLayout(), {
+    for (const music of ['continue', 'none'] as const) {
+      const value = build(defaultLayout(), {
+        facts: failed,
+        rules: rules((r) => {
+          withPreview(r);
+          r.outro.music = music;
+        }),
+      });
+      expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual([
+        'player-card-music',
+        'beatmap-card-music',
+      ]);
+      expect(value.links.some((link) => link.video === 'results')).toBe(false);
+    }
+    // The same rules under a passed play do put the song under the results.
+    const passed = build(defaultLayout(), { rules: rules(withPreview) });
+    expect(audioTrack(passed, 'card-music').clips.map((clip) => clip.id)).toContain(
+      'results-music',
+    );
+  });
+
+  it('ends a failed play with the failure effect when the results are off, in the rules’ style and length', () => {
+    const failed = facts({ end: 31_000, failTime: 31_000 });
+    const noResults = build(defaultLayout(), {
       facts: failed,
       rules: rules((r) => {
-        withPreview(r);
-        r.failure.card.enabled = false;
-        r.failure.continueToOutro = true;
-        r.failure.style = 'classic';
+        r.outro.results.enabled = false;
+        r.failure.style = 'freeze';
         r.failure.effectMs = 2000;
       }),
     });
-    expect(main(noCard).clips.map((clip) => clip.id)).toEqual([
+    expect(main(noResults).clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
       'gameplay-1',
       'fail',
-      'results',
     ]);
-    expect(main(noCard).clips[3]).toMatchObject({ style: 'classic', duration: 2000 });
-    // The results' music plays on from where the play stopped, at the play's rate.
-    expect(audioTrack(noCard, 'card-music').clips[2]).toMatchObject({
-      id: 'results-music',
-      start: 42_000,
-      inPoint: 31_000,
-      speed: 'play',
-    });
-    expectLinksInSync(noCard);
+    expect(main(noResults).clips[3]).toMatchObject({ style: 'freeze', duration: 2000 });
+    expectLinksInSync(noResults);
   });
 
   it('lays one song clip per card with music, continuing the preview, and links each to its card', () => {
@@ -641,8 +643,6 @@ describe('buildEditTimeline', () => {
                     r.intro.playerCard.enabled = on;
                     r.intro.beatmapCard.enabled = on;
                     r.outro.results.enabled = on;
-                    r.failure.card.enabled = on;
-                    r.failure.continueToOutro = on;
                     r.intro.music = withMusic;
                     r.outro.music = withMusic === 'preview' ? 'continue' : 'none';
                   }),

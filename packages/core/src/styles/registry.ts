@@ -38,12 +38,11 @@ export interface StyleDefinition {
   needs: readonly StyleNeed[];
 }
 
-/** The default style of each scene (the failure card's is the default failure style's). */
+/** The default style of each scene. */
 const SCENE_DEFAULT_STYLES: Readonly<Record<SceneKind, string>> = {
   playerCard: 'builtin:playerCard.centred',
   beatmapCard: 'builtin:beatmapCard.centred',
   results: 'builtin:results.classic',
-  failCard: 'builtin:failCard.partial',
 };
 
 /** The id of the style a type falls back to (it may not be registered yet). */

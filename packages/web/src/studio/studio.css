@@ -783,8 +783,3 @@
     600 16px/1 'Saira Semi Condensed',
     var(--font-ui);
 }
-.studio-scene-thumb__fail {
-  color: #ff6b78;
-  font: 800 9px/1 var(--font-display);
-  letter-spacing: 0.08em;
-}

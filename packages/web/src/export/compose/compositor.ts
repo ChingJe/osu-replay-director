@@ -114,8 +114,6 @@ export class Compositor {
   private readonly black = new Graphics();
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
-  /** Whether the time line has a failure card after its failure effects. */
-  private hasFailCard: boolean;
   /** The ghost pictures of each session: the multiple of the step each of the slots holds. */
   private ghostsNow = new Map<string, number[]>();
   private ghostsBefore = new Map<string, number[]>();
@@ -136,28 +134,20 @@ export class Compositor {
     this.badge = new FastForwardBadge(size);
     this.card = new SkipCard(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
-    this.hasFailCard = this.readFailures(input.timeline);
+    this.readFailures(input.timeline);
   }
 
-  /** Takes the failure effects of `timeline`; whether it has a failure card after them. */
-  private readFailures(timeline: EditTimeline): boolean {
+  /** Takes the failure effects of `timeline`. */
+  private readFailures(timeline: EditTimeline): void {
     this.failClips.clear();
-    let failCard = false;
     for (const track of timeline.video) {
-      for (const clip of track.clips) {
-        if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
-        if (clip.kind === 'scene' && clip.scene === 'failCard' && !clip.disabled) failCard = true;
-      }
+      for (const clip of track.clips) if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
     }
-    return failCard;
   }
 
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
-    this.hasFailCard = this.readFailures(timeline);
-    // A failure effect is made for the card that follows it.
-    for (const effect of this.effects.values()) effect.destroy();
-    this.effects.clear();
+    this.readFailures(timeline);
   }
 
   /** How many playbacks the compositor made so far (see `ShotPool.size`). */
@@ -449,15 +439,11 @@ export class Compositor {
   // ---- the failure effect ------------------------------------------------------------------------
 
   private effectFor(style: FailLayer['style']): FailureEffect | null {
-    const { sceneData, sceneLooks, theme } = this.input;
+    const { sceneData, theme } = this.input;
     if (sceneData === null) return null;
     let effect = this.effects.get(style);
     if (effect === undefined) {
-      effect = createFailureEffect(style, {
-        data: sceneData,
-        card: this.hasFailCard ? sceneLooks.failCard.template : null,
-        theme,
-      });
+      effect = createFailureEffect(style, { data: sceneData, theme });
       this.effects.set(style, effect);
     }
     return effect;

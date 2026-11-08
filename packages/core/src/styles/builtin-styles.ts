@@ -416,9 +416,6 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   style('logo', 'ring', 'Ring', [], LOGO_OPTIONS),
   style('logo', 'badge', 'Badge', [], LOGO_OPTIONS),
   style('logo', 'picture', 'Own picture', [], [PICTURE]),
-  style('failCard', 'failed', 'FAILED card'),
-  style('failCard', 'partial', 'Partial result', ['performance']),
-  style('failCard', 'compact', 'Compact', [], [toggle('judgements', 'Judgements', true)]),
 ];
 
 /** The registry of the application's own styles. */

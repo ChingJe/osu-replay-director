@@ -68,7 +68,6 @@ describe('the built-in presets', () => {
     expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
     expect(show.scenes.results.template.id).toBe('results-showcase');
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
-    expect(show.scenes.failCard.options).toEqual({ judgements: true });
     expect(show.theme).toEqual(BUILTIN_THEMES.director);
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.

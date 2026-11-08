@@ -41,19 +41,20 @@ export interface TimelineRules {
    * the cards).
    */
   intro: { playerCard: CardRule; beatmapCard: CardRule; music: 'preview' | 'none' };
-  /** The results card; `continue` plays the song on under it at the play's rate from where the play stopped. */
-  outro: { results: CardRule; music: 'continue' | 'none' };
   /**
-   * A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the
-   * failure card when `card.enabled`, then the results only when `continueToOutro`.
+   * The results card, after the play or, for a failed play, after the failure effect. `continue`
+   * plays the song on under it at the play's rate from where the play stopped; only a play that
+   * was passed has it (a failed play's results have no music, one can be added under them).
    */
-  failure: { style: FailureStyle; effectMs: number; card: CardRule; continueToOutro: boolean };
+  outro: { results: CardRule; music: 'continue' | 'none' };
+  /** A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the results. */
+  failure: { style: FailureStyle; effectMs: number };
   hudContinuity: HudContinuity;
   /** The transition a new cut between two plays starts with (centred, no gameplay sound to fade). */
   transition: Transition;
   /**
    * The transition a new join with a card starts with (a card and a play, a failure effect and the
-   * failure card, two cards). Between two cards it is used centred and without the gameplay sound.
+   * results, two cards). Between two cards it is used centred and without the gameplay sound.
    */
   cardTransition: Transition;
   /** How a new time line is mixed. */
@@ -80,12 +81,7 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
     results: Object.freeze({ enabled: true, duration: 9000 }),
     music: 'continue',
   }),
-  failure: Object.freeze({
-    style: 'freeze',
-    effectMs: 1500,
-    card: Object.freeze({ enabled: true, duration: 4500 }),
-    continueToOutro: false,
-  }),
+  failure: Object.freeze({ style: 'classic', effectMs: 1500 }),
   hudContinuity: 'continue',
   transition: Object.freeze({ kind: 'cut' }),
   cardTransition: Object.freeze({
@@ -149,16 +145,9 @@ export function checkTimelineRules(value: unknown, path: string): void {
   const outro = object(fields.outro, `${path}.outro`, ['results', 'music']);
   checkCard(outro.results, `${path}.outro.results`);
   oneOf(outro.music, `${path}.outro.music`, ['continue', 'none']);
-  const failure = object(fields.failure, `${path}.failure`, [
-    'style',
-    'effectMs',
-    'card',
-    'continueToOutro',
-  ]);
+  const failure = object(fields.failure, `${path}.failure`, ['style', 'effectMs']);
   oneOf(failure.style, `${path}.failure.style`, FAILURE_STYLES);
   number(failure.effectMs, `${path}.failure.effectMs`, FAIL_CLIP_LIMITS.min, FAIL_CLIP_LIMITS.max);
-  checkCard(failure.card, `${path}.failure.card`);
-  boolean(failure.continueToOutro, `${path}.failure.continueToOutro`);
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   checkJoinTransition(fields.transition, `${path}.transition`, { kind: 'play' });
   // A card join takes the same transitions on either side of the card.

@@ -8,7 +8,6 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_SCENE_STYLE,
-  builtinSceneTemplate,
   classicThemeWithAccent,
   resolveSceneLooks,
 } from '@ord/core';
@@ -19,10 +18,10 @@ import { createSceneView } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
+import { builtinSceneTemplate } from '../../../../test-support/scene-templates.ts';
 
 export interface SceneShot {
   kind: SceneKind;
-  failureStyle?: FailureStyle;
   align: 'center' | 'left';
   online: boolean;
   failed: boolean;
@@ -45,10 +44,6 @@ export interface SceneShot {
 
 export interface FailureShot {
   style: FailureStyle;
-  /** Whether a failure card follows (without one the freeze stamp is centred). */
-  showCard: boolean;
-  /** The failure card's style when one follows (the partial result card when not given). */
-  cardStyle?: string;
   progress: number;
   effectMs: number;
   width: number;
@@ -200,12 +195,7 @@ window.__sceneHarness = {
     const look =
       shot.styleId === undefined
         ? {
-            template: builtinSceneTemplate(
-              shot.kind,
-              shot.failureStyle
-                ? { failureStyle: shot.failureStyle, align: shot.align }
-                : { align: shot.align },
-            ),
+            template: builtinSceneTemplate(shot.kind, { align: shot.align }),
             options: {},
           }
         : styledLook(shot.kind, shot.styleId, shot.options ?? {});
@@ -232,9 +222,6 @@ window.__sceneHarness = {
     const gameplay = fakeGameplay(shot.width, shot.height);
     const effect = createFailureEffect(shot.style, {
       data: sampleSceneData({ online: false, failed: true }),
-      card: shot.showCard
-        ? styledLook('failCard', shot.cardStyle ?? 'builtin:failCard.partial', {}).template
-        : null,
       theme: CLASSIC_THEME,
     });
     app.stage.addChild(gameplay, effect.display);

@@ -1,9 +1,9 @@
 /**
- * The scenes of a video (player card, beatmap card, results, failure card) as data: a template
+ * The scenes of a video (player card, beatmap card, results) as data: a template
  * places elements on a 1920x1080 card and binds each to a field of the play's `SceneData`; the
  * renderer draws a template at any instant of the scene (`sceneTime`). Templates are data so
  * that the layout editor can change them and style files can carry them later; for now there is
- * one built-in template per scene (two for the failure card, one per failure style).
+ * one built-in template per scene (the results show a failed play's too).
  *
  * Without the osu! API the online fields are null and the elements that need them are not
  * drawn (nothing shows an empty box); a hint to connect the API is shown by the application,
@@ -13,16 +13,11 @@
 import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
-import type { FailureStyle } from '../edit/play-facts.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
-import { builtinTemplate } from './builtin-templates.ts';
-
-/** The failure card of a template asked for without a failure style: the default style's. */
-const DEFAULT_FAILURE_STYLE: FailureStyle = 'freeze';
 
 // ---------------------------------------------------------------------------
 // Data
@@ -481,25 +476,10 @@ export interface SceneTemplate {
   /** e.g. `player-card`; stable, so that style files can refer to it. */
   id: string;
   kind: SceneKind;
-  /** For `failCard` templates: the failure style it belongs to. */
-  failureStyle?: FailureStyle;
   name: string;
   background: { kind: 'beatmap' | 'solid'; blur: number; dim: number; colour: string };
   inMs: number;
   outMs: number;
   idealMs: number;
   elements: SceneElement[];
-}
-
-/**
- * The built-in template of a scene (for `failCard`, of a failure style): player card, beatmap
- * card, results with top plays, and the failure cards (FAILED card for `classic`, partial result
- * card for `freeze`). `align: 'left'` of
- * `SceneStyle` moves the intro cards' content to the left third.
- */
-export function builtinSceneTemplate(
-  kind: SceneKind,
-  options: { failureStyle?: FailureStyle; align: 'center' | 'left' },
-): SceneTemplate {
-  return builtinTemplate(kind, options.failureStyle ?? DEFAULT_FAILURE_STYLE, options.align);
 }

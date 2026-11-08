@@ -1,6 +1,6 @@
 /**
  * The component theme: how the video's own graphics look (the widgets, the scene cards, the
- * failure card, the default text of thumbnails), as the viewers see it. It belongs to the video
+ * default text of thumbnails), as the viewers see it. It belongs to the video
  * and to layout presets, not to the application: the interface theme the user picks for the
  * program itself never changes a video.
  *

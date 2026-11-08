@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FAILURE_STYLES } from '../src/edit/play-facts.ts';
-import {
-  SCENE_ELEMENT_TYPES,
-  SCENE_FIELDS,
-  SCENE_KINDS,
-  builtinSceneTemplate,
-  sceneText,
-} from '../src/index.ts';
+import { SCENE_ELEMENT_TYPES, SCENE_FIELDS, SCENE_KINDS, sceneText } from '../src/index.ts';
 import type { SceneData, SceneField, SceneTemplate } from '../src/index.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
+import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
 const OFFLINE = sampleSceneData({ online: false, failed: false });
@@ -218,34 +212,19 @@ describe('sceneText', () => {
 function allTemplates(): SceneTemplate[] {
   const templates: SceneTemplate[] = [];
   for (const align of ['center', 'left'] as const) {
-    for (const kind of SCENE_KINDS) {
-      if (kind === 'failCard')
-        for (const failureStyle of FAILURE_STYLES)
-          templates.push(builtinSceneTemplate(kind, { failureStyle, align }));
-      else templates.push(builtinSceneTemplate(kind, { align }));
-    }
+    for (const kind of SCENE_KINDS) templates.push(builtinSceneTemplate(kind, { align }));
   }
   return templates;
 }
 
 describe('builtinSceneTemplate', () => {
-  it('has a template of the asked kind and failure style', () => {
+  it('has a template of the asked kind', () => {
     for (const kind of SCENE_KINDS)
       expect(builtinSceneTemplate(kind, { align: 'center' }).kind).toBe(kind);
-    expect(
-      builtinSceneTemplate('failCard', { failureStyle: 'classic', align: 'center' }).failureStyle,
-    ).toBe('classic');
-    expect(
-      builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }).failureStyle,
-    ).toBe('freeze');
-    // The default failure style.
-    expect(builtinSceneTemplate('failCard', { align: 'center' }).failureStyle).toBe('freeze');
     const ids = new Set(allTemplates().map((template) => template.id));
     expect([...ids].sort()).toEqual([
       'beatmap-card',
       'beatmap-card-left',
-      'fail-card-classic',
-      'fail-card-freeze',
       'player-card',
       'player-card-left',
       'results',
@@ -334,21 +313,12 @@ describe('builtinSceneTemplate', () => {
     );
   });
 
-  it('shows a failed play on the results with how far it got instead of pp', () => {
+  it('shows a failed play on the results with the beatmap’s strain and where it failed instead of pp', () => {
     const results = builtinSceneTemplate('results', { align: 'center' });
     const ids = (requirement: 'failed' | 'passed') =>
       results.elements.filter((e) => e.requires.includes(requirement)).map((e) => e.id);
     expect(ids('failed')).toEqual(['failed', 'failed-progress']);
     expect(ids('passed')).toEqual(['pp-box', 'pp', 'fc-pp']);
     expect(results.elements.some((e) => e.type === 'grade')).toBe(true);
-  });
-
-  it('puts the freeze card stamp beside the partial result', () => {
-    const freeze = builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' });
-    const stamp = freeze.elements.find((e) => e.type === 'stamp')!.rect;
-    const panel = freeze.elements.find((e) => e.type === 'panel')!.rect;
-    expect(stamp.x + stamp.width).toBeLessThan(panel.x);
-    expect(stamp.x + stamp.width / 2).toBe(580);
-    expect(stamp.y + stamp.height / 2).toBe(440);
   });
 });

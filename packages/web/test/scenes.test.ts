@@ -8,7 +8,6 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  builtinSceneTemplate,
   resolveSceneLooks,
 } from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
@@ -31,6 +30,7 @@ import {
 import { scenePalette, styleColour } from '../src/scenes/scene-style.ts';
 import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
+import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 
 const BOTH = { entrance: true, exit: true } as const;
 
@@ -189,11 +189,6 @@ describe('scene text and data', () => {
     const judgements = alone.get('judgements')!;
     expect((frame.x + judgements.x + judgements.width) / 2).toBeCloseTo(960, 0);
     expect(frame.x).toBeLessThan(ids('results', OFFLINE).get('corners')!.x);
-    // The failure card without its judgements is smaller and still centred.
-    const fail = ids('failCard', FAILED, { judgements: false });
-    expect(fail.has('judgements')).toBe(false);
-    const failCard = fail.get('card')!;
-    expect(failCard.y + failCard.height / 2).toBeCloseTo(540, 5);
   });
 
   it('colours a text by the star rating, or as text while it is not known', () => {
@@ -317,8 +312,9 @@ describe('arrangeScene', () => {
     expect(rects.get('pp-source')).toEqual(
       template.elements.find((e) => e.id === 'pp-source')!.rect,
     );
-    // A failed play: the pp box goes, its failure line shows in the same card.
-    const failed = drawn(template, sampleSceneData({ online: false, failed: true }));
+    // A failed play: the pp box goes, the strain curve with where it failed shows in its place.
+    const failedData = sampleSceneData({ online: false, failed: true });
+    const failed = drawn(template, failedData);
     expect(failed.has('pp-box')).toBe(false);
     expect(failed.has('failed')).toBe(true);
     expect(failed.has('failed-progress')).toBe(true);

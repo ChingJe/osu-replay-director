@@ -459,11 +459,7 @@ describe('the failure effect', () => {
       placement: placement(),
       ...extra,
     }) as Layer;
-  const withEffect = (): Rig =>
-    rig({
-      sceneData: {} as CompositorInput['sceneData'],
-      sceneLooks: { failCard: { template: {} } } as unknown as CompositorInput['sceneLooks'],
-    });
+  const withEffect = (): Rig => rig({ sceneData: {} as CompositorInput['sceneData'] });
 
   it('draws the effect over the play and puts the stage back as it was', () => {
     const rigged = withEffect();

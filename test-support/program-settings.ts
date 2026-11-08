@@ -62,13 +62,7 @@ export interface ProgramSettings {
   hudContinuity: HudContinuity;
   intro: { playerCard: SceneSlot; beatmapCard: SceneSlot; music: 'preview' | 'none' };
   outro: { results: SceneSlot; music: 'continue' | 'none' };
-  failure: {
-    style: FailureStyle;
-    effectMs: number;
-    showCard: boolean;
-    cardMs: number;
-    continueToOutro: boolean;
-  };
+  failure: { style: FailureStyle; effectMs: number };
 }
 
 export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze({
@@ -83,13 +77,7 @@ export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze
     results: Object.freeze({ enabled: true, durationMs: 9000 }),
     music: 'continue',
   }),
-  failure: Object.freeze({
-    style: 'freeze',
-    effectMs: 1500,
-    showCard: true,
-    cardMs: 4500,
-    continueToOutro: false,
-  }),
+  failure: Object.freeze({ style: 'freeze', effectMs: 1500 }),
 });
 
 /** A clip of the main track as the former program listed it. */
@@ -149,12 +137,7 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
       results: { enabled: outro.results.enabled, duration: outro.results.durationMs },
       music: outro.music,
     },
-    failure: {
-      style: failure.style,
-      effectMs: failure.effectMs,
-      card: { enabled: failure.showCard, duration: failure.cardMs },
-      continueToOutro: failure.continueToOutro,
-    },
+    failure: { style: failure.style, effectMs: failure.effectMs },
     hudContinuity: program.hudContinuity,
     transition: DEFAULT_TIMELINE_RULES.transition,
     // The tests compare cards and plays picture for picture, with no card transition between.

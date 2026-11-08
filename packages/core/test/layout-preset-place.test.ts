@@ -213,9 +213,9 @@ describe('what a saved group and link keep', () => {
   it('are at the first clip of the group when the anchor they are from is not there', () => {
     const saved = JSON.parse(JSON.stringify(save(keyedGroup()))) as LayoutPresetTracks;
     const group = saved.groups.find((entry) => entry.id === 'overlays')!;
-    // This play has no failure card.
-    group.keysFrom = { to: 'sceneStart', scene: 'failCard', offset: 0 };
-    const built = build(saved);
+    // This play has no results.
+    group.keysFrom = { to: 'sceneStart', scene: 'results', offset: 0 };
+    const built = build(saved, { rules: rules((r) => (r.outro.results.enabled = false)) });
     const first = Math.min(
       ...built.video
         .filter((track) => track.group === 'overlays')

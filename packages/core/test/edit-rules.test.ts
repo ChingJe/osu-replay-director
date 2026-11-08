@@ -15,6 +15,10 @@ describe('checkTimelineRules', () => {
     expect(problem((v) => (v.transition = { kind: 'fastForward', speed: 32 }))).toBe(null);
   });
 
+  it('defaults to the classic failure effect', () => {
+    expect(DEFAULT_TIMELINE_RULES.failure).toEqual({ style: 'classic', effectMs: 1500 });
+  });
+
   it('defaults to a 0.8 s crossfade on the card side at the cards, and a cut between plays', () => {
     expect(DEFAULT_TIMELINE_RULES.cardTransition).toEqual({
       kind: 'crossfade',
@@ -64,9 +68,14 @@ describe('checkTimelineRules', () => {
     );
     expect(problem((v) => (v.failure.effectMs = 3001))).toMatch(/failure\.effectMs/);
     expect(problem((v) => (v.failure.style = 'shake'))).toMatch(/failure\.style/);
-    expect(problem((v) => (v.failure.card.enabled = 1))).toMatch(
-      /failure\.card\.enabled must be true or false/,
+    // The failure card and "continue to the outro" are gone: a failed play always gets the results.
+    expect(problem((v) => (v.failure.card = { enabled: true, duration: 4500 }))).toMatch(
+      /failure must be an object with the fields style, effectMs/,
     );
+    expect(problem((v) => (v.failure.continueToOutro = true))).toMatch(
+      /failure must be an object with the fields style, effectMs/,
+    );
+    expect(problem((v) => delete v.failure.effectMs)).toMatch(/failure\.effectMs must be present/);
     expect(
       problem(
         (v) =>

@@ -10,12 +10,6 @@
  *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with where the play failed and how
  *   much of the beatmap it got through under it.
  *
- * The failure card that may follow is a scene (`failCard` template). When one follows and has a
- * stamp (the partial result card: left of centre, beside the result), the stamp and its line land
- * where the card shows them, so that the card takes over without them jumping; otherwise they are
- * centred. Their place, size and text are taken from that card (or from the built-in partial
- * result card when it has none), so the two always agree.
- *
  * Times within the effect (the 300 ms of desaturation, the stamp's 250 ms) are measured with the
  * effect length last given to `gameplayTime`, which the caller asks for every frame before
  * drawing it.
@@ -23,15 +17,8 @@
 
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
-import { builtinSceneTemplate } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import type {
-  ComponentTheme,
-  FailureStyle,
-  SceneData,
-  SceneElement,
-  SceneTemplate,
-} from '@ord/core';
+import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
 import type { StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
@@ -55,11 +42,6 @@ export interface FailureEffect {
 export interface FailureEffectOptions {
   /** The play (its `play.failed` gives the line under the freeze stamp). */
   data: SceneData;
-  /**
-   * The failure card that follows the effect; null when none does. The freeze stamp lands where
-   * its stamp is, centred when it has none.
-   */
-  card: SceneTemplate | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
 }
@@ -80,29 +62,24 @@ const FREEZE_DARKEN = 0.35;
 const FRAME_WIDTH = 1920;
 const FRAME_HEIGHT = 1080;
 
-/**
- * The stamp and the line under it of `card`, and whether they come from it: the built-in
- * `freeze` failure card's when it has no stamp (or there is no card).
- */
-function stampElements(card: SceneTemplate | null): {
-  stamp: SceneElement;
-  note: SceneElement;
-  own: boolean;
-} {
-  const find = (template: SceneTemplate) => ({
-    stamp: template.elements.find((e) => e.type === 'stamp'),
-    note: template.elements.find((e) => e.id === 'stamp-note'),
-  });
-  const own = card === null ? null : find(card);
-  if (own?.stamp !== undefined && own.note !== undefined) {
-    return { stamp: own.stamp, note: own.note, own: true };
-  }
-  const builtin = find(
-    builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
-  );
-  if (!builtin.stamp || !builtin.note) throw new Error('The freeze failure card has no stamp');
-  return { stamp: builtin.stamp, note: builtin.note, own: false };
-}
+/** The freeze stamp and the line under it, as scene elements centred in the 1920x1080 frame. */
+const STAMP: SceneElement = {
+  id: 'stamp',
+  type: 'stamp',
+  rect: { x: 550, y: 330, width: 820, height: 220 },
+  style: { size: 150, weight: 800, colour: 'judgement', align: 'center', font: 'display' },
+  enter: { delayMs: 0, durationMs: 200, effect: 'fade' },
+  requires: [],
+};
+const STAMP_NOTE: SceneElement = {
+  id: 'stamp-note',
+  type: 'text',
+  rect: { x: 550, y: 600, width: 820, height: 50 },
+  text: 'Failed at {play.failedAt} · {play.failedFraction} of the map',
+  style: { size: 38, weight: 600, colour: 'text', align: 'center', font: 'body' },
+  enter: { delayMs: 0, durationMs: 200, effect: 'fade' },
+  requires: ['failed'],
+};
 
 const IDENTITY: ColorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
@@ -220,28 +197,18 @@ class FreezeEffect extends BaseEffect {
   private readonly stamp = new Container();
   /** Whether the stamp is drawn (on the first update, like the filter). */
   private stampDrawn = false;
-  private readonly stampElement: SceneElement;
-  private readonly noteElement: SceneElement;
   private readonly data: SceneData;
   private readonly palette: ScenePalette;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
-  /** How far (template pixels) the stamp moves right of the card's place: 0, or to the centre. */
-  private readonly shift: number;
 
   constructor(options: FailureEffectOptions) {
     super();
     this.display.addChild(this.stamp);
     const { data } = options;
-    const elements = stampElements(options.card);
-    this.stampElement = elements.stamp;
-    this.noteElement = elements.note;
     this.data = data;
     this.palette = scenePalette(options.theme);
-    const text = this.noteElement.text ?? '';
-    this.note = elementShown(this.noteElement, data) ? fillSceneText(text, data) : null;
-    const { rect } = this.stampElement;
-    this.shift = elements.own ? 0 : FRAME_WIDTH / 2 - (rect.x + rect.width / 2);
+    this.note = elementShown(STAMP_NOTE, data) ? fillSceneText(STAMP_NOTE.text ?? '', data) : null;
   }
 
   protected time(at: number): number {
@@ -251,13 +218,13 @@ class FreezeEffect extends BaseEffect {
   /** Draws the stamp and its line, in template pixels about the stamp's centre. */
   private drawStamp(): void {
     for (const child of this.stamp.removeChildren()) child.destroy({ children: true });
-    const { rect, style } = this.stampElement;
+    const { rect, style } = STAMP;
     const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     const drawn = drawStamp(style.size, rect, this.palette);
     drawn.position.set(-rect.width / 2, -rect.height / 2);
     this.stamp.addChild(drawn);
     if (this.note !== null) {
-      const note = this.noteElement;
+      const note = STAMP_NOTE;
       const label = sceneLabel(
         this.note,
         labelOptions(note.style, { palette: this.palette, data: this.data }),
@@ -285,13 +252,13 @@ class FreezeEffect extends BaseEffect {
     const landing = Math.max(1, Math.min(STAMP_MS, this.effectMs - DESATURATE_MS));
     const u = clampUnit((elapsed - DESATURATE_MS) / landing);
     const settle = easeOut(u);
-    const { rect } = this.stampElement;
+    const { rect } = STAMP;
     this.stamp.visible = elapsed > DESATURATE_MS;
     this.stamp.alpha = clampUnit(u * 3);
     this.stamp.scale.set(scale * (STAMP_FROM_SCALE - (STAMP_FROM_SCALE - 1) * settle));
     this.stamp.rotation = STAMP_TURN * (1 - settle);
     this.stamp.position.set(
-      frame.width / 2 + (rect.x + rect.width / 2 + this.shift - FRAME_WIDTH / 2) * scale,
+      frame.width / 2 + (rect.x + rect.width / 2 - FRAME_WIDTH / 2) * scale,
       (rect.y + rect.height / 2) * scale,
     );
   }

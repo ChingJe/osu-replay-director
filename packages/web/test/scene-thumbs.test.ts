@@ -29,7 +29,7 @@ describe('the scene styles’ thumbnails', () => {
     const ids = SCENE_KINDS.flatMap((kind) =>
       BUILTIN_STYLES.stylesOf(kind).map((style) => style.id),
     );
-    expect(ids.length).toBeGreaterThanOrEqual(10);
+    expect(ids.length).toBeGreaterThanOrEqual(8);
     for (const id of ids) {
       const thumb = sceneStyleThumb(id) as unknown as FakeElement;
       expect(thumb.children.length, id).toBeGreaterThan(0);

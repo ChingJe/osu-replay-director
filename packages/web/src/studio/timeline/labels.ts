@@ -11,7 +11,6 @@ const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
   results: 'Results',
-  failCard: 'Failure card',
 };
 
 /** The name of a card. */

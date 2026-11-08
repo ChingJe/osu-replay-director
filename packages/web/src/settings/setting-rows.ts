@@ -434,7 +434,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     group: 'Cards',
     label: 'Card transitions',
     description:
-      'New projects start with this transition between a card and the gameplay (the opening cards, the results, the failure card). Each one can be changed on the time line.',
+      'New projects start with this transition between a card and the gameplay (the opening cards and the results, which a failed play gets after its failure effect). Each one can be changed on the time line.',
     keywords: 'transition crossfade fade cut card opening results align gameplay sound',
     help: 'settings-card-transition',
     wide: true,

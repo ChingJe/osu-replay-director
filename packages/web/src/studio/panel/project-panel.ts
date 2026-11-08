@@ -62,11 +62,11 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     infoRow('Results', card(rules.outro.results)),
     infoRow(
       'Failure',
-      `${rules.failure.style} effect ${formatLength(rules.failure.effectMs)}, card ${card(rules.failure.card)}`,
+      `${rules.failure.style} effect ${formatLength(rules.failure.effectMs)}, then the results`,
     ),
     infoRow(
       'Music',
-      `${rules.intro.music === 'preview' ? 'preview under the cards' : 'none under the cards'}, ${rules.outro.music === 'continue' ? 'plays on under the results' : 'stops at the results'}`,
+      `${rules.intro.music === 'preview' ? 'preview under the cards' : 'none under the cards'}, ${rules.outro.music === 'continue' ? 'plays on under the results of a passed play' : 'stops at the results'}`,
     ),
     formRow(
       'HUD at cuts',

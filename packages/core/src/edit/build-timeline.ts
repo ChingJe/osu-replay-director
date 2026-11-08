@@ -56,8 +56,7 @@ export interface BuildInput {
 
 /**
  * The main track's clips: the enabled intro cards, the whole play, then for a failed play the
- * failure effect, the failure card (when on) and the results (only when continuing to the outro),
- * otherwise the results; each where the one before ends.
+ * failure effect, and the results (when on); each where the one before ends.
  */
 function mainClips(
   rules: Readonly<TimelineRules>,
@@ -119,9 +118,8 @@ function mainClips(
       transform,
     });
     at += effectMs;
-    card('fail-card', 'failCard', rules.failure.card);
   }
-  if (!failed || rules.failure.continueToOutro) card('results', 'results', rules.outro.results);
+  card('results', 'results', rules.outro.results);
   // The clips touch, so every card join (the plays are one clip) starts with the rules' transition.
   for (let index = 1; index < clips.length; index++) {
     const join = joinKind(clips[index - 1]!, clips[index]!);
@@ -155,7 +153,7 @@ function gameplayAudio(
 /**
  * The time line of a new project. The main track ("Main", V1 unless elements are drawn under the
  * playfield) holds the enabled intro cards, the whole play (both edges following the play), and
- * for a failed play the failure effect, then the failure card and results as the rules say. Each
+ * for a failed play the failure effect, then the results when the rules have them. Each
  * shown element other than the playfield gets a track named after it (elements before the
  * playfield in the layout under the main track, the others over it, in the layout's order) with a
  * clip over each run of main clips of its scenes, following the main track. Element tracks over
@@ -164,8 +162,8 @@ function gameplayAudio(
  * brought together at the place of its first one.
  *
  * Audio: "Gameplay audio" with the play's sound and the failure's, "Card music" with a song clip
- * per card that has music (the intro cards continue one preview, the results play on at the play's
- * rate), then a track per video element whose sound is mixed in. Every picture is linked to its
+ * per card that has music (the intro cards continue one preview, the results of a passed play
+ * play on at the play's rate; those of a failed play have none), then a track per video element whose sound is mixed in. Every picture is linked to its
  * sound, in sync.
  *
  * With layout preset tracks (`input.tracks`), the main track and the sound of the play and the cards are
@@ -249,6 +247,7 @@ export function buildEditTimeline(
       ? facts.previewTime
       : 0.4 * facts.songLength;
   let stoppedAt = play.start;
+  const failed = play.failTime !== null;
   for (const clip of main) {
     if (clip.kind === 'gameplay') {
       const { inPoint, outPoint } = clip;
@@ -276,7 +275,7 @@ export function buildEditTimeline(
       if (intro && rules.intro.music === 'preview') {
         sound = song(`${clip.id}-music`, clip.start, preview, clip.duration, 'normal');
         preview += clip.duration;
-      } else if (clip.scene === 'results' && rules.outro.music === 'continue') {
+      } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
         sound = song(`${clip.id}-music`, clip.start, from, clip.duration, 'play');
       }

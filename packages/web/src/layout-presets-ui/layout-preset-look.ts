@@ -16,7 +16,6 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
-  builtinSceneLooks,
   classicThemeWithAccent,
   resolveLayout,
   resolveSceneLooks,
@@ -33,9 +32,9 @@ import {
   withLayoutPresetTracks,
   withoutLayoutPresetTracks,
 } from '@ord/core/edit';
-import type { EditContext, FailureStyle } from '@ord/core/edit';
+import type { EditContext } from '@ord/core/edit';
 import { gameplayLook } from '../export/build-job.ts';
-import { projectScenes, projectTheme } from '../playback/video-look.ts';
+import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import { layingNotes } from '../studio/project.ts';
@@ -65,7 +64,7 @@ export function currentParts(
   const parts: LayoutPresetParts = structuredClone({
     layout: project.layout,
     theme: projectTheme(project, prefs),
-    scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
+    scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
     timeline: timelineRulesOf(project.timeline, {
       ...prefs.export.timeline,
       ...(base.timeline === undefined
@@ -97,21 +96,9 @@ export function orderedParts(parts: LayoutPresetParts): LayoutPresetParts {
   ) as LayoutPresetParts;
 }
 
-/**
- * The scenes of a project from a layout preset's: each one's style and options; the failure card is
- * left to follow the failure effect (of style `failStyle`) when it is that effect's own card (as
- * a project keeps it).
- */
-export function projectScenesOf(
-  scenes: NonNullable<LayoutPresetParts['scenes']>,
-  failStyle: FailureStyle,
-): ProjectScenes {
-  const choices = sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
-  const effectCard = builtinSceneLooks({ align: 'center' }, failStyle).failCard;
-  const follows =
-    choices.failCard.styleId === effectCard.styleId &&
-    sameData(choices.failCard.options, effectCard.options);
-  return { ...choices, failCard: follows ? null : choices.failCard };
+/** The scenes of a project from a layout preset's: each one's style and options. */
+export function projectScenesOf(scenes: NonNullable<LayoutPresetParts['scenes']>): ProjectScenes {
+  return sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
@@ -193,13 +180,7 @@ export function projectFromParts(
     }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
-  if (parts.scenes !== undefined) {
-    // The failure card follows the effect the time line has now.
-    const fail = timeline.video
-      .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'fail');
-    change.scenes = projectScenesOf(parts.scenes, fail?.kind === 'fail' ? fail.style : 'freeze');
-  }
+  if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes);
   return change;
 }
 

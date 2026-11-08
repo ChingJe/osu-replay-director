@@ -25,7 +25,6 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
   results: 'Results',
-  failCard: 'Failure card',
 };
 
 /** `1.5 MB`, `840 KB`, `12 B`. */

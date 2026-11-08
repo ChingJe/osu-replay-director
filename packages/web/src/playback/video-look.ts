@@ -2,24 +2,17 @@
  * How a project's video looks, as the preview draws it and an export of it renders it: the
  * project's layout (with the HUD hidden while the player hides it, so that the video shows what
  * the preview does), its theme (the classic theme with the export settings' accent when it has
- * none of its own) and its scenes (the failure card following the failure effect unless one was
- * chosen).
+ * none of its own) and its scenes.
  */
 
-import { builtinSceneLooks, classicThemeWithAccent } from '@ord/core';
+import { classicThemeWithAccent } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneKind, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs.ts';
 import type { ElementClock, ElementsShown, PlayfieldAt, VideoLook } from '../render/types.ts';
 
-/**
- * Each scene's style and options; the failure card's is null while it follows the failure
- * effect (the effect's own card: the FAILED card after the classic effect, the partial result
- * after the freeze), until a card is chosen for it.
- */
-export type ProjectScenes = Omit<Record<SceneKind, SceneChoice>, 'failCard'> & {
-  failCard: SceneChoice | null;
-};
+/** Each scene's style and options. */
+export type ProjectScenes = Record<SceneKind, SceneChoice>;
 
 /** What of a project decides how its video looks. */
 export interface ProjectVideo {
@@ -42,27 +35,6 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
     before.scenes === after.scenes &&
     before.timeline === after.timeline
   );
-}
-
-/** The style of the failure effect of `timeline`; the freeze when it has none. */
-function failureStyle(timeline: EditTimeline | null): 'classic' | 'freeze' {
-  for (const track of timeline?.video ?? []) {
-    for (const clip of track.clips) if (clip.kind === 'fail') return clip.style;
-  }
-  return 'freeze';
-}
-
-/**
- * The scenes `project` draws: its own, with the failure card of its time line's failure effect
- * when the card follows the effect.
- */
-export function projectScenes(
-  project: Pick<ProjectVideo, 'scenes' | 'timeline'>,
-): Record<SceneKind, SceneChoice> {
-  const { failCard, ...rest } = project.scenes;
-  if (failCard !== null) return { ...rest, failCard };
-  const card = builtinSceneLooks({ align: 'center' }, failureStyle(project.timeline)).failCard;
-  return { ...rest, failCard: { styleId: card.styleId, options: card.options } };
 }
 
 /** `layout` with every element but the playfield hidden when `hudHidden` (the player's H). */

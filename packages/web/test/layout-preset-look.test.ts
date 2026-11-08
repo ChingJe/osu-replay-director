@@ -101,29 +101,26 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(prefs.auto.mods).toBe(DEFAULT_PREFS.auto.mods);
   });
 
-  it('keeps the classic theme following the accent, and a card following its effect', () => {
+  it('keeps the classic theme following the accent', () => {
     const base = project();
     const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });
     expect(classic.skin).toBeUndefined();
     const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
     expect(change.theme).toBeNull();
-    expect(change.scenes!.failCard).toBeNull();
-    // Another card than the effect's is chosen.
+    expect(change.scenes).toEqual(base.scenes);
+    // Another results style is chosen.
     const showcase = currentParts({
       project: {
         ...base,
-        scenes: {
-          ...base.scenes,
-          failCard: { styleId: 'builtin:failCard.compact', options: { judgements: true } },
-        },
+        scenes: { ...base.scenes, results: { styleId: 'builtin:results.showcase', options: {} } },
       },
       prefs: DEFAULT_PREFS,
       skinName: null,
     });
     expect(
-      projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!
-        .failCard!.styleId,
-    ).toBe('builtin:failCard.compact');
+      projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!.results
+        .styleId,
+    ).toBe('builtin:results.showcase');
   });
 
   it('makes a valid layout preset of the look', () => {
@@ -266,8 +263,9 @@ describe('a layout preset with tracks applied to a project', () => {
     const track = tracks.video.find((entry) => 'clips' in entry && entry.clips.length > 0)!;
     if (!('clips' in track)) throw new Error('no saved track');
     track.clips[0]!.timing = {
-      start: { to: 'sceneStart', scene: 'failCard', offset: 100 },
-      end: { duration: 1000 },
+      // It ends before it starts: there is no place for it.
+      start: { to: 'sceneStart', scene: 'results', offset: 100 },
+      end: { to: 'sceneStart', scene: 'playerCard', offset: 0 },
     };
     const layoutPreset = layoutPresetOf(base, tracks);
     const warnings: string[] = [];
@@ -442,7 +440,7 @@ describe('the parts in words', () => {
       ['Scene cards', expect.stringContaining('Results: Showcase')],
       [
         'Intro, outro, failure & mix',
-        'Player card 3 s · Beatmap card off · Results 9 s · failure: freeze · loudness -14 LUFS',
+        'Player card 3 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',
       ],
       // The sample has no saved tracks.
       ['Tracks & clips', ''],

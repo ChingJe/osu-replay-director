@@ -84,17 +84,11 @@ describe('adding the elements of the user', () => {
     const { layout, id } = addCustomElement(defaultLayout(), 'text', 'results')!;
     expect(elementOf(layout, id).scenes).toEqual(['results']);
     // Every scene, in the time line's order.
-    const all = (['failCard', 'playerCard', 'gameplay', 'beatmapCard'] as const).reduce(
+    const all = (['playerCard', 'gameplay', 'beatmapCard'] as const).reduce(
       (next, scene) => toggleScene(next, id, scene),
       layout,
     );
-    expect(elementOf(all, id).scenes).toEqual([
-      'gameplay',
-      'playerCard',
-      'beatmapCard',
-      'results',
-      'failCard',
-    ]);
+    expect(elementOf(all, id).scenes).toEqual(['gameplay', 'playerCard', 'beatmapCard', 'results']);
   });
 
   it('adds a video muted, looping and fitted whole, with no file yet', () => {

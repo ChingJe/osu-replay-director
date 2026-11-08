@@ -144,7 +144,6 @@ describe('buildExportJob', () => {
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.left');
     expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
-    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
     expect(job).not.toHaveProperty('audio');
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
@@ -168,7 +167,6 @@ describe('buildExportJob', () => {
     };
     const scenes = {
       ...settingsScenes(DEFAULT_PREFS.export),
-      failCard: { styleId: 'builtin:failCard.failed', options: {} },
       // A style this version does not have: the scene's default, with its options.
       results: { styleId: 'builtin:results.poster', options: { anything: true } },
     };
@@ -179,49 +177,8 @@ describe('buildExportJob', () => {
     });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
-    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
-    expect(job.look.scenes.failCard.template.failureStyle).toBe('classic');
     expect(job.look.scenes.results.styleId).toBe('builtin:results.classic');
     expect(job.look.scenes.results.options).toEqual({});
-  });
-
-  it("gives a failure card that follows the effect the effect's own card", () => {
-    const follows = project();
-    expect(follows.scenes.failCard).toBeNull();
-    const freeze = buildExportJob({
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: follows,
-    });
-    expect(freeze.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
-    const failed: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 30_000 } };
-    const classic = project(
-      [],
-      defaultLayout(),
-      'continue',
-      { failure: { ...DEFAULT_PROGRAM_SETTINGS.failure, style: 'classic' } },
-      1000 / 60,
-      failed,
-    );
-    const job = buildExportJob({
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: classic,
-    });
-    expect(checkExportJob(job)).toBeNull();
-    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
-    // A card chosen in the studio stays, whatever the effect.
-    const chosen = {
-      ...classic,
-      scenes: { ...classic.scenes, failCard: { styleId: 'builtin:failCard.compact', options: {} } },
-    };
-    const kept = buildExportJob({
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: chosen,
-    });
-    expect(kept.look.scenes.failCard.styleId).toBe('builtin:failCard.compact');
-    expect(kept.look.scenes.failCard.options).toEqual({ judgements: true });
   });
 
   it('shares nothing with its input', () => {

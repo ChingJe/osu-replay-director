@@ -44,10 +44,7 @@ export function startFromLayoutPreset(
     look: {
       ...base,
       ...lookFromParts(parts, inputs.prefs),
-      scenes:
-        parts.scenes === undefined
-          ? base.scenes
-          : projectScenesOf(parts.scenes, (rules ?? inputs.prefs.export.timeline).failure.style),
+      scenes: parts.scenes === undefined ? base.scenes : projectScenesOf(parts.scenes),
       layoutPresetId: id,
       edited: false,
     },

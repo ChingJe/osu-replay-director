@@ -36,9 +36,8 @@ describe('the scenes of a project', () => {
     expect(CENTRED.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
     expect(LEFT_CLASSIC.playerCard.styleId).toBe('builtin:playerCard.left');
     expect(LEFT_CLASSIC.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
-    // The failure card follows the failure effect.
-    expect(LEFT_CLASSIC.failCard).toBeNull();
-    expect(CENTRED.failCard).toBeNull();
+    // There is no scene of its own for a failure: the results come after the failure effect.
+    expect(Object.keys(CENTRED).sort()).toEqual(['beatmapCard', 'playerCard', 'results']);
     const fresh = loadProject('replay:1', LEFT_CLASSIC, projectMemory());
     expect(fresh.scenes).toEqual(LEFT_CLASSIC);
     // A copy: changing the project leaves the defaults.
@@ -63,7 +62,7 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      failCard: { styleId: 'builtin:failCard.failed', options: {} },
+      playerCard: { styleId: 'builtin:playerCard.left', options: {} },
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);
@@ -115,7 +114,7 @@ describe('presets and scenes', () => {
     for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:no-hud']) {
       const look = layoutPresetLook(id)!;
       expect(Object.keys(look.scenes).sort(), id).toEqual(
-        ['beatmapCard', 'failCard', 'playerCard', 'results'].sort(),
+        ['beatmapCard', 'playerCard', 'results'].sort(),
       );
     }
   });
@@ -136,26 +135,36 @@ describe('presets and scenes', () => {
     expect(layoutPresetLook('builtin:minimal')).toBeNull();
   });
 
-  it('let the failure card follow the effect unless the preset has a card of its own', () => {
-    // Stable+ names the partial result, which belongs to the freeze effect: it follows.
-    expect(layoutPresetLook('builtin:stable-plus')!.scenes.failCard).toBeNull();
-    expect(layoutPresetLook('builtin:no-hud')!.scenes.failCard).toBeNull();
-    // Showcase's compact card belongs to its look: it is chosen.
-    expect(layoutPresetLook('builtin:showcase')!.scenes.failCard).toEqual({
-      styleId: 'builtin:failCard.compact',
-      options: { judgements: true },
-    });
+  it('give the results of the preset, which a failed play shows too', () => {
+    expect(layoutPresetLook('builtin:stable-plus')!.scenes.results.styleId).toBe(
+      'builtin:results.classic',
+    );
+    expect(layoutPresetLook('builtin:showcase')!.scenes.results.styleId).toBe(
+      'builtin:results.showcase',
+    );
   });
 
-  it('keep a chosen failure card, and read one stored as null or not at all as following', () => {
+  it('rebuild the time line of a stored project that still has a failure card, keeping its look', () => {
     const store = projectMemory();
-    const project = loadProject('replay:1', CENTRED, store);
-    const chosen = { styleId: 'builtin:failCard.failed', options: {} };
-    saveProject('replay:1', { ...project, scenes: { ...project.scenes, failCard: chosen } }, store);
-    expect(loadProject('replay:1', CENTRED, store).scenes.failCard).toEqual(chosen);
-    const { failCard: _card, ...withoutCard } = project.scenes;
-    saveProject('replay:1', { ...project, scenes: withoutCard as typeof project.scenes }, store);
-    expect(loadProject('replay:1', CENTRED, store).scenes.failCard).toBeNull();
+    const project = loadProject('replay:1', LEFT_CLASSIC, store);
+    // A project saved before the failure card went: its time line has the card.
+    const stored = structuredClone(project);
+    for (const track of stored.timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'scene' && clip.scene === 'results') {
+          (clip as { scene: string }).scene = 'failCard';
+        }
+      }
+    }
+    saveProject('replay:1', stored, store);
+    const opened = openProject('replay:1', CENTRED, store);
+    const { project: read, origin } = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
+    expect(origin).toBe('rebuilt');
+    expect(read.scenes).toEqual(LEFT_CLASSIC);
+    const scenes = read.timeline.video.flatMap((track) =>
+      track.clips.flatMap((clip) => (clip.kind === 'scene' ? [clip.scene] : [])),
+    );
+    expect(scenes).toEqual(['playerCard', 'beatmapCard', 'results']);
   });
 
   it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
@@ -165,14 +174,14 @@ describe('presets and scenes', () => {
       {
         scenes: {
           ...state.project.scenes,
-          failCard: { styleId: 'builtin:failCard.failed', options: {} },
+          results: { styleId: 'builtin:results.showcase', options: {} },
         },
       },
-      'Style of Failure card',
+      'Style of Results',
     );
     expect(state.project.edited).toBe(true);
-    expect(state.undo()).toBe('Style of Failure card');
-    expect(state.project.scenes.failCard).toBeNull();
+    expect(state.undo()).toBe('Style of Results');
+    expect(state.project.scenes.results.styleId).toBe('builtin:results.classic');
     state.preview({ scenes: structuredClone(state.committed.scenes) });
     state.finish('Nothing');
     expect(state.undoLabel).toBeNull();

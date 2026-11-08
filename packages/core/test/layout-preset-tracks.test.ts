@@ -39,8 +39,7 @@ describe('timelineStructure', () => {
   it('counts the failure effect into the play', () => {
     const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }), 'main');
     expect(failed.gameplay).toEqual({ start: 10_000, end: 41_500 });
-    expect(failed.scenes.failCard).toEqual({ start: 41_500, end: 46_000 });
-    expect(failed.scenes.results).toBeUndefined();
+    expect(failed.scenes.results).toEqual({ start: 41_500, end: 50_500 });
   });
 
   it('has nothing but the video’s start without its main track', () => {

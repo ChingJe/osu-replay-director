@@ -6,7 +6,7 @@
 // anchored to the results card) is then applied to a failed play and to a play of another
 // beatmap: the main track stays, the HUD covers the whole play (the failure effect of the failed
 // one), the trimmed text keeps its place relative to the start of the play, and the clip of the
-// results card, which the failed play lacks, is made disabled and the status line says so.
+// results card is on the results of both (a failed play has them after its failure effect).
 // Screenshots go to test-results/e2e (and ORD_LAYOUT_PRESET_TRACKS_SHOTS, when set).
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -389,7 +389,7 @@ describeWithLocalData(
           start: { to: 'gameplayStart', offset: 0 },
           end: { to: 'gameplayEnd', offset: 0 },
         });
-        // One clip more, on the results card: the failed play has none.
+        // One clip more, on the results card (a failed play has it too, after its failure effect).
         const edited: LayoutPresetTracks = structuredClone(tracks);
         const copy = structuredClone(find(whole));
         copy.id = 'late';
@@ -460,7 +460,7 @@ describeWithLocalData(
         return after;
       }
 
-      it('applies to a failed play: the HUD covers the whole play, the lost clip is disabled', async () => {
+      it('applies to a failed play: the HUD covers the whole play, the results clip follows its failure effect', async () => {
         const after = await applyFull(failed, 'layout-preset-tracks-failed');
         const span = playSpan(after);
         const main = after.video.find((track) => track.id === 'main')!;
@@ -487,14 +487,15 @@ describeWithLocalData(
           (original.timing.end as { duration: number }).duration,
           6,
         );
-        // The clip of the results card is on, as a disabled clip, and the status line says so.
+        // The clip of the results card is on the results of the failed play, after its failure effect.
         const late = after.video.find((track) => track.id === 'late')!.clips[0]!;
-        expect(late.disabled).toBe(true);
-        await page.waitForFunction(() =>
-          [...document.querySelectorAll('.toast')].some((toast) =>
-            toast.textContent?.includes('1 clip could not be placed and is disabled'),
-          ),
-        );
+        const results = main.clips.find(
+          (clip) => clip.kind === 'scene' && clip.scene === 'results',
+        )!;
+        const fail = main.clips.find((clip) => clip.kind === 'fail')!;
+        expect(late.disabled).toBe(false);
+        expect(late.start).toBeCloseTo(results.start + 1000, 6);
+        expect(results.start).toBeCloseTo(fail.start + fail.duration, 6);
         await shotTimeline('layout-preset-tracks-failed-timeline');
         // The whole application is one step of the history.
         await page.keyboard.press('Control+KeyZ');

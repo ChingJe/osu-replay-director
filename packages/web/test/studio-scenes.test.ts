@@ -12,7 +12,6 @@ import {
   templateDesign,
 } from '@ord/core';
 import type { StudioState } from '../src/studio/studio-state.ts';
-import { projectScenes } from '../src/playback/video-look.ts';
 import { cardAlpha } from '../src/scenes/scene-timing.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import { effectiveTransition, framePlanAt } from '@ord/core/edit';
@@ -48,7 +47,7 @@ describe('the scenes of the project', () => {
     const frameMs = 1000 / 60;
     const context = { facts: FACTS, frameMs };
     const clips = timeline.video.find((track) => track.id === 'main')!.clips;
-    const looks = resolveSceneLooks(projectScenes(state().project), BUILTIN_STYLES).scenes;
+    const looks = resolveSceneLooks(state().project.scenes, BUILTIN_STYLES).scenes;
     let withWindows = 0;
     clips.forEach((clip, index) => {
       if (clip.kind !== 'scene') return;
@@ -108,7 +107,7 @@ describe('the scenes of the project', () => {
       'Style',
     );
     expect(scenes.lookOf('results').template.id).toBe('results-showcase');
-    const results = resolveSceneLooks(projectScenes(studio.project), BUILTIN_STYLES).scenes.results;
+    const results = resolveSceneLooks(studio.project.scenes, BUILTIN_STYLES).scenes.results;
     // The elements that follow a card fade with it.
     const both = { entrance: true, exit: true };
     const card = { scene: 'results', sceneTime: 100, sceneDuration: 2000, edges: both } as const;

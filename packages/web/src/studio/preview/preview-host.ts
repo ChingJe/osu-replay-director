@@ -22,7 +22,7 @@ import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
-import { projectScenes, projectTheme } from '../../playback/video-look.ts';
+import { projectTheme } from '../../playback/video-look.ts';
 import type { Prefs } from '../../prefs.ts';
 import type { ToastKind } from '../../ui/toast.ts';
 import type { PlayScenes } from '../play-scenes.ts';
@@ -106,11 +106,7 @@ export class PreviewHost {
   private asking = false;
   private lastHidden = false;
   private readonly shown = new ShownVideoCache();
-  private looks: {
-    scenes: unknown;
-    timeline: unknown;
-    value: Record<SceneKind, SceneLook>;
-  } | null = null;
+  private looks: { scenes: unknown; value: Record<SceneKind, SceneLook> } | null = null;
   private result: { sources: unknown; session: unknown; value: HudState } | null = null;
   private unexpose: () => void = () => {};
   private unsubscribeMedia: () => void = () => {};
@@ -367,12 +363,12 @@ export class PreviewHost {
 
   // ---- Following the project --------------------------------------------------------------
 
-  /** The scene looks of the project: made again only when its scenes or its time line changed. */
+  /** The scene looks of the project: made again only when its scenes changed. */
   private sceneLooks(): Record<SceneKind, SceneLook> {
     const { project } = this.config.state;
-    if (this.looks?.scenes !== project.scenes || this.looks.timeline !== project.timeline) {
-      const value = resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes;
-      this.looks = { scenes: project.scenes, timeline: project.timeline, value };
+    if (this.looks?.scenes !== project.scenes) {
+      const value = resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes;
+      this.looks = { scenes: project.scenes, value };
     }
     return this.looks.value;
   }

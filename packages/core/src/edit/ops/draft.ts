@@ -111,7 +111,6 @@ export function trackLabel(
 const SCENE_NAMES: Readonly<Record<string, string>> = {
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
-  failCard: 'Fail card',
   results: 'Results',
 };
 

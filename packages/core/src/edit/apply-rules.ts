@@ -31,8 +31,6 @@ function cardRule(rules: Readonly<TimelineRules>, scene: SceneKind): CardRule | 
       return rules.intro.beatmapCard;
     case 'results':
       return rules.outro.results;
-    case 'failCard':
-      return rules.failure.card;
     default:
       return null;
   }
@@ -245,7 +243,6 @@ export function timelineRulesOf(
   set('playerCard', rules.intro.playerCard);
   set('beatmapCard', rules.intro.beatmapCard);
   set('results', rules.outro.results);
-  set('failCard', rules.failure.card);
   const fail = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'fail');
   if (fail?.kind === 'fail') {
     rules.failure.style = fail.style;

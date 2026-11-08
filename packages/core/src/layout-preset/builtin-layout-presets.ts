@@ -63,7 +63,6 @@ const CLASSIC_SCENES: BuiltinLayoutPreset['scenes'] = {
   playerCard: { styleId: 'builtin:playerCard.centred', options: {} },
   beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
   results: { styleId: 'builtin:results.classic', options: {} },
-  failCard: { styleId: 'builtin:failCard.partial', options: {} },
 };
 
 /** The flat scenes of the director theme. */
@@ -71,7 +70,6 @@ const FLAT_SCENES: BuiltinLayoutPreset['scenes'] = {
   playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
   beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
   results: { styleId: 'builtin:results.showcase', options: {} },
-  failCard: { styleId: 'builtin:failCard.compact', options: {} },
 };
 
 const STABLE_PLUS: BuiltinLayoutPreset = {

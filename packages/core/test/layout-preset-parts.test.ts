@@ -130,7 +130,7 @@ describe('layoutPresetChanges', () => {
     now.theme!.card.radius = 0;
     now.scenes!.results = { ...saved.scenes!.playerCard, styleId: 'builtin:results.classic' };
     now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
-    now.timeline!.failure.style = 'classic';
+    now.timeline!.failure.style = 'freeze';
     now.skin!.name = 'Another';
     now.skin!.gameplay.backgroundDim = 0.5;
     now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
@@ -152,7 +152,7 @@ describe('layoutPresetChanges', () => {
       { part: 'theme', label: 'Widget look', from: '', to: 'card' },
       { part: 'scenes', label: 'Results', from: 'Showcase', to: 'Top plays' },
       { part: 'timeline', label: 'Beatmap card', from: 'off', to: '6 s' },
-      { part: 'timeline', label: 'Failure screen', from: 'freeze', to: 'classic' },
+      { part: 'timeline', label: 'Failure screen', from: 'classic', to: 'freeze' },
       { part: 'timeline', label: 'Hit sounds level', from: '0 dB', to: '-2 dB' },
       { part: 'timeline', label: 'Master volume', from: '0 dB', to: '-3 dB' },
       { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },

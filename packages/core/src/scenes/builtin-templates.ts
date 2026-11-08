@@ -1,7 +1,6 @@
 /**
  * The built-in scene templates: the player card, the beatmap card and the results (with top
- * plays), and the two failure cards (a FAILED card for `classic`, a partial result beside a
- * FAILED stamp for `freeze`).
+ * plays; a failed play's results show where it failed instead of its pp).
  *
  * Every rectangle is in the pixels of a 1920x1080 frame. A template describes the scene with all
  * its data present; elements whose data is missing are left out when it is drawn, and a panel
@@ -12,9 +11,8 @@
  * within `idealMs` so that a scene of the ideal length shows everything for a while.
  */
 
-import type { FailureStyle } from '../edit/play-facts.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneField, SceneRequirement, SceneTemplate } from './scene-data.ts';
+import type { SceneRequirement, SceneTemplate } from './scene-data.ts';
 import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts.ts';
 
 type Align = 'center' | 'left';
@@ -351,164 +349,8 @@ function results(): SceneTemplate {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Failure cards
-// ---------------------------------------------------------------------------
-
-/** What both failure cards show of the play at the fail: score, accuracy, max combo. */
-const FAIL_STATISTICS: { label: string; field: SceneField }[] = [
-  { label: 'Score', field: 'play.score' },
-  { label: 'Accuracy', field: 'play.accuracy' },
-  { label: 'Max combo', field: 'play.maxCombo' },
-];
-
-/**
- * The `classic` failure card: a centred card with FAILED, the beatmap and player, where the play
- * failed and how much of the beatmap it got through, its statistics and judgements.
- */
-function classicFailCard(): SceneTemplate {
-  const failed: SceneRequirement[] = ['failed'];
-  return {
-    id: 'fail-card-classic',
-    kind: 'failCard',
-    failureStyle: 'classic',
-    name: 'Failed card',
-    background: { kind: 'beatmap', blur: 28, dim: 0.85, colour: '#14070b' },
-    inMs: 450,
-    outMs: CARD_OUT_MS,
-    idealMs: 2500,
-    elements: [
-      element('card', 'panel', rect(510, 210, 900, 660), { enter: motion('rise', 0) }),
-      element('failed', 'text', rect(560, 250, 800, 140), {
-        text: 'FAILED',
-        style: { size: 128, weight: 800, colour: 'judgement', align: 'center', font: 'display' },
-        enter: motion('scale', 100),
-      }),
-      element('beatmap', 'text', rect(560, 404, 800, 46), {
-        text: '{beatmap.title} [{beatmap.version}]',
-        style: { size: 34, weight: 600, colour: 'text', align: 'center' },
-        enter: motion('rise', 200),
-      }),
-      element('player', 'text', rect(560, 454, 800, 34), {
-        text: '{beatmap.artist} · played by {player.name}',
-        style: { size: 24, align: 'center' },
-        enter: motion('rise', 250),
-      }),
-      element('mods', 'modBadges', rect(560, 498, 800, 34), {
-        style: { size: 20, weight: 800, colour: 'text', align: 'center' },
-        enter: motion('rise', 250),
-      }),
-      element('failed-at', 'text', rect(566, 556, 400, 34), {
-        text: 'Failed at {play.failedAt}',
-        style: { size: 24, colour: 'text' },
-        enter: motion('rise', 300),
-        requires: failed,
-      }),
-      element('fraction', 'text', rect(966, 556, 388, 34), {
-        text: '{play.failedFraction} of the map',
-        style: { size: 24, colour: 'text', align: 'right' },
-        enter: motion('rise', 300),
-        requires: failed,
-      }),
-      element('progress', 'progressBar', rect(566, 600, 788, 16), {
-        enter: motion('rise', 350),
-        requires: failed,
-      }),
-      element('statistics', 'statGrid', rect(566, 646, 788, 96), {
-        fields: FAIL_STATISTICS,
-        style: { size: 40, weight: 700, colour: 'text', align: 'center' },
-        enter: motion('rise', 400),
-      }),
-      element('judgements', 'judgementCounts', rect(566, 756, 788, 80), {
-        style: { size: 30, weight: 700, colour: 'judgement', align: 'center' },
-        enter: motion('rise', 450),
-      }),
-    ],
-  };
-}
-
-/**
- * The `freeze` failure card: the FAILED stamp of the effect stays where it landed, with where the
- * play failed under it, and a partial result slides in from the right.
- */
-function freezeFailCard(): SceneTemplate {
-  const failed: SceneRequirement[] = ['failed'];
-  const x = 1284;
-  const width = 572;
-  return {
-    id: 'fail-card-freeze',
-    kind: 'failCard',
-    failureStyle: 'freeze',
-    name: 'Partial result',
-    background: { kind: 'beatmap', blur: 12, dim: 0.75, colour: '#101218' },
-    inMs: 300,
-    outMs: CARD_OUT_MS,
-    idealMs: 2500,
-    elements: [
-      element('stamp', 'stamp', rect(170, 330, 820, 220), {
-        style: { size: 150, weight: 800, colour: 'judgement', align: 'center', font: 'display' },
-        enter: motion('fade', 0, { durationMs: 200 }),
-      }),
-      element('stamp-note', 'text', rect(170, 600, 820, 50), {
-        text: 'Failed at {play.failedAt} · {play.failedFraction} of the map',
-        style: { size: 38, weight: 600, colour: 'text', align: 'center' },
-        enter: motion('fade', 0, { durationMs: 200 }),
-        requires: failed,
-      }),
-      element('panel', 'panel', rect(1220, 0, 700, 1080), { enter: motion('slide', 0) }),
-      element('heading', 'text', rect(x, 236, width, 34), {
-        text: 'PARTIAL RESULT',
-        style: { size: 26, weight: 700, colour: 'judgement' },
-        enter: motion('slide', 100),
-      }),
-      element('title', 'text', rect(x, 282, width, 100), {
-        text: '{beatmap.title}',
-        style: { size: 40, weight: 700, colour: 'text', font: 'display' },
-        enter: motion('slide', 150),
-      }),
-      element('version', 'text', rect(x, 386, width, 36), {
-        text: '[{beatmap.version}] · {beatmap.artist}',
-        style: { size: 28 },
-        enter: motion('slide', 150),
-      }),
-      element('player', 'text', rect(x, 432, width, 32), {
-        text: 'played by {player.name}',
-        style: { size: 24 },
-        enter: motion('slide', 200),
-      }),
-      element('mods', 'modBadges', rect(x, 474, width, 34), {
-        style: { size: 20, weight: 800, colour: 'text' },
-        enter: motion('slide', 200),
-      }),
-      element('got-through', 'text', rect(x, 536, width, 34), {
-        text: 'Got through {play.failedFraction} · {play.failedAt} / {beatmap.length}',
-        style: { size: 24, colour: 'text' },
-        enter: motion('slide', 250),
-        requires: failed,
-      }),
-      element('progress', 'progressBar', rect(x, 580, width, 16), {
-        enter: motion('slide', 250),
-        requires: failed,
-      }),
-      element('statistics', 'statGrid', rect(x, 624, width, 210), {
-        fields: [...FAIL_STATISTICS, { label: 'Misses', field: 'play.countMiss' }],
-        style: { size: 40, weight: 700, colour: 'text' },
-        enter: motion('slide', 300),
-      }),
-      element('judgements', 'judgementCounts', rect(x, 856, width, 90), {
-        style: { size: 28, weight: 700, colour: 'judgement' },
-        enter: motion('slide', 350),
-      }),
-    ],
-  };
-}
-
-/** The built-in template of a scene; see `builtinSceneTemplate`. */
-export function builtinTemplate(
-  kind: SceneKind,
-  failureStyle: FailureStyle,
-  align: Align,
-): SceneTemplate {
+/** The built-in template of a scene, the intro cards laid out as `align` says. */
+export function builtinTemplate(kind: SceneKind, align: Align): SceneTemplate {
   switch (kind) {
     case 'playerCard':
       return playerCard(align);
@@ -516,7 +358,5 @@ export function builtinTemplate(
       return beatmapCard(align);
     case 'results':
       return results();
-    case 'failCard':
-      return failureStyle === 'classic' ? classicFailCard() : freezeFailCard();
   }
 }

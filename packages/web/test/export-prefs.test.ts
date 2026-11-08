@@ -26,7 +26,7 @@ describe('prefs saved before the settings screen', () => {
     expect(prefs.shortcuts).toEqual({});
   });
 
-  it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, freeze on failure', () => {
+  it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, classic effect on failure', () => {
     expect(DEFAULT_PREFS.playback).toEqual({
       backgroundDim: 70,
       cursorSize: 1,
@@ -51,7 +51,7 @@ describe('prefs saved before the settings screen', () => {
       master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     });
     expect(DEFAULT_PREFS.export).not.toHaveProperty('audio');
-    expect(DEFAULT_PREFS.export.timeline.failure.style).toBe('freeze');
+    expect(DEFAULT_PREFS.export.timeline.failure.style).toBe('classic');
     expect(DEFAULT_PREFS.export.output).toEqual({
       folder: null,
       fileNameTemplate: '{player} - {artist} - {title} [{diff}] {mods} {acc}%',

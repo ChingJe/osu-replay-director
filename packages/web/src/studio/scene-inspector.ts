@@ -1,5 +1,5 @@
 /**
- * The inspector's part for a scene of the video (an intro card, the results, the failure card):
+ * The inspector's part for a scene of the video (an intro card or the results):
  * its style, picked from thumbnails of the scene's styles, and the style's options, a form made
  * from the style's option schema. Every change is one step of the studio's history and shows on
  * the monitor, which draws the scene while its clip is selected.
@@ -10,9 +10,7 @@ import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
 import type { EffectiveTransition } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { sceneName } from './timeline/labels.ts';
-import { projectScenes } from '../playback/video-look.ts';
-import { createSwitch } from '../ui/switch.ts';
-import { formRow, optionRows } from './options-form.ts';
+import { optionRows } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { sceneStyleThumb } from './thumbs.ts';
 
@@ -21,43 +19,17 @@ function section(text: string): HTMLElement {
   return el('div', { class: 'studio-sec', text });
 }
 
-/**
- * `state`'s scenes with scene `kind` in `choice` (for the failure card, null: following the
- * failure effect), as one step called `label`.
- */
-function setScene(
-  state: StudioState,
-  kind: SceneKind,
-  choice: SceneChoice | null,
-  label: string,
-): void {
-  if (choice === null && kind !== 'failCard') return;
+/** `state`'s scenes with scene `kind` in `choice`, as one step called `label`. */
+function setScene(state: StudioState, kind: SceneKind, choice: SceneChoice, label: string): void {
   state.commit({ scenes: { ...state.project.scenes, [kind]: choice } }, label);
 }
 
-/**
- * The style picker and the options of scene `kind`; for the failure card also whether it follows
- * the failure effect (picking a style chooses it instead).
- */
+/** The style picker and the options of scene `kind`. */
 export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement[] {
-  const choice = projectScenes(state.project)[kind];
+  const choice = state.project.scenes[kind];
   const name = sceneName(kind);
   const styles = BUILTIN_STYLES.stylesOf(kind);
   const parts: HTMLElement[] = [section('Style')];
-  if (kind === 'failCard') {
-    const follows = state.project.scenes.failCard === null;
-    parts.push(
-      formRow(
-        'Card',
-        createSwitch({
-          label: 'Follows the failure effect',
-          name: 'fail-card-follows',
-          checked: follows,
-          onChange: (checked) => setScene(state, kind, checked ? null : choice, `Card of ${name}`),
-        }),
-      ),
-    );
-  }
   parts.push(
     el(
       'div',

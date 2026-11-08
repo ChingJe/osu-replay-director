@@ -1,6 +1,6 @@
 /**
  * The scenes of the studio's project as the video draws them: each card's look (the project's
- * style and options, the failure card following the failure effect unless one was chosen), how
+ * style and options), how
  * much of a card shows at a moment (the fade of the elements that follow it), and when a card has
  * settled.
  */
@@ -8,7 +8,6 @@
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { SceneKind, SceneLook } from '@ord/core';
 import type { FollowedCard } from '../geometry/layer-place.ts';
-import { projectScenes } from '../playback/video-look.ts';
 import { cardAlpha } from '../scenes/scene-timing.ts';
 import { shownTime } from './scene-inspector.ts';
 import type { StudioState } from './studio-state.ts';
@@ -22,7 +21,6 @@ export class StudioScenes {
   /** The project's scenes as the export draws them, and the choices they were made of. */
   private looks: {
     readonly of: unknown;
-    readonly timeline: unknown;
     readonly scenes: Record<SceneKind, SceneLook>;
   } | null = null;
 
@@ -50,12 +48,9 @@ export class StudioScenes {
 
   /** Scene `kind` of the project, as the export draws it. */
   lookOf(kind: SceneKind): SceneLook {
-    const project = this.config.state.project;
-    const of = project.scenes;
-    // The failure card may follow the time line's failure effect.
-    if (this.looks?.of !== of || this.looks.timeline !== project.timeline) {
-      const scenes = resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes;
-      this.looks = { of, timeline: project.timeline, scenes };
+    const of = this.config.state.project.scenes;
+    if (this.looks?.of !== of) {
+      this.looks = { of, scenes: resolveSceneLooks(of, BUILTIN_STYLES).scenes };
     }
     return this.looks.scenes[kind];
   }

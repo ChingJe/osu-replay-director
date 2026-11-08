@@ -124,7 +124,7 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
 export interface RelayoutOptions {
   /** The play's facts, when the job is for another play than its time line is (the time line is then made new). */
   facts?: PlayFacts;
-  /** Rules over those the job's main track shows (for example a failure card the job has none of). */
+  /** Rules over those the job's main track shows (for example results the job has none of). */
   rules?: Partial<TimelineRules>;
 }
 
@@ -172,8 +172,6 @@ export function withLayout(
       ...DEFAULT_TIMELINE_RULES.failure,
       style: fail?.kind === 'fail' ? fail.style : DEFAULT_TIMELINE_RULES.failure.style,
       effectMs: fail?.kind === 'fail' ? fail.duration : DEFAULT_TIMELINE_RULES.failure.effectMs,
-      card: card('failCard'),
-      continueToOutro: fail !== undefined && card('results').enabled,
     },
     hudContinuity: old.hudContinuity,
     ...options.rules,
