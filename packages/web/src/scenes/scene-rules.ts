@@ -5,6 +5,7 @@
  */
 
 import { SCENE_FIELDS, formatTemplate, sceneText } from '@ord/core';
+import { strainCurve } from './scene-strain.ts';
 import type { SceneData, SceneElement, SceneField, SceneRequirement } from '@ord/core';
 
 const FIELDS: ReadonlySet<string> = new Set(SCENE_FIELDS);
@@ -114,8 +115,8 @@ function hasData(element: SceneElement, data: SceneData): boolean {
 
 /** How many sections the beatmap's strain graph has (0 without one). */
 function strainLength(data: SceneData): number {
-  const skills = data.beatmap.strains?.skills ?? {};
-  return Math.max(0, ...Object.values(skills).map((values) => values.length));
+  const { strains } = data.beatmap;
+  return strains === null ? 0 : strainCurve(strains).length;
 }
 
 /**

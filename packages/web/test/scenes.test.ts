@@ -122,6 +122,16 @@ describe('scene text and data', () => {
     oneSection.beatmap.strains = { sectionMs: 400, startTime: 0, skills: { aim: [3] } };
     expect(elementShown(requires(['strains']), oneSection)).toBe(false);
     expect(elementShown(requires(['noStrains']), oneSection)).toBe(true);
+    // Only the skills the curve adds up count: `aimNoSliders` alone has no curve to draw.
+    const unused = structuredClone(FAILED);
+    unused.beatmap.strains = {
+      sectionMs: 400,
+      startTime: 0,
+      skills: { aimNoSliders: [1, 2, 3, 4] },
+    };
+    expect(elementShown(requires(['strains']), unused)).toBe(false);
+    expect(elementShown(requires(['noStrains']), unused)).toBe(true);
+    expect(elementShown(element({ id: 's', type: 'strainGraph' }), unused)).toBe(false);
     // Elements that draw online data need it, whatever they say.
     for (const type of ['country', 'playCountGraph', 'topPlays', 'leaderboardPlace'] as const) {
       expect(elementShown(element({ id: type, type }), ONLINE), type).toBe(true);
