@@ -5,10 +5,11 @@
  */
 import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectExportPlan, ProjectMeta, ProjectPack, ProjectPlay } from '@ord/core';
 import { PROJECT_ARCHIVE_LIMITS, newProjectId, projectArchiveProblem } from '@ord/core';
 import { createAppServices } from '../src/app-services.ts';
+import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
@@ -302,6 +303,41 @@ describe('a project taken to another computer', () => {
     // A computer that has no version of that name keeps the file's name.
     const c = await start('c');
     expect((await c.projects.import(file, preview.sha256)).name).toBe('Song');
+  });
+
+  it('takes the next free name again when a version of that name is made while it is imported', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `auto:${play.md5}`;
+    await create(a, key, META(play.md5, 'Song'), {});
+    const { file } = await exportProject(a, key, false);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    // Another window makes a version called "Song" after the import chose the name, before it was
+    // checked: the store refuses the first try.
+    const save = ProjectStore.prototype.save;
+    let first = true;
+    const spy = vi.spyOn(ProjectStore.prototype, 'save').mockImplementation(async function (
+      this: ProjectStore,
+      ...args
+    ) {
+      if (first) {
+        first = false;
+        await save.call(this, newProjectId(), { ...args[1], name: args[1].name }, {}, true);
+      }
+      return save.apply(this, args);
+    });
+    try {
+      const imported = await b.projects.import(file, preview.sha256);
+      expect(imported.name).toBe('Song 2');
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await b.projects.list()).map((entry) => entry.meta?.name).sort()).toEqual([
+      'Song',
+      'Song 2',
+    ]);
   });
 
   it('keeps only the name of an asset file too large to pack, which then shows as missing', async () => {

@@ -300,6 +300,26 @@ export class ProjectTransfer {
     }
   }
 
+  /**
+   * Stores `project` as a new version of its play, under the next free name. The name is chosen
+   * before the store checks it in its turn, so a version made in between takes it first: the
+   * name is chosen again, a few times, before the refusal is told.
+   */
+  async #addVersion(meta: ProjectMeta, project: unknown): Promise<{ id: string; name: string }> {
+    const { store } = this.#options;
+    const play = meta.plays[0]!;
+    for (let attempt = 1; ; attempt++) {
+      const id = newProjectId();
+      const name = freeProjectName(meta.name, versionNames(await store.list(), play));
+      try {
+        await store.save(id, { ...meta, name, createdAt: Date.now() }, project, true);
+        return { id, name };
+      } catch (error) {
+        if (!(error instanceof OrdError) || error.code !== 'CONFLICT' || attempt >= 5) throw error;
+      }
+    }
+  }
+
   /** Where the beatmap of a project with `md5` is: among everything the library lists. */
   async #beatmapState(md5: string | null, included: boolean): Promise<ProjectBeatmapState> {
     if (md5 !== null && setWith(await this.#options.library.listBeatmapSets(), md5) !== undefined) {
@@ -344,7 +364,7 @@ export class ProjectTransfer {
    * preview gave).
    */
   async import(file: string, sha256: string): Promise<ProjectImportResult> {
-    const { assets, library, store } = this.#options;
+    const { assets, library } = this.#options;
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-project-import-'));
     const replayFile = path.join(scratch, 'replay.osr');
     const beatmapSetFile = path.join(scratch, 'beatmapset.osz');
@@ -391,14 +411,7 @@ export class ProjectTransfer {
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
         }
-        const id = newProjectId();
-        const name = freeProjectName(archive.meta.name, versionNames(await store.list(), play));
-        await store.save(
-          id,
-          { ...archive.meta, name, createdAt: Date.now() },
-          archive.project,
-          true,
-        );
+        const { id, name } = await this.#addVersion(archive.meta, archive.project);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;
         return {
