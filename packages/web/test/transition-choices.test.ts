@@ -12,7 +12,7 @@ import {
   hasCardSide,
   kindOptions,
   transitionOfKind,
-} from '../src/transition-choices.ts';
+} from '../src/ui/transition-choices.ts';
 
 const OPENING: JoinKind = { kind: 'card', card: 'left' };
 const CARDS: JoinKind = { kind: 'card', card: 'both' };

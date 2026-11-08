@@ -13,7 +13,7 @@ import type { MonitorZoom } from './monitor-zoom.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
 import { PREVIEW_MAX_HEIGHT } from './preview/preview-host.ts';
 import type { InOut } from '../project/project.ts';
-import { formatTenths } from './timeline/labels.ts';
+import { formatTenths } from '../ui/time-format.ts';
 
 /** What the marks are drawn from. */
 export interface HeaderMarks {

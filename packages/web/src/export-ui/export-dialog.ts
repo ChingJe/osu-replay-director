@@ -41,7 +41,7 @@ import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
-import { formatLength } from '../studio/timeline/labels.ts';
+import { formatLength } from '../ui/time-format.ts';
 import { RangeFadeOptions } from './range-fade-options.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';

@@ -8,7 +8,7 @@
 import type { ExportJob, OfflineMedia } from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
-import { formatLength, formatTenths } from '../studio/timeline/labels.ts';
+import { formatLength, formatTenths } from '../ui/time-format.ts';
 
 /** What the warning needs of the studio's project. */
 export interface OfflineHost {

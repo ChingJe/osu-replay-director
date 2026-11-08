@@ -5,7 +5,7 @@
 
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
-import { formatTenths } from './timeline/labels.ts';
+import { formatTenths } from '../ui/time-format.ts';
 import type { StudioTools } from './timeline/toolbar.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { StudioState } from './studio-state.ts';

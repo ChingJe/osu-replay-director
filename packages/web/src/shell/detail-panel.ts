@@ -17,7 +17,7 @@ import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { renderAutoTab } from './auto-tab.ts';
-import type { DifficultyLoader } from './difficulty-loader.ts';
+import type { DifficultyLoader } from '../library/difficulty-loader.ts';
 import { autoModsLabel, difficultyStats } from './difficulty-stats.ts';
 import type { DifficultyStats } from './difficulty-stats.ts';
 import type { LeaderboardTab } from './leaderboard-tab.ts';

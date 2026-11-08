@@ -9,7 +9,7 @@ import type { CardRule } from '@ord/core/edit';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { Select } from '../../ui/select.ts';
 import { formRow } from '../../ui/options-form.ts';
-import { formatLength, formatTenths } from '../timeline/labels.ts';
+import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, note, section } from './parts.ts';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { DifficultyLoader } from '../src/shell/difficulty-loader.ts';
+import { DifficultyLoader } from '../src/library/difficulty-loader.ts';
 
 const SET_ID = 'imported:1';
 const FILE = 'Artist - Title (Mapper) [Normal].osu';

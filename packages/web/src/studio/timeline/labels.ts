@@ -1,11 +1,12 @@
 /**
  * How the timeline names and marks what it shows: the clips (a short kind tag and a name), the
- * transitions (name, mark, colour, label as they play) and the times.
+ * transitions (their label as they play).
  */
 
 import type { AudioClip, EffectiveTransition, Transition, VideoClip } from '@ord/core/edit';
 import type { PlacedElement, SceneKind, VideoLayout } from '@ord/core';
 import { ELEMENT_TYPE_INFO } from '@ord/core';
+import { TRANSITION_INFO } from '../../ui/transition-choices.ts';
 
 const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
   playerCard: 'Player card',
@@ -81,48 +82,6 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>, elements: Elemen
   }
 }
 
-export interface TransitionInfo {
-  readonly name: string;
-  /** A short mark for the labels and lists. */
-  readonly mark: string;
-  /** The CSS colour of the kind. */
-  readonly colour: string;
-  readonly description: string;
-}
-
-export const TRANSITION_INFO: Readonly<Record<Transition['kind'], TransitionInfo>> = {
-  cut: {
-    name: 'Cut',
-    mark: '✂',
-    colour: 'var(--color-text-3)',
-    description: 'Jump straight to the next part.',
-  },
-  fade: {
-    name: 'Fade through black',
-    mark: '■',
-    colour: 'var(--color-transition-fade)',
-    description: 'Fade out to black, then fade in; it uses the time on both sides of the cut.',
-  },
-  crossfade: {
-    name: 'Crossfade',
-    mark: '⇄',
-    colour: 'var(--color-success)',
-    description: 'Blend the end of one part into the next, across the cut.',
-  },
-  fastForward: {
-    name: 'Fast-forward',
-    mark: '»',
-    colour: 'var(--color-transition-ff)',
-    description: 'Plays the skipped part sped up with a motion-blur look.',
-  },
-  timeJump: {
-    name: 'Time skip card',
-    mark: '⏭',
-    colour: 'var(--color-transition-card)',
-    description: 'A short card over a dimmed frame.',
-  },
-};
-
 function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
@@ -173,36 +132,4 @@ export function joinDescription(
       ? ' for the whole window, so no gameplay time is lost'
       : ' where it has no more'
   }.`;
-}
-
-/** The video time, to the tenth of a second: `1:05.3` (negative times with a minus). */
-export function formatTenths(ms: number): string {
-  const sign = ms < 0 ? '-' : '';
-  const tenths = Math.round(Math.abs(ms) / 100);
-  const minutes = Math.floor(tenths / 600);
-  const rest = tenths % 600;
-  return `${sign}${minutes}:${String(Math.floor(rest / 10)).padStart(2, '0')}.${rest % 10}`;
-}
-
-/** A time to the second: `1:05`. */
-export function formatSeconds(ms: number): string {
-  const seconds = Math.round(Math.abs(ms) / 1000);
-  const sign = ms < 0 && seconds > 0 ? '-' : '';
-  return `${sign}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** A ruler label: whole seconds as `1:05`, finer ones (`label` under a second) as `1.25 s`. */
-export function formatTick(ms: number, label: number): string {
-  if (label >= 1000) return formatSeconds(ms);
-  return `${(ms / 1000).toFixed(label < 100 ? 2 : 1)} s`;
-}
-
-/** A length: `12.5 s` under a minute, `1:05` from one. */
-export function formatLength(ms: number): string {
-  return Math.abs(ms) < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatSeconds(ms);
-}
-
-/** A signed offset, `+0.35 s`. */
-export function formatOffset(ms: number): string {
-  return `${ms >= 0 ? '+' : '−'}${(Math.abs(ms) / 1000).toFixed(2)} s`;
 }

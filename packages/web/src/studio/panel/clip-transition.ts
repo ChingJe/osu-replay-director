@@ -18,7 +18,7 @@ import {
   hasCardSide,
   kindOptions,
   transitionOfKind,
-} from '../../transition-choices.ts';
+} from '../../ui/transition-choices.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { joinDescription, joinLabel } from '../timeline/labels.ts';
 import type { PanelContext } from './context.ts';

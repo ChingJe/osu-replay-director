@@ -19,7 +19,8 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { TRANSITION_INFO, joinDescription, joinLabel } from './labels.ts';
+import { TRANSITION_INFO } from '../../ui/transition-choices.ts';
+import { joinDescription, joinLabel } from './labels.ts';
 import type { ViewModel } from './view-model.ts';
 import { place } from './view-parts.ts';
 

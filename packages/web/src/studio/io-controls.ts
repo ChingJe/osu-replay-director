@@ -10,7 +10,7 @@ import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { InOut } from '../project/project.ts';
-import { formatTenths } from './timeline/labels.ts';
+import { formatTenths } from '../ui/time-format.ts';
 
 /** What the controls need of the studio. */
 export interface IoControlsHost {

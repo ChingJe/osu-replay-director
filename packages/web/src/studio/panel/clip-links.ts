@@ -6,7 +6,8 @@
 
 import { clipPlaces, linkOffset } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { clipName, formatOffset } from '../timeline/labels.ts';
+import { clipName } from '../timeline/labels.ts';
+import { formatOffset } from '../../ui/time-format.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, note, section } from './parts.ts';

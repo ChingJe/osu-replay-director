@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import { effectiveTransition } from '@ord/core/edit';
 import type { EditTimeline, Transition } from '@ord/core/edit';
-import { TRANSITION_INFO, joinDescription } from '../src/studio/timeline/labels.ts';
+import { TRANSITION_INFO } from '../src/ui/transition-choices.ts';
+import { joinDescription } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
 const FRAME = 1000 / 60;

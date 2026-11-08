@@ -9,7 +9,7 @@ import type { AudioClip, AudioTrack, ClipPlace, TimelineEdit } from '@ord/core/e
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
-import { formatTenths } from '../timeline/labels.ts';
+import { formatTenths } from '../../ui/time-format.ts';
 import { clipField } from './clip-field.ts';
 import { fadeFields, linkFadesRow } from './clip-fades.ts';
 import type { PanelContext } from './context.ts';

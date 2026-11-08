@@ -1,11 +1,53 @@
 /**
  * What the Inspector and the settings let a transition at a card be set to, in one place: the
  * kinds that can be chosen, the two places the window can lie, and the transition a change of kind
- * makes (it keeps the length, alignment and game sound where the join has a use for them).
+ * makes (it keeps the length, alignment and game sound where the join has a use for them), and
+ * how each kind is named, marked and coloured wherever it is shown.
  */
 
 import type { JoinKind, Transition, TransitionAlign } from '@ord/core/edit';
-import { TRANSITION_INFO } from './studio/timeline/labels.ts';
+
+export interface TransitionInfo {
+  readonly name: string;
+  /** A short mark for the labels and lists. */
+  readonly mark: string;
+  /** The CSS colour of the kind. */
+  readonly colour: string;
+  readonly description: string;
+}
+
+export const TRANSITION_INFO: Readonly<Record<Transition['kind'], TransitionInfo>> = {
+  cut: {
+    name: 'Cut',
+    mark: '✂',
+    colour: 'var(--color-text-3)',
+    description: 'Jump straight to the next part.',
+  },
+  fade: {
+    name: 'Fade through black',
+    mark: '■',
+    colour: 'var(--color-transition-fade)',
+    description: 'Fade out to black, then fade in; it uses the time on both sides of the cut.',
+  },
+  crossfade: {
+    name: 'Crossfade',
+    mark: '⇄',
+    colour: 'var(--color-success)',
+    description: 'Blend the end of one part into the next, across the cut.',
+  },
+  fastForward: {
+    name: 'Fast-forward',
+    mark: '»',
+    colour: 'var(--color-transition-ff)',
+    description: 'Plays the skipped part sped up with a motion-blur look.',
+  },
+  timeJump: {
+    name: 'Time skip card',
+    mark: '⏭',
+    colour: 'var(--color-transition-card)',
+    description: 'A short card over a dimmed frame.',
+  },
+};
 
 /** The kinds a join between plays can have. */
 export const PLAY_KINDS: readonly Transition['kind'][] = [

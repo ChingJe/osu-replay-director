@@ -36,7 +36,7 @@ import { ItemActions } from './item-actions.ts';
 import { LibraryOnline } from './library-online.ts';
 import { TopBar } from './top-bar.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
-import { DifficultyLoader } from './difficulty-loader.ts';
+import { DifficultyLoader } from '../library/difficulty-loader.ts';
 import { LibraryData } from './library-data.ts';
 import { ListHead } from './list-head.ts';
 import { ConditionChips, FilterPanel } from './filter-panel.ts';

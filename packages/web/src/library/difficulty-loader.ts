@@ -6,9 +6,9 @@
 
 import { parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetManifest } from '@ord/core';
-import { beatmapSetFileUrlByName } from '../library/files.ts';
+import { beatmapSetFileUrlByName } from './files.ts';
 import { call } from '../ipc.ts';
-import { LruCache } from './thumbnails.ts';
+import { LruCache } from './lru-cache.ts';
 
 export class DifficultyLoader {
   private readonly parsed = new LruCache<string, Promise<Beatmap | null>>(16);

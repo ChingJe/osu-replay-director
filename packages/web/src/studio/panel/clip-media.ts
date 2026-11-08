@@ -10,7 +10,7 @@ import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
-import { formatLength, formatTenths } from '../timeline/labels.ts';
+import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { ClipMedia } from '../media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';

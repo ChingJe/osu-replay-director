@@ -13,7 +13,12 @@ import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
-import { ALIGN_OPTIONS, CARD_KINDS, kindOptions, transitionOfKind } from '../transition-choices.ts';
+import {
+  ALIGN_OPTIONS,
+  CARD_KINDS,
+  kindOptions,
+  transitionOfKind,
+} from '../ui/transition-choices.ts';
 import { slider } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
