@@ -444,14 +444,22 @@ export class ProjectStore {
 
   /**
    * Every SHA-256 the project files hold, read as text: the files the projects use, those of
-   * projects this version cannot read included. Throws when a file cannot be read, so that
-   * nothing is taken as unused because of it.
+   * projects this version cannot read included, and those of any other `.json` file of the
+   * folder (a project file of an older form is read and never changed). Throws when a file
+   * cannot be read, so that nothing is taken as unused because of it.
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
-    for (const id of await this.#ids()) {
+    let names: string[];
+    try {
+      names = await readdir(this.#folder());
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return hashes;
+      throw error;
+    }
+    for (const name of names.filter((entry) => entry.endsWith('.json'))) {
       try {
-        await scanHashes(this.#file(id), hashes);
+        await scanHashes(path.join(this.#folder(), name), hashes);
       } catch (error) {
         // A project deleted meanwhile uses nothing.
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;

@@ -1,5 +1,5 @@
 /** The files the projects and the settings name are kept when unused files are removed. */
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -74,6 +74,22 @@ describe('removing the files nothing uses', () => {
       true,
     );
     expect(await assets.removeUnused([])).toBe(0);
+  });
+
+  it('keeps a file a project file of an older form names, and leaves that file as it is', async () => {
+    const { assets } = await setup();
+    const folder = path.join(root, 'projects');
+    await mkdir(folder, { recursive: true });
+    // Named by a hash of 32 characters, as the files of projects were before they had ids.
+    const old = path.join(folder, `${'0'.repeat(32)}.json`);
+    const text = `{"format":"x","version":1,"key":"auto:${'b'.repeat(32)}","project":{"picture":"${TINY_PNG_SHA256}"}}\n`;
+    await writeFile(old, text);
+    expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.removeUnused([])).toBe(0);
+    expect(await readFile(old, 'utf-8')).toBe(text);
+    // Without it the file would be unused.
+    await rm(old);
+    expect(await assets.removeUnused([])).toBe(1);
   });
 
   it('keeps a file the portable settings name', async () => {
