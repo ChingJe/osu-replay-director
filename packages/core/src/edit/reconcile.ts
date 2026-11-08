@@ -104,8 +104,13 @@ function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAud
   );
 }
 
-/** Removes the clips `gone` (and links that name them); the tracks they leave empty go too. */
-export function removeClips(timeline: EditTimeline, gone: ReadonlySet<string>): void {
+/**
+ * Removes the clips `gone` (and the links that name them) from `timeline`, in place; the tracks
+ * they leave empty go too, and so do the groups left without tracks. A clip that followed a video
+ * track that went follows none from now on (a time line whose clip follows a track that is not
+ * there fails its check).
+ */
+export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: ReadonlySet<string>): void {
   if (gone.size === 0) return;
   timeline.links = timeline.links.filter((link) => !gone.has(link.video) && !gone.has(link.audio));
   const emptied = new Set<string>();
@@ -117,6 +122,13 @@ export function removeClips(timeline: EditTimeline, gone: ReadonlySet<string>): 
   }
   timeline.video = timeline.video.filter((track) => !emptied.has(track.id));
   timeline.audio = timeline.audio.filter((track) => !emptied.has(track.id));
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'element' && clip.follows !== null && emptied.has(clip.follows)) {
+        clip.follows = null;
+      }
+    }
+  }
   const used = new Set(
     [...timeline.video, ...timeline.audio].flatMap((track) =>
       track.group === null ? [] : [track.group],
@@ -225,7 +237,7 @@ export function reconcileElementClips(
     )
       gone.add(id);
   }
-  removeClips(result, gone);
+  removeClipsAndEmptyTracks(result, gone);
 
   /** Whether the layout's place, turn or opacity of `element` differ from what `previous` had. */
   const placeChanged = (element: Readonly<PlacedElement>): boolean => {
@@ -274,7 +286,7 @@ export function reconcileElementClips(
         if (hasSound(element) && sounds.length === 0) {
           addSound(result, element, `element-${index + 1}`, clips, taken);
         } else if (!hasSound(element) && sounds.length > 0) {
-          removeClips(result, new Set(sounds.map((sound) => sound.id)));
+          removeClipsAndEmptyTracks(result, new Set(sounds.map((sound) => sound.id)));
         }
       }
       return;

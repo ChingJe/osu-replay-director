@@ -238,6 +238,56 @@ describe('removeAssetUses', () => {
     expect(removeAssetUses(layout(), tl, PICTURE)).toMatchObject({ ok: true, changed: true });
   });
 
+  it('makes a clip that followed a track the removal empties follow none, and the time line stays valid', () => {
+    const tl = scenario();
+    const text = tl.video[2]!.clips[0]!;
+    if (text.kind !== 'element') throw new Error('not an element clip');
+    // The text follows the track of the video, which the removal takes away.
+    text.follows = 'back';
+    const result = removeAssetUses(layout(), tl, VIDEO);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.timeline.video.map((t) => t.id)).toEqual(['logo', 'words']);
+    const kept = result.timeline.video[1]!.clips[0]!;
+    expect(kept.kind === 'element' && kept.follows).toBeNull();
+    expect(valid(result.timeline, result.layout)).toBeNull();
+  });
+
+  it('keeps the follows of a clip whose track stays', () => {
+    const tl = scenario();
+    const text = tl.video[2]!.clips[0]!;
+    if (text.kind !== 'element') throw new Error('not an element clip');
+    text.follows = 'logo';
+    const result = removeAssetUses(layout(), tl, VIDEO);
+    if (!result.ok) throw new Error(result.reason);
+    const kept = result.timeline.video[1]!.clips[0]!;
+    expect(kept.kind === 'element' && kept.follows).toBe('logo');
+    expect(valid(result.timeline, result.layout)).toBeNull();
+  });
+
+  it('refuses when a clip on a locked track follows a track the removal empties', () => {
+    const tl = scenario();
+    const text = tl.video[2]!.clips[0]!;
+    if (text.kind !== 'element') throw new Error('not an element clip');
+    text.follows = 'back';
+    tl.video[2]!.locked = true;
+    const result = removeAssetUses(layout(), tl, VIDEO);
+    expect(result).toMatchObject({ ok: false });
+    expect(!result.ok && result.reason).toContain('V3 is locked');
+    // Unlocked, the same removal goes through.
+    tl.video[2]!.locked = false;
+    expect(removeAssetUses(layout(), tl, VIDEO)).toMatchObject({ ok: true });
+  });
+
+  it('gives back the layout itself when no element goes with the file', () => {
+    const ly = layout();
+    const result = removeAssetUses(ly, scenario(), SOUND);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.layout).toBe(ly);
+    const gone = removeAssetUses(ly, scenario(), PICTURE);
+    if (!gone.ok) throw new Error(gone.reason);
+    expect(gone.layout).not.toBe(ly);
+  });
+
   it('does not change its inputs', () => {
     const ly = layout();
     const tl = scenario();

@@ -8,6 +8,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { jobAssetHashes } from '../layout/layout-assets.ts';
 import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
@@ -15,7 +16,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { isLocked, trackLabel } from './ops/draft.ts';
-import { removeClips } from './reconcile.ts';
+import { removeClipsAndEmptyTracks } from './reconcile.ts';
 
 /** An element of the layout that names the file. */
 export interface AssetElementUse {
@@ -52,14 +53,9 @@ function elementsNaming(
   sha256: string,
   registry: StyleRegistry,
 ): PlacedElement[] {
-  return layout.elements.filter((element) => {
-    const style = registry.get(element.styleId);
-    return Object.entries(element.options).some(
-      ([key, value]) =>
-        value === sha256 &&
-        style?.options.some((o) => o.key === key && o.kind === 'asset') === true,
-    );
-  });
+  return layout.elements.filter((element) =>
+    jobAssetHashes({ elements: [element] }, registry).has(sha256),
+  );
 }
 
 const nameOfElement = (element: Readonly<PlacedElement>): string =>
@@ -153,13 +149,36 @@ export function removeAssetUses(
     const track = tracks.find((t) => t.clips.some((clip) => clip.id === use.id))!;
     if (isLocked(timeline, track)) return { ok: false, reason: `${use.track} is locked` };
   }
+  const doomed = new Set(uses.clips.map((use) => use.id));
+  // The video tracks the removal empties: clips on other tracks that follow them follow none after.
+  const emptied = new Set(
+    timeline.video
+      .filter((track) => track.clips.length > 0 && track.clips.every((clip) => doomed.has(clip.id)))
+      .map((track) => track.id),
+  );
+  for (const track of timeline.video) {
+    if (emptied.has(track.id) || !isLocked(timeline, track)) continue;
+    const follower = track.clips.some(
+      (clip) => clip.kind === 'element' && clip.follows !== null && emptied.has(clip.follows),
+    );
+    if (follower) {
+      return {
+        ok: false,
+        reason: `${trackLabel(timeline, track)} is locked, and a clip on it follows a track this would remove`,
+      };
+    }
+  }
   const gone = new Set(uses.elements.map((element) => element.id));
   const next = copyData(timeline) as EditTimeline;
-  removeClips(next, new Set(uses.clips.map((use) => use.id)));
+  removeClipsAndEmptyTracks(next, doomed);
   return {
     ok: true,
     changed: true,
-    layout: { ...layout, elements: layout.elements.filter((element) => !gone.has(element.id)) },
+    // The layout object itself when no element goes (only sound clips of the file): the look is not edited.
+    layout:
+      gone.size === 0
+        ? (layout as VideoLayout)
+        : { ...layout, elements: layout.elements.filter((element) => !gone.has(element.id)) },
     timeline: next,
     uses,
   };
