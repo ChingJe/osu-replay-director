@@ -164,7 +164,7 @@ export class MediaTab {
       missing
         ? el('span', { class: 'studio-media__offline', attrs: { 'data-offline': '' } }, [
             el('b', { text: 'Media offline' }),
-            ' Restore it from the system trash, or replace it from the panel of a clip that uses it.',
+            ' Restore it from the system trash, or replace it from a clip’s panel.',
           ])
         : null,
     ]);
