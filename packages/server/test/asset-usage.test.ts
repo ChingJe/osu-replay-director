@@ -1,0 +1,144 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  TINY_PNG,
+  TINY_PNG_SHA256,
+  layoutPresetWithAsset,
+  sampleLayoutPreset,
+} from '../../../test-support/layout-presets.ts';
+import { AssetLibrary } from '../src/assets/asset-library.ts';
+import { assetUsage } from '../src/assets/asset-usage.ts';
+import type { AssetUsageSources } from '../src/assets/asset-usage.ts';
+import { LayoutPresetService } from '../src/layout-presets/service.ts';
+import { ProjectService } from '../src/projects/service.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+let root: string;
+let jobs: string[][];
+
+const HASH = TINY_PNG_SHA256;
+const OTHER = 'e'.repeat(64);
+const META = {
+  name: 'Cut',
+  plays: [{ kind: 'replay' as const, hash: 'a'.repeat(32) }],
+  title: 'Song [Hard]',
+  subtitle: 'Auto',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 1,
+};
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  jobs = [];
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+async function sources() {
+  const assets = new AssetLibrary({
+    folder: () => path.join(root, 'assets'),
+    inUse: async () => [],
+  });
+  const projects = new ProjectService({
+    assets,
+    library: {} as never,
+    resolveFile: async () => null,
+    appVersion: '0.0.0-test',
+    libraryDir: () => root,
+    onChange: () => {},
+    warn: () => {},
+  });
+  const layoutPresets = new LayoutPresetService({
+    assets,
+    libraryDir: () => root,
+    skins: async () => [],
+    ffmpegReady: async () => false,
+    onChange: () => {},
+    warn: () => {},
+  });
+  const file = path.join(root, 'logo.png');
+  await writeFile(file, TINY_PNG);
+  await assets.addFile(file, ['png']);
+  const read: AssetUsageSources = {
+    projects: () => projects.fileUses(),
+    layoutPresets: () => layoutPresets.fileUses(),
+    queuedJobs: () => jobs,
+  };
+  return { projects, layoutPresets, read };
+}
+
+describe('assetUsage', () => {
+  it('names the projects whose files hold the hash, the most recently changed first', async () => {
+    const { projects, read } = await sources();
+    await projects.save('aaaaaaaaaaaa', { ...META, name: 'Old' }, { media: [HASH] }, true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await projects.save('bbbbbbbbbbbb', { ...META, name: 'New' }, { layout: { file: HASH } }, true);
+    await projects.save('cccccccccccc', { ...META, name: 'Without' }, { layout: {} }, true);
+    const [usage] = await assetUsage(read, [HASH]);
+    expect(usage).toEqual({
+      sha256: HASH,
+      projects: [
+        { id: 'bbbbbbbbbbbb', name: 'New', title: 'Song [Hard]' },
+        { id: 'aaaaaaaaaaaa', name: 'Old', title: 'Song [Hard]' },
+      ],
+      layoutPresets: [],
+      queuedJobs: 0,
+    });
+  });
+
+  it('names the layout presets that pack or name the file', async () => {
+    const { layoutPresets, read } = await sources();
+    await layoutPresets.save(null, layoutPresetWithAsset());
+    await layoutPresets.save(null, sampleLayoutPreset('Plain'));
+    const [usage] = await assetUsage(read, [HASH]);
+    expect(usage!.layoutPresets.map((preset) => preset.name)).toEqual(['Look with a logo']);
+    expect(usage!.projects).toEqual([]);
+  });
+
+  it('counts the unfinished jobs of the queue that list the file', async () => {
+    const { read } = await sources();
+    jobs = [[HASH, OTHER], [OTHER], [HASH]];
+    const usage = await assetUsage(read, [HASH, OTHER]);
+    expect(usage.map((entry) => entry.queuedJobs)).toEqual([2, 2]);
+  });
+
+  it('answers each file asked for, in order, empty for one nothing names', async () => {
+    const { read } = await sources();
+    expect(await assetUsage(read, [OTHER, HASH])).toEqual([
+      { sha256: OTHER, projects: [], layoutPresets: [], queuedJobs: 0 },
+      { sha256: HASH, projects: [], layoutPresets: [], queuedJobs: 0 },
+    ]);
+    expect(await assetUsage(read, [])).toEqual([]);
+  });
+
+  it('with null answers for every file something names, and none for the others', async () => {
+    const { projects, layoutPresets, read } = await sources();
+    expect(await assetUsage(read, null)).toEqual([]);
+    await projects.save('aaaaaaaaaaaa', META, { media: [HASH] }, true);
+    await layoutPresets.save(null, layoutPresetWithAsset());
+    jobs = [[OTHER]];
+    const all = await assetUsage(read, null);
+    expect(all.map((entry) => entry.sha256).sort()).toEqual([HASH, OTHER].sort());
+    expect(all.find((entry) => entry.sha256 === OTHER)).toMatchObject({
+      queuedJobs: 1,
+      projects: [],
+    });
+    expect(all.find((entry) => entry.sha256 === HASH)).toMatchObject({
+      projects: [{ id: 'aaaaaaaaaaaa' }],
+      layoutPresets: [{ name: 'Look with a logo' }],
+    });
+  });
+
+  it('leaves out a project file that cannot be read as a project', async () => {
+    const { projects, read } = await sources();
+    await projects.save('aaaaaaaaaaaa', META, { media: [HASH] }, true);
+    await writeFile(path.join(root, 'projects', 'bbbbbbbbbbbb.json'), `{"x":"${HASH}"}\n`);
+    const [usage] = await assetUsage(read, [HASH]);
+    expect(usage!.projects.map((project) => project.id)).toEqual(['aaaaaaaaaaaa']);
+  });
+});

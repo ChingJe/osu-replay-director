@@ -450,6 +450,7 @@ app
       layoutPresets: started.layoutPresets,
       projects: started.projects,
       assets: started.assets,
+      assetUsage: (sha256) => started.assetUsage(sha256),
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {

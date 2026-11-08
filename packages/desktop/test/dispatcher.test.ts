@@ -168,6 +168,8 @@ function rejectingServiceHandlers() {
     'dialog.pickAsset': reject,
     'assets.removeUnused': reject,
     'assets.unusedSize': reject,
+    'assets.usage': reject,
+    'assets.trash': reject,
     'settings.read': reject,
     'settings.writePortable': reject,
     'settings.writeMachine': reject,

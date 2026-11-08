@@ -94,6 +94,18 @@ export class LayoutPresetStore {
     return read.filter((entry) => entry !== null).sort(byName);
   }
 
+  /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
+  async hashesOf(id: string): Promise<Set<string>> {
+    const hashes = new Set<string>();
+    try {
+      await scanHashes(this.#file(id), hashes);
+    } catch (error) {
+      // A layout preset deleted meanwhile uses nothing.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    return hashes;
+  }
+
   /**
    * Every SHA-256 the layout presets' files hold, read as text: the files the layout presets pack, those of
    * layout presets this version cannot read (made by a newer one, or larger than this one takes)

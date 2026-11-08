@@ -3,13 +3,17 @@
  * main process adds the open dialog. The page never sends or receives a path: the file chosen
  * is read, checked and added here, and the page gets the file's hash, kind and name.
  */
-import type { AssetChannels, AssetType } from '@ord/core';
-import type { AssetLibrary } from '@ord/server';
+import type { AssetChannels, AssetType, AssetUsage } from '@ord/core';
+import type { AssetLibrary, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 
 export interface AssetHandlerContext {
   assets: AssetLibrary;
+  /** Who uses the files of the asset folder (the projects, layout presets and queued jobs). */
+  assetUsage(sha256: readonly string[] | null): Promise<AssetUsage[]>;
+  /** Moves a file to the system's trash. */
+  trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
 }
@@ -64,5 +68,10 @@ export function createAssetHandlers(
     },
     'assets.removeUnused': async ({ keep }) => ({ removed: await assets.removeUnused(keep) }),
     'assets.unusedSize': ({ keep }) => assets.unusedSize(keep),
+    'assets.usage': ({ sha256 }) => context.assetUsage(sha256),
+    'assets.trash': async ({ sha256 }) => {
+      await assets.trash(sha256, context.trashItem);
+      return null;
+    },
   };
 }

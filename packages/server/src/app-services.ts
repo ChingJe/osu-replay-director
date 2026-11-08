@@ -8,7 +8,7 @@
 
 import path from 'node:path';
 import { OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
-import type { IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
+import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { describeExportJob } from './export/describe-job.ts';
@@ -34,6 +34,7 @@ import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { AssetLibrary } from './assets/asset-library.ts';
+import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
@@ -103,6 +104,8 @@ export interface AppServices {
   projects: ProjectService;
   /** The files of the elements the user adds (`assets.*`). */
   assets: AssetLibrary;
+  /** Who uses the files of the asset folder (`assets.usage`). */
+  assetUsage(sha256: readonly string[] | null): Promise<AssetUsage[]>;
   /** The settings: the portable ones in the library folder, those of this computer beside it. */
   settings: SettingsStore;
   /**
@@ -292,6 +295,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...(await settings.hashes()),
       ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
     ],
+    // What a render under way reads must not be moved to the trash.
+    reading: () =>
+      exports
+        .state()
+        .items.filter((item) => item.state === 'running' || item.state === 'cancelling')
+        .flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
   });
   // Temporary files a crash left in the asset folder.
   void assets
@@ -335,6 +344,19 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     layoutPresets,
     projects,
     assets,
+    assetUsage: (sha256) =>
+      assetUsage(
+        {
+          projects: () => projects.fileUses(),
+          layoutPresets: () => layoutPresets.fileUses(),
+          queuedJobs: () =>
+            exports
+              .state()
+              .items.filter((item) => !['done', 'failed', 'cancelled'].includes(item.state))
+              .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
+        },
+        sha256,
+      ),
     settings,
     emit,
     start(startOptions) {

@@ -34,6 +34,8 @@ import {
 import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { isTrashLock } from '../library/delete-items.ts';
+import type { TrashItem } from '../library/delete-items.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
@@ -80,6 +82,11 @@ export interface AssetLibraryOptions {
    * cannot tell (then nothing is removed).
    */
   inUse(): Promise<Iterable<string>>;
+  /**
+   * The hashes of the files something is reading right now (a running export): such a file is
+   * not moved to the trash. None when it is not given.
+   */
+  reading?(): Iterable<string>;
   /** The time now, ms since 1970 (the system's by default; tests pass their own). */
   now?: () => number;
 }
@@ -298,6 +305,43 @@ export class AssetLibrary {
       }
       return gone.length;
     });
+  }
+
+  /**
+   * Moves the file `sha256` to the system's trash with `trash` (its name in `names.json` stays,
+   * so that the file is named again when the user restores it). NOT_FOUND when the folder has
+   * no such file; IN_USE, the file staying, when an export is reading it or the system cannot
+   * move it because another program holds it open.
+   */
+  trash(sha256: string, trash: TrashItem): Promise<void> {
+    return this.exclusive(async () => {
+      const found = await this.#locate(sha256);
+      if (found === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
+      if ([...(this.#options.reading?.() ?? [])].includes(sha256)) {
+        throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
+      }
+      try {
+        await trash(found);
+      } catch (error) {
+        if (isTrashLock(error)) {
+          throw new OrdError('IN_USE', 'That file is in use; close what uses it and try again.');
+        }
+        throw error;
+      }
+    });
+  }
+
+  /** The path of the file `sha256` in the folder, whichever its kind; null when it has none. */
+  async #locate(sha256: string): Promise<string | null> {
+    for (const type of ASSET_TYPES) {
+      const file = this.files.file({ sha256, type });
+      try {
+        if ((await stat(file)).isFile()) return file;
+      } catch {
+        // Not of this kind.
+      }
+    }
+    return null;
   }
 
   /**

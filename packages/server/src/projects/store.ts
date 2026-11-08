@@ -422,6 +422,18 @@ export class ProjectStore {
     }
   }
 
+  /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */
+  async hashesOf(id: string): Promise<Set<string>> {
+    const hashes = new Set<string>();
+    try {
+      await scanHashes(this.#file(id), hashes);
+    } catch (error) {
+      // A project deleted meanwhile uses nothing.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    return hashes;
+  }
+
   /**
    * Every SHA-256 the project files hold, read as text: the files the projects use, those of
    * projects this version cannot read included, and those of any other `.json` file of the

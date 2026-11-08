@@ -27,6 +27,9 @@ function isHashes(value: unknown): boolean {
   );
 }
 
+/** A hash, or null for every file. */
+const isOptionalHashes = (value: unknown): boolean => value === null || isHashes(value);
+
 export const ASSET_VALIDATORS: {
   readonly [C in keyof AssetChannels]: (request: unknown) => boolean;
 } = {
@@ -34,4 +37,9 @@ export const ASSET_VALIDATORS: {
   'dialog.pickAsset': (value) => hasExactKeys(value, ['types']) && isAssetTypes(value.types),
   'assets.removeUnused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
   'assets.unusedSize': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
+  'assets.usage': (value) => hasExactKeys(value, ['sha256']) && isOptionalHashes(value.sha256),
+  'assets.trash': (value) =>
+    hasExactKeys(value, ['sha256']) &&
+    typeof value.sha256 === 'string' &&
+    SHA256_HEX.test(value.sha256),
 };

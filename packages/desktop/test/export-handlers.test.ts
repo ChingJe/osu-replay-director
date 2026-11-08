@@ -78,6 +78,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
+    assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: async () => null,
     ...extra,

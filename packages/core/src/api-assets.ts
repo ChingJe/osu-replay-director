@@ -21,6 +21,17 @@ export interface AssetInfo extends AssetRef {
   durationMs: number | null;
 }
 
+/** Who uses a file of the asset folder besides the page that asks (see `assets.usage`). */
+export interface AssetUsage {
+  sha256: string;
+  /** The projects whose files name it, the most recently changed first. */
+  projects: { id: string; name: string; title: string }[];
+  /** The layout presets whose files name it, by name. */
+  layoutPresets: { id: string; name: string }[];
+  /** How many jobs of the export queue that are not finished name it. */
+  queuedJobs: number;
+}
+
 export interface AssetChannels {
   /** Every file of the asset folder, by name. */
   'assets.list': { request: EmptyRequest; response: AssetInfo[] };
@@ -45,6 +56,20 @@ export interface AssetChannels {
    * what the settings tell before the user removes them.
    */
   'assets.unusedSize': { request: { keep: string[] }; response: { files: number; bytes: number } };
+  /**
+   * Which projects, layout presets and queued export jobs name each of the files `sha256` (the
+   * main process reads their files, as it does to tell which files are unused): one entry per
+   * file asked for, with empty lists for a file nothing names. With `sha256` null, an entry for
+   * every file something names (and none for the others).
+   */
+  'assets.usage': { request: { sha256: string[] | null }; response: AssetUsage[] };
+  /**
+   * Moves the file `sha256` of the asset folder to the system's trash; the file is restored by
+   * the user from the trash, and the application finds it again where it was. NOT_FOUND when
+   * the folder has no such file; IN_USE when it cannot be moved (an export is reading it, or
+   * another program holds it open), in which case it stays.
+   */
+  'assets.trash': { request: { sha256: string }; response: null };
 }
 
 /** The names of {@link AssetChannels}; `IPC_CHANNELS` includes them. */
@@ -53,4 +78,6 @@ export const ASSET_IPC_CHANNELS = [
   'dialog.pickAsset',
   'assets.removeUnused',
   'assets.unusedSize',
+  'assets.usage',
+  'assets.trash',
 ] as const satisfies readonly (keyof AssetChannels)[];

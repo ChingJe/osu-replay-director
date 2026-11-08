@@ -182,6 +182,7 @@ export const REFUSED_WHILE_MOVING = [
   'dialog.pickAsset',
   'assets.removeUnused',
   'assets.unusedSize',
+  'assets.trash',
   // The portable settings are a file of the library folder.
   'settings.writePortable',
   'settings.exportFile',

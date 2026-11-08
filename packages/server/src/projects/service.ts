@@ -97,6 +97,20 @@ export class ProjectService {
     return this.#store.hashes();
   }
 
+  /**
+   * The readable projects with the files each names, the most recently changed first (what
+   * `assets.usage` tells of the projects). Throws when a project file cannot be read.
+   */
+  async fileUses(): Promise<{ id: string; name: string; title: string; hashes: Set<string> }[]> {
+    const uses: { id: string; name: string; title: string; hashes: Set<string> }[] = [];
+    for (const summary of await this.#store.list()) {
+      if (summary.meta === null) continue;
+      const { name, title } = summary.meta;
+      uses.push({ id: summary.id, name, title, hashes: await this.#store.hashesOf(summary.id) });
+    }
+    return uses;
+  }
+
   /** Writes the project file `id` as the `.ordproject` file `file` (see `projects.exportFile`). */
   exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
     return this.#transfer.exportFile(id, pack, file);

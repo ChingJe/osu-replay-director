@@ -22,7 +22,7 @@ export type TrashItem = (path: string) => Promise<void>;
  * Whether a failure to move `error`'s file to the trash is a lock: an errno lock code, or the
  * message Windows gives a file another program holds open (the trash reports no code).
  */
-function isTrashLock(error: unknown): boolean {
+export function isTrashLock(error: unknown): boolean {
   if (isLockError(error)) return true;
   const message = error instanceof Error ? error.message : String(error);
   // 0x80070020 and 0x80070021: the sharing and lock violations of a file held open on Windows.

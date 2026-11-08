@@ -153,6 +153,7 @@ function setup(results: ImportResult[] = []) {
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
+    assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: vi.fn(async () => null),
   };
@@ -636,6 +637,7 @@ describe('library files', () => {
       'dialog.pickAsset': { types: ['png'] },
       'assets.removeUnused': { keep: [] },
       'assets.unusedSize': { keep: [] },
+      'assets.trash': { sha256: 'c'.repeat(64) },
       'settings.writePortable': { settings: {} },
       'settings.exportFile': { settings: {} },
     };

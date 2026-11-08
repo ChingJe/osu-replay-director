@@ -26,7 +26,15 @@ function setup(picked: string[]) {
     now: () => Date.now() + 60 * 60 * 1000,
   });
   const showOpenDialog = vi.fn(async () => picked);
-  return { handlers: createAssetHandlers({ assets, showOpenDialog }), showOpenDialog };
+  return {
+    handlers: createAssetHandlers({
+      assets,
+      assetUsage: async () => [],
+      trashItem: async () => {},
+      showOpenDialog,
+    }),
+    showOpenDialog,
+  };
 }
 
 describe('asset handlers', () => {
@@ -93,5 +101,72 @@ describe('asset handlers', () => {
     }
     expect(isValidRequest('assets.list', {})).toBe(true);
     expect(isValidRequest('assets.list', { path: '/x' })).toBe(false);
+    // Usage: some files, or every file (null); trashing: one hash and nothing else.
+    expect(isValidRequest('assets.usage', { sha256: [hash] })).toBe(true);
+    expect(isValidRequest('assets.usage', { sha256: [] })).toBe(true);
+    expect(isValidRequest('assets.usage', { sha256: null })).toBe(true);
+    for (const bad of [{}, { sha256: hash }, { sha256: ['../x'] }, { sha256: [hash], keep: [] }]) {
+      expect(isValidRequest('assets.usage', bad), JSON.stringify(bad)).toBe(false);
+    }
+    expect(isValidRequest('assets.trash', { sha256: hash })).toBe(true);
+    for (const bad of [
+      {},
+      { sha256: null },
+      { sha256: [hash] },
+      { sha256: '../x' },
+      { sha256: hash.toUpperCase() },
+      { sha256: hash, path: '/x' },
+    ]) {
+      expect(isValidRequest('assets.trash', bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('answer the usage the context tells, and ask for the files named', async () => {
+    const hash = 'a'.repeat(64);
+    const usage = [{ sha256: hash, projects: [], layoutPresets: [], queuedJobs: 1 }];
+    const asked: unknown[] = [];
+    const assets = new AssetLibrary({
+      folder: () => path.join(root, 'assets'),
+      inUse: async () => [],
+    });
+    const handlers = createAssetHandlers({
+      assets,
+      assetUsage: async (sha256) => {
+        asked.push(sha256);
+        return usage;
+      },
+      trashItem: async () => {},
+      showOpenDialog: async () => [],
+    });
+    expect(await handlers['assets.usage']({ sha256: [hash] })).toEqual(usage);
+    expect(await handlers['assets.usage']({ sha256: null })).toEqual(usage);
+    expect(asked).toEqual([[hash], null]);
+  });
+
+  it('move a file of the folder to the trash the context has, and tell NOT_FOUND for another', async () => {
+    const file = path.join(root, 'logo.png');
+    await writeFile(file, solidPng(2, 2, [9, 9, 9, 255]));
+    const trashed: string[] = [];
+    const assets = new AssetLibrary({
+      folder: () => path.join(root, 'assets'),
+      inUse: async () => [],
+      now: () => Date.now() + 60 * 60 * 1000,
+    });
+    const handlers = createAssetHandlers({
+      assets,
+      assetUsage: async () => [],
+      trashItem: async (item) => {
+        trashed.push(path.basename(item));
+        await rm(item);
+      },
+      showOpenDialog: async () => [file],
+    });
+    const added = await handlers['dialog.pickAsset']({ types: ['png'] });
+    expect(await handlers['assets.trash']({ sha256: added!.sha256 })).toBeNull();
+    expect(trashed).toEqual([`${added!.sha256}.png`]);
+    expect(await handlers['assets.list']({})).toEqual([]);
+    await expect(handlers['assets.trash']({ sha256: added!.sha256 })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

@@ -163,6 +163,8 @@ describe('channelAllowed', () => {
       'dialog.pickAsset',
       'assets.removeUnused',
       'assets.unusedSize',
+      'assets.usage',
+      'assets.trash',
       'shell.openFolder',
       'window.setFullScreen',
       'window.closeAnswer',

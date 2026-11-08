@@ -107,6 +107,18 @@ export class LayoutPresetService {
     return this.#store.hashes();
   }
 
+  /**
+   * The readable layout presets with the files each names, by name (what `assets.usage` tells of
+   * the layout presets). Throws when a layout preset's file cannot be read.
+   */
+  async fileUses(): Promise<{ id: string; name: string; hashes: Set<string> }[]> {
+    const uses: { id: string; name: string; hashes: Set<string> }[] = [];
+    for (const { id, layoutPreset } of await this.#store.list()) {
+      uses.push({ id, name: layoutPreset.manifest.name, hashes: await this.#store.hashesOf(id) });
+    }
+    return uses;
+  }
+
   /** Saves `layoutPreset` under `id` (a new layout preset when null); every file it packs must be here. */
   async save(id: string | null, layoutPreset: LayoutPreset): Promise<StoredLayoutPreset> {
     const problem = checkLayoutPreset(layoutPreset);
