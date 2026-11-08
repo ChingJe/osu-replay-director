@@ -10,15 +10,17 @@ import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
 const OTHER = 'e'.repeat(64);
+const SOUND = 'c'.repeat(64);
 
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
-  assetType: () => 'png',
+  assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : 'png'),
   knownAssets: () =>
     new Map([
+      [SOUND, { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: 2000 }],
       [PICTURE, { sha256: PICTURE, type: 'png', name: 'logo.png', bytes: 1, durationMs: null }],
       [OTHER, { sha256: OTHER, type: 'png', name: 'other.png', bytes: 1, durationMs: null }],
     ]),
-  mediaLengths: () => new Map(),
+  mediaLengths: () => new Map([[SOUND, 2000]]),
 }));
 
 const { addAndReport } = await import('../src/studio/library-add.ts');
@@ -53,6 +55,27 @@ describe('adding a library file to the time line', () => {
     expect(state.undo()).not.toBeNull();
     expect(state.project.media).toEqual([]);
     expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('lists a sound file too, as one step with its clip', async () => {
+    const state = newState(project(), FACTS);
+    const told: string[] = [];
+    await addAndReport(state, { kind: 'file', sha256: SOUND }, OPTIONS, (p) => told.push(p));
+    expect(told).toEqual([]);
+    expect(state.project.media).toEqual([{ sha256: SOUND, type: 'wav', name: 'voice.wav' }]);
+    expect(
+      state.timeline.audio.some((track) =>
+        track.clips.some(
+          (clip) =>
+            clip.kind === 'media' &&
+            clip.source.kind === 'asset' &&
+            clip.source.asset.sha256 === SOUND,
+        ),
+      ),
+    ).toBe(true);
+    expect(state.undo()).not.toBeNull();
+    expect(state.project.media).toEqual([]);
     expect(state.undoLabel).toBeNull();
   });
 

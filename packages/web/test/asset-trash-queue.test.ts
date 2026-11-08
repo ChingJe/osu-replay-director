@@ -8,6 +8,8 @@ import type { AssetInfo } from '@ord/core';
 const calls: { channel: string; request: unknown }[] = [];
 let listing: AssetInfo[] = [];
 let trashFails: { code: string } | null = null;
+/** While set, a call of `assets.trash` waits for it (the move is under way). */
+let hold: Promise<void> | null = null;
 
 vi.mock('../src/ipc.ts', () => {
   class IpcCallError extends Error {
@@ -23,6 +25,7 @@ vi.mock('../src/ipc.ts', () => {
       calls.push({ channel, request });
       if (channel === 'assets.list') return listing;
       if (channel === 'assets.trash') {
+        await hold;
         if (trashFails !== null) throw new IpcCallError(trashFails.code, 'refused');
         listing = listing.filter(
           (asset) => asset.sha256 !== (request as { sha256: string }).sha256,
@@ -54,6 +57,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   calls.length = 0;
   trashFails = null;
+  hold = null;
   listing = [info(SHA)];
   await refreshAssets();
 });
@@ -103,6 +107,24 @@ describe('a file deleted from the library', () => {
     expect(hasAsset(SHA)).toBe(false);
     await vi.advanceTimersByTimeAsync(GRACE_MS * 2);
     expect(trashCalls()).toHaveLength(1);
+  });
+
+  it('cannot be taken back once the move is under way', async () => {
+    let release: () => void = () => {};
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const settled = vi.fn();
+    startTrash(SHA, 'logo.png', settled);
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+    expect(trashCalls()).toHaveLength(1);
+    expect(undoTrash(SHA)).toBe(false);
+    // Still counted as missing while the move finishes.
+    expect(hasAsset(SHA)).toBe(false);
+    release();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(settled).toHaveBeenCalledWith(null);
+    expect(hasAsset(SHA)).toBe(false);
   });
 
   it('goes to the trash at once when the studio is left, whatever time is left', async () => {
