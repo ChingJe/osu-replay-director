@@ -57,6 +57,9 @@ export interface VersionOpsHost {
   changed(): void;
 }
 
+/** How many times the changes made while another version is read are written before it gives up. */
+const MAX_ROUNDS = 5;
+
 export class VersionOps {
   private readonly h: VersionOpsHost;
   /** A file operation is under way: changes made meanwhile are written once it is over. */
@@ -174,6 +177,14 @@ export class VersionOps {
         await call('projects.setAside', { id });
         throw new Error('That version could not be used, so it was set aside.');
       }
+      // What was changed on this version while the other was read is written to this one first,
+      // until nothing more comes (the state is replaced in the same turn the last check is made).
+      for (let round = 0; this.missed; round++) {
+        if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
+        this.missed = false;
+        this.h.queueWrite(state);
+        await flushProjects();
+      }
       const { project, origin } = projectOf(opened, this.h.rules(), facts);
       // A time line that cannot be used is made again, and its file set aside before that is written.
       if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
@@ -183,8 +194,6 @@ export class VersionOps {
       ident.createdAt = stored.meta.createdAt;
       ident.hasFile = origin !== 'rebuilt';
       ident.storedAt = stored.modifiedAt;
-      // What was changed on the other version before it went is in its file.
-      this.missed = false;
       this.h.changed();
     } finally {
       this.endOperation(state);

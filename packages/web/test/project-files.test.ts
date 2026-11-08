@@ -62,6 +62,8 @@ function page() {
     failGet: boolean;
     failAside: boolean;
     asideGate: Promise<void> | null;
+    /** Holds the answer to every read until it settles. */
+    getGate: Promise<void> | null;
     /** Holds the answer to every save until it settles. */
     saveGate: Promise<void> | null;
   } = {
@@ -70,6 +72,7 @@ function page() {
     failGet: false,
     failAside: false,
     asideGate: null,
+    getGate: null,
     saveGate: null,
   };
   const events = new Map<string, Set<() => void>>();
@@ -140,6 +143,7 @@ function page() {
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
       }
       if (channel === 'projects.get') {
+        await state.getGate;
         if (state.failGet) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
         if (state.damaged) return { ok: true, value: { status: 'damaged' } };
         return files.has(request.id)
@@ -789,6 +793,27 @@ describe('a project host', () => {
     expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
     expect(saves(calls).at(-1)!.request).toMatchObject({ id: ID_B, create: false });
     expect(metas.get(ID_B)!.name).toBe('Other');
+  });
+
+  it('writes a change made while the other version is read to the version it was made in', async () => {
+    const { files, state } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    let release!: () => void;
+    state.getGate = new Promise<void>((resolve) => (release = resolve));
+    const switching = projects.file.switchTo(ID_B);
+    await vi.advanceTimersByTimeAsync(10);
+    // Edited after the open version was written, before the other one has been read.
+    projects.state!.commit({ layoutPresetId: 'late edit' }, 'Edit');
+    release();
+    state.getGate = null;
+    await switching;
+    await flushProjects();
+    expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'late edit' });
+    expect(projects.id).toBe(ID_B);
+    expect(projects.state!.committed.layoutPresetId).toBe('other');
+    expect(files.get(ID_B)).toMatchObject({ layoutPresetId: 'other' });
   });
 
   it('stays on the version it has when the one asked for is gone, damaged or unusable', async () => {
