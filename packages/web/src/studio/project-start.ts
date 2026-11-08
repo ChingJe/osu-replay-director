@@ -11,9 +11,9 @@
 import type { LayoutPreset } from '@ord/core';
 import { lookFromParts, projectScenesOf } from '../layout-presets-ui/layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from '../layout-presets-ui/layout-preset-library.ts';
-import type { Prefs } from '../prefs.ts';
-import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs-store.ts';
-import type { SelectedLayoutPreset } from '../prefs-store.ts';
+import type { Prefs } from '../prefs/prefs.ts';
+import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
+import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { defaultLook, layoutPresetLook, withStart } from './project.ts';
 import type { OpenedProject, SceneDefaults, Start } from './project.ts';
 

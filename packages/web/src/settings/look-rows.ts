@@ -19,8 +19,13 @@ import {
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
-import { BACKDROP_LIMITS } from '../appearance-prefs.ts';
-import type { AppearanceSettings, DetailSide, ListStyle, ThemeId } from '../appearance-prefs.ts';
+import { BACKDROP_LIMITS } from '../prefs/appearance-prefs.ts';
+import type {
+  AppearanceSettings,
+  DetailSide,
+  ListStyle,
+  ThemeId,
+} from '../prefs/appearance-prefs.ts';
 import { actionButton, slider } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 

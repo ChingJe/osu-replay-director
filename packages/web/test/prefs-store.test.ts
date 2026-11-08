@@ -1,6 +1,6 @@
 /** Where each pref is kept, and how the prefs are read at start and written back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   flushPrefs,
   forgetLayoutPreset,
@@ -10,8 +10,8 @@ import {
   rememberLayoutPreset,
   savePrefs,
   selectedLayoutPreset,
-} from '../src/prefs-store.ts';
-import { joinPrefs, splitPrefs } from '../src/prefs-split.ts';
+} from '../src/prefs/prefs-store.ts';
+import { joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import type { StoredSettings } from '@ord/core';
 import { saveProblem, setSaveProblem, shownProblem } from '../src/save-problems.ts';
 

@@ -11,8 +11,8 @@
 import { AUTO_CURSOR_STYLES } from '@ord/core';
 import type { AutoCursorStyle, GameFrame } from '@ord/core';
 import { el } from '../dom.ts';
-import { withNaturalPart } from '../prefs.ts';
-import type { AutoSettings } from '../prefs.ts';
+import { withNaturalPart } from '../prefs/prefs.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';

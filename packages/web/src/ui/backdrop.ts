@@ -8,7 +8,7 @@
  * blur approach and the crossfade timings follow osu!lazer's song select background.
  */
 
-import type { BackdropSettings } from '../appearance-prefs.ts';
+import type { BackdropSettings } from '../prefs/appearance-prefs.ts';
 
 export interface Backdrop {
   /**

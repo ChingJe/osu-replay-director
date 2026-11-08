@@ -4,14 +4,18 @@
  * contract in `themes.ts`).
  */
 
-import { APPEARANCE_ATTRIBUTES, BACKDROP_LIMITS, DEFAULT_BACKDROP } from '../appearance-prefs.ts';
+import {
+  APPEARANCE_ATTRIBUTES,
+  BACKDROP_LIMITS,
+  DEFAULT_BACKDROP,
+} from '../prefs/appearance-prefs.ts';
 import type {
   AppearanceSettings,
   BackdropSettings,
   DetailSide,
   ListStyle,
   ThemeId,
-} from '../appearance-prefs.ts';
+} from '../prefs/appearance-prefs.ts';
 
 /** The part of an element that applying the appearance touches. */
 interface AppearanceRoot {

@@ -11,7 +11,7 @@ import {
   templateDesign,
 } from '@ord/core';
 import { pageAssetKeep, removeUnusedAssets, unusedAssetSize } from '../src/assets/asset-keep.ts';
-import { loadPrefs, savePrefs } from '../src/prefs-store.ts';
+import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/studio/project-files.ts';
 import { settingsScenes } from '../src/studio/project.ts';

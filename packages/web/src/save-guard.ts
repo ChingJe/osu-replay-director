@@ -4,7 +4,7 @@
  * closing the window, telling which files nothing uses) asks first.
  */
 
-import { prefsBlocked, flushPrefs } from './prefs-store.ts';
+import { prefsBlocked, flushPrefs } from './prefs/prefs-store.ts';
 import { saveProblem } from './save-problems.ts';
 import { settleTrashes } from './assets/trash-queue.ts';
 import { flushProjects } from './studio/project-files.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
-import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from '../src/song-select-prefs.ts';
+import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
+import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from '../src/prefs/song-select-prefs.ts';
 
 describe('what the library does as the selection moves', () => {
   it('previews the song and waits for the leaderboard to be asked for, by default', () => {

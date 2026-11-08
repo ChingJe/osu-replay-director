@@ -10,7 +10,7 @@ import type { AutoCursorStyle, Beatmap } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { SetMatch } from '../library/query.ts';
-import type { AutoSettings } from '../prefs.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import { attachDropdown, keepingOpenMenu } from '../ui/dropdown.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { helpButton } from '../help/help-button.ts';

@@ -8,7 +8,7 @@
 
 import { RANGE_FADE_LIMITS } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import type { RangeFadePrefs } from '../export-prefs.ts';
+import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { createSwitch } from '../ui/switch.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

@@ -16,7 +16,7 @@ import {
   shortcutLabel,
 } from '../src/keys/shortcuts.ts';
 import type { KeyChord, KeyPress } from '../src/keys/shortcuts.ts';
-import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
+import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
 import { currentConflicts, shortcutEntries } from '../src/keys/shortcut-overrides.ts';
 
 const press = (code: string, shiftKey = false): KeyPress => ({

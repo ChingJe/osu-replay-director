@@ -21,7 +21,7 @@ import type {
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { BeatmapResults, BeatmapSort, ReplaySort, SetMatch } from '../library/query.ts';
 import { filterFromSearch, formatSearch, parseSearch } from '../library/search-syntax.ts';
-import type { LibraryPrefs } from '../library-prefs.ts';
+import type { LibraryPrefs } from '../prefs/library-prefs.ts';
 import { formatLength } from './library-model.ts';
 
 /** A selected difficulty: its set's library id and its MD5 (as `LibraryPrefs.selection`). */

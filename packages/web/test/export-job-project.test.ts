@@ -4,8 +4,8 @@ import { defaultLayout } from '@ord/core';
 import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
-import { rememberLayoutPreset, selectedLayoutPreset } from '../src/prefs-store.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { rememberLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject, settingsScenes } from '../src/studio/project.ts';
 import { startStudioProject } from '../src/studio/project-start.ts';
 

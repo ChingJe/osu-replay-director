@@ -6,8 +6,8 @@ import {
   withDefaultBackdrop,
   withThemeLayout,
 } from '../src/ui/appearance.ts';
-import { DEFAULT_APPEARANCE, DEFAULT_BACKDROP } from '../src/appearance-prefs.ts';
-import type { AppearanceSettings } from '../src/appearance-prefs.ts';
+import { DEFAULT_APPEARANCE, DEFAULT_BACKDROP } from '../src/prefs/appearance-prefs.ts';
+import type { AppearanceSettings } from '../src/prefs/appearance-prefs.ts';
 
 /** A stand-in for the root element that records what is set on it. */
 function fakeRoot() {

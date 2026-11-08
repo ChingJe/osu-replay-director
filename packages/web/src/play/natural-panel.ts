@@ -15,8 +15,8 @@ import {
 } from '@ord/core';
 import type { AutoKeyStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { el } from '../dom.ts';
-import { DEFAULT_AUTO_SETTINGS } from '../prefs.ts';
-import type { AutoSettings, NaturalPart } from '../prefs.ts';
+import { DEFAULT_AUTO_SETTINGS } from '../prefs/prefs.ts';
+import type { AutoSettings, NaturalPart } from '../prefs/prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';

@@ -14,7 +14,7 @@ import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } f
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
 import { drawnAvatars } from './job-online.ts';
 

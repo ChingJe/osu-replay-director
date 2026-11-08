@@ -6,9 +6,9 @@ import {
   DEFAULT_PLAYBACK_PREFS,
   parseExportPrefs,
   parsePlaybackPrefs,
-} from '../src/export-prefs.ts';
-import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
-import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
+} from '../src/prefs/export-prefs.ts';
+import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
+import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
 
 describe('prefs saved before the settings screen', () => {
   it('load with the default playback, export and shortcut settings and keep the rest', () => {

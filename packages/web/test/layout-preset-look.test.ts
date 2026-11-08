@@ -14,8 +14,8 @@ import {
 } from '@ord/core';
 import type { LayoutPreset, SkinInfo } from '@ord/core';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
-import type { Prefs } from '../src/prefs.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
 import {
   layoutPresetIdOf,

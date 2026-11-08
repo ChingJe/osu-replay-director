@@ -9,7 +9,7 @@
  * the timeline's rows (`studio.*`), whose chords may have Ctrl (or ⌘) and Alt.
  */
 
-import type { KeyChord } from './keys/shortcuts.ts';
+import type { KeyChord } from '../keys/shortcuts.ts';
 
 /** Rebound keys by row id; a row not listed keeps its default key. */
 export type ShortcutPrefs = Readonly<Record<string, KeyChord>>;

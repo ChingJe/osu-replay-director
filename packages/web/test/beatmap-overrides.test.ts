@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BeatmapColours, BeatmapSetManifest } from '@ord/core';
 import { HitSoundFlags, SampleSet } from '@ord/core';
 import { createSampleSources, hitSoundUrls } from '../src/audio/hitsounds.ts';
-import { DEFAULT_PLAYBACK_PREFS } from '../src/export-prefs.ts';
+import { DEFAULT_PLAYBACK_PREFS } from '../src/prefs/export-prefs.ts';
 import {
   overridesChanged,
   playedBeatmapColours,

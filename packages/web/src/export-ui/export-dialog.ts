@@ -28,7 +28,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import type { RangeFadePrefs } from '../export-prefs.ts';
+import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';

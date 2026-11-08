@@ -8,7 +8,7 @@
 
 import { latestVersion } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import { readLayoutPreset } from '../layout-presets-ui/layout-preset-library.ts';
 import { openProject, projectPlay, settingsScenes } from '../studio/project.ts';
 import { call } from '../ipc.ts';

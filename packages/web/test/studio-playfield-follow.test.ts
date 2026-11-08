@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import type { StudioState } from '../src/studio/studio-state.ts';

@@ -5,7 +5,7 @@
  */
 
 import type { BeatmapColours, BeatmapSetManifest } from '@ord/core';
-import type { PlaybackPrefs } from '../export-prefs.ts';
+import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 
 type Overrides = Pick<
   PlaybackPrefs,

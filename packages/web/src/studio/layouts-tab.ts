@@ -31,7 +31,7 @@ import { el } from '../dom.ts';
 import { call, dropLayoutPresetFile } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import { openImportDialog } from '../layout-presets-ui/import-dialog.ts';
 import type { ImportChoice } from '../layout-presets-ui/import-dialog.ts';
 import {
@@ -55,7 +55,7 @@ import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../assets/asset-keep.ts';
-import { rememberLayoutPreset } from '../prefs-store.ts';
+import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks, layoutPresetLook } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';

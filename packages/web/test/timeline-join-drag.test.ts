@@ -7,14 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TIMELINE_RULES, TRANSITION_LIMITS, effectiveTransition } from '@ord/core/edit';
 import type { EditTimeline, Transition } from '@ord/core/edit';
 import { defaultLayout } from '@ord/core';
-import type { Prefs } from '../src/prefs.ts';
+import type { Prefs } from '../src/prefs/prefs.ts';
 import { cardDefaultFrom, makeCardDefault } from '../src/studio/card-default.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { CardDefaultOffer } from '../src/studio/timeline/card-default-offer.ts';
 import { joinEdgeDrag } from '../src/studio/timeline/join-drag.ts';
 import { draggableEdges } from '../src/studio/timeline/join-view.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const defaultPrefs = (): Prefs => DEFAULT_PREFS;

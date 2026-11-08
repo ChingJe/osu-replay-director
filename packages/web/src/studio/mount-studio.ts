@@ -15,7 +15,7 @@ import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
 import { PlayScenesCache, loadPlayScenes } from './play-scenes.ts';

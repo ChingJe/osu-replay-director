@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { retrySaves, settleSaves } from '../src/save-guard.ts';
 import { onSaveProblem, saveProblem } from '../src/save-problems.ts';
-import { loadPrefs, savePrefs } from '../src/prefs-store.ts';
+import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { startTrash, undoTrash } from '../src/assets/trash-queue.ts';
 import { flushProjects, saveProject } from '../src/studio/project-files.ts';
 

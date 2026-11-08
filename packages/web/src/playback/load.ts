@@ -6,7 +6,7 @@ import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
 import { playedSkinFolder } from './beatmap-overrides.ts';
-import type { PlaybackPrefs } from '../export-prefs.ts';
+import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { loadSkin } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
 

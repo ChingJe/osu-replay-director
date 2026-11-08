@@ -13,7 +13,7 @@ import {
 } from '../src/audio/volume.ts';
 import type { StepState } from '../src/audio/volume.ts';
 import { setMuted } from '../src/audio/volume-sync.ts';
-import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
+import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { listenGain } from '../src/studio/listen-control.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 

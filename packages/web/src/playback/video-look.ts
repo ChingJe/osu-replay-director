@@ -8,7 +8,7 @@
 import { classicThemeWithAccent } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneKind, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import type { ElementClock, ElementsShown, PlayfieldAt, VideoLook } from '../render/types.ts';
 
 /** Each scene's style and options. */

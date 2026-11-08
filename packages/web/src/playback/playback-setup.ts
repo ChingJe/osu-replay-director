@@ -26,7 +26,7 @@ import type {
   RuleSet,
 } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
-import type { PlaybackPrefs } from '../export-prefs.ts';
+import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';

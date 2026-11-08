@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { removeUnusedAssets } from '../src/assets/asset-keep.ts';
-import { initPrefs, prefsBlocked } from '../src/prefs-store.ts';
+import { initPrefs, prefsBlocked } from '../src/prefs/prefs-store.ts';
 import { settleSaves } from '../src/save-guard.ts';
 
 describe('the files the page keeps while the settings are not loaded', () => {

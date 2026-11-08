@@ -9,8 +9,8 @@
  */
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
-import { call } from './ipc.ts';
-import { problemOfFailedWrite, setSaveProblem } from './save-problems.ts';
+import { call } from '../ipc.ts';
+import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { joinPrefs, splitPrefs } from './prefs-split.ts';

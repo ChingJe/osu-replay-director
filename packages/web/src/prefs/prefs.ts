@@ -17,8 +17,8 @@ import {
   parseLibraryId,
 } from '@ord/core';
 import type { AppliedMod, AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
-import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from './audio/volume.ts';
-import type { VolumeSettings } from './audio/volume.ts';
+import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from '../audio/volume.ts';
+import type { VolumeSettings } from '../audio/volume.ts';
 import {
   DEFAULT_EXPORT_PREFS,
   DEFAULT_PLAYBACK_PREFS,
@@ -30,15 +30,15 @@ import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
 import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from './song-select-prefs.ts';
 import type { SongSelectPrefs } from './song-select-prefs.ts';
-import { normalizeAutoMods } from './playback/auto-mods.ts';
+import { normalizeAutoMods } from '../playback/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
-import { DEFAULT_KEYMAP, parseKeymap } from './keys/timeline-keys.ts';
-import type { KeymapPreset } from './keys/timeline-keys.ts';
+import { DEFAULT_KEYMAP, parseKeymap } from '../keys/timeline-keys.ts';
+import type { KeymapPreset } from '../keys/timeline-keys.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
 import type { AppearanceSettings } from './appearance-prefs.ts';
-import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './studio/layout-prefs.ts';
-import type { StudioLayoutPrefs } from './studio/layout-prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './layout-prefs.ts';
+import type { StudioLayoutPrefs } from './layout-prefs.ts';
 
 /** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
 export interface AutoSettings {

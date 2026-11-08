@@ -10,7 +10,7 @@
  */
 
 import { call } from '../ipc.ts';
-import { portableSettings } from '../prefs-store.ts';
+import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from '../save-guard.ts';
 import { saveProblem } from '../save-problems.ts';
 import { pendingProjects } from '../studio/project-files.ts';

@@ -17,7 +17,7 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import type { KeyChord } from '../keys/shortcuts.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 
 /** What the page gives the settings (`setSettingsHost`). */
 export interface SettingsHost {

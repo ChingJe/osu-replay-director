@@ -53,7 +53,7 @@ import {
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
-import type { ExportPrefs } from '../export-prefs.ts';
+import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 

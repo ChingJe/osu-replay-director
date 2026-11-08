@@ -8,7 +8,7 @@
  */
 
 import { el } from '../dom.ts';
-import type { StudioLayoutPrefs } from './layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
 import { shareOfSize, sizeOfShare } from './layout-limits.ts';
 import type { Border } from './layout-limits.ts';
 

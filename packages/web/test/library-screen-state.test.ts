@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { buildIndex } from '../src/library/library-index.ts';
 import { DEFAULT_BEATMAP_SORT, queryBeatmaps } from '../src/library/query.ts';
-import { DEFAULT_LIBRARY_PREFS } from '../src/library-prefs.ts';
+import { DEFAULT_LIBRARY_PREFS } from '../src/prefs/library-prefs.ts';
 import {
   beatmapCountText,
   conditionChips,

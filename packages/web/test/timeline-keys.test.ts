@@ -23,7 +23,7 @@ import {
 } from '../src/keys/shortcut-overrides.ts';
 import { KEYMAP_PRESETS, parseKeymap, timelineShortcuts } from '../src/keys/timeline-keys.ts';
 import type { KeymapPreset } from '../src/keys/timeline-keys.ts';
-import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
+import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
 
 const press = (
   code: string,

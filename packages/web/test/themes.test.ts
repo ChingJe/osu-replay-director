@@ -8,8 +8,8 @@ import {
   BACKDROP_LIMITS,
   DEFAULT_BACKDROP,
   THEME_IDS,
-} from '../src/appearance-prefs.ts';
-import type { BackdropSettings } from '../src/appearance-prefs.ts';
+} from '../src/prefs/appearance-prefs.ts';
+import type { BackdropSettings } from '../src/prefs/appearance-prefs.ts';
 import tokensCss from '../src/ui/tokens.css?raw';
 
 describe('theme contract', () => {

@@ -18,7 +18,7 @@ import { openShortcuts } from '../help/manual.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
 import { matchCommonShortcut } from '../keys/shortcuts.ts';
 import { call, onEvent } from '../ipc.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import { describeError } from '../messages.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { helpButton } from '../help/help-button.ts';

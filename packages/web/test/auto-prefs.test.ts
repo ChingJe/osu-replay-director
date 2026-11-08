@@ -3,8 +3,8 @@
  * the default cursor the settings chose meanwhile.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AUTO_SETTINGS, mergeAutoChange } from '../src/prefs.ts';
-import type { AutoSettings } from '../src/prefs.ts';
+import { DEFAULT_AUTO_SETTINGS, mergeAutoChange } from '../src/prefs/prefs.ts';
+import type { AutoSettings } from '../src/prefs/prefs.ts';
 
 const withStyle = (auto: AutoSettings, style: AutoSettings['cursor']['style']): AutoSettings => ({
   ...auto,

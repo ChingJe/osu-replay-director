@@ -11,7 +11,7 @@ import {
   LIBRARY_TABS,
   MOD_FILTER_ACRONYMS,
   RANGE_KEYS,
-} from './library/filter.ts';
+} from '../library/filter.ts';
 import type {
   ClientFilter,
   LibraryFilter,
@@ -19,14 +19,14 @@ import type {
   RangeBound,
   RangeFilter,
   RangeKey,
-} from './library/filter.ts';
+} from '../library/filter.ts';
 import {
   BEATMAP_SORT_KEYS,
   DEFAULT_BEATMAP_SORT,
   DEFAULT_REPLAY_SORT,
   REPLAY_SORT_KEYS,
-} from './library/query.ts';
-import type { BeatmapSort, ReplaySort, SortOrder } from './library/query.ts';
+} from '../library/query.ts';
+import type { BeatmapSort, ReplaySort, SortOrder } from '../library/query.ts';
 
 /**
  * The library screen's state that is restored on the next start. The search box's free text

@@ -10,10 +10,10 @@ import type { ControlledSession, TransportDelegate } from '../play/playback-cont
 import type { PlayParts } from '../playback/playback-setup.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { PlaybackSession } from '../playback/session.ts';
-import type { Prefs } from '../prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import type { StudioLayoutPrefs } from './layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
 import type { PlayScenesCache } from './play-scenes.ts';
 import type { ProjectFile } from './file-host.ts';
 import type { StudioState } from './studio-state.ts';

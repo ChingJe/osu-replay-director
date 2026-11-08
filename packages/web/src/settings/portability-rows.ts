@@ -5,7 +5,7 @@
 
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import { flushPrefs, importPortableSettings, portableSettings } from '../prefs-store.ts';
+import { flushPrefs, importPortableSettings, portableSettings } from '../prefs/prefs-store.ts';
 import { openUseLibraryDialog } from '../shell/library-use-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

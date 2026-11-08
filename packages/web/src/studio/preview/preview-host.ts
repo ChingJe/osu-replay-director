@@ -23,7 +23,7 @@ import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
 import { projectTheme } from '../../playback/video-look.ts';
-import type { Prefs } from '../../prefs.ts';
+import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../ui/toast.ts';
 import type { PlayScenes } from '../play-scenes.ts';
 import type { StudioState } from '../studio-state.ts';

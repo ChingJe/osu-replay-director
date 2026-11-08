@@ -25,8 +25,8 @@ import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { audibleVolume } from '../audio/volume.ts';
 import { currentMutes } from '../audio/volume-sync.ts';
-import { DEFAULT_PREFS } from '../prefs.ts';
-import type { AutoSettings, Prefs } from '../prefs.ts';
+import { DEFAULT_PREFS } from '../prefs/prefs.ts';
+import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import { currentBackdrop } from '../ui/appearance.ts';
 import { createBackdrop } from '../ui/backdrop.ts';
 import { icon } from '../ui/icons.ts';

@@ -20,7 +20,7 @@ import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { timelineNeedsScenes } from './job-online.ts';
-import { initPrefs, loadPrefs } from '../prefs-store.ts';
+import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';

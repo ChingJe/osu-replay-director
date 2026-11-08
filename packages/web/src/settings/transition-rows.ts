@@ -9,7 +9,7 @@
 import { DEFAULT_TIMELINE_RULES, TRANSITION_LIMITS } from '@ord/core/edit';
 import type { Transition, WindowedTransition } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import type { ExportPrefs } from '../export-prefs.ts';
+import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';

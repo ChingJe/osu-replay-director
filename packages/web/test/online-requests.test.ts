@@ -45,7 +45,7 @@ import { askThrough } from '../src/playback/online-play.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
-import { DEFAULT_PREFS } from '../src/prefs.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { loadReplayOnline } from '../src/thumbnail/replay-online.ts';
 import { newTimeline } from './project-fixtures.ts';
