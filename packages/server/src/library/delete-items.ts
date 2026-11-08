@@ -11,23 +11,12 @@
 import { isLocalSource, parseLibraryId } from '@ord/core';
 import type { DeleteResult, LibraryItemKey } from '@ord/core';
 import { OrdError, toIpcError } from '../errors.ts';
-import { isLockError } from '../file-locks.ts';
+import { isTrashLock } from '../file-locks.ts';
 import { importedItemPath } from './imported.ts';
 import type { ImportedItems, LibraryWarn } from './imported.ts';
 
 /** Moves a file or folder to the system's trash; rejects when it cannot. */
 export type TrashItem = (path: string) => Promise<void>;
-
-/**
- * Whether a failure to move `error`'s file to the trash is a lock: an errno lock code, or the
- * message Windows gives a file another program holds open (the trash reports no code).
- */
-export function isTrashLock(error: unknown): boolean {
-  if (isLockError(error)) return true;
-  const message = error instanceof Error ? error.message : String(error);
-  // 0x80070020 and 0x80070021: the sharing and lock violations of a file held open on Windows.
-  return /being used by another process|0x8007002[01]|EBUSY/i.test(message);
-}
 
 /** The path of the imported item `item`; throws READ_ONLY or NOT_FOUND. */
 function importedPath(items: ImportedItems, item: LibraryItemKey): string {

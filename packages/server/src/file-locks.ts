@@ -21,6 +21,17 @@ export function isLockError(error: unknown, platform: NodeJS.Platform = process.
   return platform === 'win32' && (code === 'EPERM' || code === 'EACCES');
 }
 
+/**
+ * Whether a failure to move `error`'s file to the trash is a lock: an errno lock code, or the
+ * message Windows gives a file another program holds open (the trash reports no code).
+ */
+export function isTrashLock(error: unknown): boolean {
+  if (isLockError(error)) return true;
+  const message = error instanceof Error ? error.message : String(error);
+  // 0x80070020 and 0x80070021: the sharing and lock violations of a file held open on Windows.
+  return /being used by another process|0x8007002[01]|EBUSY/i.test(message);
+}
+
 export interface RetryWhileLockedOptions {
   /** The wait before each retry, in milliseconds; there are as many retries as waits. */
   readonly delaysMs: readonly number[];
