@@ -95,6 +95,11 @@ export function writeStatusOf(id: string | null): WriteStatus {
   };
 }
 
+/** Whether the project `id` is being written now (a write sent and not yet answered). */
+export function isBeingWritten(id: string): boolean {
+  return writingId === id;
+}
+
 /** Calls `listener` whenever a project's write status changes; returns what stops it. */
 export function onWriteStatus(listener: () => void): () => void {
   statusListeners.add(listener);

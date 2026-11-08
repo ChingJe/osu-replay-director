@@ -690,6 +690,31 @@ describe('a project host', () => {
     expect(projects.id).toBe(id);
   });
 
+  it('renames a version whose first write is being made, once the file is there', async () => {
+    const { calls, files, metas, state } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    let release!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (release = resolve));
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    const id = projects.id!;
+    // The write that makes the file has been sent and is not answered.
+    await vi.advanceTimersByTimeAsync(1100);
+    const renaming = projects.file.rename('Renamed during the create');
+    await vi.advanceTimersByTimeAsync(10);
+    release();
+    state.saveGate = null;
+    await renaming;
+    await flushProjects();
+    expect([...files.keys()]).toEqual([id]);
+    expect(metas.get(id)!.name).toBe('Renamed during the create');
+    expect(projects.name).toBe('Renamed during the create');
+    expect(calls.some((call) => call.channel === 'projects.rename')).toBe(true);
+    expect(toasts).toEqual([]);
+  });
+
   it('renames a version whose first write failed by trying that write again with the name', async () => {
     const { calls, files, metas, state } = page();
     toasts.length = 0;

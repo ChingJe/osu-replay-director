@@ -13,6 +13,7 @@ import {
   createProjectNow,
   flushProjects,
   holdProjectWrites,
+  isBeingWritten,
   loadStoredProject,
 } from './project-files.ts';
 import { openProject, projectOf } from './project.ts';
@@ -129,6 +130,9 @@ export class VersionOps {
   async rename(name: string): Promise<void> {
     const wanted = name.trim();
     const { ident } = this.h;
+    // A write that makes the file is on its way: it carries the name it was asked with, which a
+    // rename now would not change (the file keeps its name). It is waited for, then the file is renamed.
+    if (ident.id !== null && !ident.hasFile && isBeingWritten(ident.id)) await flushProjects();
     const id = ident.id;
     if (id === null || !ident.hasFile) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
