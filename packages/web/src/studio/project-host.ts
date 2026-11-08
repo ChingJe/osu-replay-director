@@ -11,7 +11,7 @@
  * lay out again.
  */
 
-import { freeProjectName, latestVersion, newProjectId, versionNames } from '@ord/core';
+import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
@@ -480,7 +480,7 @@ export class ProjectHost {
   private metaOf(project: StudioProject): ProjectMeta {
     const play = this.describe();
     return {
-      name: this.ident.name ?? freeProjectName(play.title, this.taken),
+      name: this.ident.name ?? freeVersionName(play.title, this.taken),
       plays: [this.play],
       title: play.title,
       subtitle: play.subtitle,

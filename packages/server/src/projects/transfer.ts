@@ -22,7 +22,7 @@ import {
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
   isSafeSegment,
-  freeProjectName,
+  freeVersionName,
   newProjectId,
   ordUrl,
   planPacking,
@@ -309,7 +309,7 @@ export class ProjectTransfer {
     const play = meta.plays[0]!;
     for (let attempt = 1; ; attempt++) {
       const id = newProjectId();
-      const name = freeProjectName(meta.name, versionNames(await store.list(), play));
+      const name = freeVersionName(meta.name, versionNames(await store.list(), play));
       try {
         await store.save(id, { ...meta, name, createdAt: Date.now() }, project, true);
         return { id, name };

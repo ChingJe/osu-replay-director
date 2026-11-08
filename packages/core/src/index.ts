@@ -31,10 +31,10 @@ export {
 } from './api-projects.ts';
 export { checkProjectMeta, projectNameProblem } from './project-meta.ts';
 export {
-  freeProjectName,
+  freeVersionName,
   latestVersion,
   namesOf,
-  nextProjectName,
+  nextVersionName,
   versionNameProblem,
   versionNames,
   versionsOf,

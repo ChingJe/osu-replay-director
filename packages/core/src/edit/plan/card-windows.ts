@@ -7,6 +7,9 @@
  * a fade shows one side at a time through black. A play that the window shows outside its own
  * range either holds one frame (the window on the card's side, or past the play's extent) or
  * borrows the frames next to its range, as a crossfade between two plays does.
+ *
+ * Words: the model and the IPC call the intro, outro, results and fail clips scenes; this planner
+ * calls the same clips cards.
  */
 
 import type { GameplayClip, SceneClip, VideoClip } from '../edit-timeline.ts';

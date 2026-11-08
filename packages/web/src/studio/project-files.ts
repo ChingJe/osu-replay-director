@@ -13,7 +13,7 @@
  * the file being gone when a later write finds it deleted.
  */
 
-import { freeProjectName, versionNames } from '@ord/core';
+import { freeVersionName, versionNames } from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { IpcCallError, call } from '../ipc.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
@@ -125,7 +125,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
   } catch (error) {
     if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
     const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
-    const name = freeProjectName(entry.meta.name, taken);
+    const name = freeVersionName(entry.meta.name, taken);
     // The same name is free: the id is what was taken, and another try would be refused too.
     if (name === entry.meta.name) throw error;
     const meta = { ...entry.meta, name };

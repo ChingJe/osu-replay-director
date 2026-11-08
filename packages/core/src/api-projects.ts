@@ -9,6 +9,10 @@
  * page defines what a project holds; the main process stores it as plain JSON (with the few facts
  * it needs to list the project) and reads which files of the asset folder it names, so that
  * removing unused files keeps them.
+ *
+ * Words: a project is all the versions of one play; a version is one stored file (the code's type
+ * for it is `Project*`, so a `ProjectMeta` describes a version). The intro, outro, results and
+ * fail clips are scenes here and in the IPC; the edit planner calls the same clips cards.
  */
 
 import type { EmptyRequest } from './api.ts';

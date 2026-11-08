@@ -4,7 +4,7 @@
  * field and the dialog stays).
  */
 
-import { freeProjectName, nextProjectName, versionNameProblem } from '@ord/core';
+import { freeVersionName, nextVersionName, versionNameProblem } from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from './dialog.ts';
 import { NameSubmit } from './name-submit.ts';
@@ -150,8 +150,8 @@ export function askCopyVersion(options: {
       ` into a new version of this replay. ${options.goesOn ? 'You keep working in the copy; the original' : 'The original'} stays as it is.`,
     ],
     value: options.draft
-      ? freeProjectName(options.current, options.taken)
-      : nextProjectName(options.current, options.taken),
+      ? freeVersionName(options.current, options.taken)
+      : nextVersionName(options.current, options.taken),
     action: 'Save',
     problem: (name) => versionNameProblem(name, options.taken),
     submit: options.submit,

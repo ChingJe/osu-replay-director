@@ -3,10 +3,10 @@ import { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from '../src/ap
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '../src/api-projects.ts';
 import { checkProjectMeta, projectNameProblem } from '../src/project-meta.ts';
 import {
-  freeProjectName,
+  freeVersionName,
   latestVersion,
   namesOf,
-  nextProjectName,
+  nextVersionName,
   versionNameProblem,
   versionNames,
   versionsOf,
@@ -99,53 +99,53 @@ describe('the name of a version', () => {
   });
 
   it('for a copy is the first free "<name> <n>", counting on from a number that ends the name', () => {
-    expect(nextProjectName('A', [])).toBe('A 2');
-    expect(nextProjectName('A', ['A'])).toBe('A 2');
-    expect(nextProjectName('A', ['A', 'A 2'])).toBe('A 3');
+    expect(nextVersionName('A', [])).toBe('A 2');
+    expect(nextVersionName('A', ['A'])).toBe('A 2');
+    expect(nextVersionName('A', ['A', 'A 2'])).toBe('A 3');
     // Not "Final cut 2 2".
-    expect(nextProjectName('Final cut 2', ['Final cut', 'Final cut 2'])).toBe('Final cut 3');
-    expect(nextProjectName('Final cut 2', [])).toBe('Final cut 2');
-    expect(nextProjectName('Final cut 7', ['Final cut 2'])).toBe('Final cut 3');
+    expect(nextVersionName('Final cut 2', ['Final cut', 'Final cut 2'])).toBe('Final cut 3');
+    expect(nextVersionName('Final cut 2', [])).toBe('Final cut 2');
+    expect(nextVersionName('Final cut 7', ['Final cut 2'])).toBe('Final cut 3');
     // A gap is filled; case is not a difference.
-    expect(nextProjectName('A', ['A 2', 'A 4'])).toBe('A 3');
-    expect(nextProjectName('A', ['a 2'])).toBe('A 3');
-    expect(nextProjectName('é', ['é 2'.normalize('NFD')])).toBe('é 3');
+    expect(nextVersionName('A', ['A 2', 'A 4'])).toBe('A 3');
+    expect(nextVersionName('A', ['a 2'])).toBe('A 3');
+    expect(nextVersionName('é', ['é 2'.normalize('NFD')])).toBe('é 3');
     // A number that is part of the name, not a copy's, has no space before it.
-    expect(nextProjectName('Song2024', [])).toBe('Song2024 2');
+    expect(nextVersionName('Song2024', [])).toBe('Song2024 2');
     // The result still fits a name.
     const long = 'x'.repeat(80);
-    const next = nextProjectName(long, [long]);
+    const next = nextVersionName(long, [long]);
     expect(next).toBe(`${'x'.repeat(78)} 2`);
     expect(projectNameProblem(next)).toBeNull();
   });
 
   it('is kept as it is when it is free', () => {
-    expect(freeProjectName('Song', [])).toBe('Song');
-    expect(freeProjectName('Song', ['Other'])).toBe('Song');
-    expect(freeProjectName('Song', ['song'])).toBe('Song 2');
-    expect(freeProjectName('Song', ['Song', 'Song 2'])).toBe('Song 3');
+    expect(freeVersionName('Song', [])).toBe('Song');
+    expect(freeVersionName('Song', ['Other'])).toBe('Song');
+    expect(freeVersionName('Song', ['song'])).toBe('Song 2');
+    expect(freeVersionName('Song', ['Song', 'Song 2'])).toBe('Song 3');
   });
 
   it('is always a name the rules accept, whatever the text it is made from', () => {
     const long = 'x'.repeat(90);
     const cut = 'x'.repeat(80);
-    expect(freeProjectName(long, [])).toBe(cut);
+    expect(freeVersionName(long, [])).toBe(cut);
     // The cut name is taken: the next one still fits.
-    const next = freeProjectName(long, [cut]);
+    const next = freeVersionName(long, [cut]);
     expect(next).toBe(`${'x'.repeat(78)} 2`);
     expect(projectNameProblem(next)).toBeNull();
     // Control characters go, the spaces around the text too.
-    expect(freeProjectName('Song\u0007 \n[Hard]\u0000', [])).toBe('Song   [Hard]');
-    expect(freeProjectName('  Song  ', [])).toBe('Song');
+    expect(freeVersionName('Song\u0007 \n[Hard]\u0000', [])).toBe('Song   [Hard]');
+    expect(freeVersionName('  Song  ', [])).toBe('Song');
     // Nothing left: a name of its own.
     for (const empty of ['', '   ', '\u0007\n', '\t']) {
-      const name = freeProjectName(empty, []);
+      const name = freeVersionName(empty, []);
       expect(name).toBe('Untitled');
       expect(projectNameProblem(name)).toBeNull();
     }
-    expect(freeProjectName('', ['untitled'])).toBe('Untitled 2');
+    expect(freeVersionName('', ['untitled'])).toBe('Untitled 2');
     // A cut that lands on a surrogate pair keeps whole characters.
-    const name = freeProjectName('🎵'.repeat(90), []);
+    const name = freeVersionName('🎵'.repeat(90), []);
     expect(Array.from(name)).toHaveLength(80);
     expect(projectNameProblem(name)).toBeNull();
   });
