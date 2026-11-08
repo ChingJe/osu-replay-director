@@ -15,8 +15,7 @@ import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { StudioLayoutPrefs } from './layout-prefs.ts';
 import type { PlayScenesCache } from './play-scenes.ts';
-import type { SaveStatusHost } from './save-status.ts';
-import type { VersionFile } from './version-actions.ts';
+import type { ProjectFile } from './file-host.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
 
@@ -100,5 +99,5 @@ export interface StudioConfig {
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
   /** The project's file: what the header says of it, and writing it at once (Ctrl+S). */
-  readonly file: SaveStatusHost & VersionFile & { save(): Promise<void> };
+  readonly file: ProjectFile;
 }

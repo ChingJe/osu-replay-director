@@ -11,7 +11,7 @@ import { focusItem, placeVertically } from '../ui/popup-place.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { shortcutLabel } from '../keys/shortcuts.ts';
 import { ago } from '../time-ago.ts';
-import type { VersionFile } from './version-actions.ts';
+import type { VersionFile } from './file-host.ts';
 
 export interface VersionMenuOptions {
   readonly file: VersionFile;

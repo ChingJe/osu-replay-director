@@ -10,6 +10,7 @@ import { retrySaves } from '../save-guard.ts';
 import { ago } from '../time-ago.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import type { SaveStatusHost } from './file-host.ts';
 import { onWriteStatus, writeStatusOf } from './project-files.ts';
 import type { WriteStatus } from './project-files.ts';
 
@@ -35,18 +36,6 @@ export function saveStateOf(status: WriteStatus, storedAt: number | null): SaveS
   if (status.unwritten) return { kind: 'saving' };
   const at = status.savedAt ?? storedAt;
   return at === null ? { kind: 'draft' } : { kind: 'saved', at };
-}
-
-/** What the project can tell the header. */
-export interface SaveStatusHost {
-  /** The id of the project's file; null while it is a draft with none. */
-  id(): string | null;
-  /** The project's name (the play's title, for a draft). */
-  name(): string;
-  /** When the file the play had at opening was written; null when it had none. */
-  storedAt(): number | null;
-  /** Calls `listener` when the name, the file or its time changes; returns what stops it. */
-  onChange(listener: () => void): () => void;
 }
 
 export class SaveStatusChip {

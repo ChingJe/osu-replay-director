@@ -8,22 +8,7 @@ import type { ProjectSummary } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { askVersionName } from '../ui/version-dialog.ts';
-
-import type { SaveStatusHost } from './save-status.ts';
-
-/** What the dialogs need of the project's file. */
-export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
-  /** The play's versions in the library now, the one saved last first. */
-  versions(): Promise<ProjectSummary[]>;
-  /** Saves the project as a new version called `name` and goes on in it; rejects when refused. */
-  saveAs(name: string): Promise<void>;
-  /** Gives the version the name `name`; rejects when refused. */
-  rename(name: string): Promise<void>;
-  /** Opens the version `id` in place of the open one; rejects when it cannot be. */
-  switchTo(id: string): Promise<void>;
-  /** The play the versions are of, as the library lists it. */
-  play(): { readonly title: string; readonly subtitle: string };
-}
+import type { VersionFile } from './file-host.ts';
 
 type Toast = (message: string, kind?: ToastKind) => void;
 
