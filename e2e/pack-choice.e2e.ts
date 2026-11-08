@@ -107,6 +107,14 @@ describe('the files a saved layout preset packs', () => {
     await page.fill(`${save} [data-field="layout-preset-name"]`, 'Pack test');
     await page.click(`${save} [data-action="confirm"]`);
     await page.waitForSelector(save, { state: 'detached' });
+    // The dialog closes when the choice is made; the preset is written a moment after.
+    await expect
+      .poll(async () =>
+        (await invoke(page, 'layoutPresets.list', {})).some(
+          (entry) => entry.layoutPreset.manifest.name === 'Pack test',
+        ),
+      )
+      .toBe(true);
     const layoutPreset = (await invoke(page, 'layoutPresets.list', {})).find(
       (entry) => entry.layoutPreset.manifest.name === 'Pack test',
     )!;
