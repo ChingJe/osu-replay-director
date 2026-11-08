@@ -137,10 +137,15 @@ describe('the developer tools', () => {
     await expect
       .poll(async () => (await windowState(launched!)).devTools, { timeout: 10_000 })
       .toBe(true);
+    // Both lines are logged by the page a moment apart: wait for both, then check their order.
     await expect
-      .poll(() => logged.some((line) => line.includes('Stop!')), { timeout: 10_000 })
+      .poll(
+        () =>
+          logged.some((line) => line.includes('Stop!')) &&
+          logged.some((line) => line.includes('scam')),
+        { timeout: 10_000 },
+      )
       .toBe(true);
-    expect(logged.some((line) => line.includes('scam'))).toBe(true);
     expect(logged.findIndex((line) => line.includes('Stop!'))).toBeLessThan(
       logged.findIndex((line) => line.includes('scam')),
     );
