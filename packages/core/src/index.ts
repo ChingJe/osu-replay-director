@@ -21,14 +21,15 @@ export type * from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
-export { MAX_PROJECT_BYTES, PROJECT_FORMAT, isProjectId, newProjectId } from './api-projects.ts';
 export {
-  checkProjectMeta,
-  freeProjectName,
-  latestVersion,
-  projectNameProblem,
-  versionNames,
-} from './project-versions.ts';
+  MAX_PROJECT_BYTES,
+  PROJECT_FORMAT,
+  isProjectId,
+  newProjectId,
+  projectIdOfFile,
+} from './api-projects.ts';
+export { checkProjectMeta, projectNameProblem } from './project-meta.ts';
+export { freeProjectName, latestVersion, versionNames } from './project-versions.ts';
 export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';

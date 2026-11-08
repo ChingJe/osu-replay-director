@@ -23,7 +23,6 @@ import {
   PROJECT_ARCHIVE_VERSION,
   isSafeSegment,
   freeProjectName,
-  isProjectId,
   newProjectId,
   ordUrl,
   planPacking,
@@ -51,6 +50,7 @@ import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../file-hash.ts';
 import { ZipStream } from '../zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
+import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
 import type { ProjectStore } from './store.ts';
 
@@ -166,8 +166,7 @@ export class ProjectTransfer {
   /** The stored project `id`, its play, and the asset files it names that the library has. */
   async #forExport(id: string) {
     const { store, assets } = this.#options;
-    if (!isProjectId(id)) throw new OrdError('BAD_REQUEST', 'That is not a project id.');
-    const stored = await store.get(id, true);
+    const stored = await store.get(checkedId(id), true);
     if (stored.status === 'missing') {
       throw new OrdError('NOT_FOUND', 'That project is not there.');
     }

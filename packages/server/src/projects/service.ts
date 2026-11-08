@@ -4,7 +4,6 @@
  */
 
 import path from 'node:path';
-import { isProjectId } from '@ord/core';
 import type {
   ProjectExportPlan,
   ProjectExportResult,
@@ -15,20 +14,15 @@ import type {
   ProjectSummary,
   StoredProject,
 } from '@ord/core';
-import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
-import { ProjectStore, checkedMeta } from './store.ts';
+import { checkedId, checkedMeta } from './checks.ts';
+import { ProjectStore } from './store.ts';
 import { ProjectTransfer } from './transfer.ts';
 import type { ProjectTransferOptions } from './transfer.ts';
 
 export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
   /** The library folder (it can move): projects go in `projects`. */
   libraryDir(): string;
-}
-
-function checkedId(id: string): string {
-  if (!isProjectId(id)) throw new OrdError('BAD_REQUEST', 'That is not a project id.');
-  return id;
 }
 
 export class ProjectService {

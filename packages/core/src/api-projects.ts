@@ -24,8 +24,17 @@ export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 /** Longest title and subtitle a project keeps, characters. */
 export const MAX_PROJECT_TEXT = 200;
 
+const ID_CHARACTERS = '[0-9a-z]{12}';
+
 /** What a project id looks like: 12 characters of `0-9a-z`. */
-export const PROJECT_ID = /^[0-9a-z]{12}$/;
+export const PROJECT_ID = new RegExp(`^${ID_CHARACTERS}$`);
+
+const PROJECT_FILE = new RegExp(`^(${ID_CHARACTERS})\\.json$`);
+
+/** The id a project file's name holds (`<id>.json`); null for any other name. */
+export function projectIdOfFile(name: string): string | null {
+  return PROJECT_FILE.exec(name)?.[1] ?? null;
+}
 
 /** Whether `value` has the form of a project id. */
 export function isProjectId(value: unknown): value is string {

@@ -2,11 +2,11 @@
  * The projects as files of the library folder, through the main process, each by its id: a
  * project is read when its play is opened and written a moment after it changes. The first write
  * of a project creates its file (the main process refuses an id or a name that is taken); later
- * writes replace it. Changes are collected: a project
- * edited all the time is written at most once per {@link WRITE_INTERVAL_MS}, and all that is
- * waiting is written at once when the user leaves the player (`flushProjects`) or the page is
- * closed. A write that fails is told once, the project stays in memory (and is what opening it
- * again gives), and the next change writes it again.
+ * writes replace it. Changes are collected: a project edited all the time is written at most once
+ * per {@link WRITE_INTERVAL_MS}, and all that is waiting is written at once when the user leaves
+ * the player (`flushProjects`) or the page is closed. A write that fails is told once, the
+ * project stays in memory (and is what opening it again gives), and the next change writes it
+ * again.
  */
 
 import { freeProjectName, versionNames } from '@ord/core';

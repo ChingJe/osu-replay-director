@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isProjectId, newProjectId, playKeyOf } from '../src/api-projects.ts';
+import { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from '../src/api-projects.ts';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '../src/api-projects.ts';
+import { checkProjectMeta, projectNameProblem } from '../src/project-meta.ts';
 import {
-  checkProjectMeta,
   freeProjectName,
   latestVersion,
   nextProjectName,
-  projectNameProblem,
   versionNames,
 } from '../src/project-versions.ts';
 
@@ -47,6 +46,24 @@ describe('project ids', () => {
       null,
     ]) {
       expect(isProjectId(value), String(value)).toBe(false);
+    }
+  });
+});
+
+describe('the file of a project', () => {
+  it('is named by the id alone, and any other name is no project’s', () => {
+    expect(projectIdOfFile('0123456789ab.json')).toBe('0123456789ab');
+    for (const name of [
+      '',
+      '0123456789ab',
+      '0123456789ab.json.damaged',
+      '0123456789ab.json.tmp',
+      '0123456789abc.json',
+      `${'0'.repeat(32)}.json`,
+      'ABCDEFGHIJKL.json',
+      '../0123456789ab.json',
+    ]) {
+      expect(projectIdOfFile(name), name).toBeNull();
     }
   });
 });

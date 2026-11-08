@@ -16,7 +16,7 @@
 
 import type { ProjectMeta } from './api-projects.ts';
 import { MAX_PROJECT_BYTES } from './api-projects.ts';
-import { checkProjectMeta } from './project-versions.ts';
+import { checkProjectMeta } from './project-meta.ts';
 import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from './asset-refs.ts';
 import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from './layout-preset/archive.ts';
 import type { ArchiveEntry } from './layout-preset/archive.ts';

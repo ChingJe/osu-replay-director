@@ -1,8 +1,9 @@
 /**
  * The studio's project of a replay as an export job without a playback starts from it: the
- * version saved last, or, for a replay never opened, a new one made from the job's own layout preset when it has one
- * (a command line job made in a layout preset's look), else from the preset the user chose in the
- * studio. The studio's choice never leaks into a job that names its layout preset.
+ * version saved last or, for a replay never opened, a new project. A new project is made from the
+ * job's own layout preset when it has one (a command line job made in a layout preset's look),
+ * else from the preset the user chose in the studio. The studio's choice never leaks into a job
+ * that names its layout preset.
  */
 
 import { latestVersion } from '@ord/core';

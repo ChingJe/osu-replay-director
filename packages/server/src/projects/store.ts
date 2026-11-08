@@ -23,7 +23,7 @@ import {
   foldName,
   isProjectId,
   newProjectId,
-  projectNameProblem,
+  projectIdOfFile,
   versionNames,
 } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@ord/core';
@@ -34,14 +34,13 @@ import { scanHashes } from '../hash-scan.ts';
 import { isRecord } from '../json-guards.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { WriteTracker } from '../write-tracker.ts';
+import { checkedName } from './checks.ts';
 
 /** The project file format's version; a file of another version is not read. */
 const PROJECT_VERSION = 1;
 
 /** The first line of a project file is at most this long, bytes. */
 const HEADER_BYTES = 16 * 1024;
-
-const FILE = /^([0-9a-z]{12})\.json$/;
 
 /** The first line of a project file: the header without its closing brace, up to the project field. */
 function headerLine(id: string, meta: ProjectMeta): string {
@@ -52,25 +51,6 @@ function headerLine(id: string, meta: ProjectMeta): string {
 /** The file text of a project: the header on the first line, then the project. */
 function projectFileText(id: string, meta: ProjectMeta, project: unknown): string {
   return `${headerLine(id, meta)}\n${JSON.stringify(project)}}\n`;
-}
-
-/** `meta` as the page gave it, cut and checked; BAD_REQUEST when it is not a project's meta. */
-export function checkedMeta(meta: unknown): ProjectMeta {
-  const checked = checkProjectMeta(meta);
-  if ('problem' in checked) {
-    throw new OrdError(
-      'BAD_REQUEST',
-      `That project is not described properly: ${checked.problem}.`,
-    );
-  }
-  return checked;
-}
-
-/** `name` cut of the spaces around it; BAD_REQUEST when it is not a version's name. */
-function checkedName(name: string): string {
-  const problem = projectNameProblem(name);
-  if (problem !== null) throw new OrdError('BAD_REQUEST', problem);
-  return name.trim();
 }
 
 interface Header {
@@ -158,7 +138,7 @@ export class ProjectStore {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
       throw error;
     }
-    return names.flatMap((name) => FILE.exec(name)?.[1] ?? []);
+    return names.flatMap((name) => projectIdOfFile(name) ?? []);
   }
 
   /** Every project, the most recently saved first; a file that cannot be read is listed damaged. */
@@ -435,7 +415,7 @@ export class ProjectStore {
     }
     for (const name of names) {
       const target = atomicTemporaryTarget(name);
-      if (target === null || !FILE.test(target)) continue;
+      if (target === null || projectIdOfFile(target) === null) continue;
       const file = path.join(this.#folder(), name);
       const info = await stat(file).catch(() => null);
       if (info?.isFile() === true && info.mtimeMs < now - maxAgeMs) await rm(file, { force: true });
