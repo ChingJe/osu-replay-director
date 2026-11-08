@@ -3,31 +3,21 @@
 // it warns and passes, so that checking offline still works.
 //
 // Usage: node scripts/audit.mjs
-import { spawn } from 'node:child_process';
 import { judgeAudit } from './audit-report.mjs';
-import { root } from './lib.mjs';
+import { captureNpm } from './lib.mjs';
 
-/** The standard output of `npm audit --json` (the exit status says nothing the report does not). */
-function audit() {
-  const npmCli = process.env.npm_execpath;
-  const useCli = npmCli?.endsWith('.js') === true;
-  const command = useCli ? process.execPath : process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const args = [...(useCli ? [npmCli] : []), 'audit', '--audit-level=high', '--json'];
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      cwd: root,
-      shell: !useCli && process.platform === 'win32',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    const chunks = [];
-    child.stdout.on('data', (chunk) => chunks.push(chunk));
-    child.on('error', reject);
-    child.on('close', () => resolve(Buffer.concat(chunks).toString('utf8')));
-  });
-}
+/** The longest the audit may take before the registry counts as out of reach, ms (tests shorten it). */
+const TIMEOUT_MS = Number(process.env.ORD_AUDIT_TIMEOUT_MS) || 60_000;
 
 async function main() {
-  const { verdict, lines } = judgeAudit(await audit());
+  // The exit status says nothing the report does not.
+  const { stdout, timedOut } = await captureNpm(
+    ['audit', '--audit-level=high', '--json', '--fetch-retries=1'],
+    { timeoutMs: TIMEOUT_MS },
+  );
+  const { verdict, lines } = timedOut
+    ? { verdict: 'offline', lines: [`npm audit: no answer in ${TIMEOUT_MS / 1000} s`] }
+    : judgeAudit(stdout);
   if (verdict === 'pass') {
     console.log('npm audit: no high or critical vulnerabilities.');
     return 0;

@@ -88,6 +88,19 @@ describe('judgeAudit', () => {
     expect(judgeAudit(JSON.stringify(said)).verdict).toBe('error');
   });
 
+  it('fails on a report without its vulnerabilities, whatever else it is', () => {
+    for (const output of [
+      '{}',
+      '[]',
+      'null',
+      '5',
+      '{"vulnerabilities":null}',
+      '{"vulnerabilities":[]}',
+    ]) {
+      expect(judgeAudit(output).verdict, output).toBe('error');
+    }
+  });
+
   it('fails on any other error, and on output that is not a report', () => {
     const other = {
       error: { code: 'ENOLOCK', summary: 'requires an existing lockfile', detail: '' },
@@ -119,6 +132,31 @@ describe('scripts/audit.mjs', () => {
     const clean = run({ vulnerabilities: {} });
     expect(clean.status).toBe(0);
     expect(clean.stdout).toContain('no high or critical vulnerabilities');
+  });
+
+  it('passes with a warning when npm does not answer in time', () => {
+    const fake = path.join(scratch, 'slow-npm.js');
+    writeFileSync(fake, 'setTimeout(() => {}, 30000);');
+    const slow = spawnSync(process.execPath, [script], {
+      encoding: 'utf8',
+      env: { ...process.env, npm_execpath: fake, ORD_AUDIT_TIMEOUT_MS: '300' },
+    });
+    expect(slow.status).toBe(0);
+    expect(slow.stderr).toContain('no answer');
+    expect(slow.stderr).toContain('Skipped the audit');
+  });
+
+  it('asks npm for the audit with one retry', () => {
+    const fake = path.join(scratch, 'echo-npm.js');
+    writeFileSync(
+      fake,
+      'process.stderr.write(process.argv.slice(2).join(" ")); process.stdout.write("{}");',
+    );
+    const asked = spawnSync(process.execPath, [script], {
+      encoding: 'utf8',
+      env: { ...process.env, npm_execpath: fake },
+    });
+    expect(asked.stderr).toContain('audit --audit-level=high --json --fetch-retries=1');
   });
 
   it('runs the audit when it is started through a link to it, too', () => {

@@ -25,7 +25,7 @@ export function judgeAudit(output) {
   } catch {
     return { verdict: 'error', lines: ['npm audit did not print a report.'] };
   }
-  if (report.error !== undefined || report.message !== undefined) {
+  if (report?.error !== undefined || report?.message !== undefined) {
     const { code, summary, detail, statusCode: nested } = report.error ?? {};
     const status = report.statusCode ?? nested;
     const said = [report.message, code, summary, detail].filter(Boolean).join(' ');
@@ -35,9 +35,15 @@ export function judgeAudit(output) {
     }
     return { verdict: OFFLINE.test(said) ? 'offline' : 'error', lines: [`npm audit: ${said}`] };
   }
-  const found = Object.values(report.vulnerabilities ?? {}).filter((entry) =>
-    FAILING.includes(entry.severity),
-  );
+  const { vulnerabilities } = report ?? {};
+  if (
+    typeof vulnerabilities !== 'object' ||
+    vulnerabilities === null ||
+    Array.isArray(vulnerabilities)
+  ) {
+    return { verdict: 'error', lines: ['npm audit printed a report without its vulnerabilities.'] };
+  }
+  const found = Object.values(vulnerabilities).filter((entry) => FAILING.includes(entry.severity));
   if (found.length === 0) return { verdict: 'pass', lines: [] };
   const lines = [];
   for (const entry of found) {

@@ -35,13 +35,51 @@ export function run(command, args, options = {}) {
   });
 }
 
+/** How to start `npm <args>`: the npm that started this script when possible. */
+function npmCommand(args) {
+  const npmCli = process.env.npm_execpath;
+  if (npmCli?.endsWith('.js')) return { command: process.execPath, args: [npmCli, ...args] };
+  const windows = process.platform === 'win32';
+  return { command: windows ? 'npm.cmd' : 'npm', args, options: { shell: windows } };
+}
+
 /** Runs `npm <args>` with the npm that started this script when possible. */
 export function runNpm(args, options = {}) {
-  const npmCli = process.env.npm_execpath;
-  if (npmCli?.endsWith('.js')) return run(process.execPath, [npmCli, ...args], options);
-  return run(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
-    shell: process.platform === 'win32',
-    ...options,
+  const started = npmCommand(args);
+  return run(started.command, started.args, { ...started.options, ...options });
+}
+
+/**
+ * Runs `npm <args>` and collects its standard output (its errors go to ours). `timedOut` is true
+ * when it was stopped for taking longer than `timeoutMs`, with what it had printed until then.
+ * @returns {Promise<{ stdout: string; timedOut: boolean }>}
+ */
+export function captureNpm(args, { cwd = root, timeoutMs = 0 } = {}) {
+  const started = npmCommand(args);
+  return new Promise((resolve, reject) => {
+    const child = spawn(started.command, started.args, {
+      ...started.options,
+      cwd,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const chunks = [];
+    let timedOut = false;
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            child.kill();
+          }, timeoutMs)
+        : null;
+    child.stdout.on('data', (chunk) => chunks.push(chunk));
+    child.on('error', (error) => {
+      if (timer !== null) clearTimeout(timer);
+      reject(error);
+    });
+    child.on('close', () => {
+      if (timer !== null) clearTimeout(timer);
+      resolve({ stdout: Buffer.concat(chunks).toString('utf8'), timedOut });
+    });
   });
 }
 
