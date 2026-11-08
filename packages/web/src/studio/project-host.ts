@@ -159,9 +159,7 @@ export class ProjectHost {
       metaOf: (project) => this.metaOf(project),
       queueWrite: (state) => this.queueWrite(state),
       asFitting: (run) => this.asFitting(run),
-      setTaken: (names) => {
-        this.taken = names;
-      },
+      seeListing: (listed) => this.seeListing(listed),
       gone: (id) => this.fileEvent({ kind: 'gone', id }),
       keep: () => this.keep(),
       changed: () => this.changed(),
@@ -193,6 +191,21 @@ export class ProjectHost {
     // Another operation may have gone on meanwhile (this version was left, or is being written).
     if (this.ident.id !== id || this.ops.busy || !known()) return;
     if (!listed.some((entry) => entry.id === id)) this.fileEvent({ kind: 'gone', id });
+    else this.seeListing(listed);
+  }
+
+  /**
+   * Takes what a listing of the library says: the names the play's versions have, and the name
+   * this version has when it was renamed elsewhere (not while a change of it waits to be written:
+   * the file may be about to change).
+   */
+  private seeListing(listed: readonly ProjectSummary[]): void {
+    this.taken = versionNames(listed, this.play);
+    const { id } = this.ident;
+    const name = listed.find((entry) => entry.id === id)?.meta?.name;
+    if (name === undefined || name === this.ident.name || writeStatusOf(id!).unwritten) return;
+    this.ident.name = name;
+    this.changed();
   }
 
   /** Stops following the files (the screen is taken down). */

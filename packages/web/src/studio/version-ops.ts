@@ -5,7 +5,7 @@
  * what changed meanwhile is written once it is over.
  */
 
-import { newProjectId, versionNames, versionsOf } from '@ord/core';
+import { newProjectId, versionsOf } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import type { PlayFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../ipc.ts';
@@ -48,8 +48,8 @@ export interface VersionOpsHost {
   queueWrite(state: StudioState): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
-  /** Keeps these as the names the play's versions have. */
-  setTaken(names: string[]): void;
+  /** A listing of the library was read: the names of the play's versions, and this one's own. */
+  seeListing(listed: readonly ProjectSummary[]): void;
   /** The version was found deleted elsewhere. */
   gone(id: string): void;
   /** Writes the project as it is now and resolves when that has been tried. */
@@ -88,7 +88,7 @@ export class VersionOps {
    */
   async versions(): Promise<ProjectSummary[]> {
     const listed = await call('projects.list', {});
-    this.h.setTaken(versionNames(listed, this.h.play));
+    this.h.seeListing(listed);
     return versionsOf(listed, this.h.play);
   }
 

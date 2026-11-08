@@ -889,6 +889,31 @@ describe('a project host', () => {
     expect(projects.id).toBeNull();
   });
 
+  it('shows the name a version was given elsewhere, when the versions are listed or the library changes', async () => {
+    const { files, metas, emit } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    const told: string[] = [];
+    projects.onChange(() => told.push(projects.name));
+    expect(projects.name).toBe('Mine');
+    metas.set(ID_A, { ...META, name: 'Renamed in another window' });
+    await projects.file.versions();
+    expect(projects.name).toBe('Renamed in another window');
+    expect(told).toEqual(['Renamed in another window']);
+    // The same through the library telling that its projects changed.
+    metas.set(ID_A, { ...META, name: 'Renamed again' });
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(projects.name).toBe('Renamed again');
+    // A change of its own that waits to be written is not decided by the list.
+    projects.state!.commit({ layoutPresetId: 'edit' }, 'Edit');
+    metas.set(ID_A, { ...META, name: 'Not yet' });
+    await projects.file.versions();
+    expect(projects.name).toBe('Renamed again');
+    expect(files.has(ID_A)).toBe(true);
+  });
+
   it('keeps the project of a play not changed when asked to', async () => {
     const { files } = page();
     const projects = host();
