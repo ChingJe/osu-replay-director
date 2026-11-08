@@ -216,6 +216,8 @@ export class ProjectHost {
   private fileEvent(event: ProjectFileEvent): void {
     if (event.id !== this.ident.id) return;
     if (event.kind === 'written') {
+      // The file is there now (a write only queued does not make one that can be renamed).
+      this.ident.hasFile = true;
       // Only a new file takes the name it was made with: a replaced one keeps the name it has,
       // which a rename may have changed since this write was asked for.
       if (!event.created || event.meta.name === this.ident.name) return;
@@ -442,6 +444,5 @@ export class ProjectHost {
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
     saveProject(this.ident.id, meta, state.committed, !this.ident.hasFile);
-    this.ident.hasFile = true;
   }
 }

@@ -667,6 +667,45 @@ describe('a project host', () => {
     expect(projects.name).toBe('Mine');
   });
 
+  it('renames a version whose first write has not reached the disk by making it with that name', async () => {
+    const { calls, files, metas } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    const id = projects.id!;
+    // The file is only asked for: the main process has none to rename.
+    await projects.file.rename('Chosen');
+    expect(calls.some((call) => call.channel === 'projects.rename')).toBe(false);
+    expect(toasts).toEqual([]);
+    await flushProjects();
+    expect([...files.keys()]).toEqual([id]);
+    expect(metas.get(id)!.name).toBe('Chosen');
+    expect(projects.name).toBe('Chosen');
+    expect(projects.id).toBe(id);
+  });
+
+  it('renames a version whose first write failed by trying that write again with the name', async () => {
+    const { calls, files, metas, state } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    state.fail = true;
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    await flushProjects();
+    const id = projects.id!;
+    expect(files.size).toBe(0);
+    state.fail = false;
+    await projects.file.rename('After the failure');
+    expect(calls.some((call) => call.channel === 'projects.rename')).toBe(false);
+    expect(toasts).toEqual([]);
+    expect([...files.keys()]).toEqual([id]);
+    expect(metas.get(id)!.name).toBe('After the failure');
+    expect(projects.id).toBe(id);
+  });
+
   it('makes the version of a draft when it is renamed', async () => {
     const { files, metas } = page();
     const projects = host();
