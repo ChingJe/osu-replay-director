@@ -3,8 +3,8 @@
  * project opens (a replay, or a difficulty played by Auto) when its beatmap is in the library.
  */
 
-import type { ProjectSummary } from '@ord/core';
-import { foldName } from '@ord/core';
+import type { ProjectPlay, ProjectSummary } from '@ord/core';
+import { foldName, playKeyOf, versionsOf } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 
 /** The projects whose name, title or subtitle holds every word of `search` (case aside, as the library's search). */
@@ -21,6 +21,55 @@ export function matchingProjects(
     const text = foldName(meta === null ? '' : `${meta.name} ${meta.title} ${meta.subtitle}`);
     return words.every((word) => text.includes(word));
   });
+}
+
+/** The versions of one play, as the Projects tab groups them. */
+export interface PlayGroup {
+  /** `playKeyOf` the play: what the group is told by. */
+  readonly key: string;
+  readonly play: ProjectPlay;
+  /** All the play's readable versions, the one saved last first (it is the one the play opens). */
+  readonly versions: readonly ProjectSummary[];
+  /** The versions the search keeps, in the same order; the group is listed when there are any. */
+  readonly shown: readonly ProjectSummary[];
+}
+
+/** What the Projects tab lists: the plays with versions, and the files that cannot be read. */
+interface ProjectGroups {
+  /** The play with the version saved last first. */
+  readonly groups: readonly PlayGroup[];
+  /** Files that could not be read (the search keeps those it keeps when it has no words). */
+  readonly unreadable: readonly ProjectSummary[];
+}
+
+/**
+ * The projects grouped by the play they are made for (the first play of a project), the play with
+ * the version saved last first, as the search box keeps them: a group is there when one of its
+ * versions is kept, and lists those. Files that cannot be read are last, for deleting.
+ */
+export function groupProjects(projects: readonly ProjectSummary[], search: string): ProjectGroups {
+  const kept = new Set(matchingProjects(projects, search).map((project) => project.id));
+  const plays = new Map<string, ProjectPlay>();
+  for (const project of projects) {
+    const play = project.damaged ? undefined : project.meta?.plays[0];
+    if (play !== undefined && !plays.has(playKeyOf(play))) plays.set(playKeyOf(play), play);
+  }
+  const groups = [...plays].map(([key, play]): PlayGroup => {
+    const versions = versionsOf(projects, play).filter(
+      (project) => project.meta !== null && playKeyOf(project.meta.plays[0]!) === key,
+    );
+    return { key, play, versions, shown: versions.filter((project) => kept.has(project.id)) };
+  });
+  return {
+    groups: groups
+      .filter((group) => group.shown.length > 0)
+      .sort(
+        (a, b) => b.versions[0]!.modifiedAt - a.versions[0]!.modifiedAt || (a.key < b.key ? -1 : 1),
+      ),
+    unreadable: projects
+      .filter((project) => (project.damaged || project.meta === null) && kept.has(project.id))
+      .sort((a, b) => b.modifiedAt - a.modifiedAt),
+  };
 }
 
 /** The play a project opens: its difficulty, its replay (null for Auto) and its id. */

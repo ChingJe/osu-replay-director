@@ -158,9 +158,13 @@ describe('projects kept as files', () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await projectsTab();
     expect(await rows()).toBe(1);
-    const row = page.locator('#project-list [data-project]').first();
-    expect(await row.textContent()).toContain('Synthetic Artist - Synthetic Song');
-    expect(await row.textContent()).toContain('Auto');
+    // The play's header says whose play it is, and the version's row what it is called.
+    const group = page.locator('#project-list [data-play]').first();
+    expect(await group.textContent()).toContain('Synthetic Artist - Synthetic Song');
+    expect(await group.textContent()).toContain('Auto');
+    expect(await group.locator('[data-project]').first().textContent()).toContain(
+      'Synthetic Artist - Synthetic Song',
+    );
     await shot('list');
     await openRow(0);
     await page.waitForSelector(

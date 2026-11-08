@@ -26,6 +26,7 @@ export {
   PROJECT_FORMAT,
   isProjectId,
   newProjectId,
+  playKeyOf,
   projectIdOfFile,
 } from './api-projects.ts';
 export { checkProjectMeta, projectNameProblem } from './project-meta.ts';

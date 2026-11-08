@@ -44,10 +44,16 @@
   font-style: italic;
   font-weight: var(--weight-medium);
 }
-/* On a narrower window the name is the menu's button alone, a few letters of it. */
+/*
+ * On a narrower window the name is left to the title beside it while it is the same (the menu's
+ * button is then its arrow alone); a name of its own keeps a few letters.
+ */
 @media (max-width: 1759px) {
   .studio-project__name {
     max-width: 120px;
+  }
+  .studio-project__name[data-titled='true'] .studio-project__text {
+    display: none;
   }
 }
 .studio-save {
@@ -130,8 +136,9 @@
 
 /* The menu of a replay's versions. */
 .version-menu {
+  width: max-content;
   min-width: 300px;
-  max-width: 400px;
+  max-width: min(560px, calc(100vw - 16px));
 }
 .version-menu__play {
   display: flex;

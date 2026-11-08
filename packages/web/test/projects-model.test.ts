@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectMeta, ProjectSummary } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, IndexedSet } from '../src/library/library-index.ts';
-import { matchingProjects, playOfProject } from '../src/shell/projects-model.ts';
+import { groupProjects, matchingProjects, playOfProject } from '../src/shell/projects-model.ts';
 import { projectPlay } from '../src/studio/project.ts';
 
 const HASH = 'ab'.repeat(16);
@@ -122,5 +122,54 @@ describe('the play a project opens', () => {
   it('is damaged for a file that cannot be read', () => {
     expect(playOfProject(summary({ damaged: true }, null), index)).toBe('damaged');
     expect(playOfProject(summary({ damaged: true }), index)).toBe('damaged');
+  });
+});
+
+describe('the projects grouped by play', () => {
+  const other = 'cd'.repeat(16);
+  const version = (id: string, name: string, modifiedAt: number, hash = HASH, title = 'Song') =>
+    summary(
+      { id, modifiedAt },
+      { name, title, subtitle: 'Replay by Someone', plays: [{ kind: 'replay', hash }] },
+    );
+  const projects = [
+    version('a'.repeat(12), 'Cut', 100),
+    version('b'.repeat(12), 'Other song', 300, other, 'Another'),
+    version('c'.repeat(12), 'Highlights', 200),
+    version('d'.repeat(12), 'Final', 50),
+    summary({ id: 'e'.repeat(12), damaged: true, modifiedAt: 999 }, null),
+    summary(
+      { id: 'f'.repeat(12), modifiedAt: 400 },
+      { name: 'Auto cut', title: 'Third', plays: [{ kind: 'auto', md5: other }] },
+    ),
+  ];
+  const ids = (list: readonly { id: string }[]) => list.map((entry) => entry.id[0]);
+
+  it('puts the versions of a play together, the play saved last first, each play’s newest version first', () => {
+    const { groups, unreadable } = groupProjects(projects, '');
+    expect(groups.map((group) => ids(group.versions))).toEqual([['f'], ['b'], ['c', 'a', 'd']]);
+    expect(groups.map((group) => group.key)).toEqual([
+      `auto:${other}`,
+      `replay:${other}`,
+      `replay:${HASH}`,
+    ]);
+    expect(ids(unreadable)).toEqual(['e']);
+    // The same whatever the order the library lists them in.
+    expect(
+      groupProjects([...projects].reverse(), '').groups.map((group) => ids(group.versions)),
+    ).toEqual([['f'], ['b'], ['c', 'a', 'd']]);
+  });
+
+  it('lists the versions the search keeps, a play with none is not listed, and the latest stays the latest', () => {
+    const found = groupProjects(projects, 'cut');
+    expect(found.groups.map((group) => ids(group.shown))).toEqual([['f'], ['a']]);
+    // The play still opens its newest version, which the search does not show.
+    expect(ids(found.groups[1]!.versions)).toEqual(['c', 'a', 'd']);
+    expect(found.unreadable).toEqual([]);
+    expect(groupProjects(projects, 'song').groups.map((group) => group.key)).toEqual([
+      `replay:${other}`,
+      `replay:${HASH}`,
+    ]);
+    expect(groupProjects(projects, 'zzz')).toEqual({ groups: [], unreadable: [] });
   });
 });

@@ -10,7 +10,7 @@ import { icon } from '../ui/icons.ts';
 import { focusItem, placeVertically } from '../ui/popup-place.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { shortcutLabel } from '../keys/shortcuts.ts';
-import { ago } from './save-status.ts';
+import { ago } from '../time-ago.ts';
 import type { VersionFile } from './version-actions.ts';
 
 export interface VersionMenuOptions {

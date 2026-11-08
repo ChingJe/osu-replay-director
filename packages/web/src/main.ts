@@ -56,6 +56,7 @@ import type { Prefs } from './prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs-store.ts';
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState } from './shell/library-state.ts';
+import { revealPlay } from './shell/project-groups.ts';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
@@ -172,6 +173,7 @@ function showLibrary(show?: ProjectPlay): void {
   dispose();
   if (show !== undefined) {
     libraryPosition = { ...(libraryPosition ?? initialState(prefs.library)), tab: 'projects' };
+    revealPlay(show);
   }
   // Nothing plays outside a playback: a suspended context stops the audio
   // thread from running for nothing. The next playback resumes it.

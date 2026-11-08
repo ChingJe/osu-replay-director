@@ -7,7 +7,9 @@
 
 import { el } from '../dom.ts';
 import { retrySaves } from '../save-guard.ts';
+import { ago } from '../time-ago.ts';
 import { icon } from '../ui/icons.ts';
+import type { VersionFile } from './version-actions.ts';
 import { showToast } from '../ui/toast.ts';
 import { onWriteStatus, writeStatusOf } from './project-files.ts';
 import type { WriteStatus } from './project-files.ts';
@@ -36,17 +38,6 @@ export function saveStateOf(status: WriteStatus, storedAt: number | null): SaveS
   return at === null ? { kind: 'draft' } : { kind: 'saved', at };
 }
 
-/** How long ago `at` was, as the chip says it: "just now", "1 min ago", "3 h ago", "2 days ago". */
-export function ago(at: number, now: number): string {
-  const seconds = Math.max(0, Math.round((now - at) / 1000));
-  if (seconds < 45) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
-}
-
 /** What the project can tell the header. */
 export interface SaveStatusHost {
   /** The id of the project's file; null while it is a draft with none. */
@@ -61,7 +52,7 @@ export interface SaveStatusHost {
 
 export class SaveStatusChip {
   readonly element: HTMLElement;
-  private readonly host: SaveStatusHost;
+  private readonly host: SaveStatusHost & Pick<VersionFile, 'play'>;
   private readonly name: HTMLButtonElement;
   private readonly nameText: HTMLElement;
   private readonly chip: HTMLElement;
@@ -74,7 +65,10 @@ export class SaveStatusChip {
   /**
    * `openMenu` is called with the name's button when it is pressed (the menu of the versions).
    */
-  constructor(host: SaveStatusHost, openMenu: (anchor: HTMLElement) => void) {
+  constructor(
+    host: SaveStatusHost & Pick<VersionFile, 'play'>,
+    openMenu: (anchor: HTMLElement) => void,
+  ) {
     this.host = host;
     this.nameText = el('span', { class: 'studio-project__text', text: host.name() });
     this.name = el(
@@ -145,6 +139,8 @@ export class SaveStatusChip {
     if (key === this.shown) return;
     this.shown = key;
     this.nameText.textContent = name;
+    // The title beside it says the same while the version is named for the play.
+    this.name.dataset.titled = String(name === this.host.play().title);
     this.chip.dataset.state = flashing ? 'flash' : state.kind;
     this.name.dataset.draft = String(state.kind === 'draft');
     const tips: Record<SaveState['kind'], string> = {
