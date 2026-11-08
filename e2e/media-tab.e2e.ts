@@ -137,7 +137,8 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await launched?.close();
+  // Already closed when the real-trash test ran (only one Electron is open at a time).
+  await launched?.close().catch(() => {});
 });
 
 describe('Import from library…', () => {
@@ -338,6 +339,8 @@ const realTrash = process.platform === 'win32' || process.env.ORD_REAL_TRASH ===
 
 describe.skipIf(!realTrash)('the system’s trash', () => {
   it('takes a file of the test’s own library, and only that', async () => {
+    // One Electron at a time: the one the other tests used goes before this one starts.
+    await launched.close();
     const own = await launchApp(undefined, () => ({ ORD_TEST_TRASH_DIR: '' }));
     try {
       const file = path.join(own.tempDir, 'own-trash.png');
