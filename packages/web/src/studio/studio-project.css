@@ -4,17 +4,16 @@
 }
 .studio-project {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 .studio-project__name {
   display: inline-flex;
-  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-1);
-  min-width: 32px;
+  min-width: 0;
   max-width: 220px;
   height: 26px;
   padding: 0 var(--space-1-5) 0 var(--space-2);
@@ -47,11 +46,19 @@
 }
 /*
  * On a narrower window the name takes the title's place (it is the title while the version is
- * named for the play), and gives way itself before the bar overflows, to its arrow alone.
+ * named for the play), with less room the narrower the window is.
  */
 @media (max-width: 1759px) {
   .playback[data-studio] .playback-title {
     display: none;
+  }
+  .studio-project__name {
+    max-width: 150px;
+  }
+}
+@media (max-width: 1399px) {
+  .studio-project__name {
+    max-width: 64px;
   }
 }
 .studio-save {
