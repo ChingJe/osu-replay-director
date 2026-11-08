@@ -6,7 +6,7 @@
  */
 
 import type { TimelineEdit } from '@ord/core/edit';
-import { formRow, numberField } from '../options-form.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
 import type { PanelContext } from './context.ts';
 
 export interface PriorityConfig {

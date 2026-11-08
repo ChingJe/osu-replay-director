@@ -10,7 +10,7 @@ import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
 import type { EffectiveTransition } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { sceneName } from './timeline/labels.ts';
-import { optionRows } from './options-form.ts';
+import { optionRows } from '../ui/options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { sceneStyleThumb } from './thumbs.ts';
 

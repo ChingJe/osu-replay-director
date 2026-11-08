@@ -11,9 +11,9 @@ import { call } from '../ipc.ts';
 import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { settleSaves } from '../project/save-guard.ts';
 import { saveProblem } from '../save-problems.ts';
-import { openDialog } from '../ui/dialog.ts';
-import { icon } from '../ui/icons.ts';
-import { showToast } from '../ui/toast.ts';
+import { openDialog } from './dialog.ts';
+import { icon } from './icons.ts';
+import { showToast } from './toast.ts';
 
 function plural(count: number, one: string, many: string): string {
   return `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;

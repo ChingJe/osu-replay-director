@@ -25,7 +25,7 @@ import {
   toggleScene,
   updateElement,
 } from '../src/studio/layout-edit.ts';
-import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/studio/snapping.ts';
+import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/geometry/snapping.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { layoutPresetLook, settingsScenes } from '../src/project/project.ts';
 import {

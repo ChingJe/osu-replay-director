@@ -10,8 +10,8 @@
 import { FONT_IDS, FONT_ROLES } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
-import { Select } from '../ui/select.ts';
-import { createSwitch } from '../ui/switch.ts';
+import { Select } from './select.ts';
+import { createSwitch } from './switch.ts';
 import { attachScrub } from './number-scrub.ts';
 import type { ScrubConfig } from './number-scrub.ts';
 

@@ -12,7 +12,7 @@ import type {
   ThumbnailData,
   ThumbnailElement,
 } from '@ord/core';
-import { formRow } from '../studio/options-form.ts';
+import { formRow } from '../ui/options-form.ts';
 import { choice, colour, slider } from './property-controls.ts';
 
 /** The actions of an element (the buttons over its properties, and its menu on the canvas). */

@@ -6,7 +6,7 @@
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { flushPrefs, importPortableSettings, portableSettings } from '../prefs/prefs-store.ts';
-import { openUseLibraryDialog } from '../shell/library-use-dialog.ts';
+import { openUseLibraryDialog } from '../ui/library-use-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { actionButton } from './settings-context.ts';

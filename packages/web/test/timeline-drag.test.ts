@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TimelineDrag } from '../src/play/timeline-drag.ts';
+import { TimelineDrag } from '../src/ui/timeline-drag.ts';
 
 function setUp() {
   const calls: string[] = [];

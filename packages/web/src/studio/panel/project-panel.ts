@@ -8,7 +8,7 @@ import { DEFAULT_TIMELINE_RULES, timelineEnd, timelineRulesOf } from '@ord/core/
 import type { CardRule } from '@ord/core/edit';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { Select } from '../../ui/select.ts';
-import { formRow } from '../options-form.ts';
+import { formRow } from '../../ui/options-form.ts';
 import { formatLength, formatTenths } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';

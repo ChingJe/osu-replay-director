@@ -9,7 +9,7 @@ import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { AudioClip, ClipPlace, Link, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { formRow } from '../options-form.ts';
+import { formRow } from '../../ui/options-form.ts';
 import { clipName } from '../timeline/labels.ts';
 import { clipField } from './clip-field.ts';
 import type { PanelContext } from './context.ts';

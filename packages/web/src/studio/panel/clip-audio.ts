@@ -8,7 +8,7 @@
 import type { AudioClip, AudioTrack, ClipPlace, TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { formRow, numberField } from '../options-form.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
 import { formatTenths } from '../timeline/labels.ts';
 import { clipField } from './clip-field.ts';
 import { fadeFields, linkFadesRow } from './clip-fades.ts';

@@ -21,7 +21,7 @@ import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
-import type { FileChooser } from './options-form.ts';
+import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
 

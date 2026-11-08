@@ -15,7 +15,7 @@ import { Segmented } from '../ui/segmented.ts';
 import { showToast } from '../ui/toast.ts';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
 import { mediaKind } from './media-rows.ts';
-import type { FileChooser } from './options-form.ts';
+import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
 

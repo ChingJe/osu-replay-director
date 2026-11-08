@@ -7,7 +7,7 @@
 
 import type { ThumbnailColour } from '@ord/core';
 import { el } from '../dom.ts';
-import { numberField, rangeControl } from '../studio/options-form.ts';
+import { numberField, rangeControl } from '../ui/options-form.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { createSwitch } from '../ui/switch.ts';
 

@@ -7,7 +7,7 @@
 
 import { drawOrder } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { attachScrub, isScrubbing } from '../number-scrub.ts';
+import { attachScrub, isScrubbing } from '../../ui/number-scrub.ts';
 import type { StudioState } from '../studio-state.ts';
 import { orderInfos, trackLabel } from './model.ts';
 

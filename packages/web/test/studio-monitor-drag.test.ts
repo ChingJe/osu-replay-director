@@ -21,7 +21,7 @@ import {
 } from '../src/studio/monitor-sessions.ts';
 import type { GroupDrag } from '../src/studio/monitor-sessions.ts';
 import { pictureSpot } from '../src/studio/pick-surface.ts';
-import { snapLines } from '../src/studio/snapping.ts';
+import { snapLines } from '../src/geometry/snapping.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 

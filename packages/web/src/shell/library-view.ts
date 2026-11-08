@@ -62,7 +62,7 @@ import { describeError, importSummary } from '../messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { LibraryProjects } from './library-projects.ts';
-import { openUseLibraryDialog } from './library-use-dialog.ts';
+import { openUseLibraryDialog } from '../ui/library-use-dialog.ts';
 import { ReplaysTab } from './replays-tab.ts';
 import { SetList, difficultyBackgroundUrl } from './set-list.ts';
 import { showsOnboarding } from '../library/source-model.ts';

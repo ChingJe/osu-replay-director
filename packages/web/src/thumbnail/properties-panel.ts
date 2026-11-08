@@ -17,7 +17,7 @@ import type {
   ThumbnailElement,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { formRow } from '../studio/options-form.ts';
+import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
 import { fillText } from './render.ts';

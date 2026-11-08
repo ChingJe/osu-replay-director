@@ -18,7 +18,7 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
-import { TimelineDrag } from '../../play/timeline-drag.ts';
+import { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../play/timeline-markers-view.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../studio-state.ts';

@@ -19,7 +19,7 @@ import { ADDED_TYPES, addableBuiltins, addableTypes } from './layout-edit.ts';
 import { MediaTab } from './media-tab.ts';
 import { LayoutsTab } from './layouts-tab.ts';
 import type { LayoutsTabConfig } from './layouts-tab.ts';
-import type { FileChooser } from './options-form.ts';
+import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { styleThumb } from './thumbs.ts';
 import { startLibraryDrag } from './timeline/library-drop.ts';

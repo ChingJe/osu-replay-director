@@ -8,7 +8,7 @@ import { clipPlaces } from '@ord/core/edit';
 import type { AudioTrack, VideoTrack } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { formRow, numberField } from '../options-form.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
 import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { groupSelection } from '../timeline/actions.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';

@@ -8,8 +8,8 @@
 import { clipEnd } from '@ord/core/edit';
 import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { formRow, numberField } from '../options-form.ts';
-import type { FileChooser } from '../options-form.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
+import type { FileChooser } from '../../ui/options-form.ts';
 import { formatLength, formatTenths } from '../timeline/labels.ts';
 import type { ClipMedia } from '../media-status.ts';
 import type { PanelContext } from './context.ts';

@@ -15,8 +15,8 @@ import type { AddableThumbnailType, ThumbnailDesign, ThumbnailElement } from '@o
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
-import { layerRow } from '../studio/layer-row.ts';
-import type { LayerDrag } from '../studio/layer-row.ts';
+import { layerRow } from '../ui/layer-row.ts';
+import type { LayerDrag } from '../ui/layer-row.ts';
 import { renderThumbnail } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
 

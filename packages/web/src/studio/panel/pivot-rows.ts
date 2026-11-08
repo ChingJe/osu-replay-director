@@ -10,7 +10,7 @@ import type { TimelineEdit, Vec2, VideoGroup } from '@ord/core/edit';
 import { REFERENCE_FRAME } from '@ord/core';
 import { el } from '../../dom.ts';
 import { Segmented } from '../../ui/segmented.ts';
-import { formRow, numberField } from '../options-form.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
 import type { PanelContext } from './context.ts';
 import { onFrame } from '../timeline/axis.ts';
 import { note } from './parts.ts';

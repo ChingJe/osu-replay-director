@@ -9,7 +9,7 @@ import { clipEnd, clipPlaces } from '@ord/core/edit';
 import type { Group } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { formRow } from '../options-form.ts';
+import { formRow } from '../../ui/options-form.ts';
 import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';

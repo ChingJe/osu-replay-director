@@ -6,7 +6,7 @@
  */
 
 import { el } from '../dom.ts';
-import { icon } from '../ui/icons.ts';
+import { icon } from './icons.ts';
 
 /** The row being dragged in one list (shared by its rows); null when none is. */
 export interface LayerDrag {

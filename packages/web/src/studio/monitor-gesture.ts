@@ -6,8 +6,8 @@
 
 import type { LayoutRect } from '@ord/core';
 import type { Point } from './monitor-pick.ts';
-import { SNAP_DISTANCE, snapMove } from './snapping.ts';
-import type { Guide, SnapLines } from './snapping.ts';
+import { SNAP_DISTANCE, snapMove } from '../geometry/snapping.ts';
+import type { Guide, SnapLines } from '../geometry/snapping.ts';
 
 /** A corner of a box, named by where it is when the box is unturned. */
 export type Corner = 'nw' | 'ne' | 'se' | 'sw';

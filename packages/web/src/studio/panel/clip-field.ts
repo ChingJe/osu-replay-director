@@ -1,7 +1,7 @@
 /** A number field of a clip that is dragged and typed into and edits it with `setClip`. */
 
 import type { TimelineEdit } from '@ord/core/edit';
-import { numberField } from '../options-form.ts';
+import { numberField } from '../../ui/options-form.ts';
 import type { PanelContext } from './context.ts';
 
 export function clipField(

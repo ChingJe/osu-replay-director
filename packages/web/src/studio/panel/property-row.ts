@@ -11,7 +11,7 @@ import { cropAt, numberAt, TRANSFORM_LIMITS, vec2At } from '@ord/core/edit';
 import type { Animated, Crop, TimelineEdit, Vec2 } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
-import { numberField } from '../options-form.ts';
+import { numberField } from '../../ui/options-form.ts';
 import { addKey, deleteKeys, selectionAt } from '../timeline/key-actions.ts';
 import {
   animatedOf,

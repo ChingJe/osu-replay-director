@@ -1,6 +1,6 @@
 import type { TextElement, ThumbnailTextStyle } from '@ord/core';
 import { el } from '../dom.ts';
-import { formRow } from '../studio/options-form.ts';
+import { formRow } from '../ui/options-form.ts';
 import { tokenWarning } from './tokens.ts';
 import { choice, hint, section, toggle } from './property-controls.ts';
 import { fillText } from './render.ts';

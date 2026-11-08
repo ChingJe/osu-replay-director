@@ -23,7 +23,7 @@ import { StudioPreview } from './studio-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../project/asset-keep.ts';
-import { libraryFileChooser } from './asset-chooser.ts';
+import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { IoControls } from './io-controls.ts';
 import { followVolume, setStudioOpen } from '../audio/volume-sync.ts';
 import { ListenControl, listenGain } from './listen-control.ts';
