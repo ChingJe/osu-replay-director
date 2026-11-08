@@ -15,6 +15,7 @@ const SPARE = 'd'.repeat(64);
 const shown: { message: string; kind: string; options: { action?: { run(): void } } }[] = [];
 
 vi.mock('../src/ui/toast.ts', () => ({
+  UNDO_OFFER_MS: 6000,
   showToast: (message: string, kind: string, options: { action?: { run(): void } } = {}) => {
     shown.push({ message, kind, options });
     return { dismiss: () => {} };

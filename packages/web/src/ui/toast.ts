@@ -27,6 +27,8 @@ export interface ToastHandle {
 }
 
 const DURATION_MS = 4000;
+/** How long a toast that offers Undo stays: long enough to read it and decide, ms. */
+export const UNDO_OFFER_MS = 6000;
 const ERROR_DURATION_MS = 8000;
 
 const ICONS: Readonly<Record<ToastKind, IconName>> = {

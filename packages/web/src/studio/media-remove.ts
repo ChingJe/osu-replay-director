@@ -10,15 +10,12 @@ import type { AssetClipUse, AssetUses } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
-import { showToast } from '../ui/toast.ts';
+import { UNDO_OFFER_MS, showToast } from '../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
 import { useText } from './media-rows.ts';
 import type { StudioProject } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatSeconds } from './timeline/labels.ts';
-
-/** How long the toast that offers to undo a removal stays, ms. */
-const UNDO_TOAST_MS = 6000;
 
 /** The project with the file `sha256` taken out of it, and what that took along. */
 export type ProjectWithout =
@@ -162,7 +159,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const label = removalLabel(asset);
   showToast(`Removed “${asset.name}” from the project`, 'info', {
-    durationMs: UNDO_TOAST_MS,
+    durationMs: UNDO_OFFER_MS,
     action: {
       label: 'Undo',
       // Only the step this made: after other edits Undo would take back something else.

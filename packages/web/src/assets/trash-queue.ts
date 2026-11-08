@@ -8,10 +8,14 @@
  */
 
 import { IpcCallError, call } from '../ipc.ts';
+import { UNDO_OFFER_MS } from '../ui/toast.ts';
 import { forgetAsset, refreshAssets, setPendingTrash } from './asset-catalogue.ts';
 
-/** How long a deleted file can still be taken back, ms. */
-export const GRACE_MS = 6000;
+/**
+ * How long a deleted file can still be taken back, ms: as long as the toast that offers the Undo
+ * stays, so that the button is there exactly while it works.
+ */
+export const GRACE_MS = UNDO_OFFER_MS;
 
 interface Waiting {
   readonly name: string;
