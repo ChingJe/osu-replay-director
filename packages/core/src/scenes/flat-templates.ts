@@ -28,8 +28,6 @@ function figure(size: number): { size: number; weight: 600; colour: 'text'; font
 }
 
 const ONLINE: SceneRequirement[] = ['online'];
-const failedWithStrains: SceneRequirement[] = ['failed', 'strains'];
-const failedWithoutStrains: SceneRequirement[] = ['failed', 'noStrains'];
 
 // ---------------------------------------------------------------------------
 // Player card
@@ -211,9 +209,9 @@ function stat(
 /**
  * The showcase results: a bar across the top with the beatmap and its CS, AR, OD and HP; in the
  * middle the grade in a large ring, framed by corner marks (switch `corners`), with the mods
- * under it; on the right the score, combo, accuracy, pp (or, for a failed play, the beatmap's
- * strain with where it failed, or without the strain a line and a bar) and the
- * judgements; on the left the strain graph (switch `strain`) and, with the API, the place on the
+ * under it; on the right the score, combo, accuracy, pp (or, for a failed play, where it failed
+ * with a bar of how far it got) and the judgements; on the left the strain graph (switch
+ * `strain`; for a failed play it marks where the play failed) and, with the API, the place on the
  * beatmap's leaderboard (switch `ranking`); the pp's source at the
  * bottom (switch `ppSource`). Without the left column the ring and the figures centre
  * themselves.
@@ -265,6 +263,7 @@ export function showcaseResults(): SceneTemplate {
       element('strain', 'strainGraph', rect(76, 204, 340, 176), {
         enter: motion('slide', 300),
         option: 'strain',
+        failPoint: true,
       }),
       element('leaderboard-panel', 'panel', rect(56, 420, 380, 200), {
         enter: motion('slide', 2400),
@@ -330,35 +329,17 @@ export function showcaseResults(): SceneTemplate {
         enter: motion('slide', 760),
         requires: paid,
       }),
-      // A failed play shows the difficulty of the whole beatmap with where it failed in the place
-      // of the pp (the curve is a tile under the two texts); without the difficulty, where it
-      // failed and a bar of how far it got.
-      element('failed-curve', 'strainGraph', rect(1330, 534, 534, 126), {
-        enter: motion('slide', 700),
-        requires: failedWithStrains,
-        failPoint: true,
-      }),
-      element('failed-at', 'text', rect(1348, 542, 270, 34), {
-        text: 'FAILED at {play.failedAt}',
-        style: { size: 24, weight: 600, colour: 'judgement', font: 'numbers' },
-        enter: motion('slide', 700),
-        requires: failedWithStrains,
-      }),
-      element('failed-fraction', 'text', rect(1620, 546, 228, 28), {
-        text: '{play.failedFraction} of the map',
-        style: { size: 18, align: 'right', font: 'numbers' },
-        enter: motion('slide', 700),
-        requires: failedWithStrains,
-      }),
+      // A failed play shows where it failed instead of its pp, on the strain graph of the left
+      // column (it marks the failure point there) and as a line with a bar of how far it got.
       element('failed', 'text', rect(1330, 562, 534, 40), {
         text: 'FAILED at {play.failedAt} · played {play.failedFraction}',
         style: { size: 26, weight: 600, colour: 'judgement' },
         enter: motion('slide', 700),
-        requires: failedWithoutStrains,
+        requires: ['failed'],
       }),
       element('failed-progress', 'progressBar', rect(1330, 618, 534, 14), {
         enter: motion('slide', 760),
-        requires: failedWithoutStrains,
+        requires: ['failed'],
       }),
       element('judgements', 'judgementTiles', rect(1330, 676, 534, 112), {
         style: figure(34),

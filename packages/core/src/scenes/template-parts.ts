@@ -50,6 +50,8 @@ interface ElementOptions {
   option?: string;
   /** For a `strainGraph`: mark where a failed play failed (see `SceneElement.failPoint`). */
   failPoint?: boolean;
+  /** For a `strainGraph`: on a tile of its own (see `SceneElement.plate`). */
+  plate?: boolean;
 }
 
 export function element(
@@ -70,6 +72,7 @@ export function element(
   if (options.fields !== undefined) result.fields = options.fields;
   if (options.option !== undefined) result.option = options.option;
   if (options.failPoint !== undefined) result.failPoint = options.failPoint;
+  if (options.plate !== undefined) result.plate = options.plate;
   return result;
 }
 

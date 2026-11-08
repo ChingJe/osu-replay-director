@@ -149,6 +149,14 @@ describe('checkSceneTemplate', () => {
         (t) => (t.elements[0]!.enter.delayMs = -1),
       ],
       [
+        'template.elements[0].failPoint must be true or false',
+        (t) => Object.assign(t.elements[0]!, { failPoint: 1 }),
+      ],
+      [
+        'template.elements[0].plate must be true or false',
+        (t) => Object.assign(t.elements[0]!, { plate: 'yes' }),
+      ],
+      [
         'template.elements[0].requires must be different requirements',
         (t) => (t.elements[0]!.requires = ['online', 'online']),
       ],

@@ -203,18 +203,19 @@ describe('scene text and data', () => {
     expect(ids('results', OFFLINE).has('strain')).toBe(true);
     const failed = ids('results', FAILED);
     expect(failed.has('pp')).toBe(false);
-    // The strain curve with where it failed, in place of the line and the bar.
-    expect(failed.has('failed-curve')).toBe(true);
-    expect(failed.has('failed-at')).toBe(true);
-    expect(failed.has('failed')).toBe(false);
-    expect(failed.has('failed-progress')).toBe(false);
+    // One strain curve only, in the left column, which marks the failure point; where the pp
+    // was, the line and the bar of how far it got.
+    expect(failed.has('strain')).toBe(true);
+    expect([...failed.keys()].filter((id) => id.includes('curve'))).toEqual([]);
+    expect(failed.has('failed')).toBe(true);
+    expect(failed.has('failed-progress')).toBe(true);
+    expect(looks.results.template.elements.find((e) => e.id === 'strain')?.failPoint).toBe(true);
     const noStrains = structuredClone(FAILED);
     noStrains.beatmap.strains = null;
     const bar = ids('results', noStrains);
+    expect(bar.has('strain')).toBe(false);
     expect(bar.has('failed')).toBe(true);
     expect(bar.has('failed-progress')).toBe(true);
-    expect(bar.has('failed-curve')).toBe(false);
-    expect(bar.has('failed-at')).toBe(false);
     // With the left column off, the grade and the figures centre themselves.
     const alone = ids('results', OFFLINE, { ...looks.results.options, strain: false });
     const frame = alone.get('corners')!;

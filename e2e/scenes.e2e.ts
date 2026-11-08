@@ -142,6 +142,13 @@ const CLASSIC_CURVE: Curve = {
   marker: [552, 740],
   passedToo: false,
 };
+/** The showcase results: the graph of the left column (x 76–416, bottom y 380). */
+const SHOWCASE_CURVE: Curve = {
+  left: [200, 378],
+  right: [390, 378],
+  marker: [314, 300],
+  passedToo: true,
+};
 
 /**
  * The strain graph of a failed play is drawn in the failure colour before the point where the play
@@ -212,7 +219,12 @@ describe('scenes', () => {
       expect((await compare(withStrains, without)).pixels, label).toBeGreaterThan(1000);
       expect((await compare(withStrains, passed)).pixels, label).toBeGreaterThan(1000);
       expect((await compare(without, passed)).pixels, label).toBeGreaterThan(1000);
-      if (styleId === undefined) await expectFailPoint(label, withStrains, passed, CLASSIC_CURVE);
+      await expectFailPoint(
+        label,
+        withStrains,
+        passed,
+        styleId === undefined ? CLASSIC_CURVE : SHOWCASE_CURVE,
+      );
     }
     expect(pageErrors).toEqual([]);
   });

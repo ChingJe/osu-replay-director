@@ -306,6 +306,7 @@ function results(): SceneTemplate {
         enter: motion('rise', 800),
         requires: ['failed', 'strains'],
         failPoint: true,
+        plate: true,
       }),
       element('failed-at', 'text', rect(128, 662, 330, 40), {
         text: 'FAILED at {play.failedAt}',

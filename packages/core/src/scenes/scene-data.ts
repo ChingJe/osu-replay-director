@@ -473,6 +473,11 @@ export interface SceneElement {
    */
   failPoint?: boolean;
   /**
+   * `strainGraph` elements: draw the graph on a tile of its own, the curve in the lower part, so
+   * that texts of the scene can stand above it inside the tile.
+   */
+  plate?: boolean;
+  /**
    * The key of a switch of the scene's style that shows or hides the element (a part of the card
    * the user can leave out): hidden while that option is off, and then left out like an element
    * without its data. Without it the element is always there.

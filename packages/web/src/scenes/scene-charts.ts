@@ -297,16 +297,14 @@ function sceneNumber(value: number): string {
   return Math.round(value).toLocaleString('en-US');
 }
 
-/**
- * With `failPoint` the graph sits in a tile of its own, the curve in its lower part under the
- * room the scene's texts take (FAILED at, how much of the map).
- */
-const FAIL_PLOT = { margin: 16, top: 0.42, bottom: 8 };
+/** With `plate`: the tile's margin, the share of its height left above the curve for texts, and its bottom margin. */
+const PLATE_PLOT = { margin: 16, top: 0.42, bottom: 8 };
 
 /**
- * The strain graph. With `failPoint` and a failed play it is a tile with the curve of the whole
- * beatmap: the part the play got through in the failure colour, the rest dimmed, and a white
- * line where it failed.
+ * The strain graph. With `failPoint` and a failed play the part of the curve the play got
+ * through is in the failure colour, the rest of the beatmap dimmed, with a white line where it
+ * failed; a passed play's graph is drawn as any other. With `plate` the graph is on a tile of its
+ * own with room above the curve for texts.
  */
 function strainView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
   const display = new Container();
@@ -318,16 +316,16 @@ function strainView(element: SceneElement, size: SceneRect, context: ElementCont
     element.failPoint === true && data.play.failed !== null
       ? clampUnit(data.play.failed.fraction)
       : null;
-  // The curve's box: the element's, or inside the tile of a failed play's.
+  // The curve's box: the element's, or inside its tile.
   const plot =
-    fraction === null
-      ? { x: 0, y: 0, width: size.width, height: size.height }
-      : {
-          x: FAIL_PLOT.margin,
-          y: size.height * FAIL_PLOT.top,
-          width: size.width - 2 * FAIL_PLOT.margin,
-          height: size.height * (1 - FAIL_PLOT.top) - FAIL_PLOT.bottom,
-        };
+    element.plate === true
+      ? {
+          x: PLATE_PLOT.margin,
+          y: size.height * PLATE_PLOT.top,
+          width: size.width - 2 * PLATE_PLOT.margin,
+          height: size.height * (1 - PLATE_PLOT.top) - PLATE_PLOT.bottom,
+        }
+      : { x: 0, y: 0, width: size.width, height: size.height };
   const points = curve.map((value, index) => ({
     x: (index / Math.max(1, curve.length - 1)) * plot.width,
     y: plot.height - (value / peak) * plot.height * 0.92,
@@ -336,8 +334,9 @@ function strainView(element: SceneElement, size: SceneRect, context: ElementCont
   chart.position.set(plot.x, plot.y);
   const line = new Graphics();
   chart.addChild(line);
+  if (element.plate === true) display.addChild(drawTile(size.width, size.height, palette));
+  display.addChild(chart);
   if (fraction === null) {
-    display.addChild(chart);
     return {
       display,
       update(_progress, elapsed) {
@@ -359,7 +358,6 @@ function strainView(element: SceneElement, size: SceneRect, context: ElementCont
     .fill(0xffffff);
   marker.alpha = 0;
   chart.addChild(rest, marker);
-  display.addChild(drawTile(size.width, size.height, palette), chart);
   return {
     display,
     update(_progress, elapsed) {

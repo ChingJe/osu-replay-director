@@ -48,7 +48,7 @@ function checkElement(value: unknown, path: string): string {
     value,
     path,
     ['id', 'type', 'rect', 'style', 'enter', 'requires'],
-    ['text', 'fields', 'option', 'failPoint'],
+    ['text', 'fields', 'option', 'failPoint', 'plate'],
   );
   const id = pattern(fields.id, `${path}.id`, TEMPLATE_ID, 'an element id');
   oneOf(fields.type, `${path}.type`, SCENE_ELEMENT_TYPES);
@@ -92,6 +92,7 @@ function checkElement(value: unknown, path: string): string {
   if (new Set(requires).size !== requires.length)
     fail(`${path}.requires`, 'different requirements');
   if (Object.hasOwn(fields, 'failPoint')) boolean(fields.failPoint, `${path}.failPoint`);
+  if (Object.hasOwn(fields, 'plate')) boolean(fields.plate, `${path}.plate`);
   if (Object.hasOwn(fields, 'option')) {
     pattern(fields.option, `${path}.option`, OPTION_KEY, 'an option key');
   }
