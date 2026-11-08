@@ -74,7 +74,17 @@ const pages = {
 };
 
 /** The folders of the interface, which the render window's page must not contain. */
-const INTERFACE_FOLDERS = ['play', 'shell', 'settings', 'ui', 'export-ui', 'help'];
+const INTERFACE_FOLDERS = [
+  'play',
+  'shell',
+  'settings',
+  'ui',
+  'export-ui',
+  'help',
+  'studio',
+  'thumbnail',
+  'layout-presets-ui',
+];
 
 /**
  * Fails the build when the render window's page contains a module of the interface. The lint

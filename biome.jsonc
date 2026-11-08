@@ -64,12 +64,24 @@
   // widgets <- layout preset <- the IPC contract. The edit time line may not import
   // layout preset: layout preset builds on it.
   //
-  // Inside web, render, audio, skin, library and keys are building blocks that
-  // may not import anything built on them. playback, export and scenes also run in
-  // the hidden render window, without any interface, so they may not import
-  // the screens, the interface components or the help; nor may that window's
-  // entry (export-main.ts). The build checks everything its page bundles
-  // (packages/web/vite.config.ts).
+  // Inside web the folders are layered, lowest first, and a folder may import only the
+  // ones before it (types included):
+  //   1. render, audio, skin, library, keys, geometry: the building blocks;
+  //   2. prefs: the settings the page keeps;
+  //   3. assets, playback, scenes: the library's files, the playback engine and the scenes;
+  //   4. project: what a project is, how it is stored and edited (it reads the playback's
+  //      loading and video look, so it is above the playback);
+  //   5. layout-presets: a project's look as a layout preset, and the preset library;
+  //   6. export: the export job and the rendering of it in the hidden window;
+  //   7. ui: the shared interface components;
+  //   8. help, layout-presets-ui, export-ui: the interface of the editors and dialogs;
+  //   9. thumbnail: the thumbnail workspace;
+  //  10. studio, then settings, then shell, then play: the screens (play hosts the studio and
+  //      opens the settings, the library screen opens the settings too).
+  // The modules at the top of src (ipc, dom, fetch, messages, ...) are shared by every folder
+  // and import none; main.ts and export-main.ts are the entries. Everything up to export also
+  // runs in the hidden render window, which has no interface; the build checks everything its
+  // page bundles (packages/web/vite.config.ts), through the shared modules too.
   //
   // An override's noRestrictedImports replaces the options of any earlier
   // override that matches the same file instead of adding to them, so each
@@ -573,7 +585,7 @@
     },
     // The look of the video (theme, then styles, then layout) is design data: it
     // builds on the leaf modules only, each on the ones before it, and the rest
-    // of core builds on it; layout preset, the layout presets, is on top of export, scenes
+    // of core builds on it; layout-preset/ (built-in and saved layout presets) is on top of export, scenes
     // and widgets, under the IPC contract.
     {
       "includes": ["packages/core/src/theme/**"],
@@ -813,7 +825,7 @@
                   },
                   {
                     "group": ["**/layout-preset/**"],
-                    "message": "layout preset (layout presets and presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts) and index.ts build on it.",
+                    "message": "layout-preset/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts) and index.ts build on it.",
                   },
                 ],
               },
@@ -931,7 +943,7 @@
         },
       },
     },
-    // web's building blocks.
+    // web's building blocks: they import nothing built on them.
     {
       "includes": [
         "packages/web/src/render/**",
@@ -939,6 +951,7 @@
         "packages/web/src/skin/**",
         "packages/web/src/library/**",
         "packages/web/src/keys/**",
+        "packages/web/src/geometry/**",
       ],
       "linter": {
         "rules": {
@@ -966,19 +979,25 @@
                     "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
                   },
                   {
-                    "group": ["**/play/**", "**/shell/**", "**/ui/**"],
-                    "message": "render, audio, skin, library and keys are building blocks: they must not import the screens (play, shell) or the interface components (ui).",
-                  },
-                  {
                     "group": [
+                      "**/prefs/**",
+                      "**/assets/*.ts",
                       "**/playback/**",
-                      "**/export/**",
                       "**/scenes/**",
-                      "**/settings/**",
-                      "**/export-ui/**",
+                      "**/project/**",
+                      "**/layout-presets/**",
+                      "**/export/**",
+                      "**/ui/**",
                       "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
                     ],
-                    "message": "render, audio, skin, library and keys are building blocks: they must not import the playback engine, the export, the scenes, the settings screen, the export interface or the help.",
+                    "message": "Code in building blocks may not import prefs, assets, playback, scenes, project, layout-presets, export, ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
                   },
                 ],
               },
@@ -987,13 +1006,67 @@
         },
       },
     },
-    // web's playback engine, export and scenes, which run without the interface.
+    // web's prefs: the settings the page keeps. They build on the building blocks only.
+    {
+      "includes": ["packages/web/src/prefs/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/assets/*.ts",
+                      "**/playback/**",
+                      "**/scenes/**",
+                      "**/project/**",
+                      "**/layout-presets/**",
+                      "**/export/**",
+                      "**/ui/**",
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in prefs may not import assets, playback, scenes, project, layout-presets, export, ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's assets, playback engine and scenes: they build on the building blocks and the prefs.
     {
       "includes": [
+        "packages/web/src/assets/**",
         "packages/web/src/playback/**",
-        "packages/web/src/export/**",
         "packages/web/src/scenes/**",
-        "packages/web/src/export-main.ts",
       ],
       "linter": {
         "rules": {
@@ -1022,14 +1095,490 @@
                   },
                   {
                     "group": [
-                      "**/play/**",
-                      "**/shell/**",
-                      "**/settings/**",
+                      "**/project/**",
+                      "**/layout-presets/**",
+                      "**/export/**",
                       "**/ui/**",
-                      "**/export-ui/**",
                       "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
                     ],
-                    "message": "playback, export and scenes run without the interface (the export renders in a hidden window): they must not import the screens (play, shell, settings), the interface components (ui, export-ui) or the help.",
+                    "message": "Code in assets, playback and scenes may not import project, layout-presets, export, ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's project model: what a project is and how it is stored and edited.
+    {
+      "includes": ["packages/web/src/project/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/layout-presets/**",
+                      "**/export/**",
+                      "**/ui/**",
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in project may not import layout-presets, export, ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's layout preset model: the look of a project as a layout preset, and the library of presets.
+    {
+      "includes": ["packages/web/src/layout-presets/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/export/**",
+                      "**/ui/**",
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in layout-presets may not import export, ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's export: the job built from a project, and the rendering of it in the hidden window.
+    {
+      "includes": ["packages/web/src/export/**", "packages/web/src/export-main.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/ui/**",
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in export may not import ui, help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's shared interface components.
+    {
+      "includes": ["packages/web/src/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in ui may not import help, layout-presets-ui, export-ui, thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's help, layout preset dialogs and export dialogs: the interface that the editors use.
+    {
+      "includes": [
+        "packages/web/src/help/**",
+        "packages/web/src/layout-presets-ui/**",
+        "packages/web/src/export-ui/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "Code in help, layout-presets-ui and export-ui may not import thumbnail, studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's thumbnail workspace.
+    {
+      "includes": ["packages/web/src/thumbnail/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": ["**/studio/**", "**/settings/**", "**/shell/**", "**/play/**"],
+                    "message": "Code in thumbnail may not import studio, settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's studio.
+    {
+      "includes": ["packages/web/src/studio/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": ["**/settings/**", "**/shell/**", "**/play/**"],
+                    "message": "Code in studio may not import settings, shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's settings screen.
+    {
+      "includes": ["packages/web/src/settings/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": ["**/shell/**", "**/play/**"],
+                    "message": "Code in settings may not import shell, play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // web's library screen.
+    {
+      "includes": ["packages/web/src/shell/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": ["**/play/**"],
+                    "message": "Code in shell may not import play: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // The modules at the top of src (ipc, dom, fetch, messages, ...) are used by every folder, so
+    // they import none; only the two entries (main.ts and export-main.ts) bring the folders together.
+    {
+      "includes": [
+        "packages/web/src/*.ts",
+        "!packages/web/src/main.ts",
+        "!packages/web/src/export-main.ts",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                  {
+                    "group": [
+                      "**/render/**",
+                      "**/audio/**",
+                      "**/skin/**",
+                      "**/library/**",
+                      "**/keys/**",
+                      "**/geometry/**",
+                      "**/prefs/**",
+                      "**/assets/*.ts",
+                      "**/playback/**",
+                      "**/scenes/**",
+                      "**/project/**",
+                      "**/layout-presets/**",
+                      "**/export/**",
+                      "**/ui/**",
+                      "**/help/**",
+                      "**/layout-presets-ui/**",
+                      "**/export-ui/**",
+                      "**/thumbnail/**",
+                      "**/studio/**",
+                      "**/settings/**",
+                      "**/shell/**",
+                      "**/play/**",
+                    ],
+                    "message": "The modules at the top of src are shared by every folder, so they may not import one.",
                   },
                 ],
               },
