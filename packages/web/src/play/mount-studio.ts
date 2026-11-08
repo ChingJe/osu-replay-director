@@ -9,20 +9,20 @@ import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { skinName } from '../library/skin-name.ts';
-import type { PlaybackController } from '../play/playback-controller.ts';
-import type { PlayerPanel } from '../play/player-panel.ts';
-import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { PlaybackController } from './playback-controller.ts';
+import type { PlayerPanel } from './player-panel.ts';
+import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
-import { PlayScenesCache, loadPlayScenes } from './play-scenes.ts';
-import { Studio } from './studio.ts';
-import type { StudioConfig } from './studio-config.ts';
-import type { StudioState } from './studio-state.ts';
-import type { ThumbnailHost } from './studio-workspaces.ts';
+import { PlayScenesCache, loadPlayScenes } from '../studio/play-scenes.ts';
+import { Studio } from '../studio/studio.ts';
+import type { StudioConfig } from '../studio/studio-config.ts';
+import type { StudioState } from '../project/studio-state.ts';
+import type { ThumbnailHost } from '../studio/studio-workspaces.ts';
 
 /** What the studio is made on: the player screen's parts and the loaded playback. */
 export interface StudioHost {

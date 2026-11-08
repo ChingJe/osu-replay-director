@@ -8,7 +8,8 @@ import { MusicPlayer } from '../src/audio/music-player.ts';
 import { AudioOutput, REQUEST_TIMEOUT_MS } from '../src/audio/output.ts';
 import type { ControllableContextLike } from '../src/audio/output.ts';
 import { PlaybackController, STALL_AFTER_MS } from '../src/play/playback-controller.ts';
-import type { ControlledRenderer, ControlledSession } from '../src/play/playback-controller.ts';
+import type { ControlledRenderer } from '../src/play/playback-controller.ts';
+import type { ControlledSession } from '../src/playback/transport.ts';
 import type { SessionStatus } from '../src/playback/session.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 

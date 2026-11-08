@@ -6,9 +6,9 @@
 import type { ComponentTheme, LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
-import type { ControlledSession, TransportDelegate } from '../play/playback-controller.ts';
+import type { ControlledSession, TransportDelegate } from '../playback/transport.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
-import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
@@ -16,7 +16,7 @@ import type { ToastKind } from '../messages.ts';
 import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
 import type { PlayScenesCache } from './play-scenes.ts';
 import type { ProjectFile } from './file-host.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
 
 /** The beatmap's breaks, beatmap ms. */

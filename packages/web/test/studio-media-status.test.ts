@@ -1,4 +1,4 @@
-import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
+import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';

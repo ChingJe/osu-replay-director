@@ -57,7 +57,7 @@ import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts'
 import { removeUnusedAssets } from '../project/asset-keep.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
 /** Most changes the "Modified from" line lists; the rest are counted. */

@@ -3,7 +3,7 @@
  * box each one's transform and its group's give it, the shape that counts, the opacity floor, the
  * locked tracks, and the way a repeated click goes deeper.
  */
-import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
+import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
 import { ALWAYS_SEEN, drawOrder, framePlanAt, reconcileElementClips } from '@ord/core/edit';

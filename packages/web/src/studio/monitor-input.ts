@@ -16,7 +16,7 @@ import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts
 import { moveClips, moveGroup, movePivot, scaleClips, scaleGroup } from './monitor-sessions.ts';
 import type { DragSession, GroupDrag } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 /** Whether this is a Mac, where Cmd adds to a selection (Ctrl+click opens the context menu there). */
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);

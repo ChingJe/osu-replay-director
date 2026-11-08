@@ -9,7 +9,7 @@
 
 import { clipDuration, clipPlaces, linkedPartners, unitEdgeMembers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit, Unit } from '@ord/core/edit';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { SNAP_PX, nearestTarget, snapSpanShift, snapTargets } from './snap.ts';
 import type { SnapTarget } from './snap.ts';
 import { onFrame } from './axis.ts';

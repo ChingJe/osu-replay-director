@@ -6,7 +6,7 @@
 
 import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { AudioClip } from '@ord/core/edit';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { onFrame } from './axis.ts';
 import { lineDbAt, pointTimeAt } from './audio-model.ts';
 import type { PointSelection } from './audio-view.ts';

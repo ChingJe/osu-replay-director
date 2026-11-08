@@ -17,7 +17,7 @@ import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { commitRemoval, projectWithout } from './media-remove.ts';
 import { useText } from './media-rows.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 /** Most other projects and layout presets the dialog names; the rest are counted. */
 const MAX_LISTED = 8;

@@ -42,7 +42,7 @@ import type {
 import type { ProjectFile } from './file-host.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
-import { StudioState } from './studio-state.ts';
+import { StudioState } from '../project/studio-state.ts';
 
 /** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
 const CHECK_QUIET_MS = 2000;

@@ -14,7 +14,7 @@ import { UNDO_OFFER_MS, showToast } from '../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
 import { useText } from './media-rows.ts';
 import type { StudioProject } from '../project/project.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { formatSeconds } from '../ui/time-format.ts';
 
 /** The project with the file `sha256` taken out of it, and what that took along. */

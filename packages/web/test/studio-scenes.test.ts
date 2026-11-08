@@ -11,7 +11,7 @@ import {
   resolveSceneLooks,
   templateDesign,
 } from '@ord/core';
-import type { StudioState } from '../src/studio/studio-state.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import { cardAlpha } from '../src/scenes/scene-timing.ts';
 import { settingsScenes } from '../src/project/project.ts';
 import { effectiveTransition, framePlanAt } from '@ord/core/edit';

@@ -8,7 +8,7 @@
 
 import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { StudioState, TimelineSelection } from '../studio-state.ts';
+import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
 
 /** The clips an edit acts on: the selected clips, or the unit selected on a group row. */
 export function selectedClips(selection: TimelineSelection): string[] {

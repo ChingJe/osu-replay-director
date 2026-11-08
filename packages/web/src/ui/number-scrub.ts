@@ -7,7 +7,7 @@
  * back.
  */
 
-import { NumberDrag } from '../studio/number-drag.ts';
+import { NumberDrag } from './number-drag.ts';
 
 /** How a number field is dragged. */
 export interface ScrubConfig {

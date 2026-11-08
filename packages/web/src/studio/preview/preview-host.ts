@@ -26,7 +26,7 @@ import { gameplayLook } from '../../prefs/gameplay-look.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { PlayScenes } from '../play-scenes.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import type { MeterReading } from './level-bank.ts';
 import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';

@@ -11,7 +11,7 @@
 import { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from '@ord/core';
 import type { BadgeElement, TextElement, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
-import type { Handle } from '../studio/layout-edit.ts';
+import type { Handle } from '../project/layout-edit.ts';
 import { snapMove } from '../geometry/snapping.ts';
 import type { Guide, SnapLines } from '../geometry/snapping.ts';
 import { ELEMENT_HANDLES, findElement, moveBox, resizeElement } from './design-edit.ts';

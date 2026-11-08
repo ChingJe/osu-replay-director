@@ -18,7 +18,7 @@ import {
 } from '../project/project-files.ts';
 import { openProject, projectOf } from '../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../project/project.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {

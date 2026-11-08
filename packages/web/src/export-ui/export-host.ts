@@ -12,7 +12,7 @@ import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
-import type { StudioState } from '../studio/studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { showToast } from '../ui/toast.ts';
 import type { ExportDialogHost } from './export-dialog.ts';
 import { openExportDialog } from './export-dialog.ts';

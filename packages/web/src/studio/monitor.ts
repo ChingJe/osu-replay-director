@@ -15,7 +15,7 @@ import { boundsOf } from './monitor-pick.ts';
 import type { PickSurface, PickTarget, Point } from './monitor-pick.ts';
 import { MonitorView } from './monitor-view.ts';
 import { onFrame } from './timeline/axis.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 export interface MonitorConfig {
   /** What the picture is in: the layer covers it. */

@@ -5,7 +5,7 @@
 
 import { clipPlaces } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import {
   deleteSelection,
   groupSelection,

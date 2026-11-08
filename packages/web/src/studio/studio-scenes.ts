@@ -10,7 +10,7 @@ import type { SceneKind, SceneLook } from '@ord/core';
 import type { FollowedCard } from '../geometry/layer-place.ts';
 import { cardAlpha } from '../scenes/scene-timing.ts';
 import { shownTime } from './scene-inspector.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 export interface StudioScenesConfig {
   readonly state: StudioState;

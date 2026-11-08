@@ -9,7 +9,7 @@ import { masterGain } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { MeterReading } from '../preview/level-bank.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { groupHues, trackLabel } from '../timeline/model.ts';
 import { MasterStrip } from './mixer-master.ts';
 import { TrackStrip, hasGameSound } from './mixer-strips.ts';

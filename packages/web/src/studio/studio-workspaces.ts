@@ -14,7 +14,7 @@ import type { SourceData } from '../thumbnail/source-data.ts';
 import { ThumbnailWorkspace } from '../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../ui/segmented.ts';
 import type { ToastKind } from '../messages.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 export type StudioWorkspace = 'video' | 'thumbnail';
 

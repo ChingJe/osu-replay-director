@@ -8,7 +8,7 @@ import { Select } from '../ui/select.ts';
 import { formatTenths } from '../ui/time-format.ts';
 import type { StudioTools } from './timeline/toolbar.ts';
 import { timelineEnd } from '@ord/core/edit';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { toolButton } from './tool-button.ts';
 
 /** What the tools do. */

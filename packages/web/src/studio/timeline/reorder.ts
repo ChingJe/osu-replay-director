@@ -5,7 +5,7 @@
  */
 
 import type { TimelineEdit } from '@ord/core/edit';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { planDrop } from './drop-plan.ts';
 import type { DropRow } from './drop-plan.ts';
 import type { Drag } from './pointer.ts';

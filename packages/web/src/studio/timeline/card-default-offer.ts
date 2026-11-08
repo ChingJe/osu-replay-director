@@ -3,7 +3,7 @@
  * button beside the chip), which follows a drag of the transition's length.
  */
 
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 
 /** The transition into the clip `id` in the project the state shows now; null for none. */
 function transitionInto(state: StudioState, id: string): string | null {

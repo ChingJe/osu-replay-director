@@ -9,7 +9,7 @@ import type { LayoutRect } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
-import type { StudioState } from '../src/studio/studio-state.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };

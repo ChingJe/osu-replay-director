@@ -16,7 +16,7 @@ import { showToast } from '../ui/toast.ts';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
 import { mediaKind } from './media-rows.ts';
 import type { FileChooser } from '../ui/options-form.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { formatLength } from '../ui/time-format.ts';
 
 /** What the dialog needs of the studio. */

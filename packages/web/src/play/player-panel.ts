@@ -20,7 +20,7 @@ import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from '../ui/timeline-drag.ts';
 import { TimelineMarkersView } from './timeline-markers-view.ts';
-import type { MarkersContent } from './timeline-markers-view.ts';
+import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { ScrubHandlers } from '../ui/timeline-drag.ts';
 import { VolumeControl } from './volume-control.ts';
 

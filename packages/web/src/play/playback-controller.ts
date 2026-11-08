@@ -16,7 +16,8 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import type { PlayerAction } from '../keys/shortcuts.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlayerPanel } from './player-panel.ts';
-import type { PlaybackSession, SessionRenderer } from '../playback/session.ts';
+import type { ControlledSession, TransportDelegate } from '../playback/transport.ts';
+import type { SessionRenderer } from '../playback/session.ts';
 import type { AutoGenerations } from './test-hook.ts';
 
 /**
@@ -40,24 +41,6 @@ export const STALL_AFTER_MS = 500;
  */
 const STALL_WATCH_GAP_MS = 250;
 
-/** What the controller uses of a session. */
-export type ControlledSession = Pick<
-  PlaybackSession,
-  | 'playing'
-  | 'status'
-  | 'time'
-  | 'pause'
-  | 'start'
-  | 'begin'
-  | 'resume'
-  | 'moveTo'
-  | 'prepare'
-  | 'update'
-  | 'stop'
-  | 'setPlaybackSpeed'
-  | 'setRenderer'
->;
-
 /** What the controller uses of a renderer. */
 export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean): void };
 
@@ -77,26 +60,6 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   >;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
-}
-
-/**
- * What takes the commands and the frame loop in place of the session while the studio is open:
- * the studio plays the video in video time, so the player's play, move and step act on that. The
- * times it is given and gives are the beatmap's (of the play the playhead is in).
- */
-export interface TransportDelegate {
-  playing(): boolean;
-  /** The beatmap time of the play the playhead is in (where a marker jump goes from). */
-  beatmapTime(): number;
-  playPause(): void;
-  pause(): void;
-  step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
-  seekTo(time: number): void;
-  scrubStart(): void;
-  scrub(time: number): void;
-  scrubEnd(): void;
-  /** Called on every animation frame; says what the panel shows. */
-  frame(): { readonly time: number; readonly playing: boolean };
 }
 
 /** Why the speed control does nothing while the studio plays the video. */

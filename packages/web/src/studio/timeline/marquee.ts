@@ -8,7 +8,7 @@
 
 import { unitsOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import type { StudioState, TimelineSelection } from '../studio-state.ts';
+import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
 import { DRAG_PX, isClick } from './pointer.ts';
 import type { Drag } from './pointer.ts';
 import { HEAD_W } from './view.ts';

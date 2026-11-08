@@ -46,7 +46,7 @@ import { MonitorNudge } from './monitor-nudge.ts';
 import { StudioKeys } from './studio-keys.ts';
 import { createPickSurface } from './pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
-import type { StudioChange, StudioState } from './studio-state.ts';
+import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
 import { makeCardDefault } from './card-default.ts';
 import { sameVideo } from '../playback/video-look.ts';

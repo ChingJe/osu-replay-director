@@ -7,7 +7,7 @@
  */
 
 import type { DropdownItem } from '../../ui/dropdown.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { onFrame } from './axis.ts';
 import { CurveEditor } from './curve-editor.ts';
 import { CURVE_CHOICES } from './curve.ts';

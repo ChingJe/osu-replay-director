@@ -29,7 +29,7 @@ import { describeError } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { Nudge } from '../ui/nudge.ts';
-import type { StudioState } from '../studio/studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';

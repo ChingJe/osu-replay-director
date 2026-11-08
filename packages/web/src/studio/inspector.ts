@@ -27,11 +27,11 @@ import {
   roundRect,
   toggleScene,
   updateElement,
-} from './layout-edit.ts';
+} from '../project/layout-edit.ts';
 import { formRow, numberField } from '../ui/options-form.ts';
 import { editLayout, styleRows } from './panel/element-rows.ts';
 import type { FileChooser } from '../ui/options-form.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { isScrubbing } from '../ui/number-scrub.ts';
 import { elementNames } from './timeline/labels.ts';
 import type { KeyController } from './timeline/key-controller.ts';

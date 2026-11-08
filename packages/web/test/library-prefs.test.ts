@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from '../src/prefs/library-prefs.ts';
-import { normalizeAutoMods } from '../src/playback/auto-mods.ts';
+import { normalizeAutoMods } from '../src/library/auto-mods.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from '../src/prefs/appearance-prefs.ts';
 

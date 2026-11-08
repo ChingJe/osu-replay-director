@@ -21,7 +21,7 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { elementName, setOption } from '../layout-edit.ts';
+import { elementName, setOption } from '../../project/layout-edit.ts';
 import { clipMedia } from '../media-status.ts';
 import type { ClipMedia } from '../media-status.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';

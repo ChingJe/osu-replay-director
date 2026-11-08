@@ -5,7 +5,7 @@ import { NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { autoFrames } from '../src/playback/auto-frames.ts';
 import { autoModsText, autoRules } from '../src/playback/auto-play.ts';
-import { normalizeAutoMods } from '../src/playback/auto-mods.ts';
+import { normalizeAutoMods } from '../src/library/auto-mods.ts';
 
 /** A synthetic map: a 1/4 stream at 180 BPM, jumps, a slider with repeats and ticks, a spinner. */
 const MAP = osuFile({

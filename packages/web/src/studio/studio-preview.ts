@@ -7,7 +7,7 @@
 
 import type { LayoutRect } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { TransportDelegate } from '../play/playback-controller.ts';
+import type { TransportDelegate } from '../playback/transport.ts';
 import { playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import { PreviewHost } from './preview/preview-host.ts';
@@ -15,7 +15,7 @@ import type { MeterReading } from './preview/level-bank.ts';
 import type { MixLoop } from './preview/preview-mix.ts';
 import type { StudioConfig } from './studio-config.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** What the studio's preview needs of the studio that owns it. */

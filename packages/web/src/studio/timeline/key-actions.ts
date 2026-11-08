@@ -6,7 +6,7 @@
  */
 
 import type { Curve, EditTimeline } from '@ord/core/edit';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { keyAt, keyBase, keyEdit, keyTimeFor, toggleOwner } from './key-model.ts';
 import type { KeyOwner, KeyProperty, KeySelection, KeyTarget } from './key-model.ts';
 

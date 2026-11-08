@@ -8,7 +8,7 @@ import type { Transition, WindowedTransition } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES, joinKind } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 /** What the studio gives to make a default. */
 export interface CardDefaultHost {

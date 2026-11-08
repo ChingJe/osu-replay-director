@@ -11,34 +11,15 @@ import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { formatPlayerTime, timelineFraction } from './controls.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
-import type { GameEvent } from '@ord/core';
 import {
   MARKER_KINDS,
   MARKER_LABELS,
   adjacentMarker,
-  failTime,
   markerCounts,
   markerTarget,
   markerTip,
-  markersBeforeFail,
-  timelineMarkers,
 } from '../playback/timeline-markers.ts';
-import type { MarkerKind, TimelineMarker } from '../playback/timeline-markers.ts';
-
-/** What the markers show. */
-export interface MarkersContent {
-  readonly markers: readonly TimelineMarker[];
-  /** When the player failed; null when they did not. */
-  readonly failTime: number | null;
-  /** Auto plays: there are no markers, and a note says why. */
-  readonly auto: boolean;
-}
-
-/** The markers of a replay's timeline: those up to the fail, if it fails. */
-export function markersOf(events: readonly GameEvent[]): MarkersContent {
-  const fail = failTime(events);
-  return { markers: markersBeforeFail(timelineMarkers(events), fail), failTime: fail, auto: false };
-}
+import type { MarkerKind, MarkersContent, TimelineMarker } from '../playback/timeline-markers.ts';
 
 export interface MarkersViewConfig extends MarkersContent {
   readonly range: TimelineRange;

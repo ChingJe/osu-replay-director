@@ -22,7 +22,7 @@ vi.mock('../src/ipc.ts', async (original) => ({
 }));
 
 const { keepWhileOpen, pageAssetKeep } = await import('../src/project/asset-keep.ts');
-const { addCustomElement, setOption } = await import('../src/studio/layout-edit.ts');
+const { addCustomElement, setOption } = await import('../src/project/layout-edit.ts');
 const { settingsScenes } = await import('../src/project/project.ts');
 type StudioProject = import('../src/project/project.ts').StudioProject;
 

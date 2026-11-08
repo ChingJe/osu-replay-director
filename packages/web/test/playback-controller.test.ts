@@ -8,9 +8,9 @@ import { IDLE_AFTER_MS, PlaybackController } from '../src/play/playback-controll
 import type {
   ControlledPlayback,
   ControlledRenderer,
-  ControlledSession,
   FrameScheduler,
 } from '../src/play/playback-controller.ts';
+import type { ControlledSession } from '../src/playback/transport.ts';
 import type { SessionStatus } from '../src/playback/session.ts';
 
 /** A session that notes what it is asked to do; its time only moves when told to. */

@@ -30,7 +30,7 @@ import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
 import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from './song-select-prefs.ts';
 import type { SongSelectPrefs } from './song-select-prefs.ts';
-import { normalizeAutoMods } from '../playback/auto-mods.ts';
+import { normalizeAutoMods } from '../library/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
 import { DEFAULT_KEYMAP, parseKeymap } from '../keys/timeline-keys.ts';

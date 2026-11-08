@@ -8,10 +8,10 @@
 import type { OptionSpec, PlacedElement } from '@ord/core';
 import { el } from '../../dom.ts';
 import { boxOnStyleChange, drawnStylesOf } from '../../render/hud/hud-styles.ts';
-import { elementName, setOption, setStyle } from '../layout-edit.ts';
+import { elementName, setOption, setStyle } from '../../project/layout-edit.ts';
 import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { styleThumb } from '../thumbs.ts';
 import { section } from './parts.ts';
 

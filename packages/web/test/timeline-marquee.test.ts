@@ -1,7 +1,7 @@
 /** What the box dragged from empty space does to the selection. */
 import { describe, expect, it } from 'vitest';
 import { marqueeMode, selectionAfterBox } from '../src/studio/timeline/marquee.ts';
-import type { TimelineSelection } from '../src/studio/studio-state.ts';
+import type { TimelineSelection } from '../src/project/studio-state.ts';
 
 const base = (clips: string[], rest: Partial<TimelineSelection> = {}): TimelineSelection => ({
   clips,

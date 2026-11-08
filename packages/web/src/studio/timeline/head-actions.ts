@@ -3,7 +3,7 @@
  * collapse, add a track): each is an edit of the time line.
  */
 
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { groupsActedOn, setGroupsFlag, toggleCollapse } from './actions.ts';
 
 /** Runs the action of the header button `button` (`data-act`, with `data-track` or `data-group`). */

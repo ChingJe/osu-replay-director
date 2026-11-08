@@ -7,8 +7,14 @@ import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioController } from './studio-config.ts';
-import { canDelete, canHide, deleteElement, elementName, updateElement } from './layout-edit.ts';
-import type { StudioState } from './studio-state.ts';
+import {
+  canDelete,
+  canHide,
+  deleteElement,
+  elementName,
+  updateElement,
+} from '../project/layout-edit.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 export interface StudioActionHost {
   readonly state: StudioState;

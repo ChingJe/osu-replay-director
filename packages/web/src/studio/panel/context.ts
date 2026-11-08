@@ -6,7 +6,7 @@
 
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import type { ElementNames } from '../timeline/labels.ts';
 

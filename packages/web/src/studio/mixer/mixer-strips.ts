@@ -7,7 +7,7 @@
 
 import type { AudioTrack, EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
 import {

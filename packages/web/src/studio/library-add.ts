@@ -19,10 +19,10 @@ import {
   addElementOfType,
   elementName,
   setOption,
-} from './layout-edit.ts';
-import type { AddedType } from './layout-edit.ts';
+} from '../project/layout-edit.ts';
+import type { AddedType } from '../project/layout-edit.ts';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 
 /** What the library offers to put on the time line. */
 export type LibraryItem =

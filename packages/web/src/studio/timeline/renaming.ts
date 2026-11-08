@@ -4,7 +4,7 @@
  * lives in the same rows, is read here too.
  */
 
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { renameTrackOrGroup, setTrackVolume } from './head-actions.ts';
 
 export interface RenamingHost {

@@ -10,7 +10,7 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { ElementShown } from '../render/types.ts';
 import type { PlanSource } from './plan-source.ts';
 import type { StudioScenes } from './studio-scenes.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** What the timing reads: the project, the frame plans and the cards' fades. */

@@ -45,7 +45,7 @@ import { loadErrorMessage } from './load-error.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
-import { mountStudio } from '../studio/mount-studio.ts';
+import { mountStudio } from './mount-studio.ts';
 import { ProjectHost, projectOfPlay } from '../studio/project-host.ts';
 import { projectMenuButton, settingsButton } from './top-buttons.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
@@ -57,8 +57,8 @@ import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setu
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import { exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
-import { markersOf } from './timeline-markers-view.ts';
-import type { MarkersContent } from './timeline-markers-view.ts';
+import { markersOf } from '../playback/timeline-markers.ts';
+import type { MarkersContent } from '../playback/timeline-markers.ts';
 
 /** Bins of the timeline's density graph. */
 const DENSITY_BINS = 160;

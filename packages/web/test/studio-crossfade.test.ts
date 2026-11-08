@@ -1,4 +1,4 @@
-import { addCustomElement } from '../src/studio/layout-edit.ts';
+import { addCustomElement } from '../src/project/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import { applyEdit, clipEnd } from '@ord/core/edit';
 import type { EditTimeline, NewClip } from '@ord/core/edit';

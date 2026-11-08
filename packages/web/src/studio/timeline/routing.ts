@@ -8,7 +8,7 @@
 import { clipDuration, clipPlaces, unitsOf } from '@ord/core/edit';
 import type { Unit } from '@ord/core/edit';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { crossing } from './actions.ts';
 import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';

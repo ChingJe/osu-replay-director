@@ -10,7 +10,7 @@ import { frameCard, frameName, playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import type { StudioController } from './studio-config.ts';
 import type { StudioScenes } from './studio-scenes.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import type { Reveal } from './timeline/follow.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 

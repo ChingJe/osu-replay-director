@@ -19,9 +19,9 @@ import {
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../ui/timeline-drag.ts';
-import type { MarkersContent } from '../../play/timeline-markers-view.ts';
+import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
-import type { StudioState } from '../studio-state.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import {
   deleteSelection,
   groupSelection,

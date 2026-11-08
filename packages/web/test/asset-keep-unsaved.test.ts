@@ -12,7 +12,7 @@ import {
 } from '@ord/core';
 import { pageAssetKeep, removeUnusedAssets, unusedAssetSize } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
-import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
+import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
 import { settingsScenes } from '../src/project/project.ts';
 import { newTimeline } from './project-fixtures.ts';
