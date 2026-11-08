@@ -9,7 +9,7 @@ import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import type { InOut } from './project.ts';
+import type { InOut } from '../project/project.ts';
 import { formatTenths } from './timeline/labels.ts';
 
 /** What the controls need of the studio. */

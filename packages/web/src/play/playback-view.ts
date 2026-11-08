@@ -49,7 +49,7 @@ import { mountStudio } from '../studio/mount-studio.ts';
 import { ProjectHost, projectOfPlay } from '../studio/project-host.ts';
 import { projectMenuButton, settingsButton } from './top-buttons.ts';
 import { startStudioProject } from '../studio/project-start.ts';
-import type { SceneDefaults } from '../studio/project.ts';
+import type { SceneDefaults } from '../project/project.ts';
 import type { Studio } from '../studio/studio.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { overridesChanged } from '../playback/beatmap-overrides.ts';

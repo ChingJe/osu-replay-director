@@ -3,7 +3,7 @@ import { defaultLayout } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/plan-source.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 function project(): StudioProject {

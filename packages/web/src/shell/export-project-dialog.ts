@@ -12,7 +12,7 @@ import type { ProjectExportPlan, ProjectSummary } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError, formatBytes } from '../messages.ts';
-import { settleSaves } from '../save-guard.ts';
+import { settleSaves } from '../project/save-guard.ts';
 import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';

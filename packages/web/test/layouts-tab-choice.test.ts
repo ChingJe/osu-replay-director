@@ -9,7 +9,7 @@ import { LayoutPresetLibrary } from '../src/layout-presets-ui/layout-preset-libr
 import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
 import { LayoutsTab } from '../src/studio/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 

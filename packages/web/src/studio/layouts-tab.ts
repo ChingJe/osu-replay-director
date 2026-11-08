@@ -54,9 +54,9 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import { removeUnusedAssets } from '../assets/asset-keep.ts';
+import { removeUnusedAssets } from '../project/asset-keep.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
-import { layoutPresetFallbacks, layoutPresetLook } from './project.ts';
+import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 

@@ -18,7 +18,7 @@ import {
   ungroupSelection,
   unlinkSelection,
 } from '../src/studio/timeline/actions.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 function project(): StudioProject {

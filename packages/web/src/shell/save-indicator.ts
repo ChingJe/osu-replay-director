@@ -5,7 +5,7 @@
  */
 
 import { el } from '../dom.ts';
-import { retrySaves } from '../save-guard.ts';
+import { retrySaves } from '../project/save-guard.ts';
 import { onSaveProblem, shownProblem } from '../save-problems.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

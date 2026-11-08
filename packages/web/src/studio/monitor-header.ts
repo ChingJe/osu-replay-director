@@ -12,7 +12,7 @@ import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
 import { PREVIEW_MAX_HEIGHT } from './preview/preview-host.ts';
-import type { InOut } from './project.ts';
+import type { InOut } from '../project/project.ts';
 import { formatTenths } from './timeline/labels.ts';
 
 /** What the marks are drawn from. */

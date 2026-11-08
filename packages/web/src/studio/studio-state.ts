@@ -17,7 +17,7 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { EditHistory } from './history.ts';
-import type { InOut, StudioProject } from './project.ts';
+import type { InOut, StudioProject } from '../project/project.ts';
 
 /**
  * What the views are told: the project changed, only the selection did, the status line says

@@ -9,7 +9,7 @@ import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
 import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { countOf } from '../messages.ts';
-import type { StudioProject } from './project.ts';
+import type { StudioProject } from '../project/project.ts';
 
 /** The parts of a project the Media tab reads. */
 export type MediaProject = Pick<StudioProject, 'layout' | 'timeline' | 'media'>;

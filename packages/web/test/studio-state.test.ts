@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/project-host.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 

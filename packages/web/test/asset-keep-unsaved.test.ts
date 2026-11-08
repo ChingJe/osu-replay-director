@@ -10,11 +10,11 @@ import {
   defaultLayout,
   templateDesign,
 } from '@ord/core';
-import { pageAssetKeep, removeUnusedAssets, unusedAssetSize } from '../src/assets/asset-keep.ts';
+import { pageAssetKeep, removeUnusedAssets, unusedAssetSize } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
-import { flushProjects, saveProject } from '../src/studio/project-files.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { flushProjects, saveProject } from '../src/project/project-files.ts';
+import { settingsScenes } from '../src/project/project.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const hash = (c: string): string => c.repeat(64);

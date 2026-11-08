@@ -6,13 +6,13 @@
  */
 
 import { el } from '../dom.ts';
-import { retrySaves } from '../save-guard.ts';
+import { retrySaves } from '../project/save-guard.ts';
 import { ago } from '../time-ago.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import type { SaveStatusHost } from './file-host.ts';
-import { onWriteStatus, writeStatusOf } from './project-files.ts';
-import type { WriteStatus } from './project-files.ts';
+import { onWriteStatus, writeStatusOf } from '../project/project-files.ts';
+import type { WriteStatus } from '../project/project-files.ts';
 
 /** How long "Saved" stays lit after Ctrl+S, ms. */
 export const FLASH_MS = 1700;

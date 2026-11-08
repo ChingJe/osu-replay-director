@@ -11,8 +11,8 @@ import {
   templateDesign,
 } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import { layoutPresetLook, projectOf, settingsScenes } from '../src/studio/project.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import { layoutPresetLook, projectOf, settingsScenes } from '../src/project/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import {
   FACTS,
   loadProject,

@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS, defaultLayout } from '@ord/core';
 import type { AssetRef } from '@ord/core';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);

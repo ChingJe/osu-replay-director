@@ -13,7 +13,7 @@ import {
 } from '@ord/core';
 import type { StudioState } from '../src/studio/studio-state.ts';
 import { cardAlpha } from '../src/scenes/scene-timing.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
 import { effectiveTransition, framePlanAt } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import { settledTime, shownTime } from '../src/studio/scene-inspector.ts';

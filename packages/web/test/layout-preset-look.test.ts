@@ -28,8 +28,8 @@ import {
   layoutPresetSavedTo,
   projectFromParts,
 } from '../src/layout-presets-ui/layout-preset-look.ts';
-import { settingsScenes } from '../src/studio/project.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';

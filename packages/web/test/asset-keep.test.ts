@@ -21,10 +21,10 @@ vi.mock('../src/ipc.ts', async (original) => ({
   call: vi.fn(),
 }));
 
-const { keepWhileOpen, pageAssetKeep } = await import('../src/assets/asset-keep.ts');
+const { keepWhileOpen, pageAssetKeep } = await import('../src/project/asset-keep.ts');
 const { addCustomElement, setOption } = await import('../src/studio/layout-edit.ts');
-const { settingsScenes } = await import('../src/studio/project.ts');
-type StudioProject = import('../src/studio/project.ts').StudioProject;
+const { settingsScenes } = await import('../src/project/project.ts');
+type StudioProject = import('../src/project/project.ts').StudioProject;
 
 const hash = (c: string): string => c.repeat(64);
 

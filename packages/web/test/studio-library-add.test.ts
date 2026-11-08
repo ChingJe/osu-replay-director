@@ -4,7 +4,7 @@
  */
 import { defaultLayout } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const SOUND = 'c'.repeat(64);

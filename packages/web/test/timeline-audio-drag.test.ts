@@ -10,7 +10,7 @@ import type { AudioClip, PlayFacts } from '@ord/core/edit';
 import { pointDrag } from '../src/studio/timeline/audio-drag.ts';
 import { fadeDrag } from '../src/studio/timeline/fade-drag.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const FRAME = 1000 / 60;

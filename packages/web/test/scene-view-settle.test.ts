@@ -14,7 +14,7 @@ import {
 import type { SceneTemplate } from '@ord/core';
 import { PixiSceneView, SCENE_AT_REST } from '../src/scenes/scene-view.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
 
 // PixiJS asks a canvas for a WebGL context to learn the shader precision the first time a filter is
 // made; there is no page here, so it is given one that answers.

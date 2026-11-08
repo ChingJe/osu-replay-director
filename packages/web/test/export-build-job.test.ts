@@ -14,7 +14,7 @@ import { buildExportJob } from '../src/export/build-job.ts';
 import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 
 /** A play from 1 s to 61 s at DT's rate. */

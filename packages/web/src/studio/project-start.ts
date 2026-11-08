@@ -14,8 +14,8 @@ import { layoutPresetIdOf, readLayoutPreset } from '../layout-presets-ui/layout-
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { defaultLook, layoutPresetLook, withStart } from './project.ts';
-import type { OpenedProject, SceneDefaults, Start } from './project.ts';
+import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
+import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 
 /** Reads the layout preset of the library with this id; null when the library has none. */
 export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;

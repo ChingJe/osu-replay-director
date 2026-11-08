@@ -4,7 +4,7 @@
  * their size, and their removal once the user confirms it.
  */
 
-import { removeUnusedAssets, unusedAssetSize } from '../assets/asset-keep.ts';
+import { removeUnusedAssets, unusedAssetSize } from '../project/asset-keep.ts';
 import { el } from '../dom.ts';
 import { formatBytes } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';

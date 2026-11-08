@@ -11,10 +11,10 @@
 
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
-import { settleSaves } from '../save-guard.ts';
+import { settleSaves } from './save-guard.ts';
 import { saveProblem } from '../save-problems.ts';
-import { pendingProjects } from '../studio/project-files.ts';
-import { refreshAssets } from './asset-catalogue.ts';
+import { pendingProjects } from './project-files.ts';
+import { refreshAssets } from '../assets/asset-catalogue.ts';
 
 /** A file's hash as the asset folder names it. */
 const HASH = /[0-9a-f]{64}/g;

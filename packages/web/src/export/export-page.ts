@@ -26,7 +26,7 @@ import { buildExportJob } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
 import { projectFromParts, prefsFromParts } from '../layout-presets-ui/layout-preset-look.ts';
-import { projectOf } from '../studio/project.ts';
+import { projectOf } from '../project/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';

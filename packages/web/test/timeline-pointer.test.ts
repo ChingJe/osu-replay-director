@@ -8,7 +8,7 @@ import { defaultLayout } from '@ord/core';
 import { SnapCache, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
 import { rulerSteps } from '../src/studio/timeline/axis.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 
 const PX_PER_MS = 0.1;
 

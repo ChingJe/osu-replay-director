@@ -9,7 +9,7 @@ import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { newState, newTimeline, FACTS } from './project-fixtures.ts';
 import { defaultLayout } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 
 const press = (
   code: string,

@@ -4,7 +4,7 @@ import { defaultLayout } from '@ord/core';
 import { addCustomElement } from '../src/studio/layout-edit.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 function setUp(inOut: { in: number | null; out: number | null }, layout = defaultLayout()) {

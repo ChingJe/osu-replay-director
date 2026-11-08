@@ -9,7 +9,7 @@ import type { EditTimeline, Transition } from '@ord/core/edit';
 import { defaultLayout } from '@ord/core';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { cardDefaultFrom, makeCardDefault } from '../src/studio/card-default.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { CardDefaultOffer } from '../src/studio/timeline/card-default-offer.ts';
 import { joinEdgeDrag } from '../src/studio/timeline/join-drag.ts';
 import { draggableEdges } from '../src/studio/timeline/join-view.ts';

@@ -15,8 +15,8 @@ import {
   rememberLayoutPreset,
   selectedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
-import { projectOf, settingsScenes } from '../src/studio/project.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import { projectOf, settingsScenes } from '../src/project/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { startNewProject } from '../src/studio/project-start.ts';
 import type { LayoutPresetSource } from '../src/studio/project-start.ts';
 import {

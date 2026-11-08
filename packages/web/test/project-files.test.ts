@@ -8,12 +8,12 @@ import {
   onWriteStatus,
   saveProject,
   writeStatusOf,
-} from '../src/studio/project-files.ts';
+} from '../src/project/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
-import { onProjectFile } from '../src/studio/project-files.ts';
-import type { ProjectFileEvent } from '../src/studio/project-files.ts';
+import { onProjectFile } from '../src/project/project-files.ts';
+import type { ProjectFileEvent } from '../src/project/project-files.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
-import { settingsScenes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';
 

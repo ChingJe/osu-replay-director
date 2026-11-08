@@ -13,7 +13,7 @@ import { openDialog } from '../ui/dialog.ts';
 import { UNDO_OFFER_MS, showToast } from '../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
 import { useText } from './media-rows.ts';
-import type { StudioProject } from './project.ts';
+import type { StudioProject } from '../project/project.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatSeconds } from './timeline/labels.ts';
 

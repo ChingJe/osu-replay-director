@@ -10,10 +10,10 @@ import { latestVersion } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import type { Prefs } from '../prefs/prefs.ts';
 import { readLayoutPreset } from '../layout-presets-ui/layout-preset-library.ts';
-import { openProject, projectPlay, settingsScenes } from '../studio/project.ts';
+import { openProject, projectPlay, settingsScenes } from '../project/project.ts';
 import { call } from '../ipc.ts';
-import { loadStoredProject } from '../studio/project-files.ts';
-import type { OpenedProject } from '../studio/project.ts';
+import { loadStoredProject } from '../project/project-files.ts';
+import type { OpenedProject } from '../project/project.ts';
 import { startNewProject } from '../studio/project-start.ts';
 
 export async function openJobProject(

@@ -4,10 +4,10 @@
  * closing the window, telling which files nothing uses) asks first.
  */
 
-import { prefsBlocked, flushPrefs } from './prefs/prefs-store.ts';
-import { saveProblem } from './save-problems.ts';
-import { settleTrashes } from './assets/trash-queue.ts';
-import { flushProjects } from './studio/project-files.ts';
+import { prefsBlocked, flushPrefs } from '../prefs/prefs-store.ts';
+import { saveProblem } from '../save-problems.ts';
+import { settleTrashes } from '../assets/trash-queue.ts';
+import { flushProjects } from './project-files.ts';
 
 /**
  * Writes the projects and the settings waiting; whether everything is saved now. With `trashes`,

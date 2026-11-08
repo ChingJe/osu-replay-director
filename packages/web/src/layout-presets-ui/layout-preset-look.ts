@@ -37,8 +37,8 @@ import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
-import { layingNotes } from '../studio/project.ts';
-import type { StudioProject } from '../studio/project.ts';
+import { layingNotes } from '../project/project.ts';
+import type { StudioProject } from '../project/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
 export interface LookSources {

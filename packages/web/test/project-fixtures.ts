@@ -4,8 +4,8 @@ import { defaultLayout } from '@ord/core';
 import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import { openProject as openStoredProject, projectOf } from '../src/studio/project.ts';
-import type { OpenedProject, SceneDefaults, StudioProject } from '../src/studio/project.ts';
+import { openProject as openStoredProject, projectOf } from '../src/project/project.ts';
+import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/studio/studio-state.ts';
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */

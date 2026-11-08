@@ -20,7 +20,7 @@ import { mediaRows } from './media-rows.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
-import { openProject, projectOf, projectPlay } from './project.ts';
+import { openProject, projectOf, projectPlay } from '../project/project.ts';
 import { call, onEvent } from '../ipc.ts';
 import {
   flushProjects,
@@ -30,10 +30,15 @@ import {
   onProjectFile,
   saveProject,
   writeStatusOf,
-} from './project-files.ts';
-import type { ProjectFileEvent } from './project-files.ts';
+} from '../project/project-files.ts';
+import type { ProjectFileEvent } from '../project/project-files.ts';
 import { showToast } from '../ui/toast.ts';
-import type { OpenedProject, SceneDefaults, StudioProject, TimelineOrigin } from './project.ts';
+import type {
+  OpenedProject,
+  SceneDefaults,
+  StudioProject,
+  TimelineOrigin,
+} from '../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';

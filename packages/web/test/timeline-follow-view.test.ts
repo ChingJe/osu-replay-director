@@ -10,7 +10,7 @@ import { PlayheadView } from '../src/studio/timeline/playhead-view.ts';
 import type { Reveal } from '../src/studio/timeline/follow.ts';
 import { HEAD_W } from '../src/studio/timeline/view.ts';
 import { defaultLayout } from '@ord/core';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 /** A scroller of 1000 px, a line, and a view that scrolls by `pxPerMs` = 1. */

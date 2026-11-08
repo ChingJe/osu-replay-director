@@ -26,8 +26,8 @@ import {
   elementOf,
   setOption,
 } from '../src/studio/layout-edit.ts';
-import { settingsScenes } from '../src/studio/project.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/project/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
 
 const PICTURE: AssetInfo = {

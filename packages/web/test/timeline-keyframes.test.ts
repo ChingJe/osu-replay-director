@@ -35,7 +35,7 @@ import {
   withHandle,
   withNumber,
 } from '../src/studio/timeline/curve.ts';
-import type { StudioProject } from '../src/studio/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const FRAME = 1000 / 60;
