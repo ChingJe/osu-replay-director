@@ -201,9 +201,18 @@ describe('the versions of a play', () => {
   });
 
   it('keeps a change that was waiting when another version is opened, in the version it was made in', async () => {
-    const added = await addElement(page, 'text');
-    // Switched at once, before the change is written by itself.
-    await switchTo(firstId, title);
+    // The change must still be waiting (not yet written by itself) when the other version is
+    // opened, or nothing is tried: a try that was too slow is made again with another element.
+    let added = '';
+    for (let attempt = 0; attempt < 5 && added === ''; attempt++) {
+      const element = await addElement(page, 'text');
+      const waiting = !JSON.stringify((await fileOf(secondId)).project).includes(element);
+      if (waiting) {
+        await switchTo(firstId, title);
+        added = element;
+      }
+    }
+    expect(added, 'a change still waiting to be written was caught').not.toBe('');
     const second = await fileOf(secondId);
     expect(JSON.stringify(second.project)).toContain(added);
     expect(JSON.stringify((await fileOf(firstId)).project)).not.toContain(added);
@@ -280,7 +289,6 @@ describe('the versions of a play', () => {
     // The search left in the box does not hide the versions it was asked to show.
     expect(await page.inputValue('#library-search')).toBe('');
     expect(await page.locator('#project-list [data-project]').count()).toBe(2);
-    await page.click('#play-button').catch(() => {});
   });
 
   it('turns a version deleted while it is open into a draft that keeps its changes', async () => {
@@ -297,9 +305,20 @@ describe('the versions of a play', () => {
     // Deleted behind the page's back (what the Projects tab of another window does).
     await invoke(page, 'projects.delete', { id: open.id! });
     await page.waitForSelector('[data-studio="save-status"][data-state="draft"]');
-    await page.waitForSelector('.toast:has-text("This version was deleted")');
+    // The notice is at the bottom of the page, where it is read to the end (the top bar's slot cuts it).
+    const notice = page.locator('.toast-region .toast:has-text("This version was deleted")');
+    await notice.waitFor();
+    const message = notice.locator('.msg');
+    // Nothing of it was waiting to be written, so there is nothing to keep but the next edit.
+    expect(await message.innerText()).toBe(
+      'This version was deleted. Your next edit saves it as a new version.',
+    );
+    expect(await message.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(await page.locator('.toast-slot .toast').count()).toBe(0);
     expect(await page.locator(NAME).getAttribute('data-draft')).toBe('true');
-    await shot('deleted');
+    await shot('deleted-toast-1920');
+    await shot('deleted-toast-1280', { width: 1280, height: 720 });
+    await page.setViewportSize({ width: 1920, height: 1080 });
     // Nothing was lost: the studio still has the elements, and the next change makes a version.
     expect(await customElements()).toEqual(kept);
     expect((await listed()).map((entry) => entry.id)).not.toContain(open.id!);
@@ -327,6 +346,61 @@ describe('the versions of a play', () => {
       expect(box.over, `${size.width}: the top bar overflows`).toBe(false);
       expect(box.name).toBeGreaterThan(20);
     }
+  });
+
+  it('saves the changes of a version deleted while one waited as a new version when the player is left', async () => {
+    // The earlier notices are still up: this one is told from them.
+    await page.evaluate(() => {
+      for (const toast of document.querySelectorAll('.toast')) toast.remove();
+    });
+    const open = await openProject();
+    const gone = open.id!;
+    // The change must still be waiting when the file goes: a try that was too slow is made again.
+    let added = '';
+    for (let attempt = 0; attempt < 5 && added === ''; attempt++) {
+      const element = await addElement(page, 'text');
+      if (!JSON.stringify((await fileOf(open.id!)).project).includes(element)) {
+        await invoke(page, 'projects.delete', { id: open.id! });
+        added = element;
+      }
+    }
+    expect(added, 'a change still waiting to be written was caught').not.toBe('');
+    // The write that finds the file gone says the changes are kept, for the next edit or for leaving.
+    const notice = page.locator('.toast-region .toast:has-text("This version was deleted")');
+    await notice.waitFor();
+    expect(await notice.locator('.msg').innerText()).toMatch(
+      /saved as a new version when you edit again or leave\.$/,
+    );
+    await page.waitForSelector('[data-studio="save-status"][data-state="draft"]');
+    // Listed as it is, without having the page write what it holds (that would save them too).
+    expect((await invoke(page, 'projects.list', {})).map((entry) => entry.id)).not.toContain(gone);
+    // Read to the end at both sizes: it wraps at the bottom of the page.
+    expect(
+      await notice.locator('.msg').evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    await shot('lost-toast-1920', { width: 1920, height: 1080 });
+    await shot('lost-toast-1280', { width: 1280, height: 720 });
+    expect(
+      await notice.locator('.msg').evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    // Leaving without another edit writes them.
+    await page.click('button:has-text("Library")');
+    await page.waitForSelector('.library-top');
+    await expect
+      .poll(
+        async () =>
+          (await invoke(page, 'projects.list', {})).filter((entry) => entry.id !== gone).length,
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
+    for (const entry of await invoke(page, 'projects.list', {})) {
+      expect(entry.id).not.toBe(gone);
+    }
+    const found = await Promise.all(
+      (await invoke(page, 'projects.list', {})).map((entry) => fileOf(entry.id)),
+    );
+    expect(found.some((stored) => JSON.stringify(stored.project).includes(added))).toBe(true);
   });
 
   it('logged no console errors', () => {
