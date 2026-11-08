@@ -33,9 +33,9 @@ import {
   withoutLayoutPresetTracks,
 } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
-import { gameplayLook } from '../export/build-job.ts';
 import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
+import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { layingNotes } from '../studio/project.ts';
 import type { StudioProject } from '../studio/project.ts';

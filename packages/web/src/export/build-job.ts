@@ -10,10 +10,11 @@
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
+import type { AssetInfo, ExportJob, ExportOnline, ExportSource } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
+import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
 import { drawnAvatars } from './job-online.ts';
@@ -32,20 +33,6 @@ export interface ExportJobInput {
    * preview has: the job keeps those its video draws. Nothing of the website when absent.
    */
   online?: Readonly<ExportOnline>;
-}
-
-/** How the gameplay of a video looks by the player's settings. */
-export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): GameplayLook {
-  return {
-    backgroundDim: prefs.playback.backgroundDim / 100,
-    cursorSize: prefs.playback.cursorSize,
-    automaticCursorSize: prefs.playback.automaticCursorSize,
-    hideHit300: !prefs.showHit300,
-    skipIntro: prefs.playback.skipIntro,
-    ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
-    ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
-    ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
-  };
 }
 
 /** The job; it passes `checkExportJob`. */
