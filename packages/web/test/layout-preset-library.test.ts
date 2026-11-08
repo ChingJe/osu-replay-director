@@ -1,7 +1,7 @@
 /** The page's copy of the layout preset library: its reads, and who it tells. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StoredLayoutPreset } from '@ord/core';
-import { LayoutPresetLibrary } from '../src/layout-presets-ui/layout-preset-library.ts';
+import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 
 function stored(id: string): StoredLayoutPreset {
   return {

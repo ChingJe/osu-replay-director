@@ -26,7 +26,7 @@ import type {
 import { assetName, assetType } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { describeError } from '../messages.ts';
-import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import { libraryFileChooser } from '../studio/asset-chooser.ts';
 import { Nudge } from '../studio/nudge.ts';
 import type { StudioState } from '../studio/studio-state.ts';

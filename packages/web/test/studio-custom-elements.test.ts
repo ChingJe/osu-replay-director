@@ -13,10 +13,7 @@ import {
   templateDesign,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
-import {
-  newLayoutPreset,
-  layoutPresetSavedTo,
-} from '../src/layout-presets-ui/layout-preset-look.ts';
+import { newLayoutPreset, layoutPresetSavedTo } from '../src/layout-presets/layout-preset-look.ts';
 import { layoutPresetAssets } from '../src/assets/asset-catalogue.ts';
 import {
   addCustomElement,

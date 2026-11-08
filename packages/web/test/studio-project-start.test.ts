@@ -8,7 +8,7 @@ import { DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import type { PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
-import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   forgetLayoutPreset,
@@ -17,8 +17,8 @@ import {
 } from '../src/prefs/prefs-store.ts';
 import { projectOf, settingsScenes } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { startNewProject } from '../src/studio/project-start.ts';
-import type { LayoutPresetSource } from '../src/studio/project-start.ts';
+import { startNewProject } from '../src/layout-presets/project-start.ts';
+import type { LayoutPresetSource } from '../src/layout-presets/project-start.ts';
 import {
   FACTS,
   loadProject,

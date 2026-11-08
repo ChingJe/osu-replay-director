@@ -17,7 +17,7 @@ import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import { PlayScenesCache, loadPlayScenes } from './play-scenes.ts';
 import { Studio } from './studio.ts';
 import type { StudioConfig } from './studio-config.ts';

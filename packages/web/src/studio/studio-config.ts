@@ -5,7 +5,7 @@
 
 import type { ComponentTheme, LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
-import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { ControlledSession, TransportDelegate } from '../play/playback-controller.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';

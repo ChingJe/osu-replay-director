@@ -40,15 +40,15 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../layout-presets-ui/layout-preset-dialogs.ts';
-import { layoutPresetIdOf, layoutPresetKey } from '../layout-presets-ui/layout-preset-library.ts';
-import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
+import { layoutPresetIdOf, layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import {
   currentParts,
   newLayoutPreset,
   prefsFromParts,
   layoutPresetSavedTo,
   projectFromParts,
-} from '../layout-presets-ui/layout-preset-look.ts';
+} from '../layout-presets/layout-preset-look.ts';
 import { chooseLookToSave } from '../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';

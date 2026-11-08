@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
-import { newLayoutPreset } from '../src/layout-presets-ui/layout-preset-look.ts';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { rememberLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject, settingsScenes } from '../src/project/project.ts';
-import { startStudioProject } from '../src/studio/project-start.ts';
+import { startStudioProject } from '../src/layout-presets/project-start.ts';
 
 /** The id of a replay: its file's hash after the source. */
 const REPLAY = `imported:${'ab'.repeat(16)}`;

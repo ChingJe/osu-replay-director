@@ -22,8 +22,8 @@ import type {
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import type { LayoutPresetLibrary } from '../layout-presets-ui/layout-preset-library.ts';
-import { newLayoutPreset } from '../layout-presets-ui/layout-preset-look.ts';
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
+import { newLayoutPreset } from '../layout-presets/layout-preset-look.ts';
 import { openDialog } from '../ui/dialog.ts';
 
 /** Where the style is saved: into a layout preset of the library, or as a new one called `name`. */

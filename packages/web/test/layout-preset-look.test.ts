@@ -17,17 +17,14 @@ import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
-import {
-  layoutPresetIdOf,
-  layoutPresetKey,
-} from '../src/layout-presets-ui/layout-preset-library.ts';
+import { layoutPresetIdOf, layoutPresetKey } from '../src/layout-presets/layout-preset-library.ts';
 import {
   currentParts,
   newLayoutPreset,
   prefsFromParts,
   layoutPresetSavedTo,
   projectFromParts,
-} from '../src/layout-presets-ui/layout-preset-look.ts';
+} from '../src/layout-presets/layout-preset-look.ts';
 import { settingsScenes } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';

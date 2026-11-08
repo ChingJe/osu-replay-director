@@ -24,7 +24,7 @@ import './play/playback.css';
 import { settingsScenes } from './project/project.ts';
 import { flushProjects } from './project/project-files.ts';
 import { settleTrashes } from './assets/trash-queue.ts';
-import { LayoutPresetLibrary } from './layout-presets-ui/layout-preset-library.ts';
+import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-media.css';
