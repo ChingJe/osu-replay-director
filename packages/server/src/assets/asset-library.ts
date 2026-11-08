@@ -317,6 +317,10 @@ export class AssetLibrary {
     return this.exclusive(async () => {
       const found = await this.#locate(sha256);
       if (found === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
+      // An export that starts reading the file between this check and the move is safe: the
+      // move only takes the file away, so the job meets a file that is missing (it draws the
+      // Media offline card and ends with a warning, as for any file gone from the library), and
+      // a file held open by a reader that already has it is refused by the system (IN_USE).
       if ([...(this.#options.reading?.() ?? [])].includes(sha256)) {
         throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
       }
