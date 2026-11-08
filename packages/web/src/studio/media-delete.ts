@@ -11,7 +11,7 @@ import { knownAssets } from '../assets/asset-catalogue.ts';
 import { GRACE_MS, startTrash, takeBack } from '../assets/trash-queue.ts';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
-import { formatBytes } from '../messages.ts';
+import { countOf, formatBytes } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -38,13 +38,11 @@ interface Others {
   readonly unlisted: number;
 }
 
-const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
 /** "2 other projects and 1 layout preset"; empty for none. */
 function othersText(others: Others): string {
   const parts = [
-    others.projects.length > 0 ? plural(others.projects.length, 'other project') : null,
-    others.layoutPresets.length > 0 ? plural(others.layoutPresets.length, 'layout preset') : null,
+    others.projects.length > 0 ? countOf(others.projects.length, 'other project') : null,
+    others.layoutPresets.length > 0 ? countOf(others.layoutPresets.length, 'layout preset') : null,
   ].filter((part) => part !== null);
   return parts.join(' and ');
 }
@@ -107,7 +105,7 @@ function askDelete(
         el('p', {
           class: 'faint',
           attrs: { 'data-unlisted': '' },
-          text: `It is also named in ${plural(others.unlisted, 'file')} that could not be read as a project or layout preset, or in the settings; ${others.unlisted === 1 ? 'it is' : 'they are'} not listed above.`,
+          text: `It is also named in ${countOf(others.unlisted, 'file')} that could not be read as a project or layout preset, or in the settings; ${others.unlisted === 1 ? 'it is' : 'they are'} not listed above.`,
         }),
       );
     }
@@ -116,7 +114,7 @@ function askDelete(
         el('p', {
           class: 'faint',
           attrs: { 'data-queued': '' },
-          text: `${plural(others.queuedJobs, 'job')} in the export queue ${others.queuedJobs === 1 ? 'uses' : 'use'} it; the video shows a Media offline card there and the job ends with a warning.`,
+          text: `${countOf(others.queuedJobs, 'job')} in the export queue ${others.queuedJobs === 1 ? 'uses' : 'use'} it; the video shows a Media offline card there and the job ends with a warning.`,
         }),
       );
     }

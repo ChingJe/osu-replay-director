@@ -147,6 +147,11 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };
 
+/** `1 file`, `2 files`: a count with its noun (`one`, and an `s` unless there is exactly one). */
+export function countOf(count: number, one: string): string {
+  return `${count} ${one}${count === 1 ? '' : 's'}`;
+}
+
 /** `1.5 GB`, `320 KB`, `12 bytes`: a size for people, in powers of 1,024. */
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 1024) {

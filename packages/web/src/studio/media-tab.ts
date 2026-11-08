@@ -20,7 +20,7 @@ import { deleteFromLibrary } from './media-delete.ts';
 import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
-import { mediaRows, mediaUse, useText } from './media-rows.ts';
+import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
@@ -35,18 +35,6 @@ export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
 }
 
 const PICTURE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
-const KIND_NAMES = ['Picture', 'Video', 'Sound'] as const;
-
-/** Whether `type` is a kind of sound file. */
-const isSound = (type: AssetRef['type']): boolean =>
-  (AUDIO_TYPES as readonly string[]).includes(type);
-
-/** "Picture", "Video" or "Sound": the kind of file a row is. */
-function kindOf(type: AssetRef['type']): (typeof KIND_NAMES)[number] {
-  if (isSound(type)) return 'Sound';
-  return (VIDEO_TYPES as readonly string[]).includes(type) ? 'Video' : 'Picture';
-}
-
 export class MediaTab {
   private readonly config: MediaTabConfig;
   /** The file whose row is selected (Delete takes it out of the project); null for none. */
@@ -124,11 +112,11 @@ export class MediaTab {
     const { files } = this.config;
     const missing = !hasAsset(asset.sha256);
     const item: LibraryItem = { kind: 'file', sha256: asset.sha256 };
-    const sound = isSound(asset.type);
+    const sound = mediaKind(asset.type) === 'Sound';
     const length = mediaLengths().get(asset.sha256);
     const thumb = el('div', { class: 'studio-file__thumb', attrs: { 'aria-hidden': 'true' } });
     if (!missing) thumb.append(files.thumbnail(asset.sha256));
-    const kind = missing ? 'Missing' : kindOf(asset.type);
+    const kind = missing ? 'Missing' : mediaKind(asset.type);
     const detail = [
       kind,
       length === undefined ? null : formatLength(length),

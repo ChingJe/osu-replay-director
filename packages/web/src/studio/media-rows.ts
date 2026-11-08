@@ -4,10 +4,11 @@
  * once, with how much of the project uses it.
  */
 
-import { BUILTIN_STYLES, jobAssetHashes } from '@ord/core';
+import { AUDIO_TYPES, BUILTIN_STYLES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
 import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import { countOf } from '../messages.ts';
 import type { StudioProject } from './project.ts';
 
 /** The parts of a project the Media tab reads. */
@@ -65,6 +66,12 @@ export function mediaRows(
   return [...rows.values()];
 }
 
+/** What kind of file a file of `type` is, as the Media tab says it. */
+export function mediaKind(type: AssetRef['type']): 'Picture' | 'Video' | 'Sound' {
+  if ((AUDIO_TYPES as readonly string[]).includes(type)) return 'Sound';
+  return (VIDEO_TYPES as readonly string[]).includes(type) ? 'Video' : 'Picture';
+}
+
 /** How much of the project uses a file. */
 export interface MediaUse {
   readonly clips: number;
@@ -77,13 +84,11 @@ export function mediaUse(project: MediaProject, sha256: string): MediaUse {
   return { clips: clips.length, elements: elements.length };
 }
 
-const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
 /** "2 clips · 1 element"; "Not used yet" for a file nothing of the project uses. */
 export function useText(use: MediaUse): string {
   const parts = [
-    use.clips > 0 ? plural(use.clips, 'clip') : null,
-    use.elements > 0 ? plural(use.elements, 'element') : null,
+    use.clips > 0 ? countOf(use.clips, 'clip') : null,
+    use.elements > 0 ? countOf(use.elements, 'element') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? 'Not used yet' : parts.join(' · ');
 }

@@ -9,11 +9,12 @@ import type { AssetInfo, AssetUsage } from '@ord/core';
 import { hasAsset, knownAssets, mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import { formatBytes } from '../messages.ts';
+import { countOf, formatBytes } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { showToast } from '../ui/toast.ts';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
+import { mediaKind } from './media-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
@@ -51,13 +52,11 @@ function passes(asset: AssetInfo, filter: Filter): boolean {
   }
 }
 
-const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
 /** "Used in 2 projects · 1 layout preset"; "Not used anywhere right now" for none. */
 export function usedInText(projects: number, layoutPresets: number): string {
   const parts = [
-    projects > 0 ? plural(projects, 'project') : null,
-    layoutPresets > 0 ? plural(layoutPresets, 'layout preset') : null,
+    projects > 0 ? countOf(projects, 'project') : null,
+    layoutPresets > 0 ? countOf(layoutPresets, 'layout preset') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? 'Not used anywhere right now' : `Used in ${parts.join(' · ')}`;
 }
@@ -93,11 +92,7 @@ function card(
     host.files.thumbnail(asset.sha256),
     length === undefined ? null : el('i', { text: formatLength(length) }),
   ]);
-  const kind = isKind(asset, AUDIO_TYPES)
-    ? 'Sound'
-    : isKind(asset, VIDEO_TYPES)
-      ? 'Video'
-      : 'Picture';
+  const kind = mediaKind(asset.type);
   const label = el(
     'label',
     {
