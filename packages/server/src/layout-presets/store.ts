@@ -116,6 +116,16 @@ export class LayoutPresetStore {
     return hashes;
   }
 
+  /** The hashes in the layout preset files that cannot be read as layout presets, one set for each. */
+  async unreadableHashes(): Promise<Set<string>[]> {
+    const readable = new Set((await this.list()).map((entry) => entry.id));
+    const sets: Set<string>[] = [];
+    for (const id of await this.#ids()) {
+      if (!readable.has(id)) sets.push(await this.hashesOf(id));
+    }
+    return sets;
+  }
+
   /** The layout preset `id`; NOT_FOUND when there is no readable one. */
   async get(id: string): Promise<StoredLayoutPreset> {
     const found = await this.#read(id);

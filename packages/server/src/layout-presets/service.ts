@@ -107,6 +107,11 @@ export class LayoutPresetService {
     return this.#store.hashes();
   }
 
+  /** The hashes in the layout preset files that cannot be read as layout presets, one set for each. */
+  unreadableUses(): Promise<Set<string>[]> {
+    return this.#store.unreadableHashes();
+  }
+
   /**
    * The readable layout presets with the files each names, by name (what `assets.usage` tells of
    * the layout presets). Throws when a layout preset's file cannot be read.

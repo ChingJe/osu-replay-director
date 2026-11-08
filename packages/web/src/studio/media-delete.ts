@@ -34,6 +34,8 @@ interface Others {
   readonly projects: AssetUsage['projects'];
   readonly layoutPresets: AssetUsage['layoutPresets'];
   readonly queuedJobs: number;
+  /** Files that could not be read as a project or layout preset (or the settings) that name it. */
+  readonly unlisted: number;
 }
 
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
@@ -86,7 +88,7 @@ function askDelete(
       onClose: () => resolve(choice),
     });
     const elsewhere = others.projects.length + others.layoutPresets.length;
-    if (elsewhere > 0) {
+    if (elsewhere > 0 || others.unlisted > 0) {
       dialog.body.append(
         el('div', { class: 'studio-callout', attrs: { 'data-callout': 'elsewhere' } }, [
           icon('triangle-alert'),
@@ -98,6 +100,15 @@ function askDelete(
           ]),
         ]),
         usersList(others),
+      );
+    }
+    if (others.unlisted > 0) {
+      dialog.body.append(
+        el('p', {
+          class: 'faint',
+          attrs: { 'data-unlisted': '' },
+          text: `It is also named in ${plural(others.unlisted, 'file')} that could not be read as a project or layout preset, or in the settings; ${others.unlisted === 1 ? 'it is' : 'they are'} not listed above.`,
+        }),
       );
     }
     if (others.queuedJobs > 0) {
@@ -182,6 +193,7 @@ export async function deleteFromLibrary(host: DeleteHost, asset: AssetRef): Prom
     projects: (usage?.projects ?? []).filter((project) => project.id !== id),
     layoutPresets: usage?.layoutPresets ?? [],
     queuedJobs: usage?.queuedJobs ?? 0,
+    unlisted: usage?.unreadable ?? 0,
   };
   const removal = projectWithout(state.committed, asset.sha256);
   const here = {

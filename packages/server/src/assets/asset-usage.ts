@@ -13,6 +13,8 @@ export interface AssetUsageSources {
   projects(): Promise<{ id: string; name: string; title: string; hashes: ReadonlySet<string> }[]>;
   /** The layout presets (by name) with the hashes their files hold. */
   layoutPresets(): Promise<{ id: string; name: string; hashes: ReadonlySet<string> }[]>;
+  /** The hashes in files that cannot be named: damaged projects and layout presets, the settings. */
+  unreadable(): Promise<readonly ReadonlySet<string>[]>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
 }
@@ -25,9 +27,10 @@ export async function assetUsage(
   sources: AssetUsageSources,
   requested: readonly string[] | null,
 ): Promise<AssetUsage[]> {
-  const [projects, layoutPresets] = await Promise.all([
+  const [projects, layoutPresets, unreadable] = await Promise.all([
     sources.projects(),
     sources.layoutPresets(),
+    sources.unreadable(),
   ]);
   const jobs = sources.queuedJobs();
   const files = requested ?? [
@@ -46,5 +49,6 @@ export async function assetUsage(
       .filter((preset) => preset.hashes.has(sha256))
       .map(({ id, name }) => ({ id, name })),
     queuedJobs: jobs.filter((hashes) => hashes.includes(sha256)).length,
+    unreadable: unreadable.filter((hashes) => hashes.has(sha256)).length,
   }));
 }

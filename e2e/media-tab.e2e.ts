@@ -127,6 +127,12 @@ beforeAll(async () => {
     project: { media: [{ sha256: sha('shared.png'), type: 'png', name: 'shared.png' }] },
     create: true,
   });
+  // A project file whose header is damaged, which names shared.png all the same.
+  await mkdir(path.join(launched.dataDir, 'projects'), { recursive: true });
+  await writeFile(
+    path.join(launched.dataDir, 'projects', 'cccccccccccc.json'),
+    `broken ${sha('shared.png')}\n`,
+  );
   await page.click('[data-tab="media"]');
 }, 120_000);
 
@@ -249,6 +255,8 @@ describe('Delete file from library…', () => {
     const dialog = (await page.textContent('dialog[data-dialog="media-delete"]'))!;
     expect(dialog).toContain('It is also used elsewhere');
     expect(await page.textContent('[data-users]')).toContain('Other cut');
+    // A project file that could not be read names it too: the dialog says so.
+    expect(await page.textContent('[data-unlisted]')).toContain('1 file that could not be read');
     expect(dialog).toContain('Affects 1 other project');
     expect(await page.locator('[data-also-remove]').isChecked()).toBe(false);
     await shot('delete');

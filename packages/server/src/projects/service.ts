@@ -111,6 +111,18 @@ export class ProjectService {
     return uses;
   }
 
+  /**
+   * The hashes in the project files that cannot be read as projects (a damaged header), one set
+   * for each: they name files too, but not by a project's name (what `assets.usage` counts).
+   */
+  async unreadableUses(): Promise<Set<string>[]> {
+    const sets: Set<string>[] = [];
+    for (const summary of await this.#store.list()) {
+      if (summary.meta === null) sets.push(await this.#store.hashesOf(summary.id));
+    }
+    return sets;
+  }
+
   /** Writes the project file `id` as the `.ordproject` file `file` (see `projects.exportFile`). */
   exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
     return this.#transfer.exportFile(id, pack, file);

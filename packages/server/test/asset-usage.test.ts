@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -67,6 +67,10 @@ async function sources() {
   const read: AssetUsageSources = {
     projects: () => projects.fileUses(),
     layoutPresets: () => layoutPresets.fileUses(),
+    unreadable: async () => [
+      ...(await projects.unreadableUses()),
+      ...(await layoutPresets.unreadableUses()),
+    ],
     queuedJobs: () => jobs,
   };
   return { projects, layoutPresets, read };
@@ -88,6 +92,7 @@ describe('assetUsage', () => {
       ],
       layoutPresets: [],
       queuedJobs: 0,
+      unreadable: 0,
     });
   });
 
@@ -110,8 +115,8 @@ describe('assetUsage', () => {
   it('answers each file asked for, in order, empty for one nothing names', async () => {
     const { read } = await sources();
     expect(await assetUsage(read, [OTHER, HASH])).toEqual([
-      { sha256: OTHER, projects: [], layoutPresets: [], queuedJobs: 0 },
-      { sha256: HASH, projects: [], layoutPresets: [], queuedJobs: 0 },
+      { sha256: OTHER, projects: [], layoutPresets: [], queuedJobs: 0, unreadable: 0 },
+      { sha256: HASH, projects: [], layoutPresets: [], queuedJobs: 0, unreadable: 0 },
     ]);
     expect(await assetUsage(read, [])).toEqual([]);
   });
@@ -140,5 +145,21 @@ describe('assetUsage', () => {
     await writeFile(path.join(root, 'projects', 'bbbbbbbbbbbb.json'), `{"x":"${HASH}"}\n`);
     const [usage] = await assetUsage(read, [HASH]);
     expect(usage!.projects.map((project) => project.id)).toEqual(['aaaaaaaaaaaa']);
+  });
+
+  it('counts the files that cannot be read as a project or layout preset but name the file', async () => {
+    const { projects, layoutPresets, read } = await sources();
+    await projects.save('aaaaaaaaaaaa', META, { media: [HASH] }, true);
+    // A project whose header is damaged, and a layout preset file this version cannot read.
+    await writeFile(path.join(root, 'projects', 'bbbbbbbbbbbb.json'), `{"x":"${HASH}"}\n`);
+    await mkdir(path.join(root, 'layout-presets'), { recursive: true });
+    await writeFile(path.join(root, 'layout-presets', 'broken.json'), `not json ${HASH}`);
+    await writeFile(path.join(root, 'projects', 'cccccccccccc.json'), '{"x":"nothing"}\n');
+    await layoutPresets.list();
+    const [usage] = await assetUsage(read, [HASH]);
+    expect(usage!.projects.map((project) => project.id)).toEqual(['aaaaaaaaaaaa']);
+    expect(usage!.unreadable).toBe(2);
+    const [other] = await assetUsage(read, [OTHER]);
+    expect(other!.unreadable).toBe(0);
   });
 });

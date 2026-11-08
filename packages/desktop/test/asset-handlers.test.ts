@@ -123,7 +123,7 @@ describe('asset handlers', () => {
 
   it('answer the usage the context tells, and ask for the files named', async () => {
     const hash = 'a'.repeat(64);
-    const usage = [{ sha256: hash, projects: [], layoutPresets: [], queuedJobs: 1 }];
+    const usage = [{ sha256: hash, projects: [], layoutPresets: [], queuedJobs: 1, unreadable: 0 }];
     const asked: unknown[] = [];
     const assets = new AssetLibrary({
       folder: () => path.join(root, 'assets'),

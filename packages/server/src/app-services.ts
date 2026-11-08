@@ -349,6 +349,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         {
           projects: () => projects.fileUses(),
           layoutPresets: () => layoutPresets.fileUses(),
+          unreadable: async () => [
+            ...(await projects.unreadableUses()),
+            ...(await layoutPresets.unreadableUses()),
+            await settings.hashes(),
+          ],
           queuedJobs: () =>
             exports
               .state()
