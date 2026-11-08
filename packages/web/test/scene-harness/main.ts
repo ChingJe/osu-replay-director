@@ -61,6 +61,8 @@ declare global {
         a: string,
         b: string,
       ): Promise<{ pixels: number; most: number; where: [number, number][] }>;
+      /** The colours (r, g, b) of the picture at the given points (picture pixels). */
+      sample(picture: string, points: [number, number][]): Promise<[number, number, number][]>;
     };
   }
 }
@@ -167,6 +169,14 @@ function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionVal
 useSoftwareTextCanvases();
 
 window.__sceneHarness = {
+  async sample(picture, points) {
+    const data = await pixels(picture);
+    const width = Math.round(Math.sqrt((data.length / 4) * (16 / 9)));
+    return points.map(([x, y]) => {
+      const at = (y * width + x) * 4;
+      return [data[at]!, data[at + 1]!, data[at + 2]!];
+    });
+  },
   async compare(a, b) {
     const [first, second] = await Promise.all([pixels(a), pixels(b)]);
     if (first.length !== second.length) {

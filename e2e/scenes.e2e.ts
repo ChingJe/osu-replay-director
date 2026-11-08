@@ -126,6 +126,55 @@ const TEMPLATES: { name: string; kind: SceneShot['kind'] }[] = [
   { name: 'results', kind: 'results' },
 ];
 
+/** Where the strain graph of a failed play's results is drawn, and where the play failed on it (70 %). */
+interface Curve {
+  /** Just inside the left and right ends of the curve's bottom line, and the middle of the marker's. */
+  left: [number, number];
+  right: [number, number];
+  marker: [number, number];
+  /** Whether a passed play has the graph there, too (drawn as any other). */
+  passedToo: boolean;
+}
+/** The results: the curve on its tile (x 126–734, bottom y 766). */
+const CLASSIC_CURVE: Curve = {
+  left: [400, 764],
+  right: [700, 764],
+  marker: [552, 740],
+  passedToo: false,
+};
+
+/**
+ * The strain graph of a failed play is drawn in the failure colour before the point where the play
+ * failed, dimmed after it, with a white line on the point; a passed play's is in the accent colour
+ * and has no line.
+ */
+async function expectFailPoint(
+  label: string,
+  failed: string,
+  passed: string,
+  curve: Curve,
+): Promise<void> {
+  const sample = (picture: string): Promise<number[][]> => {
+    const points: [number, number][] = [curve.left, curve.right, curve.marker];
+    return page.evaluate(([shot, at]) => window.__sceneHarness!.sample(shot, at), [
+      picture,
+      points,
+    ] as [string, [number, number][]]);
+  };
+  const [left, right, marker] = (await sample(failed)) as [number[], number[], number[]];
+  const detail = JSON.stringify({ left, right, marker });
+  // Red: well above its green and blue. Dim: nearly grey. White: every channel high.
+  expect(left[0]! - Math.max(left[1]!, left[2]!), `${label} played part ${detail}`).toBeGreaterThan(
+    30,
+  );
+  expect(Math.max(...right) - Math.min(...right), `${label} rest ${detail}`).toBeLessThan(30);
+  expect(Math.min(...marker), `${label} marker ${detail}`).toBeGreaterThan(200);
+  if (!curve.passedToo) return;
+  const [ahead, , line] = (await sample(passed)) as [number[], number[], number[]];
+  expect(ahead[2]! - ahead[0]!, `${label} passed ${JSON.stringify(ahead)}`).toBeGreaterThan(20);
+  expect(Math.min(...line), `${label} passed line`).toBeLessThan(200);
+}
+
 describe('scenes', () => {
   it('draws every template with and without the API, passed and failed', async () => {
     for (const template of TEMPLATES) {
@@ -163,6 +212,7 @@ describe('scenes', () => {
       expect((await compare(withStrains, without)).pixels, label).toBeGreaterThan(1000);
       expect((await compare(withStrains, passed)).pixels, label).toBeGreaterThan(1000);
       expect((await compare(without, passed)).pixels, label).toBeGreaterThan(1000);
+      if (styleId === undefined) await expectFailPoint(label, withStrains, passed, CLASSIC_CURVE);
     }
     expect(pageErrors).toEqual([]);
   });
