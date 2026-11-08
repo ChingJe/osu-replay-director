@@ -8,11 +8,10 @@
  */
 
 import { el } from '../dom.ts';
+import type { ToastKind } from '../messages.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 import { ToastPlacement, titleIfTruncated } from './toast-placement.ts';
-
-export type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
 /** What more a toast offers: a button (Undo) that runs `run` and dismisses the toast, and how long it stays. */
 export interface ToastOptions {

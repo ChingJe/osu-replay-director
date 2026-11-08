@@ -18,7 +18,7 @@ import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { unknownTokenWarning } from './tokens.ts';
 
 type Field = keyof YoutubeTemplates;

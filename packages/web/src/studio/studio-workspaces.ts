@@ -13,7 +13,7 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import type { SourceData } from '../thumbnail/source-data.ts';
 import { ThumbnailWorkspace } from '../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../ui/segmented.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import type { StudioState } from './studio-state.ts';
 
 export type StudioWorkspace = 'video' | 'thumbnail';

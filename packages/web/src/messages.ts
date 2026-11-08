@@ -11,7 +11,9 @@ import type {
   UseProblem,
 } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
-import type { ToastKind } from './ui/toast.ts';
+
+/** How a message to the user is meant: it sets the toast's icon and how long it stays. */
+export type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
 const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   UNSUPPORTED_TYPE: 'Only .osz, .osk and .osr files can be imported.',

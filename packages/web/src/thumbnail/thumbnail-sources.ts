@@ -13,7 +13,7 @@ import type { BeatmapIds, ThumbnailDesign, ThumbnailSource } from '@ord/core';
 import type { LibraryIndex } from '../library/library-index.ts';
 import { describeError } from '../messages.ts';
 import { DifficultyLoader } from '../shell/difficulty-loader.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { PictureCache, assetPictureUrl } from './pictures.ts';
 import type { ThumbnailPictures } from './render.ts';
 import { loadReplayOnline } from './replay-online.ts';

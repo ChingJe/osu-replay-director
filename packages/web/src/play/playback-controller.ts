@@ -9,7 +9,7 @@
 
 import type { GameFrame } from '@ord/core';
 import type { AudioOutput } from '../audio/output.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { stepTarget } from './controls.ts';
 import { playbackStart } from '../playback/start-time.ts';
 import { clampToTimeline } from '../playback/timeline-range.ts';

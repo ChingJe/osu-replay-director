@@ -34,7 +34,7 @@ import { openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { ThumbnailCanvas } from './canvas-view.ts';
 import { dataContent } from './data-panel.ts';
 import {

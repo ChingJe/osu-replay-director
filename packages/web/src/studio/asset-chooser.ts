@@ -11,7 +11,7 @@ import { videoProblem, videoThumbnail } from '../assets/video-files.ts';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import type { FileChooser } from './options-form.ts';
 
 const isVideoType = (type: AssetType | null): boolean =>

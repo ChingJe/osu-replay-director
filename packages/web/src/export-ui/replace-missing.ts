@@ -6,7 +6,7 @@
 
 import type { ExportJob } from '@ord/core';
 import { knownAssets } from '../assets/asset-catalogue.ts';
-import { replaceEverywhere, replacementTypesFor } from '../studio/replace-file.ts';
+import { replaceEverywhere, replacementTypesFor } from '../assets/replace-file.ts';
 import type { FileChooser } from '../studio/options-form.ts';
 import type { StudioState } from '../studio/studio-state.ts';
 

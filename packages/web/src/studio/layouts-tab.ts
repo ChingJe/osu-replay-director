@@ -52,7 +52,7 @@ import {
 import { chooseLookToSave } from '../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../project/asset-keep.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';

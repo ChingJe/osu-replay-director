@@ -8,7 +8,7 @@ import { describeError } from '../messages.ts';
 import { closeWhenLeft } from '../ui/dismiss.ts';
 import { icon } from '../ui/icons.ts';
 import { focusItem, placeVertically } from '../ui/popup-place.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { shortcutLabel } from '../keys/shortcuts.ts';
 import { ago } from '../time-ago.ts';
 import type { VersionFile } from './file-host.ts';

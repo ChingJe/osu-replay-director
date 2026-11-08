@@ -7,7 +7,7 @@
 import { THUMBNAIL_LIMITS, resetElement } from '@ord/core';
 import type { ThumbnailDesign, ThumbnailElement } from '@ord/core';
 import type { DropdownItem } from '../ui/dropdown.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import type { ToastKind } from '../messages.ts';
 import { deleteElement, duplicateElement, moveInOrder, updateElement } from './design-edit.ts';
 import type { ElementAction } from './property-editor.ts';
 

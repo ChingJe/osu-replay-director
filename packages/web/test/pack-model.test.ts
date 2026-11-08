@@ -1,6 +1,6 @@
 /** What can be ticked to be packed, and why not. */
 import { describe, expect, it } from 'vitest';
-import { beatmapSetBlock, packBlocks, replayBlock } from '../src/shell/pack-model.ts';
+import { beatmapSetBlock, packBlocks, replayBlock } from '../src/assets/pack-model.ts';
 
 const MB = 1024 * 1024;
 const file = (sha256: string, mb: number) => ({ sha256, bytes: mb * MB });

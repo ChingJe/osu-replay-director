@@ -10,7 +10,7 @@ import {
   replaceSoundFile,
   replacementTypes,
   replacementTypesFor,
-} from '../src/studio/replace-file.ts';
+} from '../src/assets/replace-file.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 

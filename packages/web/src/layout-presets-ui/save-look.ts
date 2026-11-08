@@ -11,7 +11,7 @@ import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import type { StudioProject } from '../project/project.ts';
-import { packBlocks } from '../shell/pack-model.ts';
+import { packBlocks } from '../assets/pack-model.ts';
 import { orderedParts } from '../layout-presets/layout-preset-look.ts';
 import { askSaveLayoutPreset } from './save-dialog.ts';
 import type { SavePreview, SaveSelection } from './save-dialog.ts';

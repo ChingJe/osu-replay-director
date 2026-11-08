@@ -17,7 +17,7 @@ import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { beatmapSetBlock, packBlocks, replayBlock } from './pack-model.ts';
+import { beatmapSetBlock, packBlocks, replayBlock } from '../assets/pack-model.ts';
 
 /**
  * Exports the project after what is waiting has been written; when it cannot be, nothing is

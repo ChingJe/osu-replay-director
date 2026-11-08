@@ -25,7 +25,7 @@ import { elementName, setOption } from '../layout-edit.ts';
 import { clipMedia } from '../media-status.ts';
 import type { ClipMedia } from '../media-status.ts';
 import { formRow, numberField } from '../options-form.ts';
-import { replaceSoundFile, replacementTypes } from '../replace-file.ts';
+import { replaceSoundFile, replacementTypes } from '../../assets/replace-file.ts';
 import { sceneLookParts } from '../scene-inspector.ts';
 import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
