@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_ELEMENT_TYPES, SCENE_FIELDS, SCENE_KINDS, sceneText } from '../src/index.ts';
-import type { SceneData, SceneField, SceneTemplate } from '../src/index.ts';
+import type { SceneData, SceneField, SceneRequirement, SceneTemplate } from '../src/index.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 
@@ -315,10 +315,18 @@ describe('builtinSceneTemplate', () => {
 
   it('shows a failed play on the results with the beatmap’s strain and where it failed instead of pp', () => {
     const results = builtinSceneTemplate('results', { align: 'center' });
-    const ids = (requirement: 'failed' | 'passed') =>
-      results.elements.filter((e) => e.requires.includes(requirement)).map((e) => e.id);
-    expect(ids('failed')).toEqual(['failed', 'failed-progress']);
+    const ids = (...requirements: SceneRequirement[]) =>
+      results.elements
+        .filter((e) => requirements.every((requirement) => e.requires.includes(requirement)))
+        .map((e) => e.id);
+    // With the strain: the curve with the failure point; without it: the line and the bar.
+    expect(ids('failed', 'strains')).toEqual(['failed-curve', 'failed-at', 'failed-fraction']);
+    expect(ids('failed', 'noStrains')).toEqual(['failed', 'failed-progress']);
     expect(ids('passed')).toEqual(['pp-box', 'pp', 'fc-pp']);
+    expect(results.elements.find((e) => e.id === 'failed-curve')).toMatchObject({
+      type: 'strainGraph',
+      failPoint: true,
+    });
     expect(results.elements.some((e) => e.type === 'grade')).toBe(true);
   });
 });

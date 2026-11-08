@@ -409,7 +409,15 @@ export const SCENE_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 /** The fonts of scene text (see `SceneTextStyle.font`). */
 export const SCENE_TEXT_FONTS = ['display', 'body', 'numbers'] as const;
 /** The data an element can need (see `SceneRequirement`). */
-export const SCENE_REQUIREMENTS = ['online', 'offline', 'pp', 'failed', 'passed'] as const;
+export const SCENE_REQUIREMENTS = [
+  'online',
+  'offline',
+  'pp',
+  'failed',
+  'passed',
+  'strains',
+  'noStrains',
+] as const;
 
 /** How an element appears: after `delayMs` from the scene's start, over `durationMs`. */
 export interface SceneMotion {
@@ -440,7 +448,8 @@ export interface SceneTextStyle {
 
 /**
  * The data an element needs to be drawn: `online` (the API's data), `offline` (no API data: what
- * stands in for it, such as when the replay was recorded), `pp`, a `failed` or `passed` play.
+ * stands in for it, such as when the replay was recorded), `pp`, a `failed` or `passed` play, the
+ * beatmap's difficulty over time (`strains`) or the lack of it (`noStrains`).
  */
 export type SceneRequirement = (typeof SCENE_REQUIREMENTS)[number];
 
@@ -457,6 +466,12 @@ export interface SceneElement {
   enter: SceneMotion;
   /** Hidden when any of these is missing (and while a `{field}` of its text is null). */
   requires: SceneRequirement[];
+  /**
+   * `strainGraph` elements: mark where a failed play failed. The curve is drawn in the failure
+   * colour up to that point and dimmed after it, with a line at the point. A passed play has
+   * no point, so its curve is drawn as usual.
+   */
+  failPoint?: boolean;
   /**
    * The key of a switch of the scene's style that shows or hides the element (a part of the card
    * the user can leave out): hidden while that option is off, and then left out like an element

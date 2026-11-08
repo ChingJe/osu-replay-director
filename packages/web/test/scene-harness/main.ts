@@ -25,6 +25,8 @@ export interface SceneShot {
   align: 'center' | 'left';
   online: boolean;
   failed: boolean;
+  /** Draw the play without the beatmap's difficulty data (a failed play then shows a bar). */
+  noStrains?: boolean;
   /** Ms into the scene, and the scene's length. */
   sceneTime: number;
   duration: number;
@@ -200,6 +202,7 @@ window.__sceneHarness = {
           }
         : styledLook(shot.kind, shot.styleId, shot.options ?? {});
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
+    if (shot.noStrains === true) data.beatmap.strains = null;
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);

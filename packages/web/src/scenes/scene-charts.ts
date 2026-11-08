@@ -110,8 +110,8 @@ function difficultyView(
 // ---------------------------------------------------------------------------
 
 /**
- * Draws the first `reveal` (0–1) of a line through `points` (and the area under it down to
- * `baseline`), interpolating the last point, into `graphics`.
+ * Draws the part of a line through `points` (and the area under it down to `baseline`) from
+ * `from` to `reveal` (0–1 of its width), interpolating the two ends, into `graphics`.
  */
 function drawRevealedLine(
   graphics: Graphics,
@@ -120,30 +120,37 @@ function drawRevealedLine(
   reveal: number,
   colour: number,
   areaAlpha: number,
+  from = 0,
 ): void {
   graphics.clear();
-  if (points.length < 2 || reveal <= 0) return;
+  if (points.length < 2 || reveal <= from) return;
   const first = points[0]!;
   const last = points[points.length - 1]!;
-  const endX = first.x + (last.x - first.x) * clampUnit(reveal);
-  const shown: { x: number; y: number }[] = [first];
-  for (let i = 1; i < points.length; i++) {
-    const point = points[i]!;
-    const previous = points[i - 1]!;
-    if (point.x <= endX) shown.push(point);
-    else {
-      const t = (endX - previous.x) / (point.x - previous.x);
-      shown.push({ x: endX, y: previous.y + (point.y - previous.y) * t });
-      break;
+  const width = last.x - first.x;
+  const startX = first.x + width * clampUnit(from);
+  const endX = first.x + width * clampUnit(reveal);
+  const at = (x: number): { x: number; y: number } => {
+    for (let i = 1; i < points.length; i++) {
+      const point = points[i]!;
+      const previous = points[i - 1]!;
+      if (x <= point.x) {
+        const t = point.x === previous.x ? 1 : (x - previous.x) / (point.x - previous.x);
+        return { x, y: previous.y + (point.y - previous.y) * t };
+      }
     }
-  }
-  graphics.moveTo(first.x, baseline);
+    return last;
+  };
+  const begin = at(startX);
+  const shown: { x: number; y: number }[] = [begin];
+  for (const point of points) if (point.x > startX && point.x < endX) shown.push(point);
+  shown.push(at(endX));
+  graphics.moveTo(begin.x, baseline);
   for (const point of shown) graphics.lineTo(point.x, point.y);
   graphics
     .lineTo(shown[shown.length - 1]!.x, baseline)
     .closePath()
     .fill({ color: colour, alpha: areaAlpha });
-  graphics.moveTo(first.x, first.y);
+  graphics.moveTo(begin.x, begin.y);
   for (const point of shown.slice(1)) graphics.lineTo(point.x, point.y);
   graphics.stroke({ width: 3, color: colour, join: 'round', cap: 'round' });
 }
@@ -305,28 +312,77 @@ export function strainCurve(strains: NonNullable<SceneData['beatmap']['strains']
   });
 }
 
-function strainView(size: SceneRect, context: ElementContext): ElementView {
+/**
+ * With `failPoint` the graph sits in a tile of its own, the curve in its lower part under the
+ * room the scene's texts take (FAILED at, how much of the map).
+ */
+const FAIL_PLOT = { margin: 16, top: 0.42, bottom: 8 };
+
+/**
+ * The strain graph. With `failPoint` and a failed play it is a tile with the curve of the whole
+ * beatmap: the part the play got through in the failure colour, the rest dimmed, and a white
+ * line where it failed.
+ */
+function strainView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
   const display = new Container();
-  const strains = context.data.beatmap.strains;
+  const { data, palette } = context;
+  const strains = data.beatmap.strains;
   const curve = strains ? strainCurve(strains) : [];
   const peak = Math.max(...curve, 1e-9);
+  const fraction =
+    element.failPoint === true && data.play.failed !== null
+      ? clampUnit(data.play.failed.fraction)
+      : null;
+  // The curve's box: the element's, or inside the tile of a failed play's.
+  const plot =
+    fraction === null
+      ? { x: 0, y: 0, width: size.width, height: size.height }
+      : {
+          x: FAIL_PLOT.margin,
+          y: size.height * FAIL_PLOT.top,
+          width: size.width - 2 * FAIL_PLOT.margin,
+          height: size.height * (1 - FAIL_PLOT.top) - FAIL_PLOT.bottom,
+        };
   const points = curve.map((value, index) => ({
-    x: (index / Math.max(1, curve.length - 1)) * size.width,
-    y: size.height - (value / peak) * size.height * 0.92,
+    x: (index / Math.max(1, curve.length - 1)) * plot.width,
+    y: plot.height - (value / peak) * plot.height * 0.92,
   }));
+  const chart = new Container();
+  chart.position.set(plot.x, plot.y);
   const line = new Graphics();
-  display.addChild(line);
+  chart.addChild(line);
+  if (fraction === null) {
+    display.addChild(chart);
+    return {
+      display,
+      update(_progress, elapsed) {
+        drawRevealedLine(
+          line,
+          points,
+          plot.height,
+          clampUnit((elapsed - 100) / 1000),
+          palette.accent,
+          0.35,
+        );
+      },
+    };
+  }
+  const rest = new Graphics();
+  rest.alpha = 0.6;
+  const marker = new Graphics()
+    .rect(Math.round(fraction * plot.width) - 1, 0, 2, plot.height)
+    .fill(0xffffff);
+  marker.alpha = 0;
+  chart.addChild(rest, marker);
+  display.addChild(drawTile(size.width, size.height, palette), chart);
   return {
     display,
     update(_progress, elapsed) {
-      drawRevealedLine(
-        line,
-        points,
-        size.height,
-        clampUnit((elapsed - 100) / 1000),
-        context.palette.accent,
-        0.35,
-      );
+      const reveal = clampUnit((elapsed - 100) / 1000);
+      // The played part in the failure colour, the rest of the beatmap dimmed.
+      drawRevealedLine(line, points, plot.height, Math.min(reveal, fraction), palette.failed, 0.4);
+      drawRevealedLine(rest, points, plot.height, reveal, palette.muted, 0.18, fraction);
+      marker.alpha = clampUnit((elapsed - 850) / 300);
     },
   };
 }
@@ -576,7 +632,7 @@ export function createChartView(
     case 'playCountGraph':
       return playCountView(element, size, context);
     case 'strainGraph':
-      return strainView(size, context);
+      return strainView(element, size, context);
     case 'topPlays':
       return topPlaysView(element, size, context);
     case 'leaderboardPlace':

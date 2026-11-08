@@ -299,15 +299,35 @@ function results(): SceneTemplate {
         enter: motion('rise', 850),
         requires: ['pp', 'passed'],
       }),
+      // A failed play shows the difficulty of the whole beatmap with where it failed in the place
+      // of the pp (the curve is a tile under the two texts); without the difficulty, where it
+      // failed and a bar of how far it got.
+      element('failed-curve', 'strainGraph', rect(110, 656, 640, 118), {
+        enter: motion('rise', 800),
+        requires: ['failed', 'strains'],
+        failPoint: true,
+      }),
+      element('failed-at', 'text', rect(128, 662, 330, 40), {
+        text: 'FAILED at {play.failedAt}',
+        style: { size: 28, weight: 700, colour: 'judgement' },
+        enter: motion('rise', 800),
+        requires: ['failed', 'strains'],
+      }),
+      element('failed-fraction', 'text', rect(470, 668, 262, 32), {
+        text: '{play.failedFraction} of the map',
+        style: { size: 22, colour: 'text', align: 'right' },
+        enter: motion('rise', 800),
+        requires: ['failed', 'strains'],
+      }),
       element('failed', 'text', rect(110, 664, 640, 44), {
         text: 'FAILED at {play.failedAt} · played {play.failedFraction}',
         style: { size: 30, weight: 700, colour: 'judgement' },
         enter: motion('rise', 800),
-        requires: ['failed'],
+        requires: ['failed', 'noStrains'],
       }),
       element('failed-progress', 'progressBar', rect(110, 728, 640, 18), {
         enter: motion('rise', 850),
-        requires: ['failed'],
+        requires: ['failed', 'noStrains'],
       }),
       element('judgements', 'judgementCounts', rect(110, 800, 640, 120), {
         style: { size: 32, weight: 700, colour: 'judgement' },

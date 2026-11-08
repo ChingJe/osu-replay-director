@@ -111,6 +111,17 @@ describe('scene text and data', () => {
     expect(elementShown(requires(['failed']), FAILED)).toBe(true);
     expect(elementShown(requires(['failed']), ONLINE)).toBe(false);
     expect(elementShown(requires(['passed']), FAILED)).toBe(false);
+    // The beatmap's strain: `strains` needs a curve, `noStrains` is for the beatmap without one.
+    const noStrains = structuredClone(FAILED);
+    noStrains.beatmap.strains = null;
+    expect(elementShown(requires(['strains']), FAILED)).toBe(true);
+    expect(elementShown(requires(['strains']), noStrains)).toBe(false);
+    expect(elementShown(requires(['noStrains']), FAILED)).toBe(false);
+    expect(elementShown(requires(['noStrains']), noStrains)).toBe(true);
+    const oneSection = structuredClone(FAILED);
+    oneSection.beatmap.strains = { sectionMs: 400, startTime: 0, skills: { aim: [3] } };
+    expect(elementShown(requires(['strains']), oneSection)).toBe(false);
+    expect(elementShown(requires(['noStrains']), oneSection)).toBe(true);
     // Elements that draw online data need it, whatever they say.
     for (const type of ['country', 'playCountGraph', 'topPlays', 'leaderboardPlace'] as const) {
       expect(elementShown(element({ id: type, type }), ONLINE), type).toBe(true);
@@ -118,10 +129,10 @@ describe('scene text and data', () => {
     }
     expect(elementShown(element({ id: 'p', type: 'progressBar' }), ONLINE)).toBe(false);
     expect(elementShown(element({ id: 'p', type: 'progressBar' }), FAILED)).toBe(true);
-    const noStrains = structuredClone(ONLINE);
-    noStrains.beatmap.strains = null;
+    const noGraph = structuredClone(ONLINE);
+    noGraph.beatmap.strains = null;
     expect(elementShown(element({ id: 's', type: 'strainGraph' }), ONLINE)).toBe(true);
-    expect(elementShown(element({ id: 's', type: 'strainGraph' }), noStrains)).toBe(false);
+    expect(elementShown(element({ id: 's', type: 'strainGraph' }), noGraph)).toBe(false);
     expect(elementShown(element({ id: 't', text: '{play.pp}' }), FAILED)).toBe(false);
     expect(elementShown(element({ id: 'g', type: 'statGrid', fields: [] }), ONLINE)).toBe(false);
   });
@@ -182,7 +193,18 @@ describe('scene text and data', () => {
     expect(ids('results', OFFLINE).has('strain')).toBe(true);
     const failed = ids('results', FAILED);
     expect(failed.has('pp')).toBe(false);
-    expect(failed.has('failed')).toBe(true);
+    // The strain curve with where it failed, in place of the line and the bar.
+    expect(failed.has('failed-curve')).toBe(true);
+    expect(failed.has('failed-at')).toBe(true);
+    expect(failed.has('failed')).toBe(false);
+    expect(failed.has('failed-progress')).toBe(false);
+    const noStrains = structuredClone(FAILED);
+    noStrains.beatmap.strains = null;
+    const bar = ids('results', noStrains);
+    expect(bar.has('failed')).toBe(true);
+    expect(bar.has('failed-progress')).toBe(true);
+    expect(bar.has('failed-curve')).toBe(false);
+    expect(bar.has('failed-at')).toBe(false);
     // With the left column off, the grade and the figures centre themselves.
     const alone = ids('results', OFFLINE, { ...looks.results.options, strain: false });
     const frame = alone.get('corners')!;
@@ -316,9 +338,17 @@ describe('arrangeScene', () => {
     const failedData = sampleSceneData({ online: false, failed: true });
     const failed = drawn(template, failedData);
     expect(failed.has('pp-box')).toBe(false);
-    expect(failed.has('failed')).toBe(true);
-    expect(failed.has('failed-progress')).toBe(true);
+    expect(failed.has('failed-curve')).toBe(true);
+    expect(failed.has('failed-at')).toBe(true);
+    expect(failed.has('failed-fraction')).toBe(true);
+    expect(failed.has('failed')).toBe(false);
     expect(failed.has('pp-source')).toBe(false);
+    // Without the beatmap's strain, the line and the bar of how far it got take its place.
+    failedData.beatmap.strains = null;
+    const bar = drawn(template, failedData);
+    expect(bar.has('failed')).toBe(true);
+    expect(bar.has('failed-progress')).toBe(true);
+    expect(bar.has('failed-curve')).toBe(false);
   });
 
   it('leaves out a panel when nothing in it is drawn', () => {

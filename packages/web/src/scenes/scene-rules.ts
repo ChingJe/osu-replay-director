@@ -13,6 +13,9 @@ function isSceneField(name: string): name is SceneField {
   return FIELDS.has(name);
 }
 
+/** The fewest sections a beatmap's strain needs to be drawn as a curve. */
+const MIN_STRAIN_SECTIONS = 2;
+
 /** Whether `data` has what `requirement` asks for. */
 function meets(requirement: SceneRequirement, data: SceneData): boolean {
   switch (requirement) {
@@ -26,6 +29,10 @@ function meets(requirement: SceneRequirement, data: SceneData): boolean {
       return data.play.failed !== null;
     case 'passed':
       return data.play.failed === null;
+    case 'strains':
+      return strainLength(data) >= MIN_STRAIN_SECTIONS;
+    case 'noStrains':
+      return strainLength(data) < MIN_STRAIN_SECTIONS;
   }
 }
 
@@ -93,7 +100,7 @@ function hasData(element: SceneElement, data: SceneData): boolean {
     case 'playCountGraph':
       return (data.player.online?.monthlyPlayCounts.length ?? 0) >= 2;
     case 'strainGraph':
-      return strainLength(data) >= 2;
+      return strainLength(data) >= MIN_STRAIN_SECTIONS;
     case 'topPlays':
       return (data.online?.topPlays.length ?? 0) > 0;
     case 'leaderboardPlace':

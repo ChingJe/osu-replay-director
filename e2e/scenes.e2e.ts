@@ -146,6 +146,27 @@ describe('scenes', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  it('draws a failed play’s results with the strain and where it failed, or a bar without the strain', async () => {
+    for (const styleId of [undefined, 'builtin:results.showcase']) {
+      const label = styleId === undefined ? 'results' : 'results-showcase';
+      const options = {
+        online: true,
+        failed: true,
+        ...(styleId === undefined ? {} : { styleId, preset: 'builtin:showcase' }),
+      };
+      const withStrains = await scene(settled('results', options));
+      const without = await scene(settled('results', { ...options, noStrains: true }));
+      const passed = await scene(settled('results', { ...options, failed: false }));
+      await save(`${label}-failed-strain`, withStrains);
+      await save(`${label}-failed-bar`, without);
+      // The curve and the bar are different pictures, and neither is the passed play's pp.
+      expect((await compare(withStrains, without)).pixels, label).toBeGreaterThan(1000);
+      expect((await compare(withStrains, passed)).pixels, label).toBeGreaterThan(1000);
+      expect((await compare(without, passed)).pixels, label).toBeGreaterThan(1000);
+    }
+    expect(pageErrors).toEqual([]);
+  });
+
   it('draws the flat scene styles in the showcase theme, with and without the API', async () => {
     const styles = [
       'builtin:playerCard.compact',

@@ -48,6 +48,8 @@ interface ElementOptions {
   requires?: SceneRequirement[];
   /** The switch of the scene's style that shows it (see `SceneElement.option`). */
   option?: string;
+  /** For a `strainGraph`: mark where a failed play failed (see `SceneElement.failPoint`). */
+  failPoint?: boolean;
 }
 
 export function element(
@@ -67,6 +69,7 @@ export function element(
   if (options.text !== undefined) result.text = options.text;
   if (options.fields !== undefined) result.fields = options.fields;
   if (options.option !== undefined) result.option = options.option;
+  if (options.failPoint !== undefined) result.failPoint = options.failPoint;
   return result;
 }
 
