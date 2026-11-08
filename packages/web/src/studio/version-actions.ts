@@ -6,17 +6,25 @@
 import { namesOf } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../ui/toast.ts';
+import { Exclusive } from '../ui/exclusive.ts';
 import { askCopyVersion, askRenameVersion } from '../ui/version-dialog.ts';
 import type { VersionFile } from './file-host.ts';
 
 type Toast = (message: string, kind?: ToastKind) => void;
+
+/** Only one of the two dialogs is asked at a time, from its key (twice in a row) to its end. */
+const asking = new Exclusive();
 
 /**
  * Asks for the name of a new version (Save as…, Ctrl+Shift+S) and saves the project as it. The
  * name starts as the current one with the next number ("Final cut 2"); a draft starts as the
  * play's title, as its first write would be named.
  */
-export async function askSaveAs(file: VersionFile, toast: Toast): Promise<void> {
+export function askSaveAs(file: VersionFile, toast: Toast): Promise<void> {
+  return asking.run(() => saveAs(file, toast));
+}
+
+async function saveAs(file: VersionFile, toast: Toast): Promise<void> {
   let taken: string[];
   try {
     taken = namesOf(await file.versions());
@@ -40,7 +48,11 @@ export async function askSaveAs(file: VersionFile, toast: Toast): Promise<void> 
  * Asks for the version's new name (Rename…, F2). The name it has is not "taken" by itself: a
  * name left as it was does nothing.
  */
-export async function askRename(file: VersionFile, toast: Toast): Promise<void> {
+export function askRename(file: VersionFile, toast: Toast): Promise<void> {
+  return asking.run(() => rename(file, toast));
+}
+
+async function rename(file: VersionFile, toast: Toast): Promise<void> {
   let taken: string[];
   try {
     taken = namesOf(await file.versions(), file.id());

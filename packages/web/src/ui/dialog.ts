@@ -20,6 +20,8 @@ export function openDialog(options: {
   /** For tests (`data-dialog`). */
   name: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Asked before the dialog is closed by its button, a click outside it or Esc; false keeps it open. */
+  canClose?: () => boolean;
   onClose?: () => void;
 }): DialogParts {
   const closeButton = el('button', {
@@ -36,8 +38,12 @@ export function openDialog(options: {
   });
   dialog.append(el('div', { class: 'dialog__head' }, [heading, closeButton]), body, footer);
   const close = (): void => {
+    if (options.canClose?.() === false) return;
     if (dialog.open) dialog.close();
   };
+  dialog.addEventListener('cancel', (event) => {
+    if (options.canClose?.() === false) event.preventDefault();
+  });
   closeButton.addEventListener('click', close);
   // A click whose target is the dialog itself landed on the backdrop.
   dialog.addEventListener('click', (event) => {

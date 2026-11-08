@@ -247,6 +247,28 @@ describe('the versions of a play', () => {
     expect((await listed())[0]!.id).toBe(secondId);
   });
 
+  it('does not stack a second dialog when the key comes twice before the first has opened', async () => {
+    // Two key presses in the same turn: the first dialog is not there yet when the second comes.
+    await page.evaluate(() => {
+      for (const code of ['KeyS', 'KeyS', 'F2']) {
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            code,
+            ctrlKey: code === 'KeyS',
+            shiftKey: code === 'KeyS',
+            bubbles: true,
+          }),
+        );
+      }
+    });
+    await page.waitForSelector(DIALOG);
+    await page.waitForTimeout(300);
+    expect(await page.locator(DIALOG).count()).toBe(1);
+    expect(await page.locator('dialog[open]').count()).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(DIALOG, { state: 'detached' });
+  });
+
   it('shows the versions of the play in the library’s Projects tab', async () => {
     await openMenu();
     await page.click('.version-menu [data-item="show-projects"]');

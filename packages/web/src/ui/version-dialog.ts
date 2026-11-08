@@ -6,8 +6,9 @@
 
 import { freeProjectName, nextProjectName, versionNameProblem } from '@ord/core';
 import { el } from '../dom.ts';
-import { describeError } from '../messages.ts';
 import { openDialog } from './dialog.ts';
+import { NameSubmit } from './name-submit.ts';
+import { showToast } from './toast.ts';
 
 /** A line of the dialog's text: plain, or a name in bold. */
 type IntroPart = string | { readonly bold: string };
@@ -34,11 +35,22 @@ interface VersionNameDialog {
 function askVersionName(options: VersionNameDialog): Promise<string | null> {
   return new Promise((resolve) => {
     let result: string | null = null;
+    let finished = false;
+    const finish = (value: string | null): void => {
+      if (finished) return;
+      finished = true;
+      resolve(value);
+    };
     const dialog = openDialog({
       title: options.title,
       name: 'version-name',
       size: 'sm',
-      onClose: () => resolve(result),
+      // Not while the name is being sent: what comes of it would have nowhere to be shown.
+      canClose: () => submitter.canClose(),
+      onClose: () => {
+        submitter.hasClosed();
+        if (!submitter.busy) finish(result);
+      },
     });
     dialog.dialog.dataset.kind = options.name;
     const input = el('input', {
@@ -64,42 +76,36 @@ function askVersionName(options: VersionNameDialog): Promise<string | null> {
       text: options.action,
       attrs: { type: 'button', 'data-action': 'confirm' },
     });
-    let busy = false;
-    /** A refusal of `submit`, shown until the name is edited. */
-    let refused: string | null = null;
+    const submitter = new NameSubmit({
+      problem: options.problem,
+      submit: options.submit,
+      changed: () => refresh(),
+      done: (name) => {
+        result = name;
+        if (dialog.dialog.isConnected) dialog.close();
+        else finish(name);
+      },
+      lateFailure: (message) => {
+        showToast(message, 'error');
+        finish(null);
+      },
+    });
     const refresh = (): void => {
-      const found = refused ?? options.problem(input.value);
+      const found = submitter.message(input.value);
       problem.textContent = found ?? '';
       input.setAttribute('aria-invalid', String(found !== null));
-      confirm.disabled = busy || options.problem(input.value) !== null;
+      const closable = submitter.canClose();
+      confirm.disabled = !submitter.canSend(input.value);
+      cancel.disabled = !closable;
     };
-    input.addEventListener('input', () => {
-      refused = null;
-      refresh();
-    });
-    const submit = (): void => {
-      if (busy || options.problem(input.value) !== null) return;
-      const name = input.value.trim();
-      busy = true;
-      refresh();
-      options.submit(name).then(
-        () => {
-          result = name;
-          dialog.close();
-        },
-        (error: unknown) => {
-          busy = false;
-          refused = describeError(error);
-          refresh();
-        },
-      );
-    };
-    confirm.addEventListener('click', submit);
+    input.addEventListener('input', () => submitter.edited());
+    const send = (): void => submitter.send(input.value);
+    confirm.addEventListener('click', send);
     cancel.addEventListener('click', () => dialog.close());
     input.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
-      submit();
+      send();
     });
     dialog.body.append(
       el(
