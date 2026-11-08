@@ -12,7 +12,7 @@ import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core
 import { dataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { describeExportJob } from './export/describe-job.ts';
-import { ExportQueue } from './export/queue.ts';
+import { ExportQueue, isFinishedItem, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';
@@ -299,7 +299,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     reading: () =>
       exports
         .state()
-        .items.filter((item) => item.state === 'running' || item.state === 'cancelling')
+        .items.filter(isRunningItem)
         .flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
   });
   // Temporary files a crash left in the asset folder.
@@ -357,7 +357,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
           queuedJobs: () =>
             exports
               .state()
-              .items.filter((item) => !['done', 'failed', 'cancelled'].includes(item.state))
+              .items.filter((item) => !isFinishedItem(item))
               .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
         },
         sha256,

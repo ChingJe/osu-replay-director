@@ -44,12 +44,22 @@ export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
 
 const FINISHED: ReadonlySet<string> = new Set(['done', 'failed', 'cancelled']);
 
+/** Whether the job `item` has ended (done, failed or cancelled). */
+export function isFinishedItem(item: Pick<ExportQueueItem, 'state'>): boolean {
+  return FINISHED.has(item.state);
+}
+
+/** Whether the job `item` is rendering (or being cancelled while it does). */
+export function isRunningItem(item: Pick<ExportQueueItem, 'state'>): boolean {
+  return item.state === 'running' || item.state === 'cancelling';
+}
+
 function isFinished(entry: QueueEntry): boolean {
-  return FINISHED.has(entry.item.state);
+  return isFinishedItem(entry.item);
 }
 
 function isRunning(entry: QueueEntry): boolean {
-  return entry.item.state === 'running' || entry.item.state === 'cancelling';
+  return isRunningItem(entry.item);
 }
 
 function copyItem(item: ExportQueueItem): ExportQueueItem {
