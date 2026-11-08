@@ -127,20 +127,23 @@ component theme), then `styles/` (element types, the style registry and option
 schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
 `widgets/` build on; `layout-preset/` (built-in and saved layout presets) builds on those,
 and only the IPC contract builds on `layout-preset/`.
-Inside `web`, `render/`, `audio/`, `skin/`, `library/` and `keys/` are building
-blocks that must not import anything built on them: the screens (`play/`, `shell/`,
-`settings/`), the interface components (`ui/`, `export-ui/`), `help/`, the
-playback engine (`playback/`), the video export (`export/`) or the scenes
-(`scenes/`). The playback engine, the video export and the scenes also run in
-the hidden render window, without any interface, so they must not import the
-screens, the interface components or `help/`. The render window loads a page
-of its own (`packages/web/export.html`, entry `src/export-main.ts`) rather than
-the main window's (`index.html`, entry `src/main.ts`). The lint checks only
-direct imports; the build checks the rest: it fails when the export page
-bundles any module of `play/`, `shell/`, `settings/`, `ui/`, `export-ui/` or
-`help/`, however indirectly (through the shared modules at the top of
-`packages/web/src`, such as the prefs, `ipc.ts` and `messages.ts`, too).
-Type-only imports, which leave nothing in the build, are fine.
+Inside `web` the folders are layered too, lowest first, and a folder may
+import only the ones before it (types included): the building blocks
+(`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`); `prefs/`;
+`assets/`, `playback/` and `scenes/`; `project/` (what a project is and how it
+is stored and edited); `layout-presets/`; `export/`; then the interface:
+`ui/`, then `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`,
+then the screens `studio/`, `settings/`, `shell/` and `play/`. The modules at
+the top of `packages/web/src` (`ipc.ts`, `dom.ts`, `messages.ts`, ...) are
+shared by every folder and import none. Everything up to `export/` also runs in
+the hidden render window, without any interface. That window loads a page of
+its own (`packages/web/export.html`, entry `src/export-main.ts`) rather than the
+main window's (`index.html`, entry `src/main.ts`). The lint checks only direct
+imports; the build checks the rest: it fails when the export page bundles any
+module of the interface folders (`play/`, `shell/`, `settings/`, `studio/`,
+`thumbnail/`, `ui/`, `export-ui/`, `layout-presets-ui/` or `help/`), however
+indirectly. Type-only imports, which leave nothing in the build, are fine
+there.
 `biome.jsonc` explains these layers in its comments. An override's
 `noRestrictedImports` replaces the options of any earlier override that
 matches the same file instead of adding to them, so each of these folder rules
