@@ -914,6 +914,70 @@ describe('a project host', () => {
     expect(files.has(ID_A)).toBe(true);
   });
 
+  /** A version open in the studio whose file is deleted by another window while a change waits. */
+  const orphaned = async () => {
+    const fake = twoVersions();
+    toasts.length = 0;
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'only in memory' }, 'Edit');
+    fake.files.delete(ID_A);
+    await flushProjects();
+    expect(projects.id).toBeNull();
+    expect(fake.files.has(ID_A)).toBe(false);
+    return { ...fake, projects };
+  };
+
+  it('writes what only the studio has as a new version when the page writes what it holds', async () => {
+    const { files, projects } = await orphaned();
+    expect(toasts).toEqual([
+      expect.stringMatching(/saved as a new version when you edit again or leave/),
+    ]);
+    // Leaving the player, closing the window and hiding the page all end in a flush.
+    await flushProjects();
+    const made = [...files.keys()].filter((id) => id !== ID_B);
+    expect(made).toHaveLength(1);
+    expect(files.get(made[0]!)).toMatchObject({ layoutPresetId: 'only in memory' });
+    expect(projects.id).toBe(made[0]);
+    expect(projects.name).toBe('Song');
+    // Once, not at every flush.
+    await flushProjects();
+    expect(files.size).toBe(2);
+  });
+
+  it('writes it as a new version before opening another version', async () => {
+    const { files, projects } = await orphaned();
+    await projects.file.switchTo(ID_B);
+    const made = [...files.keys()].filter((id) => id !== ID_B);
+    expect(made).toHaveLength(1);
+    expect(files.get(made[0]!)).toMatchObject({ layoutPresetId: 'only in memory' });
+    expect(projects.id).toBe(ID_B);
+    expect(projects.state!.committed.layoutPresetId).toBe('other');
+  });
+
+  it('writes it as a new version when the screen is taken down', async () => {
+    const { files, projects } = await orphaned();
+    projects.dispose();
+    await flushProjects();
+    expect([...files.keys()].filter((id) => id !== ID_B)).toHaveLength(1);
+  });
+
+  it('does not bring back a version that was deleted with nothing of it waiting', async () => {
+    const { files, emit } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    files.delete(ID_A);
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(projects.id).toBeNull();
+    await flushProjects();
+    projects.dispose();
+    await flushProjects();
+    expect([...files.keys()]).toEqual([ID_B]);
+  });
+
   it('keeps the project of a play not changed when asked to', async () => {
     const { files } = page();
     const projects = host();

@@ -54,6 +54,8 @@ export interface VersionOpsHost {
   gone(id: string): void;
   /** Writes the project as it is now and resolves when that has been tried. */
   keep(): Promise<void>;
+  /** Writes what the studio holds as a new version, when no file holds it (its version was deleted). */
+  keepOrphan(): void;
   changed(): void;
 }
 
@@ -163,6 +165,8 @@ export class VersionOps {
     if (id === ident.id) return;
     this.operating = true;
     try {
+      // A version deleted elsewhere, with changes only in memory, is written as a new version.
+      this.h.keepOrphan();
       await flushProjects();
       const stored = await loadStoredProject(id);
       if (stored.status !== 'ok') {

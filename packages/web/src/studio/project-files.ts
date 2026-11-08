@@ -207,8 +207,21 @@ export function pendingProjects(): unknown[] {
   return [...pending.values()].map((entry) => entry.project);
 }
 
+const beforeFlush = new Set<() => void>();
+
+/**
+ * Calls `hook` at the start of every flush, so that a project can have written what it holds in
+ * memory only (its file was deleted elsewhere) as part of what the page writes when it is left.
+ * Returns what stops it.
+ */
+export function onBeforeFlush(hook: () => void): () => void {
+  beforeFlush.add(hook);
+  return () => beforeFlush.delete(hook);
+}
+
 /** Writes what is waiting; resolves when it has been tried (never rejects). */
 export function flushProjects(): Promise<void> {
+  for (const hook of beforeFlush) hook();
   clearTimeout(timer);
   timer = undefined;
   writing = writing.then(writePending);

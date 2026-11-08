@@ -26,6 +26,7 @@ import {
   flushProjects,
   holdProjectWrites,
   loadStoredProject,
+  onBeforeFlush,
   onProjectFile,
   saveProject,
   writeStatusOf,
@@ -125,6 +126,13 @@ export class ProjectHost {
   };
   /** Saving as, renaming and switching versions. */
   private readonly ops: VersionOps;
+  /**
+   * The file was found deleted by a write: what the studio holds is not in any file. It is
+   * written as a new version when the page writes what it holds (leaving, closing) or a version
+   * is opened, or by the next change.
+   */
+  private orphaned = false;
+  private readonly stopFlushing: () => void;
   private readonly stopFiles: () => void;
   private readonly stopListing: () => void;
 
@@ -160,11 +168,15 @@ export class ProjectHost {
       queueWrite: (state) => this.queueWrite(state),
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.seeListing(listed),
-      gone: (id) => this.fileEvent({ kind: 'gone', id }),
+      gone: (id) => this.markGone(id, writeStatusOf(id).unwritten),
       keep: () => this.keep(),
+      keepOrphan: () => this.keepOrphan(),
       changed: () => this.changed(),
     });
     this.stopFiles = onProjectFile((event) => this.fileEvent(event));
+    this.stopFlushing = onBeforeFlush(() => {
+      if (!this.ops.busy) this.keepOrphan();
+    });
     // The library's projects changed (maybe this version was deleted, from the Projects tab of
     // another window or by hand): the version is looked for when nothing of it waits to be written.
     this.stopListing = onEvent(
@@ -190,7 +202,7 @@ export class ProjectHost {
     }
     // Another operation may have gone on meanwhile (this version was left, or is being written).
     if (this.ident.id !== id || this.ops.busy || !known()) return;
-    if (!listed.some((entry) => entry.id === id)) this.fileEvent({ kind: 'gone', id });
+    if (!listed.some((entry) => entry.id === id)) this.markGone(id, false);
     else this.seeListing(listed);
   }
 
@@ -210,6 +222,9 @@ export class ProjectHost {
 
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
+    // The page writes what it holds after this; what is only in memory goes with it.
+    if (!this.ops.busy) this.keepOrphan();
+    this.stopFlushing();
     this.stopFiles();
     this.stopListing();
     this.listeners.clear();
@@ -238,13 +253,22 @@ export class ProjectHost {
       this.changed();
       return;
     }
-    // The version was deleted elsewhere. What the studio has stays in memory as a draft; its next
-    // change makes a version of its own, named as a draft's is.
+    this.markGone(event.id, true);
+  }
+
+  /**
+   * The version was deleted elsewhere. What the studio has stays in memory as a draft, its next
+   * change makes a version of its own (named as a draft's is). `lost`: a change of it was waiting
+   * to be written, so no file holds what the studio has: it is kept for a new version.
+   */
+  private markGone(id: string, lost: boolean): void {
+    if (id !== this.ident.id) return;
     this.ident.id = null;
     this.ident.hasFile = false;
     this.ident.name = null;
     this.ident.createdAt = null;
     this.ident.storedAt = null;
+    this.orphaned = lost;
     void call('projects.list', {}).then(
       (listed) => {
         this.taken = versionNames(listed, this.play);
@@ -252,10 +276,17 @@ export class ProjectHost {
       () => {},
     );
     showToast(
-      'This version was deleted. Your changes are kept here; the next edit saves them as a new version.',
+      lost
+        ? 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.'
+        : 'This version was deleted. Your next edit saves it as a new version.',
       'warning',
     );
     this.changed();
+  }
+
+  /** Writes what the studio holds as a new version when no file holds it (see `orphaned`). */
+  keepOrphan(): void {
+    if (this.orphaned && this.current !== null) this.queueWrite(this.current);
   }
 
   /**
@@ -451,6 +482,7 @@ export class ProjectHost {
   }
 
   private queueWrite(state: StudioState): void {
+    this.orphaned = false;
     // The first write makes the version: its id, name and time are fixed from here on.
     this.ident.id ??= newProjectId();
     const meta = this.metaOf(state.committed);
