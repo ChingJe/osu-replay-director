@@ -263,6 +263,11 @@ describe('Delete file from library…', () => {
     expect(await inAssets()).toEqual(files);
     expect(await inTrash()).toEqual([]);
     await shot('offline');
+    // A file the library no longer has cannot be deleted from it again; it can still be taken out.
+    await page.click(`${row('shared.png')} [data-media-menu]`);
+    expect(await page.locator('.menu [data-item="delete"]').count()).toBe(0);
+    expect(await page.locator('.menu [data-item="remove"]').count()).toBe(1);
+    await page.keyboard.press('Escape');
     await page.click('[data-toast-action="undo"]');
     await page.waitForSelector(`${row('shared.png')}[data-missing="false"]`);
     await page.waitForSelector('[data-clip][data-offline="true"]', { state: 'detached' });

@@ -89,9 +89,9 @@ export class MediaTab {
     return button;
   }
 
-  /** What a row's menu offers for `asset`. */
+  /** What a row's menu offers for `asset`; a file the library no longer has cannot be deleted from it. */
   private menuOf(asset: AssetRef, item: LibraryItem, missing: boolean): DropdownItem[] {
-    return [
+    const items: DropdownItem[] = [
       {
         name: 'add',
         label: 'Add to timeline at the playhead',
@@ -106,14 +106,17 @@ export class MediaTab {
         note: 'Del',
         run: () => void removeFromProject(this.config.state, asset),
       },
-      {
+    ];
+    if (!missing) {
+      items.push({
         name: 'delete',
         label: 'Delete file from library…',
         icon: 'trash-2',
         danger: true,
         run: () => void deleteFromLibrary(this.config, asset),
-      },
-    ];
+      });
+    }
+    return items;
   }
 
   /** One file of the project. */
