@@ -39,7 +39,7 @@ vi.mock('../src/ipc.ts', () => {
 
 const { availableAssets, hasAsset, onAssetsChanged, refreshAssets } =
   await import('../src/assets/asset-catalogue.ts');
-const { GRACE_MS, settleTrashes, startTrash, undoTrash } =
+const { GRACE_MS, settleTrashes, startTrash, takeBack, undoTrash } =
   await import('../src/assets/trash-queue.ts');
 
 const SHA = 'a'.repeat(64);
@@ -133,6 +133,22 @@ describe('a file deleted from the library', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(settled).toHaveBeenCalledWith(null);
     expect(hasAsset(SHA)).toBe(false);
+  });
+
+  it('says so when the deletion is taken back too late, and takes it back in time without a word', async () => {
+    startTrash(SHA, 'logo.png', () => {});
+    expect(takeBack(SHA, 'logo.png')).toBeNull();
+    expect(hasAsset(SHA)).toBe(true);
+    let release: () => void = () => {};
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    startTrash(SHA, 'logo.png', () => {});
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+    expect(takeBack(SHA, 'logo.png')).toContain('Too late');
+    expect(takeBack(SHA, 'logo.png')).toContain('logo.png');
+    release();
+    await vi.advanceTimersByTimeAsync(10);
   });
 
   it('goes to the trash at once when the studio is left, whatever time is left', async () => {

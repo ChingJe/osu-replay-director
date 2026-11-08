@@ -85,6 +85,16 @@ export function undoTrash(sha256: string): boolean {
   return true;
 }
 
+/**
+ * Takes the deletion of `sha256` back (the user pressed Undo): null when it was, else what to tell
+ * the user (the file is already on its way to the trash).
+ */
+export function takeBack(sha256: string, name: string): string | null {
+  return undoTrash(sha256)
+    ? null
+    : `Too late: “${name}” is already moving to the trash. Restore it from the system trash.`;
+}
+
 /** Moves every file that waits to the trash now (the user leaves the studio, the window closes). */
 export async function settleTrashes(): Promise<void> {
   await Promise.all([...waiting].map(([sha256, entry]) => move(sha256, entry)));
