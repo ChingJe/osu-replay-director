@@ -1,5 +1,5 @@
 /**
- * Dragging a number field sideways to change it (the DOM side of `number-drag.ts`): a press on
+ * Dragging a number field sideways to change it (the DOM side; the arithmetic is in `number-drag-math.ts`): a press on
  * the field that moves is a drag, one that does not is a click that puts the cursor in the field
  * to type. While it drags, the pointer is locked where it is (when the browser allows), so that it
  * cannot run into the edge of the screen. The value shows live in the field and, if the caller
@@ -7,7 +7,7 @@
  * back.
  */
 
-import { NumberDrag } from './number-drag.ts';
+import { NumberDrag } from './number-drag-math.ts';
 
 /** How a number field is dragged. */
 export interface ScrubConfig {

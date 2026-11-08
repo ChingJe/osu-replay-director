@@ -13,7 +13,7 @@ import type { PlaybackSession } from '../playback/session.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { ToastKind } from '../messages.ts';
-import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
 import type { PlayScenesCache } from './play-scenes.ts';
 import type { ProjectFile } from './versions/file-host.ts';
 import type { StudioState } from '../project/studio-state.ts';

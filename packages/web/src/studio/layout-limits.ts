@@ -4,7 +4,7 @@
  * pixels and the share of the window the prefs keep.
  */
 
-import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
 
 /** The smallest size of each panel, CSS pixels. */
 export const PANEL_MIN = Object.freeze({

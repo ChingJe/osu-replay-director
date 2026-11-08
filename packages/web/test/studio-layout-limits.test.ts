@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/layout-prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
 import { PANEL_MIN, borderLimits, shareOfSize, sizeOfShare } from '../src/studio/layout-limits.ts';
 import { hideUntilFits } from '../src/studio/timeline/toolbar-fit.ts';
 

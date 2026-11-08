@@ -1,7 +1,7 @@
 /**
  * The arithmetic of dragging a number field sideways, as video editors do (the field under the
  * pointer is a left-right arrow, and moving the mouse with the button down changes the value).
- * Pure: the field's DOM side (`number-scrub.ts`) feeds it the pointer's events.
+ * Pure, with no DOM: `number-scrub.ts` is the DOM side and feeds it the pointer's events.
  *
  * The value must not jump when a drag starts:
  * - the first {@link DRAG_THRESHOLD} pixels of a press do not count (a press that moves less than

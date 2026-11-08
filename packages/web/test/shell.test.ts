@@ -6,7 +6,7 @@ import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/prefs/expor
 import { DEFAULT_PREFS, parsePrefs, withNaturalPart } from '../src/prefs/prefs.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
-import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/layout-prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/prefs/appearance-prefs.ts';
 import { formatLength, pickSkin } from '../src/shell/library-model.ts';

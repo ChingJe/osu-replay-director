@@ -37,8 +37,8 @@ import { DEFAULT_KEYMAP, parseKeymap } from '../keys/timeline-keys.ts';
 import type { KeymapPreset } from '../keys/timeline-keys.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
 import type { AppearanceSettings } from './appearance-prefs.ts';
-import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './layout-prefs.ts';
-import type { StudioLayoutPrefs } from './layout-prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './studio-layout-prefs.ts';
+import type { StudioLayoutPrefs } from './studio-layout-prefs.ts';
 
 /** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
 export interface AutoSettings {

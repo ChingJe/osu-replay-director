@@ -5,7 +5,7 @@ import {
   MAX_JUMP,
   NumberDrag,
   dragMultiplier,
-} from '../src/ui/number-drag.ts';
+} from '../src/ui/number-drag-math.ts';
 
 const NO_KEYS = { shift: false, alt: false, ctrl: false };
 

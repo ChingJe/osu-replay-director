@@ -25,7 +25,7 @@ import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { VideoTiming } from '../playback/video-look.ts';
 import { openProjectExport } from '../export-ui/export-host.ts';
-import type { StudioLayoutPrefs } from '../prefs/layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
