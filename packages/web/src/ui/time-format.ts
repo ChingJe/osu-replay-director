@@ -1,4 +1,4 @@
-/** How the studio writes times and lengths: the video time, a ruler label, a length and an offset. */
+/** How the editors write times and lengths: the video time, a ruler label, a length and an offset. */
 
 /** The video time, to the tenth of a second: `1:05.3` (negative times with a minus). */
 export function formatTenths(ms: number): string {

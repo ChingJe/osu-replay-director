@@ -1,5 +1,5 @@
 // The entry point of the hidden render window: it renders exports, and shows nothing. It
-// imports none of the interface (the screens, `ui/`, `export-ui/`, `help/`); the build fails
+// imports none of the interface folders (see `INTERFACE_FOLDERS` in `vite.config.ts`); the build fails
 // if anything it imports, however indirectly, does (see `vite.config.ts`).
 import './fonts.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for

@@ -2,7 +2,7 @@
  * What the page could not keep, as one state for the whole page: the prefs and the projects each
  * report a problem while they hold changes they could not write (or, for the prefs, settings
  * they could not read, so that writing would replace them with defaults), and clear it when the
- * write succeeds. The page shows it for as long as it lasts (`ui/save-indicator.ts`), and
+ * write succeeds. The page shows it for as long as it lasts (`shell/save-indicator.ts`), and
  * whatever would lose or leave behind the changes (leaving the player, switching library,
  * exporting a project, closing the window) asks `settleSaves` first.
  */

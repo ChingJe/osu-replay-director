@@ -1,5 +1,6 @@
 /**
- * How the studio's forms choose the files of the elements the user adds: through the main
+ * How the editors' forms (the studio, the thumbnail workspace, the export dialogs) choose the
+ * files of the elements the user adds: through the main
  * process's open dialog, which checks the file and adds it to the library.
  */
 
@@ -18,7 +19,7 @@ const isVideoType = (type: AssetType | null): boolean =>
   type !== null && (VIDEO_TYPES as readonly string[]).includes(type);
 
 /**
- * How the studio's forms choose files: the main process's open dialog adds the file to the
+ * How the editors' forms choose files: the main process's open dialog adds the file to the
  * library (`dialog.pickAsset`), which checks its structure; a video is then checked here too,
  * for a codec this computer decodes, and a sound file for a sound it decodes within the limits. A file refused is told with `toast`.
  */
