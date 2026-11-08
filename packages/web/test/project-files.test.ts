@@ -10,10 +10,20 @@ import {
   writeStatusOf,
 } from '../src/studio/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
+import { onProjectFile } from '../src/studio/project-files.ts';
+import type { ProjectFileEvent } from '../src/studio/project-files.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/project-host.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { FACTS } from './project-fixtures.ts';
+
+const toasts: string[] = [];
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (message: string) => {
+    toasts.push(message);
+    return { dismiss: () => {} };
+  },
+}));
 
 const AUTO_MD5 = 'b'.repeat(32);
 const PLAY: ProjectPlay = { kind: 'auto', md5: AUTO_MD5 };
@@ -284,19 +294,41 @@ describe('writing projects', () => {
     await flushProjects();
   });
 
-  it('keeps a change when the file was deleted meanwhile: the write fails and says so', async () => {
+  it('tells that a file was deleted meanwhile, and does not call that a failed write', async () => {
     const { files } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
     saveProject(ID_A, META, { v: 1 }, true);
     await flushProjects();
     files.delete(ID_A);
     saveProject(ID_A, META, { v: 2 }, false);
+    // Another project waiting behind it is still written.
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
     await flushProjects();
-    expect(writeStatusOf(ID_A)).toMatchObject({ failed: true, unwritten: true });
-    expect(await loadStoredProject(ID_A)).toMatchObject({ project: { v: 2 } });
-    // The version is there again (restored): the waiting change goes through.
-    files.set(ID_A, {});
+    stop();
+    expect(events.map((event) => [event.kind, event.id])).toEqual([
+      ['written', ID_A],
+      ['gone', ID_A],
+      ['written', ID_B],
+    ]);
+    expect(writeStatusOf(ID_A)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(saveProblem()).toBeNull();
+    expect(files.has(ID_A)).toBe(false);
+    expect(files.get(ID_B)).toEqual({ b: 1 });
+  });
+
+  it('tells the name a new file got when the one asked for was taken', async () => {
+    const { files, metas } = page();
+    files.set(ID_B, {});
+    metas.set(ID_B, { ...META, name: 'Song' });
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { v: 1 }, true);
     await flushProjects();
-    expect(writeStatusOf(ID_A)).toMatchObject({ failed: false, unwritten: false });
+    stop();
+    expect(events).toEqual([
+      { kind: 'written', id: ID_A, meta: { ...META, name: 'Song 2' }, created: true },
+    ]);
   });
 
   it('writes nothing in a plain browser', () => {
@@ -358,8 +390,12 @@ describe('reading projects', () => {
 });
 
 describe('a project host', () => {
-  const host = (id?: string) =>
-    new ProjectHost(
+  const hosts: ProjectHost[] = [];
+  afterEach(() => {
+    for (const made of hosts.splice(0)) made.dispose();
+  });
+  const host = (id?: string) => {
+    const made = new ProjectHost(
       { play: PLAY, id },
       settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
       () => DEFAULT_TIMELINE_RULES,
@@ -367,6 +403,9 @@ describe('a project host', () => {
       (opened) => Promise.resolve(opened),
       () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
     );
+    hosts.push(made);
+    return made;
+  };
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
   it('keeps nothing of a play only watched; its first change makes a version, described as the list shows it', async () => {
@@ -426,6 +465,56 @@ describe('a project host', () => {
     await flushProjects();
     expect(saves(calls)[0]!.request).toMatchObject({ create: true, meta: { name: 'Song 2' } });
     expect(files.size).toBe(2);
+  });
+
+  it('follows the name its file got when the one chosen was taken meanwhile', async () => {
+    const { files, metas } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    const names: string[] = [];
+    projects.onChange(() => names.push(projects.name));
+    // Another window made "Song" after this page chose that name.
+    files.set(ID_A, {});
+    metas.set(ID_A, { ...META, name: 'Song' });
+    projects.state!.commit({ edited: true }, 'Edit');
+    await flushProjects();
+    expect(projects.name).toBe('Song 2');
+    expect(names).toEqual(['Song 2']);
+  });
+
+  it('becomes a draft when its file was deleted elsewhere, keeps the changes, and makes a new version at the next change', async () => {
+    const { calls, files } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    await flushProjects();
+    const first = projects.id!;
+    let told = 0;
+    projects.onChange(() => told++);
+    files.delete(first);
+    projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
+    await flushProjects();
+    expect(projects.id).toBeNull();
+    expect(projects.name).toBe('Song');
+    expect(projects.storedAt).toBeNull();
+    expect(told).toBeGreaterThan(0);
+    expect(toasts).toEqual([
+      expect.stringMatching(/^This version was deleted\. Your changes are kept/),
+    ]);
+    expect(projects.state!.committed.layoutPresetId).toBe('two');
+    // Nothing was written for the change that found the file gone, and none is a failure.
+    expect(files.size).toBe(0);
+    expect(saveProblem()).toBeNull();
+    projects.state!.commit({ layoutPresetId: 'three' }, 'Edit');
+    await flushProjects();
+    const second = projects.id!;
+    expect(second).not.toBe(first);
+    expect(files.has(second)).toBe(true);
+    expect(saves(calls).at(-1)!.request).toMatchObject({ id: second, create: true });
+    expect(projects.state!.committed.layoutPresetId).toBe('three');
   });
 
   it('keeps the project of a play not changed when asked to', async () => {

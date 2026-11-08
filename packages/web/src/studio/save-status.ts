@@ -52,9 +52,11 @@ export interface SaveStatusHost {
   /** The id of the project's file; null while it is a draft with none. */
   id(): string | null;
   /** The project's name (the play's title, for a draft). */
-  readonly name: string;
+  name(): string;
   /** When the file the play had at opening was written; null when it had none. */
   storedAt(): number | null;
+  /** Calls `listener` when the name, the file or its time changes; returns what stops it. */
+  onChange(listener: () => void): () => void;
 }
 
 export class SaveStatusChip {
@@ -73,7 +75,7 @@ export class SaveStatusChip {
     this.name = el('span', {
       class: 'studio-project__name',
       attrs: { 'data-studio': 'project-name' },
-      text: host.name,
+      text: host.name(),
     });
     this.chip = el('span', {
       class: 'studio-save',
@@ -90,7 +92,12 @@ export class SaveStatusChip {
       { class: 'studio-project', attrs: { 'data-studio': 'project-head' } },
       [this.name, this.chip],
     );
-    this.stop = onWriteStatus(() => this.update());
+    const stopWrites = onWriteStatus(() => this.update());
+    const stopHost = host.onChange(() => this.update());
+    this.stop = () => {
+      stopWrites();
+      stopHost();
+    };
     this.refresh = setInterval(() => this.update(), REFRESH_MS);
     this.update();
   }
@@ -118,9 +125,11 @@ export class SaveStatusChip {
           : state.kind === 'failed'
             ? 'Save failed · Retry'
             : `Saved · ${ago(state.at, now)}`;
-    const key = `${flashing ? 'flash' : state.kind}|${text}`;
+    const name = this.host.name();
+    const key = `${flashing ? 'flash' : state.kind}|${text}|${name}`;
     if (key === this.shown) return;
     this.shown = key;
+    this.name.textContent = name;
     this.chip.dataset.state = flashing ? 'flash' : state.kind;
     this.name.dataset.draft = String(state.kind === 'draft');
     const tips: Record<SaveState['kind'], string> = {

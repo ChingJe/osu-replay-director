@@ -218,7 +218,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
   let mounted = mountOnce(root, tracked(), null, reload, studio, applyPrefs);
   return {
-    dispose: () => mounted.dispose(),
+    dispose() {
+      mounted.dispose();
+      studio.dispose();
+    },
     setPrefs(playback, volume) {
       const { export: exported } = loadPrefs();
       frameMs = 1000 / exported.video.fps;
@@ -609,12 +612,7 @@ function mountOnce(
           save: (layout) => options.onStudioLayoutChange(layout),
         },
         layoutPresets: options.layoutPresets,
-        file: {
-          id: () => project.id,
-          name: project.name,
-          storedAt: () => project.storedAt,
-          save: () => project.keep(),
-        },
+        file: project.file,
         toast: (message, kind) => showToast(message, kind),
         wake,
       }),

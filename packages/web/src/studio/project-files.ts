@@ -7,6 +7,10 @@
  * the player (`flushProjects`) or the page is closed. A write that fails is told once, the
  * project stays in memory (and is what opening it again gives), and the next change writes it
  * again.
+ *
+ * What happens to a file besides the writes is told to the project that owns it
+ * ({@link onProjectFile}): the name the file was made with when it is not the one asked for, and
+ * the file being gone when a later write finds it deleted.
  */
 
 import { freeProjectName, versionNames } from '@ord/core';
@@ -44,6 +48,33 @@ export interface WriteStatus {
   readonly failed: boolean;
 }
 
+/** What happened to a project's file that the project must know. */
+export type ProjectFileEvent =
+  /**
+   * A write made (`created`) or replaced the file. `meta` is what the write carried: of a new
+   * file, its name may not be the one asked for (it was taken); a replaced file keeps its own.
+   */
+  | {
+      readonly kind: 'written';
+      readonly id: string;
+      readonly meta: ProjectMeta;
+      readonly created: boolean;
+    }
+  /** A write found the file deleted (the version was deleted elsewhere); the change is not kept. */
+  | { readonly kind: 'gone'; readonly id: string };
+
+const fileListeners = new Set<(event: ProjectFileEvent) => void>();
+
+/** Calls `listener` for what happens to the files of the projects; returns what stops it. */
+export function onProjectFile(listener: (event: ProjectFileEvent) => void): () => void {
+  fileListeners.add(listener);
+  return () => fileListeners.delete(listener);
+}
+
+function fileEvent(event: ProjectFileEvent): void {
+  for (const listener of fileListeners) listener(event);
+}
+
 const savedAt = new Map<string, number>();
 const failedIds = new Set<string>();
 /** The id of the project being written now. */
@@ -78,19 +109,23 @@ function hasBridge(): boolean {
 /**
  * Sends one write. When the file to make is refused because another version of the play has the
  * name by now (made in another window, after the name was chosen), the next free name is chosen
- * from the list as it is now and the write is sent once more.
+ * from the list as it is now and the write is sent once more. Resolves to the meta the file was
+ * written with.
  */
-async function send(id: string, entry: Pending): Promise<void> {
+async function send(id: string, entry: Pending): Promise<ProjectMeta> {
   const request = { id, meta: entry.meta, project: entry.project, create: entry.create };
   try {
     await call('projects.save', request);
+    return entry.meta;
   } catch (error) {
     if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
     const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
     const name = freeProjectName(entry.meta.name, taken);
     // The same name is free: the id is what was taken, and another try would be refused too.
     if (name === entry.meta.name) throw error;
-    await call('projects.save', { ...request, meta: { ...entry.meta, name } });
+    const meta = { ...entry.meta, name };
+    await call('projects.save', { ...request, meta });
+    return meta;
   }
 }
 
@@ -112,14 +147,24 @@ async function writePending(): Promise<void> {
     try {
       writingId = id;
       statusChanged();
-      await send(id, entry);
+      const meta = await send(id, entry);
       // Kept if it changed while it was written; the file is there now, so it replaces it.
       const newer = pending.get(id);
       if (newer === entry) pending.delete(id);
       else if (newer !== undefined) pending.set(id, { ...newer, create: false });
       savedAt.set(id, Date.now());
       failedIds.delete(id);
+      fileEvent({ kind: 'written', id, meta, created: entry.create });
     } catch (error) {
+      if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
+        // The version was deleted elsewhere: nothing is written, and it is not a failed write.
+        // Its project keeps the changes in memory and makes a version of its own at its next one.
+        pending.delete(id);
+        savedAt.delete(id);
+        failedIds.delete(id);
+        fileEvent({ kind: 'gone', id });
+        continue;
+      }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
       failedIds.add(id);
       // The others are not tried again before the next change: they would fail the same way.

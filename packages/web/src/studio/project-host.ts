@@ -26,9 +26,13 @@ import {
   flushProjects,
   holdProjectWrites,
   loadStoredProject,
+  onProjectFile,
   saveProject,
 } from './project-files.ts';
+import type { ProjectFileEvent } from './project-files.ts';
+import { showToast } from '../ui/toast.ts';
 import type { OpenedProject, SceneDefaults, StudioProject, TimelineOrigin } from './project.ts';
+import type { SaveStatusHost } from './save-status.ts';
 import { StudioState } from './studio-state.ts';
 
 /** What the project list shows of the play a project is made for. */
@@ -99,6 +103,16 @@ export class ProjectHost {
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
+  private readonly listeners = new Set<() => void>();
+  /** What the studio's header knows of the project's file. */
+  readonly file: SaveStatusHost & { save(): Promise<void> } = {
+    id: () => this.projectId,
+    name: () => this.name,
+    storedAt: () => this.storedModifiedAt,
+    onChange: (listener) => this.onChange(listener),
+    save: () => this.keep(),
+  };
+  private readonly stopFiles: () => void;
 
   /**
    * `target` names the play, and the version to open (`id`; without one, the play's latest).
@@ -121,6 +135,54 @@ export class ProjectHost {
     this.play = target.play;
     this.requested = target.id;
     this.opened = openProject(scenes);
+    this.stopFiles = onProjectFile((event) => this.fileEvent(event));
+  }
+
+  /** Stops following the files (the screen is taken down). */
+  dispose(): void {
+    this.stopFiles();
+    this.listeners.clear();
+  }
+
+  /** Calls `listener` when the version's id, name or file state changes; returns what stops it. */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  /** What happened to the file of a version: the name it got, or the file gone. */
+  private fileEvent(event: ProjectFileEvent): void {
+    if (event.id !== this.projectId) return;
+    if (event.kind === 'written') {
+      // Only a new file takes the name it was made with: a replaced one keeps the name it has,
+      // which a rename may have changed since this write was asked for.
+      if (!event.created || event.meta.name === this.versionName) return;
+      this.versionName = event.meta.name;
+      this.changed();
+      return;
+    }
+    // The version was deleted elsewhere. What the studio has stays in memory as a draft; its next
+    // change makes a version of its own, named as a draft's is.
+    this.projectId = null;
+    this.hasFile = false;
+    this.versionName = null;
+    this.createdAt = null;
+    this.storedModifiedAt = null;
+    void call('projects.list', {}).then(
+      (listed) => {
+        this.taken = versionNames(listed, this.play);
+      },
+      () => {},
+    );
+    showToast(
+      'This version was deleted. Your changes are kept here; the next edit saves them as a new version.',
+      'warning',
+    );
+    this.changed();
   }
 
   /**
