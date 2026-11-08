@@ -26,5 +26,10 @@ export function withMedia(
   return next.length > MAX_ASSETS ? null : next;
 }
 
+/** `media` without the file `sha256`. */
+export function withoutMedia(media: readonly AssetRef[], sha256: string): AssetRef[] {
+  return media.filter((asset) => asset.sha256 !== sha256);
+}
+
 /** What is said when a file does not fit in the list. */
 export const MEDIA_FULL = `A project lists at most ${MAX_ASSETS} files.`;

@@ -25,6 +25,8 @@ export function controlUsesKey(target: Element | null, key: string): boolean {
   if (!target?.matches) return false;
   if (target.matches('input[type="range"]')) return SLIDER_KEYS.has(key);
   if (target.matches('input, textarea')) return true;
+  // A file of the Media tab: Delete and Backspace take it out of the project.
+  if (target.matches('[data-media]')) return key === 'Delete' || key === 'Backspace';
   if (target.matches('button, summary')) return key === ' ' || key === 'Enter';
   return false;
 }

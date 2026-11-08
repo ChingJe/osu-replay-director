@@ -14,6 +14,18 @@ import { ToastPlacement, titleIfTruncated } from './toast-placement.ts';
 
 export type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
+/** What more a toast offers: a button (Undo) that runs `run` and dismisses the toast, and how long it stays. */
+export interface ToastOptions {
+  readonly action?: { readonly label: string; run(): void };
+  /** Replaces the usual time on screen, ms. */
+  readonly durationMs?: number;
+}
+
+/** A toast shown: `dismiss` takes it away at once (what it offered is over). */
+export interface ToastHandle {
+  dismiss(): void;
+}
+
 const DURATION_MS = 4000;
 const ERROR_DURATION_MS = 8000;
 
@@ -38,22 +50,34 @@ export function setToastSlot(element: HTMLElement | null): void {
   placement.setSlot(element);
 }
 
-export function showToast(message: string, kind: ToastKind = 'info'): void {
+export function showToast(
+  message: string,
+  kind: ToastKind = 'info',
+  options: ToastOptions = {},
+): ToastHandle {
   const text = el('span', { class: 'msg', text: message });
   const close = el('button', {
     class: 'icon-btn icon-btn--sm',
     attrs: { type: 'button', 'aria-label': 'Dismiss' },
   });
   close.append(icon('x'));
+  const action =
+    options.action === undefined
+      ? null
+      : el('button', {
+          class: 'btn btn--sm btn--ghost act',
+          text: options.action.label,
+          attrs: { type: 'button', 'data-toast-action': options.action.label.toLowerCase() },
+        });
   const toast = el(
     'div',
     {
       class: `toast toast--${kind}`,
       attrs: { role: kind === 'error' ? 'alert' : 'status', 'data-kind': kind },
     },
-    [icon(ICONS[kind]), text, close],
+    [icon(ICONS[kind]), text, action, close],
   );
-  let remaining = kind === 'error' ? ERROR_DURATION_MS : DURATION_MS;
+  let remaining = options.durationMs ?? (kind === 'error' ? ERROR_DURATION_MS : DURATION_MS);
   let startedAt = performance.now();
   let timer = 0;
   const dismiss = (): void => {
@@ -75,6 +99,11 @@ export function showToast(message: string, kind: ToastKind = 'info'): void {
   });
   toast.addEventListener('pointerleave', run);
   close.addEventListener('click', dismiss);
+  action?.addEventListener('click', () => {
+    options.action?.run();
+    dismiss();
+  });
   placement.add(toast);
   run();
+  return { dismiss };
 }

@@ -7,7 +7,7 @@ import { defaultLayout } from '@ord/core';
 import type { AssetInfo, AssetRef, PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
-import { withMedia } from '../src/studio/media-list.ts';
+import { withMedia, withoutMedia } from '../src/studio/media-list.ts';
 import { mediaRows, mediaUse, useText } from '../src/studio/media-rows.ts';
 import { newTimeline } from './project-fixtures.ts';
 
@@ -148,7 +148,7 @@ describe('mediaUse and useText', () => {
   });
 });
 
-describe('withMedia', () => {
+describe('withMedia and withoutMedia', () => {
   it('adds files after the list, once each', () => {
     const list = [ref(PICTURE, 'logo.png')];
     const next = withMedia(list, [
@@ -166,5 +166,10 @@ describe('withMedia', () => {
     );
     expect(withMedia(full, [ref(full[0]!.sha256, 'again')])).toEqual(full);
     expect(withMedia(full, [ref('f'.repeat(64), 'one more')])).toBeNull();
+  });
+
+  it('takes a file out', () => {
+    expect(withoutMedia([ref(PICTURE, 'a'), ref(SPARE, 'b')], PICTURE)).toEqual([ref(SPARE, 'b')]);
+    expect(withoutMedia([ref(PICTURE, 'a')], SPARE)).toEqual([ref(PICTURE, 'a')]);
   });
 });

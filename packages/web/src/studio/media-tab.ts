@@ -1,17 +1,22 @@
 /**
- * The library's Media tab: the files the project uses (the pictures and videos of its elements,
- * the sound files of its sound clips), with their kind and length; a file the library lost is red.
- * Pictures, videos and sound files are added to the project with the buttons at the top (the
- * open dialog) or with the "Add" of a row (once more), or dragged onto a track of the timeline.
+ * The library's Media tab: the project's media list and the files it uses (the pictures and
+ * videos of its elements, the sound files of its sound clips), each with its kind, its length
+ * and how much of the project uses it; a file the library lost is red. A row is dragged onto a
+ * track of the timeline, added with its Add button, or taken out of the project (its menu,
+ * a right-click, or Delete with the row selected). Pictures, videos and sound files are added
+ * to the project with the buttons at the top (the open dialog).
  */
 
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef } from '@ord/core';
 import { assetName, hasAsset, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
+import { attachDropdown, openContextMenu } from '../ui/dropdown.ts';
+import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { isBeingAdded } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
+import { removeFromProject } from './media-remove.ts';
 import { mediaRows, mediaUse, useText } from './media-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
@@ -41,6 +46,10 @@ function kindOf(type: AssetRef['type']): (typeof KIND_NAMES)[number] {
 
 export class MediaTab {
   private readonly config: MediaTabConfig;
+  /** The file whose row is selected (Delete takes it out of the project); null for none. */
+  private selected: string | null = null;
+  /** Whether a row had the keyboard when the tab was last drawn: it gets it back when drawn again. */
+  private keyboardInRow = false;
 
   constructor(config: MediaTabConfig) {
     this.config = config;
@@ -66,6 +75,26 @@ export class MediaTab {
     return button;
   }
 
+  /** What a row's menu offers for `asset`. */
+  private menuOf(asset: AssetRef, item: LibraryItem, missing: boolean): DropdownItem[] {
+    return [
+      {
+        name: 'add',
+        label: 'Add to timeline at the playhead',
+        icon: 'plus',
+        disabled: missing || isBeingAdded(item),
+        run: () => void this.config.add(item),
+      },
+      {
+        name: 'remove',
+        label: 'Remove from project',
+        icon: 'x',
+        note: 'Del',
+        run: () => void removeFromProject(this.config.state, asset),
+      },
+    ];
+  }
+
   /** One file of the project. */
   private row(asset: AssetRef): HTMLElement {
     const { files } = this.config;
@@ -84,7 +113,7 @@ export class MediaTab {
       .filter((part) => part !== null)
       .join(' · ');
     const add = el('button', {
-      class: 'btn btn--sm btn--ghost',
+      class: 'btn btn--sm btn--ghost studio-media__add',
       text: 'Add',
       attrs: {
         type: 'button',
@@ -99,6 +128,25 @@ export class MediaTab {
         add.disabled = missing;
       });
     });
+    const more = el(
+      'button',
+      {
+        class: 'icon-btn icon-btn--sm studio-media__more',
+        attrs: { type: 'button', 'aria-label': `Menu of ${asset.name}`, 'data-media-menu': '' },
+      },
+      [icon('ellipsis', 'sm')],
+    );
+    attachDropdown(more, this.menuOf(asset, item, missing), `media:${asset.sha256}`);
+    const body = el('div', { class: 'studio-media__body' }, [
+      el('span', { class: 'studio-media__name', text: assetName(asset.sha256) }),
+      el('span', { class: 'studio-media__detail', text: detail }),
+      missing
+        ? el('span', { class: 'studio-media__offline', attrs: { 'data-offline': '' } }, [
+            el('b', { text: 'Media offline' }),
+            ' Restore it from the system trash, or replace it from the panel of a clip that uses it.',
+          ])
+        : null,
+    ]);
     const row = el(
       'div',
       {
@@ -107,33 +155,82 @@ export class MediaTab {
           'data-media': asset.sha256,
           'data-missing': String(missing),
           'data-kind': sound ? 'sound' : kind.toLowerCase(),
+          'data-selected': String(this.selected === asset.sha256),
+          tabindex: '0',
         },
       },
-      [
-        thumb,
-        el('div', { class: 'studio-media__body' }, [
-          el('span', { class: 'studio-media__name', text: assetName(asset.sha256) }),
-          el('span', { class: 'studio-media__detail', text: detail }),
-        ]),
-        add,
-      ],
+      [thumb, body, add, more],
     );
+    row.addEventListener('click', (event) => {
+      // The row's own buttons act by themselves.
+      if ((event.target as Element).closest('button') !== null) return;
+      this.select(asset.sha256, row);
+    });
+    row.addEventListener('focus', () => {
+      this.selected = asset.sha256;
+      this.mark(row);
+    });
+    row.addEventListener('keydown', (event) => {
+      if (event.target !== row || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void removeFromProject(this.config.state, asset);
+    });
+    row.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      this.select(asset.sha256, row);
+      openContextMenu(this.menuOf(asset, item, missing), event.clientX, event.clientY, row);
+    });
     if (!missing) this.config.draggable(row, item);
     return row;
+  }
+
+  /** Selects the row of `sha256` (the keyboard goes to it, so that Delete acts on it). */
+  private select(sha256: string, row: HTMLElement): void {
+    this.selected = sha256;
+    this.mark(row);
+    row.focus();
+  }
+
+  /** Shows `row` as the selected one. */
+  private mark(row: HTMLElement): void {
+    const list = row.parentElement;
+    for (const other of list?.querySelectorAll('[data-media]') ?? []) {
+      other.setAttribute('data-selected', String(other === row));
+    }
   }
 
   /** The tab's content for the project now. */
   render(): HTMLElement[] {
     const { state } = this.config;
     const assets = mediaRows(state.project, knownAssets(), assetName);
+    // A selection of a file that is gone from the list is none.
+    if (this.selected !== null && !assets.some((asset) => asset.sha256 === this.selected)) {
+      this.selected = null;
+    }
+    this.keyboardInRow = document.activeElement?.closest('[data-media]') != null;
+    const rows = assets.map((asset) => this.row(asset));
+    if (this.keyboardInRow) {
+      // The panel is drawn again whenever the project changes; the keyboard stays where it was.
+      queueMicrotask(() => {
+        const selected = rows.find((row) => row.dataset.media === this.selected);
+        if (selected?.isConnected === true && !selected.contains(document.activeElement)) {
+          selected.focus();
+        }
+      });
+    }
     return [
       el('div', { class: 'studio-actions' }, [
         this.addButton('Picture or video…', 'visual', [...PICTURE_TYPES, ...VIDEO_TYPES]),
         this.addButton('Audio…', 'audio', AUDIO_TYPES),
       ]),
-      el('div', { class: 'studio-sec', text: 'In this project' }),
+      el('div', {
+        class: 'studio-sec',
+        text: `Media · ${assets.length} file${assets.length === 1 ? '' : 's'}`,
+        attrs: { 'data-media-count': String(assets.length) },
+      }),
       ...(assets.length > 0
-        ? assets.map((asset) => this.row(asset))
+        ? rows
         : [
             el('p', {
               class: 'studio-empty',
@@ -142,7 +239,7 @@ export class MediaTab {
           ]),
       el('p', {
         class: 'studio-note',
-        text: 'Drag a file onto a track of the timeline, or press Add. Replace a file from the panel of its clip.',
+        text: 'Drag a file onto a track of the timeline, or press Add. Select a file and press Del to remove it from the project. Replace a file from the panel of its clip.',
       }),
     ];
   }
