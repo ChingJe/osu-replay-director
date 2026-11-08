@@ -169,7 +169,7 @@ describe('remembered choices', () => {
       },
       showHit300: false,
     });
-    expect(parsePrefs({ skinId: '', ...auto({ style: 'danser', keys: 'both' }) })).toEqual(
+    expect(parsePrefs({ skinId: '', ...auto({ style: 'no-such-style', keys: 'both' }) })).toEqual(
       DEFAULT_PREFS,
     );
   });

@@ -288,23 +288,10 @@ setSettingsHost({
 });
 
 /**
- * The prefs and projects used to be kept in the page's storage: they are files now, and what an
- * earlier version left there is not read (nor converted), so it is removed.
- */
-function forgetOldStorage(): void {
-  try {
-    for (const key of ['ord.prefs', 'ord.projects']) window.localStorage.removeItem(key);
-  } catch {
-    // Storage may be disabled: there is nothing to remove then.
-  }
-}
-
-/**
  * Reads the settings, then shows the library: the page stays hidden (see `base.css`) until the
  * theme and the shortcut keys are the user's, so that nothing is drawn in the defaults first.
  */
 async function start(): Promise<void> {
-  forgetOldStorage();
   let notices: string[];
   try {
     notices = await initPrefs();

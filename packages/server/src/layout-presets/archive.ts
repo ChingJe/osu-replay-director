@@ -6,7 +6,7 @@
  * anything is unpacked (only `layout-preset.json` and `assets/<sha256>.<ext>`, plain files, no name
  * twice, sizes and compression ratios within the limits), every entry is unpacked counting the
  * bytes it actually gives (an entry that gives more or fewer than its header claims fails),
- * `layout-preset.json` is migrated and checked as a whole, and each packed file must be one the layout preset
+ * `layout-preset.json` is checked as a whole, and each packed file must be one the layout preset
  * lists, of the size listed, with the hash its name gives and the leading bytes of its kind; a
  * picture, video or sound must also pass the check the files the user adds pass (`checkImage`:
  * its structure and the picture limits, 20 MB at most; `checkVideoFile`: its container and the
