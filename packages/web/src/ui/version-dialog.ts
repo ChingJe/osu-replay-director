@@ -6,7 +6,7 @@
 
 import { el } from '../dom.ts';
 import { describeError } from '../messages.ts';
-import { openDialog } from '../ui/dialog.ts';
+import { openDialog } from './dialog.ts';
 
 /** A line of the dialog's text: plain, or a name in bold. */
 export type IntroPart = string | { readonly bold: string };

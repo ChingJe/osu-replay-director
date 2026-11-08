@@ -486,3 +486,18 @@ dialog.dialog--lg {
   gap: var(--space-3);
   padding: 0 var(--space-3) var(--space-3);
 }
+
+/* The dialog that names a version (Save as…, Rename…). */
+.version-dialog__intro {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-2);
+}
+.version-dialog__intro b {
+  color: var(--color-text);
+}
+.version-dialog__problem {
+  min-height: 1.4em;
+  margin-top: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}

@@ -4,14 +4,17 @@
  * rows do: open a project in the studio, delete it into the trash.
  */
 
+import { nextProjectName, versionNameProblem, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
+import { askVersionName } from '../ui/version-dialog.ts';
 import { confirmDelete } from './library-dialogs.ts';
 import { exportProject } from './export-project-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
+import { shortcutLabel } from '../keys/shortcuts.ts';
 import { playOfProject } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 
@@ -102,7 +105,38 @@ export class LibraryProjects {
   }
 
   private menu(project: ProjectSummary): DropdownItem[] {
+    if (project.damaged || project.meta === null) {
+      return [
+        {
+          label: 'Delete project',
+          icon: 'trash-2',
+          name: 'delete-project',
+          danger: true,
+          run: () => this.delete(project),
+        },
+      ];
+    }
     return [
+      {
+        label: 'Open',
+        icon: 'play',
+        name: 'open-version',
+        disabled: typeof playOfProject(project, this.options.index()) === 'string',
+        run: () => this.open(project),
+      },
+      {
+        label: 'Rename…',
+        icon: 'pencil',
+        name: 'rename-project',
+        note: shortcutLabel('studio.renameProject'),
+        run: () => this.rename(project),
+      },
+      {
+        label: 'Save a copy as…',
+        icon: 'copy',
+        name: 'copy-project',
+        run: () => this.copy(project),
+      },
       {
         label: 'Export…',
         icon: 'upload',
@@ -120,11 +154,66 @@ export class LibraryProjects {
     ];
   }
 
+  /** The names of the play's versions other than `project` (what its new name may not be). */
+  private otherNames(project: ProjectSummary): string[] {
+    const play = project.meta?.plays[0];
+    if (play === undefined || this.projects === null) return [];
+    return versionsOf(this.projects, play).flatMap((entry) =>
+      entry.id === project.id || entry.meta === null ? [] : [entry.meta.name],
+    );
+  }
+
+  private rename(project: ProjectSummary): void {
+    const meta = project.meta!;
+    const taken = this.otherNames(project);
+    void askVersionName({
+      title: 'Rename…',
+      name: 'rename',
+      intro: [
+        'Changes the name of ',
+        { bold: meta.name },
+        '. Its timeline and layout stay as they are.',
+      ],
+      value: meta.name,
+      action: 'Rename',
+      problem: (name) => versionNameProblem(name, taken),
+      submit: async (name) => {
+        if (name !== meta.name) await call('projects.rename', { id: project.id, name });
+      },
+    }).catch((error: unknown) => this.options.onError(error));
+  }
+
+  private copy(project: ProjectSummary): void {
+    const meta = project.meta!;
+    const taken = [...this.otherNames(project), meta.name];
+    void askVersionName({
+      title: 'Save a copy as…',
+      name: 'copy',
+      intro: [
+        'Copies the timeline, layout and media of ',
+        { bold: meta.name },
+        ' into a new version of this replay. The original stays as it is.',
+      ],
+      value: nextProjectName(meta.name, taken),
+      action: 'Save',
+      problem: (name) => versionNameProblem(name, taken),
+      submit: async (name) => {
+        await call('projects.duplicate', { id: project.id, name });
+      },
+    })
+      .then((saved) => {
+        if (saved !== null) showToast(`Saved a copy as ‘${saved}’`, 'success');
+      })
+      .catch((error: unknown) => this.options.onError(error));
+  }
+
   private delete(project: ProjectSummary): void {
     confirmDelete({
       title: 'Delete this project?',
       text: [
-        `The project ${project.meta?.name ?? 'file'} (${project.meta?.subtitle || 'a play'}) is removed from the library.`,
+        project.meta === null
+          ? 'This file, which cannot be read, is removed from the library.'
+          : `The version ‘${project.meta.name}’ of ${project.meta.title} is removed from the library; the replay and the media files are not touched.`,
       ],
       offerDontAsk: false,
       onConfirm: () => {

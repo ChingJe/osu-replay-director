@@ -7,7 +7,8 @@ import { freeProjectName, nextProjectName, versionNameProblem } from '@ord/core'
 import type { ProjectSummary } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { askVersionName } from './version-dialog.ts';
+import { askVersionName } from '../ui/version-dialog.ts';
+
 import type { SaveStatusHost } from './save-status.ts';
 
 /** What the dialogs need of the project's file. */
