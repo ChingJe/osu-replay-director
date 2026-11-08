@@ -17,7 +17,7 @@ import {
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { scanHashes } from '../hash-scan.ts';
+import { scanHashesIfThere } from '../hash-scan.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
@@ -97,12 +97,7 @@ export class LayoutPresetStore {
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
-    try {
-      await scanHashes(this.#file(id), hashes);
-    } catch (error) {
-      // A layout preset deleted meanwhile uses nothing.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
+    await scanHashesIfThere(this.#file(id), hashes);
     return hashes;
   }
 
@@ -115,13 +110,8 @@ export class LayoutPresetStore {
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
     for (const id of await this.#ids()) {
-      try {
-        await scanHashes(this.#file(id), hashes);
-      } catch (error) {
-        // A layout preset deleted meanwhile uses nothing.
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
-        throw error;
-      }
+      // A layout preset deleted meanwhile uses nothing.
+      await scanHashesIfThere(this.#file(id), hashes);
     }
     return hashes;
   }

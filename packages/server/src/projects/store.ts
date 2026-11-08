@@ -30,7 +30,7 @@ import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@o
 import { setAside } from '../aside.ts';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { scanHashes } from '../hash-scan.ts';
+import { scanHashesIfThere } from '../hash-scan.ts';
 import { isRecord } from '../json-guards.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { WriteTracker } from '../write-tracker.ts';
@@ -425,12 +425,7 @@ export class ProjectStore {
   /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
-    try {
-      await scanHashes(this.#file(id), hashes);
-    } catch (error) {
-      // A project deleted meanwhile uses nothing.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
+    await scanHashesIfThere(this.#file(id), hashes);
     return hashes;
   }
 
@@ -450,13 +445,8 @@ export class ProjectStore {
       throw error;
     }
     for (const name of names.filter((entry) => entry.endsWith('.json'))) {
-      try {
-        await scanHashes(path.join(this.#folder(), name), hashes);
-      } catch (error) {
-        // A project deleted meanwhile uses nothing.
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
-        throw error;
-      }
+      // A project deleted meanwhile uses nothing.
+      await scanHashesIfThere(path.join(this.#folder(), name), hashes);
     }
     return hashes;
   }

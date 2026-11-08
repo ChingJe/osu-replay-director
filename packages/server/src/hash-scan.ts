@@ -20,3 +20,12 @@ export async function scanHashes(file: string, hashes: Set<string>): Promise<voi
     carried = text.slice(-63);
   }
 }
+
+/** {@link scanHashes}, except that a file that is gone (deleted meanwhile) holds none. */
+export async function scanHashesIfThere(file: string, hashes: Set<string>): Promise<void> {
+  try {
+    await scanHashes(file, hashes);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+}
