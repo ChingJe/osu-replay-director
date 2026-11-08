@@ -105,7 +105,7 @@ SOFTWARE.
 
 - Source: <https://github.com/rsms/inter> (release 4.1, `InterVariable.woff2`)
 - License: SIL Open Font License 1.1
-- Used in: `packages/web/src/assets/fonts/InterVariable.woff2` (the text of the HUD widgets);
+- Used in: `packages/web/src/fonts/InterVariable.woff2` (the text of the HUD widgets);
   the license text is also next to the font, in `Inter-LICENSE.txt`
 
 ```
@@ -208,7 +208,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 - Source: <https://github.com/Outfitio/Outfit-Fonts>, as subset by Fontsource
   (`@fontsource-variable/outfit` 5.3.0, Latin and Latin Extended, variable weight)
 - License: SIL Open Font License 1.1 (the same text as Inter's above)
-- Used in: `packages/web/src/assets/fonts/Outfit-latin.woff2`, `Outfit-latin-ext.woff2`
+- Used in: `packages/web/src/fonts/Outfit-latin.woff2`, `Outfit-latin-ext.woff2`
   (titles in themes A and B); the license text is also next to the font, in
   `Outfit-LICENSE.txt`
 
@@ -223,7 +223,7 @@ Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fo
   800 and 900)
 - License: SIL Open Font License 1.1 (the same text as Inter's above), with the Reserved Font
   Name "Saira"
-- Used in: `packages/web/src/assets/fonts/SairaSemiCondensed-*.woff2` (titles in theme C, and the
+- Used in: `packages/web/src/fonts/SairaSemiCondensed-*.woff2` (titles in theme C, and the
   condensed text of thumbnails); the license text is also next to the font, in
   `SairaSemiCondensed-LICENSE.txt`
 
@@ -236,7 +236,7 @@ Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved
 - Source: <https://github.com/googlefonts/nunito>, as subset by Fontsource
   (`@fontsource-variable/nunito` 5.3.0, Latin and Latin Extended, variable weight)
 - License: SIL Open Font License 1.1 (the same text as Inter's above)
-- Used in: `packages/web/src/assets/fonts/Nunito-latin.woff2`, `Nunito-latin-ext.woff2` (the
+- Used in: `packages/web/src/fonts/Nunito-latin.woff2`, `Nunito-latin-ext.woff2` (the
   rounded text of thumbnails); the license text is also next to the font, in
   `Nunito-LICENSE.txt`
 

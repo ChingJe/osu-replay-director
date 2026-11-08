@@ -1,13 +1,13 @@
 /**
  * The typeface of the HUD widgets: Inter (SIL Open Font License 1.1, see
- * `assets/fonts/Inter-LICENSE.txt`), shipped with the application so that
+ * `fonts/Inter-LICENSE.txt`), shipped with the application so that
  * the HUD looks the same on every computer. Its digits are tabular by
  * default, so numbers do not jitter as they change; canvas text (which
  * PixiJS draws with) cannot turn font features on.
  */
 
 import type { FontId } from '@ord/core';
-import interUrl from '../../assets/fonts/InterVariable.woff2?url';
+import interUrl from '../../fonts/InterVariable.woff2?url';
 
 /** The family name the widgets' text uses. */
 export const HUD_FONT_FAMILY = 'Inter';

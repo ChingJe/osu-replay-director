@@ -981,7 +981,7 @@
                   {
                     "group": [
                       "**/prefs/**",
-                      "**/assets/*.ts",
+                      "**/assets/**",
                       "**/playback/**",
                       "**/scenes/**",
                       "**/project/**",
@@ -1036,7 +1036,7 @@
                   },
                   {
                     "group": [
-                      "**/assets/*.ts",
+                      "**/assets/**",
                       "**/playback/**",
                       "**/scenes/**",
                       "**/project/**",
@@ -1562,7 +1562,7 @@
                       "**/keys/**",
                       "**/geometry/**",
                       "**/prefs/**",
-                      "**/assets/*.ts",
+                      "**/assets/**",
                       "**/playback/**",
                       "**/scenes/**",
                       "**/project/**",
