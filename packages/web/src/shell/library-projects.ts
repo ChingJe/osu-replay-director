@@ -14,7 +14,6 @@ import { askCopyVersion, askRenameVersion } from '../ui/version-dialog.ts';
 import { confirmDelete } from './library-dialogs.ts';
 import { exportProject } from './export-project-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
-import { shortcutLabel } from '../keys/shortcuts.ts';
 import { playOfProject } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 
@@ -120,7 +119,7 @@ export class LibraryProjects {
       {
         label: 'Open',
         icon: 'play',
-        name: 'open-version',
+        name: 'open-this-version',
         disabled: typeof playOfProject(project, this.options.index()) === 'string',
         run: () => this.open(project),
       },
@@ -128,7 +127,6 @@ export class LibraryProjects {
         label: 'Rename…',
         icon: 'pencil',
         name: 'rename-project',
-        note: shortcutLabel('studio.renameProject'),
         run: () => this.rename(project),
       },
       {
@@ -202,7 +200,7 @@ export class LibraryProjects {
       offerDontAsk: false,
       onConfirm: () => {
         call('projects.delete', { id: project.id }).then(
-          () => showToast('Deleted the project.', 'success'),
+          () => showToast('Deleted the version.', 'success'),
           (error: unknown) => this.options.onError(error),
         );
       },

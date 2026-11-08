@@ -203,6 +203,24 @@ describe('the Projects tab', () => {
     expect(await rows.isVisible()).toBe(true);
   });
 
+  it('has a menu of the version with its own item names, and no key hint that does nothing here', async () => {
+    const row = page.locator(`${LIST} [data-project]`).first();
+    await row.locator('[data-action="project-menu"]').click();
+    const items = await page
+      .locator('.menu [data-item]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-item')));
+    expect(items).toEqual([
+      'open-this-version',
+      'rename-project',
+      'copy-project',
+      'export-project',
+      'delete-project',
+    ]);
+    // The studio's F2 does nothing in the library: the item does not say it does.
+    expect(await page.locator('.menu [data-item="rename-project"] .shortcut').count()).toBe(0);
+    await page.keyboard.press('Escape');
+  });
+
   it('saves a copy as the next numbered name, and the copy is the newest version', async () => {
     await rowMenu(title, 'copy-project');
     await page.waitForSelector(DIALOG);
@@ -279,6 +297,7 @@ describe('the Projects tab', () => {
       '‘Highlights v2’',
     );
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
+    await page.waitForSelector('.toast:has-text("Deleted the version.")');
     await page.waitForFunction(
       (selector) => document.querySelectorAll(selector).length === 2,
       `${LIST} [data-play="${realKey}"] [data-project]`,
