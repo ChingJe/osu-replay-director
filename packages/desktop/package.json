@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@ord/builtin-skin": "*",
-    "electron": "44.5.1",
+    "electron": "44.9.3",
     "esbuild": "0.28.2"
   }
 }
