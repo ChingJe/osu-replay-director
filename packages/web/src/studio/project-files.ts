@@ -178,6 +178,23 @@ async function writePending(): Promise<void> {
 }
 
 /**
+ * Makes the file of the project `id` at once and resolves when it is written (Save as…): a
+ * refusal (the name or the id is taken, the folder cannot be written) rejects, and is for the
+ * caller to tell: no name is chosen again, and no problem of the page is set.
+ */
+export async function createProjectNow(
+  id: string,
+  meta: ProjectMeta,
+  project: unknown,
+): Promise<void> {
+  // A copy, as it is now: the project is edited on.
+  const copy = JSON.parse(JSON.stringify(project)) as unknown;
+  await call('projects.save', { id, meta, project: copy, create: true });
+  savedAt.set(id, Date.now());
+  statusChanged();
+}
+
+/**
  * Has the next write wait until `run` has succeeded (a file that must be set aside first); it is
  * tried again by every write until it does, and no project is written meanwhile.
  */

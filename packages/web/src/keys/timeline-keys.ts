@@ -39,6 +39,8 @@ export type TimelineAction =
   | { readonly type: 'clearMark'; readonly which: 'in' | 'out' | 'both' }
   | { readonly type: 'deselect' }
   | { readonly type: 'save' }
+  | { readonly type: 'saveAs' }
+  | { readonly type: 'renameProject' }
   | { readonly type: 'loop' }
   | { readonly type: 'link' }
   | { readonly type: 'group' }
@@ -221,6 +223,18 @@ const ROWS: readonly TimelineRow[] = [
     text: 'Save the project now',
     action: { type: 'save' },
     ...same(k('C+KeyS')),
+  },
+  {
+    id: 'studio.saveAs',
+    text: 'Save the project as a new version…',
+    action: { type: 'saveAs' },
+    ...same(k('C+S+KeyS')),
+  },
+  {
+    id: 'studio.renameProject',
+    text: 'Rename the project’s version…',
+    action: { type: 'renameProject' },
+    ...same(k('F2')),
   },
   {
     id: 'studio.deselectAll',

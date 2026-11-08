@@ -6,7 +6,9 @@ import {
   freeProjectName,
   latestVersion,
   nextProjectName,
+  versionNameProblem,
   versionNames,
+  versionsOf,
 } from '../src/project-versions.ts';
 
 const REPLAY: ProjectPlay = { kind: 'replay', hash: 'a'.repeat(32) };
@@ -210,6 +212,32 @@ describe('the version a play opens with', () => {
     expect(latestVersion([], REPLAY)).toBeNull();
   });
 
+  it('are listed newest first, in the order the latest one is chosen by', () => {
+    const projects = [
+      summary('b', { modifiedAt: 100, createdAt: 5 }),
+      summary('d', { modifiedAt: 99 }),
+      summary('x', { modifiedAt: 500, plays: [AUTO] }),
+      summary('c', { modifiedAt: 100, createdAt: 9 }),
+      summary('a', { modifiedAt: 100, createdAt: 9 }),
+      summary('broken', { modifiedAt: 900, damaged: true }),
+      summary('e', { modifiedAt: 300 }),
+    ];
+    expect(versionsOf(projects, REPLAY).map((entry) => entry.id)).toEqual([
+      'e',
+      'a',
+      'c',
+      'b',
+      'd',
+    ]);
+    expect(versionsOf([...projects].reverse(), REPLAY).map((entry) => entry.id)).toEqual([
+      'e',
+      'a',
+      'c',
+      'b',
+      'd',
+    ]);
+  });
+
   it('is found by any play of a project, and names are those of the play’s versions only', () => {
     const projects = [
       summary('one', { plays: [REPLAY] }),
@@ -298,5 +326,27 @@ describe('the meta of a project', () => {
     expect(checked).toMatchObject({ title: 't'.repeat(200), subtitle: 's'.repeat(200) });
     expect(problem({ ...META, title: 't'.repeat(2001) })).toMatch(/title/);
     expect(problem({ ...META, subtitle: 7 })).toMatch(/subtitle/);
+  });
+});
+
+describe('versionNameProblem', () => {
+  it('accepts a free name and refuses what a name may not be', () => {
+    expect(versionNameProblem('Final cut', ['Rough cut'])).toBeNull();
+    expect(versionNameProblem('   ', [])).toBe('The name is empty.');
+    expect(versionNameProblem('x'.repeat(81), [])).toMatch(/longer than 80/);
+    expect(versionNameProblem('a\u0007b', [])).toMatch(/control character/);
+  });
+
+  it('refuses the name of another version, whatever its case, and says which', () => {
+    expect(versionNameProblem('Final cut 2', ['Final cut', 'Final cut 2'])).toBe(
+      '‘Final cut 2’ is already a version of this replay.',
+    );
+    expect(versionNameProblem('  final CUT  ', ['Final cut'])).toBe(
+      '‘final CUT’ is already a version of this replay.',
+    );
+    // An accent is a different name, as the file store compares.
+    expect(versionNameProblem('Café', ['Cafe'])).toBeNull();
+    // The same letters composed in the other way are the same name.
+    expect(versionNameProblem('Cafe\u0301', ['Caf\u00e9'])).not.toBeNull();
   });
 });

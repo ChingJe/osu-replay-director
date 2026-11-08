@@ -69,6 +69,23 @@ describe('the timeline keys', () => {
     setTimelineKeymap('premiere');
   });
 
+  it('save as with Ctrl+Shift+S and rename with F2, in both key sets, apart from the plain save', () => {
+    for (const preset of ['premiere', 'resolve'] as const) {
+      setTimelineKeymap(preset);
+      expect(
+        matchTimelineKey(press('KeyS', { ctrlKey: true, shiftKey: true })),
+        preset,
+      ).toMatchObject({ action: { type: 'saveAs' } });
+      expect(matchTimelineKey(press('F2')), preset).toMatchObject({
+        action: { type: 'renameProject' },
+      });
+      expect(matchTimelineKey(press('KeyS', { ctrlKey: true })), preset).toMatchObject({
+        action: { type: 'save' },
+      });
+    }
+    setTimelineKeymap('premiere');
+  });
+
   it('cannot be bound to what is the program’s', () => {
     const chord = (code: string, ctrl = false) => ({ code, shift: false, ctrl });
     // Ctrl+R reloads nothing now: it is free for a timeline key.
@@ -96,6 +113,8 @@ describe('the studio’s timeline actions', () => {
     let fitted = 0;
     let mixer = 0;
     let saves = 0;
+    let saveAs = 0;
+    let renames = 0;
     const base = {
       state,
       controller: {
@@ -117,10 +136,14 @@ describe('the studio’s timeline actions', () => {
       fitMonitor: () => fitted++,
       toggleMixer: () => mixer++,
       save: () => saves++,
+      saveAs: () => saveAs++,
+      renameProject: () => renames++,
     };
     return {
       base,
       saves: () => saves,
+      saveAs: () => saveAs,
+      renames: () => renames,
       seen,
       state,
       loops: () => loops,
@@ -167,6 +190,13 @@ describe('the studio’s timeline actions', () => {
     const { base, saves } = host();
     expect(runStudioAction({ type: 'save' }, base)).toBe(true);
     expect(saves()).toBe(1);
+  });
+
+  it('asks for a name with the save as and rename actions', () => {
+    const { base, saveAs, renames, saves } = host();
+    expect(runStudioAction({ type: 'saveAs' }, base)).toBe(true);
+    expect(runStudioAction({ type: 'renameProject' }, base)).toBe(true);
+    expect([saveAs(), renames(), saves()]).toEqual([1, 1, 0]);
   });
 
   it('goes to the In and Out points, and says when there is none', () => {

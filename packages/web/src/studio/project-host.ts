@@ -11,8 +11,8 @@
  * lay out again.
  */
 
-import { freeProjectName, latestVersion, newProjectId, versionNames } from '@ord/core';
-import type { ProjectMeta, ProjectPlay } from '@ord/core';
+import { freeProjectName, latestVersion, newProjectId, versionNames, versionsOf } from '@ord/core';
+import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../assets/asset-catalogue.ts';
@@ -21,8 +21,9 @@ import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
 import { openProject, projectOf, projectPlay } from './project.ts';
-import { call } from '../ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import {
+  createProjectNow,
   flushProjects,
   holdProjectWrites,
   loadStoredProject,
@@ -33,6 +34,7 @@ import type { ProjectFileEvent } from './project-files.ts';
 import { showToast } from '../ui/toast.ts';
 import type { OpenedProject, SceneDefaults, StudioProject, TimelineOrigin } from './project.ts';
 import type { SaveStatusHost } from './save-status.ts';
+import type { VersionFile } from './version-actions.ts';
 import { StudioState } from './studio-state.ts';
 
 /** What the project list shows of the play a project is made for. */
@@ -105,13 +107,19 @@ export class ProjectHost {
   private readonly describe: () => PlayDescription;
   private readonly listeners = new Set<() => void>();
   /** What the studio's header knows of the project's file. */
-  readonly file: SaveStatusHost & { save(): Promise<void> } = {
+  readonly file: SaveStatusHost & VersionFile & { save(): Promise<void> } = {
     id: () => this.projectId,
     name: () => this.name,
     storedAt: () => this.storedModifiedAt,
     onChange: (listener) => this.onChange(listener),
     save: () => this.keep(),
+    versions: () => this.versions(),
+    saveAs: (name) => this.saveAs(name),
+    rename: (name) => this.rename(name),
   };
+  /** A file operation is under way: changes made meanwhile are written once it is over. */
+  private operating = false;
+  private missed = false;
   private readonly stopFiles: () => void;
 
   /**
@@ -352,6 +360,79 @@ export class ProjectHost {
     };
   }
 
+  /**
+   * The versions of the play the library has now, the one saved last first (the one open among
+   * them, if it has a file).
+   */
+  async versions(): Promise<ProjectSummary[]> {
+    const listed = await call('projects.list', {});
+    this.taken = versionNames(listed, this.play);
+    return versionsOf(listed, this.play);
+  }
+
+  /**
+   * Saves the project as a new version called `name` (the user's choice, checked against the
+   * play's other versions; a refusal rejects and leaves things as they were): the waiting
+   * writes of this version are written first, then the project as it is now is written under a
+   * new id, and the studio goes on with that version. Its undo history is kept.
+   */
+  async saveAs(name: string): Promise<void> {
+    const state = this.current;
+    if (state === null) throw new Error('The project has not loaded yet');
+    this.operating = true;
+    try {
+      await flushProjects();
+      const id = newProjectId();
+      const project = state.committed;
+      const meta = { ...this.metaOf(project), name: name.trim(), createdAt: Date.now() };
+      await createProjectNow(id, meta, project);
+      this.projectId = id;
+      this.versionName = meta.name;
+      this.createdAt = meta.createdAt;
+      this.hasFile = true;
+      this.storedModifiedAt = meta.createdAt;
+      this.taken = [...this.taken, meta.name];
+      this.changed();
+    } finally {
+      this.endOperation(state);
+    }
+  }
+
+  /**
+   * Gives the version the name `name` (the user's choice, checked like Save as's). A draft has
+   * no file to rename: it is made, with that name.
+   */
+  async rename(name: string): Promise<void> {
+    const wanted = name.trim();
+    const id = this.projectId;
+    if (id === null || !this.hasFile) {
+      if (this.current === null) throw new Error('The project has not loaded yet');
+      this.versionName = wanted;
+      await this.keep();
+      this.changed();
+      return;
+    }
+    if (wanted === this.versionName) return;
+    try {
+      const renamed = await call('projects.rename', { id, name: wanted });
+      if (this.projectId !== id) return;
+      this.versionName = renamed.meta?.name ?? wanted;
+      this.changed();
+    } catch (error) {
+      // Deleted elsewhere since it was opened: it is a draft now, as at a write that finds it gone.
+      if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
+      this.fileEvent({ kind: 'gone', id });
+    }
+  }
+
+  /** A file operation is over: what changed meanwhile is written now. */
+  private endOperation(state: StudioState): void {
+    this.operating = false;
+    if (!this.missed) return;
+    this.missed = false;
+    this.write(state);
+  }
+
   /** What the list shows of the project `project`: the version's name (that it would get, for a draft), the play and the project's size. */
   private metaOf(project: StudioProject): ProjectMeta {
     const play = this.describe();
@@ -368,6 +449,10 @@ export class ProjectHost {
   }
 
   private write(state: StudioState): void {
+    if (this.operating) {
+      this.missed = true;
+      return;
+    }
     // The first write makes the version: its id, name and time are fixed from here on.
     this.projectId ??= newProjectId();
     const meta = this.metaOf(state.committed);

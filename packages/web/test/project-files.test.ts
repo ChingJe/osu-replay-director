@@ -44,7 +44,7 @@ const ID_B = 'bbbbbbbbbbbb';
 
 interface Call {
   channel: string;
-  request: { id: string; project?: unknown; meta?: ProjectMeta; create?: boolean };
+  request: { id: string; project?: unknown; meta?: ProjectMeta; create?: boolean; name?: string };
 }
 
 /** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
@@ -107,9 +107,27 @@ function page() {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
         }
         files.set(request.id, request.project);
-        metas.set(request.id, request.meta!);
+        // A file that is replaced keeps its name and its time, as the main process keeps them.
+        const kept = request.create === true ? undefined : metas.get(request.id);
+        metas.set(
+          request.id,
+          kept === undefined
+            ? request.meta!
+            : { ...request.meta!, name: kept.name, createdAt: kept.createdAt },
+        );
         saved.set(request.id, Date.now());
         return { ok: true, value: null };
+      }
+      if (channel === 'projects.rename') {
+        if (!files.has(request.id)) {
+          return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
+        }
+        const wanted = request.name!;
+        if ([...metas].some(([other, meta]) => other !== request.id && meta.name === wanted)) {
+          return { ok: false, error: { code: 'CONFLICT', message: `${wanted} is taken` } };
+        }
+        metas.set(request.id, { ...metaOf(request.id), name: wanted });
+        return { ok: true, value: { id: request.id, meta: metaOf(request.id) } };
       }
       if (channel === 'projects.setAside') {
         await state.asideGate;
@@ -407,6 +425,12 @@ describe('a project host', () => {
     return made;
   };
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+  /** A project as a file of the library holds it (one that opens as it is). */
+  const storedProject = (): unknown => {
+    const probe = host();
+    probe.attach(FACTS, context);
+    return JSON.parse(JSON.stringify(probe.state!.committed)) as unknown;
+  };
 
   it('keeps nothing of a play only watched; its first change makes a version, described as the list shows it', async () => {
     const { calls, files } = page();
@@ -515,6 +539,165 @@ describe('a project host', () => {
     expect(files.has(second)).toBe(true);
     expect(saves(calls).at(-1)!.request).toMatchObject({ id: second, create: true });
     expect(projects.state!.committed.layoutPresetId).toBe('three');
+  });
+
+  it('saves as a new version: what waits is written first, and the studio goes on in the copy', async () => {
+    const { calls, files, metas } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    const first = projects.id!;
+    await projects.file.saveAs('  Song 2 ');
+    const second = projects.id!;
+    expect(second).not.toBe(first);
+    expect(projects.name).toBe('Song 2');
+    // The change that waited went to the first version, then the copy was made of the same state.
+    expect(saves(calls).map((call) => [call.request.id, call.request.create])).toEqual([
+      [first, true],
+      [second, true],
+    ]);
+    expect(files.get(first)).toEqual(files.get(second));
+    expect(metas.get(second)).toMatchObject({ name: 'Song 2', plays: [PLAY] });
+    expect(metas.get(first)!.name).toBe('Song');
+    expect(projects.file.id()).toBe(second);
+    // The history stays, and the next change is written to the copy only.
+    projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
+    await flushProjects();
+    expect(files.get(first)).toMatchObject({ layoutPresetId: 'one' });
+    expect(files.get(second)).toMatchObject({ layoutPresetId: 'two' });
+    expect(projects.state!.undo()).toBe('Edit');
+    expect(projects.state!.committed.layoutPresetId).toBe('one');
+  });
+
+  it('refuses a name the play already has, and stays as it was', async () => {
+    const { files, metas } = page();
+    files.set(ID_B, storedProject());
+    metas.set(ID_B, { ...META, name: 'Taken' });
+    const projects = host(ID_B);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    const before = projects.id;
+    await expect(projects.file.saveAs('Taken')).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(projects.id).toBe(before);
+    expect(projects.name).toBe('Taken');
+    expect(files.size).toBe(1);
+    // A change made while the refused save was under way is not lost either.
+    projects.state!.commit({ layoutPresetId: 'later' }, 'Edit');
+    await flushProjects();
+    expect(files.get(ID_B)).toMatchObject({ layoutPresetId: 'later' });
+  });
+
+  it('makes the file of a draft with the name given, without a version named for the play', async () => {
+    const { files, metas } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    await projects.file.saveAs('My cut');
+    expect(files.size).toBe(1);
+    expect([...metas.values()].map((meta) => meta.name)).toEqual(['My cut']);
+    expect(projects.name).toBe('My cut');
+    expect(projects.id).not.toBeNull();
+  });
+
+  it('writes a change made while it saves as to the version it went on in', async () => {
+    const { files, state } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    let release!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (release = resolve));
+    const saving = projects.file.saveAs('Copy');
+    await vi.advanceTimersByTimeAsync(10);
+    projects.state!.commit({ layoutPresetId: 'meanwhile' }, 'Edit');
+    release();
+    state.saveGate = null;
+    await saving;
+    await flushProjects();
+    expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'meanwhile' });
+  });
+
+  it('renames the version, and a change written after that keeps the new name', async () => {
+    const { calls, metas } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    await flushProjects();
+    const id = projects.id!;
+    // A change asked to be written under the old name, waiting while the rename is made.
+    projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
+    const told: string[] = [];
+    projects.onChange(() => told.push(projects.name));
+    await projects.file.rename(' Final ');
+    expect(calls.find((call) => call.channel === 'projects.rename')!.request).toEqual({
+      id,
+      name: 'Final',
+    });
+    expect(projects.name).toBe('Final');
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Final');
+    expect(projects.name).toBe('Final');
+    expect(told).toEqual(['Final']);
+    // Nothing is asked of the main process for the name it has.
+    const count = calls.length;
+    await projects.file.rename('Final');
+    expect(calls.length).toBe(count);
+  });
+
+  it('refuses a rename to the name of another version', async () => {
+    const { files, metas } = page();
+    files.set(ID_B, storedProject());
+    metas.set(ID_B, { ...META, name: 'Other' });
+    files.set(ID_A, storedProject());
+    metas.set(ID_A, { ...META, name: 'Mine' });
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    await expect(projects.file.rename('Other')).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(projects.name).toBe('Mine');
+  });
+
+  it('makes the version of a draft when it is renamed', async () => {
+    const { files, metas } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    await projects.file.rename('First pass');
+    expect(files.size).toBe(1);
+    expect([...metas.values()].map((meta) => meta.name)).toEqual(['First pass']);
+    expect(projects.name).toBe('First pass');
+  });
+
+  it('becomes a draft when the version was deleted before it was renamed', async () => {
+    const { files } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    await flushProjects();
+    files.clear();
+    await projects.file.rename('Late');
+    expect(projects.id).toBeNull();
+    expect(toasts).toEqual([expect.stringMatching(/was deleted/)]);
+  });
+
+  it('lists the versions of the play, the one saved last first, and no other play’s', async () => {
+    const { files, metas, saved } = page();
+    const project = storedProject();
+    for (const [id, at, play] of [
+      [ID_A, 100, PLAY],
+      [ID_B, 300, PLAY],
+      ['cccccccccccc', 200, { kind: 'auto', md5: 'c'.repeat(32) } as ProjectPlay],
+    ] as const) {
+      files.set(id, project);
+      metas.set(id, { ...META, name: `V ${id}`, plays: [play] });
+      saved.set(id, at);
+    }
+    const projects = host(ID_A);
+    await projects.ready();
+    expect((await projects.file.versions()).map((entry) => entry.id)).toEqual([ID_B, ID_A]);
   });
 
   it('keeps the project of a play not changed when asked to', async () => {

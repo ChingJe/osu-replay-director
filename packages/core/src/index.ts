@@ -29,7 +29,14 @@ export {
   projectIdOfFile,
 } from './api-projects.ts';
 export { checkProjectMeta, projectNameProblem } from './project-meta.ts';
-export { freeProjectName, latestVersion, versionNames } from './project-versions.ts';
+export {
+  freeProjectName,
+  latestVersion,
+  nextProjectName,
+  versionNameProblem,
+  versionNames,
+  versionsOf,
+} from './project-versions.ts';
 export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';

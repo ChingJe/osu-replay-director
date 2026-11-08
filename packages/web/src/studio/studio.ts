@@ -28,6 +28,7 @@ import { IoControls } from './io-controls.ts';
 import { followVolume, setStudioOpen } from '../audio/volume-sync.ts';
 import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
+import { askRename, askSaveAs } from './version-actions.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
@@ -626,6 +627,10 @@ export class Studio {
       toggleMixer: () => this.toggleMixer(),
       fitMonitor: () => this.zoom.fit(),
       save: () => void this.config.file.save().then(() => this.saved.flash()),
+      saveAs: () =>
+        void askSaveAs(this.config.file, (message, kind) => this.config.toast(message, kind)),
+      renameProject: () =>
+        void askRename(this.config.file, (message, kind) => this.config.toast(message, kind)),
     });
     if (!done) this.timeline.run(action, alone);
   }

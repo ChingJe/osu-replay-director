@@ -16,6 +16,7 @@ import type { ToastKind } from '../ui/toast.ts';
 import type { StudioLayoutPrefs } from './layout-prefs.ts';
 import type { PlayScenesCache } from './play-scenes.ts';
 import type { SaveStatusHost } from './save-status.ts';
+import type { VersionFile } from './version-actions.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
 
@@ -97,5 +98,5 @@ export interface StudioConfig {
   /** How the user sized the panels, and the place to keep a new size. */
   readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
   /** The project's file: what the header says of it, and writing it at once (Ctrl+S). */
-  readonly file: SaveStatusHost & { save(): Promise<void> };
+  readonly file: SaveStatusHost & VersionFile & { save(): Promise<void> };
 }
