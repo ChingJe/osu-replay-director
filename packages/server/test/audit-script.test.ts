@@ -3,14 +3,19 @@
  * `npm audit --json`. A high or critical vulnerability fails, a registry that cannot be reached
  * only warns, and anything else npm says fails.
  */
-import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
 
 interface Judged {
   verdict: 'pass' | 'offline' | 'fail' | 'error';
   lines: string[];
 }
 const { judgeAudit } = (await import(
-  new URL('../../../scripts/audit.mjs', import.meta.url).href
+  new URL('../../../scripts/audit-report.mjs', import.meta.url).href
 )) as {
   judgeAudit: (output: string) => Judged;
 };
@@ -74,5 +79,43 @@ describe('judgeAudit', () => {
     };
     expect(judgeAudit(JSON.stringify(other)).verdict).toBe('error');
     expect(judgeAudit('not json').verdict).toBe('error');
+  });
+});
+
+describe('scripts/audit.mjs', () => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'ord-audit-'));
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL('../../../scripts/audit.mjs', import.meta.url));
+
+  /** Runs the script with an "npm" that prints `report`, started through `entry`. */
+  function run(report: object, entry: string = script) {
+    const fake = path.join(scratch, 'fake-npm.js');
+    writeFileSync(fake, `process.stdout.write(${JSON.stringify(JSON.stringify(report))});`);
+    return spawnSync(process.execPath, [entry], {
+      encoding: 'utf8',
+      env: { ...process.env, npm_execpath: fake },
+    });
+  }
+
+  it('fails on a high vulnerability and passes a clean report', () => {
+    const bad = run({ vulnerabilities: { x: vulnerability('high') } });
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('high: left-pad <2.0.0');
+    const clean = run({ vulnerabilities: {} });
+    expect(clean.status).toBe(0);
+    expect(clean.stdout).toContain('no high or critical vulnerabilities');
+  });
+
+  it('runs the audit when it is started through a link to it, too', () => {
+    const link = path.join(scratch, 'linked-audit.mjs');
+    try {
+      symlinkSync(script, link);
+    } catch {
+      // A link needs a privilege on some systems: the direct run above covers the rest.
+      return;
+    }
+    const bad = run({ vulnerabilities: { x: vulnerability('critical') } }, link);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('critical: left-pad');
   });
 });
