@@ -1,6 +1,7 @@
 // Helpers of the end-to-end tests that read what the app saved: the projects (files of the
 // library) and the prefs (the settings files). The page writes them a moment after a change; a
 // helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
+import { newProjectId } from '@ord/core';
 import type { PlacedElement, ProjectMeta } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -85,13 +86,14 @@ export async function patchSavedProject(
   patch: (project: SavedProjectData) => void,
 ): Promise<void> {
   const saved = await savedProject(page);
-  if (saved.id === null) throw new Error('The project has no file to patch');
   patch(saved.project);
+  // A play not changed yet is a draft with no file: the patched project is made as one (the
+  // play opens with it, as the version saved last).
   await invoke(page, 'projects.save', {
-    id: saved.id,
+    id: saved.id ?? newProjectId(),
     meta: saved.meta,
     project: saved.project,
-    create: false,
+    create: saved.id === null,
   });
 }
 
