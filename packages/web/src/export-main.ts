@@ -5,8 +5,8 @@ import './fonts.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
-import { startExportMode } from './export/export-mode.ts';
+import { startExportPage } from './export/export-page.ts';
 
-void startExportMode().catch((error: unknown) => {
-  console.error('The export mode could not start:', error);
+void startExportPage().catch((error: unknown) => {
+  console.error('The export page could not start:', error);
 });

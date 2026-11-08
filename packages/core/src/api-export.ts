@@ -4,7 +4,7 @@
  *
  * The main process keeps the export queue (one job renders at a time; the queue survives a
  * restart). Rendering happens in a hidden window of the application (the render window), which
- * loads a page of its own without any interface (its export mode): it takes the next job
+ * loads a page of its own without any interface (the export page): it takes the next job
  * (`exportWorker.next`), renders and mixes it, and hands the encoded bytes (built-in encoder) or
  * the raw frames and audio (ffmpeg) back to the main process, which writes the file. The main
  * window only queues jobs and watches their progress (`export.changed`, `export.progress`), so
@@ -120,7 +120,7 @@ export interface FfmpegInfo {
 // ---------------------------------------------------------------------------
 
 /**
- * What the main process may call on the render window's page (its export mode), as `window.ordExportPage` (through
+ * What the main process may call on the render window's page (the export page), as `window.ordExportPage` (through
  * `executeJavaScript`, so the answer arrives as plain data).
  */
 export interface ExportPageApi {

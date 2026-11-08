@@ -41,12 +41,12 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
   return window;
 }
 
-/** How long `pageReplayJob` waits for the page to load, start its export mode and answer, ms. */
+/** How long `pageReplayJob` waits for the page to load, start and answer, ms. */
 const PAGE_ANSWER_TIMEOUT_MS = 30_000;
 
 /**
  * Asks the render window's page for the job of a library replay with the user's settings
- * (`ExportPageApi.replayJob`, `window.ordExportPage` of the page's export mode): the settings
+ * (`ExportPageApi.replayJob`, `window.ordExportPage` of the page): the settings
  * are the page's. The answer is unchecked (the caller checks it with `checkExportJob`). Rejects when the page
  * does not answer in time, fails to load, or its process goes away meanwhile.
  */
@@ -72,7 +72,7 @@ export async function pageReplayJob(
         cleanups.push(() => contents.removeListener('did-finish-load', resolve));
       });
     }
-    // The page sets the function as its export mode starts. JSON is a valid script literal.
+    // The page sets the function as the export page starts. JSON is a valid script literal.
     const script = `(async () => {
       while (!window.ordExportPage) await new Promise((resolve) => setTimeout(resolve, 25));
       return window.ordExportPage.${method}(${JSON.stringify(request)});

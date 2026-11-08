@@ -1,5 +1,5 @@
 /**
- * The export mode of the hidden render window's page (`export.html`): it shows nothing, and
+ * The export page, which is the hidden render window's page (`export.html`): it shows nothing, and
  * takes jobs from the main process (`exportWorker.next`, again on `exportWorker.wake`) and runs
  * each: load (`loadExport`), check the encoder, mix the audio (`exportAudio`: `planMix`, `mix`,
  * `measureLoudness`, `normalizationGain`), encode it, draw and encode every frame, then
@@ -174,9 +174,9 @@ async function replayOnline(
   });
 }
 
-/** Starts the export mode; resolves when the page is ready for jobs. */
-export async function startExportMode(): Promise<void> {
-  // Without the bridge (a plain browser) the export mode cannot start.
+/** Starts the export page; resolves when the page is ready for jobs. */
+export async function startExportPage(): Promise<void> {
+  // Without the bridge (a plain browser) the export page cannot start.
   const ord = bridge();
   window.ordExportPage = {
     replayJob: async ({ replayId, beatmap, layoutPreset, fps }) => {
