@@ -72,6 +72,10 @@ function page() {
     asideGate: null,
     saveGate: null,
   };
+  const events = new Map<string, Set<() => void>>();
+  const emit = (event: string): void => {
+    for (const listener of events.get(event) ?? []) listener();
+  };
   const metaOf = (id: string): ProjectMeta => metas.get(id) ?? { ...META, name: `Version ${id}` };
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
@@ -152,14 +156,19 @@ function page() {
       }
       throw new Error(channel);
     },
-    on: () => () => {},
+    on: (event: string, listener: () => void) => {
+      const set = events.get(event) ?? new Set();
+      events.set(event, set);
+      set.add(listener);
+      return () => set.delete(listener);
+    },
   };
   const listeners: Array<() => void> = [];
   (globalThis as unknown as { window: unknown }).window = {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, metas, saved, state, listeners };
+  return { calls, files, metas, saved, state, listeners, emit };
 }
 
 beforeEach(() => {
@@ -698,6 +707,104 @@ describe('a project host', () => {
     const projects = host(ID_A);
     await projects.ready();
     expect((await projects.file.versions()).map((entry) => entry.id)).toEqual([ID_B, ID_A]);
+  });
+
+  /** Two versions of the play in the library, their projects told apart by the layout preset's id. */
+  const twoVersions = () => {
+    const fake = page();
+    const base = storedProject() as { layoutPresetId: string | null };
+    for (const [id, name, marker, at] of [
+      [ID_A, 'Mine', 'mine', 200],
+      [ID_B, 'Other', 'other', 100],
+    ] as const) {
+      fake.files.set(id, { ...base, layoutPresetId: marker });
+      fake.metas.set(id, { ...META, name });
+      fake.saved.set(id, at);
+    }
+    return fake;
+  };
+
+  it('opens another version in the studio: this one is written first and the history starts again', async () => {
+    const { calls, files, metas } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    let told = 0;
+    projects.onChange(() => told++);
+    await projects.file.switchTo(ID_B);
+    // What waited was written to the version it belongs to, before the other was read.
+    expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
+    expect(projects.id).toBe(ID_B);
+    expect(projects.name).toBe('Other');
+    expect(projects.state!.committed.layoutPresetId).toBe('other');
+    expect(projects.state!.undo()).toBeNull();
+    expect(told).toBe(1);
+    // Opening it is no change: nothing is written for it, and the next change goes to it alone.
+    const writes = saves(calls).length;
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(writes);
+    projects.state!.commit({ layoutPresetId: 'edited too' }, 'Edit');
+    await flushProjects();
+    expect(files.get(ID_B)).toMatchObject({ layoutPresetId: 'edited too' });
+    expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
+    expect(saves(calls).at(-1)!.request).toMatchObject({ id: ID_B, create: false });
+    expect(metas.get(ID_B)!.name).toBe('Other');
+  });
+
+  it('stays on the version it has when the one asked for is gone, damaged or unusable', async () => {
+    const { files, state } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context);
+    await expect(projects.file.switchTo('cccccccccccc')).rejects.toThrow(/no longer exists/);
+    state.damaged = true;
+    await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be read/);
+    state.damaged = false;
+    files.set(ID_B, { layout: 5 });
+    await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be used/);
+    // The unusable file was set aside; the studio is where it was.
+    expect(files.has(ID_B)).toBe(false);
+    expect(projects.id).toBe(ID_A);
+    expect(projects.state!.committed.layoutPresetId).toBe('mine');
+    // Opening the version that is open does nothing.
+    await projects.file.switchTo(ID_A);
+    expect(projects.id).toBe(ID_A);
+  });
+
+  it('becomes a draft when the library no longer lists its file, but not while a write waits or a draft has none', async () => {
+    const { files, emit } = page();
+    toasts.length = 0;
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context);
+    // A draft has no file to lose.
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toasts).toEqual([]);
+    projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
+    // Its file is being made: the library does not list it yet, and nothing is lost.
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(projects.id).not.toBeNull();
+    await flushProjects();
+    const id = projects.id!;
+    // Another file changed: this one is still there.
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(projects.id).toBe(id);
+    // Deleted (the Projects tab of another window, or by hand), with nothing waiting.
+    files.delete(id);
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(projects.id).toBeNull();
+    expect(toasts).toEqual([expect.stringMatching(/was deleted/)]);
+    // The changes are still the studio's, and the next one makes a version.
+    expect(projects.state!.committed.layoutPresetId).toBe('one');
+    projects.state!.commit({ layoutPresetId: 'two' }, 'Edit');
+    await flushProjects();
+    expect(files.has(projects.id!)).toBe(true);
+    expect(projects.id).not.toBe(id);
   });
 
   it('keeps the project of a play not changed when asked to', async () => {

@@ -54,7 +54,8 @@ import type { MountedPlayback } from './play/playback-view.ts';
 import { DEFAULT_PREFS, mergeAutoChange } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs-store.ts';
-import type { ReplayInfo } from '@ord/core';
+import type { ProjectPlay, ReplayInfo } from '@ord/core';
+import { initialState } from './shell/library-state.ts';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
@@ -166,8 +167,12 @@ function applyVolume(volume: VolumeSettings): void {
   else screen?.view.setVolume(volume);
 }
 
-function showLibrary(): void {
+/** `show`: the library opens on its Projects tab (the user asked for a play's versions). */
+function showLibrary(show?: ProjectPlay): void {
   dispose();
+  if (show !== undefined) {
+    libraryPosition = { ...(libraryPosition ?? initialState(prefs.library)), tab: 'projects' };
+  }
   // Nothing plays outside a playback: a suspended context stops the audio
   // thread from running for nothing. The next playback resumes it.
   audioGraph?.output.suspend();

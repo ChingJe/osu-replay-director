@@ -97,6 +97,8 @@ export interface StudioConfig {
   readonly thumbnail: ThumbnailHost;
   /** How the user sized the panels, and the place to keep a new size. */
   readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
+  /** Leaves the player for the library's Projects tab, on this play's versions. */
+  showInProjects(): void;
   /** The project's file: what the header says of it, and writing it at once (Ctrl+S). */
   readonly file: SaveStatusHost & VersionFile & { save(): Promise<void> };
 }

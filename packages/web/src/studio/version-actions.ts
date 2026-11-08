@@ -18,6 +18,10 @@ export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
   saveAs(name: string): Promise<void>;
   /** Gives the version the name `name`; rejects when refused. */
   rename(name: string): Promise<void>;
+  /** Opens the version `id` in place of the open one; rejects when it cannot be. */
+  switchTo(id: string): Promise<void>;
+  /** The play the versions are of, as the library lists it. */
+  play(): { readonly title: string; readonly subtitle: string };
 }
 
 type Toast = (message: string, kind?: ToastKind) => void;

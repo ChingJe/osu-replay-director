@@ -29,6 +29,7 @@ import { followVolume, setStudioOpen } from '../audio/volume-sync.ts';
 import { ListenControl, listenGain } from './listen-control.ts';
 import { SaveStatusChip } from './save-status.ts';
 import { askRename, askSaveAs } from './version-actions.ts';
+import { VersionMenu } from './version-menu.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
@@ -92,6 +93,7 @@ export class Studio {
   private readonly io: IoControls;
   private readonly listen: ListenControl;
   private readonly saved: SaveStatusChip;
+  private readonly versionMenu: VersionMenu;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
@@ -148,7 +150,14 @@ export class Studio {
       changed: () => this.preview.volumeChanged(),
     });
     this.listenControl = this.listen.element;
-    this.saved = new SaveStatusChip(config.file);
+    this.versionMenu = new VersionMenu({
+      file: config.file,
+      toast: (message, kind) => config.toast(message, kind),
+      saveAs: () => this.saveAs(),
+      rename: () => this.renameProject(),
+      showInProjects: () => config.showInProjects(),
+    });
+    this.saved = new SaveStatusChip(config.file, (anchor) => this.versionMenu.toggle(anchor));
     this.saveStatus = this.saved.element;
 
     this.plans = new PlanSource({
@@ -635,6 +644,16 @@ export class Studio {
     if (!done) this.timeline.run(action, alone);
   }
 
+  /** Asks for a name and saves the project as a new version (Ctrl+Shift+S, the header's menu). */
+  private saveAs(): void {
+    void askSaveAs(this.config.file, (message, kind) => this.config.toast(message, kind));
+  }
+
+  /** Asks for a new name for the version (F2, the header's menu). */
+  private renameProject(): void {
+    void askRename(this.config.file, (message, kind) => this.config.toast(message, kind));
+  }
+
   /** Plays the whole video from its start (P, and the toolbar's Preview). */
   private previewWhole(): void {
     const problem = this.exportProblem();
@@ -657,6 +676,7 @@ export class Studio {
     this.resizeObserver.disconnect();
     this.layout.dispose();
     this.saved.dispose();
+    this.versionMenu.dispose();
     this.lifetime.abort();
     setStudioOpen(false);
     cancelAnimationFrame(this.frame);

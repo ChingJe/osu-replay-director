@@ -21,7 +21,7 @@ import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
 import { openProject, projectOf, projectPlay } from './project.ts';
-import { IpcCallError, call } from '../ipc.ts';
+import { IpcCallError, call, onEvent } from '../ipc.ts';
 import {
   createProjectNow,
   flushProjects,
@@ -29,6 +29,7 @@ import {
   loadStoredProject,
   onProjectFile,
   saveProject,
+  writeStatusOf,
 } from './project-files.ts';
 import type { ProjectFileEvent } from './project-files.ts';
 import { showToast } from '../ui/toast.ts';
@@ -101,6 +102,8 @@ export class ProjectHost {
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
+  /** The facts of the play the state is fitted to (the latest attached). */
+  private facts: Readonly<PlayFacts> | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
@@ -116,11 +119,17 @@ export class ProjectHost {
     versions: () => this.versions(),
     saveAs: (name) => this.saveAs(name),
     rename: (name) => this.rename(name),
+    switchTo: (id) => this.switchTo(id),
+    play: () => {
+      const { title, subtitle } = this.describe();
+      return { title, subtitle };
+    },
   };
   /** A file operation is under way: changes made meanwhile are written once it is over. */
   private operating = false;
   private missed = false;
   private readonly stopFiles: () => void;
+  private readonly stopListing: () => void;
 
   /**
    * `target` names the play, and the version to open (`id`; without one, the play's latest).
@@ -144,11 +153,38 @@ export class ProjectHost {
     this.requested = target.id;
     this.opened = openProject(scenes);
     this.stopFiles = onProjectFile((event) => this.fileEvent(event));
+    // The library's projects changed (maybe this version was deleted, from the Projects tab of
+    // another window or by hand): the version is looked for when nothing of it waits to be written.
+    this.stopListing = onEvent(
+      typeof window === 'undefined' ? undefined : window.ord,
+      'projects.changed',
+      () => void this.checkFile(),
+    );
+  }
+
+  /** Whether the version's file is still in the library; when it is not, the version is a draft. */
+  private async checkFile(): Promise<void> {
+    const id = this.projectId;
+    if (id === null || !this.hasFile) return;
+    const known = (): boolean =>
+      !writeStatusOf(id).unwritten &&
+      (writeStatusOf(id).savedAt !== null || this.storedModifiedAt !== null);
+    if (!known()) return;
+    let listed: ProjectSummary[];
+    try {
+      listed = await call('projects.list', {});
+    } catch {
+      return;
+    }
+    // Another operation may have gone on meanwhile (this version was left, or is being written).
+    if (this.projectId !== id || this.operating || !known()) return;
+    if (!listed.some((entry) => entry.id === id)) this.fileEvent({ kind: 'gone', id });
   }
 
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
     this.stopFiles();
+    this.stopListing();
     this.listeners.clear();
   }
 
@@ -285,6 +321,7 @@ export class ProjectHost {
     context: () => Omit<EditContext, 'facts' | 'frameMs'>,
   ): Attached {
     this.context = context;
+    this.facts = facts;
     const edit = (): EditContext => ({
       ...this.context!(),
       facts,
@@ -422,6 +459,55 @@ export class ProjectHost {
       // Deleted elsewhere since it was opened: it is a draft now, as at a write that finds it gone.
       if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
       this.fileEvent({ kind: 'gone', id });
+    }
+  }
+
+  /**
+   * Opens the version `id` of the play in the studio, in place of the one open: what waits to be
+   * written of this one is written first, and the studio's undo history starts again (the two
+   * are different files). A version that cannot be read or used is set aside and told, and the
+   * studio stays where it was.
+   */
+  async switchTo(id: string): Promise<void> {
+    const { current: state, facts } = this;
+    if (state === null || facts === null) throw new Error('The project has not loaded yet');
+    if (state.dragging) throw new Error('Finish what is being dragged first');
+    if (id === this.projectId) return;
+    this.operating = true;
+    try {
+      await flushProjects();
+      const stored = await loadStoredProject(id);
+      if (stored.status !== 'ok') {
+        throw new Error(
+          stored.status === 'missing'
+            ? 'That version no longer exists.'
+            : 'That version could not be read, so it was set aside (its file was kept beside the others).',
+        );
+      }
+      const opened = openProject(this.scenes, stored.project);
+      if (opened.kept === null) {
+        await call('projects.setAside', { id });
+        throw new Error('That version could not be used, so it was set aside.');
+      }
+      const { project, origin } = projectOf(opened, this.rules(), facts);
+      // A time line that cannot be used is made again, and its file set aside before that is written.
+      if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
+      this.fitting = true;
+      try {
+        state.reset(project);
+      } finally {
+        this.fitting = false;
+      }
+      this.projectId = id;
+      this.versionName = stored.meta.name;
+      this.createdAt = stored.meta.createdAt;
+      this.hasFile = origin !== 'rebuilt';
+      this.storedModifiedAt = stored.modifiedAt;
+      // What was changed on the other version before it went is in its file.
+      this.missed = false;
+      this.changed();
+    } finally {
+      this.endOperation(state);
     }
   }
 

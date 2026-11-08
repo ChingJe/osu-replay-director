@@ -62,7 +62,8 @@ export interface SaveStatusHost {
 export class SaveStatusChip {
   readonly element: HTMLElement;
   private readonly host: SaveStatusHost;
-  private readonly name: HTMLElement;
+  private readonly name: HTMLButtonElement;
+  private readonly nameText: HTMLElement;
   private readonly chip: HTMLElement;
   private flashUntil = 0;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -70,13 +71,27 @@ export class SaveStatusChip {
   private readonly stop: () => void;
   private shown = '';
 
-  constructor(host: SaveStatusHost) {
+  /**
+   * `openMenu` is called with the name's button when it is pressed (the menu of the versions).
+   */
+  constructor(host: SaveStatusHost, openMenu: (anchor: HTMLElement) => void) {
     this.host = host;
-    this.name = el('span', {
-      class: 'studio-project__name',
-      attrs: { 'data-studio': 'project-name' },
-      text: host.name(),
-    });
+    this.nameText = el('span', { class: 'studio-project__text', text: host.name() });
+    this.name = el(
+      'button',
+      {
+        class: 'studio-project__name',
+        attrs: {
+          type: 'button',
+          'data-studio': 'project-name',
+          'aria-haspopup': 'menu',
+          'aria-expanded': 'false',
+          'data-tip': 'The versions of this replay: switch, Save as…, Rename…',
+        },
+      },
+      [this.nameText, icon('chevron-down', 'sm')],
+    );
+    this.name.addEventListener('click', () => openMenu(this.name));
     this.chip = el('span', {
       class: 'studio-save',
       attrs: { 'data-studio': 'save-status', role: 'status' },
@@ -129,7 +144,7 @@ export class SaveStatusChip {
     const key = `${flashing ? 'flash' : state.kind}|${text}|${name}`;
     if (key === this.shown) return;
     this.shown = key;
-    this.name.textContent = name;
+    this.nameText.textContent = name;
     this.chip.dataset.state = flashing ? 'flash' : state.kind;
     this.name.dataset.draft = String(state.kind === 'draft');
     const tips: Record<SaveState['kind'], string> = {

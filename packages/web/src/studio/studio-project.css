@@ -10,13 +10,33 @@
   min-width: 0;
 }
 .studio-project__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
   max-width: 220px;
-  overflow: hidden;
+  height: 26px;
+  padding: 0 var(--space-1-5) 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--color-text);
-  font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
+  font: var(--weight-semibold) var(--text-md) / 1 var(--font-ui);
   white-space: nowrap;
+}
+.studio-project__name:hover,
+.studio-project__name[aria-expanded='true'] {
+  border-color: var(--color-border);
+  background: var(--color-surface-3);
+}
+.studio-project__name .icon {
+  flex: none;
+  color: var(--color-text-3);
+}
+.studio-project__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* No project file yet: the name is the play's, in italics. */
 .studio-project__name[data-draft='true'] {
@@ -24,10 +44,10 @@
   font-style: italic;
   font-weight: var(--weight-medium);
 }
-/* On a narrower window the name goes first (the title beside it says the same). */
+/* On a narrower window the name is the menu's button alone, a few letters of it. */
 @media (max-width: 1759px) {
   .studio-project__name {
-    display: none;
+    max-width: 120px;
   }
 }
 .studio-save {
@@ -105,5 +125,33 @@
   min-height: 1.4em;
   margin-top: var(--space-2);
   color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+/* The menu of a replay's versions. */
+.version-menu {
+  min-width: 300px;
+  max-width: 400px;
+}
+.version-menu__play {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--space-2) var(--space-2);
+  font-size: var(--text-md);
+}
+.version-menu__play .menu__header {
+  padding: var(--space-1) 0;
+}
+.version-menu__play b {
+  color: var(--color-text);
+}
+.version-menu__draft {
+  font-style: italic;
+}
+.version-menu__hint {
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2) var(--space-1);
+  color: var(--color-text-3);
   font-size: var(--text-sm);
 }

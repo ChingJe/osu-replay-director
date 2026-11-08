@@ -7,7 +7,7 @@
  */
 
 import { skipTargetTime } from '@ord/core';
-import type { GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
+import type { GameEvent, LayoutRect, ProjectPlay, ReplayInfo } from '@ord/core';
 import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
@@ -104,7 +104,8 @@ export interface PlaybackOptions {
   readonly layoutPresets: LayoutPresetLibrary;
   /** Asks whether the player may be left (what it changed is written first); false stays. */
   canLeave(): Promise<boolean>;
-  onExit(): void;
+  /** Leaves the player; `show`: the library opens on the Projects tab, on this play's versions. */
+  onExit(show?: ProjectPlay): void;
 }
 
 /**
@@ -350,11 +351,11 @@ function mountOnce(
   root.replaceChildren(screen);
   setToastSlot(toastSlot);
 
-  function exit(): void {
+  function exit(show?: ProjectPlay): void {
     void options.canLeave().then((leave) => {
       if (!leave) return;
       dispose();
-      options.onExit();
+      options.onExit(show);
     });
   }
 
@@ -613,6 +614,7 @@ function mountOnce(
         },
         layoutPresets: options.layoutPresets,
         file: project.file,
+        showInProjects: () => exit(project.play),
         toast: (message, kind) => showToast(message, kind),
         wake,
       }),

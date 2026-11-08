@@ -53,6 +53,8 @@ export interface StudioHost {
   readonly layoutPresets: LayoutPresetLibrary;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
+  /** Leaves the player for the library's Projects tab, on this play's versions. */
+  showInProjects(): void;
   /** How the user sized the studio's panels, and the place to keep a new size. */
   readonly layout: StudioConfig['layout'];
   /** The difficulty played (the scenes look the website's data up by it). */
@@ -168,6 +170,7 @@ export function mountStudio(host: StudioHost): Studio {
     toast: (message, kind) => host.toast(message, kind),
     layoutPresets: host.layoutPresets,
     file: host.file,
+    showInProjects: () => host.showInProjects(),
     layout: host.layout,
     prefs: () => host.prefs(),
     setListenVolume: (percent) => host.setListenVolume(percent),
