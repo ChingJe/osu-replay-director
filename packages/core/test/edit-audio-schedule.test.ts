@@ -435,6 +435,42 @@ describe('audioSchedule: failure', () => {
     expect(levelAt(alone.level, 5020)).toBeGreaterThan(0.9);
   });
 
+  it('plays the failsound to its own end, however the failure sound fades out', () => {
+    const sound = { ...failAudio('fs', 5000, 1500), fadeOutMs: 1000 };
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.audio[0]!.clips.push(sound);
+    value.links.push(link('f', 'fs'));
+    const planned = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 4800 }));
+    // The failure sound itself fades out; the failsound has no fade that ends at 0.
+    expect(levelAt(planned.gameplay.find((s) => s.kind === 'fail')!.level, 6500)).toBe(0);
+    const { level } = planned.oneShots[0]!;
+    expect(level.curves.every((curve) => curve.at(-1)?.gain !== 0)).toBe(true);
+    expect(levelAt(level, 6400)).toBe(1);
+    expect(levelAt(level, 9000)).toBe(1);
+  });
+
+  it('keeps the rest of the failsound when a range cuts into it', () => {
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    value.links.push(link('f', 'fs'));
+    const cutAt = (start: number, end = 20_000) =>
+      schedule(
+        value,
+        { range: { start, end, fadeMs: 0 } },
+        facts({ start: 0, end: 100_000, failTime: 4800 }),
+      ).oneShots;
+    // Starting 300 ms in: it goes on from the start of the range, 300 ms of it gone.
+    expect(cutAt(5300)).toMatchObject([{ sample: 'failsound', at: 0, offset: 300 }]);
+    // Even after the failure effect has ended: the mixer drops it once the sample is over.
+    expect(cutAt(6200, 6500)).toMatchObject([{ at: 0, offset: 1200 }]);
+    // Starting before it, it keeps its place.
+    expect(cutAt(4000)).toMatchObject([{ at: 1000, offset: 0 }]);
+    // A range that ends before it starts leaves it out.
+    expect(cutAt(0, 5000)).toEqual([]);
+  });
+
   it('plays the failsound at the effects stem of the failure sound', () => {
     const sound = failAudio('fs', 5000, 1500);
     sound.stems.effectsDb = -6;

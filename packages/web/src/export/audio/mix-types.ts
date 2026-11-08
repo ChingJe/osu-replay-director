@@ -51,6 +51,8 @@ export interface SoundCue extends Metered {
   /** Key of the decoded sample in `MixAssets.samples` (its URL). */
   readonly sample: string;
   readonly level: Level;
+  /** Ms of the sample already gone at `at` (a range cut into it); absent: it plays from its start. */
+  readonly offset?: number;
   /**
    * For loops (slider slide, spinner spin): the sample repeats until `loopUntil` (video ms),
    * at `rate` (a constant, or a curve over video time for the spinner's rising pitch).

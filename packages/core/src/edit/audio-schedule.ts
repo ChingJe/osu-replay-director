@@ -104,8 +104,8 @@ export interface AudioSchedule {
   /**
    * One-off sounds: a fast-forward's whoosh, the skin's failsound. The whoosh is synthesised over
    * its `duration` (the fast-forward's window); a sample such as the failsound has `duration` 0
-   * (it plays whole). `offset`: ms of the sound already gone before `at` (a `range` cut into the
-   * whoosh), else 0 — the mixer starts the whoosh that far in.
+   * (it plays whole, to its own end, past the clip it belongs to). `offset`: ms of the sound
+   * already gone before `at` (a `range` cut into it), else 0 — the mixer starts the sound that far in.
    */
   oneShots: {
     /** The audio track whose clip or join the sound belongs to (the mixer's meters add it to that track). */
@@ -392,8 +392,10 @@ function addFail(
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
     stems: stemsOf(clip),
   });
-  // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape.
-  const plain = clipLevel(ctx, track, clip, span, toVideo, []);
+  // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape,
+  // and it plays to its own end: the clip's fade out would cut it off where the failure effect
+  // ends, and the sound goes on into whatever follows.
+  const plain = clipLevel(ctx, track, { ...clip, fadeOutMs: 0 }, span, toVideo, []);
   out.oneShots.push({
     track: track.id,
     at: clip.start,

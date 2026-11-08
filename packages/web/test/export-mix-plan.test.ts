@@ -217,6 +217,12 @@ describe('planMix', () => {
     expect(during).toEqual([]);
     // Without the skin's file there is no failsound.
     expect(planMix(sources(schedule, { sounds: [], failSound: null })).sounds).toEqual([]);
+    // A range that cuts into the failsound hands the mixer how much of it is gone.
+    const cut = scheduleOf(value, failing, { start: fail.at + 300, end: fail.at + 5000 });
+    const rest = planMix(sources(cut, { sounds: [] })).sounds.filter(
+      (sound) => sound.sample === 'failsound',
+    );
+    expect(rest).toMatchObject([{ at: 0, offset: 300 }]);
   });
 
   it('plays the cards’ songs from their file time, at rate 1 or the play’s speed', () => {

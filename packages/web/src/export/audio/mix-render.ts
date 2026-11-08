@@ -200,6 +200,8 @@ interface SoundVoice {
   readonly sample: Stereo | null;
   readonly first: number;
   readonly end: number;
+  /** The frames of the sample already gone at `first` (a range cut into it); 0 for a loop. */
+  readonly skip: number;
   /** For a loop with a rate curve: the sample position of the next frame. */
   position: number;
 }
@@ -216,7 +218,13 @@ export class MixRenderer {
   private readonly musicCues: { cue: MusicCue; first: number; end: number }[];
   private nextMusic = 0;
   private musicVoices: MusicVoice[] = [];
-  private readonly soundCues: { cue: SoundCue; first: number; end: number; index: number }[];
+  private readonly soundCues: {
+    cue: SoundCue;
+    first: number;
+    end: number;
+    skip: number;
+    index: number;
+  }[];
   private nextSound = 0;
   private soundVoices: SoundVoice[] = [];
   private readonly whooshes: {
@@ -264,11 +272,13 @@ export class MixRenderer {
       .map((cue, index) => {
         const sample = this.sampleOf(cue.sample);
         const first = frameAt(cue.at);
-        const length = sample?.[0].length ?? 0;
+        // A loop starts from its beginning; a sample that a range cut into goes on from there.
+        const skip = cue.loopUntil === undefined ? frameAt(cue.offset ?? 0) : 0;
+        const length = Math.max(0, (sample?.[0].length ?? 0) - skip);
         let end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
         // A gain that ends at 0 (the sound is cut off at the end of its clip) ends the cue.
         end = Math.min(end, levelEnd(cue.level));
-        return { cue, first, end: length === 0 ? first : end, index };
+        return { cue, first, end: length === 0 ? first : end, skip, index };
       })
       .filter((entry) => entry.end > entry.first)
       .sort((a, b) => a.first - b.first || a.index - b.index);
@@ -384,6 +394,7 @@ export class MixRenderer {
         sample: this.sampleOf(entry.cue.sample),
         first: entry.first,
         end: entry.end,
+        skip: entry.skip,
         position: 0,
       });
     }
@@ -400,7 +411,7 @@ export class MixRenderer {
       const [left, right] = voice.sample;
       const bus = this.buses?.of(cue.track) ?? null;
       if (cue.loopUntil === undefined) {
-        const start = from - voice.first;
+        const start = from - voice.first + voice.skip;
         for (let i = 0; i < count; i++) {
           const g = gainBuffer[i]! * gain;
           out[0][offset + i]! += left[start + i]! * g;

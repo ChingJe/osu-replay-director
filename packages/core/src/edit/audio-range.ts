@@ -33,8 +33,9 @@ function advance(rate: number, windDown: WindDown | null, moved: number): number
 /**
  * `schedule` cut to the video time `[from, to)`, which starts at 0 in the result. The sounds that
  * start before `from` begin part-way through (their source position advances at their own
- * speed); those that end after `to` are cut off; one-shots outside are dropped (a whoosh the span
- * cuts into stays, trimmed, its `offset` the part gone). The gain curves
+ * speed); those that end after `to` are cut off; one-shots after the span are dropped (a whoosh
+ * the span cuts into stays, trimmed; a sample that started before it stays, both with `offset`
+ * the part gone). The gain curves
  * are kept as they were, shifted. The result's length is `to − from` and its `master` is the
  * given curve (already in the result's time).
  */
@@ -84,12 +85,14 @@ export function cutSchedule(
     });
   }
   for (const shot of schedule.oneShots) {
-    // A sample plays whole when it starts in the span; a whoosh is trimmed like any sound.
+    // A whoosh is trimmed like any sound. A sample plays whole, and its length is not known
+    // here: one that started before the span goes on in it, `offset` ms of it already gone (the
+    // mixer drops it when the sample has ended by then).
     const span =
       shot.duration > 0
         ? trim(shot.at, shot.duration)
-        : shot.at >= from && shot.at < to
-          ? { start: shot.at, length: 0, moved: 0 }
+        : shot.at < to
+          ? { start: Math.max(shot.at, from), length: 0, moved: Math.max(0, from - shot.at) }
           : null;
     if (span === null) continue;
     result.oneShots.push({

@@ -229,6 +229,29 @@ describe('mix', () => {
     expect(peak(without.channels[0]!, ff.at, ff.at + ff.duration)).toBe(0);
   });
 
+  it('plays the rest of a sample that a range cut into, and nothing once it has ended', async () => {
+    const assets: MixAssets = { music: null, samples: ASSETS.samples };
+    const render = async (offset: number) =>
+      (
+        await mix(
+          plan({
+            durationMs: 500,
+            sounds: [{ at: 0, sample: 'spin', level: level(1), ...(offset > 0 ? { offset } : {}) }],
+          }),
+          assets,
+        )
+      ).channels[0]!;
+    const whole = await render(0);
+    const cut = await render(100);
+    // The sample is 300 ms: from 100 ms in, 200 ms of it are left, the same samples as before.
+    const frames = Math.round((100 * OUT) / 1000);
+    expect(sameBits(cut.subarray(0, 9600), whole.subarray(frames, frames + 9600))).toBe(true);
+    expect(peak(cut, 201, 500)).toBe(0);
+    expect(peak(whole, 0, 300)).toBeGreaterThan(0.1);
+    expect(peak(await render(300), 0, 500)).toBe(0);
+    expect(peak(await render(4000), 0, 500)).toBe(0);
+  });
+
   it('winds the music down over a classic failure: its pitch falls, then it is silent', async () => {
     const mixed = busyPlan();
     const windDown = mixed.music.find((cue) => cue.windDown)!;

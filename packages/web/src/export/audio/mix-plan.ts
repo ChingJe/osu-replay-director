@@ -240,6 +240,7 @@ export function planMix(sources: MixSources): MixPlan {
         at: shot.at,
         sample: sources.failSound,
         level: scaled(shot.level),
+        ...(shot.offset > 0 ? { offset: shot.offset } : {}),
       });
     }
   }
