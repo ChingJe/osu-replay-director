@@ -27,6 +27,8 @@ const META: ProjectMeta = {
   mediaCount: 0,
   createdAt: 5,
 };
+/** The facts of another version of the play (the versions of a play have different names). */
+const OTHER_META: ProjectMeta = { ...META, name: 'Other cut' };
 const ID_A = 'aaaaaaaaaaaa';
 const ID_B = 'bbbbbbbbbbbb';
 
@@ -81,6 +83,15 @@ function page() {
         if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
         if (request.create === true && files.has(request.id)) {
           return { ok: false, error: { code: 'CONFLICT', message: 'taken' } };
+        }
+        if (
+          request.create === true &&
+          [...metas].some(
+            ([other, meta]) =>
+              other !== request.id && files.has(other) && meta.name === request.meta!.name,
+          )
+        ) {
+          return { ok: false, error: { code: 'CONFLICT', message: 'name taken' } };
         }
         if (request.create === false && !files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
@@ -139,7 +150,7 @@ describe('writing projects', () => {
   it('collects changes: a project edited all the time is written once a second, the latest', async () => {
     const { calls, files } = page();
     for (let i = 0; i < 20; i++) saveProject(ID_A, META, { i }, i === 0);
-    saveProject(ID_B, META, { b: 1 }, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
     expect(saves(calls)).toEqual([]);
     await vi.advanceTimersByTimeAsync(1100);
     expect(saves(calls)).toHaveLength(2);
@@ -204,7 +215,7 @@ describe('writing projects', () => {
     saveProject(ID_A, META, { v: 1 }, true);
     await flushProjects();
     saveProject(ID_A, META, { v: 2 }, false);
-    saveProject(ID_B, META, { v: 1 }, true);
+    saveProject(ID_B, OTHER_META, { v: 1 }, true);
     await flushProjects();
     expect(saves(calls).map((call) => [call.request.id, call.request.create])).toEqual([
       [ID_A, true],
@@ -240,6 +251,37 @@ describe('writing projects', () => {
     await flushProjects();
     expect(saves(calls).map((call) => call.request.create)).toEqual([true, false]);
     expect(files.get(ID_A)).toEqual({ v: 2 });
+  });
+
+  it('takes the next free name again when the name of a new file was taken meanwhile', async () => {
+    const { calls, files, metas } = page();
+    // Another window made the version "Song" after this page chose that name.
+    files.set(ID_B, {});
+    metas.set(ID_B, { ...META, name: 'Song' });
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    expect(saves(calls).map((call) => [call.request.meta!.name, call.request.create])).toEqual([
+      ['Song', true],
+      ['Song 2', true],
+    ]);
+    expect(files.get(ID_A)).toEqual({ v: 1 });
+    expect(writeStatusOf(ID_A)).toMatchObject({ failed: false, unwritten: false });
+    // A write that replaces a file is not tried with another name, nor is a taken id.
+    metas.set(ID_B, { ...META, name: 'Song 2' });
+    saveProject(ID_A, { ...META, name: 'Song 2' }, { v: 2 }, false);
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ v: 2 });
+  });
+
+  it('tells the failure when a new file is refused for its id, not its name', async () => {
+    const { calls, files } = page();
+    files.set(ID_A, { other: true });
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(1);
+    expect(writeStatusOf(ID_A)).toMatchObject({ failed: true });
+    files.delete(ID_A);
+    await flushProjects();
   });
 
   it('keeps a change when the file was deleted meanwhile: the write fails and says so', async () => {

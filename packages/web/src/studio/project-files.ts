@@ -9,8 +9,9 @@
  * again gives), and the next change writes it again.
  */
 
+import { freeProjectName, versionNames } from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
-import { call } from '../ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 
 /** How long a change may wait before it is written. */
@@ -74,6 +75,25 @@ function hasBridge(): boolean {
   return typeof window !== 'undefined' && window.ord !== undefined;
 }
 
+/**
+ * Sends one write. When the file to make is refused because another version of the play has the
+ * name by now (made in another window, after the name was chosen), the next free name is chosen
+ * from the list as it is now and the write is sent once more.
+ */
+async function send(id: string, entry: Pending): Promise<void> {
+  const request = { id, meta: entry.meta, project: entry.project, create: entry.create };
+  try {
+    await call('projects.save', request);
+  } catch (error) {
+    if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
+    const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
+    const name = freeProjectName(entry.meta.name, taken);
+    // The same name is free: the id is what was taken, and another try would be refused too.
+    if (name === entry.meta.name) throw error;
+    await call('projects.save', { ...request, meta: { ...entry.meta, name } });
+  }
+}
+
 async function writePending(): Promise<void> {
   // What must happen to a file before a project is written over it (setting it aside): until it
   // has, nothing is written, so that no file is replaced that has no copy.
@@ -92,12 +112,7 @@ async function writePending(): Promise<void> {
     try {
       writingId = id;
       statusChanged();
-      await call('projects.save', {
-        id,
-        meta: entry.meta,
-        project: entry.project,
-        create: entry.create,
-      });
+      await send(id, entry);
       // Kept if it changed while it was written; the file is there now, so it replaces it.
       const newer = pending.get(id);
       if (newer === entry) pending.delete(id);
