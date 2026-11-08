@@ -1,0 +1,294 @@
+// End-to-end check of the library's Projects tab with several versions: the projects are grouped
+// by play (the play saved last first, each play's newest version first, the newest of several
+// tagged), the split button opens the newest version and its arrow lists the others, a play can be
+// folded, a version can be copied (the copy becomes the newest), renamed (which version is the
+// newest does not change) and deleted, the search keeps the versions that match, and a play whose
+// beatmap is not in the library cannot be opened. Screenshots go to test-results/e2e.
+import { mkdir, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { newProjectId } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { invoke, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { savedProject } from './saved.ts';
+import { addElement, openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+/** The name of the version the play is first made with: the play's title. */
+let title = '';
+let realKey = '';
+
+const OTHER_MD5 = 'f'.repeat(32);
+const LIST = '#project-list';
+const DIALOG = 'dialog[data-dialog="version-name"]';
+
+const SIZES = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 },
+] as const;
+
+async function shot(name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: path.join(screenshotDir, `projects-tab-${name}-${size.width}.png`),
+    });
+  }
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.waitForTimeout(150);
+}
+
+/** The play with this key's group of the tab. */
+const group = (key: string) => page.locator(`${LIST} [data-play="${key}"]`);
+
+/** The names of the version rows of a group, as listed. */
+async function names(key: string): Promise<string[]> {
+  return group(key).locator('[data-project] .project-row__name b').allTextContents();
+}
+
+/** The keys of the plays as listed, top to bottom. */
+const playKeys = (): Promise<(string | null)[]> =>
+  page
+    .locator(`${LIST} [data-play]`)
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-play')));
+
+async function projectsTab(): Promise<void> {
+  if ((await page.locator('.library-top').count()) === 0) {
+    await page.click('button:has-text("Library")');
+    await page.waitForSelector('.library-top');
+  }
+  await page.click('.tabs [data-tab="projects"]');
+  await page.waitForSelector(`${LIST}[data-state="ready"]`);
+}
+
+/** Waits until the studio of the play is open. */
+async function inStudio(): Promise<void> {
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  if ((await page.locator('.playback[data-studio]').count()) === 0)
+    await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  await page.waitForSelector('[data-studio="project-name"]');
+}
+
+const openName = (): Promise<string> =>
+  page.locator('[data-studio="project-name"] .studio-project__text').innerText();
+
+/** Opens the menu of the row of the version named `name`, and picks `item`. */
+async function rowMenu(name: string, item: string): Promise<void> {
+  const exactly = new RegExp(`^${name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  const row = page.locator(`${LIST} [data-project]`, {
+    has: page.locator('.project-row__name b', { hasText: exactly }),
+  });
+  await row.locator('[data-action="project-menu"]').click();
+  await page.click(`.menu [data-item="${item}"]`);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await addElement(page, 'text');
+  const first = await savedProject(page);
+  const savedFirst = first.id!;
+  title = first.meta.name;
+  const play = first.meta.plays[0]!;
+  realKey = `auto:${(play as { md5: string }).md5}`;
+  const stored = await invoke(page, 'projects.get', { id: savedFirst });
+  if (stored.status !== 'ok') throw new Error('The first version is not saved');
+  // Another play, whose beatmap is not in the library, with two versions, saved before the
+  // newest version of this one.
+  const other = {
+    ...stored.meta,
+    name: 'Neon cut',
+    plays: [{ kind: 'auto' as const, md5: OTHER_MD5 }],
+    title: 'Neon Harbor - Night Drive [Insane]',
+    subtitle: 'Auto',
+    createdAt: Date.now(),
+  };
+  const neon = newProjectId();
+  await invoke(page, 'projects.save', {
+    id: neon,
+    meta: other,
+    project: stored.project,
+    create: true,
+  });
+  await page.waitForTimeout(30);
+  await invoke(page, 'projects.duplicate', { id: neon, name: 'Neon cut 2' });
+  await page.waitForTimeout(30);
+  await invoke(page, 'projects.duplicate', { id: savedFirst, name: 'Highlights' });
+  await page.click('button:has-text("Library")');
+  await page.waitForSelector('.library-top');
+  await projectsTab();
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the Projects tab', () => {
+  it('groups the versions by play: the play saved last first, the newest version first', async () => {
+    expect(await playKeys()).toEqual([realKey, `auto:${OTHER_MD5}`]);
+    expect(await names(realKey)).toEqual(['Highlights', title]);
+    expect(await names(`auto:${OTHER_MD5}`)).toEqual(['Neon cut 2', 'Neon cut']);
+    expect(await page.textContent('#project-count')).toBe('4 versions · 2 replays');
+    expect(await page.getAttribute(LIST, 'data-count')).toBe('4');
+    // The newest of several versions is tagged, as the one the play opens.
+    const tags = page.locator(`${LIST} [data-tag="last-edited"]`);
+    expect(await tags.count()).toBe(2);
+    expect(await group(realKey).locator('[data-tag="last-edited"]').count()).toBe(1);
+    expect(
+      await group(realKey)
+        .locator('[data-project]', { hasText: 'Highlights' })
+        .locator('[data-tag="last-edited"]')
+        .count(),
+    ).toBe(1);
+    // The header says what the play is and how many versions it has.
+    const head = await group(realKey).locator('.project-group__head').innerText();
+    expect(head).toContain('Synthetic Artist - Synthetic Song');
+    expect(head).toContain('2 versions');
+    expect(head).toContain('Open · Highlights');
+    await shot('groups');
+  });
+
+  it('cannot open a play whose beatmap is not in the library, and says so', async () => {
+    const missing = group(`auto:${OTHER_MD5}`);
+    expect(await missing.getAttribute('data-state')).toBe('missing');
+    expect(await missing.locator('.badge').first().innerText()).toContain('Beatmap missing');
+    expect(await missing.locator('[data-action="open-latest"]').isDisabled()).toBe(true);
+    expect(await missing.locator('[data-action="open-version-menu"]').isDisabled()).toBe(true);
+    for (const open of await missing.locator('[data-action="open-project"]').all()) {
+      expect(await open.isDisabled()).toBe(true);
+    }
+    expect(await group(realKey).getAttribute('data-state')).toBe('ready');
+  });
+
+  it('opens the newest version with the split button, and another from its arrow', async () => {
+    await group(realKey).locator('[data-action="open-latest"]').click();
+    await inStudio();
+    expect(await openName()).toBe('Highlights');
+    await page.click('button:has-text("Library")');
+    await page.waitForSelector('.library-top');
+    // The library comes back on the same tab.
+    await page.waitForSelector(`${LIST}[data-state="ready"]`);
+    await group(realKey).locator('[data-action="open-version-menu"]').click();
+    const items = page.locator('.menu [data-item="open-version"]');
+    expect(await items.allInnerTexts()).toEqual([
+      expect.stringMatching(/^Highlights\s+last edited$/),
+      expect.stringContaining(title),
+    ]);
+    await shot('split-menu');
+    await items.nth(1).click();
+    await inStudio();
+    expect(await openName()).toBe(title);
+    await page.click('button:has-text("Library")');
+    await page.waitForSelector('.library-top');
+    await page.waitForSelector(`${LIST}[data-state="ready"]`);
+  });
+
+  it('folds a play and opens it again', async () => {
+    const rows = group(realKey).locator('[data-project]').first();
+    expect(await rows.isVisible()).toBe(true);
+    await group(realKey).locator('[data-action="toggle-group"]').click();
+    expect(await group(realKey).getAttribute('data-folded')).toBe('true');
+    expect(await rows.isVisible()).toBe(false);
+    // The other play is not folded with it.
+    expect(await group(`auto:${OTHER_MD5}`).locator('[data-project]').first().isVisible()).toBe(
+      true,
+    );
+    await group(realKey).locator('[data-action="toggle-group"]').click();
+    expect(await rows.isVisible()).toBe(true);
+  });
+
+  it('saves a copy as the next numbered name, and the copy is the newest version', async () => {
+    await rowMenu(title, 'copy-project');
+    await page.waitForSelector(DIALOG);
+    expect(await page.inputValue(`${DIALOG} [data-field="version-name"]`)).toBe(`${title} 2`);
+    // The names of the play's versions are taken.
+    await page.fill(`${DIALOG} [data-field="version-name"]`, 'highlights');
+    expect(await page.textContent(`${DIALOG} [data-field="name-problem"]`)).toContain(
+      'already a version of this replay',
+    );
+    expect(await page.isDisabled(`${DIALOG} [data-action="confirm"]`)).toBe(true);
+    await page.fill(`${DIALOG} [data-field="version-name"]`, `${title} 2`);
+    await shot('copy-dialog');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(DIALOG, { state: 'detached' });
+    await page.waitForSelector('.toast:has-text("Saved a copy as")');
+    await page.waitForFunction(
+      (selector) => document.querySelectorAll(selector).length === 3,
+      `${LIST} [data-play="${realKey}"] [data-project]`,
+    );
+    expect(await names(realKey)).toEqual([`${title} 2`, 'Highlights', title]);
+    const tagged = group(realKey).locator('[data-project]', { has: page.locator('[data-tag]') });
+    expect(await tagged.locator('.project-row__name b').innerText()).toBe(`${title} 2`);
+    // The original is as it was.
+    expect(await names(`auto:${OTHER_MD5}`)).toEqual(['Neon cut 2', 'Neon cut']);
+  });
+
+  it('renames a version without changing which one is the newest', async () => {
+    await rowMenu('Highlights', 'rename-project');
+    await page.waitForSelector(DIALOG);
+    expect(await page.inputValue(`${DIALOG} [data-field="version-name"]`)).toBe('Highlights');
+    // Its own name is no clash; another version's is.
+    await page.fill(`${DIALOG} [data-field="version-name"]`, title);
+    expect(await page.textContent(`${DIALOG} [data-field="name-problem"]`)).toContain('already');
+    await page.fill(`${DIALOG} [data-field="version-name"]`, 'Highlights v2');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(DIALOG, { state: 'detached' });
+    await page.waitForFunction(
+      (key) =>
+        document
+          .querySelector(`#project-list [data-play="${key}"]`)
+          ?.textContent?.includes('Highlights v2'),
+      realKey,
+    );
+    expect(await names(realKey)).toEqual([`${title} 2`, 'Highlights v2', title]);
+    const tagged = group(realKey).locator('[data-project]', { has: page.locator('[data-tag]') });
+    expect(await tagged.locator('.project-row__name b').innerText()).toBe(`${title} 2`);
+  });
+
+  it('keeps the versions that match the search, and the play opens the newest all the same', async () => {
+    await page.fill('#library-search', 'highlights');
+    await page.waitForFunction(
+      (selector) => document.querySelector(selector)?.getAttribute('data-count') === '1',
+      LIST,
+    );
+    expect(await playKeys()).toEqual([realKey]);
+    expect(await names(realKey)).toEqual(['Highlights v2']);
+    expect(await page.textContent('#project-count')).toBe('1 of 5 versions');
+    // The play still opens the version saved last, which the search does not show.
+    expect(await group(realKey).locator('[data-action="open-latest"]').innerText()).toContain(
+      `Open · ${title} 2`,
+    );
+    await page.fill('#library-search', 'zzzz');
+    await page.waitForSelector(`${LIST}[data-count="0"]`);
+    expect(await page.locator('.project-empty').innerText()).toContain('No projects match');
+    await page.fill('#library-search', '');
+    await page.waitForSelector(`${LIST}[data-count="5"]`);
+  });
+
+  it('deletes a version into the trash and leaves the others', async () => {
+    const before = await readdir(path.join(launched.dataDir, 'projects'));
+    await rowMenu('Highlights v2', 'delete-project');
+    await page.waitForSelector('dialog[data-dialog="confirm-delete"]');
+    expect(await page.textContent('dialog[data-dialog="confirm-delete"]')).toContain(
+      '‘Highlights v2’',
+    );
+    await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
+    await page.waitForFunction(
+      (selector) => document.querySelectorAll(selector).length === 2,
+      `${LIST} [data-play="${realKey}"] [data-project]`,
+    );
+    expect(await names(realKey)).toEqual([`${title} 2`, title]);
+    expect(await readdir(path.join(launched.dataDir, 'projects'))).toHaveLength(before.length - 1);
+    await shot('after-delete');
+  });
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
