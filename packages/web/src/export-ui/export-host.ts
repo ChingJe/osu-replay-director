@@ -6,7 +6,7 @@
 import { findOfflineMedia } from '@ord/core';
 import type { ExportJob, ExportOnline, ExportSource } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
+import { availableAssets, hasAsset, refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import type { RangeFadePrefs } from '../export-prefs.ts';
 import type { Prefs } from '../prefs.ts';
@@ -64,7 +64,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       prefs: input.prefs,
       project: input.state.committed,
       hudHidden: input.hudHidden,
-      assets: knownAssets(),
+      assets: availableAssets(),
       online: input.online,
     });
   const rangeFade = {

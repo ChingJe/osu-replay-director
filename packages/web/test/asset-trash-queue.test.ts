@@ -37,7 +37,7 @@ vi.mock('../src/ipc.ts', () => {
   };
 });
 
-const { hasAsset, onAssetsChanged, refreshAssets } =
+const { availableAssets, hasAsset, onAssetsChanged, refreshAssets } =
   await import('../src/assets/asset-catalogue.ts');
 const { GRACE_MS, settleTrashes, startTrash, undoTrash } =
   await import('../src/assets/trash-queue.ts');
@@ -83,6 +83,14 @@ describe('a file deleted from the library', () => {
     expect(undoTrash(SHA)).toBe(true);
     expect(told).toBe(2);
     stop();
+  });
+
+  it('is left out of the files an export job is made from, as the preview treats it', () => {
+    expect(availableAssets().has(SHA)).toBe(true);
+    startTrash(SHA, 'logo.png', () => {});
+    expect(availableAssets().has(SHA)).toBe(false);
+    expect(undoTrash(SHA)).toBe(true);
+    expect(availableAssets().has(SHA)).toBe(true);
   });
 
   it('is there again, and never trashed, when the deletion is taken back in time', async () => {

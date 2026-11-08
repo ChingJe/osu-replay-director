@@ -85,6 +85,15 @@ export function knownAssets(): ReadonlyMap<string, AssetInfo> {
   return known;
 }
 
+/**
+ * The files of the library as last read, without those a deletion is about to move to the trash:
+ * what an export job is made from, so that it treats them as missing as the preview does.
+ */
+export function availableAssets(): ReadonlyMap<string, AssetInfo> {
+  if (pendingTrash.size === 0) return known;
+  return new Map([...known].filter(([sha256]) => !pendingTrash.has(sha256)));
+}
+
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
