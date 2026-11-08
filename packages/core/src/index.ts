@@ -33,6 +33,7 @@ export { checkProjectMeta, projectNameProblem } from './project-meta.ts';
 export {
   freeProjectName,
   latestVersion,
+  namesOf,
   nextProjectName,
   versionNameProblem,
   versionNames,

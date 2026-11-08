@@ -636,10 +636,8 @@ export class Studio {
       toggleMixer: () => this.toggleMixer(),
       fitMonitor: () => this.zoom.fit(),
       save: () => void this.config.file.save().then(() => this.saved.flash()),
-      saveAs: () =>
-        void askSaveAs(this.config.file, (message, kind) => this.config.toast(message, kind)),
-      renameProject: () =>
-        void askRename(this.config.file, (message, kind) => this.config.toast(message, kind)),
+      saveAs: () => this.saveAs(),
+      renameProject: () => this.renameProject(),
     });
     if (!done) this.timeline.run(action, alone);
   }

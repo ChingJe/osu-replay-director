@@ -5,6 +5,7 @@ import { checkProjectMeta, projectNameProblem } from '../src/project-meta.ts';
 import {
   freeProjectName,
   latestVersion,
+  namesOf,
   nextProjectName,
   versionNameProblem,
   versionNames,
@@ -348,5 +349,14 @@ describe('versionNameProblem', () => {
     expect(versionNameProblem('Café', ['Cafe'])).toBeNull();
     // The same letters composed in the other way are the same name.
     expect(versionNameProblem('Cafe\u0301', ['Caf\u00e9'])).not.toBeNull();
+  });
+});
+
+describe('namesOf', () => {
+  it('lists the names of the readable versions, leaving out the one excepted', () => {
+    const versions = [summary('a', {}), summary('b', {}), summary('c', { damaged: true })];
+    expect(namesOf(versions)).toEqual(['a', 'b']);
+    expect(namesOf(versions, 'a')).toEqual(['b']);
+    expect(namesOf(versions, null)).toEqual(['a', 'b']);
   });
 });

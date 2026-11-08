@@ -81,11 +81,19 @@ export function versionsOf(
     .sort((a, b) => (newer(a, b) ? -1 : newer(b, a) ? 1 : 0));
 }
 
+/** The names of `versions` that can be read, other than the one with the id `except`. */
+export function namesOf(
+  versions: readonly ProjectSummary[],
+  except: string | null = null,
+): string[] {
+  return versions.flatMap((entry) =>
+    entry.meta === null || entry.id === except ? [] : [entry.meta.name],
+  );
+}
+
 /** The names of the readable versions of `play` among `projects`. */
 export function versionNames(projects: readonly ProjectSummary[], play: ProjectPlay): string[] {
-  return versionsOf(projects, play).flatMap((project) =>
-    project.meta === null ? [] : [project.meta.name],
-  );
+  return namesOf(versionsOf(projects, play));
 }
 
 /**

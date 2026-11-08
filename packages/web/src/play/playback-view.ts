@@ -7,7 +7,7 @@
  */
 
 import { skipTargetTime } from '@ord/core';
-import type { GameEvent, LayoutRect, ProjectPlay, ReplayInfo } from '@ord/core';
+import type { LayoutRect, ProjectPlay, ReplayInfo } from '@ord/core';
 import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
@@ -57,7 +57,7 @@ import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setu
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import { exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
-import { failTime, markersBeforeFail, timelineMarkers } from '../playback/timeline-markers.ts';
+import { markersOf } from './timeline-markers-view.ts';
 import type { MarkersContent } from './timeline-markers-view.ts';
 
 /** Bins of the timeline's density graph. */
@@ -151,12 +151,6 @@ interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSessi
   readonly facts: PlayFacts;
 }
 
-/** The markers of a replay's timeline: those up to the fail, if it fails. */
-function markersOf(events: readonly GameEvent[]): MarkersContent {
-  const fail = failTime(events);
-  return { markers: markersBeforeFail(timelineMarkers(events), fail), failTime: fail, auto: false };
-}
-
 /**
  * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
  * the new skin, where it was.
@@ -182,7 +176,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // The rules a new join and a new project follow, read again when the settings change.
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
-  const studio = new ProjectHost(
+  const project = new ProjectHost(
     { play: play.play, id: options.projectId },
     options.scenes,
     () => timelineRules,
@@ -194,7 +188,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     options.onSkinChange(skinId);
     mounted.dispose();
     latest = { ...latest, target: { ...latest.target, skinId } };
-    mounted = mountOnce(root, tracked(), resume, reload, studio, applyPrefs);
+    mounted = mountOnce(root, tracked(), resume, reload, project, applyPrefs);
   };
   /** Settings a layout preset gives: kept, and shown (loading again when the look changed). */
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
@@ -217,11 +211,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     if (reloads) reload(next.skinId, resume());
     else mounted.setPrefs(next.playback, next.volume);
   };
-  let mounted = mountOnce(root, tracked(), null, reload, studio, applyPrefs);
+  let mounted = mountOnce(root, tracked(), null, reload, project, applyPrefs);
   return {
     dispose() {
       mounted.dispose();
-      studio.dispose();
+      project.dispose();
     },
     setPrefs(playback, volume) {
       const { export: exported } = loadPrefs();

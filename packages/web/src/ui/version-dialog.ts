@@ -4,14 +4,15 @@
  * field and the dialog stays).
  */
 
+import { freeProjectName, nextProjectName, versionNameProblem } from '@ord/core';
 import { el } from '../dom.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from './dialog.ts';
 
 /** A line of the dialog's text: plain, or a name in bold. */
-export type IntroPart = string | { readonly bold: string };
+type IntroPart = string | { readonly bold: string };
 
-export interface VersionNameDialog {
+interface VersionNameDialog {
   readonly title: string;
   /** For tests (`data-dialog`). */
   readonly name: string;
@@ -30,7 +31,7 @@ export interface VersionNameDialog {
  * Asks for a name. Resolves to the name (without the spaces around it) once `submit` has
  * accepted it, or to null when the dialog was closed first.
  */
-export function askVersionName(options: VersionNameDialog): Promise<string | null> {
+function askVersionName(options: VersionNameDialog): Promise<string | null> {
   return new Promise((resolve) => {
     let result: string | null = null;
     const dialog = openDialog({
@@ -115,5 +116,59 @@ export function askVersionName(options: VersionNameDialog): Promise<string | nul
     refresh();
     input.focus();
     input.select();
+  });
+}
+
+/**
+ * Asks for the name of a version made as a copy of `current`: the name starts as the current one
+ * with the next number ("Final cut 2"); for a draft (`draft`), as the play's title, which is how
+ * its first write would be named. `taken` are the names the play's versions have.
+ */
+export function askCopyVersion(options: {
+  /** The dialog's title and its name for tests: Save as…, or Save a copy as…. */
+  readonly title: string;
+  readonly name: string;
+  readonly current: string;
+  readonly draft: boolean;
+  readonly taken: readonly string[];
+  /** Whether the studio goes on in the copy (Save as…) or not (a copy from the list). */
+  readonly goesOn: boolean;
+  submit(name: string): Promise<void>;
+}): Promise<string | null> {
+  return askVersionName({
+    title: options.title,
+    name: options.name,
+    intro: [
+      'Copies the timeline, layout and media of ',
+      { bold: options.current },
+      ` into a new version of this replay. ${options.goesOn ? 'You keep working in the copy; the original' : 'The original'} stays as it is.`,
+    ],
+    value: options.draft
+      ? freeProjectName(options.current, options.taken)
+      : nextProjectName(options.current, options.taken),
+    action: 'Save',
+    problem: (name) => versionNameProblem(name, options.taken),
+    submit: options.submit,
+  });
+}
+
+/** Asks for the new name of the version `current`; `taken` are the names of the play's other versions. */
+export function askRenameVersion(options: {
+  readonly current: string;
+  readonly taken: readonly string[];
+  submit(name: string): Promise<void>;
+}): Promise<string | null> {
+  return askVersionName({
+    title: 'Rename…',
+    name: 'rename',
+    intro: [
+      'Changes the name of ',
+      { bold: options.current },
+      '. Its timeline and layout stay as they are.',
+    ],
+    value: options.current,
+    action: 'Rename',
+    problem: (name) => versionNameProblem(name, options.taken),
+    submit: options.submit,
   });
 }

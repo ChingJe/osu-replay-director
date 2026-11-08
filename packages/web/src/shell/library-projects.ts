@@ -4,13 +4,13 @@
  * rows do: open a project in the studio, delete it into the trash.
  */
 
-import { nextProjectName, versionNameProblem, versionsOf } from '@ord/core';
+import { namesOf, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
-import { askVersionName } from '../ui/version-dialog.ts';
+import { askCopyVersion, askRenameVersion } from '../ui/version-dialog.ts';
 import { confirmDelete } from './library-dialogs.ts';
 import { exportProject } from './export-project-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
@@ -158,25 +158,14 @@ export class LibraryProjects {
   private otherNames(project: ProjectSummary): string[] {
     const play = project.meta?.plays[0];
     if (play === undefined || this.projects === null) return [];
-    return versionsOf(this.projects, play).flatMap((entry) =>
-      entry.id === project.id || entry.meta === null ? [] : [entry.meta.name],
-    );
+    return namesOf(versionsOf(this.projects, play), project.id);
   }
 
   private rename(project: ProjectSummary): void {
     const meta = project.meta!;
-    const taken = this.otherNames(project);
-    void askVersionName({
-      title: 'Rename…',
-      name: 'rename',
-      intro: [
-        'Changes the name of ',
-        { bold: meta.name },
-        '. Its timeline and layout stay as they are.',
-      ],
-      value: meta.name,
-      action: 'Rename',
-      problem: (name) => versionNameProblem(name, taken),
+    void askRenameVersion({
+      current: meta.name,
+      taken: this.otherNames(project),
       submit: async (name) => {
         if (name !== meta.name) await call('projects.rename', { id: project.id, name });
       },
@@ -185,18 +174,13 @@ export class LibraryProjects {
 
   private copy(project: ProjectSummary): void {
     const meta = project.meta!;
-    const taken = [...this.otherNames(project), meta.name];
-    void askVersionName({
+    void askCopyVersion({
       title: 'Save a copy as…',
       name: 'copy',
-      intro: [
-        'Copies the timeline, layout and media of ',
-        { bold: meta.name },
-        ' into a new version of this replay. The original stays as it is.',
-      ],
-      value: nextProjectName(meta.name, taken),
-      action: 'Save',
-      problem: (name) => versionNameProblem(name, taken),
+      current: meta.name,
+      draft: false,
+      taken: [...this.otherNames(project), meta.name],
+      goesOn: false,
       submit: async (name) => {
         await call('projects.duplicate', { id: project.id, name });
       },

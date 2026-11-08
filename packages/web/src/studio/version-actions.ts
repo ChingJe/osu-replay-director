@@ -3,21 +3,13 @@
  * keys, and what they do with the project's file (`VersionFile`, which the project host gives).
  */
 
-import { freeProjectName, nextProjectName, versionNameProblem } from '@ord/core';
-import type { ProjectSummary } from '@ord/core';
+import { namesOf } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { askVersionName } from '../ui/version-dialog.ts';
+import { askCopyVersion, askRenameVersion } from '../ui/version-dialog.ts';
 import type { VersionFile } from './file-host.ts';
 
 type Toast = (message: string, kind?: ToastKind) => void;
-
-/** The names of `versions` other than the one with id `except`. */
-function namesOf(versions: readonly ProjectSummary[], except: string | null): string[] {
-  return versions.flatMap((entry) =>
-    entry.meta === null || entry.id === except ? [] : [entry.meta.name],
-  );
-}
 
 /**
  * Asks for the name of a new version (Save as…, Ctrl+Shift+S) and saves the project as it. The
@@ -27,23 +19,18 @@ function namesOf(versions: readonly ProjectSummary[], except: string | null): st
 export async function askSaveAs(file: VersionFile, toast: Toast): Promise<void> {
   let taken: string[];
   try {
-    taken = namesOf(await file.versions(), null);
+    taken = namesOf(await file.versions());
   } catch (error) {
     toast(describeError(error), 'error');
     return;
   }
-  const draft = file.id() === null;
-  const saved = await askVersionName({
+  const saved = await askCopyVersion({
     title: 'Save as…',
     name: 'save-as',
-    intro: [
-      'Copies the timeline, layout and media of ',
-      { bold: file.name() },
-      ' into a new version of this replay. You keep working in the copy; the original stays as it is.',
-    ],
-    value: draft ? freeProjectName(file.name(), taken) : nextProjectName(file.name(), taken),
-    action: 'Save',
-    problem: (name) => versionNameProblem(name, taken),
+    current: file.name(),
+    draft: file.id() === null,
+    taken,
+    goesOn: true,
     submit: (name) => file.saveAs(name),
   });
   if (saved !== null) toast(`Saved as ‘${saved}’`, 'success');
@@ -61,17 +48,5 @@ export async function askRename(file: VersionFile, toast: Toast): Promise<void> 
     toast(describeError(error), 'error');
     return;
   }
-  await askVersionName({
-    title: 'Rename…',
-    name: 'rename',
-    intro: [
-      'Changes the name of ',
-      { bold: file.name() },
-      '. Its timeline and layout stay as they are.',
-    ],
-    value: file.name(),
-    action: 'Rename',
-    problem: (name) => versionNameProblem(name, taken),
-    submit: (name) => file.rename(name),
-  });
+  await askRenameVersion({ current: file.name(), taken, submit: (name) => file.rename(name) });
 }
