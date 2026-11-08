@@ -25,8 +25,9 @@
     "lint:code": "biome lint --error-on-warnings .",
     "lint:unused": "knip && knip --production --exports",
     "lint:size": "node scripts/check-file-size.mjs",
+    "audit:deps": "node scripts/audit.mjs",
     "format": "prettier --write .",
-    "check": "npm run typecheck && npm run lint && npm run test:helper && npm test"
+    "check": "npm run typecheck && npm run lint && npm run audit:deps && npm run test:helper && npm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
