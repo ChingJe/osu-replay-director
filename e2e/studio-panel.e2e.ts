@@ -372,7 +372,11 @@ describe('putting things on tracks', () => {
     await page.click('[data-tab="media"]');
     await page.click('[data-media-add="visual"]');
     await page.waitForSelector('.tl-spent[data-spent="true"]');
-    const media = await page.textContent('[data-media][data-kind="picture"] .studio-media__detail');
+    // The files the project listed before stay in the list (unused now): the row is the gif's.
+    const media = await page
+      .locator('[data-media][data-kind="picture"]', { hasText: 'short.gif' })
+      .locator('.studio-media__detail')
+      .textContent();
     expect(media).toContain('0.6 s');
     await shot('timeline-spent');
   });

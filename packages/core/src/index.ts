@@ -209,7 +209,7 @@ export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.t
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
-export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
+export { ASSET_TYPES, SHA256_HEX, checkAssetRefs } from './asset-refs.ts';
 export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';
 export {
   IMAGE_LIMITS,

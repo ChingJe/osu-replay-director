@@ -7,17 +7,12 @@
 
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef } from '@ord/core';
-import {
-  assetName,
-  hasAsset,
-  layoutAssets,
-  knownAssets,
-  mediaLengths,
-} from '../assets/asset-catalogue.ts';
+import { assetName, hasAsset, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { isBeingAdded } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
+import { mediaRows, mediaUse, useText } from './media-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { formatLength } from './timeline/labels.ts';
@@ -81,7 +76,11 @@ export class MediaTab {
     const thumb = el('div', { class: 'studio-file__thumb', attrs: { 'aria-hidden': 'true' } });
     if (!missing) thumb.append(files.thumbnail(asset.sha256));
     const kind = missing ? 'Missing' : kindOf(asset.type);
-    const detail = [kind, length === undefined ? null : formatLength(length)]
+    const detail = [
+      kind,
+      length === undefined ? null : formatLength(length),
+      useText(mediaUse(this.config.state.project, asset.sha256)),
+    ]
       .filter((part) => part !== null)
       .join(' · ');
     const add = el('button', {
@@ -126,7 +125,7 @@ export class MediaTab {
   /** The tab's content for the project now. */
   render(): HTMLElement[] {
     const { state } = this.config;
-    const assets = layoutAssets(state.layout, knownAssets(), state.timeline);
+    const assets = mediaRows(state.project, knownAssets(), assetName);
     return [
       el('div', { class: 'studio-actions' }, [
         this.addButton('Picture or video…', 'visual', [...PICTURE_TYPES, ...VIDEO_TYPES]),

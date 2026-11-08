@@ -35,6 +35,7 @@ function project(): StudioProject {
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
+    media: [],
     thumbnailSource: { kind: 'project' },
     youtube: {} as StudioProject['youtube'],
   };

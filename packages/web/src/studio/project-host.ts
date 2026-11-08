@@ -15,7 +15,8 @@ import { freeProjectName, latestVersion, newProjectId, versionNames } from '@ord
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
-import { layoutAssets } from '../assets/asset-catalogue.ts';
+import { assetName, knownAssets } from '../assets/asset-catalogue.ts';
+import { mediaRows } from './media-rows.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../library/replay-model.ts';
@@ -246,6 +247,7 @@ export class ProjectHost {
         kept: {
           timeline: state.committed.timeline,
           inOut: state.committed.inOut,
+          media: state.committed.media,
           thumbnailSource: state.committed.thumbnailSource,
         },
         thumbnailSource: state.committed.thumbnailSource,
@@ -298,7 +300,7 @@ export class ProjectHost {
       subtitle: play.subtitle,
       beatmapMd5: play.beatmapMd5,
       durationMs: Math.round(timelineEnd(project.timeline)),
-      mediaCount: layoutAssets(project.layout, undefined, project.timeline).length,
+      mediaCount: mediaRows(project, knownAssets(), assetName).length,
       createdAt: this.createdAt ?? Date.now(),
     };
   }

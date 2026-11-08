@@ -57,6 +57,7 @@ export function project(layout: VideoLayout, timeline: EditTimeline): StudioProj
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
+    media: [],
     thumbnailSource: { kind: 'project' },
     youtube: {} as StudioProject['youtube'],
   };

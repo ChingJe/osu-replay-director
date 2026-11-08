@@ -21,6 +21,7 @@ import {
   SCENE_KINDS,
   applyBuiltinLayoutPreset,
   builtinSceneLooks,
+  checkAssetRefs,
   checkComponentTheme,
   checkThumbnailSource,
   checkVideoLayout,
@@ -34,6 +35,7 @@ import {
   templateDesign,
 } from '@ord/core';
 import type {
+  AssetRef,
   ComponentTheme,
   ProjectPlay,
   SceneChoice,
@@ -71,6 +73,12 @@ export interface StudioProject {
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
   inOut: InOut;
+  /**
+   * The project's media list: the library files the user put in the project, in the order they
+   * came, each once (see `media-list.ts`). Only names files of the library; an export looks at
+   * the files the video uses, not at this list.
+   */
+  media: AssetRef[];
   /** The layout preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
   layoutPresetId: string | null;
   /** Whether the look was changed since the layout preset (or the default look) was applied. */
@@ -219,6 +227,7 @@ function readLook(value: unknown): ProjectLook | null {
 interface KeptProject {
   readonly timeline: unknown;
   readonly inOut: InOut;
+  readonly media: AssetRef[];
   readonly thumbnailSource: ThumbnailSource;
 }
 
@@ -233,16 +242,30 @@ function readInOut(value: unknown): InOut {
   return marks.in !== null && marks.out !== null && marks.in >= marks.out ? none : marks;
 }
 
+/** The media list stored as `value`; null when it is none (the project cannot be used then). */
+function readMedia(value: unknown): AssetRef[] | null {
+  try {
+    checkAssetRefs(value, 'media');
+    return value as AssetRef[];
+  } catch {
+    return null;
+  }
+}
+
 /**
- * What the project stored as `value` keeps besides its look. A missing or badly shaped time line is
- * kept as it is: it fails its check once the play is known, and the time line is made again then
- * (the project keeps its own look, as for any time line that does not pass).
+ * What the project stored as `value` keeps besides its look; null when its media list is missing
+ * or badly shaped. A missing or badly shaped time line is kept as it is: it fails its check once
+ * the play is known, and the time line is made again then (the project keeps its own look, as for
+ * any time line that does not pass).
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, thumbnailSource } = value as Record<string, unknown>;
+  const { timeline, inOut, thumbnailSource, media } = value as Record<string, unknown>;
+  const list = readMedia(media);
+  if (list === null) return null;
   return {
     timeline,
+    media: list,
     inOut: readInOut(inOut),
     thumbnailSource: readThumbnailSource(thumbnailSource),
   };
@@ -432,6 +455,8 @@ export function projectOf(
         ...look,
         timeline,
         inOut: { in: null, out: null },
+        // A time line made again keeps the media list the stored project had.
+        media: kept?.media ?? [],
         thumbnailSource: opened.thumbnailSource,
       };
     } catch (error) {
@@ -454,6 +479,7 @@ export function projectOf(
         ...look,
         timeline: same ? stored : timeline,
         inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
+        media: kept.media,
         thumbnailSource: kept.thumbnailSource,
       },
       origin: same ? 'kept' : 'fitted',

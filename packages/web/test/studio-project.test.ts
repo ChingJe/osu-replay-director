@@ -109,6 +109,71 @@ describe('the scenes of a project', () => {
   });
 });
 
+describe('the media list of a project', () => {
+  const PICTURE = { sha256: 'a'.repeat(64), type: 'png' as const, name: 'logo.png' };
+  const SOUND = { sha256: 'b'.repeat(64), type: 'mp3' as const, name: 'voice.mp3' };
+
+  it('is empty for a new project', () => {
+    expect(loadProject('replay:1', CENTRED, projectMemory()).media).toEqual([]);
+  });
+
+  it('is kept, in its order, with the project', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, store);
+    saveProject('replay:1', { ...project, media: [SOUND, PICTURE] }, store);
+    expect(loadProject('replay:1', CENTRED, store).media).toEqual([SOUND, PICTURE]);
+  });
+
+  it('is the project’s own: another project does not get it', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, store);
+    saveProject('replay:1', { ...project, media: [PICTURE] }, store);
+    expect(loadProject('replay:2', CENTRED, store).media).toEqual([]);
+  });
+
+  it('starts the project afresh when a stored project has none', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, store);
+    const { media: _media, ...partial } = project;
+    store.set('replay:1', { ...partial, edited: true });
+    const opened = openProject('replay:1', CENTRED, store);
+    expect(opened.kept).toBeNull();
+    expect(opened.notice).toContain('could not be used');
+    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
+  });
+
+  it('starts the project afresh when it is not a list of files', () => {
+    for (const bad of [5, [{ sha256: 'nope', type: 'png', name: 'x' }], [PICTURE, PICTURE]]) {
+      const store = projectMemory();
+      const project = loadProject('replay:1', CENTRED, store);
+      store.set('replay:1', { ...project, edited: true, media: bad });
+      expect(openProject('replay:1', CENTRED, store).kept, JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  it('is kept when the time line is made again, and when the play changes', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, store);
+    saveProject('replay:1', { ...project, media: [PICTURE], timeline: 5 }, store);
+    const rebuilt = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+    );
+    expect(rebuilt.origin).toBe('rebuilt');
+    expect(rebuilt.project.media).toEqual([PICTURE]);
+    saveProject('replay:1', { ...project, media: [PICTURE] }, store);
+    const longer = { ...FACTS, play: { ...FACTS.play, end: 12_000 } };
+    const fitted = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      longer,
+    );
+    expect(fitted.origin).toBe('fitted');
+    expect(fitted.project.media).toEqual([PICTURE]);
+  });
+});
+
 describe('presets and scenes', () => {
   it('apply the scenes a built-in preset names', () => {
     for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:no-hud']) {

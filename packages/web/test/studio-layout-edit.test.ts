@@ -195,6 +195,7 @@ function project(): StudioProject {
     layoutPresetId: 'builtin:stable-plus',
     edited: false,
     thumbnail: templateDesign(),
+    media: [],
     thumbnailSource: { kind: 'project' },
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };

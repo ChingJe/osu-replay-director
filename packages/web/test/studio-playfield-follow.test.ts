@@ -29,6 +29,7 @@ function setup(): {
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as never,
+    media: [],
     thumbnailSource: { kind: 'project' },
     youtube: {} as never,
   });

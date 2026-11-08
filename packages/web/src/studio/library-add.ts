@@ -7,7 +7,7 @@
  */
 
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
-import type { ElementType, VideoLayout, VideoScene } from '@ord/core';
+import type { AssetRef, ElementType, VideoLayout, VideoScene } from '@ord/core';
 import { applyEdit, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
@@ -21,6 +21,7 @@ import {
   setOption,
 } from './layout-edit.ts';
 import type { AddedType } from './layout-edit.ts';
+import { MEDIA_FULL, withMedia } from './media-list.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** What the library offers to put on the time line. */
@@ -183,6 +184,12 @@ function soundClip(sha256: string, start: number): NewClip | null {
   };
 }
 
+/** `sha256` as the media list names it; null when the library does not know it. */
+function mediaRefOf(sha256: string): AssetRef | null {
+  const asset = knownAssets().get(sha256);
+  return asset === undefined ? null : { sha256, type: asset.type, name: asset.name };
+}
+
 /** The place a sound clip goes: the track of the drop if the clip fits there, else a new track at the bottom. */
 function addSound(
   state: StudioState,
@@ -202,7 +209,13 @@ function addSound(
   }
   const outcome = chain(state, base.timeline, base.layout, edits);
   if (typeof outcome === 'string') return outcome;
-  state.commit({ timeline: outcome.timeline }, `Add ${itemName({ kind: 'file', sha256 })}`, false);
+  const media = withMedia(base.media, [mediaRefOf(sha256)!]);
+  if (media === null) return MEDIA_FULL;
+  state.commit(
+    { timeline: outcome.timeline, media },
+    `Add ${itemName({ kind: 'file', sha256 })}`,
+    false,
+  );
   state.select({ clips: outcome.select });
   return null;
 }
@@ -310,8 +323,12 @@ function addElement(
     else timeline = dropped;
   }
   const element = added.layout.elements.find((entry) => entry.id === added.id);
+  // A file put on the time line is in the project's media list too.
+  const listed = item.kind === 'file' ? mediaRefOf(item.sha256) : null;
+  const media = listed === null ? base.media : withMedia(base.media, [listed]);
+  if (media === null) return MEDIA_FULL;
   state.commit(
-    { layout: added.layout, timeline },
+    { layout: added.layout, timeline, media },
     `Add ${element === undefined ? itemName(item as LibraryItem) : elementName(element)}`,
   );
   state.selectElement(added.id);

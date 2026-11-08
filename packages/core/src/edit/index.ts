@@ -55,5 +55,6 @@ export type { EffectiveTransition } from './transition.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';
 export { fitTimelineToPlay } from './fit-play.ts';
+export { assetUses } from './remove-asset.ts';
 /** @internal Not used by the application yet (only a test imports it). */
-export { assetUses, removeAssetUses } from './remove-asset.ts';
+export { removeAssetUses } from './remove-asset.ts';
