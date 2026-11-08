@@ -376,45 +376,6 @@ describe('project files', () => {
     });
   });
 
-  it('are saved over without their name, play or time made: those are the file’s own', async () => {
-    const { handlers } = setup();
-    await handlers['projects.save']({ id: ID, meta: META, project: { v: 1 }, create: true });
-    // Another window renames the version; this window saves on with the name it opened with.
-    await handlers['projects.rename']({ id: ID, name: 'Renamed elsewhere' });
-    await handlers['projects.save']({
-      id: ID,
-      meta: {
-        ...META,
-        plays: [{ kind: 'auto', md5: 'c'.repeat(32) }],
-        title: 'A later title',
-        durationMs: 12_345,
-        mediaCount: 7,
-        createdAt: 99,
-      },
-      project: { v: 2 },
-      create: false,
-    });
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
-      status: 'ok',
-      project: { v: 2 },
-      meta: {
-        name: 'Renamed elsewhere',
-        plays: META.plays,
-        createdAt: META.createdAt,
-        title: 'A later title',
-        durationMs: 12_345,
-        mediaCount: 7,
-      },
-    });
-    // A file whose header cannot be read is replaced as the page describes it.
-    await writeFile(path.join(root, 'projects', `${ID}.json`), 'broken');
-    await handlers['projects.save']({ id: ID, meta: META, project: { v: 3 }, create: false });
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
-      project: { v: 3 },
-      meta: { name: META.name },
-    });
-  });
-
   it('are duplicated as a new version: another id, name and time, the project the same bytes', async () => {
     const { handlers, changes } = setup();
     await handlers['projects.save']({
@@ -485,8 +446,7 @@ describe('project files', () => {
       handlers['projects.get']({ id: ID }),
       handlers['projects.get']({ id: ID }),
     ]);
-    // Whichever read came first moved the file; the other found it gone.
-    expect(reads.map((read) => read.status).sort()).toEqual(['damaged', 'missing']);
+    expect(reads.map((read) => read.status)).toEqual(['damaged', 'missing']);
     expect(warnings.filter((warning) => warning.includes('set aside'))).toHaveLength(1);
     expect(await readFile(`${file}.damaged`, 'utf-8')).toBe('broken');
   });

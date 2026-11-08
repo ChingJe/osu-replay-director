@@ -280,32 +280,23 @@ export class ProjectStore {
    * Writes the project `id`, replacing the one there. With `create` it must be a new project:
    * CONFLICT when the id is taken or another version of the same play has the name (the checks and
    * the write are one step, however many saves are asked for). Without it the project must be
-   * there: NOT_FOUND when it was deleted meanwhile; its name, play and creation time stay as the
-   * file has them (another window may have renamed it), and the rest of `meta` and the project
-   * are replaced.
+   * there: NOT_FOUND when it was deleted meanwhile.
    */
   async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
-    if (Buffer.byteLength(projectFileText(id, meta, project), 'utf-8') > MAX_PROJECT_BYTES) {
+    const text = projectFileText(id, meta, project);
+    if (Buffer.byteLength(text, 'utf-8') > MAX_PROJECT_BYTES) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     await this.#serial(async () => {
       const exists = await this.#exists(id);
-      let written = meta;
       if (create) {
         if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
         await this.#requireFreeName(meta.plays[0]!, meta.name, null);
       } else if (!exists) {
         throw new OrdError('NOT_FOUND', 'That project is not there any more.');
-      } else {
-        // A file whose header cannot be read is replaced as the page describes it.
-        const own = await readHeader(this.#file(id)).catch(() => null);
-        if (own?.id === id) {
-          const { name, plays, createdAt } = own.meta;
-          written = { ...meta, name, plays, createdAt };
-        }
       }
       await mkdir(this.#folder(), { recursive: true });
-      await writeFileAtomic(this.#file(id), projectFileText(id, written, project));
+      await writeFileAtomic(this.#file(id), text);
     });
   }
 
