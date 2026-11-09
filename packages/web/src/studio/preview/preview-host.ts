@@ -36,6 +36,7 @@ import type { MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
+import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { ShownVideoCache } from './shown-video.ts';
 import { exposePreviewHook } from './test-hook.ts';
@@ -95,6 +96,9 @@ function videoKey(video: Prefs['export']['video']): string {
   return JSON.stringify([video.width, video.height, video.fps, video.motionBlur]);
 }
 
+/** How long after the project is shown its scene data is asked for, ms: the first pictures come first. */
+const PREPARE_SCENES_MS = 1500;
+
 /** How long the project rests before the loudness is measured for it, ms. */
 const MEASURE_REST_MS = 300;
 
@@ -114,6 +118,8 @@ export class PreviewHost {
   private made: { video: string; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
   private asking = false;
+  /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
+  private preparing: ReturnType<typeof setTimeout> | null = null;
   private lastHidden = false;
   private readonly shown = new ShownVideoCache();
   private looks: { scenes: unknown; value: Record<SceneKind, SceneLook> } | null = null;
@@ -513,6 +519,7 @@ export class PreviewHost {
       this.dirty = false;
       const project = this.projectOf();
       renderer.sync(project, this.scenes);
+      this.prepareScenes(project.timeline);
       transport.invalidate();
       transport.edited();
       this.measureSoon();
@@ -520,7 +527,18 @@ export class PreviewHost {
     transport.tick();
   }
 
-  /** Asks for the scene data when a frame first shows a scene or a failure effect (it asks the website, so not before). */
+  /**
+   * Asks for the scene data soon after the project is shown, when its clips have a card or a
+   * failure effect, so that the data and the views made from it are there before the playhead
+   * gets to one: making them while the video plays into a card would stop the picture for as
+   * long as it takes. (A frame that shows one before that still asks, see `askScenes`.)
+   */
+  private prepareScenes(timeline: EditTimeline): void {
+    if (this.preparing !== null || this.scenes !== null || !needsSceneData(timeline)) return;
+    this.preparing = setTimeout(() => this.askScenes(), PREPARE_SCENES_MS);
+  }
+
+  /** Asks for the scene data when a frame first shows a scene or a failure effect, or `prepareScenes` has. */
   private askScenes(): void {
     if (this.asking || this.scenes !== null) return;
     this.asking = true;
@@ -595,6 +613,7 @@ export class PreviewHost {
 
   dispose(): void {
     this.disposed = true;
+    if (this.preparing !== null) clearTimeout(this.preparing);
     this.measureRest.cancel();
     this.mix?.dispose();
     this.unexpose();
