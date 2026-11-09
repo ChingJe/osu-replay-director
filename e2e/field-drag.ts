@@ -28,6 +28,21 @@ export async function fieldCentre(field: Locator): Promise<{ x: number; y: numbe
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/**
+ * Lets the page lock the pointer for a drag, or not. Locked, the first moves after the lock are
+ * dropped on purpose and when the lock lands depends on timing, so the checks that count exact
+ * pixels drag unlocked (`dragField` does that); the check of the lock itself turns it on.
+ */
+export async function allowPointerLock(page: Page, allowed: boolean): Promise<void> {
+  await page.evaluate((allow) => {
+    const holder = window as unknown as { __realPointerLock?: Element['requestPointerLock'] };
+    holder.__realPointerLock ??= Element.prototype.requestPointerLock;
+    Element.prototype.requestPointerLock = allow
+      ? holder.__realPointerLock
+      : () => Promise.resolve();
+  }, allowed);
+}
+
 const shownValue = async (field: Locator): Promise<number> => Number(await field.inputValue());
 
 /**
@@ -41,6 +56,7 @@ export async function dragField(
   keys: readonly ('Shift' | 'Alt' | 'Control')[] = [],
 ): Promise<FieldDrag> {
   await field.waitFor({ state: 'visible' });
+  await allowPointerLock(page, false);
   // A panel with many rows scrolls: the press must land on the field, not on what is over its place.
   // (Scrolled by the page itself: the panel may draw its rows again while Playwright waits for the node to be still.)
   await field.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));

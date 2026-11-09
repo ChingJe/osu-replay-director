@@ -84,6 +84,14 @@ describe('permissionAllowed', () => {
     expect(permissionAllowed(write, null, appUrl)).toBe(false);
   });
 
+  it('lets the main window’s own page lock the pointer, and nobody else', () => {
+    expect(allowed({ permission: 'pointerLock' })).toBe(true);
+    expect(allowed({ permission: 'pointerLock', contents: render })).toBe(false);
+    expect(allowed({ permission: 'pointerLock', url: 'https://example.com/' })).toBe(false);
+    expect(allowed({ permission: 'pointerLock', isMainFrame: false })).toBe(false);
+    expect(allowed({ permission: 'pointerLock', contents: null })).toBe(false);
+  });
+
   it('refuses every other permission, reading the clipboard among them', () => {
     for (const permission of [
       'clipboard-read',

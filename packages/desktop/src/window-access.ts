@@ -110,6 +110,12 @@ export function senderWindow(
   return null;
 }
 
+/** The browser permissions the main window's own page gets. */
+const GRANTED_PERMISSIONS: ReadonlySet<string> = new Set([
+  'clipboard-sanitized-write',
+  'pointerLock',
+]);
+
 /** A browser permission a page asks for, as the session's permission handlers are told of it. */
 export interface PermissionAsk {
   /** The asking page's contents (Electron's `WebContents`); null when it is not known. */
@@ -122,9 +128,10 @@ export interface PermissionAsk {
 
 /**
  * Whether a page gets the browser permission it asks for. The app needs none (camera,
- * notifications, fullscreen, ...) but writing text to the clipboard, which the Copy buttons of
- * the main window do (`navigator.clipboard.writeText`); only the app's own top-level page in the
- * main window (`mainContents`) gets it. Nothing ever reads the clipboard.
+ * notifications, fullscreen, ...) but two: writing text to the clipboard, which the Copy buttons
+ * of the main window do (`navigator.clipboard.writeText`), and locking the pointer, which keeps a
+ * number field being dragged from running into the edge of the screen. Only the app's own
+ * top-level page in the main window (`mainContents`) gets them. Nothing ever reads the clipboard.
  */
 export function permissionAllowed(
   ask: PermissionAsk,
@@ -132,7 +139,7 @@ export function permissionAllowed(
   isAppUrl: (url: string) => boolean,
 ): boolean {
   return (
-    ask.permission === 'clipboard-sanitized-write' &&
+    GRANTED_PERMISSIONS.has(ask.permission) &&
     ask.contents !== null &&
     ask.contents !== undefined &&
     ask.contents === mainContents &&

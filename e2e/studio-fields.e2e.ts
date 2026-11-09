@@ -5,7 +5,7 @@
 // the field.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
+import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addElement, openAutoStudio, savedLayout } from './studio-elements.ts';
@@ -45,6 +45,20 @@ describe('dragging a number field', () => {
     expect(drag.steps[0]!.value).toBe(start.x);
     expect(largestPerPixel(drag)).toBeLessThanOrEqual(1 + 1e-9);
     expect((await savedRect()).x).toBe(start.x + 36);
+  });
+
+  it('locks the pointer on the field while it is dragged, so that the screen edge does not stop it', async () => {
+    await allowPointerLock(page, true);
+    const { x, y } = await fieldCentre(field('transform-x'));
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y, { steps: 5 });
+    await page.waitForFunction(
+      () => document.pointerLockElement?.getAttribute('data-field') === 'transform-x',
+    );
+    expect(await field('transform-x').getAttribute('data-scrub-locked')).toBe('true');
+    await page.mouse.up();
+    await page.waitForFunction(() => document.pointerLockElement === null);
   });
 
   it('is one step of the history, and Ctrl+Z puts the value back', async () => {
