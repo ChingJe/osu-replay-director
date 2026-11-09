@@ -52,7 +52,8 @@ import type { Shot } from './compose/shot-pool.ts';
 import { ExportFailure } from './export-failure.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { capturingRenderer } from './shot-capture.ts';
-import { continuingKeys, warmUpStart } from './warm-up.ts';
+import { continuingKeys, createPace, goThrough, warmUpStartPaced } from './warm-up.ts';
+import type { LoopControl } from './warm-up.ts';
 
 /** What a renderer draws frames of: the play and the renderer the compositor draws with. */
 export interface PlanRenderSetup {
@@ -118,7 +119,17 @@ export interface RenderOptions {
   readonly waitForMedia?: boolean;
   /** With `restart`: stops the warm-up when it returns true (the caller moved on); the frame is then not drawn. */
   readonly abandon?: () => boolean;
+  /**
+   * With `restart`: the warm-up gives the main thread back about every few milliseconds (the page
+   * stays usable while a long one runs). Without it, it runs in one go, as the export's does.
+   */
+  readonly yielding?: boolean;
+  /** With `restart`: hears how far the warm-up is, from 0 to 1, whenever it gave the thread back. */
+  readonly progress?: (fraction: number) => void;
 }
+
+/** The share of an exact warm-up's progress that the search for its start is. */
+const SEARCH_SHARE = 0.3;
 
 /** A frame was not drawn because the caller moved on (`RenderOptions.abandon`). */
 export class Abandoned extends Error {
@@ -234,7 +245,7 @@ export class PlanRenderer {
       await this.warmUp(index, options);
     }
     const wait = options.waitForMedia !== false;
-    await this.drawFrame(index, false, wait);
+    await this.drawFrame(index, wait);
     this.last = index;
   }
 
@@ -254,30 +265,60 @@ export class PlanRenderer {
    * elements it draws have been running over, drawing nothing.
    */
   private async warmUp(index: number, options: RenderOptions): Promise<void> {
+    const pace = options.yielding === true ? createPace() : () => null;
+    const report = options.progress;
+    const control = (share: number, offset: number): LoopControl => {
+      const stop = (): boolean => options.abandon?.() === true;
+      if (report === undefined) return { pace, stop };
+      return {
+        pace,
+        stop,
+        progress: (done, total) => report(offset + (share * done) / Math.max(1, total)),
+      };
+    };
     this.compositor.restart();
-    const start = warmUpStart(index, (at) => this.continuing(at), options.warmUpFrames);
-    for (let at = start; at < index; at++) {
-      if (options.abandon?.() === true) throw new Abandoned();
-      await this.drawFrame(at, true, true);
-    }
+    const start = await warmUpStartPaced(
+      index,
+      (at) => this.continuing(at),
+      options.warmUpFrames ?? Number.POSITIVE_INFINITY,
+      control(SEARCH_SHARE, 0),
+    );
+    if (start === null) throw new Abandoned();
+    const reached = await goThrough(
+      start,
+      index,
+      (at) => this.dryFrame(at),
+      control(1 - SEARCH_SHARE, SEARCH_SHARE),
+    );
+    if (reached < index) throw new Abandoned();
   }
 
-  /** Draws frame `index`, or with `dry` only goes through it (see the compositor). */
-  private async drawFrame(index: number, dry: boolean, wait: boolean): Promise<void> {
+  /** Goes through frame `index` without drawing it (see the compositor). */
+  private dryFrame(index: number): void {
+    const { fps, motionBlur } = this.setup;
+    const whole = frameTime(index, fps);
+    const times = subframeTimes(index, fps, motionBlur);
+    const compositor = this.compositor;
+    compositor.beginFrame();
+    for (const time of times) {
+      compositor.compose(framePlanAt(this.input, time, whole), time, null, true);
+    }
+    compositor.endFrame();
+  }
+
+  /** Draws frame `index` (with its subframes) to the output. */
+  private async drawFrame(index: number, wait: boolean): Promise<void> {
     const { fps, motionBlur } = this.setup;
     const whole = frameTime(index, fps);
     const times = subframeTimes(index, fps, motionBlur);
     const plans = times.map((time) => framePlanAt(this.input, time, whole));
     const compositor = this.compositor;
     compositor.beginFrame();
-    if (!dry)
-      await this.prepareMedia(
-        plans.flatMap((plan) => plan.layers),
-        wait,
-      );
-    if (dry) {
-      for (const [i, plan] of plans.entries()) compositor.compose(plan, times[i]!, null, true);
-    } else if (plans.length === 1) {
+    await this.prepareMedia(
+      plans.flatMap((plan) => plan.layers),
+      wait,
+    );
+    if (plans.length === 1) {
       compositor.compose(plans[0]!, times[0]!, null, false);
     } else {
       // Every subframe is drawn into `frame` and added into `sum` at 1/N of its value.

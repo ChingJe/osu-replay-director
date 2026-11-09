@@ -302,6 +302,7 @@ export class PreviewRenderer {
       ...(exact ? {} : { warmUpFrames: Math.round(QUICK_WARM_SECONDS * this.input.fps) }),
       waitForMedia: how.wait,
       abandon: how.abandon,
+      yielding: true,
     });
   }
 
