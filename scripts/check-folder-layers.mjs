@@ -76,7 +76,8 @@ function parseJsonc(text) {
 }
 
 const biome = parseJsonc(readFileSync(path.join(root, 'biome.jsonc'), 'utf8'));
-const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+// A checkout with Windows line endings must read like any other: paragraphs end at a blank line.
+const readme = readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n');
 
 /** Checks the folders of one package against its table, the overrides and the README. */
 async function checkPackage(name) {
