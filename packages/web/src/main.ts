@@ -64,7 +64,7 @@ import { revealPlay } from './shell/project-groups.ts';
 import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
-import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
+import type { LibraryPosition, MountedLibrary } from './shell/library-types.ts';
 import { applyAppearance } from './ui/appearance.ts';
 import { answerCloseRequest } from './close-request.ts';
 import type { CloseRequestDeps } from './close-request.ts';
