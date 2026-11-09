@@ -214,13 +214,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
   const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
-  const _inOutControls = io.element;
   const listen = new ListenControl({
     volume: () => config.prefs().volume.listen,
     setVolume: (percent) => config.setListenVolume(percent),
     changed: () => preview.volumeChanged(),
   });
-  const _listenControl = listen.element;
   const versionMenu = new VersionMenu({
     file: config.file,
     toast: (message, kind) => config.toast(message, kind),
@@ -229,7 +227,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     showInProjects: () => config.showInProjects(),
   });
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
-  const _saveStatus = saved.element;
 
   const plans = new PlanSource({
     state,
@@ -238,7 +235,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     boxes: () => preview.boxes(),
     cardFade: (card) => scenes.fade(card),
   });
-  const timing = studioTiming({ state, plans: plans, scenes: () => scenes });
+  const timing = studioTiming({ state, plans, scenes: () => scenes });
   const playhead = new StudioPlayhead({
     state,
     plans,
