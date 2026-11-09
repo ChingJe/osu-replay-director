@@ -1,24 +1,15 @@
-// End-to-end check of the studio's mixer on a synthetic map played by Auto: the Timeline and Mixer
-// tabs (and Shift+6), a track's fader and the number in its header on the timeline being the same
-// value, one step to undo; the Master fader being off while the mix is normalised and back when it
-// is not; the stem faders acting on the selected game sound clips (or all of the track's), saying
-// "mixed" where they differ and keeping the differences with Alt; the meters moving with the sound
-// being played; and the mix an export writes not changing with a track soloed or with the listening
-// volume. Screenshots go to test-results/e2e (and ORD_TIMELINE_SHOTS, when set).
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { ExportQueueItem } from '@ord/core';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exportEnd, mixedAudioHash, watchRenderWindow } from './export-run.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -29,22 +20,9 @@ const TAB = (view: 'timeline' | 'mixer') => `[data-tl-tab="${view}"]`;
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  const before = page.viewportSize()!;
-  await mkdir(screenshotDir, { recursive: true });
-  for (const [width, height] of [
-    [1920, 1080],
-    [1280, 720],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
-    const extra = process.env.ORD_TIMELINE_SHOTS;
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
-    }
-  }
-  await page.setViewportSize(before);
+  await saveShotsAtSizes(page, name, {
+    stable: ['.playback-stage canvas', '[data-studio="timeline"]'],
+  });
 }
 
 /** The audio track that has the game sound, in the saved time line. */

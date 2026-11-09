@@ -9,12 +9,13 @@ import path from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -210,9 +211,8 @@ async function slide(name: string, value: number): Promise<void> {
 }
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
   await waitForStableLayout(page, ['.settings__page']);
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** The key the settings show for shortcut row `id`. */

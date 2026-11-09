@@ -5,7 +5,7 @@
 // from the file with its preview (the parts it holds, the skin it names missing); applied, the
 // export job the player queues has the layout preset's look. A broken file is refused with nothing
 // written, and the old presets of the page's storage become layout presets of the library.
-// Screenshots go to test-results/e2e (and ORD_LAYOUT_PRESET_SHOTS, when set).
+// Screenshots go to test-results/e2e.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
@@ -14,12 +14,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -44,15 +44,8 @@ function mapFile(): string {
   });
 }
 
-async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="library"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_LAYOUT_PRESET_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
 /** Calls a render window channel from the main process, as the render window would. */
 async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
@@ -107,7 +100,6 @@ beforeAll(async () => {
   launched = await launchApp(undefined, () => ({ ORD_TEST_EXPORT_WORKER: '1' }));
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const archive = path.join(
     launched.tempDir,
     'picked',

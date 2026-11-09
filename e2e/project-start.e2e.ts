@@ -6,7 +6,7 @@
 // play the layout preset is deleted: the project, with its media file, is as it was after reopening,
 // the Layouts tab says the layout preset is gone and "Save to layout preset" opens the save dialog; a third
 // play never opened starts from the default look and says why. Screenshots (1920×1080 and
-// 1280×720) go to test-results/e2e (and ORD_PROJECT_START_SHOTS, when set).
+// 1280×720) go to test-results/e2e.
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -18,7 +18,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -26,6 +26,7 @@ import { addElement, choosePicture, placeElement, selectElement } from './studio
 import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { flushSaves, savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -33,7 +34,6 @@ interface ManifestReplay {
   osuPath: string;
 }
 
-const SHOTS = process.env.ORD_PROJECT_START_SHOTS;
 const SIZES = [
   { width: 1920, height: 1080 },
   { width: 1280, height: 720 },
@@ -47,12 +47,7 @@ async function shot(name: string): Promise<void> {
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await waitForStableLayout(page, ['.playback-stage canvas']);
-    const file = `${name}-${size.width}x${size.height}.png`;
-    await page.screenshot({ path: path.join(screenshotDir, file) });
-    if (SHOTS) {
-      await mkdir(SHOTS, { recursive: true });
-      await page.screenshot({ path: path.join(SHOTS, file) });
-    }
+    await saveShot(page, `${name}-${size.width}x${size.height}`);
   }
   await page.setViewportSize(SIZES[0]);
 }
@@ -149,7 +144,6 @@ describeWithLocalData(
           })),
         );
         [first, second, third] = [imported[0]!, imported[1]!, imported[2]!];
-        await mkdir(screenshotDir, { recursive: true });
         const videos = path.join(launched.tempDir, 'videos');
         await mkdir(videos, { recursive: true });
         makeVideo(

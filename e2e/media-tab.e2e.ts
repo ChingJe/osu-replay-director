@@ -5,17 +5,18 @@
 // within a few seconds, and otherwise it goes to the trash, also when the studio is left at once).
 // Deleted files go to a folder of the test (ORD_TEST_TRASH_DIR); on Windows (or with
 // ORD_REAL_TRASH=1) one more test deletes a file of its own library into the system's trash.
-// Screenshots go to test-results/e2e (and ORD_MEDIA_SHOTS).
+// Screenshots go to test-results/e2e.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -27,15 +28,7 @@ const hashes = new Map<string, string>();
 const sha = (name: string): string => hashes.get(name)!;
 const row = (name: string): string => `[data-media="${sha(name)}"]`;
 
-async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, `media-${name}.png`) });
-  const extra = process.env.ORD_MEDIA_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `media-${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> => saveShot(page, `media-${name}`);
 
 /** Puts a picture of one colour in the library (not in the project). */
 async function addToLibrary(name: string, colour: [number, number, number, number]): Promise<void> {

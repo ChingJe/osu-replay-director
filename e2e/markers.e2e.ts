@@ -12,11 +12,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5, syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -138,8 +139,7 @@ describe('timeline markers', () => {
     const tipBox = await tip.boundingBox();
     const trackBox = await page.locator('[data-player="timeline"]').boundingBox();
     expect(tipBox!.y).toBeGreaterThanOrEqual(trackBox!.y + trackBox!.height);
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'player-markers.png') });
+    await saveShot(page, 'player-markers');
   });
 
   it('jumps with N only to the kinds shown', async () => {
@@ -181,7 +181,7 @@ describe('timeline markers', () => {
       page,
       (now) => !now.playing && Math.abs(now.time - (failTime - 1000)) < 2,
     );
-    await page.screenshot({ path: path.join(screenshotDir, 'player-fail-flag.png') });
+    await saveShot(page, 'player-fail-flag');
   });
 
   it("says that Auto's timeline has no markers", async () => {

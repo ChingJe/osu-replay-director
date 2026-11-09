@@ -9,13 +9,14 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, importFiles, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { newestStoredProject, savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -31,11 +32,10 @@ const SIZES = [
 
 /** Screenshots of the page at both sizes (set before the interaction that leads to them). */
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(screenshotDir, `projects-${name}-${size.width}.png`) });
+    await saveShot(page, `projects-${name}-${size.width}`);
   }
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.waitForTimeout(150);

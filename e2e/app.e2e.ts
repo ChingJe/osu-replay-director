@@ -8,8 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleOsuFile } from '../test-support/osu-file.ts';
 import { wavFile } from '../test-support/wav.ts';
-import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { saveShot } from './shots.ts';
 
 const SET_ID = 'e2e set';
 const AUDIO_BYTES = 'fake audio bytes for the protocol test';
@@ -377,8 +378,7 @@ describe('desktop app', () => {
   });
 
   it('saves a screenshot and logged no console errors', async () => {
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'library.png') });
+    await saveShot(page, 'library');
     expect(launched.consoleErrors).toEqual([]);
   });
 });

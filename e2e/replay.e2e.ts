@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
-import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { SYNTHETIC_TIMES, clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -23,6 +23,7 @@ import {
   syntheticLazerReplayFile,
   syntheticReplayFile,
 } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -118,8 +119,7 @@ describe('replays', () => {
     expect(listed[0]?.text).toContain('5x');
     expect(listed[2]?.text).toContain('FL');
     expect(listed[3]?.text).toContain('AP');
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'library-replays.png') });
+    await saveShot(page, 'library-replays');
 
     // The replays tab lists all five, the one without a beatmap with its MD5.
     await page.click('[data-tab="replays"]');
@@ -132,7 +132,7 @@ describe('replays', () => {
       'Someone - Another Song [Insane].osr',
     );
     expect(await page.$$('#replay-panel [data-action="play-replay"]')).toHaveLength(0);
-    await page.screenshot({ path: path.join(screenshotDir, 'library-replays-tab.png') });
+    await saveShot(page, 'library-replays-tab');
     await page.click('[data-tab="beatmaps"]');
   });
 
@@ -146,7 +146,7 @@ describe('replays', () => {
     await page.keyboard.press('Digit6');
     await waitForPlayback(page, (state) => state.speed === 2);
     await waitForPlayback(page, (state) => state.time > 2600);
-    await page.screenshot({ path: path.join(screenshotDir, 'replay-playing.png') });
+    await saveShot(page, 'replay-playing');
 
     const end = await waitForPlayback(
       page,
@@ -197,7 +197,7 @@ describe('replays', () => {
     ];
     for (const { time, name } of shots) {
       await clickTimeline(page, time, range);
-      await page.screenshot({ path: path.join(screenshotDir, name) });
+      await saveShot(page, name);
     }
   });
 

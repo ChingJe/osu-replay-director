@@ -9,7 +9,7 @@
 // player, a redraw never losing what is typed), inserts tokens at the caret, counts and warns,
 // copies the text filled in and undoes typing as one step; and the design and the YouTube
 // templates saved as a thumbnail style come back when that layout preset is applied.
-// Screenshots go to test-results/e2e (and ORD_THUMBNAIL_SHOTS, when set).
+// Screenshots go to test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
@@ -18,11 +18,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav } from './synthetic-map.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -53,12 +54,7 @@ async function shot(name: string): Promise<void> {
   // The canvas is drawn once its fonts have loaded and the play's data is read.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_THUMBNAIL_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
+  await saveShot(page, name);
 }
 
 /** Answers the next save dialogs with `file`. */
@@ -127,7 +123,6 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Thumbnail Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
   await writeFile(

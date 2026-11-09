@@ -5,7 +5,7 @@
 // twice with the same pixels in every frame, and the pictures show where they were put. A job
 // whose picture is gone fails, naming it. The look is saved as a layout preset, exported with its
 // pictures and imported into a fresh library, where the same job draws the same pixels.
-// Screenshots go to test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
+// Screenshots go to test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem, StoredLayoutPreset } from '@ord/core';
@@ -14,9 +14,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { SVG_FILE, makeGif, makePng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import {
   addElement,
   choosePicture as pickPicture,
@@ -27,6 +26,7 @@ import {
   savedLayout,
 } from './studio-elements.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 const framesDir = exportFramesDir('custom-elements');
 
@@ -55,15 +55,8 @@ let launched: LaunchedApp;
 let page: Page;
 let pictures: string;
 
-async function shot(name: string, target: Page = page): Promise<void> {
-  await waitForStableLayout(target, ['.playback-stage canvas', '[data-studio="library"]']);
-  await target.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_CUSTOM_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await target.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string, target: Page = page): Promise<unknown> =>
+  saveShot(target, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
 const add = (type: 'text' | 'image' | 'logo'): Promise<string> => addElement(page, type);
@@ -78,7 +71,6 @@ const place = (id: string, x: number, y: number): Promise<void> => placeElement(
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await mkdir(screenshotDir, { recursive: true });
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });
   await writeFile(path.join(pictures, 'Banner.png'), PNG);

@@ -20,12 +20,13 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -52,7 +53,7 @@ async function shot(name: string): Promise<void> {
   ] as const) {
     await page.setViewportSize({ width, height });
     await waitForStableLayout(page, ['.playback-stage canvas']);
-    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
+    await saveShot(page, `${name}-${width}`);
   }
   await page.setViewportSize(before);
 }

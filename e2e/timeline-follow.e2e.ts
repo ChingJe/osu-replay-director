@@ -1,15 +1,11 @@
-// End-to-end check of the timeline's playhead: it is drawn over the lanes only (never over the head
-// column, and not at all while out of the part shown), it follows playback by turning a page, a jump
-// to a time out of view brings it in, and scrolling by hand pauses the following until the next jump
-// or the next start of playback. Screenshots go to test-results/e2e.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -110,7 +106,7 @@ describe('the playhead on the timeline', () => {
     const near = (await playheadBox())!;
     expect(near.x + near.width).toBeGreaterThanOrEqual(await headEdge());
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
-    await page.screenshot({ path: path.join(screenshotDir, 'timeline-playhead-left-edge.png') });
+    await saveShot(page, 'timeline-playhead-left-edge');
     await scrollTo(0);
   });
 

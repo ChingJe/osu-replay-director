@@ -1,19 +1,12 @@
-// End-to-end check of the library's song preview: the switch in the top bar (on by default,
-// F3 toggles it, remembered), the preview that plays the selected beatmap's song from its
-// preview time and goes round (fade in, play, fade out, rest, again from the preview point) until
-// another song is selected or the switch is turned off, and that opening the player stops it.
-// The audio is muted (ORD_MUTE_AUDIO), so the tests read the audio elements the page makes
-// (recorded by a script run before the page's own): their source, position, volume and whether
-// they play. The fake library's songs are 3 s long with the preview point at 1 s.
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, screenshotDir } from './launch.ts';
+import { importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 const SET_COUNT = 4;
 /** The default volumes (50 % master, 80 % music) as a gain. */
@@ -33,8 +26,7 @@ interface AudioState {
 }
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** Every audio element the page played, oldest first. */

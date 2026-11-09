@@ -1,18 +1,8 @@
-// End-to-end check of the fades of a clip on the timeline: the small handles at the top corners of
-// a gameplay clip fade its picture, and its game sound fades with it (linked fades) unless Alt is
-// held or the link's fades are unlinked in the inspector; the inspector shows the Picture and
-// Sound sections of a play and the signal path of a game sound; and the preview draws the picture
-// in the middle of a fade as an export does, neither black nor in full. Screenshots go to
-// test-results/e2e (and ORD_TIMELINE_SHOTS, when set).
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import type { LaunchedApp } from './launch.ts';
-import { screenshotDir } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import {
   comparePreviewWithExport,
   onFrameGrid,
@@ -23,6 +13,7 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { dragTo, savedTimeline, savedWhen } from './timeline-parts.ts';
+import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -31,22 +22,9 @@ let from = 0;
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  const before = page.viewportSize()!;
-  await mkdir(screenshotDir, { recursive: true });
-  for (const [width, height] of [
-    [1920, 1080],
-    [1280, 720],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
-    const extra = process.env.ORD_TIMELINE_SHOTS;
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
-    }
-  }
-  await page.setViewportSize(before);
+  await saveShotsAtSizes(page, name, {
+    stable: ['.playback-stage canvas', '[data-studio="timeline"]'],
+  });
 }
 
 /** The play on the main track and the game sound linked to it, in a saved time line. */

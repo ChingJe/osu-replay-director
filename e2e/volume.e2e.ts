@@ -5,11 +5,12 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -77,8 +78,7 @@ describe('the volume popover', () => {
     expect(after.playing).toBe(false);
     expect(await storedVolume()).toEqual({ master: 40, music: 30, effects: 80, listen: 80 });
     expect(await page.textContent('[data-volume="popover"]')).toContain('40');
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'volume-popover.png') });
+    await saveShot(page, 'volume-popover');
 
     // Esc closes the popover alone, back on its button.
     await page.keyboard.press('Escape');
@@ -121,7 +121,6 @@ describe('the studio’s listening volume', () => {
     expect(await page.textContent('[data-studio="listen-read"]')).toBe('80%');
     await gainIs(0.8);
     expect(await page.textContent('[data-studio="listen"]')).toContain('not in the video');
-    await mkdir(screenshotDir, { recursive: true });
     for (const [width, height] of [
       [1920, 1080],
       [1280, 720],
@@ -130,7 +129,7 @@ describe('the studio’s listening volume', () => {
       // A narrow window keeps only the mute button, so the In and Out controls keep their room.
       await expect.poll(() => page.isVisible(LISTEN)).toBe(width >= 1500);
       expect(await page.isVisible('[data-studio="listen-mute"]')).toBe(true);
-      await page.screenshot({ path: path.join(screenshotDir, `studio-listen-${width}.png`) });
+      await saveShot(page, `studio-listen-${width}`);
     }
   });
 

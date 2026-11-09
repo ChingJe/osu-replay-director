@@ -1,33 +1,19 @@
-// End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
-// its folders (collapsed, expanded, a unit of a group row moved, a member moved alone), dropping a
-// track into a folder with the insertion line and the status line (and Esc), a linked sound moved
-// with Alt so that both sides show their offset and "Into sync" takes it away, the Draw order list
-// and the numbers of the headers, the razor and the keys, and the window at 1280×720.
-// Screenshots go to test-results/e2e (and ORD_TIMELINE_SHOTS, when set).
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
-async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_TIMELINE_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="timeline"]'] });
 
 /** The time line the page keeps for the play. */
 async function saved(): Promise<EditTimeline> {

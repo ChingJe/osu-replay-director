@@ -373,8 +373,9 @@ None of these are needed for normal use.
 
 The end-to-end tests also read a few variables that the scripts set for
 themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`),
-and `ORD_*_SHOTS` switches that save extra screenshots of a test; none of them
-is needed to run the tests.
+and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
+save (they always save them to `test-results/e2e`). None of them is needed to
+run the tests.
 
 ## Disclaimer
 

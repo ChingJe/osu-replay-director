@@ -1,18 +1,12 @@
-// End-to-end check of what clears the studio's selection and what the inspector shows then: a
-// click on the black around the picture, on the empty part of a lane, between the tracks or below
-// them (not a drag), and Ctrl+Shift+A; the inspector goes back to the Project (with its In and
-// Out). A double press on a gap selects it ("Empty space"). The In and Out buttons under the
-// monitor do what the keys do and show the marks and their length.
-// Screenshots go to test-results/e2e.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -51,7 +45,7 @@ async function selectClip(): Promise<void> {
 
 async function shot(name: string): Promise<void> {
   await waitForStableLayout(page, ['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(page, name);
 }
 
 beforeAll(async () => {

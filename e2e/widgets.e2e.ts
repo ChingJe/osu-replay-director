@@ -10,11 +10,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { LEADERBOARD, PP_PER_OBJECT, fakeOnlineAnswers } from './fake-online.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -33,7 +34,7 @@ const CUT_MARGIN = 12;
 
 async function screenshotFrame(name: string, cuts: boolean): Promise<void> {
   const canvas = page.locator('canvas.game-canvas');
-  await canvas.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(canvas, name);
   if (!cuts) return;
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
@@ -41,8 +42,7 @@ async function screenshotFrame(name: string, cuts: boolean): Promise<void> {
   for (const [widget, rect] of Object.entries(WIDGET_CUTS)) {
     const x = Math.max(0, rect.x - CUT_MARGIN);
     const y = Math.max(0, rect.y - CUT_MARGIN);
-    await page.screenshot({
-      path: path.join(screenshotDir, `${name}-${widget}.png`),
+    await saveShot(page, `${name}-${widget}`, {
       clip: {
         x: box.x + x * scale,
         y: box.y + y * scale,
@@ -99,7 +99,6 @@ describe('the information widgets', () => {
     expect(playing.widgets!.leaderboard).not.toBeNull();
     await page.keyboard.press('Space');
     const { range } = await waitForPlayback(page, (state) => !state.playing);
-    await mkdir(screenshotDir, { recursive: true });
     for (const time of [2300, 1200]) {
       await clickTimeline(page, time, range);
       const state = await waitForPlayback(page, (snapshot) => !snapshot.playing);

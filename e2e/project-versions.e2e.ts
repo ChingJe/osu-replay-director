@@ -1,20 +1,12 @@
-// End-to-end check of the versions of a play's project in the studio: a play with no file is an
-// unsaved draft until its first change makes a version named for the play; Save as… (Ctrl+Shift+S)
-// copies it under a name checked against the play's other versions and goes on in the copy; the
-// header's menu switches between the versions (the open one's changes written first, the history
-// started again); F2 renames without making the version the one opened by default; opening the
-// play again opens the version edited last; a version deleted while open becomes a draft that
-// keeps its changes. Screenshots go to test-results/e2e.
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -24,10 +16,9 @@ const DIALOG = 'dialog[data-dialog="version-name"]';
 const FIELD = `${DIALOG} [data-field="version-name"]`;
 
 async function shot(name: string, size?: { width: number; height: number }): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
   if (size !== undefined) await page.setViewportSize(size);
   await waitForStableLayout(page, ['.playback-stage .preview-canvas']);
-  await page.screenshot({ path: path.join(screenshotDir, `project-versions-${name}.png`) });
+  await saveShot(page, `project-versions-${name}`);
 }
 
 const headerName = (): Promise<string> => page.locator(`${NAME} .studio-project__text`).innerText();

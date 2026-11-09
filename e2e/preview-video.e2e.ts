@@ -15,7 +15,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { drawnFrameHashes, runExport } from './export-run.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
@@ -29,6 +29,7 @@ import {
 } from './studio-elements.ts';
 import { COLOURS, VIDEO_MS, colourName, ffmpeg, makeVideo } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -151,9 +152,7 @@ async function playReading(
   while (Date.now() < until) {
     if (shotAt.length > 0 && Date.now() >= shotAt[0]!) {
       shotAt.shift();
-      await page.screenshot({
-        path: path.join(screenshotDir, `preview-video-${shots}-${2 - shotAt.length}.png`),
-      });
+      await saveShot(page, `preview-video-${shots}-${2 - shotAt.length}`);
     }
     const read = await readBox(box);
     seen.push({ ...read, before: read.before - clip.start, after: read.after - clip.start });
@@ -199,7 +198,7 @@ async function editedBoxIsTheExports(
     after = state.hash!;
   }
   expect(after).not.toBe(before);
-  await page.screenshot({ path: path.join(screenshotDir, `preview-video-${name}-edited.png`) });
+  await saveShot(page, `preview-video-${name}-edited`);
   // And it is the export's frame, bit for bit, at frames of each colour.
   const first = onFrameGrid(clip.start + where - 680);
   const offsets = [80, 380, 680, 1080, 1580];
@@ -225,7 +224,6 @@ async function editedBoxIsTheExports(
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await mkdir(screenshotDir, { recursive: true });
   videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(

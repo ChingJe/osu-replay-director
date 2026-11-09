@@ -1,24 +1,19 @@
-// End-to-end checks of the help: every "?" on the library screen has a section
-// in the manual and opens it there; the manual's search; Esc; and the shortcut
-// list, which must show exactly the rows of the tables the key handling uses;
-// and the manual beside the player, whose Space and Esc must stay in the drawer.
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rowLabels, shortcutGroups } from '../packages/web/src/keys/shortcuts.ts';
 import { HELP_TOPICS } from '../packages/web/src/help/topics.ts';
 import { makePlayableStable } from './fake-osu.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 beforeAll(async () => {

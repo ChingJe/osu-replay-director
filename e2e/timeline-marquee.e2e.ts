@@ -1,15 +1,10 @@
-// End-to-end check of the box dragged on the timeline from empty space: it selects the clips it
-// touches (not only those it holds whole); Shift adds, Ctrl toggles; a box over nothing clears the
-// selection; a click without a drag still puts the playhead there and clears the selection; the
-// lanes scroll while the pointer is held at their edge; Esc takes the box back. Screenshots go to
-// test-results/e2e.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -23,7 +18,7 @@ const selected = (): Promise<string[]> =>
 
 async function shot(name: string): Promise<void> {
   await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(page, name);
 }
 
 interface Box {

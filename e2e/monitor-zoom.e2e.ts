@@ -1,18 +1,12 @@
-// End-to-end check of the monitor's zoom and pan on a synthetic map played by Auto: the menu in
-// the header (Fit, 50, 100, 200, 400 %), Ctrl+wheel about the pointer, panning with the middle
-// button and with Space (a Space that did not pan still plays and pauses), Shift+Z back to Fit,
-// a clip dragged at 200 % moving by exactly what the pointer moved in the picture's own pixels,
-// and the note that a playing picture is of lower resolution once it is zoomed past 100 %.
-// Screenshots at 1920×1080 and 1280×720 go to test-results/e2e.
-import path from 'node:path';
 import type { VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -26,7 +20,7 @@ const stageBox = async () => (await page.locator('.playback-stage').boundingBox(
 
 async function shot(name: string): Promise<void> {
   await waitForStableLayout(page, [CANVAS, '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(page, name);
 }
 
 /** Chooses `label` in the zoom menu. */

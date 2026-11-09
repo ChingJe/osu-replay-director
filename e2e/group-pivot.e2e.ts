@@ -1,22 +1,13 @@
-// End-to-end check of a group's pivot in the studio: two text elements are grouped, the group is
-// scaled 150 % and turned 20°, and the pivot is changed in the property panel (Auto, Fixed, typed
-// X and Y) and by dragging the cross on the monitor. Whatever is done to the pivot, the members
-// stay where they are on the picture at the playhead (the group box on the monitor, and the
-// centres the saved time line gives them), the cross follows the pointer, one Ctrl+Z takes a
-// change back and Esc takes back a drag. An automatic pivot's cross cannot be dragged and says
-// how to make it movable. Screenshots at 1920×1080 and 1280×720 go to test-results/e2e (and
-// ORD_PIVOT_SHOTS, if set).
-import { copyFile, mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { EditTimeline, Vec2, VideoClip, VideoGroup } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { addElement, openAutoStudio, placeElement, savedLayout } from './studio-elements.ts';
 import { rulerBox, savedTimeline, xOfTime } from './timeline-parts.ts';
 import { savedProjectWhen } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -44,13 +35,7 @@ async function setSize(width: number, height: number): Promise<void> {
 }
 
 async function shoot(name: string, width: number, height: number): Promise<void> {
-  const file = `pivot-${name}-${width}x${height}.png`;
-  await page.screenshot({ path: path.join(screenshotDir, file) });
-  const extra = process.env.ORD_PIVOT_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await copyFile(path.join(screenshotDir, file), path.join(extra, file));
-  }
+  await saveShot(page, `pivot-${name}-${width}x${height}`);
 }
 
 /** The page point of the reference point `ref` on the monitor. */

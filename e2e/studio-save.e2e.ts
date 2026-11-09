@@ -6,11 +6,12 @@ import { chmod } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { lastSavedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -40,7 +41,7 @@ const text = (): Promise<string> => page.locator(chip).innerText();
 
 async function shot(name: string): Promise<void> {
   await waitForStableLayout(page, ['.playback-stage .preview-canvas']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`), clip: topBar() });
+  await saveShot(page, name, { clip: topBar() });
 }
 
 /** The top bar's strip of the page, for the screenshots of the chip. */
@@ -92,8 +93,7 @@ describe('the save state in the header', () => {
         expect(bar.over, `${width} ${label}: the bar overflows`).toBe(false);
         expect(bar.title, `${width} ${label}: the title is still there`).toBe(0);
         expect(bar.name, `${width} ${label}: the name is gone`).toBeGreaterThan(30);
-        await page.screenshot({
-          path: path.join(screenshotDir, `studio-save-bar-${width}-${label}.png`),
+        await saveShot(page, `studio-save-bar-${width}-${label}`, {
           clip: { x: 0, y: 0, width, height: 44 },
         });
       }

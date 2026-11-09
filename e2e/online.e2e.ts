@@ -11,7 +11,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -19,6 +19,7 @@ import {
   syntheticBeatmapMd5,
   syntheticReplayFrames,
 } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -346,8 +347,7 @@ async function loadLeaderboard(settled: string): Promise<void> {
 }
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** Screenshots at the two window sizes the screens are designed for, then back to the usual one. */

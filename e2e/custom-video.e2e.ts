@@ -6,8 +6,8 @@
 // the video; the render window draws it twice with the same pixels in every frame, the colours
 // of the times they belong to, looping; the WebM draws the same colours. The look travels with a
 // layout preset into a fresh library and draws the same there. Screenshots go to
-// test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+// test-results/e2e.
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement, StoredLayoutPreset } from '@ord/core';
@@ -25,9 +25,8 @@ import {
   runExport,
   transitionWindows,
 } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -41,6 +40,7 @@ import {
   pixelAt,
 } from './test-videos.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { saveShot, keepShot } from './shots.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -53,15 +53,8 @@ let launched: LaunchedApp;
 let page: Page;
 let videos: string;
 
-async function shot(name: string, target: Page = page): Promise<void> {
-  await waitForStableLayout(target, ['.playback-stage canvas', '[data-studio="library"]']);
-  await target.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_CUSTOM_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await target.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string, target: Page = page): Promise<unknown> =>
+  saveShot(target, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
 /** Imports the synthetic map into `app`'s library and opens Auto on it in the studio, paused. */
 async function openStudio(app: LaunchedApp): Promise<void> {
@@ -177,7 +170,6 @@ const TIMES = [250, 750, 1250, 1750, 2250, 2750, 3750];
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await mkdir(screenshotDir, { recursive: true });
   videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(
@@ -305,11 +297,7 @@ describeWithFfmpeg('the video element', () => {
       (start + 1250) / 1000,
       path.join(frames, 'blue.png'),
     );
-    const extra = process.env.ORD_CUSTOM_SHOTS;
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await copyFile(path.join(frames, 'blue.png'), path.join(extra, 'custom-video-export.png'));
-    }
+    await keepShot(path.join(frames, 'blue.png'), 'custom-video-export');
   });
 
   it('holds its last frame when not looping, and draws a WebM the same', async () => {

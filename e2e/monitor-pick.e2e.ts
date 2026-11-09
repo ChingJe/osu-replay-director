@@ -8,20 +8,21 @@
 // one Ctrl+Z; a group scaled 150 % and turned 20° leaves a dragged member under the pointer; a
 // locked track cannot be picked; dragging an animated clip sets a keyframe; and a picture in
 // picture is made by splitting the play, moving the half to a new track and scaling it down.
-// Screenshots at 1920×1080 and 1280×720 go to test-results/e2e (and ORD_MONITOR_SHOTS, if set).
-import { copyFile, mkdir } from 'node:fs/promises';
+// Screenshots at 1920×1080 and 1280×720 go to test-results/e2e.
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng } from '../test-support/images.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { addElement, choosePicture, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
 import { rulerBox, savedTimeline } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -61,15 +62,9 @@ async function setSize(width: number, height: number): Promise<void> {
   await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
 }
 
-/** Saves the screenshot `name` for the window size `width`×`height` (and into ORD_MONITOR_SHOTS, if set). */
+/** Saves the screenshot `name` for the window size `width`×`height`. */
 async function shoot(name: string, width: number, height: number): Promise<void> {
-  const file = `monitor-${name}-${width}x${height}.png`;
-  await page.screenshot({ path: path.join(screenshotDir, file) });
-  const extra = process.env.ORD_MONITOR_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await copyFile(path.join(screenshotDir, file), path.join(extra, file));
-  }
+  await saveShot(page, `monitor-${name}-${width}x${height}`);
 }
 
 /** The screenshots `name` at both sizes (`prepare` brings the page to the state to show). */

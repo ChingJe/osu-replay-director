@@ -4,8 +4,8 @@
 // history, a keyframe at the playhead for a property that has keys); the Media tab, adding a
 // sound file as a clip and a picture as an element; a file taken out of the library (the clip
 // shows red, the monitor draws the Media offline card) and replaced (times, transform,
-// keyframes, group and link stay). Screenshots go to test-results/e2e (and ORD_PANEL_SHOTS).
-import { copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+// keyframes, group and link stay). Screenshots go to test-results/e2e.
+import { copyFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Animated, AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -13,33 +13,22 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { dragField, largestPerPixel } from './field-drag.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
+import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  const before = page.viewportSize()!;
-  for (const [width, height] of [
-    [1920, 1080],
-    [1280, 720],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
-    const extra = process.env.ORD_PANEL_SHOTS;
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
-    }
-  }
-  await page.setViewportSize(before);
+  await saveShotsAtSizes(page, name, {
+    stable: ['.playback-stage canvas', '[data-studio="timeline"]'],
+  });
   await waitForStableLayout(page, ['[data-studio="timeline"]']);
   // The lanes are laid out again after the resizes: the next step measures the ruler.
   await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });

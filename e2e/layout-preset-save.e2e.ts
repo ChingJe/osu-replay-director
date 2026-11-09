@@ -12,7 +12,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -20,6 +20,7 @@ import { savedProject, savedProjectWhen } from './saved.ts';
 import { addElement, choosePicture, playerJob, selectElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { makeVideo } from './test-videos.ts';
+import { saveShot } from './shots.ts';
 
 const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
@@ -53,7 +54,7 @@ async function shotAtFullHd(name: string): Promise<void> {
   const before = page.viewportSize()!;
   await page.setViewportSize({ width: 1920, height: 1080 });
   await waitForStableLayout(page, ['.playback-stage canvas']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(page, name);
   await page.setViewportSize(before);
   await waitForStableLayout(page, ['.playback-stage canvas']);
 }
@@ -74,7 +75,6 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(
@@ -203,9 +203,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
       expect(there.length).toBeGreaterThan(0);
       expect(JSON.stringify(there[0]!.transform)).toBe(JSON.stringify(was[0]!.transform));
       await waitForStableLayout(page, ['.preview-canvas']);
-      await page.screenshot({
-        path: path.join(screenshotDir, 'layout-preset-save-new-studio.png'),
-      });
+      await saveShot(page, 'layout-preset-save-new-studio');
     });
 
     it('is drawn by the player, with the studio closed, as the studio has it', async () => {

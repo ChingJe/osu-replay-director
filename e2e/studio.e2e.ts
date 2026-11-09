@@ -8,7 +8,7 @@
 // key trail selected, and the map info bar, hidden, is added back from the elements. Every step
 // is checked in the export job the player queues (the render window is stood in for, as in
 // export.e2e.ts), so that what the studio shows is what is exported.
-// Screenshots of each state go to test-results/e2e (and ORD_STUDIO_SHOTS, when set).
+// Screenshots of each state go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportWork, IpcResult, PlacedElement, VideoLayout } from '@ord/core';
@@ -17,15 +17,15 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -54,15 +54,8 @@ function longOsuFile(): string {
   });
 }
 
-async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_STUDIO_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="timeline"]'] });
 
 /** The project the page keeps for the play (its storage), as the studio last saved it. */
 async function savedProject(): Promise<{
@@ -149,7 +142,6 @@ beforeAll(async () => {
   launched = await launchApp(undefined, () => ({ ORD_TEST_EXPORT_WORKER: '1' }));
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Studio Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
   await writeFile(

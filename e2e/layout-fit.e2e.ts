@@ -10,10 +10,11 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { STABLE_FOLDER, SHARED_OSU, makePlayableLazer, makePlayableStable } from './fake-osu.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 /** The fake lazer helper is a POSIX script (see sources.e2e.ts); Windows reads stable only. */
 const onWindows = process.platform === 'win32';
@@ -31,8 +32,7 @@ let launched: LaunchedApp;
 let page: Page;
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /**

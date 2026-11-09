@@ -3,17 +3,18 @@
 // plays; the filter panel, the condition chips and the search syntax edit the same filter;
 // deleting asks first (and can be told not to); no window from 1280×720 up scrolls sideways.
 // One screenshot per theme and list style.
-import { mkdir, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, screenshotDir } from './launch.ts';
+import { importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 const SET_COUNT = 60;
 /** The fake library's sets plus the stable one. */
@@ -27,8 +28,7 @@ let page: Page;
 let library: FakeLibrary;
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** Chooses a theme and a list style in the settings' Appearance category. */

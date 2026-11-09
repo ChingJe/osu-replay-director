@@ -1,18 +1,13 @@
-// End-to-end check of Auto's options inside the studio: "Auto options" in the top bar opens the
-// natural cursor's panel, floating over the monitor (the studio's grid has no column for it), a
-// change in it regenerates the play and the monitor draws the new cursor, and the button or Esc
-// closes it again.
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -60,8 +55,7 @@ describe("Auto's options in the studio", () => {
     // It is what the player's panel is: the same controls, and the picture is not covered by
     // anything else at its centre.
     expect(await page.isVisible('[data-select="natural-preset"]')).toBe(true);
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'studio-auto-options.png') });
+    await saveShot(page, 'studio-auto-options');
   });
 
   /** The pixels of the picture the preview has drawn exactly. */

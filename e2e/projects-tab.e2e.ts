@@ -4,15 +4,16 @@
 // folded, a version can be copied (the copy becomes the newest), renamed (which version is the
 // newest does not change) and deleted, the search keeps the versions that match, and a play whose
 // beatmap is not in the library cannot be opened. Screenshots go to test-results/e2e.
-import { mkdir, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -30,13 +31,10 @@ const SIZES = [
 ] as const;
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.waitForTimeout(250);
-    await page.screenshot({
-      path: path.join(screenshotDir, `projects-tab-${name}-${size.width}.png`),
-    });
+    await saveShot(page, `projects-tab-${name}-${size.width}`);
   }
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.waitForTimeout(150);

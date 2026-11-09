@@ -14,6 +14,38 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
 export const screenshotDir = path.join(root, 'test-results', 'e2e');
 
+/** Waits `ms` milliseconds in the test process (not in the page). */
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+/** How a polling helper waits: the app on a busy machine may need much longer than on a quiet one. */
+export interface UntilOptions {
+  /** Gives up after this many milliseconds (default 20 s). */
+  timeoutMs?: number;
+  /** Looks again after this many milliseconds (default 50). */
+  intervalMs?: number;
+}
+
+/**
+ * Reads with `read` again and again until `check` accepts what it answers, and answers that
+ * value. Fails with the last value read when `timeoutMs` pass first. Use it to wait for the app
+ * to have done something (saved a file, redrawn) instead of sleeping for a guessed time.
+ */
+export async function until<T>(
+  read: () => Promise<T>,
+  check: (value: T) => boolean,
+  { timeoutMs = 20_000, intervalMs = 50 }: UntilOptions = {},
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await read();
+    if (check(value)) return value;
+    if (Date.now() > deadline)
+      throw new Error(`Never matched within ${timeoutMs} ms: ${JSON.stringify(value)}`);
+    await sleep(intervalMs);
+  }
+}
+
 /** Calls `channel` from `page` through its `window.ord` and answers the result as it came. */
 export async function invokeResult<C extends IpcChannel>(
   page: Page,

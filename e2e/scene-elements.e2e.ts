@@ -20,9 +20,9 @@
 //   its failure effect) in those scenes, and nothing of them in the failure effect or the
 //   gameplay.
 //
-// Screenshots go to test-results/e2e (and ORD_SCENE_ELEMENT_SHOTS, when set).
+// Screenshots go to test-results/e2e.
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
 import { cardMix } from '../packages/core/src/edit/plan/card-mix.ts';
@@ -54,7 +54,7 @@ import {
   runExport,
   transitionWindows,
 } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -83,6 +83,7 @@ import {
 import type { ProgramClip } from '../test-support/program-settings.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { saveShot, keepShot } from './shots.ts';
 
 const CANVAS = '.playback-stage canvas.preview-canvas';
 const MONITOR = '[data-studio="monitor"]';
@@ -146,12 +147,7 @@ let job: ExportJob;
 /** A screenshot named `name`, once the parts `ready` (the studio's by default) are laid out. */
 async function shot(name: string, ready = [CANVAS, '[data-studio="library"]']): Promise<void> {
   await waitForStableLayout(page, ready);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_SCENE_ELEMENT_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
+  await saveShot(page, name);
 }
 
 /** Sets the inspector's field `field` to `value` and commits it. */
@@ -442,7 +438,6 @@ function addedSound(a: Float32Array, b: Float32Array, from: number, to: number):
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await mkdir(screenshotDir, { recursive: true });
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });
   for (const [name, bytes] of Object.entries(PICTURES)) {
@@ -627,12 +622,11 @@ describeWithFfmpeg('the elements of the scenes', () => {
 
     // A frame of each scene, for the eye.
     await mkdir(framesDir, { recursive: true });
-    const extra = process.env.ORD_SCENE_ELEMENT_SHOTS;
     for (const scene of ['playerCard', 'results'] as const) {
       const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === scene)!;
       const png = path.join(framesDir, `export-${scene}.png`);
       extractFrame(path.join(out, first.fileName), (clip.start + clip.duration / 2) / 1000, png);
-      if (extra) await copyFile(png, path.join(extra, `export-${scene}.png`));
+      await keepShot(png, `export-${scene}`);
     }
   });
 
@@ -972,12 +966,11 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       });
     }
     await mkdir(framesDir, { recursive: true });
-    const extra = process.env.ORD_SCENE_ELEMENT_SHOTS;
     for (const scene of ['beatmapCard', 'results'] as const) {
       const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === scene)!;
       const png = path.join(framesDir, `export-failed-${scene}.png`);
       extractFrame(files.with, (clip.start + clip.duration / 2) / 1000, png);
-      if (extra) await copyFile(png, path.join(extra, `export-failed-${scene}.png`));
+      await keepShot(png, `export-failed-${scene}`);
     }
     expect(launched.consoleErrors).toEqual([]);
   });

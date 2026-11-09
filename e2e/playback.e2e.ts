@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
@@ -19,6 +19,7 @@ import {
   clickTrackWav,
   syntheticOsuFile,
 } from './synthetic-map.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -85,10 +86,9 @@ describe('Auto playback', () => {
 
   it('shows the circles, the slider and the spinner where the playhead is moved', async () => {
     const { range } = (await playbackSnapshot(page))!;
-    await mkdir(screenshotDir, { recursive: true });
     for (const [name, time] of Object.entries(SYNTHETIC_TIMES)) {
       await clickTimeline(page, time, range);
-      await page.screenshot({ path: path.join(screenshotDir, `playback-${name}.png`) });
+      await saveShot(page, `playback-${name}`);
     }
     // Moved back into the map, the objects before the playhead are judged and the rest are not.
     const middle = await playbackSnapshot(page);
@@ -178,9 +178,7 @@ describe('Auto playback', () => {
       expect(overlaps, toastWhere).toBe(false);
       expect(toast.y, toastWhere).toBeGreaterThanOrEqual(top.y - 0.5);
       expect(toast.y + toast.height, toastWhere).toBeLessThanOrEqual(top.y + top.height + 0.5);
-      await page.screenshot({
-        path: path.join(screenshotDir, `playback-frame-${width}x${height}.png`),
-      });
+      await saveShot(page, `playback-frame-${width}x${height}`);
     }
   });
 

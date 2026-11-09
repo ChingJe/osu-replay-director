@@ -23,12 +23,13 @@ import {
   fakeOnlineAnswers,
   onlineAsks as askedOnline,
 } from './fake-online.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -88,12 +89,11 @@ function colourCounts(picture: Buffer, colours: readonly Rgba[]): Promise<number
 async function boardShot(name: string): Promise<Buffer> {
   // The one shown: the studio's preview draws in place of the player's own.
   const canvas = page.locator('canvas.game-canvas:visible');
-  await canvas.screenshot({ path: path.join(screenshotDir, `${name}-frame.png`) });
+  await saveShot(canvas, `${name}-frame`);
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
   const scale = box.width / 1920;
-  return page.screenshot({
-    path: path.join(screenshotDir, `${name}.png`),
+  return saveShot(page, name, {
     clip: {
       x: box.x + BOARD.x * scale,
       y: box.y + BOARD.y * scale,
@@ -166,7 +166,6 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     await page.waitForSelector('.playback:not([data-studio])');
     const { range } = await waitForPlayback(page, (state) => !state.playing);
     await clickTimeline(page, 2300, range);
-    await mkdir(screenshotDir, { recursive: true });
     const counts = await colourCounts(await boardShot('avatars-leaderboard'), COLOURS);
     // Each rival's picture shows (the board shows them all: six rows and the player's).
     for (const [index, count] of counts.entries()) {

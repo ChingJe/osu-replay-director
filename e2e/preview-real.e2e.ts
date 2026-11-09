@@ -3,7 +3,6 @@
 // of `preview-rig.ts` (a crossfade, a fade through black, a time skip, a play in a group), and
 // every scenario's frame in the preview is compared with the same frame of an export of it.
 import { readFileSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -16,7 +15,7 @@ import {
 } from '../test-support/plays-manifest.ts';
 import { importRealPlays, watchRenderWindow } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import type { Comparison } from './preview-rig.ts';
@@ -98,7 +97,6 @@ async function openReal(
   const { page } = launched;
   const render = watchRenderWindow(launched);
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const [play] = await importRealPlays(launched, [source]);
   await openPlay(page, play!);
   // The project the play now has is changed, and the play opened again.

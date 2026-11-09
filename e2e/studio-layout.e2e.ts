@@ -1,31 +1,17 @@
-// End-to-end check of the studio's layout on a synthetic map played by Auto: the borders between
-// the panels are dragged (smallest sizes, double-click for the default, kept in the prefs and
-// following the window), the key under the backquote gives the screen to the panel under the
-// pointer and back, the timeline's toolbar stays on one line at 1280×720 with the less used buttons
-// in the "⋯" menu, and the tracks can be made compact. Screenshots of the real window sizes
-// (1920×1080 and 1280×720) go to test-results/e2e (and ORD_PANEL_SHOTS).
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
-async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_PANEL_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="timeline"]'] });
 
 /** The size of a panel, pixels. */
 async function size(selector: string): Promise<{ width: number; height: number }> {

@@ -1,12 +1,8 @@
-// End-to-end checks of the appearance: the root carries the theme and layout attributes from
-// the start, the settings' Appearance category changes them at once, the choice survives a reload, and the
-// display fonts load under the strict Content Security Policy.
-import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -133,8 +129,7 @@ describe('the appearance', () => {
       };
     });
     expect(loaded).toEqual({ outfit: true, saira: true });
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'appearance-settings.png') });
+    await saveShot(page, 'appearance-settings');
   });
 
   it('remembers the choice after a reload', async () => {

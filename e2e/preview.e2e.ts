@@ -1,10 +1,5 @@
-// End-to-end check of the studio's preview: it draws the video's frames as the export does
-// (the same pixels), plays them on the sound's clock, loops, and keeps a bounded number of
-// playbacks. A synthetic map of about 40 s with a break is played by Auto.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import {
@@ -21,6 +16,7 @@ import {
 } from './preview-rig.ts';
 import type { Snapshot } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -61,7 +57,7 @@ describe('the studio’s preview', () => {
     expect(state.size).toEqual({ width: 1920, height: 1080 });
     await waitForPreview(page, (now) => now.exact);
     await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-open.png') });
+    await saveShot(page, 'preview-open');
     expect(await page.isVisible('.preview-canvas')).toBe(true);
   });
 
@@ -81,14 +77,10 @@ describe('the studio’s preview', () => {
       await page.setViewportSize({ width, height });
       await showFrame(start + 3000);
       await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await page.screenshot({
-        path: path.join(screenshotDir, `preview-${width}-crossfade-three-plays.png`),
-      });
+      await saveShot(page, `preview-${width}-crossfade-three-plays`);
       await showFrame(start + 4500);
       await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await page.screenshot({
-        path: path.join(screenshotDir, `preview-${width}-play-in-a-group.png`),
-      });
+      await saveShot(page, `preview-${width}-play-in-a-group`);
     }
   });
 
@@ -122,7 +114,7 @@ describe('the studio’s preview', () => {
     }
     await page.waitForSelector('[data-studio="dropped"]:not([hidden])');
     expect(await page.textContent('[data-studio="dropped"]')).toMatch(/Skipping \d+ frames\/s/);
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-dropping-frames.png') });
+    await saveShot(page, 'preview-dropping-frames');
     await page.evaluate(() => window.__ordTestPreview!.slowDraw(0));
     await page.evaluate(() => window.__ordTestPreview!.pause());
     await waitForPreview(page, (now) => !now.playing);
@@ -158,7 +150,7 @@ describe('the studio’s preview', () => {
       expect(now.time, times.join(' ')).toBeLessThan(start + 2500 + 150);
     }
     expect(seen.every((now) => !now.audio.starved)).toBe(true);
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-loop.png') });
+    await saveShot(page, 'preview-loop');
     await page.click('[data-studio="loop"]');
   });
 

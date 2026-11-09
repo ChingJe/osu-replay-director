@@ -22,6 +22,7 @@ import {
   syntheticOsuFile,
 } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 const SHORT = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const LONG = 'Synthetic Artist - Synthetic Song (Test Mapper) [Marathon].osu';
@@ -152,8 +153,7 @@ describe("The natural cursor's options", () => {
     expect(await page.textContent('[data-select="natural-preset"] .val')).toBe(
       'Conservative (default)',
     );
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'auto-options-panel.png') });
+    await saveShot(page, 'auto-options-panel');
     // The advanced options, folded away at first.
     expect(await page.isVisible('[data-option="leanTime"]')).toBe(false);
     await page.click('[data-natural="advanced"] summary');
@@ -161,7 +161,7 @@ describe("The natural cursor's options", () => {
       document.querySelector('[data-natural="advanced"]')?.scrollIntoView({ block: 'start' }),
     );
     expect(await page.isVisible('[data-option="leanTime"]')).toBe(true);
-    await page.screenshot({ path: path.join(screenshotDir, 'auto-options-advanced.png') });
+    await saveShot(page, 'auto-options-advanced');
     await page.click('[data-natural="advanced"] summary');
     await page.evaluate(() => document.querySelector('.natural-panel__body')?.scrollTo(0, 0));
   });
@@ -394,7 +394,7 @@ describe("The natural cursor's options", () => {
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(scrolls).toBe(false);
-    await page.screenshot({ path: path.join(screenshotDir, 'auto-options-narrow.png') });
+    await saveShot(page, 'auto-options-narrow');
     await page.click('.natural-panel [aria-label="Close"]');
     await page.waitForFunction(
       () => !document.querySelector('.natural-panel-host')?.hasAttribute('data-open'),

@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import {
@@ -18,6 +18,7 @@ import {
   clickTrackWav,
   syntheticOsuFile,
 } from './synthetic-map.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -100,8 +101,7 @@ describe("the player's top bar and window", () => {
     const after = await waitForPlayback(page, (state) => Math.abs(state.time - 2000) < 60);
     expect(after.playing).toBe(false);
     expect(after.speed).toBe(2);
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'player-skin-menu.png') });
+    await saveShot(page, 'player-skin-menu');
     const chosen = await page.textContent('[data-select="player-skin"] .val');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');

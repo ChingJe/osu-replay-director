@@ -1,20 +1,16 @@
-// End-to-end check of the volume display: the round meters in the corner that Alt+arrows, Alt and
-// the wheel, Ctrl+F4 and the pointer change, on the library, in the player, in the settings and
-// in the studio. All of them change the same volumes the player's popover and the settings
-// show. Screenshots go to test-results/e2e.
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, screenshotDir } from './launch.ts';
+import { importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { savedPrefs } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { saveShot } from './shots.ts';
 
 const SET_COUNT = 3;
 const OVERLAY = '[data-volume-overlay="root"]';
@@ -79,8 +75,7 @@ async function selectedMeters(): Promise<string[]> {
 }
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** Lets a run of steps end (150 ms), so that the next step is a single one. */

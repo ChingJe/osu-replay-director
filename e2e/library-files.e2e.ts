@@ -11,8 +11,9 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { saveShot } from './shots.ts';
 
 const SET_COUNT = 4;
 
@@ -160,7 +161,7 @@ describe('the library’s files', () => {
     await page.waitForSelector(`${LOCATION_DIALOG}[open] .move-check__ok`);
     expect(await page.textContent(`${LOCATION_DIALOG} [data-field="target"]`)).toBe(target);
     expect(await page.isVisible(`${LOCATION_DIALOG} [data-field="inside"]`)).toBe(true);
-    await page.screenshot({ path: path.join(screenshotDir, 'library-location-inside.png') });
+    await saveShot(page, 'library-location-inside');
     await page.click(`${LOCATION_DIALOG} [data-action="move"]`);
     await page.waitForFunction(
       ({ selector, folder }) =>
@@ -168,7 +169,7 @@ describe('the library’s files', () => {
       { selector: LOCATION_DIALOG, folder: target },
       { timeout: 60_000 },
     );
-    await page.screenshot({ path: path.join(screenshotDir, 'library-location-moved.png') });
+    await saveShot(page, 'library-location-moved');
     expect(await page.textContent('.toast')).toContain(target);
     expect(await lists()).toEqual(before);
     expect(existsSync(defaultDir)).toBe(false);

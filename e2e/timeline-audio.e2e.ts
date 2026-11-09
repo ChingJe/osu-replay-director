@@ -1,33 +1,25 @@
 // End-to-end check of the audio strips of the studio's timeline on a synthetic map played by Auto:
 // the waveform of the song under the game sound (made in a worker, kept for the next drawing), the
 // fade handles, the points of the volume line (add, drag, delete), and a long sound file whose
-// waveform is made while the timeline stays usable. Screenshots go to test-results/e2e (and
-// ORD_TIMELINE_SHOTS, when set).
-import { mkdir, writeFile } from 'node:fs/promises';
+// waveform is made while the timeline stays usable. Screenshots go to test-results/e2e.
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { patchSavedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
-async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_TIMELINE_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
-  }
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="timeline"]'] });
 
 const FRAME = 1000 / 60;
 const GAME_AUDIO = 'gameplay-audio-1';

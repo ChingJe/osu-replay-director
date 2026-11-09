@@ -3,7 +3,7 @@
 // the video's own and whose file name takes the {range} token; a picture taken out of the library
 // makes the dialog list it with the clips that use it, "Export anyway" queues the job, and the
 // finished item carries the warning. The video is drawn by the render window and read back.
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
@@ -11,11 +11,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exportEnd, probe, videoFile, watchRenderWindow } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
+import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -26,21 +26,7 @@ const OUT = 13_000;
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  const before = page.viewportSize()!;
-  for (const [width, height] of [
-    [1920, 1080],
-    [1280, 720],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await waitForStableLayout(page, ['.playback-stage canvas']);
-    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
-    const extra = process.env.ORD_PANEL_SHOTS;
-    if (extra) {
-      await mkdir(extra, { recursive: true });
-      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
-    }
-  }
-  await page.setViewportSize(before);
+  await saveShotsAtSizes(page, name, { stable: ['.playback-stage canvas'] });
 }
 
 /** Marks `key` (I or O) at video time `ms`. */

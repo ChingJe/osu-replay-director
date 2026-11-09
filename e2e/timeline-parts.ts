@@ -2,7 +2,7 @@
 // play, the video times of the lanes in pixels, and a drag with the mouse.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { savedProject } from './saved.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -14,13 +14,7 @@ export async function savedWhen(
   page: Page,
   check: (timeline: EditTimeline) => boolean,
 ): Promise<EditTimeline> {
-  const deadline = Date.now() + 10_000;
-  for (;;) {
-    const timeline = await savedTimeline(page);
-    if (check(timeline)) return timeline;
-    if (Date.now() > deadline) throw new Error('The saved time line never matched');
-    await page.waitForTimeout(50);
-  }
+  return (await savedProjectWhen(page, (saved) => check(saved.project.timeline))).project.timeline;
 }
 
 /**

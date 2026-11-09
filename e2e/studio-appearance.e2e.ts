@@ -1,17 +1,13 @@
-// End-to-end check of the clips of elements that are on screen only at times, on a synthetic map
-// with a long intro and a long break played by Auto: a new project lays the skip button only over
-// the skippable intro and the countdown only over the intro and the break; the timeline shows
-// what a longer clip cannot show as dimmed. Screenshots go to test-results/e2e.
-import path from 'node:path';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -42,7 +38,7 @@ const OSU = osuFile({
 
 async function shot(name: string): Promise<void> {
   await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(page, name);
 }
 
 const clipsOf = (timeline: EditTimeline, elementId: string): ElementClip[] =>

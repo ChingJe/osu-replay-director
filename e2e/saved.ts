@@ -5,7 +5,8 @@ import { newProjectId } from '@ord/core';
 import type { PlacedElement, ProjectMeta } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { invoke } from './launch.ts';
+import { invoke, until } from './launch.ts';
+import type { UntilOptions } from './launch.ts';
 
 /** Has the page write the projects and prefs that are still waiting. */
 export async function flushSaves(page: Page): Promise<void> {
@@ -69,15 +70,14 @@ export async function savedProject(page: Page): Promise<SavedProject> {
 export async function savedProjectWhen(
   page: Page,
   check: (saved: SavedProject) => boolean,
-  timeoutMs = 10_000,
+  options?: UntilOptions,
 ): Promise<SavedProject> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const saved = await lastSavedProject(page);
-    if (saved !== null && check(saved)) return saved;
-    if (Date.now() > deadline) throw new Error('The saved project never matched');
-    await page.waitForTimeout(50);
-  }
+  const saved = await until(
+    () => lastSavedProject(page),
+    (now) => now !== null && check(now),
+    options,
+  );
+  return saved!;
 }
 
 /** Changes the project saved last with `patch`, as a file edited by hand would be. */

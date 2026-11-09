@@ -11,10 +11,11 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { patchSavedProject, savedProjectWhen } from './saved.ts';
 import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -31,11 +32,10 @@ const SIZES = [
 ] as const;
 
 async function shot(name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(screenshotDir, `pack-${name}-${size.width}.png`) });
+    await saveShot(page, `pack-${name}-${size.width}`);
   }
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.waitForTimeout(150);

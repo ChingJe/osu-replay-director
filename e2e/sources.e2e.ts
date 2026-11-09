@@ -12,11 +12,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osrFile } from '../test-support/osr.ts';
 import { snapshotTree } from '../test-support/stable-install.ts';
 import { LAZER_SET, STABLE_FOLDER, makePlayableLazer, makePlayableStable } from './fake-osu.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { SYNTHETIC_REPLAY_RESULT } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 /**
  * The fake lazer helper runs through a script with a shebang, which Windows
@@ -30,8 +31,7 @@ const STABLE_SET = `stable:${STABLE_FOLDER}`;
 const LAZER_SET_ID = `lazer:${LAZER_SET}`;
 
 async function shot(page: Page, name: string): Promise<void> {
-  await mkdir(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, name) });
+  await saveShot(page, name);
 }
 
 /** Waits until no installation is being read (the scan line is gone). */

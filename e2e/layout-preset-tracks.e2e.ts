@@ -7,7 +7,7 @@
 // beatmap: the main track stays, the HUD covers the whole play (the failure effect of the failed
 // one), the trimmed text keeps its place relative to the start of the play, and the clip of the
 // results card is on the results of both (a failed play has them after its failure effect).
-// Screenshots go to test-results/e2e (and ORD_LAYOUT_PRESET_TRACKS_SHOTS, when set).
+// Screenshots go to test-results/e2e.
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,13 +21,14 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/l
 import { stableBeatmapIndex } from '../test-support/osu-songs.ts';
 import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { addElement, choosePicture } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
+import { saveShot } from './shots.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -35,20 +36,13 @@ interface ManifestReplay {
   osuPath: string;
 }
 
-const SHOTS = process.env.ORD_LAYOUT_PRESET_TRACKS_SHOTS;
-
 let launched: LaunchedApp;
 let page: Page;
 
 async function shot(name: string, size: { width: number; height: number }): Promise<void> {
   await page.setViewportSize(size);
   await waitForStableLayout(page, ['.playback-stage canvas']);
-  const file = `${name}-${size.width}x${size.height}.png`;
-  await page.screenshot({ path: path.join(screenshotDir, file) });
-  if (SHOTS) {
-    await mkdir(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, file) });
-  }
+  await saveShot(page, `${name}-${size.width}x${size.height}`);
 }
 
 /** The whole time line in view (and a little beyond), at both window sizes, screenshotted. */
@@ -175,7 +169,6 @@ describeWithLocalData(
           },
         ]);
         [first, failed, other] = [a!, b!, c!];
-        await mkdir(screenshotDir, { recursive: true });
         const videos = path.join(launched.tempDir, 'videos');
         await mkdir(videos, { recursive: true });
         makeVideo(

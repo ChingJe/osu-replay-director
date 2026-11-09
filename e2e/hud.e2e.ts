@@ -9,12 +9,13 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { SYNTHETIC_REPLAY_RESULT, syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -69,15 +70,14 @@ function widgetsOf(state: PlaybackSnapshot): PlaybackSnapshot['hud'] {
 
 async function screenshotFrame(name: string): Promise<void> {
   const canvas = page.locator('canvas.game-canvas');
-  await canvas.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  await saveShot(canvas, name);
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
   const scale = box.width / 1920;
   for (const [widget, rect] of Object.entries(WIDGET_CUTS)) {
     const x = Math.max(0, rect.x - CUT_MARGIN);
     const y = Math.max(0, rect.y - CUT_MARGIN);
-    await page.screenshot({
-      path: path.join(screenshotDir, `${name}-${widget}.png`),
+    await saveShot(page, `${name}-${widget}`, {
       clip: {
         x: box.x + x * scale,
         y: box.y + y * scale,
@@ -137,7 +137,6 @@ describe('the HUD widgets', () => {
 
   it('shows the values of a time after moving there, also backwards', async () => {
     const { range } = await waitForPlayback(page, (state) => !state.playing);
-    await mkdir(screenshotDir, { recursive: true });
     for (const expected of [EXPECTED.afterThirdCircle, EXPECTED.afterFirstCircle]) {
       await clickTimeline(page, expected.time, range);
       const state = await waitForPlayback(page, (snapshot) => !snapshot.playing);

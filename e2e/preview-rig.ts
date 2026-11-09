@@ -17,6 +17,7 @@ import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
 import { invoke, screenshotDir } from './launch.ts';
+import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
 export const FPS = 60;
@@ -317,7 +318,7 @@ export async function comparePreviewWithExport(
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   } catch (error) {
     const shown = await page.textContent('dialog[data-dialog="export"]');
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-export-dialog.png') });
+    await saveShot(page, 'preview-export-dialog');
     throw new Error(`The export dialog stayed open (offline dialog ${warned !== null}): ${shown}`, {
       cause: error,
     });
@@ -355,9 +356,7 @@ export async function comparePreviewWithExport(
         unequal.push(`${scenario.name} (frame ${index}): ${line}`);
       }
     }
-    await page.screenshot({
-      path: path.join(screenshotDir, `preview-${scenario.name.replaceAll(' ', '-')}.png`),
-    });
+    await saveShot(page, `preview-${scenario.name.replaceAll(' ', '-')}`);
   }
   return { unequal, identical, differing };
 }
