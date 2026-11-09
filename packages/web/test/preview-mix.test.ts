@@ -40,9 +40,10 @@ vi.mock('../src/export/export-audio.ts', () => ({
 }));
 vi.mock('../src/export/audio/audio-plan.ts', () => ({
   playSounds: () => ({}),
-  mixPlanOf: (input: { range: { start: number } | null }) => {
+  mixPlanOf: (input: { range: { start: number } | null; timeline: unknown }) => {
     if (input.range === null && decoding.failWhole) throw new Error('no plan');
     return {
+      timeline: input.timeline,
       durationMs: 1000,
       music: [],
       sounds: (input.range === null ? decoding.plans.whole : decoding.plans.range).map(
@@ -62,6 +63,21 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
     return { files: new Map(), sounds: new Map(), gainOf: () => 1 };
   },
 }));
+
+/** A promise that is settled from outside. */
+function deferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+  reject: (error: Error) => void;
+} {
+  let resolve!: () => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<void>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
 
 const pcm = (): Pcm => ({ sampleRate: 48_000, channels: [new Float32Array(10)] });
 
@@ -304,5 +320,30 @@ describe('the loudness reading', () => {
     expect(decoding.asked).toEqual([]);
     // The worker is told, once per project, that nothing is measured.
     expect(measured).toEqual([null, null, null]);
+  });
+
+  it('measures the newer project when an older refresh is still decoding the clips’ sounds', async () => {
+    reset();
+    const { mix, measured, current, project } = setUp({ normalize: -14 });
+    const slow = deferred();
+    decoding.mediaWaits.push(slow.promise);
+    const older = mix.refreshLoudness();
+    await settle();
+    // An edit: another time line, whose refresh is quick and finishes first.
+    const newer = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = newer;
+    const newerRefresh = mix.refreshLoudness();
+    await settle();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await newerRefresh;
+    await settle();
+    expect(measured).toHaveLength(1);
+    // The older one is done decoding now: it has nothing to say any more.
+    slow.resolve();
+    await older;
+    await settle();
+    expect(measured).toHaveLength(1);
+    expect((measured[0] as { timeline: unknown }).timeline).toBe(newer.timeline);
   });
 });

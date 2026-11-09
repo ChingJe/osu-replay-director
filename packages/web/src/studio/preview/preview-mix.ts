@@ -102,13 +102,19 @@ export class PreviewMix {
       this.stopMeasuring(project);
       return;
     }
-    const sounds = this.soundsOf();
-    const media = await mixMediaOf(
-      { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
-      project.offline,
-      this.media,
-    );
-    await this.measure(project, sounds, media);
+    const mine = this.claim(project);
+    if (mine === null) return;
+    await this.guarded(mine, async () => {
+      const sounds = this.soundsOf();
+      const media = await mixMediaOf(
+        { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
+        project.offline,
+        this.media,
+      );
+      // A newer measure came while the sound files were decoded: it measures the project now.
+      if (this.measured !== mine) return;
+      await this.measureWhole(mine, project, sounds, media);
+    });
   }
 
   /** The play's sounds, worked out once. */
@@ -197,10 +203,14 @@ export class PreviewMix {
   private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
     const mine = this.claim(project);
     if (mine === null) return;
+    await this.guarded(mine, () => this.measureWhole(mine, project, sounds, media));
+  }
+
+  /** Runs `work` for the measure `mine`; if it fails, the same project is measured again by the next mixing. */
+  private async guarded(mine: object, work: () => Promise<void>): Promise<void> {
     try {
-      await this.measureWhole(mine, project, sounds, media);
+      await work();
     } catch (error) {
-      // Not measured: the same project is measured again by the next mixing.
       if (this.measured === mine) {
         this.measured = null;
         this.loudness.set({ state: 'failed' });
