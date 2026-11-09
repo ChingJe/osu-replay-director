@@ -320,3 +320,45 @@ export function reconcileElementClips(
   });
   return result;
 }
+
+/**
+ * `timeline` with the clips of the video element `elementId` made one clip of `duration` ms
+ * from `start`, free of the main track (a video put on the time line plays once from its start
+ * instead of covering the play). The sound that came with the clip, linked to it, gets the same
+ * start and length, so that the pair stays in sync. The other clips of the element and their
+ * sounds are taken out. The input is not changed; a time line without clips of the element is
+ * returned as a copy.
+ */
+export function placeElementClip(
+  timeline: Readonly<EditTimeline>,
+  elementId: string,
+  start: number,
+  duration: number,
+): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  const clips = result.video.flatMap((track) =>
+    track.clips.filter(
+      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
+    ),
+  );
+  const [kept, ...others] = clips.sort((a, b) => a.start - b.start);
+  if (kept === undefined) return result;
+  const otherIds = new Set(others.map((clip) => clip.id));
+  const gone = new Set(otherIds);
+  for (const link of result.links) if (otherIds.has(link.video)) gone.add(link.audio);
+  removeClipsAndEmptyTracks(result, gone);
+  kept.start = start;
+  kept.duration = duration;
+  kept.follows = null;
+  kept.media = { ...kept.media, inPoint: 0 };
+  const partners = new Set(result.links.filter((l) => l.video === kept.id).map((l) => l.audio));
+  for (const track of result.audio) {
+    for (const clip of track.clips) {
+      if (!partners.has(clip.id) || clip.kind !== 'media') continue;
+      clip.start = start;
+      clip.duration = duration;
+      clip.inPoint = 0;
+    }
+  }
+  return result;
+}

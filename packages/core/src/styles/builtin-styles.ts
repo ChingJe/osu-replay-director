@@ -390,7 +390,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
     [
       VIDEO,
       FIT,
-      toggle('loop', 'Loop', true),
+      toggle('loop', 'Loop', false),
       {
         key: 'audio',
         kind: 'enum',

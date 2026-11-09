@@ -10,7 +10,7 @@ export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
-export { layoutAfterClipsLeft, reconcileElementClips } from './reconcile.ts';
+export { layoutAfterClipsLeft, placeElementClip, reconcileElementClips } from './reconcile.ts';
 export { withoutLayoutPresetTracks, withLayoutPresetTracks } from './preset-tracks-place.ts';
 export { layoutPresetTracksOf, savableTree } from './preset-tracks-save.ts';
 export type {
@@ -28,6 +28,7 @@ export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export {
   FAIL_CLIP_LIMITS,
+  MIN_CLIP_MS,
   RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,

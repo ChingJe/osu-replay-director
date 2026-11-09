@@ -243,7 +243,7 @@ describeWithFfmpeg('the video element', () => {
     expect(element).toMatchObject({
       type: 'video',
       styleId: 'builtin:video.plain',
-      options: { fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      options: { fit: 'contain', loop: false, audio: 'muted', volume: 100 },
     });
     expect(element.options.file).toMatch(/^[0-9a-f]{64}$/);
     // The inspector shows its options.

@@ -8,7 +8,7 @@
 
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
 import type { AssetRef, ElementType, VideoLayout, VideoScene } from '@ord/core';
-import { applyEdit, reconcileElementClips } from '@ord/core/edit';
+import { MIN_CLIP_MS, applyEdit, placeElementClip, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
@@ -89,9 +89,13 @@ function withElement(
       return addCustomElement(layout, item.type, scene);
     case 'file': {
       const added = addCustomElement(layout, item.type, scene, item.shape);
-      return added === null
-        ? null
-        : { layout: setOption(added.layout, added.id, 'file', item.sha256), id: added.id };
+      if (added === null) return null;
+      let next = setOption(added.layout, added.id, 'file', item.sha256);
+      // A video with sound mixes it in, as a sound clip linked to the video's.
+      if (item.type === 'video' && item.shape?.hasAudio === true) {
+        next = setOption(next, added.id, 'audio', 'mix');
+      }
+      return { layout: next, id: added.id };
     }
   }
 }
@@ -323,6 +327,20 @@ function addElement(
     base.layout,
     state.editContext().facts.appears,
   );
+  if (item.kind === 'file' && item.type === 'video') {
+    // A video plays once for its own length from where it is put, not over the whole play.
+    const length = item.shape?.durationMs ?? mediaLengths().get(item.sha256) ?? null;
+    if (length !== null) {
+      const frameMs = state.editContext().frameMs;
+      const duration = Math.max(MIN_CLIP_MS, Math.round(length / frameMs) * frameMs);
+      timeline = placeElementClip(
+        timeline,
+        added.id,
+        Math.max(0, options.drop?.at ?? options.playhead),
+        duration,
+      );
+    }
+  }
   if (options.drop !== null) {
     const dropped = dropElementClip(state, timeline, added.layout, added.id, options.drop);
     // A drop that cannot be made leaves the clip where the rules put it.

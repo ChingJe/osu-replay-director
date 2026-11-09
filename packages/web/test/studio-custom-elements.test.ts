@@ -127,7 +127,7 @@ describe('adding the elements of the user', () => {
     expect(video.layout.elements.at(-1)).toMatchObject({
       type: 'video',
       styleId: 'builtin:video.plain',
-      options: { file: '', fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      options: { file: '', fit: 'contain', loop: false, audio: 'muted', volume: 100 },
       rect: { x: 800, y: 450, width: 320, height: 180 },
       scenes: ['gameplay'],
     });

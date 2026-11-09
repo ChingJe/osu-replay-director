@@ -5,18 +5,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS, defaultLayout } from '@ord/core';
 import type { AssetRef } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
 const OTHER = 'e'.repeat(64);
 const SOUND = 'c'.repeat(64);
+const VIDEO = 'd'.repeat(64);
 
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
-  assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : 'png'),
+  assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : sha256 === VIDEO ? 'mp4' : 'png'),
   knownAssets: () =>
     new Map([
       [SOUND, { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: 2000 }],
+      [VIDEO, { sha256: VIDEO, type: 'mp4', name: 'clip.mp4', bytes: 1, durationMs: 4010 }],
       [PICTURE, { sha256: PICTURE, type: 'png', name: 'logo.png', bytes: 1, durationMs: null }],
       [OTHER, { sha256: OTHER, type: 'png', name: 'other.png', bytes: 1, durationMs: null }],
     ]),
@@ -24,11 +27,14 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
 }));
 
 /** The shapes the files have; a file not listed cannot be read. */
-const shapes = new Map<string, { width: number; height: number }>();
+const shapes = new Map<
+  string,
+  { width: number; height: number; durationMs?: number; hasAudio?: boolean }
+>();
 vi.mock('../src/assets/media-shape.ts', () => ({
   mediaShape: async (sha256: string) => {
     const shape = shapes.get(sha256);
-    return shape === undefined ? null : { ...shape, durationMs: null, hasAudio: false };
+    return shape === undefined ? null : { durationMs: null, hasAudio: false, ...shape };
   },
 }));
 
@@ -91,6 +97,69 @@ describe('adding a library file to the time line', () => {
       y: 450,
       width: 320,
       height: 180,
+    });
+  });
+
+  describe('a video', () => {
+    const add = async (
+      state: ReturnType<typeof newState>,
+      options: Parameters<typeof addAndReport>[2] = OPTIONS,
+    ) => {
+      const told: string[] = [];
+      await addAndReport(state, { kind: 'file', sha256: VIDEO }, options, (p) => told.push(p));
+      expect(told).toEqual([]);
+    };
+    const clipsOf = (state: ReturnType<typeof newState>, elementId: string) =>
+      state.timeline.video.flatMap((track) =>
+        track.clips.filter(
+          (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
+        ),
+      );
+
+    it('lasts as long as the video from the playhead, plays once, and brings its sound as a linked clip', async () => {
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 4010, hasAudio: true });
+      const state = newState(project(), FACTS);
+      await add(state, { scene: 'gameplay', playhead: 2500, drop: null });
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      expect(element.options.loop).toBe(false);
+      expect(element.options.audio).toBe('mix');
+      const clips = clipsOf(state, element.id);
+      expect(clips).toHaveLength(1);
+      // 4010 ms is rounded to a whole number of frames.
+      const frameMs = state.editContext().frameMs;
+      expect(clips[0]).toMatchObject({ start: 2500, follows: null });
+      expect(Math.abs(clips[0]!.duration - 4010)).toBeLessThanOrEqual(frameMs / 2);
+      const sounds = state.timeline.audio.flatMap((track) => track.clips);
+      const sound = sounds.find((c) => c.kind === 'media' && c.source.kind === 'element');
+      expect(sound).toMatchObject({ start: 2500, duration: clips[0]!.duration, inPoint: 0 });
+      expect(
+        state.timeline.links.some((l) => l.video === clips[0]!.id && l.audio === sound!.id),
+      ).toBe(true);
+      // One step takes the element, the clip, the sound and the link back.
+      expect(state.undo()).not.toBeNull();
+      expect(state.layout.elements.some((e) => e.options.file === VIDEO)).toBe(false);
+      expect(state.timeline.links).toEqual(newTimeline().links);
+      expect(state.timeline.audio).toEqual(newTimeline().audio);
+      expect(state.undoLabel).toBeNull();
+    });
+
+    it('has no sound clip, and stays muted, when the video has no sound track', async () => {
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: false });
+      const state = newState(project(), FACTS);
+      const before = state.timeline.audio.length;
+      await add(state);
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      expect(element.options.audio).toBe('muted');
+      expect(state.timeline.audio).toHaveLength(before);
+    });
+
+    it('lasts at least 100 ms', async () => {
+      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 10, hasAudio: false });
+      const state = newState(project(), FACTS);
+      await add(state);
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      const clip = clipsOf(state, element.id)[0]!;
+      expect(clip.duration).toBeGreaterThanOrEqual(100);
     });
   });
 
