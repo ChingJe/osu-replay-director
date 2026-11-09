@@ -35,6 +35,7 @@ import { PreviewMix } from './preview-mix.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
+import { RestTimer } from './rest-timer.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { ShownVideoCache } from './shown-video.ts';
 import { exposePreviewHook } from './test-hook.ts';
@@ -104,8 +105,8 @@ export class PreviewHost {
   private transport: PreviewTransport | null = null;
   private sound: PreviewSound | null = null;
   private mix: PreviewMix | null = null;
-  /** The pause after the last edit before the loudness is measured again, ms. */
-  private measureTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Has the loudness measured once the project has rested after an edit. */
+  private readonly measureRest = new RestTimer(MEASURE_REST_MS, () => this.measureNow(false));
   private starting = false;
   private dirty = true;
   private visible = false;
@@ -458,12 +459,7 @@ export class PreviewHost {
    * being dragged changes it many times a second), whether the video plays or not.
    */
   private measureSoon(): void {
-    if (this.mix === null) return;
-    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
-    this.measureTimer = setTimeout(() => {
-      this.measureTimer = null;
-      this.measureNow(false);
-    }, MEASURE_REST_MS);
+    if (this.mix !== null) this.measureRest.poke();
   }
 
   /** Measures the loudness now: of the project as it is, or again when `again` ("Analyze now"). */
@@ -477,8 +473,7 @@ export class PreviewHost {
 
   /** Measures the whole mix again, though it was measured for the project as it is ("Analyze now"). */
   analyzeLoudness(): void {
-    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
-    this.measureTimer = null;
+    this.measureRest.cancel();
     this.measureNow(true);
   }
 
@@ -594,7 +589,7 @@ export class PreviewHost {
 
   dispose(): void {
     this.disposed = true;
-    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
+    this.measureRest.cancel();
     this.mix?.dispose();
     this.unexpose();
     this.unsubscribeMedia();
