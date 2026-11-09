@@ -75,6 +75,11 @@ export interface ExportQueueItem {
   warnings: string[];
 }
 
+/** Whether the job `item` has ended (done, failed or cancelled). */
+export function isFinishedItem(item: Pick<ExportQueueItem, 'state'>): boolean {
+  return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
+}
+
 /** Most warnings a finished export keeps. */
 export const MAX_EXPORT_WARNINGS = 20;
 

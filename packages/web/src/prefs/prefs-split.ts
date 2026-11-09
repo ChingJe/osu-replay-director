@@ -15,6 +15,7 @@
  * together again.
  */
 
+import { isPlainObject } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
 import type { Prefs } from './prefs.ts';
 
@@ -62,13 +63,9 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
   return { portable: plain(portable), machine: plain(machine) };
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** `base` with the objects of `over` laid over its own, level by level; other values replace. */
 function overlay(base: unknown, over: unknown): unknown {
-  if (!isObject(base) || !isObject(over)) return over === undefined ? base : over;
+  if (!isPlainObject(base) || !isPlainObject(over)) return over === undefined ? base : over;
   const merged: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(over)) merged[key] = overlay(base[key], value);
   return merged;

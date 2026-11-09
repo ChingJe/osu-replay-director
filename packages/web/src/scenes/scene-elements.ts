@@ -6,7 +6,7 @@
  */
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { sceneText } from '@ord/core';
+import { clampUnit, sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { starColor, starTextColor } from '../render/star-colors.ts';
 import { createChartView } from './scene-charts.ts';
@@ -27,7 +27,7 @@ import {
 } from './scene-style.ts';
 import { gradeColour } from '../render/grade-colors.ts';
 import type { ElementContext, ElementView, ScenePalette } from './scene-style.ts';
-import { backOut, clampUnit, easeOut } from './scene-timing.ts';
+import { backOut, easeOut } from './scene-timing.ts';
 
 /** A view that does not change while it appears. */
 function still(display: Container): ElementView {

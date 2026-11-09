@@ -16,6 +16,10 @@ export const MAX_GHOST_STEP_MS = 180;
 /** A time skip dims the picture in over the first and out over the last of this share of its window. */
 export const TIME_JUMP_DIM_SHARE = 0.2;
 
+/**
+ * `value` held between `min` and `max`. The order of the two bounds only matters when `min` is
+ * above `max`: this gives `max` there, where the `clamp` of `math.ts` gives `min`.
+ */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

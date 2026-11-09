@@ -75,7 +75,6 @@ const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
 
-declare const __ORD_TEST_HOOKS__: boolean;
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {

@@ -4,10 +4,12 @@
  * renderer is not trusted, so each check accepts only the plain data the contract describes
  * (no class instances, no inherited or extra keys).
  */
-import { isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
+import { SHA256_HEX, isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
 
 /** Longest id accepted in a request; real ids are far shorter. */
 export const MAX_ID_LENGTH = 512;
+/** Longest dialog title accepted in a request. */
+export const MAX_TITLE_LENGTH = 200;
 /** Longest path accepted in a request. */
 export const MAX_PATH_LENGTH = 32_767;
 /** Most settings accepted per mod; real mods have far fewer. */
@@ -21,6 +23,11 @@ export function hasExactKeys(
   if (!isPlainObject(value)) return false;
   const own = Reflect.ownKeys(value);
   return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+/** A SHA-256 as lower-case hex. */
+export function isSha256(value: unknown): value is string {
+  return typeof value === 'string' && SHA256_HEX.test(value);
 }
 
 export function isEmptyRequest(value: unknown): boolean {

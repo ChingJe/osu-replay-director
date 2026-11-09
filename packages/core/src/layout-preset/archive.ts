@@ -11,6 +11,7 @@
 
 import type { AssetType } from '../asset-refs.ts';
 import { MAX_ASSETS } from '../asset-refs.ts';
+import { stripControlCharacters } from '../safe-names.ts';
 import { LAYOUT_PRESET_LIMITS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetAsset } from './layout-preset.ts';
 
@@ -40,18 +41,13 @@ export const MAX_COMPRESSION_RATIO = 100;
 /** Longest name a message shows, characters; a longer one is cut. */
 const SHOWN_NAME_LENGTH = 100;
 
-/** Control characters and the marks that reverse the direction of text. */
-const UNSHOWN_CHARACTER =
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters is the point.
-  /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-
 /**
  * `name` (of a file in an archive, or one a layout preset gives) as a message may show it: without
  * control characters or the marks that reverse the direction of text (which could make a name
  * read as another), and cut to {@link SHOWN_NAME_LENGTH} characters.
  */
 export function shownName(name: string): string {
-  const plain = name.replace(UNSHOWN_CHARACTER, '');
+  const plain = stripControlCharacters(name, { bidiMarks: true });
   const characters = [...plain];
   return characters.length > SHOWN_NAME_LENGTH
     ? `${characters.slice(0, SHOWN_NAME_LENGTH - 1).join('')}…`

@@ -7,12 +7,12 @@
  */
 
 import path from 'node:path';
-import { OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
+import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { describeExportJob } from './export/describe-job.ts';
-import { ExportQueue, isFinishedItem, isRunningItem } from './export/queue.ts';
+import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';

@@ -5,7 +5,7 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { formatAccuracyFloor, sceneText } from '@ord/core';
+import { clampUnit, formatAccuracyFloor, sceneText } from '@ord/core';
 import type {
   OsuScore,
   ReplayRank,
@@ -25,7 +25,7 @@ import {
 import { gradeColour } from '../render/grade-colors.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { strainCurve } from './scene-strain.ts';
-import { clampUnit, easeOut } from './scene-timing.ts';
+import { easeOut } from './scene-timing.ts';
 
 // ---------------------------------------------------------------------------
 // Difficulty bars

@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatFileName } from '@ord/core';
+import { formatFileName, isFinishedItem } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -41,13 +41,6 @@ import type { QueueEntry } from './queue-store.ts';
 
 /** Why a job that was rendering when the application closed failed. */
 export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
-
-const FINISHED: ReadonlySet<string> = new Set(['done', 'failed', 'cancelled']);
-
-/** Whether the job `item` has ended (done, failed or cancelled). */
-export function isFinishedItem(item: Pick<ExportQueueItem, 'state'>): boolean {
-  return FINISHED.has(item.state);
-}
 
 /** Whether the job `item` is rendering (or being cancelled while it does). */
 export function isRunningItem(item: Pick<ExportQueueItem, 'state'>): boolean {

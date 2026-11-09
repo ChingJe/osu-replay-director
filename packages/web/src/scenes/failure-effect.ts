@@ -18,13 +18,14 @@
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { clampUnit } from '@ord/core';
 import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
 import type { StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
 import { labelOptions, placeText, sceneLabel, scenePalette } from './scene-style.ts';
 import type { ScenePalette } from './scene-style.ts';
-import { clampUnit, easeOut } from './scene-timing.ts';
+import { easeOut } from './scene-timing.ts';
 
 export interface FailureEffect {
   readonly display: Container;

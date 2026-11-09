@@ -7,6 +7,7 @@ import { playKeyOf } from './api-projects.ts';
 import type { ProjectPlay, ProjectSummary } from './api-projects.ts';
 import { foldName } from './file-names.ts';
 import { PROJECT_NAME_LIMITS, projectNameProblem } from './project-meta.ts';
+import { stripControlCharacters } from './safe-names.ts';
 
 /**
  * The name for a copy of a version called `name`: the first of "<name> 2", "<name> 3", … that no
@@ -52,7 +53,7 @@ const UNTITLED = 'Untitled';
  * name of {@link nextVersionName}.
  */
 export function freeVersionName(text: string, taken: readonly string[]): string {
-  const cleaned = Array.from(text.replaceAll(/\p{Cc}/gu, ' ').trim())
+  const cleaned = Array.from(stripControlCharacters(text, { replacement: ' ' }).trim())
     .slice(0, PROJECT_NAME_LIMITS.max)
     .join('')
     .trim();

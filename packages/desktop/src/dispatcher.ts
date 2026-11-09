@@ -25,6 +25,7 @@ import { isOfferToken } from './offered-paths.ts';
 import {
   MAX_ID_LENGTH,
   MAX_PATH_LENGTH,
+  MAX_TITLE_LENGTH,
   hasExactKeys,
   isCount,
   isEmptyRequest,
@@ -38,8 +39,6 @@ export type IpcHandlers = {
 
 /** Most files accepted in one import or drop request. */
 const MAX_IMPORT_PATHS = 1000;
-/** Longest title accepted for a dialog. */
-const MAX_TITLE_LENGTH = 200;
 /** Most items accepted in one delete request. */
 const MAX_DELETE_ITEMS = 1000;
 /** Most mods accepted in a pp request; real plays have far fewer. */

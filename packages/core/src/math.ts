@@ -12,6 +12,8 @@ import type { Vec2 } from './types.ts';
 export type Point = Readonly<Vec2>;
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+/** `v` held between 0 and 1. */
+export const clampUnit = (v: number): number => clamp(v, 0, 1);
 export const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
 
 export const point = (x: number, y: number): Vec2 => ({ x, y });

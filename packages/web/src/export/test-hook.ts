@@ -6,8 +6,6 @@
 
 import type { LoadedExport } from './export-load.ts';
 
-declare const __ORD_TEST_HOOKS__: boolean;
-
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
 const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
 

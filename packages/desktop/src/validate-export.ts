@@ -8,6 +8,7 @@ import path from 'node:path';
 import { FRAME_RATES, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
 import type { ExportChannels, ExportJob } from '@ord/core';
 import {
+  MAX_TITLE_LENGTH,
   hasExactKeys,
   isBytes,
   isCount,
@@ -28,8 +29,6 @@ export const MAX_WRITE_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 64 * 1024 ** 3;
 /** Longest failure message from the render window. */
 const MAX_MESSAGE_LENGTH = 1000;
-/** Longest dialog title. */
-const MAX_TITLE_LENGTH = 200;
 /** Largest raw frame side accepted (8K). */
 const MAX_FRAME_SIDE = 8192;
 const PROGRESS_PHASES: readonly unknown[] = ['preparing', 'audio', 'video', 'finishing'];

@@ -7,7 +7,13 @@ export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName, lookupFile } from './file-names.ts';
-export { isReservedDeviceName, isSafeSegment, removeForbiddenCharacters } from './safe-names.ts';
+export {
+  hasControlCharacters,
+  isReservedDeviceName,
+  isSafeSegment,
+  removeForbiddenCharacters,
+  stripControlCharacters,
+} from './safe-names.ts';
 export type * from './api.ts';
 export type * from './api-library.ts';
 export type * from './api-installs.ts';
@@ -44,7 +50,7 @@ export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
-export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
+export { MAX_EXPORT_WARNINGS, isFinishedItem, rawFrameBytes } from './api-export.ts';
 export {
   LEADERBOARD_SIZE,
   MAX_AVATARS_PER_REQUEST,
@@ -62,6 +68,7 @@ export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
+export { clampUnit } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export type { TextToken, TextValues } from './text-template.ts';

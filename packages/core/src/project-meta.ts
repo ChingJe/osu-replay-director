@@ -7,6 +7,7 @@
 import { MAX_PROJECT_TEXT } from './api-projects.ts';
 import type { ProjectMeta, ProjectPlay } from './api-projects.ts';
 import { isMd5Hex } from './api-library.ts';
+import { hasControlCharacters } from './safe-names.ts';
 import { fail, firstProblem, integer, list, object, pattern, text } from './field-checks.ts';
 
 /** How long a version's name may be, in characters (after the spaces around it are cut). */
@@ -17,9 +18,6 @@ const MAX_META_TEXT = 2000;
 
 /** The hash of a replay file, as {@link ProjectPlay} names a replay. */
 const REPLAY_FILE_HASH = /^[0-9a-f]{32}$/;
-
-// Control characters (C0, DEL and C1) have no place in a name that is shown and kept in a file.
-const CONTROL_CHARACTERS = /\p{Cc}/u;
 
 /**
  * What is wrong with `name` as a version's name, for the user; null when it is fine. The spaces
@@ -33,7 +31,7 @@ export function projectNameProblem(name: string): string | null {
   if (length > PROJECT_NAME_LIMITS.max) {
     return `The name is longer than ${PROJECT_NAME_LIMITS.max} characters.`;
   }
-  if (CONTROL_CHARACTERS.test(trimmed)) return 'The name has a control character in it.';
+  if (hasControlCharacters(trimmed)) return 'The name has a control character in it.';
   return null;
 }
 

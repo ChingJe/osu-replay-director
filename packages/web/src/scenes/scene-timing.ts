@@ -8,11 +8,8 @@
  * their length.
  */
 
+import { clampUnit } from '@ord/core';
 import type { SceneMotion, SceneTemplate } from '@ord/core';
-
-export function clampUnit(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
 
 /** Cubic ease-out. */
 export function easeOut(u: number): number {

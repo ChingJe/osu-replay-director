@@ -22,10 +22,6 @@ const PHASE_LABELS: Readonly<Record<ExportProgress['phase'], string>> = Object.f
   finishing: 'Finishing',
 });
 
-export function isFinished(item: Pick<ExportQueueItem, 'state'>): boolean {
-  return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
-}
-
 /** `1:05`, `1:02:03` */
 export function formatDuration(seconds: number): string {
   return formatClockTime(seconds, 'round', true);

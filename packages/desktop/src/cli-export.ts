@@ -13,6 +13,7 @@ import {
   checkExportJob,
   findListed,
   formatClockTime,
+  isFinishedItem,
   skinByName,
 } from '@ord/core';
 import type {
@@ -156,10 +157,6 @@ function queueFailureCode(error: unknown): number {
 /** Whether the input `input` is a job file (by its extension), rather than a replay. */
 function isJobFile(input: string): boolean {
   return input.toLowerCase().endsWith('.json');
-}
-
-function isFinished(item: ExportQueueItem): boolean {
-  return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
 }
 
 export function progressLine(progress: ExportProgress): string {
@@ -442,7 +439,7 @@ export class CliExport {
       if (item.state === 'running') this.started(item, job.index);
     }
     const items = state.items.filter((item) => this.jobs.has(item.id));
-    if (this.jobs.size > 0 && items.length === this.jobs.size && items.every(isFinished)) {
+    if (this.jobs.size > 0 && items.length === this.jobs.size && items.every(isFinishedItem)) {
       this.settle?.();
       this.settle = null;
     }

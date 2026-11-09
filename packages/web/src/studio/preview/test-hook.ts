@@ -9,8 +9,6 @@
 import { hashCanvas, litShare } from '../../export/test-hook.ts';
 import type { PreviewHost } from './preview-host.ts';
 
-declare const __ORD_TEST_HOOKS__: boolean;
-
 /** Exposes `host` until the function returned is called. Does nothing outside test builds. */
 export function exposePreviewHook(
   host: PreviewHost,

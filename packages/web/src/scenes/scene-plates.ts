@@ -5,13 +5,13 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { sceneText } from '@ord/core';
+import { clampUnit, sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { mixColour } from '../render/hud/panel.ts';
 import { gradeColour } from '../render/grade-colors.ts';
 import { JUDGEMENTS, fitWidth, labelOptions, sceneLabel } from './scene-style.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
-import { backOut, clampUnit } from './scene-timing.ts';
+import { backOut } from './scene-timing.ts';
 
 /** The grade, upright in the numbers font, inside a ring on the card's plate; it pops in. */
 export function gradeRingView(

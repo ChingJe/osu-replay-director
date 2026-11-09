@@ -3,10 +3,10 @@
  * may find damaged) and messages from its helper.
  */
 
-/** A plain object (not null, not an array). */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isPlainObject } from '@ord/core';
+
+/** A plain object: what a JSON file or message holds where an object belongs. */
+export const isRecord: (value: unknown) => value is Record<string, unknown> = isPlainObject;
 
 export function isString(value: unknown): value is string {
   return typeof value === 'string';

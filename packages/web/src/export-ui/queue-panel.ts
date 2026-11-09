@@ -5,6 +5,7 @@
  * ones. It follows `export.changed` and `export.progress`.
  */
 
+import { isFinishedItem } from '@ord/core';
 import type { ExportQueueItem, ExportQueueState, IpcChannel, IpcRequest } from '@ord/core';
 import { el } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
@@ -14,7 +15,6 @@ import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import {
   STATE_LABELS,
-  isFinished,
   itemDetail,
   progressShare,
   runningItem,
@@ -145,7 +145,7 @@ export function createQueuePanel(): QueuePanel {
     if (item.state === 'queued' || item.state === 'running') {
       add('cancel', 'Cancel', 'x', () => run('export.cancel', { id: item.id }));
     }
-    if (isFinished(item)) {
+    if (isFinishedItem(item)) {
       add('remove', 'Remove from the list', 'trash-2', () =>
         run('export.remove', { ids: [item.id] }),
       );
@@ -183,7 +183,7 @@ export function createQueuePanel(): QueuePanel {
 
   function renderButton(): void {
     const running = runningItem(state);
-    const waiting = state.items.filter((item) => !isFinished(item)).length;
+    const waiting = state.items.filter((item) => !isFinishedItem(item)).length;
     ring.set(running ? progressShare(running.progress) : 0);
     button.classList.toggle('is-running', running !== null);
     count.textContent = waiting > 0 ? String(waiting) : '';
@@ -199,7 +199,7 @@ export function createQueuePanel(): QueuePanel {
       state.paused ? 'Resume' : 'Pause',
     );
     panel.classList.toggle('is-paused', state.paused);
-    clearButton.hidden = !state.items.some(isFinished);
+    clearButton.hidden = !state.items.some(isFinishedItem);
     const queued = state.items.filter((item) => item.state === 'queued');
     if (state.items.length === 0) {
       list.replaceChildren(
@@ -247,7 +247,7 @@ export function createQueuePanel(): QueuePanel {
   clearButton.addEventListener(
     'click',
     () => {
-      const ids = state.items.filter(isFinished).map((item) => item.id);
+      const ids = state.items.filter(isFinishedItem).map((item) => item.id);
       if (ids.length > 0) run('export.remove', { ids });
     },
     listen,

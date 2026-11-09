@@ -2,9 +2,9 @@
  * Request checks of the asset channels (`AssetChannels` in `@ord/core`): the kinds of file (pictures
  * and videos) a file may be (distinct, at least one) and lists of hashes.
  */
-import { ASSET_TYPES, SHA256_HEX } from '@ord/core';
+import { ASSET_TYPES } from '@ord/core';
 import type { AssetChannels } from '@ord/core';
-import { hasExactKeys, isEmptyRequest } from './request-shapes.ts';
+import { hasExactKeys, isEmptyRequest, isSha256 } from './request-shapes.ts';
 
 /** Most hashes one request may keep (the page's projects' files). */
 const MAX_KEPT = 10_000;
@@ -20,11 +20,7 @@ function isAssetTypes(value: unknown): boolean {
 }
 
 function isHashes(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.length <= MAX_KEPT &&
-    value.every((hash) => typeof hash === 'string' && SHA256_HEX.test(hash))
-  );
+  return Array.isArray(value) && value.length <= MAX_KEPT && value.every(isSha256);
 }
 
 /** A hash, or null for every file. */
@@ -38,8 +34,5 @@ export const ASSET_VALIDATORS: {
   'assets.removeUnused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
   'assets.unusedSize': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
   'assets.usage': (value) => hasExactKeys(value, ['sha256']) && isOptionalHashes(value.sha256),
-  'assets.trash': (value) =>
-    hasExactKeys(value, ['sha256']) &&
-    typeof value.sha256 === 'string' &&
-    SHA256_HEX.test(value.sha256),
+  'assets.trash': (value) => hasExactKeys(value, ['sha256']) && isSha256(value.sha256),
 };

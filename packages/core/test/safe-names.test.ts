@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hasControlCharacters,
   isReservedDeviceName,
   isSafeSegment,
   removeForbiddenCharacters,
+  stripControlCharacters,
 } from '../src/safe-names.ts';
 
 describe('isSafeSegment', () => {
@@ -104,5 +106,36 @@ describe('removeForbiddenCharacters', () => {
 
   it('keeps surrogate pairs and ordinary punctuation', () => {
     expect(removeForbiddenCharacters('😀 [x] (y) #%&.png')).toBe('😀 [x] (y) #%&.png');
+  });
+});
+
+describe('control characters', () => {
+  const c0 = 'a\u0000b\u001fc\u007fd';
+  const c1 = 'e\u0080f\u009fg';
+  const bidi = 'h\u202ei\u2066j\u200fk\u061cl';
+
+  it('finds C0, DEL and C1 characters', () => {
+    expect(hasControlCharacters('plain text')).toBe(false);
+    expect(hasControlCharacters(c0)).toBe(true);
+    expect(hasControlCharacters(c1)).toBe(true);
+    expect(hasControlCharacters(bidi)).toBe(false);
+  });
+
+  it('takes out C0, DEL and C1 characters by default', () => {
+    expect(stripControlCharacters(c0)).toBe('abcd');
+    expect(stripControlCharacters(c1)).toBe('efg');
+    expect(stripControlCharacters(bidi)).toBe(bidi);
+  });
+
+  it('puts a replacement in the place of each character', () => {
+    expect(stripControlCharacters('a\nb\u0085c', { replacement: ' ' })).toBe('a b c');
+  });
+
+  it('leaves the C1 characters alone when asked to', () => {
+    expect(stripControlCharacters(c0 + c1, { keepC1: true })).toBe('abcd' + c1);
+  });
+
+  it('also takes out the marks that reverse the direction of text when asked to', () => {
+    expect(stripControlCharacters(bidi + c0 + c1, { bidiMarks: true })).toBe('hijklabcdefg');
   });
 });

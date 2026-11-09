@@ -132,6 +132,9 @@ interface OrdPreviewSnapshot {
 }
 
 declare global {
+  /** Set by the build: true in builds made with `ORD_TEST_HOOKS=1`, which add the test hooks. */
+  const __ORD_TEST_HOOKS__: boolean;
+
   interface Window {
     /** Provided by the desktop app's preload script; missing in a plain browser. */
     ord?: OrdBridge;

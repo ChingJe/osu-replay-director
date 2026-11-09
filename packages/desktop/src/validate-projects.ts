@@ -3,16 +3,10 @@
  * the facts a project is listed by, and a project that is plain JSON within the size a project
  * may have, tokens of files offered for import, and local paths of dropped files.
  */
-import {
-  MAX_ASSETS,
-  MAX_PROJECT_BYTES,
-  SHA256_HEX,
-  checkProjectMeta,
-  isProjectId,
-} from '@ord/core';
+import { MAX_ASSETS, MAX_PROJECT_BYTES, checkProjectMeta, isProjectId } from '@ord/core';
 import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isEmptyRequest, isJsonObject } from './request-shapes.ts';
+import { hasExactKeys, isEmptyRequest, isJsonObject, isSha256 } from './request-shapes.ts';
 
 /** A name as asked for: a text of a sane length (the main process checks it as a name). */
 function isName(value: unknown): boolean {
@@ -30,7 +24,7 @@ function isPack(value: unknown): boolean {
   return (
     Array.isArray(assets) &&
     assets.length <= MAX_ASSETS &&
-    assets.every((hash) => typeof hash === 'string' && SHA256_HEX.test(hash)) &&
+    assets.every(isSha256) &&
     new Set(assets).size === assets.length &&
     typeof value.replay === 'boolean' &&
     typeof value.beatmapSet === 'boolean'
@@ -64,8 +58,5 @@ export const PROJECT_VALIDATORS: {
   'projects.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
   'projects.previewImport': (value) => hasExactKeys(value, ['token']) && isOfferToken(value.token),
   'projects.import': (value) =>
-    hasExactKeys(value, ['token', 'sha256']) &&
-    isOfferToken(value.token) &&
-    typeof value.sha256 === 'string' &&
-    /^[0-9a-f]{64}$/.test(value.sha256),
+    hasExactKeys(value, ['token', 'sha256']) && isOfferToken(value.token) && isSha256(value.sha256),
 };

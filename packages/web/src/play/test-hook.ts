@@ -11,8 +11,6 @@ import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/custom-text.ts';
 import type { DrawnElement } from '../render/hud/hud.ts';
 
-declare const __ORD_TEST_HOOKS__: boolean;
-
 /** How often Auto was generated again in the playback (a change of its cursor), and the latest frames. */
 export interface AutoGenerations {
   count: number;

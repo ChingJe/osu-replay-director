@@ -30,6 +30,7 @@ import {
   assetEntryName,
   assetTypeOfBytes,
   probeImage,
+  stripControlCharacters,
 } from '@ord/core';
 import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
@@ -69,8 +70,9 @@ function assetOfName(name: string): { sha256: string; type: AssetType } | null {
 
 /** `name` as kept: its base name, without control characters, at most 255 characters. */
 function keptName(name: string): string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters is the point.
-  const plain = path.basename(name.replaceAll('\\', '/')).replace(/[\u0000-\u001f\u007f]/g, '');
+  const plain = stripControlCharacters(path.basename(name.replaceAll('\\', '/')), {
+    keepC1: true,
+  });
   return [...plain].slice(0, MAX_NAME).join('') || 'file';
 }
 

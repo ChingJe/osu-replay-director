@@ -13,6 +13,7 @@
 import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
+import { clampUnit } from '../math.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
@@ -279,10 +280,6 @@ const RANK_STATUS_NAMES: Readonly<Record<OsuRankStatus, string>> = {
   qualified: 'Qualified',
   loved: 'Loved',
 };
-
-function clampUnit(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
 
 /** A whole number with thousands separators: `1,284` (rounded; `-0` is `0`). */
 function formatCount(value: number): string {

@@ -9,10 +9,11 @@ import {
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
+  hasControlCharacters,
 } from '@ord/core';
 import type { LayoutPresetChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isEmptyRequest, isText } from './request-shapes.ts';
+import { hasExactKeys, isEmptyRequest, isSha256, isText } from './request-shapes.ts';
 
 function isLayoutPresetId(value: unknown): value is string {
   return typeof value === 'string' && LAYOUT_PRESET_ID.test(value);
@@ -37,20 +38,13 @@ function isParts(value: unknown): boolean {
   );
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the point.
-const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
-
 /** An author's name for an exported file: at most 80 characters, none of them control ones. */
 function isAuthor(value: unknown): boolean {
   return (
     typeof value === 'string' &&
     value.length <= LAYOUT_PRESET_LIMITS.author &&
-    !CONTROL_CHARACTER.test(value)
+    !hasControlCharacters(value)
   );
-}
-
-function isSha256(value: unknown): boolean {
-  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }
 
 export const LAYOUT_PRESET_VALIDATORS: {

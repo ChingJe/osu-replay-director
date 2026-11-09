@@ -63,3 +63,40 @@ export function isSafeSegment(segment: string): boolean {
   if (isReservedDeviceName(segment)) return false;
   return true;
 }
+
+/** C0 and C1 control characters and DEL. */
+const CONTROL_CHARACTER = /\p{Cc}/u;
+const ALL_CONTROL_CHARACTERS = /\p{Cc}/gu;
+/** The C0 control characters and DEL, which every file system refuses or mishandles. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
+const C0_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/g;
+/** Control characters and the marks that reverse the direction of text. */
+const CONTROL_AND_BIDI_CHARACTERS = /[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+
+/** Whether `text` has a control character in it (C0, DEL or C1). */
+export function hasControlCharacters(text: string): boolean {
+  return CONTROL_CHARACTER.test(text);
+}
+
+export interface StripOptions {
+  /** What takes the place of each character taken out; nothing by default. */
+  replacement?: string;
+  /**
+   * Also take out the marks that reverse the direction of text, which could make a name read
+   * as another one.
+   */
+  bidiMarks?: boolean;
+  /** Leave the C1 control characters (U+0080 to U+009F) alone: only C0 and DEL are taken out. */
+  keepC1?: boolean;
+}
+
+/** `text` without its control characters (C0, DEL and C1 unless `keepC1`). */
+export function stripControlCharacters(text: string, options: StripOptions = {}): string {
+  const { replacement = '', bidiMarks = false, keepC1 = false } = options;
+  const pattern = bidiMarks
+    ? CONTROL_AND_BIDI_CHARACTERS
+    : keepC1
+      ? C0_CONTROL_CHARACTERS
+      : ALL_CONTROL_CHARACTERS;
+  return text.replace(pattern, replacement);
+}
