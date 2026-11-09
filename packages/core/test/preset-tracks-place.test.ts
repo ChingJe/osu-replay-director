@@ -11,6 +11,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   layLayoutPresetTracks,
+  withCategoryFolders,
   withLayoutPresetTracks,
   withoutLayoutPresetTracks,
 } from '../src/edit/preset-tracks-place.ts';
@@ -478,5 +479,74 @@ describe('the folders of the element tracks when a layout preset is switched', (
     const twice = withLayoutPresetTracks(again, NO_TRACKS, LAYOUT, ALWAYS_SEEN).timeline;
     expect(new Set(twice.groups.map((group) => group.id)).size).toBe(twice.groups.length);
     expect(twice.groups).toEqual(fresh.groups);
+  });
+});
+
+describe('the folders of element tracks added by a switch that keeps the time line', () => {
+  /** A layout of the playfield and the elements `ids` (text and the like). */
+  const layoutOf = (...ids: string[]): VideoLayout => ({
+    ...LAYOUT,
+    elements: [
+      ...LAYOUT.elements.filter((element) => element.type === 'playfield'),
+      ...LAYOUT.elements.filter((element) => ids.includes(element.id)),
+    ],
+  });
+
+  it('are made for the tracks a reconcile adds when none of them was there', () => {
+    const before = reconcileElementClips(
+      build(null, { layout: layoutOf() }),
+      layoutOf(),
+      layoutOf(),
+      ALWAYS_SEEN,
+    );
+    const layout = layoutOf('custom-video', 'custom-text', 'custom-note');
+    const bare = layoutOf();
+    const after = withCategoryFolders(
+      reconcileElementClips(before, layout, bare, ALWAYS_SEEN),
+      before,
+      layout,
+    );
+    expect(after.groups.map((group) => group.id)).toEqual(['overlays']);
+    expect(after.video.filter((track) => track.group === 'overlays')).toHaveLength(3);
+    expect(editTimelineProblem(after, { layout, assets: [] })).toBeNull();
+  });
+
+  it('count a track whose id an element that went had as added all the same', () => {
+    // The time line has the text and the picture-less note, then the layout drops both and
+    // adds two other elements: the new tracks take the ids the old ones freed.
+    const first = layoutOf('custom-text', 'custom-note');
+    const before = reconcileElementClips(
+      build(null, { layout: layoutOf() }),
+      first,
+      layoutOf(),
+      ALWAYS_SEEN,
+    );
+    const ids = before.video.map((track) => track.id);
+    const next: VideoLayout = {
+      ...LAYOUT,
+      elements: [
+        ...LAYOUT.elements.filter((element) => element.type === 'playfield'),
+        addedElement('custom-a', 'text'),
+        addedElement('custom-b', 'text'),
+      ],
+    };
+    const reconciled = reconcileElementClips(before, next, first, ALWAYS_SEEN);
+    // Their ids are the ones the old tracks had.
+    const reused = reconciled.video.filter((track) => ids.includes(track.id));
+    expect(reused.some((track) => track.clips[0]?.kind === 'element')).toBe(true);
+    const after = withCategoryFolders(reconciled, before, next);
+    expect(after.groups.map((group) => group.id)).toEqual(['overlays']);
+    expect(after.video.filter((track) => track.group === 'overlays')).toHaveLength(2);
+  });
+
+  it('leave a track that was there and a folder that is', () => {
+    const layout = layoutOf('custom-video', 'custom-text');
+    const there = reconcileElementClips(
+      build(null, { layout: layoutOf() }),
+      layout,
+      layoutOf(),
+      ALWAYS_SEEN,
+    );
+    expect(withCategoryFolders(there, there, layout)).toEqual(there);
   });
 });

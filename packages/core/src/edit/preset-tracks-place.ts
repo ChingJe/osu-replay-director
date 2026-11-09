@@ -391,11 +391,17 @@ export function withCategoryFolders(
   layout: Readonly<VideoLayout>,
 ): EditTimeline {
   const elements = new Map(layout.elements.map((element) => [element.id, element]));
-  const known = new Set(before.video.map((track) => track.id));
+  // A track is told by its id and its element: an id freed by an element that went is taken by
+  // the next one added, and that track is new all the same.
+  const keyOf = (track: Readonly<VideoTrack>): string => {
+    const first = track.clips[0];
+    return `${track.id}|${first?.kind === 'element' ? first.elementId : ''}`;
+  };
+  const known = new Set(before.video.map(keyOf));
   const main = after.video.findIndex((track) => track.id === structureTracks(after).main);
   const added: { track: VideoTrack; category: ElementCategory }[] = [];
   after.video.forEach((track, index) => {
-    if (known.has(track.id) || track.group !== null || index < main) return;
+    if (known.has(keyOf(track)) || track.group !== null || index < main) return;
     const first = track.clips[0];
     const element = first?.kind === 'element' ? elements.get(first.elementId) : undefined;
     if (element === undefined) return;

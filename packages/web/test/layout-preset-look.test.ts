@@ -139,6 +139,31 @@ describe('a layout preset applied, and the look saved again', () => {
     });
   });
 
+  it('makes the folders again when a layout preset without tracks brings the elements back', () => {
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const widgetsOf = (timeline: StudioProject['timeline']): string[] =>
+      timeline.video.filter((track) => track.group === 'widgets').map((track) => track.id);
+    let base = project();
+    const switchTo = (layout: StudioProject['layout']): StudioProject => {
+      const state = newState(base);
+      const change = projectFromParts({ layout }, base, DEFAULT_PREFS, state.editContext());
+      base = { ...base, ...change };
+      return base;
+    };
+    const shown = switchTo(structuredClone(showcase.layout));
+    expect(widgetsOf(shown.timeline).length).toBeGreaterThan(1);
+    // A layout of the playfield alone: the widgets go, and the folder with them.
+    const playfield = showcase.layout.elements.filter((element) => element.type === 'playfield');
+    const bare = switchTo({ elements: structuredClone(playfield) });
+    expect(bare.timeline.groups.some((group) => group.id === 'widgets')).toBe(false);
+    // The widgets come back; their tracks take the ids the others freed, and are in the folder.
+    const again = switchTo(structuredClone(showcase.layout));
+    expect(widgetsOf(again.timeline).length).toBeGreaterThan(1);
+    expect(again.timeline.groups.find((group) => group.id === 'widgets')).toMatchObject({
+      name: 'Widgets',
+    });
+  });
+
   it('makes a valid layout preset of the look', () => {
     const parts = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: 'Clean' });
     const layoutPreset = newLayoutPreset(
