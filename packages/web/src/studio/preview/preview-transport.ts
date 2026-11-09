@@ -45,8 +45,10 @@ export interface PreviewPicture {
 /**
  * `approximate`: a frame asked for exactly was drawn the quick way (the exact picture could not
  * be made), so it is not the video's frame and is not drawn again until something changes.
+ * `exact`: a frame asked for quickly came out as the video's own (the playbacks were exactly at
+ * the frame before it, and the quick picture is the exact one), so it is not drawn again.
  */
-export type DrawOutcome = 'approximate';
+export type DrawOutcome = 'approximate' | 'exact';
 
 /** What the transport asks of the mix. */
 export interface PreviewMixing {
@@ -394,14 +396,15 @@ export class PreviewTransport {
       (outcome) => {
         finished();
         const approximate = outcome === 'approximate';
+        const same = outcome === 'exact';
         this.drawn = {
           index,
           seeks,
           redraws,
-          exact: !approximate && (jump === 'restart' ? !quick && full : continues),
+          exact: same || (!approximate && (jump === 'restart' ? !quick && full : continues)),
           approximate,
           jump,
-          full: full && !approximate,
+          full: (full && !approximate) || same,
         };
         this.config.changed();
       },

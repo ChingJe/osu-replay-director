@@ -287,9 +287,13 @@ export class PreviewRenderer {
     return shot;
   }
 
-  /** Draws frame `index` as `how` says (`PreviewScreen.draw` is the transport's `PreviewPicture`). */
-  async draw(index: number, how: DrawHow): Promise<void> {
-    if (this.disposed) return;
+  /**
+   * Draws frame `index` as `how` says (`PreviewScreen.draw` is the transport's `PreviewPicture`).
+   * Resolves to whether the frame is the one the whole video has (see `PlanRenderer.render`), at
+   * this renderer's size and blur.
+   */
+  async draw(index: number, how: DrawHow): Promise<boolean> {
+    if (this.disposed) return false;
     this.apply();
     const plan = this.plan!;
     // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
@@ -299,7 +303,7 @@ export class PreviewRenderer {
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
     if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;
-    await plan.render(index, {
+    return plan.render(index, {
       jump: how.jump,
       ...(exact ? {} : { warmUpFrames: Math.round(QUICK_WARM_SECONDS * this.input.fps) }),
       waitForMedia: how.wait,

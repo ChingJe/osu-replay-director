@@ -53,7 +53,10 @@ function fakePicture(clock: { t: number }, cost = { ms: 0 }) {
   const drawn: { index: number; how: DrawHow; at: number }[] = [];
   const waiting: { until: number; done: () => void }[] = [];
   const approximate = { on: false };
+  /** Whether a quick draw comes out as the video's own frame (one renderer, from the exact place). */
+  const sameQuick = { on: false };
   return {
+    sameQuick,
     drawn,
     cost,
     /** Whether the exact picture cannot be made: a full draw comes out the quick way. */
@@ -61,6 +64,7 @@ function fakePicture(clock: { t: number }, cost = { ms: 0 }) {
     draw(index: number, how: DrawHow): Promise<DrawOutcome | undefined> {
       drawn.push({ index, how, at: clock.t });
       if (approximate.on && how.full) return Promise.resolve('approximate');
+      if (sameQuick.on && how.quick) return Promise.resolve('exact');
       if (!(cost.ms > 0)) return Promise.resolve(undefined);
       return new Promise((done) =>
         waiting.push({ until: clock.t + cost.ms, done: () => done(undefined) }),
@@ -154,6 +158,23 @@ describe('the preview transport', () => {
     await frame();
     await frame();
     expect(picture.drawn).toHaveLength(2);
+  });
+
+  it("does not draw a frame again that its quick draw already made the video's own", async () => {
+    const { transport, picture, frame } = setUp();
+    picture.sameQuick.on = true;
+    transport.seek(2000);
+    await frame();
+    expect(picture.drawn).toHaveLength(1);
+    expect(transport.exact).toBe(true);
+    // Standing still does not draw it exactly again.
+    await frame(SETTLE_MS);
+    await frame();
+    expect(picture.drawn).toHaveLength(1);
+    // The next frame, stepped to from it, goes on from it.
+    transport.seek(2000 + FRAME_MS);
+    await frame();
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'follow', full: true });
   });
 
   it('draws a still frame as the export does, and what plays quickly, starting over between them', async () => {

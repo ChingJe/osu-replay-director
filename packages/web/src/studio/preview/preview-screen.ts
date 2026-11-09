@@ -140,9 +140,12 @@ export class PreviewScreen implements PreviewPicture {
     // Without the exact renderer the quick one draws, and the frame is not the video's own.
     const failed = how.full && this.separate && exact === null;
     const renderer = exact ?? this.quick;
-    await renderer.draw(index, failed ? { ...how, full: false } : how);
+    const whole = await renderer.draw(index, failed ? { ...how, full: false } : how);
     this.show(renderer);
-    return failed ? 'approximate' : undefined;
+    if (failed) return 'approximate';
+    // With one renderer for both kinds of picture, a quick draw that went on from where the
+    // playbacks exactly were is the exact frame already (its pictures and videos were waited for).
+    return whole && how.wait && !this.separate ? 'exact' : undefined;
   }
 
   private show(renderer: PreviewRenderer): void {
