@@ -86,9 +86,9 @@ class ExportFrameRenderer implements FrameRenderer {
     );
   }
 
-  render(index: number): Promise<void> {
+  async render(index: number): Promise<void> {
     if (this.disposed) throw new Error('The frame renderer was disposed.');
-    return this.renderer.render(index);
+    await this.renderer.render(index);
   }
 
   get warnings(): readonly string[] {

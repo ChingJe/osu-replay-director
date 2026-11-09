@@ -53,8 +53,9 @@ import type { Shot } from './compose/shot-pool.ts';
 import { ExportFailure } from './export-failure.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { capturingRenderer } from './shot-capture.ts';
-import { continuingKeys, createPace, goThrough, resumeFrom, warmUpStartPaced } from './warm-up.ts';
-import type { LoopControl } from './warm-up.ts';
+import { FrameRun } from './frame-run.ts';
+import type { RunOptions } from './frame-run.ts';
+import { continuingKeys } from './warm-up.ts';
 
 /** What a renderer draws frames of: the play and the renderer the compositor draws with. */
 export interface PlanRenderSetup {
@@ -102,43 +103,11 @@ export interface PlanProject {
   readonly range: PlanInput['range'];
 }
 
-/** How `PlanRenderer.render` gets to a frame that does not follow the last one. */
-export interface RenderOptions {
-  /**
-   * `restart` (default): the frames the playbacks have been running over are gone through
-   * first, so the frame is the one the whole video has. `follow`: the playbacks go on from where
-   * the last frame left them, whatever the distance (a frame clock that skips frames when the
-   * computer is behind).
-   */
-  readonly jump?: 'restart' | 'follow';
-  /** With `restart`: the most frames of warm-up (fewer than the exact one is quick, and may differ slightly). */
-  readonly warmUpFrames?: number;
-  /**
-   * Whether to wait for the frames of the pictures and videos the frame shows to be decoded
-   * (default). False draws what is decoded, and the media asks for a new frame when more is.
-   */
-  readonly waitForMedia?: boolean;
-  /** With `restart`: stops the warm-up when it returns true (the caller moved on); the frame is then not drawn. */
-  readonly abandon?: () => boolean;
-  /**
-   * With `restart`: the warm-up gives the main thread back about every few milliseconds (the page
-   * stays usable while a long one runs). Without it, it runs in one go, as the export's does.
-   */
-  readonly yielding?: boolean;
-  /** With `restart`: hears how far the warm-up is, from 0 to 1, whenever it gave the thread back. */
-  readonly progress?: (fraction: number) => void;
-}
+/** How `PlanRenderer.render` gets to a frame that does not follow the last one (see `RunOptions`). */
+export type RenderOptions = RunOptions;
 
 /** Where in a card `warmScenes` shows it, ms: past its entrance, so that all of it is drawn. */
 const WARM_SCENE_MS = 3000;
-
-/** The share of an exact warm-up's progress that the search for its start is. */
-const SEARCH_SHARE = 0.3;
-
-/** A frame was not drawn because the caller moved on (`RenderOptions.abandon`). */
-export class Abandoned extends Error {
-  override readonly name = 'Abandoned';
-}
 
 export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
@@ -147,13 +116,7 @@ export class PlanRenderer {
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private input: PlanInput;
   private readonly setup: PlanRenderSetup;
-  /** The index of the frame drawn last; `-2` before the first. */
-  private last = -2;
-  /**
-   * The frame the playbacks and elements are exactly at (see `resumeFrom`); null when they are not
-   * exactly anywhere: after a quick start, a frame drawn out of order, or an edit.
-   */
-  private exactNext: number | null = null;
+  private readonly run: FrameRun;
   private disposed = false;
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
@@ -221,6 +184,13 @@ export class PlanRenderer {
       playfieldAnchor: playfield?.anchor ?? 'auto',
       resolvedRects,
     });
+    this.run = new FrameRun({
+      restart: () => this.compositor.restart(),
+      keysAt: (index) => this.continuing(index),
+      dry: (index) => this.dryFrame(index),
+      draw: (index, wait) => this.drawFrame(index, wait),
+      disposed: () => this.disposed,
+    });
   }
 
   /** A playback of the play on its own manual clock, drawing with the renderer's shot `index`. */
@@ -237,7 +207,7 @@ export class PlanRenderer {
   setTimeline(timeline: EditTimeline): void {
     this.input = { ...this.input, timeline };
     // What the playbacks went through may have changed.
-    this.exactNext = null;
+    this.run.invalidate();
     this.compositor.setTimeline(timeline);
   }
 
@@ -249,28 +219,15 @@ export class PlanRenderer {
   /**
    * Draws frame `index` of the video (with its subframes). Frames are drawn in increasing
    * order; a first frame, or one that does not follow the last, is a start (see `RenderOptions`).
+   * Resolves to whether the frame is the one the whole video has: the playbacks and elements were
+   * exactly at the frame before it.
    */
-  async render(index: number, options: RenderOptions = {}): Promise<void> {
-    if (this.disposed) throw new Error('The frame renderer was disposed.');
-    const follow = options.jump === 'follow' && this.last >= -1;
-    const sequential = index === this.last + 1;
-    let exact = this.exactNext === index && sequential;
-    if (!sequential && !follow) {
-      this.last = -2;
-      exact = await this.warmUp(index, options);
-    } else if (!sequential) {
-      exact = false;
-    }
-    const wait = options.waitForMedia !== false;
-    // A frame that fails half way leaves the playbacks nowhere exact.
-    this.exactNext = null;
-    await this.drawFrame(index, wait);
-    this.last = index;
-    this.exactNext = exact ? index + 1 : null;
+  render(index: number, options: RenderOptions = {}): Promise<boolean> {
+    return this.run.render(index, options);
   }
 
   /** The keys of what frame `index` draws that goes on from one frame to the next. */
-  private continuing(index: number): Set<string> {
+  private continuing(index: number): ReadonlySet<string> {
     const { fps, motionBlur } = this.setup;
     const keys = new Set<string>();
     const whole = frameTime(index, fps);
@@ -278,53 +235,6 @@ export class PlanRenderer {
       for (const key of continuingKeys(framePlanAt(this.input, time, whole).layers)) keys.add(key);
     }
     return keys;
-  }
-
-  /**
-   * Gets the playbacks and elements ready for frame `index`, drawing nothing: from where they are
-   * when they are exactly at a frame before it, else afresh, going through the frames before it
-   * that they have been running over. True when they are exactly where the video has them.
-   */
-  private async warmUp(index: number, options: RenderOptions): Promise<boolean> {
-    const exact = options.warmUpFrames === undefined;
-    const pace = options.yielding === true ? createPace() : () => null;
-    const report = options.progress;
-    const control = (share: number, offset: number): LoopControl => {
-      const stop = (): boolean => options.abandon?.() === true;
-      if (report === undefined) return { pace, stop };
-      return {
-        pace,
-        stop,
-        progress: (done, total) => report(offset + (share * done) / Math.max(1, total)),
-      };
-    };
-    let start = resumeFrom(this.exactNext, index, exact);
-    let searched = SEARCH_SHARE;
-    if (start === null) {
-      this.exactNext = null;
-      this.compositor.restart();
-      start = await warmUpStartPaced(
-        index,
-        (at) => this.continuing(at),
-        options.warmUpFrames ?? Number.POSITIVE_INFINITY,
-        control(SEARCH_SHARE, 0),
-      );
-      if (start === null) throw new Abandoned();
-    } else {
-      searched = 0;
-    }
-    const reached = await goThrough(
-      start,
-      index,
-      (at) => {
-        this.dryFrame(at);
-        // Every frame gone through is the video's own (not after a quick start).
-        if (exact) this.exactNext = at + 1;
-      },
-      control(1 - searched, searched),
-    );
-    if (reached < index) throw new Abandoned();
-    return exact;
   }
 
   /** Goes through frame `index` without drawing it (see the compositor). */

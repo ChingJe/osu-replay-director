@@ -214,15 +214,21 @@ describe('warmUpStartPaced', () => {
 });
 
 describe('resumeFrom', () => {
+  const EXACT = Number.POSITIVE_INFINITY;
+
   it('goes on from the frame the playbacks are exactly at when the frame asked for is at or after it', () => {
-    expect(resumeFrom(500, 900, true)).toBe(500);
-    expect(resumeFrom(500, 500, true)).toBe(500);
-    expect(resumeFrom(0, 3, true)).toBe(0);
+    expect(resumeFrom(500, 900, EXACT)).toBe(500);
+    expect(resumeFrom(500, 500, EXACT)).toBe(500);
+    expect(resumeFrom(0, 3, EXACT)).toBe(0);
   });
 
-  it('starts over for a frame before it, from nowhere, or for a quick warm-up', () => {
-    expect(resumeFrom(500, 499, true)).toBeNull();
-    expect(resumeFrom(null, 900, true)).toBeNull();
-    expect(resumeFrom(500, 900, false)).toBeNull();
+  it('starts over for a frame before it, or from nowhere', () => {
+    expect(resumeFrom(500, 499, EXACT)).toBeNull();
+    expect(resumeFrom(null, 900, EXACT)).toBeNull();
+  });
+
+  it('goes on for a quick warm-up only when it is no longer than the warm-up it would make', () => {
+    expect(resumeFrom(500, 590, 90)).toBe(500);
+    expect(resumeFrom(500, 591, 90)).toBeNull();
   });
 });
