@@ -19,7 +19,7 @@ import type {
   VideoTrack,
 } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import type { SavableEntry, TracksSelection } from '../src/edit/layout-preset-save.ts';
+import type { SavableEntry, TracksSelection } from '../src/edit/preset-tracks-save.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: the checks' tests damage data in ways its types forbid.
 export type Damaged = Record<string, any>;

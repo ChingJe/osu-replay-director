@@ -10,7 +10,7 @@ import type {
   LayoutPresetAudioTrack,
   LayoutPresetTrackPlace,
   LayoutPresetTracks,
-} from './layout-preset-tracks.ts';
+} from './preset-tracks.ts';
 
 /** A sound clip as the time line or a layout preset keeps it: only its kind and source matter here. */
 type KeptClip = Pick<AudioClip, 'kind'> | Pick<MediaAudioClip, 'kind' | 'source'>;

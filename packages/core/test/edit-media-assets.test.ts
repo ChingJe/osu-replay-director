@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { timelineAssets } from '../src/edit/media-assets.ts';
-import type { LayoutPresetTracks } from '../src/edit/layout-preset-tracks.ts';
+import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { audioTrack, media, song, timeline } from './edit-fixtures.ts';
 
 const a = (hash: string, type: AssetRef['type'], name: string): AssetRef => ({

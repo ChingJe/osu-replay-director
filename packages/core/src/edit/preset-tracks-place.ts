@@ -8,6 +8,9 @@
  * A clip that runs into another on its track moves on to the first gap after it, within the
  * video; with none, it goes to a new track beside the first (same name, group and settings).
  * Nothing is thrown away because it did not fit.
+ *
+ * This is in `edit/` and not in `layout-preset/` because the time line's own code uses it and
+ * `layout-preset/` builds on `edit/`, never the other way round.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -26,14 +29,14 @@ import { fitFades } from './clips.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
-import { resolveAnchors, timelineStructure } from './layout-preset-tracks.ts';
+import { resolveAnchors, timelineStructure } from './preset-tracks.ts';
 import type {
   ClipAnchor,
   LayoutPresetElementClip,
   LayoutPresetMediaClip,
   LayoutPresetTracks,
   TimelineStructure,
-} from './layout-preset-tracks.ts';
+} from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
 import { reconcileElementClips } from './reconcile.ts';
 import { replaceableTrack, structureTracks } from './structure-tracks.ts';

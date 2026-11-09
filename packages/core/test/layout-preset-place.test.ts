@@ -9,14 +9,14 @@ import type {
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { layLayoutPresetTracks } from '../src/edit/layout-preset-place.ts';
-import { layoutPresetTracksOf, savableTree } from '../src/edit/layout-preset-save.ts';
-import type { TracksSelection } from '../src/edit/layout-preset-save.ts';
+import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
+import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
+import type { TracksSelection } from '../src/edit/preset-tracks-save.ts';
 import type {
   LayoutPresetElementClip,
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
-} from '../src/edit/layout-preset-tracks.ts';
+} from '../src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';

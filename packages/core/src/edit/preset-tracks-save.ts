@@ -9,6 +9,9 @@
  * had (the group's adjustment is baked into a track that is saved alone, and the group's pivot
  * is made up for). The result is the data of `LayoutPresetTracks`: clip times as anchors, group keys
  * relative to an anchor.
+ *
+ * This is in `edit/` and not in `layout-preset/` because the time line's own code uses it and
+ * `layout-preset/` builds on `edit/`, never the other way round.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -30,7 +33,7 @@ import type {
 import { cropAt, numberAt, vec2At } from './keyframes.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
-import { anchorsOf, timelineStructure } from './layout-preset-tracks.ts';
+import { anchorsOf, timelineStructure } from './preset-tracks.ts';
 import type {
   ClipAnchor,
   LayoutPresetAudioTrack,
@@ -40,7 +43,7 @@ import type {
   LayoutPresetTrackPlace,
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
-} from './layout-preset-tracks.ts';
+} from './preset-tracks.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
 
 /** The tracks and clips the user ticked to save, by id. A clip is saved when its track is too. */

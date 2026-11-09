@@ -3,7 +3,7 @@
 // root entry. Names are exported when a consumer outside core needs them.
 export type * from './edit-timeline.ts';
 export type * from './play-facts.ts';
-export type * from './layout-preset-tracks.ts';
+export type * from './preset-tracks.ts';
 export type * from './frame-plan.ts';
 export type * from './audio-schedule.ts';
 export type * from './rules.ts';
@@ -11,14 +11,14 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
 export { layoutAfterClipsLeft, reconcileElementClips } from './reconcile.ts';
-export { withoutLayoutPresetTracks, withLayoutPresetTracks } from './layout-preset-place.ts';
-export { layoutPresetTracksOf, savableTree } from './layout-preset-save.ts';
+export { withoutLayoutPresetTracks, withLayoutPresetTracks } from './preset-tracks-place.ts';
+export { layoutPresetTracksOf, savableTree } from './preset-tracks-save.ts';
 export type {
   SavableClip,
   SavableEntry,
   SavableTrack,
   TracksSelection,
-} from './layout-preset-save.ts';
+} from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';

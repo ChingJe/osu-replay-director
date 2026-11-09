@@ -28,7 +28,7 @@ import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { templateDesign } from '../src/thumbnail/templates.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
-import type { LayoutPresetTracks } from '../src/edit/layout-preset-tracks.ts';
+import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { packingBlock, packingBlockText, planPacking } from '../src/layout-preset/packing.ts';
 import { transform } from './edit-fixtures.ts';
 

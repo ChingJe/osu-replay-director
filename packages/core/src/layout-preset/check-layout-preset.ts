@@ -20,7 +20,7 @@ import {
   MAX_TEMPLATE_LENGTH,
 } from '../export/check-job-parts.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
-import type { LayoutPresetTracks } from '../edit/layout-preset-tracks.ts';
+import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { checkTimelineRules } from '../edit/rules.ts';
 import {
   boolean,

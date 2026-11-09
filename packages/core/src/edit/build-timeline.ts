@@ -38,8 +38,8 @@ import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineMixRules, TimelineRules } from './rules.ts';
-import { withLayoutPresetTracks } from './layout-preset-place.ts';
-import type { LayoutPresetTracks } from './layout-preset-tracks.ts';
+import { withLayoutPresetTracks } from './preset-tracks-place.ts';
+import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
 export interface BuildInput {

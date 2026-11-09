@@ -15,7 +15,7 @@
 import type { AssetType } from '../asset-refs.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
-import type { LayoutPresetTracks } from '../edit/layout-preset-tracks.ts';
+import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';

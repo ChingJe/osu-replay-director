@@ -7,8 +7,8 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
-import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/layout-preset-tracks.ts';
-import type { LayoutPresetTracks } from '../src/edit/layout-preset-tracks.ts';
+import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/preset-tracks.ts';
+import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { facts, layoutWithMedia, transform } from './edit-fixtures.ts';
 import type { Damaged } from './edit-fixtures.ts';
 

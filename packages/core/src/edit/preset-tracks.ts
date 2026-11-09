@@ -4,6 +4,9 @@
  * play (gameplay, cards, failure effects, gameplay audio, songs) are not saved: the time line rules
  * lay them out again. So a saved clip's times are **anchors**: points of the time line's structure
  * (the play, a card, the video's start or end) plus an offset, found again on another play.
+ *
+ * This is in `edit/` and not in `layout-preset/` because the time line's own code uses it and
+ * `layout-preset/` builds on `edit/`, never the other way round.
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
