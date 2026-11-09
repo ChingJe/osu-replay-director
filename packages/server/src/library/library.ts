@@ -23,8 +23,6 @@ import { deleteImportedItems } from './delete-items.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
 import { BuiltinSkinLibrary } from '../model/skins.ts';
-import { withPerformance } from '../performance/library-hook.ts';
-import type { PerformanceService } from '../performance/service.ts';
 
 /**
  * Access to the library: the imported beatmap sets, skins and replays, the
@@ -142,8 +140,6 @@ export interface LibraryOptions {
   onChange?: () => void;
   /** The local osu! installations to list along with the imported items (started by the caller). */
   local?: LocalSources | null;
-  /** Adds the computed star ratings and pp to the lists (see `performance/library-hook.ts`). */
-  performance?: PerformanceService | null;
 }
 
 const consoleLogger: LibraryLogger = {
@@ -366,7 +362,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return imported.paths;
     },
   };
-  return withPerformance(library, options.performance ?? null);
+  return library;
 }
 
 /** The library id of the imported item stored under `name` (its folder, or a replay's id). */

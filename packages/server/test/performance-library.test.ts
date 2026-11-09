@@ -8,6 +8,7 @@ import { DirectoryListings } from '../src/directory-listings.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import { dataPaths, openLibrary, resolveOrdUrl } from '../src/index.ts';
 import type { LibraryService } from '../src/index.ts';
+import { withPerformance } from '../src/performance/library-hook.ts';
 import { PerformanceService } from '../src/performance/service.ts';
 import type { PerformanceHelper } from '../src/performance/service.ts';
 import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
@@ -48,12 +49,14 @@ async function openWith(
     },
   });
   closers.push(() => performance.close());
-  const library = await openLibrary({
-    paths,
-    builtinSkins: path.join(root, 'none'),
+  const library = withPerformance(
+    await openLibrary({
+      paths,
+      builtinSkins: path.join(root, 'none'),
+      logger: { warn: () => {}, error: () => {} },
+    }),
     performance,
-    logger: { warn: () => {}, error: () => {} },
-  });
+  );
   await mkdir(path.join(root, 'sources'));
   const osu = sampleOsuFile();
   const md5 = createHash('md5').update(osu).digest('hex');

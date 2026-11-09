@@ -5,12 +5,11 @@
 import type { LibraryService } from '../library/library.ts';
 import type { PerformanceService } from './service.ts';
 
-/** The library with the computed values added to its lists; the library itself without a service. */
+/** The library with the computed values added to its lists. */
 export function withPerformance(
   library: LibraryService,
-  performance: PerformanceService | null,
+  performance: PerformanceService,
 ): LibraryService {
-  if (performance === null) return library;
   performance.attach({
     listBeatmapSets: () => library.listBeatmapSets(),
     listReplays: () => library.listReplays(),

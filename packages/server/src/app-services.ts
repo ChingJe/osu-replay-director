@@ -32,6 +32,7 @@ import type { FetchLike, OsuApiService } from './osu-api/client.ts';
 import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
+import { withPerformance } from './performance/library-hook.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { AssetLibrary } from './assets/asset-library.ts';
 import { assetUsage } from './assets/asset-usage.ts';
@@ -206,14 +207,16 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: (kinds) => options.emit('library.changed', { kinds }),
     log: (message, error) => log.warn(message, error),
   });
-  const library = await openLibrary({
-    paths,
-    builtinSkins: options.builtinSkins,
-    onChange: () => listings.clear(),
-    local,
+  const library = withPerformance(
+    await openLibrary({
+      paths,
+      builtinSkins: options.builtinSkins,
+      onChange: () => listings.clear(),
+      local,
+      logger: log,
+    }),
     performance,
-    logger: log,
-  });
+  );
   const libraryLocation = new LibraryLocationService({
     library,
     settingsFile: appSettings,
