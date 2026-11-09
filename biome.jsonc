@@ -54,15 +54,19 @@
   //
   // Inside core the folders are layered: the leaf modules (types.ts, mods.ts,
   // math.ts, text.ts, file-names.ts, safe-names.ts, scene-kinds.ts,
-  // field-checks.ts, text-template.ts, asset-refs.ts), beatmap and skin come
+  // field-checks.ts, text-template.ts, asset-refs.ts, asset-magic.ts, and the
+  // file readers in images, sound and video), beatmap and skin come
   // first, then objects, rules, game and replay, and auto, hud and assist on
   // top. Each layer may not import the ones above it, and none of them up to
   // replay may import the rest of core that builds on them (the IPC contract
-  // in api*.ts, grades.ts, export, scenes, widgets, and the video's design
-  // data: theme, styles, layout and layout preset). The design data is layered too:
-  // theme <- styles <- layout <- export, edit (the edit time line), scenes and
-  // widgets <- layout preset <- the IPC contract. The edit time line may not import
-  // layout preset: layout preset builds on it.
+  // in api*.ts, grades.ts, export, edit, scenes, widgets, thumbnail, library,
+  // osu-api, and the video's design data: theme, styles, layout and layout
+  // preset). The design data is layered too:
+  // theme <- styles <- layout <- export, edit (the edit time line), scenes,
+  // widgets, thumbnail, library and osu-api <- layout preset <- project (which
+  // packs layout presets into its archive) and the IPC contract. The edit time
+  // line, the thumbnail and the others of that group may not import layout
+  // preset: layout preset builds on them.
   //
   // Inside web the folders are layered, lowest first, and a folder may import only the
   // ones before it (types included). packages/web/folder-tiers.json lists the tiers;
@@ -152,6 +156,10 @@
         "packages/core/src/field-checks.ts",
         "packages/core/src/text-template.ts",
         "packages/core/src/asset-refs.ts",
+        "packages/core/src/asset-magic.ts",
+        "packages/core/src/images/**",
+        "packages/core/src/sound/**",
+        "packages/core/src/video/**",
       ],
       "linter": {
         "rules": {
@@ -206,9 +214,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -273,9 +285,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -339,9 +355,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -404,9 +424,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -468,9 +492,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -526,9 +554,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -584,9 +616,13 @@
                       "**/theme/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout or layout preset.",
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, layout, thumbnail, project, library, osu-api or layout preset.",
                   },
                 ],
               },
@@ -655,6 +691,10 @@
                       "**/widgets/**",
                       "**/styles/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
                     "message": "theme <- styles <- layout <- the rest of core <- layout preset; theme must not import any of them.",
@@ -721,6 +761,10 @@
                       "**/scenes/**",
                       "**/widgets/**",
                       "**/layout/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
                     "message": "theme <- styles <- layout <- the rest of core <- layout preset; styles must not import layout, the rest of core or layout preset.",
@@ -786,6 +830,10 @@
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
+                      "**/thumbnail/**",
+                      "**/project/**",
+                      "**/library/**",
+                      "**/osu-api/**",
                       "**/layout-preset/**",
                     ],
                     "message": "theme <- styles <- layout <- the rest of core <- layout preset; layout must not import the rest of core or layout preset.",
@@ -804,6 +852,9 @@
         "packages/core/src/edit/**",
         "packages/core/src/scenes/**",
         "packages/core/src/widgets/**",
+        "packages/core/src/thumbnail/**",
+        "packages/core/src/library/**",
+        "packages/core/src/osu-api/**",
       ],
       "linter": {
         "rules": {
@@ -837,7 +888,7 @@
                   },
                   {
                     "group": ["**/layout-preset/**"],
-                    "message": "layout-preset/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts) and index.ts build on it.",
+                    "message": "layout-preset/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts), project/ and index.ts build on it.",
                   },
                 ],
               },
