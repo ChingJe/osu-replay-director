@@ -287,6 +287,9 @@ export function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
 export const ADDED_TYPES = ['text', 'image', 'video', 'logo'] as const;
 export type AddedType = (typeof ADDED_TYPES)[number];
 
+/** The shortest side of the box of an added picture or video, reference pixels. */
+const MIN_ADDED_SIDE = 16;
+
 /** Where a new element of each kind goes, reference pixels: about the middle of the frame. */
 const ADDED_RECTS: Readonly<Record<AddedType, LayoutRect>> = {
   text: { x: 760, y: 480, width: 400, height: 60 },
@@ -311,8 +314,9 @@ function addedBox(
   let width = Math.sqrt(area * aspect);
   let height = width / aspect;
   const shrink = Math.min(1, REFERENCE_FRAME.width / width, REFERENCE_FRAME.height / height);
-  width *= shrink;
-  height *= shrink;
+  // Within the frame, and never thinner than a box can be picked up by.
+  width = Math.max(MIN_ADDED_SIDE, width * shrink);
+  height = Math.max(MIN_ADDED_SIDE, height * shrink);
   return roundRect({
     x: base.x + base.width / 2 - width / 2,
     y: base.y + base.height / 2 - height / 2,

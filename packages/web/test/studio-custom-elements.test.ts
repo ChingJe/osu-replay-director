@@ -117,6 +117,17 @@ describe('adding the elements of the user', () => {
     const tower = boxOf({ width: 100, height: 100_000 });
     expect(tower.height).toBeLessThanOrEqual(1080);
     expect(tower.y).toBeGreaterThanOrEqual(0);
+    // However extreme, a side stays long enough to pick the box up by, inside the frame.
+    for (const extreme of [
+      boxOf({ width: 100_000, height: 100 }),
+      boxOf({ width: 100, height: 100_000 }),
+    ]) {
+      expect(Math.min(extreme.width, extreme.height)).toBeGreaterThanOrEqual(16);
+      expect(extreme.x).toBeGreaterThanOrEqual(0);
+      expect(extreme.y).toBeGreaterThanOrEqual(0);
+      expect(extreme.x + extreme.width).toBeLessThanOrEqual(1920);
+      expect(extreme.y + extreme.height).toBeLessThanOrEqual(1080);
+    }
     const fallback = { x: 800, y: 450, width: 320, height: 180 };
     expect(boxOf(null)).toEqual(fallback);
     expect(boxOf({ width: 0, height: 10 })).toEqual(fallback);
