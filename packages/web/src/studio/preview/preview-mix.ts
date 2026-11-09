@@ -21,6 +21,7 @@ import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import { LoudnessStatus, readingOf } from './loudness-status.ts';
+import type { LoudnessReading } from './loudness-status.ts';
 import { frameOfMs } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 import type { FeedPlan, FeedStart } from './mix-feeder.ts';
@@ -77,6 +78,7 @@ export class PreviewMix {
 
   /** Where what the loudness measure found is kept for the mixer to show. */
   private readonly loudness: LoudnessStatus;
+  private disposed = false;
 
   constructor(
     sound: PreviewSound,
@@ -88,7 +90,19 @@ export class PreviewMix {
     this.play = play;
     this.project = project;
     this.loudness = loudness;
-    sound.onLoudness((result) => loudness.set(readingOf(result)));
+    sound.onLoudness((result) => this.show(readingOf(result)));
+  }
+
+  /**
+   * Gives the mix up: the host that made it was replaced, and what is still under way for it must
+   * not touch the reading, which belongs to the new one.
+   */
+  dispose(): void {
+    this.disposed = true;
+  }
+
+  private show(reading: LoudnessReading): void {
+    if (!this.disposed) this.loudness.set(reading);
   }
 
   /**
@@ -96,6 +110,7 @@ export class PreviewMix {
    * mixer shows it without the video playing (a mixing measures it too).
    */
   async refreshLoudness(): Promise<void> {
+    if (this.disposed) return;
     const project = this.project();
     // Not normalised: nothing is measured, so the sound files of the clips are not decoded for it.
     if (project.normalize === null) {
@@ -213,7 +228,7 @@ export class PreviewMix {
     } catch (error) {
       if (this.measured === mine) {
         this.measured = null;
-        this.loudness.set({ state: 'failed' });
+        this.show({ state: 'failed' });
       }
       throw error;
     }
@@ -236,7 +251,7 @@ export class PreviewMix {
     }
     const mine = { timeline: project.timeline, layout: project.layout, key };
     this.measured = mine;
-    this.loudness.set({ state: project.normalize === null ? 'none' : 'measuring' });
+    this.show({ state: project.normalize === null ? 'none' : 'measuring' });
     return mine;
   }
 

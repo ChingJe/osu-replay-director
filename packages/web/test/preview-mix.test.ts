@@ -346,4 +346,28 @@ describe('the loudness reading', () => {
     expect(measured).toHaveLength(1);
     expect((measured[0] as { timeline: unknown }).timeline).toBe(newer.timeline);
   });
+
+  it('leaves the reading alone once the mix is given up, whatever it still has under way', async () => {
+    reset();
+    const { mix, status, heard, measured } = setUp({ normalize: -14 });
+    const slow = deferred();
+    decoding.mediaWaits.push(slow.promise);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const refresh = mix.refreshLoudness();
+    await settle();
+    expect(status.reading).toEqual({ state: 'measuring' });
+    // The host is replaced: the new one starts from nothing.
+    mix.dispose();
+    status.set({ state: 'none' });
+    slow.reject(new Error('the file is gone'));
+    await expect(refresh).rejects.toThrow('the file is gone');
+    expect(status.reading).toEqual({ state: 'none' });
+    // What the worker finds later, and a refresh asked for now, do not touch it either.
+    heard.report({ lufs: -20, gain: 2 });
+    await mix.refreshLoudness();
+    await mix.analyze();
+    expect(status.reading).toEqual({ state: 'none' });
+    expect(measured).toEqual([]);
+    vi.restoreAllMocks();
+  });
 });

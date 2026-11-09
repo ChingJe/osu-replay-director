@@ -593,6 +593,7 @@ export class PreviewHost {
   dispose(): void {
     this.disposed = true;
     if (this.measureTimer !== null) clearTimeout(this.measureTimer);
+    this.mix?.dispose();
     this.unexpose();
     this.unsubscribeMedia();
     this.transport?.dispose();
