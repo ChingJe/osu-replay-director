@@ -17,6 +17,7 @@ import { WaveformStore } from '../src/studio/timeline/wave/wave-store.ts';
 import type { AudioClip } from '@ord/core/edit';
 import type { WaveWorker } from '../src/studio/timeline/wave/wave-store.ts';
 import type { WaveRequest, WaveResponse } from '../src/studio/timeline/wave/wave-worker.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 /** A sound at 1 kHz (so a 10 ms bin is 10 samples) whose sample `i` is `values(i)`. */
 function sound(length: number, values: (i: number) => number): Float32Array {
@@ -408,7 +409,7 @@ describe('the waveform store when the worker fails or the timeline goes', () => 
     );
     store.dispose();
     release();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
     expect(spawn).not.toHaveBeenCalled();
     expect(ready).not.toHaveBeenCalled();
   });

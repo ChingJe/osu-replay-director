@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { WriteTracker } from '../src/fs/write-tracker.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 describe('the writes in flight', () => {
   it('are waited for, those that fail too, and a failure is still the caller’s', async () => {
     const tracker = new WriteTracker();
     const ended: string[] = [];
     const slow = tracker.track(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await sleep(30);
       ended.push('slow');
     });
     const failing = tracker.track(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await sleep(10);
       throw new Error('disk full');
     });
     await expect(failing).rejects.toThrow('disk full');
@@ -24,9 +25,9 @@ describe('the writes in flight', () => {
     await tracker.idle();
     const ended: number[] = [];
     void tracker.track(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await sleep(10);
       void tracker.track(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await sleep(10);
         ended.push(2);
       });
       ended.push(1);

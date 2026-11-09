@@ -21,6 +21,7 @@ import { lazerCacheDir, scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import type { LocalSourcesOptions } from '../src/installs/sources.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { until } from '../../../test-support/timing.ts';
 
 const FAKE_HELPER = fileURLToPath(
   new URL('../../../test-support/fake-helper.mjs', import.meta.url),
@@ -177,10 +178,7 @@ async function helperReads(method = 'lazer.readIndex'): Promise<number> {
 
 /** Waits until the helper has been asked to read lazer's database `count` times in all. */
 async function readsAsked(count: number): Promise<void> {
-  for (let i = 0; i < 400 && (await helperReads()) < count; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  expect(await helperReads()).toBeGreaterThanOrEqual(count);
+  await until(async () => (await helperReads()) >= count);
 }
 
 async function library(sources: LocalSources): Promise<LibraryService> {
@@ -455,7 +453,8 @@ describe('LocalSources', () => {
       releaseOther = resolve;
     });
     const sources = makeSources({
-      helper: fakeHelper({ delayMs: { 'lazer.readIndex': 400 } }),
+      // The read is answered only when it is cancelled, so it can never finish and be listed.
+      helper: fakeHelper({ hangOn: 'lazer.readIndex' }),
       env: {},
       async kind(target) {
         if (target.startsWith(other)) await otherFound;
@@ -465,8 +464,8 @@ describe('LocalSources', () => {
     await sources.configure({ source: 'lazer', mode: 'manual', path: lazerRoot });
     await readsAsked(1);
     const configured = sources.configure({ source: 'lazer', mode: 'manual', path: other });
-    // Well past the read of the old folder: it was cancelled, not finished and listed.
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // The read of the old folder is cancelled while the new folder is still being looked for.
+    await until(async () => (await helperReads('$/cancel')) === 1);
     expect(await helperReads('$/cancel')).toBe(1);
     expect(sources.listBeatmapSets('lazer')).toEqual([]);
     releaseOther();
@@ -613,11 +612,11 @@ describe('LocalSources', () => {
       await rename(`${file}.away`, file);
       lazerBefore = await snapshotTree(lazerRoot);
       // Each check keeps the index; the wait must not start over at every one.
-      for (let i = 0; i < 8 && sources.listReplays('lazer').length < 2; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      await until(async () => {
         await sources.check();
         await settled(sources);
-      }
+        return sources.listReplays('lazer').length >= 2;
+      });
       expect(sources.listReplays('lazer')).toHaveLength(2);
       await expectUntouched();
     });

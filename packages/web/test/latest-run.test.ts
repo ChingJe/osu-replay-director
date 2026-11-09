@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LatestRun } from '../src/play/latest-run.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 /** A run whose work the test finishes by hand, recording what it reports. */
 function harness() {
@@ -21,7 +22,7 @@ function harness() {
     latest = value;
     runner.request();
   };
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const settle = () => sleep(0);
   return { runner, pending, done, failed, ask, settle };
 }
 
@@ -136,7 +137,7 @@ describe('a run of the latest request', () => {
         () => {},
       );
       runner.request();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await sleep(0);
       expect(errors).toHaveLength(1);
     } finally {
       console.error = original;

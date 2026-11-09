@@ -29,6 +29,7 @@ import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { avatarPictureKey } from '../src/render/media/avatars.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 fakeTextMeasuring();
 
@@ -181,7 +182,7 @@ function texts(root: Container): string[] {
 
 /** Lets the media's loading run. */
 async function loaded(): Promise<void> {
-  for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let i = 0; i < 10; i++) await sleep(0);
 }
 
 describe('the profile pictures of the widgets', () => {

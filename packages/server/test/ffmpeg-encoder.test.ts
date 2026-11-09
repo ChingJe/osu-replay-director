@@ -7,6 +7,7 @@ import { rawFrameBytes } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FfmpegEncoder } from '../src/ffmpeg/encoder.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const FRAME: RawFrameFormat = { width: 64, height: 36, fps: 30, pixelFormat: 'rgba' };
 const FRAME_BYTES = rawFrameBytes(FRAME);
@@ -148,7 +149,7 @@ describe('FfmpegEncoder', () => {
     };
     const written = await writeFrames(20);
     // A WeakRef keeps its target until the current job ends.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     collectGarbage();
     expect(written.flatMap((ref, k) => (ref.deref() === undefined ? [] : [k]))).toEqual([]);
     await encoder.finish();
@@ -170,7 +171,7 @@ describe('FfmpegEncoder', () => {
       settled = true;
     });
     write.catch(() => {});
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await sleep(300);
     expect(settled).toBe(false);
     await encoder.cancel();
     await expect(write).rejects.toMatchObject({ code: 'CANCELLED' });
@@ -221,7 +222,7 @@ describe('FfmpegEncoder', () => {
     await expect(
       (async () => {
         await encoder.write(new Uint8Array(FRAME_BYTES));
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await sleep(200);
         await encoder.write(new Uint8Array(FRAME_BYTES));
       })(),
     ).rejects.toMatchObject({ code: 'ENCODER_UNAVAILABLE' });

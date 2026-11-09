@@ -10,6 +10,7 @@ import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeClock } from './fake-clock.ts';
 import { FakeWebsite } from './fake-website.ts';
 import type { Answer } from './fake-website.ts';
+import { sleep } from '../../../../test-support/timing.ts';
 
 const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
 const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
@@ -177,7 +178,7 @@ describe('AvatarStore', () => {
     const second = pictures.download(addresses.slice(0, 3));
     // Each time as many as may are under way (or all were asked for), they are let finish.
     for (let turn = 0; turn < 5000; turn++) {
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await sleep(1);
       const all = pictureRequests().length === addresses.length;
       if (all && running === 0) break;
       if (running === 4 || all) for (const release of releases.splice(0)) release();
@@ -204,7 +205,7 @@ describe('AvatarStore', () => {
           running--;
         });
       const all = Array.from({ length: 6 }, work);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await sleep(0);
       expect(running).toBe(4);
       const [first, second] = gates.splice(0, 2);
       first!();
@@ -212,7 +213,7 @@ describe('AvatarStore', () => {
       for (let hop = 0; hop < hops; hop++) await Promise.resolve();
       all.push(work());
       for (let turn = 0; turn < 50 && running + gates.length > 0; turn++) {
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await sleep(0);
         for (const release of gates.splice(0)) release();
       }
       await Promise.all(all);

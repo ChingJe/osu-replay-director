@@ -12,6 +12,7 @@ import { ApiCache } from '../../src/osu-api/cache.ts';
 import { REQUEST_TIMEOUT_MS, sendRequest } from '../../src/osu-api/http.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeWebsite, fixture, setupClient } from './fake-website.ts';
+import { untilTurns } from '../../../../test-support/timing.ts';
 
 let root: string;
 
@@ -64,14 +65,6 @@ function endlessBody(): { stream: ReadableStream<Uint8Array>; read: () => number
 /** Fake timers for the time limits only: the file system and `setImmediate` keep running. */
 function fakeTimers(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-}
-
-/** Waits (on the real event loop) until `done`. */
-async function until(done: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 10_000 && !done(); turn++) {
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-  if (!done()) throw new Error('never came');
 }
 
 /** Settles `promise` into what it gave or threw. */
@@ -169,7 +162,7 @@ describe('a stalled answer', () => {
     });
     // Four stalled downloads take every slot; the fifth, asked after them, waits for one.
     const first = settle(store.download(stalled));
-    await until(() => website.sent.length === 4);
+    await untilTurns(() => website.sent.length === 4);
     const second = settle(store.download([fine]));
     for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
     // In any order: the checks of the kept pictures before each download finish in any order.
@@ -189,7 +182,7 @@ describe('a stalled answer', () => {
     website.on('GET /beatmaps/lookup', { stream: stalledBody().stream });
     const md5 = '0123456789abcdef0123456789abcdef';
     const result = settle(client.beatmap(md5));
-    await until(() => website.apiRequests().length === 1);
+    await untilTurns(() => website.apiRequests().length === 1);
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
     expect((await result).error).toMatchObject({ code: 'API_UNREACHABLE' });
     vi.useRealTimers();

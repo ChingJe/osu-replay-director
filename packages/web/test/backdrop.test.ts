@@ -17,6 +17,7 @@ import type {
   ImageLoader,
   PaintPlan,
 } from '../src/ui/backdrop.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const VIEW = { width: 1920, height: 1080 };
 
@@ -114,7 +115,7 @@ function setup(settings = { blur: 36, dim: 45 }) {
   /** Finishes loading `url` and lets the backdrop react. */
   async function finish(url: string, ok = true): Promise<void> {
     pending.get(url)!.resolve(ok);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
   }
   return {
     backdrop,

@@ -25,6 +25,7 @@ import { askThrough } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
+import { untilTurns } from '../../../test-support/timing.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -101,14 +102,6 @@ function feed(ord: Pick<OrdBridge, 'invoke'>): WidgetFeed {
   return fed;
 }
 
-/** Waits (a bounded number of turns) until `done`. */
-async function until(done: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 200 && !done(); turn++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-  expect(done()).toBe(true);
-}
-
 const WITH_SCENES = newTimeline();
 const NO_SCENES = {
   ...WITH_SCENES,
@@ -124,7 +117,7 @@ describe('the widgets’ online data', () => {
   it('shows before the pictures, which replace the initials as they come', async () => {
     const website = bridge();
     const fed = feed(website.ord);
-    await until(() => fed.sources !== null);
+    await untilTurns(() => fed.sources !== null);
     // The website has answered; the pictures are still coming: initials meanwhile.
     expect(fed.sources?.leaderboard?.scores).toEqual([RIVAL]);
     expect(fed.sources?.player).toEqual(PLAYER);

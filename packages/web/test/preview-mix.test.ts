@@ -10,6 +10,7 @@ import { PreviewMix } from '../src/studio/preview/preview-mix.ts';
 import type { MixProject } from '../src/studio/preview/preview-mix.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { defaultLayout } from '@ord/core';
+import { sleep } from '../../../test-support/timing.ts';
 
 const decoding = vi.hoisted(() => ({
   waiting: new Map<string, (pcm: Pcm | null) => void>(),
@@ -100,7 +101,7 @@ function reset(): void {
   decoding.failWhole = false;
 }
 
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = (): Promise<void> => sleep(0);
 
 describe('what the preview mix hands the sound', () => {
   it('hands over the song and samples a given-up mixing decoded, with the next mixing', async () => {

@@ -17,6 +17,7 @@ import { checkImage } from '../src/assets/image-check.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 let root: string;
 let folder: string;
@@ -41,8 +42,6 @@ function library(): AssetLibrary {
     now: () => Date.now() + later,
   });
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Makes `file` look `ms` old. */
 async function age(file: string, ms: number): Promise<void> {

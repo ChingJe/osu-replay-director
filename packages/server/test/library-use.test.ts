@@ -18,6 +18,7 @@ import {
   removeTempRoot,
   sampleOsuFile,
 } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 let root: string;
 let defaultDir: string;
@@ -211,7 +212,7 @@ describe('library.use', () => {
       },
     });
     const first = busy.use(otherDir);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
     expect(busy.moving).toBe(true);
     expect(await errorCode(busy.use(otherDir))).toBe('LIBRARY_MOVING');
     release();

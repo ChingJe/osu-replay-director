@@ -19,6 +19,7 @@ import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { avatarPictureKey, mediaPictureUrl } from '../src/render/media/avatars.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
@@ -194,7 +195,7 @@ describe('the pictures of the asset folder', () => {
     await Promise.resolve();
     expect((picture.textureAt(0) as Texture & { label: string }).label).toBe('frame 0');
     expect((picture.textureAt(120) as Texture & { label: string }).label).toBe('frame 0');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     expect((picture.textureAt(120) as Texture & { label: string }).label).toBe('frame 1');
     expect(changes).toBeGreaterThanOrEqual(3);
   });
@@ -207,7 +208,7 @@ describe('the pictures of the asset folder', () => {
     for (let time = 0; time < 1200; time += 100) {
       await media.prepare([]);
       picture.textureAt(time);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await sleep(0);
       expect(media.frameBytes).toBeLessThanOrEqual(FRAME_BYTES * 2.5);
     }
     // An export drawing four subframes of four frames keeps all four, past the budget.
@@ -237,11 +238,11 @@ describe('the pictures of the asset folder', () => {
     picture.textureAt(0);
     // The frame shown last stays while frame 1 is asked for.
     expect(label(new Sprite(picture.textureAt(150)!))).toBe('frame 0');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     expect(picture.status).toBe('failed');
     const asked = decoder.decoded.length;
     for (let n = 0; n < 5; n++) picture.textureAt(150);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     expect(decoder.decoded.length).toBe(asked);
     await expect(media.prepare([150])).rejects.toThrow(
       /The picture "walk\.gif" cannot be shown: frame 1 is damaged/,
@@ -395,7 +396,7 @@ describe('the HUD with added elements', () => {
     expect(boxes.get('custom-1')).toEqual({ x: 100, y: 200, width: 400, height: 100 });
     expect(boxes.get('custom-3')).toEqual({ x: 1700, y: 900, width: 150, height: 150 });
     hud.layout(FULL_HD);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     hud.update(STATE, 0);
     const holders = hud.container.children.slice(-4);
     // Drawn at the box's size: a placement without any scaling at 1080p.
@@ -430,7 +431,7 @@ describe('the clock of the pictures in the preview', () => {
       clock,
     });
     hud.layout(FULL_HD);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await sleep(0);
     /** The frame shown at beatmap time `time`, the frame of element time `at` decoded first. */
     const shownAt = async (state: HudState, time: number, at: number): Promise<string> => {
       await media.prepare([at]);

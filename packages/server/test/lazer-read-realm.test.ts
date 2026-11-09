@@ -15,6 +15,7 @@ import type { LazerIndexLine } from '../src/helper/protocol.ts';
 import { readLazerRealm } from '../src/installs/lazer/read-realm.ts';
 import { SUPPORTED_REALM_FILE_FORMAT } from '../src/installs/lazer/snapshot.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const FAKE_HELPER = fileURLToPath(
   new URL('../../../test-support/fake-helper.mjs', import.meta.url),
@@ -212,7 +213,7 @@ describe('readLazerRealm', () => {
     const deadline = Date.now() + 5_000;
     while (!(await readFile(record, 'utf8').catch(() => '')).includes('lazer.readIndex')) {
       if (Date.now() > deadline) throw new Error('the request never arrived');
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await sleep(20);
     }
     await helper.close();
     expect(await reading).toEqual({ status: 'helperUnavailable' });

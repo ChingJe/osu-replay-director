@@ -21,6 +21,7 @@ import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decod
 import type { VideoBackend } from '../src/render/media/video-clip.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 /**
  * Twelve frames of 40 ms in groups of four, each group coded I P B B (so that frames 1 and 2 are
@@ -101,7 +102,7 @@ function fakeCodec(track: VideoTrack, delay = 2) {
         work();
       },
       flush: async () => {
-        while (queue.length > 0 || busy) await new Promise((resolve) => setTimeout(resolve, 1));
+        while (queue.length > 0 || busy) await sleep(1);
         emit(true);
         needKey = true;
       },
@@ -285,7 +286,7 @@ describe('videos in the asset media', () => {
       const asked = [...codec.fed];
       expect(label(video.textureAt(time, false))).toBe(`frame ${Math.floor(time / 40)}`);
       // A prefetch would be started in the background: give it time to feed the decoder.
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      await sleep(60);
       expect(codec.fed).toEqual(asked);
     }
     media.releaseVideo(video, false);
@@ -369,7 +370,7 @@ describe('videos in the asset media', () => {
     await media.prepare([0]);
     for (let round = 0; round < 3; round++) {
       video.textureAt(9 * 40 + 5, false);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await sleep(50);
       await media.prepare([0]);
     }
     expect(label(video.textureAt(9 * 40 + 5, false))).toBe('frame 9');

@@ -3,10 +3,11 @@ import type { ChildProcess } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelperClient, HelperError } from '../src/helper/client.ts';
 import type { HelperClientOptions } from '../src/helper/client.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { until } from '../../../test-support/timing.ts';
 
 const FAKE_HELPER = fileURLToPath(
   new URL('../../../test-support/fake-helper.mjs', import.meta.url),
@@ -98,15 +99,6 @@ function alive(pid: number): boolean {
     return true;
   } catch {
     return false;
-  }
-}
-
-/** Waits (up to 5 s) until `condition` holds. */
-async function until(condition: () => Promise<boolean>): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (!(await condition())) {
-    if (Date.now() > deadline) throw new Error('timed out waiting');
-    await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
 
@@ -359,17 +351,23 @@ describe('HelperClient', () => {
       const answers = { 'pp.info': { calculatorVersion: '1' } };
       const client = fakeClient({ hangOn: 'lazer.readIndex', answers, record });
       await client.start();
-      const controller = new AbortController();
-      const first = client.readLazerIndex(readIndexParams(), { signal: controller.signal });
-      // Waits behind the first request for longer than its own time limit.
-      const second = client.ppInfo({ timeoutMs: 300 });
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      const methods = async () => (await recorded(record)).map((m) => m.method);
-      expect(await methods()).not.toContain('pp.info');
-      controller.abort();
-      expect((await errorOf(first)).code).toBe('CANCELLED');
-      await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
-      expect((await methods()).slice(2)).toEqual(['lazer.readIndex', '$/cancel', 'pp.info']);
+      // The time limits run on a fake clock; the pipes to the helper stay real.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const controller = new AbortController();
+        const first = client.readLazerIndex(readIndexParams(), { signal: controller.signal });
+        // Waits behind the first request for longer than its own time limit.
+        const second = client.ppInfo({ timeoutMs: 300 });
+        await vi.advanceTimersByTimeAsync(600);
+        const methods = async () => (await recorded(record)).map((m) => m.method);
+        expect(await methods()).not.toContain('pp.info');
+        controller.abort();
+        expect((await errorOf(first)).code).toBe('CANCELLED');
+        await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
+        expect((await methods()).slice(2)).toEqual(['lazer.readIndex', '$/cancel', 'pp.info']);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('drops a waiting request that is cancelled without telling the helper', async () => {

@@ -6,6 +6,7 @@ import { nodeDetectHost } from '../src/installs/detect.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { autoStableFolder, makeTempRoot, removeTempRoot } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 // Reading an installation (or saving the settings) while something else
 // happens: the cached index read at the start while a new setting comes, a
@@ -154,7 +155,7 @@ it('drops the cached index of the old folder when a new one is chosen while it i
   const started = second.start();
   await entered;
   const configured = second.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await sleep(100);
   cacheRead.hold = null;
   releaseCache();
   await started;

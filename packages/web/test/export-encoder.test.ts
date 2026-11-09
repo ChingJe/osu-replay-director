@@ -17,6 +17,7 @@ import {
   FakeVideoEncoder,
   fakeWebCodecs,
 } from './fake-webcodecs.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -175,7 +176,7 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     const fourth = encoder.addFrame(canvas(), 3).then(() => {
       done = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
     expect(done).toBe(false);
     expect(videoEncoder.encodeQueueSize).toBe(4);
     videoEncoder.hold = false;
@@ -260,7 +261,7 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     expect(FakeAudioEncoder.instances[0]?.state).toBe('closed');
     await expect(encoder.addFrame(canvas(), 1)).rejects.toMatchObject({ code: 'CANCELLED' });
     await expect(encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await sleep(10);
     expect(calls).toEqual([]);
   });
 });
@@ -315,7 +316,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const next = encoder.addFrame(canvas(), 1).then(() => {
       second = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await sleep(10);
     // Frame 1 is read at once but waits for frame 0 to be taken.
     expect([read, second, writes]).toEqual([2, false, ['frame 0']]);
     release();
@@ -325,7 +326,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const finish = encoder.finish().then(() => {
       finished = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await sleep(10);
     expect(finished).toBe(false);
     release();
     await finish;

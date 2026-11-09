@@ -9,12 +9,13 @@ import {
   frameIndexAt,
 } from '../src/studio/preview/preview-transport.ts';
 import type { DrawHow, DrawOutcome } from '../src/studio/preview/preview-transport.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 const FRAME_MS = 1000 / 60;
 const DURATION = 20_000;
 
 /** Lets the callbacks of settled promises run. */
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = (): Promise<void> => sleep(0);
 
 /** A sound whose clock the test moves. */
 function fakeSound() {

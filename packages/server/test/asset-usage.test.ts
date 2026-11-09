@@ -13,6 +13,7 @@ import type { AssetUsageSources } from '../src/assets/asset-usage.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
 import { ProjectService } from '../src/projects/service.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { sleep } from '../../../test-support/timing.ts';
 
 let root: string;
 let jobs: string[][];
@@ -80,7 +81,7 @@ describe('assetUsage', () => {
   it('names the projects whose files hold the hash, the most recently changed first', async () => {
     const { projects, read } = await sources();
     await projects.save('aaaaaaaaaaaa', { ...META, name: 'Old' }, { media: [HASH] }, true);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
     await projects.save('bbbbbbbbbbbb', { ...META, name: 'New' }, { layout: { file: HASH } }, true);
     await projects.save('cccccccccccc', { ...META, name: 'Without' }, { layout: {} }, true);
     const [usage] = await assetUsage(read, [HASH]);
