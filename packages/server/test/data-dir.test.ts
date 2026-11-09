@@ -89,6 +89,13 @@ describe('dataPaths', () => {
     expect(paths.skins).toBe(path.join(path.resolve('lib'), 'skins'));
     expect(paths.scratch).toBe(path.join(path.resolve('lib'), '.ord-import-tmp'));
   });
+
+  it('places the assets, projects and layout presets folders inside the library folder', () => {
+    const paths = dataPaths(path.resolve('lib'));
+    expect(paths.assets).toBe(path.join(path.resolve('lib'), 'assets'));
+    expect(paths.projects).toBe(path.join(path.resolve('lib'), 'projects'));
+    expect(paths.layoutPresets).toBe(path.join(path.resolve('lib'), 'layout-presets'));
+  });
 });
 
 describe('resolveCacheDir', () => {

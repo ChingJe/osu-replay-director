@@ -21,11 +21,13 @@ export const APP_SETTINGS_FILE = 'app-settings.json';
 /** The settings file's format; a file of another version is ignored. */
 const SETTINGS_VERSION = 1;
 
-/** The names of the folders a library makes when it opens (see `dataPaths`). */
+/**
+ * The names of the folders a library makes when it opens (see `dataPaths`). The assets, projects
+ * and layout presets folders are not among them: they are made when something is first saved.
+ */
+const empty = dataPaths('');
 const SKELETON = new Set(
-  ((paths) => [paths.songs, paths.skins, paths.replays, paths.scratch])(dataPaths('')).map(
-    (folder) => path.basename(folder),
-  ),
+  [empty.songs, empty.skins, empty.replays, empty.scratch].map((folder) => path.basename(folder)),
 );
 
 /** What a move appends to the name of the old folder it renames aside. */
