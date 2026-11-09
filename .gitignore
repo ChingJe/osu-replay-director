@@ -8,7 +8,6 @@ obj/
 # Local secrets and configuration
 .env
 .env.*
-!.env.example
 
 # OS and editor files
 .DS_Store
