@@ -1,14 +1,14 @@
 /**
  * Deleting a file from the library, from the Media tab. The dialog tells which other projects and
  * layout presets name the file (they do not break: they show "Media offline" where it was used),
- * and offers to take it out of this project too. The file then waits a few seconds as missing
- * while the toast's Undo can still take the deletion back, and goes to the system's trash (see
- * `trash-queue.ts`).
+ * and offers to take it out of this project too. The file then goes to the system's trash at once
+ * (see `trash-asset.ts`); the toast says so and has no Undo: the file comes back from the trash,
+ * and Ctrl+Z only takes back the project's own edits.
  */
 
 import type { AssetRef, AssetUsage } from '@ord/core';
 import { knownAssets } from '../../assets/asset-catalogue.ts';
-import { graceMs, startTrash, takeBack } from '../../assets/trash-queue.ts';
+import { trashAsset } from '../../assets/trash-asset.ts';
 import { el } from '../../dom.ts';
 import { IpcCallError, call } from '../../ipc.ts';
 import { countOf, formatBytes } from '../../messages.ts';
@@ -174,7 +174,7 @@ function movedText(asset: AssetRef, others: Others): string {
 
 /**
  * Deletes `asset` from the library as the dialog says (see the module's notes). Resolves once the
- * deletion has been set going (not when the file is in the trash); never rejects.
+ * file is in the trash (or could not be moved); never rejects.
  */
 export async function deleteFromLibrary(host: DeleteHost, asset: AssetRef): Promise<void> {
   const { state } = host;
@@ -209,18 +209,7 @@ export async function deleteFromLibrary(host: DeleteHost, asset: AssetRef): Prom
       return;
     }
   }
-  const toast = showToast(movedText(asset, others), 'info', {
-    durationMs: graceMs(),
-    action: {
-      label: 'Undo',
-      run: () => {
-        const late = takeBack(asset.sha256, asset.name);
-        if (late !== null) showToast(late, 'warning');
-      },
-    },
-  });
-  startTrash(asset.sha256, asset.name, (problem) => {
-    toast.dismiss();
-    if (problem !== null) showToast(problem, 'error');
-  });
+  const problem = await trashAsset(asset.sha256, asset.name);
+  if (problem !== null) showToast(problem, 'error');
+  else showToast(movedText(asset, others), 'info');
 }

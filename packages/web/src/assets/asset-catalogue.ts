@@ -30,31 +30,18 @@ let loading: Promise<void> | null = null;
 let trashedWhileLoading = new Set<string>();
 /** Counts the changes of the files known, for panels that show them. */
 let version = 0;
-/**
- * Files the user deleted from the library that are not in the system's trash yet (they can still
- * be undone): they count as missing, though the folder still has them.
- */
-const pendingTrash = new Set<string>();
 const listeners = new Set<() => void>();
 
-/** Calls `listener` whenever the files known, or which of them are as good as gone, change. */
+/** Calls `listener` whenever a file is taken out of the library (moved to the trash). */
 export function onAssetsChanged(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** Notes that the files changed: `assetsVersion` moves on and the listeners are called. */
+/** Notes that a file left the library: `assetsVersion` moves on and the listeners are called. */
 function changed(): void {
   version++;
   for (const listener of listeners) listener();
-}
-
-/** Counts `sha256` as missing (`gone`) or as there again (see {@link hasAsset}). */
-export function setPendingTrash(sha256: string, gone: boolean): void {
-  if (pendingTrash.has(sha256) === gone) return;
-  if (gone) pendingTrash.add(sha256);
-  else pendingTrash.delete(sha256);
-  changed();
 }
 
 /** A number that changes whenever the files known do. */
@@ -97,15 +84,6 @@ export function knownAssets(): ReadonlyMap<string, AssetInfo> {
   return known;
 }
 
-/**
- * The files of the library as last read, without those a deletion is about to move to the trash:
- * what an export job is made from, so that it treats them as missing as the preview does.
- */
-export function availableAssets(): ReadonlyMap<string, AssetInfo> {
-  if (pendingTrash.size === 0) return known;
-  return new Map([...known].filter(([sha256]) => !pendingTrash.has(sha256)));
-}
-
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
@@ -119,12 +97,12 @@ export function forgetAsset(sha256: string): void {
   if (!known.has(sha256)) return;
   known = new Map(known);
   known.delete(sha256);
-  version++;
+  changed();
 }
 
-/** Whether the library has the file `sha256` (as last read), and it is not being trashed. */
+/** Whether the library has the file `sha256` (as last read). */
 export function hasAsset(sha256: string): boolean {
-  return known.has(sha256) && !pendingTrash.has(sha256);
+  return known.has(sha256);
 }
 
 /** Remembers that the sound file `sha256` plays for `durationMs` (measured by decoding it). */

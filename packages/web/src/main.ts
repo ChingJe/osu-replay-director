@@ -23,7 +23,6 @@ import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './project/project.ts';
 import { flushProjects } from './project/project-files.ts';
-import { settleTrashes, setGraceMs } from './assets/trash-queue.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
 import './studio/studio.css';
@@ -84,8 +83,6 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
-  window.__ordTestSettleTrashes = settleTrashes;
-  window.__ordTestSetTrashGraceMs = setGraceMs;
 }
 
 /** The screen currently shown. */
@@ -119,12 +116,10 @@ function dispose(): void {
   screen = null;
   // What the studio changed last is written now, before the library lists projects.
   void flushProjects();
-  // Files deleted from the library in it go to the trash now: they can no longer be taken back.
-  void settleTrashes();
 }
 
 const closeRequestDeps: CloseRequestDeps = {
-  settle: () => settleSaves({ trashes: true }),
+  settle: () => settleSaves(),
   ask: () =>
     askUnsaved({
       title: 'Quit with changes not saved?',

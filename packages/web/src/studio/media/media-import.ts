@@ -6,12 +6,7 @@
 
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage } from '@ord/core';
-import {
-  hasAsset,
-  knownAssets,
-  mediaLengths,
-  refreshAssets,
-} from '../../assets/asset-catalogue.ts';
+import { knownAssets, mediaLengths, refreshAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { countOf, formatBytes } from '../../messages.ts';
@@ -66,9 +61,9 @@ export function usedInText(projects: number, layoutPresets: number): string {
   return parts.length === 0 ? 'Not used anywhere right now' : `Used in ${parts.join(' · ')}`;
 }
 
-/** The library's files for the dialog: the ones the library has, a deleted file waiting for the trash not among them. */
+/** The library's files for the dialog. */
 function libraryFiles(): AssetInfo[] {
-  return [...knownAssets().values()].filter((asset) => hasAsset(asset.sha256));
+  return [...knownAssets().values()];
 }
 
 /** One card: a checkbox over the file's thumbnail, its name, kind and size, and where it is used. */

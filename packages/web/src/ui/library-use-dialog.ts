@@ -55,7 +55,7 @@ function confirmUse(check: OfferedUseCheck, folderPath: string): void {
     use.disabled = true;
     // What is waiting is written to the library it was made in, before the page leaves it.
     void (async () => {
-      if (!(await settleSaves({ trashes: true }))) {
+      if (!(await settleSaves())) {
         // The changes would be lost with this page: not while they cannot be written.
         throw new Error(
           `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,

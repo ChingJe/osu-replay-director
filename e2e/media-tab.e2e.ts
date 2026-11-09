@@ -1,8 +1,8 @@
 // End-to-end check of the studio's Media tab: files of the library put in the project without
 // copying them (Import from library…), a file taken out of the project with the elements and
 // clips that use it (one step, Ctrl+Z brings everything back), and a file deleted from the library
-// (the other project that uses it is told, the file counts as missing at once, Undo takes it back
-// within a few seconds, and otherwise it goes to the trash, also when the studio is left at once).
+// (the other project that uses it is told, the file goes to the trash at once with nothing to
+// undo, and Ctrl+Z only brings back the clips that were removed with it).
 // Deleted files go to a folder of the test (ORD_TEST_TRASH_DIR); on Windows (or with
 // ORD_REAL_TRASH=1) one more test deletes a file of its own library into the system's trash.
 // Screenshots go to test-results/e2e.
@@ -53,8 +53,6 @@ const mediaOf = async (): Promise<string[]> =>
   ((await savedProject(page)).project.media as { name: string }[]).map((asset) => asset.name);
 
 /** The files in the test's trash, by their names in the library (the test trash prefixes a time). */
-/** The wait before a deleted file goes to the trash in the test that waits it out (shipped: 6 s). */
-const TRASH_GRACE_MS = 1500;
 const inTrash = async (): Promise<string[]> =>
   (await readdir(trash).catch(() => [])).map((name) => name.replace(/^\d+-/, ''));
 const inAssets = async (): Promise<string[]> =>
@@ -227,10 +225,11 @@ describe('Remove from project', () => {
 });
 
 describe('Delete file from library…', () => {
-  it('names the other project, counts the file as missing at once, and Undo takes it back', async () => {
+  it('names the other project, moves the file to the trash at once, and offers no Undo', async () => {
     await importFiles('shared.png');
     await putOnTimeline('shared.png');
     const files = await inAssets();
+    const before = await contents();
     await openMenu('shared.png', 'delete');
     await page.waitForSelector('dialog[data-dialog="media-delete"][open]');
     const dialog = (await page.textContent('dialog[data-dialog="media-delete"]'))!;
@@ -243,51 +242,32 @@ describe('Delete file from library…', () => {
     await shot('delete');
     await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
-    // Missing at once, though the file has not moved.
+    // In the trash right away, and the clips and the preview show it as missing.
+    expect(await until(inTrash, (names) => names.length > 0)).toEqual([`${sha('shared.png')}.png`]);
     await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
     await page.waitForSelector('[data-clip][data-offline="true"]');
     expect(await page.textContent(`${row('shared.png')} .studio-media__offline`)).toContain(
       'system trash',
     );
-    expect(await inAssets()).toEqual(files);
-    expect(await inTrash()).toEqual([]);
+    expect(await inAssets()).toEqual(files.filter((name) => name !== `${sha('shared.png')}.png`));
+    // The toast says what happened and what it did to the others; there is nothing to undo.
+    await page.waitForSelector('.toast .msg');
+    const toast = await page.locator('.toast .msg').last().textContent();
+    expect(toast).toContain('Moved “shared.png” to the trash');
+    expect(toast).toContain('1 other project show Media offline');
+    expect(await page.locator('.toast [data-toast-action]').count()).toBe(0);
     await shot('offline');
     // A file the library no longer has cannot be deleted from it again; it can still be taken out.
     await page.click(`${row('shared.png')} [data-media-menu]`);
     expect(await page.locator('.menu [data-item="delete"]').count()).toBe(0);
     expect(await page.locator('.menu [data-item="remove"]').count()).toBe(1);
     await page.keyboard.press('Escape');
-    await page.click('[data-toast-action="undo"]');
-    await page.waitForSelector(`${row('shared.png')}[data-missing="false"]`);
-    await page.waitForSelector('[data-clip][data-offline="true"]', { state: 'detached' });
-    // Nothing waits for the trash any more: moving what waits now takes nothing. (That the
-    // timer itself is stopped by the undo is checked by the trash queue's own unit test, with a
-    // fake clock.)
-    await page.evaluate(() => window.__ordTestSettleTrashes!());
-    expect(await inAssets()).toEqual(files);
-    expect(await inTrash()).toEqual([]);
-  });
-
-  it('moves the file to the trash once the time is up, and the project still shows it as missing', async () => {
-    const before = await contents();
-    // A shorter wait than the shipped 6 s. The test does not check that the file is still in the
-    // library right after the deletion (a slow machine could miss that); the trash queue's unit
-    // test does, with a fake clock.
-    await page.evaluate((ms) => window.__ordTestSetTrashGraceMs!(ms), TRASH_GRACE_MS);
-    await openMenu('shared.png', 'delete');
-    await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
-    await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
-    expect(await until(inTrash, (names) => names.length > 0)).toEqual([`${sha('shared.png')}.png`]);
-    await page.evaluate(() => window.__ordTestSetTrashGraceMs!(null));
-    expect(await inAssets()).not.toContain(`${sha('shared.png')}.png`);
-    expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).not.toContain('shared.png');
     // The project is as it was: only the file is gone.
     expect(await contents()).toBe(before);
-    await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
     // The other project still names it.
     const usage = await invoke(page, 'assets.usage', { sha256: [sha('shared.png')] });
     expect(usage[0]!.projects.map((p) => p.name)).toContain('Other cut');
+    expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).not.toContain('shared.png');
   });
 
   it('can take the file out of this project too, which Ctrl+Z undoes but not the deletion', async () => {
@@ -307,18 +287,6 @@ describe('Delete file from library…', () => {
     // The project is back, the file is not.
     await page.waitForSelector(`${row('logo.png')}[data-missing="true"]`);
     expect(await inAssets()).not.toContain(`${sha('logo.png')}.png`);
-  });
-
-  it('moves a file to the trash at once when the studio is left', async () => {
-    await openMenu('spare.png', 'delete');
-    await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
-    expect(await inTrash()).not.toContain(`${sha('spare.png')}.png`);
-    await page.keyboard.press('KeyE');
-    await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await until(inTrash, (names) => names.includes(`${sha('spare.png')}.png`));
   });
 });
 

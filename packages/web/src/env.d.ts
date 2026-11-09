@@ -159,10 +159,6 @@ declare global {
     };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
-    /** Only in builds made with `ORD_TEST_HOOKS=1`: sets how long a deleted media file waits before it goes to the trash, ms (null: the shipped 6000). */
-    __ordTestSetTrashGraceMs?: (ms: number | null) => void;
-    /** Only in builds made with `ORD_TEST_HOOKS=1`: moves the media files that wait for the trash there now. */
-    __ordTestSettleTrashes?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the project of the play opened last, as the studio has it now (a file only once it is changed). */
     __ordTestProject?: () => { id: string | null; meta: ProjectMeta; project: unknown } | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
