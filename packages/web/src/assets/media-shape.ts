@@ -1,0 +1,60 @@
+/**
+ * The size of a picture or video of the library, and what a video holds (its length, whether it
+ * has sound), read from the file once through `ord://asset/` by the same readers that draw it.
+ * The studio asks when a file is put on the time line, to give its element a box of the file's
+ * proportions and a video's clip the video's length.
+ */
+
+import { VIDEO_TYPES, probeImage, readVideo } from '@ord/core';
+import type { AssetType } from '@ord/core';
+import { assetBytes } from '../render/media/asset-bytes.ts';
+
+/** What the file is made of. */
+export interface MediaShape {
+  /** Its size, pixels (a picture, or the frames of a video). */
+  readonly width: number;
+  readonly height: number;
+  /** How long a video plays, ms; null for a picture. */
+  readonly durationMs: number | null;
+  /** Whether a video has a sound track; false for a picture. */
+  readonly hasAudio: boolean;
+}
+
+const shapes = new Map<string, Promise<MediaShape | null>>();
+
+/** Reads the picture or video `sha256` of kind `type`; null when it cannot be read. */
+async function read(sha256: string, type: AssetType): Promise<MediaShape | null> {
+  const bytes = await assetBytes(sha256);
+  if (bytes === null) return null;
+  if ((VIDEO_TYPES as readonly string[]).includes(type)) {
+    const { info } = readVideo(bytes);
+    return {
+      width: info.width,
+      height: info.height,
+      durationMs: info.durationMs,
+      hasAudio: info.audio !== null,
+    };
+  }
+  const probe = probeImage(bytes);
+  if (!probe.ok) return null;
+  return { width: probe.info.width, height: probe.info.height, durationMs: null, hasAudio: false };
+}
+
+/**
+ * What the picture or video `sha256` of kind `type` is made of (kept once per page); null when it
+ * cannot be read, in which case the caller falls back to the defaults.
+ */
+export function mediaShape(sha256: string, type: AssetType): Promise<MediaShape | null> {
+  let pending = shapes.get(sha256);
+  if (pending === undefined) {
+    pending = read(sha256, type)
+      .catch(() => null)
+      .then((shape) => {
+        // Not kept when it could not be read: the file may be there next time.
+        if (shape === null) shapes.delete(sha256);
+        return shape;
+      });
+    shapes.set(sha256, pending);
+  }
+  return pending;
+}

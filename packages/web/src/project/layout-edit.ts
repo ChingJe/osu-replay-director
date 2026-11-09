@@ -295,6 +295,32 @@ const ADDED_RECTS: Readonly<Record<AddedType, LayoutRect>> = {
   logo: { x: 885, y: 465, width: 150, height: 150 },
 };
 
+/**
+ * The box of an added picture or video of `width` x `height` pixels: the area and the centre of
+ * the default box of its kind, the shape of the file, and no larger than the frame. A file whose
+ * size is not known (null) gets the default box.
+ */
+function addedBox(
+  type: AddedType,
+  shape: Readonly<{ width: number; height: number }> | null,
+): LayoutRect {
+  const base = ADDED_RECTS[type];
+  if (shape === null || !(shape.width > 0) || !(shape.height > 0)) return { ...base };
+  const aspect = shape.width / shape.height;
+  const area = base.width * base.height;
+  let width = Math.sqrt(area * aspect);
+  let height = width / aspect;
+  const shrink = Math.min(1, REFERENCE_FRAME.width / width, REFERENCE_FRAME.height / height);
+  width *= shrink;
+  height *= shrink;
+  return roundRect({
+    x: base.x + base.width / 2 - width / 2,
+    y: base.y + base.height / 2 - height / 2,
+    width,
+    height,
+  });
+}
+
 /** Whether the user can delete `element` (one of the kinds the user adds); others are hidden. */
 export function canDelete(element: Readonly<PlacedElement>): boolean {
   return ELEMENT_TYPE_INFO[element.type].userAdded;
@@ -303,13 +329,15 @@ export function canDelete(element: Readonly<PlacedElement>): boolean {
 /**
  * `layout` with a new element of `type` on top of the others, in the type's default style and
  * options, about the middle of the frame, shown in `scene` (the one the monitor shows); its id
- * (`custom-<n>`, the smallest number free) is returned with it. Null when the layout already has
+ * (`custom-<n>`, the smallest number free) is returned with it. A picture or video of a known
+ * `shape` gets a box of its proportions (see {@link addedBox}). Null when the layout already has
  * `MAX_ADDED_ELEMENTS` elements of the kinds the user adds.
  */
 export function addCustomElement(
   layout: Readonly<VideoLayout>,
   type: AddedType,
   scene: VideoScene = 'gameplay',
+  shape: Readonly<{ width: number; height: number }> | null = null,
 ): { layout: VideoLayout; id: string } | null {
   if (layout.elements.filter(canDelete).length >= MAX_ADDED_ELEMENTS) return null;
   const style = BUILTIN_STYLES.defaultOf(type);
@@ -323,7 +351,7 @@ export function addCustomElement(
     type,
     styleId: style.id,
     options: defaultOptions(style.options),
-    rect: { ...ADDED_RECTS[type] },
+    rect: addedBox(type, shape),
     anchor: 'auto',
     rotation: 0,
     opacity: 1,

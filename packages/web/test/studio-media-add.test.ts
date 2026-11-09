@@ -23,6 +23,15 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   mediaLengths: () => new Map([[SOUND, 2000]]),
 }));
 
+/** The shapes the files have; a file not listed cannot be read. */
+const shapes = new Map<string, { width: number; height: number }>();
+vi.mock('../src/assets/media-shape.ts', () => ({
+  mediaShape: async (sha256: string) => {
+    const shape = shapes.get(sha256);
+    return shape === undefined ? null : { ...shape, durationMs: null, hasAudio: false };
+  },
+}));
+
 const { addAndReport } = await import('../src/studio/library-add.ts');
 
 function project(media: AssetRef[] = []): StudioProject {
@@ -56,6 +65,33 @@ describe('adding a library file to the time line', () => {
     expect(state.project.media).toEqual([]);
     expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
     expect(state.undoLabel).toBeNull();
+  });
+
+  it('gives the box of a picture its proportions, with the area and centre of the default box', async () => {
+    shapes.set(PICTURE, { width: 1080, height: 1920 });
+    try {
+      const state = newState(project(), FACTS);
+      await addAndReport(state, { kind: 'file', sha256: PICTURE }, OPTIONS, () => {});
+      const rect = state.layout.elements.find((e) => e.options.file === PICTURE)!.rect!;
+      // 9:16 with the area of 320 x 180, around (960, 540).
+      expect(rect.width / rect.height).toBeCloseTo(9 / 16, 2);
+      expect(rect.width * rect.height).toBeCloseTo(57_600, -2);
+      expect(rect.x + rect.width / 2).toBeCloseTo(960, 1);
+      expect(rect.y + rect.height / 2).toBeCloseTo(540, 1);
+    } finally {
+      shapes.delete(PICTURE);
+    }
+  });
+
+  it('gives a picture that cannot be read the default box', async () => {
+    const state = newState(project(), FACTS);
+    await addAndReport(state, { kind: 'file', sha256: PICTURE }, OPTIONS, () => {});
+    expect(state.layout.elements.find((e) => e.options.file === PICTURE)!.rect).toEqual({
+      x: 800,
+      y: 450,
+      width: 320,
+      height: 180,
+    });
   });
 
   it('lists a sound file too, as one step with its clip', async () => {

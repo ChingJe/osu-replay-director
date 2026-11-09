@@ -89,6 +89,39 @@ describe('adding the elements of the user', () => {
     expect(elementOf(all, id).scenes).toEqual(['gameplay', 'playerCard', 'beatmapCard', 'results']);
   });
 
+  it('shapes the box of a picture or video like the file, in the area of the default box', () => {
+    const wide = addCustomElement(defaultLayout(), 'image', 'gameplay', {
+      width: 400,
+      height: 100,
+    })!;
+    const rect = wide.layout.elements.at(-1)!.rect!;
+    expect(rect.width / rect.height).toBeCloseTo(4, 1);
+    expect(rect.width * rect.height).toBeCloseTo(320 * 180, -2);
+    expect(rect.x + rect.width / 2).toBeCloseTo(960, 1);
+    expect(rect.y + rect.height / 2).toBeCloseTo(540, 1);
+    // A 16:9 file gets the default box as it was.
+    const same = addCustomElement(defaultLayout(), 'video', 'gameplay', {
+      width: 1280,
+      height: 720,
+    })!;
+    expect(same.layout.elements.at(-1)!.rect).toEqual({ x: 800, y: 450, width: 320, height: 180 });
+  });
+
+  it('keeps the box within the frame for a very long or tall file, and defaults without a size', () => {
+    const boxOf = (shape: { width: number; height: number } | null) =>
+      addCustomElement(defaultLayout(), 'image', 'gameplay', shape)!.layout.elements.at(-1)!.rect!;
+    const banner = boxOf({ width: 100_000, height: 100 });
+    expect(banner.width).toBeLessThanOrEqual(1920);
+    expect(banner.height).toBeGreaterThan(0);
+    expect(banner.x).toBeGreaterThanOrEqual(0);
+    const tower = boxOf({ width: 100, height: 100_000 });
+    expect(tower.height).toBeLessThanOrEqual(1080);
+    expect(tower.y).toBeGreaterThanOrEqual(0);
+    const fallback = { x: 800, y: 450, width: 320, height: 180 };
+    expect(boxOf(null)).toEqual(fallback);
+    expect(boxOf({ width: 0, height: 10 })).toEqual(fallback);
+  });
+
   it('adds a video muted, looping and fitted whole, with no file yet', () => {
     const video = addCustomElement(defaultLayout(), 'video')!;
     expect(video.layout.elements.at(-1)).toMatchObject({

@@ -13,6 +13,8 @@ import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
+import { mediaShape } from '../assets/media-shape.ts';
+import type { MediaShape } from '../assets/media-shape.ts';
 import {
   addBuiltin,
   addCustomElement,
@@ -72,7 +74,9 @@ export function itemOfDrag(data: string): LibraryItem | null {
 /** The layout with the element of `item`, and its id; null when the layout has no room for it. */
 function withElement(
   layout: Readonly<VideoLayout>,
-  item: Exclude<LibraryItem, { kind: 'file' }> | { kind: 'file'; sha256: string; type: AddedType },
+  item:
+    | Exclude<LibraryItem, { kind: 'file' }>
+    | { kind: 'file'; sha256: string; type: AddedType; shape: MediaShape | null },
   scene: VideoScene,
 ): { layout: VideoLayout; id: string } | null {
   switch (item.kind) {
@@ -84,7 +88,7 @@ function withElement(
     case 'custom':
       return addCustomElement(layout, item.type, scene);
     case 'file': {
-      const added = addCustomElement(layout, item.type, scene);
+      const added = addCustomElement(layout, item.type, scene, item.shape);
       return added === null
         ? null
         : { layout: setOption(added.layout, added.id, 'file', item.sha256), id: added.id };
@@ -263,7 +267,10 @@ function addLibraryItem(
       );
     }
     const kind: AddedType = (VIDEO_TYPES as readonly string[]).includes(type) ? 'video' : 'image';
-    return addElement(state, { kind: 'file', sha256: item.sha256, type: kind }, options);
+    // The file's size gives its box its proportions; a file that cannot be read gets the default.
+    return mediaShape(item.sha256, type).then((shape) =>
+      addElement(state, { kind: 'file', sha256: item.sha256, type: kind, shape }, options),
+    );
   }
   return addElement(state, item, options);
 }
