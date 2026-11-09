@@ -79,7 +79,9 @@ export function placeToDb(place: number, scale: FaderScale = TRACK_SCALE): numbe
 /** A level as the fader's number box shows it: tenths, signed above 0, "-inf" at the bottom. */
 export function formatDb(db: number): string {
   if (db <= TRACK_SCALE.min) return '-inf';
-  return `${db > 0 ? '+' : ''}${db.toFixed(1)}`;
+  // A level that rounds to zero is "0.0", never "-0.0".
+  const tenths = Math.round(db * 10) / 10 + 0;
+  return `${tenths > 0 ? '+' : ''}${tenths.toFixed(1)}`;
 }
 
 /**
@@ -115,7 +117,7 @@ export function loudnessText(reading: LoudnessReading): string {
     case 'failed':
       return 'Could not be measured; measured when you export';
     case 'measured': {
-      const gain = formatDb(Math.round(reading.gainDb * 10) / 10 + 0);
+      const gain = formatDb(reading.gainDb);
       if (!Number.isFinite(reading.lufs)) return `Measured silence · ${gain} dB`;
       return `Measured ${reading.lufs.toFixed(1)} LUFS · ${gain} dB`;
     }

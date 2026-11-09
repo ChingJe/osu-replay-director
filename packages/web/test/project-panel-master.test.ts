@@ -22,4 +22,10 @@ describe('the project panel’s line for the master', () => {
       '-6.0 dB · Loudness off',
     );
   });
+
+  it('prints a volume that rounds to zero as 0.0', () => {
+    expect(masterSummary(master({ volumeDb: -0.04 }))).toBe('0.0 dB · Loudness -14 LUFS');
+    expect(masterSummary(master({ volumeDb: 0.04 }))).toBe('0.0 dB · Loudness -14 LUFS');
+    expect(masterSummary(master({ volumeDb: -0.06 }))).toBe('-0.1 dB · Loudness -14 LUFS');
+  });
 });

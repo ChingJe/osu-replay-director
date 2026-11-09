@@ -225,6 +225,9 @@ describe('the loudness line', () => {
     expect(loudnessText(readingOf({ lufs: Number.NEGATIVE_INFINITY, gain: 1 }))).toBe(
       'Measured silence · 0.0 dB',
     );
+    expect(loudnessText(readingOf({ lufs: -14.04, gain: 10 ** (-0.04 / 20) }))).toBe(
+      'Measured -14.0 LUFS · 0.0 dB',
+    );
     expect(readingOf(null)).toEqual({ state: 'failed' });
   });
 
