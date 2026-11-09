@@ -66,7 +66,7 @@
   //
   // Inside web the folders are layered, lowest first, and a folder may import only the
   // ones before it (types included). packages/web/folder-tiers.json lists the tiers;
-  // scripts/check-web-layers.mjs fails when this file does not match it (and for a folder
+  // scripts/check-folder-layers.mjs fails when this file does not match it (and for a folder
   // that is in no tier). In short:
   //   1. render, audio, skin, library, keys, geometry, fonts: the building blocks;
   //   2. prefs: the settings the page keeps;
@@ -84,6 +84,16 @@
   // and import none; main.ts and export-main.ts are the entries. Everything up to export also
   // runs in the hidden render window, which has no interface; the build checks everything its
   // page bundles (packages/web/vite.config.ts), through the shared modules too.
+  //
+  // Inside server the folders are layered the same way (packages/server/folder-tiers.json,
+  // checked by the same script), lowest first:
+  //   1. fs: the file-system helpers (atomic writes, locks, hashing, zip, JSON guards);
+  //   2. model, assets, helper, ffmpeg, settings: the storage model of the library, the media
+  //      assets, the helper's client, FFmpeg and the settings store;
+  //   3. import, installs, osu-api: the importer, the local osu! installations, the osu! API;
+  //   4. library: composes the model, the importer and the installations;
+  //   5. performance, export, layout-presets, projects: the services built on the library.
+  // The modules at the top of src import no folder; app-services.ts and index.ts are the entries.
   //
   // An override's noRestrictedImports replaces the options of any earlier
   // override that matches the same file instead of adding to them, so each
@@ -875,6 +885,269 @@
                       "pixi.js",
                     ],
                     "message": "server may only import @ord/core.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // server's file-system helpers: the bottom layer.
+    {
+      "includes": ["packages/server/src/fs/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "server may only import @ord/core.",
+                  },
+                  {
+                    "group": [
+                      "**/model/**",
+                      "**/assets/**",
+                      "**/helper/**",
+                      "**/ffmpeg/**",
+                      "**/settings/**",
+                      "**/import/**",
+                      "**/installs/**",
+                      "**/osu-api/**",
+                      "**/library/**",
+                      "**/performance/**",
+                      "**/export/**",
+                      "**/layout-presets/**",
+                      "**/projects/**",
+                    ],
+                    "message": "Code in fs may not import model, assets, helper, ffmpeg, settings, import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // server's storage model, the media assets, the helper client, FFmpeg and the settings store.
+    {
+      "includes": [
+        "packages/server/src/model/**",
+        "packages/server/src/assets/**",
+        "packages/server/src/helper/**",
+        "packages/server/src/ffmpeg/**",
+        "packages/server/src/settings/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "server may only import @ord/core.",
+                  },
+                  {
+                    "group": [
+                      "**/import/**",
+                      "**/installs/**",
+                      "**/osu-api/**",
+                      "**/library/**",
+                      "**/performance/**",
+                      "**/export/**",
+                      "**/layout-presets/**",
+                      "**/projects/**",
+                    ],
+                    "message": "Code in model, assets, helper, ffmpeg and settings may not import import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // server's importer, local osu! installations and osu! API client.
+    {
+      "includes": [
+        "packages/server/src/import/**",
+        "packages/server/src/installs/**",
+        "packages/server/src/osu-api/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "server may only import @ord/core.",
+                  },
+                  {
+                    "group": [
+                      "**/library/**",
+                      "**/performance/**",
+                      "**/export/**",
+                      "**/layout-presets/**",
+                      "**/projects/**",
+                    ],
+                    "message": "Code in import, installs and osu-api may not import library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // server's library, which composes the model, the importer and the local installations.
+    {
+      "includes": ["packages/server/src/library/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "server may only import @ord/core.",
+                  },
+                  {
+                    "group": [
+                      "**/performance/**",
+                      "**/export/**",
+                      "**/layout-presets/**",
+                      "**/projects/**",
+                    ],
+                    "message": "Code in library may not import performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // The modules at the top of src (data-dir, errors, ord-url, ...) are used by every folder, so they import none; only app-services.ts and index.ts bring the folders together.
+    {
+      "includes": [
+        "packages/server/src/*.ts",
+        "!packages/server/src/app-services.ts",
+        "!packages/server/src/index.ts",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "server may only import @ord/core.",
+                  },
+                  {
+                    "group": [
+                      "**/fs/**",
+                      "**/model/**",
+                      "**/assets/**",
+                      "**/helper/**",
+                      "**/ffmpeg/**",
+                      "**/settings/**",
+                      "**/import/**",
+                      "**/installs/**",
+                      "**/osu-api/**",
+                      "**/library/**",
+                      "**/performance/**",
+                      "**/export/**",
+                      "**/layout-presets/**",
+                      "**/projects/**",
+                    ],
+                    "message": "The modules at the top of src are shared by every folder, so they may not import one.",
                   },
                 ],
               },

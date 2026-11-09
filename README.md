@@ -101,13 +101,13 @@ header. Run it with `--help` for the options.
 
 `npm run lint` runs these checks; each also has its own script:
 
-| Script                | Tool                                   | Checks                                                                                                                                                                                       |
-| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                |
-| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
-| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`) |
-| `npm run lint:layers` | `scripts/check-web-layers.mjs`         | The folders of `packages/web/src` against the tiers in `packages/web/folder-tiers.json`: every folder is in a tier, and `biome.jsonc` bans each tier's imports of the tiers above it         |
+| Script                | Tool                                   | Checks                                                                                                                                                                                                           |
+| --------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                                           |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                                    |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                                             |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`)                     |
+| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | The folders of `packages/web/src` and `packages/server/src` against the tiers in each package's `folder-tiers.json`: every folder is in a tier, and `biome.jsonc` bans each tier's imports of the tiers above it |
 
 Packages may depend on each other only in this direction: `server` uses `core`;
 `desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
@@ -147,6 +147,13 @@ module of the interface folders (`play/`, `shell/`, `settings/`, `studio/`,
 `thumbnail/`, `ui/`, `export-ui/`, `layout-presets-ui/` or `help/`), however
 indirectly. Type-only imports, which leave nothing in the build, are fine
 there.
+Inside `server` the folders are layered the same way (`packages/server/folder-tiers.json`),
+lowest first: `fs/` (file-system helpers); `model/` (the storage model of the
+library), `assets/`, `helper/`, `ffmpeg/` and `settings/`; `import/`, `installs/`
+and `osu-api/`; `library/`; then the services `performance/`, `export/`,
+`layout-presets/` and `projects/`. The modules at the top of `packages/server/src`
+(`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no folder; `app-services.ts`
+and `index.ts` bring them together.
 `biome.jsonc` explains these layers in its comments. An override's
 `noRestrictedImports` replaces the options of any earlier override that
 matches the same file instead of adding to them, so each of these folder rules

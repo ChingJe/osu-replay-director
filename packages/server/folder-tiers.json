@@ -1,0 +1,26 @@
+{
+  "comment": "The layering of the folders in packages/server/src, lowest tier first. A folder may import only the folders of the tiers before it (types included). This file is the one list of the folders: biome.jsonc (a noRestrictedImports override per tier) and the README are checked against it by scripts/check-folder-layers.mjs, which also fails for a folder that is not listed here. The entries bring the folders together and the other modules at the top of src import no folder.",
+  "tiers": [
+    {
+      "name": "file system",
+      "folders": ["fs"]
+    },
+    {
+      "name": "building blocks",
+      "folders": ["model", "assets", "helper", "ffmpeg", "settings"]
+    },
+    {
+      "name": "import, installs and osu-api",
+      "folders": ["import", "installs", "osu-api"]
+    },
+    {
+      "name": "library",
+      "folders": ["library"]
+    },
+    {
+      "name": "services",
+      "folders": ["performance", "export", "layout-presets", "projects"]
+    }
+  ],
+  "entries": ["app-services.ts", "index.ts"]
+}
