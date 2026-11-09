@@ -85,6 +85,7 @@ describe('when a project becomes a file', () => {
     await page.click('#project-menu-button');
     await page.click('.menu [data-item="export-project"]');
     await page.waitForSelector('dialog[data-dialog="export-project"]');
-    expect(await files()).toBe(1);
+    // The file is written as the dialog opens, a moment after it.
+    await expect.poll(files).toBe(1);
   });
 });

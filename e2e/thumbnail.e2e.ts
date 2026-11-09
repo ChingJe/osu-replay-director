@@ -13,18 +13,18 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
-import type { StoredLayoutPreset } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
+import { layoutPresetNamed } from './saved.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -531,20 +531,13 @@ describe('the thumbnail workspace', () => {
     await page.fill('[data-field="style-name"]', 'Thumb look');
     await page.click('dialog[data-dialog="thumbnail-style"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="thumbnail-style"]', { state: 'detached' });
-    let stored: StoredLayoutPreset | undefined;
-    await expect
-      .poll(async () => {
-        const listed = await invoke(page, 'layoutPresets.list', {});
-        stored = listed.find((entry) => entry.layoutPreset.manifest.name === 'Thumb look');
-        return stored !== undefined;
-      })
-      .toBe(true);
-    expect(Object.keys(stored!.layoutPreset.parts)).toEqual(['thumb', 'youtube']);
-    expect(stored!.layoutPreset.parts.youtube).toEqual({
+    const stored = await layoutPresetNamed(page, 'Thumb look');
+    expect(Object.keys(stored.layoutPreset.parts)).toEqual(['thumb', 'youtube']);
+    expect(stored.layoutPreset.parts.youtube).toEqual({
       title: 'Copy {title} {acc}% typed',
       description: `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
     });
-    const thumb = stored!.layoutPreset.parts.thumb!;
+    const thumb = stored.layoutPreset.parts.thumb!;
     expect(thumb.templateId).toBe('bold');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
     expect(thumb.elements.find((element) => element.id === 'title')).toMatchObject({
@@ -560,9 +553,9 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector('.playback[data-workspace="video"]');
     await page.click('[data-tab="layouts"]');
-    await page.click(`[data-layout-preset="layoutPreset:${stored!.id}"]`);
+    await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
     await page.waitForSelector(
-      `[data-layout-preset="layoutPreset:${stored!.id}"][aria-pressed="true"]`,
+      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"]`,
     );
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('[data-thumb-template="bold"][aria-pressed="true"]');
@@ -576,10 +569,10 @@ describe('the thumbnail workspace', () => {
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector(
-      `[data-layout-preset="layoutPreset:${stored!.id}"][aria-pressed="true"] .studio-edited`,
+      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-edited`,
     );
-    await page.click(`[data-layout-preset="layoutPreset:${stored!.id}"]`);
-    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored!.id}"] .studio-edited`, {
+    await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
+    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored.id}"] .studio-edited`, {
       state: 'detached',
     });
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');

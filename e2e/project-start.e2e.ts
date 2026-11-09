@@ -25,7 +25,7 @@ import { waitForPlayback } from './player.ts';
 import { addElement, choosePicture, placeElement, selectElement } from './studio-elements.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
-import { flushSaves, savedPrefs } from './saved.ts';
+import { flushSaves, savedPrefs, layoutPresetNamed } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 interface ManifestReplay {
@@ -171,10 +171,7 @@ describeWithLocalData(
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Base');
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        base = (await invoke(page, 'layoutPresets.list', {})).find(
-          (entry) => entry.layoutPreset.manifest.name === 'Base',
-        )!;
-        expect(base).toBeDefined();
+        base = await layoutPresetNamed(page, 'Base');
       }, 300_000);
 
       afterAll(async () => {

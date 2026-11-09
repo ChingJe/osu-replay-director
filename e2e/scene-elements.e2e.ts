@@ -28,13 +28,7 @@ import { frameTime } from '@ord/core';
 import { cardMix } from '../packages/core/src/edit/plan/card-mix.ts';
 import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
-import type {
-  ExportJob,
-  ExportQueueItem,
-  PlacedElement,
-  SceneKind,
-  StoredLayoutPreset,
-} from '@ord/core';
+import type { ExportJob, ExportQueueItem, PlacedElement, SceneKind } from '@ord/core';
 import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
 import { makeZip } from '../test-support/archives.ts';
@@ -54,7 +48,7 @@ import {
   runExport,
   transitionWindows,
 } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, sleep } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -81,7 +75,7 @@ import {
   pixelAt,
 } from './test-videos.ts';
 import type { ProgramClip } from '../test-support/program-settings.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot, keepShot } from './shots.ts';
 
@@ -167,12 +161,10 @@ async function waitForElement(
   id: string,
   match: (element: Awaited<ReturnType<typeof savedLayout>>[number]) => boolean,
 ): Promise<void> {
-  await expect
-    .poll(async () => {
-      const element = (await savedLayout(page)).find((entry) => entry.id === id);
-      return element !== undefined && match(element);
-    })
-    .toBe(true);
+  await until(
+    () => savedLayout(page),
+    (elements) => elements.some((entry) => entry.id === id && match(entry)),
+  );
 }
 
 /** The position of the clip of the element `id` in the project the page keeps. */
@@ -760,11 +752,7 @@ describe('removing the unused files', () => {
     await page.fill('[data-field="layout-preset-name"]', 'With a picture');
     await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
-    const inPreset = async (): Promise<StoredLayoutPreset | undefined> =>
-      (await invoke(page, 'layoutPresets.list', {})).find(
-        (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'With a picture',
-      );
-    await expect.poll(inPreset, { timeout: 10_000 }).toBeDefined();
+    const inPreset = await layoutPresetNamed(page, 'With a picture');
     await selectLayer(kept);
     await page.click('[data-studio="delete-element"]');
     await expect
@@ -791,7 +779,7 @@ describe('removing the unused files', () => {
     expect(storage).toContain(hashOf('Project.png'));
     expect(storage).toContain(hashOf('Thumb.png'));
     expect(storage).not.toContain(hashOf('Loose.png'));
-    expect(JSON.stringify((await inPreset())!.layoutPreset)).toContain(hashOf('Portrait.png'));
+    expect(JSON.stringify(inPreset.layoutPreset)).toContain(hashOf('Portrait.png'));
     expect(JSON.stringify(await invoke(page, 'layoutPresets.list', {}))).not.toContain(
       hashOf('Project.png'),
     );

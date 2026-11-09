@@ -12,11 +12,11 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { addElement, choosePicture, playerJob, selectElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { makeVideo } from './test-videos.ts';
@@ -171,10 +171,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await untickVideo(['element', 'track', 'group']);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
-    stored = (await invoke(page, 'layoutPresets.list', {})).find(
-      (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'Moved bar',
-    )!;
-    expect(stored).toBeDefined();
+    stored = await layoutPresetNamed(page, 'Moved bar');
     const { parts, assets } = stored.layoutPreset;
     // Not the element, not its file, not a clip of it.
     expect(parts.layout!.elements.some((element: PlacedElement) => element.type === 'video')).toBe(
@@ -239,9 +236,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     expect(await page.isChecked(`${SAVE} [data-save-element="${another}"]`)).toBe(false);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
-    const layoutPreset = (await invoke(page, 'layoutPresets.list', {})).find(
-      (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'No clips',
-    )!;
+    const layoutPreset = await layoutPresetNamed(page, 'No clips');
     expect(
       layoutPreset.layoutPreset.parts.layout!.elements.some(
         (element: PlacedElement) => element.id === another,

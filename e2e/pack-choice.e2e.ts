@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { patchSavedProject, savedProjectWhen } from './saved.ts';
+import { patchSavedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
@@ -109,16 +109,7 @@ describe('the files a saved layout preset packs', () => {
     await page.click(`${save} [data-action="confirm"]`);
     await page.waitForSelector(save, { state: 'detached' });
     // The dialog closes when the choice is made; the preset is written a moment after.
-    await expect
-      .poll(async () =>
-        (await invoke(page, 'layoutPresets.list', {})).some(
-          (entry) => entry.layoutPreset.manifest.name === 'Pack test',
-        ),
-      )
-      .toBe(true);
-    const layoutPreset = (await invoke(page, 'layoutPresets.list', {})).find(
-      (entry) => entry.layoutPreset.manifest.name === 'Pack test',
-    )!;
+    const layoutPreset = await layoutPresetNamed(page, 'Pack test');
     const packed = Object.fromEntries(
       layoutPreset.layoutPreset.assets.map((a) => [a.name, a.packed]),
     );

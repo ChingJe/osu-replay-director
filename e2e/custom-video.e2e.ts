@@ -10,7 +10,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
-import type { ExportJob, ExportQueueItem, PlacedElement, StoredLayoutPreset } from '@ord/core';
+import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -39,7 +39,7 @@ import {
   makeVideo,
   pixelAt,
 } from './test-videos.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { saveShot, keepShot } from './shots.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -433,12 +433,7 @@ describeWithFfmpeg('the video element', () => {
     await page.fill('[data-field="layout-preset-name"]', 'With a video');
     await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
-    const named = async (): Promise<StoredLayoutPreset | undefined> =>
-      (await invoke(page, 'layoutPresets.list', {})).find(
-        (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'With a video',
-      );
-    await expect.poll(named, { timeout: 10_000 }).toBeDefined();
-    const stored = (await named())!;
+    const stored = await layoutPresetNamed(page, 'With a video');
     expect(stored.layoutPreset.assets.map((asset) => [asset.name, asset.type])).toEqual([
       ['Colours.mp4', 'mp4'],
     ]);

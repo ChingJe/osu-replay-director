@@ -29,6 +29,7 @@ import { addElement, choosePicture } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
+import { layoutPresetNamed } from './saved.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -337,9 +338,7 @@ describeWithLocalData(
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Partial');
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        const saved = (await layoutPresets()).find(
-          (entry) => entry.layoutPreset.manifest.name === 'Partial',
-        )!;
+        const saved = await layoutPresetNamed(page, 'Partial');
         partial = saved;
         const tracks = saved.layoutPreset.parts.tracks!;
         const ids = [...tracks.video, ...tracks.audio].flatMap((track) =>
@@ -361,9 +360,7 @@ describeWithLocalData(
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Whole look');
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        full = (await layoutPresets()).find(
-          (entry) => entry.layoutPreset.manifest.name === 'Whole look',
-        )!;
+        full = await layoutPresetNamed(page, 'Whole look');
         const tracks = full.layoutPreset.parts.tracks!;
         expect(tracks.links.length).toBe(1);
         const find = (id: string) =>

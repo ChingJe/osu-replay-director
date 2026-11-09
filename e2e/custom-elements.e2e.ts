@@ -8,7 +8,7 @@
 // Screenshots go to test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, StoredLayoutPreset } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -25,7 +25,7 @@ import {
   quickJob,
   savedLayout,
 } from './studio-elements.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 const framesDir = exportFramesDir('custom-elements');
@@ -269,12 +269,7 @@ describeWithFfmpeg('elements of the user', () => {
     await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
     // The layout preset is saved once the dialog has closed (after the files it packs are listed).
-    const named = async (): Promise<StoredLayoutPreset | undefined> =>
-      (await invoke(page, 'layoutPresets.list', {})).find(
-        (entry: StoredLayoutPreset) => entry.layoutPreset.manifest.name === 'With pictures',
-      );
-    await expect.poll(named, { timeout: 10_000 }).toBeDefined();
-    const stored = (await named())!;
+    const stored = await layoutPresetNamed(page, 'With pictures');
     expect(stored.layoutPreset.assets.map((asset) => asset.name).sort()).toEqual([
       'Banner.png',
       'walker.gif',

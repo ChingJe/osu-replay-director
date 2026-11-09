@@ -2,7 +2,7 @@
 // library) and the prefs (the settings files). The page writes them a moment after a change; a
 // helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
 import { newProjectId } from '@ord/core';
-import type { PlacedElement, ProjectMeta } from '@ord/core';
+import type { PlacedElement, ProjectMeta, StoredLayoutPreset } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { invoke, until } from './launch.ts';
@@ -110,4 +110,24 @@ export async function savedPrefs(page: Page): Promise<Record<string, unknown>> {
     return merged;
   };
   return overlay(portable ?? {}, machine ?? {}) as Record<string, unknown>;
+}
+
+/**
+ * The layout preset saved as `name`. The save dialog closes when the choice is made and the
+ * preset is written a moment after, so this waits for it to be listed.
+ */
+export async function layoutPresetNamed(
+  page: Page,
+  name: string,
+  options?: UntilOptions,
+): Promise<StoredLayoutPreset> {
+  const found = await until(
+    async () =>
+      (await invoke(page, 'layoutPresets.list', {})).find(
+        (entry) => entry.layoutPreset.manifest.name === name,
+      ),
+    (entry) => entry !== undefined,
+    options,
+  );
+  return found!;
 }

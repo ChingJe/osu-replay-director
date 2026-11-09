@@ -20,6 +20,7 @@ import { waitForPlayback } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
+import { layoutPresetNamed } from './saved.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -142,11 +143,7 @@ describe('layout presets', () => {
     await nameDialog('Channel look');
     // The layout preset is saved once the dialog has closed (after the files it packs are listed).
     await page.waitForSelector('[data-layout-preset^="layoutPreset:"][aria-pressed="true"]');
-    const found = (await layoutPresets()).find(
-      (entry) => entry.layoutPreset.manifest.name === 'Channel look',
-    );
-    expect(found).toBeDefined();
-    saved = found!;
+    saved = await layoutPresetNamed(page, 'Channel look');
     expect(saved.layoutPreset.manifest.baseLayoutPreset).toBe('builtin:showcase');
     expect(Object.keys(saved.layoutPreset.parts)).toEqual([
       'layout',
@@ -229,9 +226,7 @@ describe('layout presets', () => {
     await page.check('[data-field="import-apply"]');
     await page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-import"]', { state: 'detached' });
-    const imported = (await layoutPresets()).find(
-      (entry) => entry.layoutPreset.manifest.name === 'Channel look',
-    )!;
+    const imported = await layoutPresetNamed(page, 'Channel look');
     expect(imported.layoutPreset.parts).toEqual(saved.layoutPreset.parts);
     await page.waitForSelector(
       `[data-layout-preset="layoutPreset:${imported.id}"][aria-pressed="true"]`,
