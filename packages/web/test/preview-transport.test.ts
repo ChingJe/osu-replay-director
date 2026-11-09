@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PreviewSound } from '../src/studio/preview/preview-audio.ts';
 import type { MixLoop } from '../src/studio/preview/preview-mix.ts';
 import {
@@ -543,5 +543,36 @@ describe('the preview transport', () => {
     }
     void transport;
     void frame;
+  });
+
+  it('does not report a frame that failed because the preview was let go while it was drawn', async () => {
+    const clock = { t: 1000 };
+    let fail: (error: Error) => void = () => {};
+    const failures: string[] = [];
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const transport = new PreviewTransport({
+      picture: {
+        draw: () =>
+          new Promise((_, reject) => {
+            fail = reject;
+          }),
+      },
+      mixing: { begin: async () => {} },
+      sound: null,
+      now: () => clock.t,
+      duration: () => DURATION,
+      frameMs: () => FRAME_MS,
+      changed: () => {},
+      soundFailed: () => {},
+      drawFailed: () => void failures.push('drawFailed'),
+    });
+    transport.seek(1000);
+    transport.tick();
+    transport.dispose();
+    fail(new Error('The compositor was disposed.'));
+    await settle();
+    expect(failures).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });

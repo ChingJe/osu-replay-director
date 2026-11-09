@@ -407,6 +407,8 @@ export class PreviewTransport {
       },
       (error: unknown) => {
         finished();
+        // A draw that ends in failure after the preview was let go is the preview going, not a frame failing.
+        if (this.disposed) return;
         if (!(error instanceof Error && error.name === 'Abandoned')) {
           console.error('The preview could not draw the frame:', error);
           this.config.drawFailed();
