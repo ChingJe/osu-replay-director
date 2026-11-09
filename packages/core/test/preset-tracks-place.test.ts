@@ -9,7 +9,13 @@ import type {
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
+import {
+  layLayoutPresetTracks,
+  withLayoutPresetTracks,
+  withoutLayoutPresetTracks,
+} from '../src/edit/preset-tracks-place.ts';
+import { reconcileElementClips } from '../src/edit/reconcile.ts';
+import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
 import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
 import type { TracksSelection } from '../src/edit/preset-tracks-save.ts';
 import type {
@@ -428,5 +434,49 @@ describe('saved groups keep what the picture showed', () => {
     const built = build(saved, { layout: without('custom-video') });
     expectSame(original, built, 'element-25-1');
     expectSame(original, built, 'element-26-1');
+  });
+});
+
+describe('the folders of the element tracks when a layout preset is switched', () => {
+  const NO_TRACKS: LayoutPresetTracks = { video: [], audio: [], groups: [], links: [] };
+  const membership = (timeline: EditTimeline): [string, string | null][] =>
+    timeline.video.map((track) => [track.id, track.group]);
+
+  it('are made again for the element tracks it adds, as a new time line has them', () => {
+    const fresh = build(null);
+    expect(fresh.groups.length).toBeGreaterThan(1);
+    // The switch takes the element tracks, and the folders they leave empty, away first.
+    const without = withoutLayoutPresetTracks(fresh);
+    expect(without.groups).toEqual([]);
+    const laid = withLayoutPresetTracks(without, NO_TRACKS, LAYOUT, ALWAYS_SEEN).timeline;
+    expect(laid.groups).toEqual(fresh.groups);
+    expect(membership(laid)).toEqual(membership(fresh));
+    expect(editTimelineProblem(laid, { layout: LAYOUT, assets: [] })).toBeNull();
+  });
+
+  it('are not made again by an ordinary edit of the layout', () => {
+    const fresh = build(null);
+    const bare: VideoLayout = {
+      ...LAYOUT,
+      elements: LAYOUT.elements.filter((element) => element.type === 'playfield'),
+    };
+    const without = withoutLayoutPresetTracks(fresh);
+    // The elements come back one by one by the rules of an ordinary edit: no folder.
+    const next = reconcileElementClips(without, LAYOUT, bare, ALWAYS_SEEN);
+    expect(next.groups).toEqual([]);
+    expect(next.video.some((track) => track.group !== null)).toBe(false);
+  });
+
+  it('keep the folder that is there: its tracks are added to it, none is made twice', () => {
+    const fresh = build(null);
+    const again = withLayoutPresetTracks(
+      withoutLayoutPresetTracks(fresh),
+      NO_TRACKS,
+      LAYOUT,
+      ALWAYS_SEEN,
+    ).timeline;
+    const twice = withLayoutPresetTracks(again, NO_TRACKS, LAYOUT, ALWAYS_SEEN).timeline;
+    expect(new Set(twice.groups.map((group) => group.id)).size).toBe(twice.groups.length);
+    expect(twice.groups).toEqual(fresh.groups);
   });
 });

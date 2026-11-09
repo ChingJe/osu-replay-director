@@ -26,6 +26,8 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { fitFades } from './clips.ts';
+import { CATEGORY_GROUPS, elementCategory, foldered } from './element-tracks.ts';
+import type { ElementCategory } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
@@ -377,9 +379,45 @@ function coveredElements(tracks: Readonly<LayoutPresetTracks>): Set<string> {
 }
 
 /**
+ * `after` (a time line `reconcileElementClips` gave `before`) with the element tracks it added
+ * over the main track put in the folder of their category, as a new time line has them: a
+ * category with two such tracks or more and no folder gets one (same id, name and state), the
+ * tracks brought together at the place of its first. Folders and tracks already there are not
+ * touched, and a folder the user took away is made again only here, never by an ordinary edit.
+ */
+export function withCategoryFolders(
+  after: EditTimeline,
+  before: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
+): EditTimeline {
+  const elements = new Map(layout.elements.map((element) => [element.id, element]));
+  const known = new Set(before.video.map((track) => track.id));
+  const main = after.video.findIndex((track) => track.id === structureTracks(after).main);
+  const added: { track: VideoTrack; category: ElementCategory }[] = [];
+  after.video.forEach((track, index) => {
+    if (known.has(track.id) || track.group !== null || index < main) return;
+    const first = track.clips[0];
+    const element = first?.kind === 'element' ? elements.get(first.elementId) : undefined;
+    if (element === undefined) return;
+    const category = elementCategory(element);
+    if (after.groups.some((group) => group.id === CATEGORY_GROUPS[category].id)) return;
+    added.push({ track, category });
+  });
+  if (added.length === 0) return after;
+  const { tracks, groups } = foldered(added);
+  const moved = new Set(added.map(({ track }) => track.id));
+  return {
+    ...after,
+    video: [...after.video.filter((track) => !moved.has(track.id)), ...tracks],
+    groups: [...after.groups, ...groups],
+  };
+}
+
+/**
  * `timeline` with the tracks of a layout preset laid on it (`layLayoutPresetTracks`), the elements of the
  * layout that are shown and have no saved clip getting theirs by the rules of a new time line
- * (`appears`: when the ones seen only at times can be seen).
+ * (`appears`: when the ones seen only at times can be seen), in the folders of their categories
+ * (made again where the switch took them away, see `withCategoryFolders`).
  */
 export function withLayoutPresetTracks(
   base: Readonly<EditTimeline>,
@@ -395,5 +433,6 @@ export function withLayoutPresetTracks(
       (element) => element.type === 'playfield' || covered.has(element.id),
     ),
   };
-  return { ...laid, timeline: reconcileElementClips(laid.timeline, layout, known, appears) };
+  const reconciled = reconcileElementClips(laid.timeline, layout, known, appears);
+  return { ...laid, timeline: withCategoryFolders(reconciled, laid.timeline, layout) };
 }

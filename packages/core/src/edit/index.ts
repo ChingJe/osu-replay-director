@@ -11,7 +11,11 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
 export { layoutAfterClipsLeft, placeElementClip, reconcileElementClips } from './reconcile.ts';
-export { withoutLayoutPresetTracks, withLayoutPresetTracks } from './preset-tracks-place.ts';
+export {
+  withCategoryFolders,
+  withoutLayoutPresetTracks,
+  withLayoutPresetTracks,
+} from './preset-tracks-place.ts';
 export { layoutPresetTracksOf, savableTree } from './preset-tracks-save.ts';
 export type {
   SavableClip,

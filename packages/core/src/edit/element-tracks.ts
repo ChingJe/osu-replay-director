@@ -15,6 +15,7 @@ import type {
   AudioTrack,
   ClipTransform,
   ElementClip,
+  Group,
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
@@ -138,4 +139,49 @@ export function elementClips(
 /** Whether a video element mixes its sound in (its `audio` option). */
 export function hasSound(element: Readonly<PlacedElement>): boolean {
   return element.type === 'video' && element.options.audio === 'mix';
+}
+
+/**
+ * The element tracks over the main track in their order, those of a category with two tracks or
+ * more brought together at the place of the category's first track and put in its folder.
+ */
+export function foldered(above: readonly { track: VideoTrack; category: ElementCategory }[]): {
+  tracks: VideoTrack[];
+  groups: Group[];
+} {
+  const counts = new Map<ElementCategory, number>();
+  for (const { category } of above) counts.set(category, (counts.get(category) ?? 0) + 1);
+  const tracks: VideoTrack[] = [];
+  const groups: Group[] = [];
+  const placed = new Set<ElementCategory>();
+  for (const { track, category } of above) {
+    if ((counts.get(category) ?? 0) < 2) {
+      tracks.push(track);
+      continue;
+    }
+    if (placed.has(category)) continue;
+    placed.add(category);
+    const group = CATEGORY_GROUPS[category];
+    for (const member of above) {
+      if (member.category === category) tracks.push({ ...member.track, group: group.id });
+    }
+    groups.push({
+      id: group.id,
+      kind: 'video',
+      name: group.name,
+      collapsed: group.collapsed,
+      locked: false,
+      hidden: false,
+      disabled: false,
+      priority: null,
+      adjust: {
+        pivot: null,
+        opacity: fixed(1),
+        position: fixed([0, 0]),
+        scale: fixed(1),
+        rotation: fixed(0),
+      },
+    });
+  }
+  return { tracks, groups };
 }

@@ -29,6 +29,7 @@ import {
   applyTimelineRules,
   reconcileElementClips,
   timelineRulesOf,
+  withCategoryFolders,
   withLayoutPresetTracks,
   withoutLayoutPresetTracks,
 } from '@ord/core/edit';
@@ -151,12 +152,15 @@ export function projectFromParts(
     // old ones are taken out first: they refer to the layout the project had.
     timeline = withoutLayoutPresetTracks(timeline);
   } else if (change.layout !== undefined) {
-    timeline = reconcileElementClips(
+    // The tracks of the elements the layout no longer has take their folders with them when
+    // they were its last; the new ones get a folder again, as a new time line has them.
+    const reconciled = reconcileElementClips(
       timeline,
       change.layout,
       project.layout,
       context.facts.appears,
     );
+    timeline = withCategoryFolders(reconciled, timeline, change.layout);
   }
   if (parts.timeline !== undefined) {
     const applied = applyTimelineRules(timeline, layout, parts.timeline, context);
@@ -173,7 +177,12 @@ export function projectFromParts(
       // The cards and rules applied above stay; the elements, with the tracks that were to
       // replace the old ones, have the tracks a new time line gives them.
       const bare = { ...layout, elements: layout.elements.filter((e) => e.type === 'playfield') };
-      timeline = reconcileElementClips(timeline, layout, bare, context.facts.appears);
+      const before = timeline;
+      timeline = withCategoryFolders(
+        reconcileElementClips(timeline, layout, bare, context.facts.appears),
+        before,
+        layout,
+      );
       warn(
         `The layout preset's tracks were not applied (${error.message}); the elements have their default tracks.`,
       );
