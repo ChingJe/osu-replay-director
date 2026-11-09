@@ -15,7 +15,7 @@ import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { isLockError } from '../../file-locks.ts';
+import { isLockError } from '../../fs/file-locks.ts';
 import { caseInsensitiveAt, foldersOverlap, realPathOf } from '../folder-overlap.ts';
 
 /** The Realm file format of the helper's Realm (Realm .NET 20.1.0, the one lazer uses). */

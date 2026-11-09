@@ -9,9 +9,9 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { OsuApiCredentials } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { isRecord } from '../json-guards.ts';
+import { isRecord } from '../fs/json-guards.ts';
 
 /** Stored credentials; `load` resolves null when there are none (or they cannot be decrypted). */
 export interface CredentialStore {

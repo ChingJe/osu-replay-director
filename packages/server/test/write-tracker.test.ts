@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WriteTracker } from '../src/write-tracker.ts';
+import { WriteTracker } from '../src/fs/write-tracker.ts';
 
 describe('the writes in flight', () => {
   it('are waited for, those that fail too, and a failure is still the caller’s', async () => {

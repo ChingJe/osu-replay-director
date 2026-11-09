@@ -27,7 +27,7 @@ import path from 'node:path';
 import { assetEntryName, isAvatarUrl } from '@ord/core';
 import type { ImageType } from '@ord/core';
 import { checkImage } from '../assets/image-check.ts';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import type { ApiCache } from './cache.ts';
 import type { FetchLike } from './client.ts';

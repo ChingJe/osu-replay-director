@@ -1,6 +1,6 @@
 import { rename } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
-import { isLockError, retryWhileLocked } from '../file-locks.ts';
+import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 
 /**
  * Pauses between attempts to move a folder that is locked. On Windows a

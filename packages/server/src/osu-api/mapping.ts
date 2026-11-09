@@ -16,7 +16,7 @@ import type {
   ScoreStatistics,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 
 type Json = Record<string, unknown>;
 

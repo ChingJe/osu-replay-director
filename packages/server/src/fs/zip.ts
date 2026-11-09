@@ -17,7 +17,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import type { ArchiveEntry } from '@ord/core';
 import yauzl from 'yauzl';
-import { OrdError } from './errors.ts';
+import { OrdError } from '../errors.ts';
 
 /** Makes the error for a file that is refused, with `problem` saying why (naming no path). */
 export type Refuse = (problem: string, cause?: unknown) => OrdError;

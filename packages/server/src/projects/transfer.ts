@@ -47,8 +47,8 @@ import type {
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
-import { hashFile } from '../file-hash.ts';
-import { ZipStream } from '../zip.ts';
+import { hashFile } from '../fs/file-hash.ts';
+import { ZipStream } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';

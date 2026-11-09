@@ -39,8 +39,8 @@ import {
 import type { ArchiveEntry, LayoutPreset, LayoutPresetAsset } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
-import { hashFile } from '../file-hash.ts';
-import { readPackedAsset } from '../packed-assets.ts';
+import { hashFile } from '../fs/file-hash.ts';
+import { readPackedAsset } from '../assets/packed-assets.ts';
 import {
   ZipStream,
   entryKind,
@@ -49,7 +49,7 @@ import {
   openZip,
   streamEntry,
   utf8Strict,
-} from '../zip.ts';
+} from '../fs/zip.ts';
 
 /**
  * Where a reader wants each packed file of `layoutPreset` (read and checked by then) written as it is

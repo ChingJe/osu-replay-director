@@ -11,12 +11,12 @@ import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
-import { setAside } from '../aside.ts';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { setAside } from '../fs/aside.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { scanHashes } from '../hash-scan.ts';
-import { isRecord } from '../json-guards.ts';
-import { WriteTracker } from '../write-tracker.ts';
+import { scanHashes } from '../fs/hash-scan.ts';
+import { isRecord } from '../fs/json-guards.ts';
+import { WriteTracker } from '../fs/write-tracker.ts';
 
 /** The portable settings' file in the library folder. */
 export const PORTABLE_SETTINGS_FILE = 'settings.json';

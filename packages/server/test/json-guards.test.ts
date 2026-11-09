@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFiniteNumber, isRecord, isString } from '../src/json-guards.ts';
+import { isFiniteNumber, isRecord, isString } from '../src/fs/json-guards.ts';
 
 describe('JSON guards', () => {
   it('takes only plain objects as records', () => {

@@ -27,13 +27,13 @@ import {
   versionNames,
 } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@ord/core';
-import { setAside } from '../aside.ts';
-import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
+import { setAside } from '../fs/aside.ts';
+import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { scanHashesIfThere } from '../hash-scan.ts';
-import { isRecord } from '../json-guards.ts';
+import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../library/delete-items.ts';
-import { WriteTracker } from '../write-tracker.ts';
+import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
 
 /** The project file format's version; a file of another version is not read. */

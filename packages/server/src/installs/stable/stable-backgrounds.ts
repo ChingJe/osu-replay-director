@@ -12,9 +12,9 @@ import type { Dirent } from 'node:fs';
 import { mkdir, open, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { foldName, isMd5Hex, isSafeSegment, parseBeatmap } from '@ord/core';
-import { writeFileAtomic } from '../../atomic-write.ts';
-import { isLockError } from '../../file-locks.ts';
-import { isRecord } from '../../json-guards.ts';
+import { writeFileAtomic } from '../../fs/atomic-write.ts';
+import { isLockError } from '../../fs/file-locks.ts';
+import { isRecord } from '../../fs/json-guards.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */

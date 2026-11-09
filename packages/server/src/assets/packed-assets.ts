@@ -23,12 +23,12 @@ import {
 } from '@ord/core';
 import type { LayoutPresetAsset } from '@ord/core';
 import type yauzl from 'yauzl';
-import { checkAudioFile } from './assets/audio-check.ts';
-import { checkImage } from './assets/image-check.ts';
-import { checkVideoFile } from './assets/video-check.ts';
-import { OrdError } from './errors.ts';
-import { scratchFile, streamEntry } from './zip.ts';
-import type { Refuse, Streamed } from './zip.ts';
+import { checkAudioFile } from './audio-check.ts';
+import { checkImage } from './image-check.ts';
+import { checkVideoFile } from './video-check.ts';
+import { OrdError } from '../errors.ts';
+import { scratchFile, streamEntry } from '../fs/zip.ts';
+import type { Refuse, Streamed } from '../fs/zip.ts';
 
 export interface PackedAssetRead {
   zip: yauzl.ZipFile;

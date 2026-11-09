@@ -39,8 +39,8 @@ import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress, UseCheck } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
-import { hashFile } from '../file-hash.ts';
-import { isLockError, retryWhileLocked } from '../file-locks.ts';
+import { hashFile } from '../fs/file-hash.ts';
+import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import {
   caseInsensitiveAt,
   folderContains,

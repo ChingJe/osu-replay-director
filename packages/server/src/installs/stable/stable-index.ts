@@ -17,7 +17,7 @@ import type {
   SkinInfo,
   SkinManifest,
 } from '@ord/core';
-import { isLockError, retryWhileLocked } from '../../file-locks.ts';
+import { isLockError, retryWhileLocked } from '../../fs/file-locks.ts';
 import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
 import { buildFileIndex } from '../../library/file-index.ts';
 import { IdMap } from '../../library/id-map.ts';

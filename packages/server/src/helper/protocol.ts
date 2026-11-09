@@ -15,7 +15,7 @@ import type {
   ScoreSnapshot,
   ScoreStatistics,
 } from '@ord/core';
-import { isRecord } from '../json-guards.ts';
+import { isRecord } from '../fs/json-guards.ts';
 
 /** Raised whenever the shape of an existing method changes; new methods may be added freely. */
 export const HELPER_PROTOCOL_VERSION = 1;

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileIndexKey, formatLibraryId, isMd5Hex, isSafeSegment } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, FileIndex, ReplayInfo, SkinInfo } from '@ord/core';
-import { isFiniteNumber, isRecord, isString } from '../../json-guards.ts';
+import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';

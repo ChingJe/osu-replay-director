@@ -10,7 +10,7 @@
 import { lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
-import { isLockError, retryWhileLocked } from '../file-locks.ts';
+import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 
 const VIDEO_EXTENSION = '.mp4';
 const PART_EXTENSION = '.part';

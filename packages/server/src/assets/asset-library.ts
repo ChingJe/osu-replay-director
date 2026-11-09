@@ -33,9 +33,9 @@ import {
   stripControlCharacters,
 } from '@ord/core';
 import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
-import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
+import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { isTrashLock } from '../file-locks.ts';
+import { isTrashLock } from '../fs/file-locks.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';

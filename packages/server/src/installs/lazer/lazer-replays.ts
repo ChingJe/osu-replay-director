@@ -7,9 +7,9 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import { writeFileAtomic } from '../../atomic-write.ts';
+import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import { readReplayFile } from '../../import/replay-file.ts';
-import { isRecord } from '../../json-guards.ts';
+import { isRecord } from '../../fs/json-guards.ts';
 import { describeReplay, storedReplayFromJson } from '../../library/replays.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import type { ProgressListener } from '../scan-progress.ts';

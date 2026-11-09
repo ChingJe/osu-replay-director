@@ -11,7 +11,7 @@
 import { isLocalSource, parseLibraryId } from '@ord/core';
 import type { DeleteResult, LibraryItemKey } from '@ord/core';
 import { OrdError, toIpcError } from '../errors.ts';
-import { isTrashLock } from '../file-locks.ts';
+import { isTrashLock } from '../fs/file-locks.ts';
 import { importedItemPath } from './imported.ts';
 import type { ImportedItems, LibraryWarn } from './imported.ts';
 

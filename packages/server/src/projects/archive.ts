@@ -31,7 +31,7 @@ import {
 import type { ArchiveEntry, LayoutPresetAsset, ProjectArchive } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
-import { readPackedAsset } from '../packed-assets.ts';
+import { readPackedAsset } from '../assets/packed-assets.ts';
 import {
   ZipStream,
   entryKind,
@@ -41,7 +41,7 @@ import {
   openZip,
   streamEntry,
   utf8Strict,
-} from '../zip.ts';
+} from '../fs/zip.ts';
 
 const MISSING = 'That project file was not found.';
 

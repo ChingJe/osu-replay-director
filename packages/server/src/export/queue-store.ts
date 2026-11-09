@@ -11,8 +11,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
 import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
-import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 
 const STORE_VERSION = 1;
 

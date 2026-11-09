@@ -15,9 +15,9 @@ import {
   readLayoutPresetJson,
 } from '@ord/core';
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { scanHashesIfThere } from '../hash-scan.ts';
+import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;

@@ -9,11 +9,11 @@
 
 import { mkdir, readdir, readFile, rename, rmdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { dataPaths } from '../data-dir.ts';
-import { retryWhileLocked } from '../file-locks.ts';
+import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
-import { isRecord } from '../json-guards.ts';
+import { isRecord } from '../fs/json-guards.ts';
 
 /** The application settings file in the settings folder. */
 export const APP_SETTINGS_FILE = 'app-settings.json';

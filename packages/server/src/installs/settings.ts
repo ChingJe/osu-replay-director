@@ -7,8 +7,8 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { writeFileAtomic } from '../atomic-write.ts';
-import { isRecord } from '../json-guards.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isRecord } from '../fs/json-guards.ts';
 
 /** The settings file's format; a file of another version is ignored. */
 const SETTINGS_VERSION = 1;

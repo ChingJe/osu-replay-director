@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLockError, retryWhileLocked } from '../src/file-locks.ts';
+import { isLockError, retryWhileLocked } from '../src/fs/file-locks.ts';
 
 const error = (code: string) => Object.assign(new Error(code), { code });
 

@@ -13,8 +13,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { writeFileAtomic } from '../atomic-write.ts';
-import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { folderSize } from '../storage-usage.ts';
 
 /** The kinds of cached answers. */

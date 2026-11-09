@@ -19,9 +19,9 @@ import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { FfmpegEncoderSupport, FfmpegInfo, FfmpegVideoEncoder } from '@ord/core';
 import { FFMPEG_VIDEO_ENCODERS } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { isRecord } from '../json-guards.ts';
+import { isRecord } from '../fs/json-guards.ts';
 import { killProcessTree } from './kill.ts';
 
 /** Runs a program and collects its output (a fake in tests). */

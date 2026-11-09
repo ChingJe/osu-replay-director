@@ -9,8 +9,8 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DifficultyInfo } from '@ord/core';
-import { writeFileAtomic } from '../../atomic-write.ts';
-import { isFiniteNumber, isRecord } from '../../json-guards.ts';
+import { writeFileAtomic } from '../../fs/atomic-write.ts';
+import { isFiniteNumber, isRecord } from '../../fs/json-guards.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import { isReplayId, storedReplayFromJson } from '../../library/replays.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';

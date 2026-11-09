@@ -8,8 +8,8 @@
  */
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { writeFileAtomic } from '../atomic-write.ts';
-import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 
 /**
  * Raised when the meaning of the stored values changes; older files are then ignored. 2: lazer

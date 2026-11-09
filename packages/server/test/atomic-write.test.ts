@@ -1,7 +1,7 @@
 import { link, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isAtomicTemporaryOf, writeFileAtomic } from '../src/atomic-write.ts';
+import { isAtomicTemporaryOf, writeFileAtomic } from '../src/fs/atomic-write.ts';
 import { listTree, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /**

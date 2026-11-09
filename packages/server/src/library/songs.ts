@@ -10,8 +10,8 @@ import {
   processBeatmap,
 } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
-import { isAtomicTemporaryOf, writeFileAtomic } from '../atomic-write.ts';
-import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
+import { isAtomicTemporaryOf, writeFileAtomic } from '../fs/atomic-write.ts';
+import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
