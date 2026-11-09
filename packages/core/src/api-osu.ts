@@ -181,20 +181,6 @@ export const TOP_PLAYS_SIZE = 100;
 export const MAX_AVATARS_PER_REQUEST = MAX_AVATARS;
 
 /**
- * The website's profile pictures: `https://a.ppy.sh/` and then printable characters only. The
- * host is then exactly the image host (no user name, password or port can come before the
- * path), and no white space or control character can make the address read otherwise. Pictures
- * are downloaded from that host alone (`osuApi.avatars`): an address elsewhere in an answer is
- * never fetched.
- */
-const AVATAR_URL = /^https:\/\/a\.ppy\.sh\/[\x21-\x7e]{0,2000}$/;
-
-/** Whether `url` is the address of a profile picture on the website's image host. */
-export function isAvatarUrl(url: string): boolean {
-  return AVATAR_URL.test(url);
-}
-
-/**
  * A score link as the user pastes it: `https://osu.ppy.sh/scores/{id}` (any score), or
  * `https://osu.ppy.sh/scores/osu/{id}` (a stable score by its old id).
  */
@@ -210,26 +196,6 @@ export interface ScoreLinkPreview {
   beatmap: OsuBeatmap;
   /** The difficulty of the library with the score's MD5, if any (the replay plays only then). */
   libraryBeatmap: { setId: string; md5: string } | null;
-}
-
-/**
- * `[http[s]://][www.]osu.ppy.sh/scores/[osu/]<digits>`, then optionally a `/` and a query or
- * fragment; the host is matched ignoring case, as browsers do.
- */
-const SCORE_LINK =
-  /^(?:https?:\/\/)?(?:www\.)?osu\.ppy\.sh\/scores\/(osu\/)?([0-9]{1,16})\/?(?:[?#].*)?$/i;
-
-/**
- * The score link in `text` (white space around it ignored; `http`, a missing scheme, `www.` and
- * a trailing `/` or query are accepted), or null when it is none. Pure: nothing is fetched.
- */
-export function parseScoreLink(text: string): ScoreLink | null {
-  const match = SCORE_LINK.exec(text.trim());
-  if (match === null) return null;
-  const [, legacy, digits] = match as unknown as [string, string | undefined, string];
-  const id = Number(digits);
-  if (!Number.isSafeInteger(id) || id < 1) return null;
-  return { kind: legacy === undefined ? 'score' : 'legacy', id };
 }
 
 /** The `osuApi.*` channels; part of `IpcContract`. */

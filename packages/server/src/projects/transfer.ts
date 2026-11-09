@@ -1,6 +1,6 @@
 /**
  * Taking a project to another computer: writing a project as a `.ordproject` file and importing
- * one (see core's `project-archive.ts` for what the file holds).
+ * one (see core's `project/archive.ts` for what the file holds).
  *
  * Exporting packs the project, the asset files it names, the replay it was made for and, when
  * asked, the beatmap set. Everything is read from the library and the osu! folders; nothing is

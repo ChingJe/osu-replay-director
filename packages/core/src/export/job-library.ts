@@ -4,7 +4,7 @@
  * (`findListed`).
  */
 
-import { findListed } from '../api-library.ts';
+import { findListed } from '../library/ids.ts';
 import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { ExportJob } from './job.ts';
 

@@ -27,15 +27,9 @@ export type * from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';
-export {
-  MAX_PROJECT_BYTES,
-  PROJECT_FORMAT,
-  isProjectId,
-  newProjectId,
-  playKeyOf,
-  projectIdOfFile,
-} from './api-projects.ts';
-export { checkProjectMeta, projectNameProblem } from './project-meta.ts';
+export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
+export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
+export { checkProjectMeta, projectNameProblem } from './project/meta.ts';
 export {
   freeVersionName,
   latestVersion,
@@ -44,22 +38,24 @@ export {
   versionNameProblem,
   versionNames,
   versionsOf,
-} from './project-versions.ts';
+} from './project/versions.ts';
 export type * from './api-settings.ts';
 export { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from './api-settings.ts';
 export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
-export { MAX_EXPORT_WARNINGS, isFinishedItem, rawFrameBytes } from './api-export.ts';
+export { MAX_EXPORT_WARNINGS } from './api-export.ts';
+export { isFinishedItem } from './export/queue-item.ts';
+export { rawFrameBytes } from './export/raw-frame.ts';
 export {
   LEADERBOARD_SIZE,
   MAX_AVATARS_PER_REQUEST,
   TOP_PLAYS_SIZE,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
-  isAvatarUrl,
-  parseScoreLink,
 } from './api-osu.ts';
+export { isAvatarUrl } from './osu-api/avatar-url.ts';
+export { parseScoreLink } from './osu-api/score-link.ts';
 export * from './export/job.ts';
 export { PLAY_TAIL_MS } from './edit/play-facts.ts';
 export type { FailureStyle, PlayExtent } from './edit/play-facts.ts';
@@ -87,12 +83,12 @@ export {
   builtinSkinId,
   findListed,
   formatLibraryId,
-  isMd5Hex,
-  ordUrl,
+  isLocalSource,
   parseLibraryId,
-  replayUrl,
-} from './api-library.ts';
-export { LOCAL_SOURCES, OPENABLE_FOLDERS, isLocalSource } from './api-installs.ts';
+} from './library/ids.ts';
+export { ordUrl, replayUrl } from './library/ord-url.ts';
+export { isMd5Hex } from './field-checks.ts';
+export { LOCAL_SOURCES, OPENABLE_FOLDERS } from './api-installs.ts';
 
 export * from './beatmap/difficulty.ts';
 export { beatmapTempo, mainBpm } from './beatmap/bpm.ts';
@@ -305,5 +301,5 @@ export {
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
-} from './project-archive.ts';
-export type { ProjectArchive } from './project-archive.ts';
+} from './project/archive.ts';
+export type { ProjectArchive } from './project/archive.ts';

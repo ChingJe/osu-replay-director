@@ -1,7 +1,7 @@
 /** The check of a thumbnail's data source, as a project keeps it. */
 
-import { isMd5Hex, parseLibraryId } from '../api-library.ts';
-import { fail, object, text } from '../field-checks.ts';
+import { parseLibraryId } from '../library/ids.ts';
+import { fail, isMd5Hex, object, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
 
 /** Throws `Invalid` when `value` is not a `ThumbnailSource`. */

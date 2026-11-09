@@ -1,13 +1,13 @@
 /**
  * The versions of a play's project: how a copy of a version is named, and which version of a play
- * is opened by default. What a name may be is in `project-meta.ts`.
+ * is opened by default. What a name may be is in `meta.ts`.
  */
 
-import { playKeyOf } from './api-projects.ts';
-import type { ProjectPlay, ProjectSummary } from './api-projects.ts';
-import { foldName } from './file-names.ts';
-import { PROJECT_NAME_LIMITS, projectNameProblem } from './project-meta.ts';
-import { stripControlCharacters } from './safe-names.ts';
+import { playKeyOf } from './ids.ts';
+import type { ProjectPlay, ProjectSummary } from '../api-projects.ts';
+import { foldName } from '../file-names.ts';
+import { PROJECT_NAME_LIMITS, projectNameProblem } from './meta.ts';
+import { stripControlCharacters } from '../safe-names.ts';
 
 /**
  * The name for a copy of a version called `name`: the first of "<name> 2", "<name> 3", … that no

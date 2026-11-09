@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from '../src/api-projects.ts';
+import { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from '../src/project/ids.ts';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '../src/api-projects.ts';
-import { checkProjectMeta, projectNameProblem } from '../src/project-meta.ts';
+import { checkProjectMeta, projectNameProblem } from '../src/project/meta.ts';
 import {
   freeVersionName,
   latestVersion,
@@ -10,7 +10,7 @@ import {
   versionNameProblem,
   versionNames,
   versionsOf,
-} from '../src/project-versions.ts';
+} from '../src/project/versions.ts';
 
 const REPLAY: ProjectPlay = { kind: 'replay', hash: 'a'.repeat(32) };
 const AUTO: ProjectPlay = { kind: 'auto', md5: 'b'.repeat(32) };

@@ -14,14 +14,14 @@
  * and writing the zip itself is the main process's (see the server's `projects/archive.ts`).
  */
 
-import type { ProjectMeta } from './api-projects.ts';
-import { MAX_PROJECT_BYTES } from './api-projects.ts';
-import { checkProjectMeta } from './project-meta.ts';
-import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from './asset-refs.ts';
-import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from './layout-preset/archive.ts';
-import type { ArchiveEntry } from './layout-preset/archive.ts';
-import { LAYOUT_PRESET_LIMITS } from './layout-preset/layout-preset.ts';
-import type { LayoutPresetAsset } from './layout-preset/layout-preset.ts';
+import type { ProjectMeta } from '../api-projects.ts';
+import { MAX_PROJECT_BYTES } from '../api-projects.ts';
+import { checkProjectMeta } from './meta.ts';
+import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from '../asset-refs.ts';
+import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from '../layout-preset/archive.ts';
+import type { ArchiveEntry } from '../layout-preset/archive.ts';
+import { LAYOUT_PRESET_LIMITS } from '../layout-preset/layout-preset.ts';
+import type { LayoutPresetAsset } from '../layout-preset/layout-preset.ts';
 import {
   boolean,
   fail,
@@ -32,7 +32,7 @@ import {
   oneOf,
   pattern,
   text,
-} from './field-checks.ts';
+} from '../field-checks.ts';
 
 export const PROJECT_FILE_EXTENSION = '.ordproject';
 

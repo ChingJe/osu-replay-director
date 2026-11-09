@@ -237,25 +237,6 @@ export type ImportKind = 'beatmapset' | 'skin' | 'replay';
 // ---------------------------------------------------------------------------
 
 /**
- * True for an MD5 digest as the library stores and compares them: 32
- * lower-case hexadecimal digits (`DifficultyInfo.md5`, `ReplayInfo.beatmapMd5`).
- */
-export function isMd5Hex(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
-}
-
-/**
- * The item of a library list that `id` names: the one listed under it, or the one that also is
- * in `id`'s source (`alsoIn`: the same set or replay in several sources is listed once).
- */
-export function findListed<T extends { readonly id: string; readonly alsoIn?: readonly string[] }>(
-  items: readonly T[],
-  id: string,
-): T | undefined {
-  return items.find((item) => item.id === id || item.alsoIn?.includes(id) === true);
-}
-
-/**
  * Where a library item comes from: imported into the app's own library,
  * shipped with the app, or read (never written) from a local osu! stable or
  * osu!lazer installation.
@@ -272,7 +253,7 @@ export type LibraryKind = LibraryFolderKind | 'replays';
 /**
  * A library item: its source and its id within that source (for imported and
  * built-in items, the name of its folder). Written as a single string, the
- * library id, in the form `<source>:<id>` (see {@link formatLibraryId}); that
+ * library id, in the form `<source>:<id>` (see `formatLibraryId`); that
  * string is what `BeatmapSetInfo.id` and `SkinInfo.id` hold.
  */
 export interface LibraryRef {
@@ -283,79 +264,6 @@ export interface LibraryRef {
 /** A library item together with the kind of folder it lives in; what an `ord://` URL names. */
 export interface LibraryItemRef extends LibraryRef {
   kind: LibraryFolderKind;
-}
-
-/** The library id of `ref`: `<source>:<id>`, for example `imported:My Song` or `builtin:clean`. */
-export function formatLibraryId(ref: LibraryRef): string {
-  return `${ref.source}:${ref.id}`;
-}
-
-/**
- * Splits a library id into source and id. The id is everything after the
- * first `:` and must not be empty. Null for anything else, including ids
- * without a known source prefix.
- */
-export function parseLibraryId(value: string): LibraryRef | null {
-  const colon = value.indexOf(':');
-  if (colon <= 0 || colon === value.length - 1) return null;
-  const source = value.slice(0, colon);
-  if (!(LIBRARY_SOURCES as readonly string[]).includes(source)) return null;
-  return { source: source as LibrarySource, id: value.slice(colon + 1) };
-}
-
-/** The library id of the built-in skin stored in the folder `name`: `builtin:<name>`. */
-export function builtinSkinId(name: string): string {
-  return formatLibraryId({ source: 'builtin', id: name });
-}
-
-/**
- * The built-in skin (Clean) used when the user has chosen none, and the one
- * that fills in whatever another skin lacks.
- */
-export const DEFAULT_SKIN_ID = builtinSkinId('clean');
-
-/**
- * The `ord://` URL of a file inside a library item:
- * `ord://<source>/<kind>/<id>/<path>`, for example
- * `ord://imported/songs/My%20Song/audio.mp3` or
- * `ord://builtin/skins/clean/hitcircle%402x.png`.
- *
- * The item is given either as a {@link LibraryItemRef} or as its kind and
- * library id (`<source>:<id>`); a library id without a known source throws.
- * `relativePath` is `/`-separated, as in a {@link FileIndex} value. The id and
- * every path segment are percent-encoded on their own, so names with spaces,
- * `#`, `%` or non-ASCII text stay intact.
- */
-export function ordUrl(ref: LibraryItemRef, relativePath: string): string;
-export function ordUrl(kind: LibraryFolderKind, libraryId: string, relativePath: string): string;
-export function ordUrl(
-  refOrKind: LibraryItemRef | LibraryFolderKind,
-  pathOrId: string,
-  relativePath?: string,
-): string {
-  let ref: LibraryItemRef;
-  let filePath: string;
-  if (typeof refOrKind === 'string') {
-    const parsed = parseLibraryId(pathOrId);
-    if (parsed === null) throw new Error(`Not a library id: ${JSON.stringify(pathOrId)}`);
-    ref = { ...parsed, kind: refOrKind };
-    filePath = relativePath ?? '';
-  } else {
-    ref = refOrKind;
-    filePath = pathOrId;
-  }
-  const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
-  return `ord://${ref.source}/${ref.kind}/${encodeURIComponent(ref.id)}/${encodedPath}`;
-}
-
-/**
- * The `ord://` URL of a replay's `.osr` file: `ord://<source>/replays/<id>.osr`.
- * Throws for a library id without a known source.
- */
-export function replayUrl(libraryId: string): string {
-  const ref = parseLibraryId(libraryId);
-  if (ref === null) throw new Error(`Not a library id: ${JSON.stringify(libraryId)}`);
-  return `ord://${ref.source}/replays/${encodeURIComponent(`${ref.id}.osr`)}`;
 }
 
 /**

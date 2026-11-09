@@ -3,7 +3,7 @@
  * audio and the output (see `validate.ts`).
  */
 
-import { parseLibraryId } from '../api-library.ts';
+import { parseLibraryId } from '../library/ids.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
 import {
   boolean,

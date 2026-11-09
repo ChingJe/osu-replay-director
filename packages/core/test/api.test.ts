@@ -6,15 +6,15 @@ import {
   isIpcChannel,
   isIpcEventName,
 } from '../src/api.ts';
+import { LIBRARY_SOURCES } from '../src/api-library.ts';
 import {
   DEFAULT_SKIN_ID,
-  LIBRARY_SOURCES,
   builtinSkinId,
   formatLibraryId,
-  ordUrl,
+  isLocalSource,
   parseLibraryId,
-} from '../src/api-library.ts';
-import { isLocalSource } from '../src/api-installs.ts';
+} from '../src/library/ids.ts';
+import { ordUrl } from '../src/library/ord-url.ts';
 
 describe('IPC channel list', () => {
   it('accepts every listed channel', () => {

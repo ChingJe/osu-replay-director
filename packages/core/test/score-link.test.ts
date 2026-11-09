@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseScoreLink } from '../src/api-osu.ts';
+import { parseScoreLink } from '../src/osu-api/score-link.ts';
 
 describe('parseScoreLink', () => {
   it('reads score links and old stable score links', () => {

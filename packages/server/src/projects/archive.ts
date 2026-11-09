@@ -1,6 +1,6 @@
 /**
  * Reading and writing `.ordproject` files (zip archives of `project.json` and what the project
- * takes along, see core's `project-archive.ts`).
+ * takes along, see core's `project/archive.ts`).
  *
  * A file to read comes from anyone, so it is read strictly, as a layout preset file is: the
  * directory is checked before anything is unpacked, every entry is unpacked counting the bytes

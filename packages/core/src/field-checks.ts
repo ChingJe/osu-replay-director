@@ -21,6 +21,14 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return prototype === Object.prototype || prototype === null;
 }
 
+/**
+ * True for an MD5 digest as the library stores and compares them: 32
+ * lower-case hexadecimal digits (`DifficultyInfo.md5`, `ReplayInfo.beatmapMd5`).
+ */
+export function isMd5Hex(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+}
+
 export function fail(path: string, expected: string): never {
   throw new Invalid(`${path} must be ${expected}`);
 }

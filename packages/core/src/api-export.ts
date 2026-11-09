@@ -75,11 +75,6 @@ export interface ExportQueueItem {
   warnings: string[];
 }
 
-/** Whether the job `item` has ended (done, failed or cancelled). */
-export function isFinishedItem(item: Pick<ExportQueueItem, 'state'>): boolean {
-  return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
-}
-
 /** Most warnings a finished export keeps. */
 export const MAX_EXPORT_WARNINGS = 20;
 
@@ -169,16 +164,6 @@ export interface RawFrameFormat {
   height: number;
   fps: number;
   pixelFormat: 'rgba' | 'yuv420p';
-}
-
-/** Bytes a raw frame takes in `format`. */
-export function rawFrameBytes(
-  format: Pick<RawFrameFormat, 'width' | 'height' | 'pixelFormat'>,
-): number {
-  const pixels = format.width * format.height;
-  return format.pixelFormat === 'rgba'
-    ? pixels * 4
-    : pixels + 2 * ((format.width / 2) * (format.height / 2));
 }
 
 // ---------------------------------------------------------------------------

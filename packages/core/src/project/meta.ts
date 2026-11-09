@@ -1,14 +1,22 @@
 /**
  * What a project's meta may hold, and what a version's name may be. A play (a replay, or a
- * difficulty played by Auto) can have any number of projects (see `project-versions.ts`), each
+ * difficulty played by Auto) can have any number of projects (see `versions.ts`), each
  * with its own id and name.
  */
 
-import { MAX_PROJECT_TEXT } from './api-projects.ts';
-import type { ProjectMeta, ProjectPlay } from './api-projects.ts';
-import { isMd5Hex } from './api-library.ts';
-import { hasControlCharacters } from './safe-names.ts';
-import { fail, firstProblem, integer, list, object, pattern, text } from './field-checks.ts';
+import { MAX_PROJECT_TEXT } from '../api-projects.ts';
+import type { ProjectMeta, ProjectPlay } from '../api-projects.ts';
+import { hasControlCharacters } from '../safe-names.ts';
+import {
+  fail,
+  firstProblem,
+  integer,
+  isMd5Hex,
+  list,
+  object,
+  pattern,
+  text,
+} from '../field-checks.ts';
 
 /** How long a version's name may be, in characters (after the spaces around it are cut). */
 export const PROJECT_NAME_LIMITS = { min: 1, max: 80 } as const;

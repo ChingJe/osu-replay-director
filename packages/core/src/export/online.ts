@@ -14,7 +14,7 @@
 import { checkAvatarRefs } from '../asset-refs.ts';
 import type { AvatarRef } from '../asset-refs.ts';
 import type { ReplayRank } from '../api-library.ts';
-import { isAvatarUrl } from '../api-osu.ts';
+import { isAvatarUrl } from '../osu-api/avatar-url.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { ScoreStatistics } from '../api-performance.ts';
 import {
