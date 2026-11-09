@@ -61,6 +61,9 @@ async function edit(): Promise<void> {
   await page.keyboard.press('Delete');
 }
 
+/** How long the chip is watched for a change that must not happen. */
+const QUIET_MS = 500;
+
 describe('the save state in the header', () => {
   it('stays readable in full on a narrow window, the name taking the title’s place', async () => {
     await open();
@@ -69,13 +72,19 @@ describe('the save state in the header', () => {
       [1536, 864],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(500);
+      await waitForStableLayout(page, [chip, '.playback-top']);
       // A draft first (once), then saved with Ctrl+S.
       const states = (width === 1280 ? ['draft', 'saved'] : ['saved']) as ('draft' | 'saved')[];
       for (const label of states) {
         const act = label === 'draft' ? async () => {} : () => page.keyboard.press('Control+KeyS');
         await act();
-        await page.waitForTimeout(label === 'saved' ? 2200 : 0);
+        if (label === 'saved') {
+          await page.waitForFunction(
+            (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
+            chip,
+          );
+          await waitForStableLayout(page, [chip, '.playback-top']);
+        }
         const box = await page.locator(chip).evaluate((node) => ({
           cut: node.scrollWidth > node.clientWidth + 1,
           right: node.getBoundingClientRect().right,
@@ -175,7 +184,8 @@ describe('the save state in the header', () => {
     await shot('studio-save-failed');
     // Ctrl+S on a failure does not claim a save.
     await page.keyboard.press('Control+KeyS');
-    await page.waitForTimeout(400);
+    // A quiet time: the chip must not turn to "saved" (a longer time is only safer).
+    await page.waitForTimeout(QUIET_MS);
     expect(await state()).toBe('failed');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o700);
     await page.locator(chip).click();

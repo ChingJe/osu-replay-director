@@ -8,7 +8,7 @@
 
 import type { AssetRef, AssetUsage } from '@ord/core';
 import { knownAssets } from '../../assets/asset-catalogue.ts';
-import { GRACE_MS, startTrash, takeBack } from '../../assets/trash-queue.ts';
+import { graceMs, startTrash, takeBack } from '../../assets/trash-queue.ts';
 import { el } from '../../dom.ts';
 import { IpcCallError, call } from '../../ipc.ts';
 import { countOf, formatBytes } from '../../messages.ts';
@@ -210,7 +210,7 @@ export async function deleteFromLibrary(host: DeleteHost, asset: AssetRef): Prom
     }
   }
   const toast = showToast(movedText(asset, others), 'info', {
-    durationMs: GRACE_MS,
+    durationMs: graceMs(),
     action: {
       label: 'Undo',
       run: () => {

@@ -17,6 +17,18 @@ import { forgetAsset, refreshAssets, setPendingTrash } from './asset-catalogue.t
  */
 export const GRACE_MS = 6000;
 
+let graceOverrideMs: number | null = null;
+
+/** The wait in use: {@link GRACE_MS}, or the one {@link setGraceMs} gave. */
+export function graceMs(): number {
+  return graceOverrideMs ?? GRACE_MS;
+}
+
+/** Sets the wait for the files deleted from now on (null: {@link GRACE_MS}); for the test build's hook. */
+export function setGraceMs(ms: number | null): void {
+  graceOverrideMs = ms;
+}
+
 interface Waiting {
   readonly name: string;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +85,7 @@ export function startTrash(
   const entry: Waiting = { name, timer: undefined, settled, moving: null };
   waiting.set(sha256, entry);
   setPendingTrash(sha256, true);
-  entry.timer = setTimeout(() => void move(sha256, entry), GRACE_MS);
+  entry.timer = setTimeout(() => void move(sha256, entry), graceMs());
   if (typeof window !== 'undefined' && listeningOn !== window) {
     listeningOn = window;
     window.addEventListener('pagehide', () => void settleTrashes());

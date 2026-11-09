@@ -12,7 +12,7 @@ import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
@@ -53,25 +53,12 @@ const mediaOf = async (): Promise<string[]> =>
   ((await savedProject(page)).project.media as { name: string }[]).map((asset) => asset.name);
 
 /** The files in the test's trash, by their names in the library (the test trash prefixes a time). */
+/** The wait before a deleted file goes to the trash in the test that waits it out (shipped: 6 s). */
+const TRASH_GRACE_MS = 1500;
 const inTrash = async (): Promise<string[]> =>
   (await readdir(trash).catch(() => [])).map((name) => name.replace(/^\d+-/, ''));
 const inAssets = async (): Promise<string[]> =>
   (await readdir(assets)).filter((n) => !n.startsWith('.') && n.endsWith('.png'));
-
-/** Waits for what `read` returns to be what `check` accepts, up to `timeoutMs`. */
-async function until<T>(
-  read: () => Promise<T>,
-  check: (value: T) => boolean,
-  timeoutMs = 12_000,
-): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await read();
-    if (check(value)) return value;
-    if (Date.now() > deadline) throw new Error(`Never matched: ${JSON.stringify(value)}`);
-    await page.waitForTimeout(100);
-  }
-}
 
 /** Puts the files `names` of the library in the project with the import dialog. */
 async function importFiles(...names: string[]): Promise<void> {
@@ -273,19 +260,26 @@ describe('Delete file from library…', () => {
     await page.click('[data-toast-action="undo"]');
     await page.waitForSelector(`${row('shared.png')}[data-missing="false"]`);
     await page.waitForSelector('[data-clip][data-offline="true"]', { state: 'detached' });
-    await page.waitForTimeout(7000);
+    // Nothing waits for the trash any more: moving what waits now takes nothing. (That the
+    // timer itself is stopped by the undo is checked by the trash queue's own unit test, with a
+    // fake clock.)
+    await page.evaluate(() => window.__ordTestSettleTrashes!());
     expect(await inAssets()).toEqual(files);
     expect(await inTrash()).toEqual([]);
   });
 
   it('moves the file to the trash once the time is up, and the project still shows it as missing', async () => {
     const before = await contents();
+    // A shorter wait than the shipped 6 s. The test does not check that the file is still in the
+    // library right after the deletion (a slow machine could miss that); the trash queue's unit
+    // test does, with a fake clock.
+    await page.evaluate((ms) => window.__ordTestSetTrashGraceMs!(ms), TRASH_GRACE_MS);
     await openMenu('shared.png', 'delete');
     await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
     await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
-    expect(await inTrash()).toEqual([]);
     expect(await until(inTrash, (names) => names.length > 0)).toEqual([`${sha('shared.png')}.png`]);
+    await page.evaluate(() => window.__ordTestSetTrashGraceMs!(null));
     expect(await inAssets()).not.toContain(`${sha('shared.png')}.png`);
     expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).not.toContain('shared.png');
     // The project is as it was: only the file is gone.
@@ -324,7 +318,7 @@ describe('Delete file from library…', () => {
     await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await until(inTrash, (names) => names.includes(`${sha('spare.png')}.png`), 4000);
+    await until(inTrash, (names) => names.includes(`${sha('spare.png')}.png`));
   });
 });
 

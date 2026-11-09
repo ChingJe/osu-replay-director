@@ -21,6 +21,9 @@ interface AudioTestHooks {
   testAudioFrozenAt: number | null;
 }
 
+/** How long the window stays hidden in the test of a window that was away. */
+const HIDDEN_MS = 1500;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -135,7 +138,9 @@ describe('playing again after leaving the window', () => {
   it('plays at once with Space after the window was hidden and the audio clock lost time', async () => {
     const { app } = launched;
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
-    await page.waitForTimeout(6000);
+    // Long enough for no audio-clock sample to be taken in between (the clock starts its
+    // estimate again after a gap of 250 ms); the stretch that the clock "lost" is set below.
+    await page.waitForTimeout(HIDDEN_MS);
     // Meanwhile the audio clock fell 3 s behind the system clock (a device
     // that slept, an audio thread that was throttled).
     await page.evaluate(() => {
@@ -146,7 +151,7 @@ describe('playing again after leaving the window', () => {
       window.show();
       window.focus();
     });
-    await page.waitForTimeout(1000);
+    await page.waitForFunction(() => document.visibilityState === 'visible');
     const paused = (await playbackSnapshot(page))!;
     expect(paused.playing).toBe(false);
     await page.keyboard.press('Space');

@@ -23,7 +23,7 @@ import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './project/project.ts';
 import { flushProjects } from './project/project-files.ts';
-import { settleTrashes } from './assets/trash-queue.ts';
+import { settleTrashes, setGraceMs } from './assets/trash-queue.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
 import './studio/studio.css';
@@ -84,6 +84,8 @@ if (__ORD_TEST_HOOKS__) {
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
+  window.__ordTestSettleTrashes = settleTrashes;
+  window.__ordTestSetTrashGraceMs = setGraceMs;
 }
 
 /** The screen currently shown. */
