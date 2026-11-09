@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import {
   FRAME_MS,
   comparePreviewWithExport,
@@ -139,7 +140,7 @@ async function shotZoomed(name: string, ms: number): Promise<void> {
     },
     [ms, px],
   );
-  await page.waitForTimeout(300);
+  await waitForStableLayout(page, ['[data-studio="timeline"]']);
   await shot(name, page.locator('[data-studio="timeline"]'));
   await page.click('[data-studio="fit"]');
 }

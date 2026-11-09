@@ -14,6 +14,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { dragTo, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
+import { until } from './launch.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -173,13 +174,10 @@ describe('the inspector of a game sound', () => {
     await page.keyboard.press('Enter');
     await savedWhen(page, (t) => pair(t).audio.gainDb === -6);
     const path = page.locator('[data-studio="signal-path"]').first();
-    const deadline = Date.now() + 10_000;
-    let shown = (await path.textContent()) ?? '';
-    while (!shown.endsWith('= -6.0 dB')) {
-      if (Date.now() > deadline) throw new Error(`The signal path reads: ${shown}`);
-      await page.waitForTimeout(100);
-      shown = (await path.textContent()) ?? '';
-    }
+    await until(
+      async () => (await path.textContent()) ?? '',
+      (shown) => shown.endsWith('= -6.0 dB'),
+    );
     await page.keyboard.press('Control+KeyZ');
   });
 });

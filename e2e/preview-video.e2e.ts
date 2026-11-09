@@ -15,7 +15,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { drawnFrameHashes, runExport } from './export-run.ts';
-import { launchApp } from './launch.ts';
+import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
@@ -190,13 +190,11 @@ async function editedBoxIsTheExports(
   const before = await previewHash(page, at);
   await edit();
   // The picture that stands still is drawn again by itself.
-  const deadline = Date.now() + 8000;
-  let after = before;
-  while (Date.now() < deadline && after === before) {
-    await page.waitForTimeout(100);
-    const state = await waitForPreview(page, (now) => now.exact);
-    after = state.hash!;
-  }
+  const after = await until(
+    async () => (await waitForPreview(page, (now) => now.exact)).hash!,
+    (hash) => hash !== before,
+    { intervalMs: 100 },
+  );
   expect(after).not.toBe(before);
   await saveShot(page, `preview-video-${name}-edited`);
   // And it is the export's frame, bit for bit, at frames of each colour.

@@ -2,6 +2,7 @@
 // read-only hook (`window.__ordTest`) and moved by clicking the timeline.
 import type { Page } from 'playwright';
 import { waitForStableLayout } from './layout.ts';
+import { until } from './launch.ts';
 
 export type PlaybackSnapshot = NonNullable<
   ReturnType<NonNullable<Window['__ordTest']>['playback']>
@@ -17,15 +18,12 @@ export async function waitForPlayback(
   done: (state: PlaybackSnapshot) => boolean,
   timeout = 60_000,
 ): Promise<PlaybackSnapshot> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const state = await playbackSnapshot(page);
-    if (state && done(state)) return state;
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for the playback: ${JSON.stringify(state)}`);
-    }
-    await page.waitForTimeout(100);
-  }
+  const state = await until(
+    () => playbackSnapshot(page),
+    (now) => now !== null && done(now),
+    { timeoutMs: timeout, intervalMs: 100 },
+  );
+  return state!;
 }
 
 /** Moves the playhead to `time` by clicking the timeline (the playback is paused). */

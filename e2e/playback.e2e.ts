@@ -21,6 +21,9 @@ import {
 } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -196,7 +199,7 @@ describe('Auto playback', () => {
       delete (document as { visibilityState?: unknown }).visibilityState;
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(QUIET_MS);
     expect((await playbackSnapshot(page))?.playing).toBe(false);
   });
 

@@ -167,7 +167,7 @@ describe('Esc in the studio', () => {
     await launched.app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]!.setFullScreen(true);
     });
-    await expect.poll(fullScreen, { timeout: 5000 }).toBe(true);
+    await expect.poll(fullScreen).toBe(true);
     await selectClip();
     await page.keyboard.press('Escape');
     await inspectorShows('project');
@@ -179,7 +179,7 @@ describe('Esc in the studio', () => {
     await launched.app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]!.setFullScreen(false);
     });
-    await expect.poll(fullScreen, { timeout: 5000 }).toBe(false);
+    await expect.poll(fullScreen).toBe(false);
   });
 });
 

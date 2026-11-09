@@ -8,6 +8,9 @@ import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -152,7 +155,7 @@ describe('the monitor zoom', () => {
     const stage = await stageBox();
     await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
     await page.keyboard.down('Space');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(QUIET_MS);
     expect(await playing()).toBe(false);
     await page.keyboard.up('Space');
     await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === true);

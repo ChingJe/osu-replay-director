@@ -18,7 +18,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng } from '../test-support/images.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { nextFrames, waitForStableLayout } from './layout.ts';
 import { addElement, choosePicture, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
 import { rulerBox, savedTimeline } from './timeline-parts.ts';
@@ -597,7 +597,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     // A move away first: the outline is worked out for the pointer's new place.
     await page.mouse.move(at.x + 7, at.y + 7);
     await page.mouse.move(at.x, at.y);
-    await page.waitForTimeout(150);
+    // The outline follows the pointer on the page's next frame.
+    await nextFrames(page);
     return page.evaluate(() => {
       const node = document.querySelector('[data-studio="hover"]:not([hidden])');
       return node === null ? null : node.getAttribute('data-monitor-clip');
@@ -623,7 +624,10 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const clip = await clipOfElement(id);
     // The playhead into the clip (the play was split earlier: the clip may be over one half).
     await seekVideo(clip.start + 500);
-    await page.waitForTimeout(400);
+    await page.waitForFunction((target) => {
+      const state = window.__ordTestPreview!.snapshot();
+      return state.exact && Math.abs(state.time - target) < 200;
+    }, clip.start + 500);
     // The box is 200×180 at (700, 150): two centred lines of 48 pixels fill y 192–288.
     const there = (x: number, y: number) => hoveredAt({ x: 700 + x, y: 150 + y });
     // On the glyphs of each line, and between the two lines.

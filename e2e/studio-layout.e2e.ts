@@ -7,6 +7,9 @@ import { openAutoStudio } from './studio-elements.ts';
 import { savedPrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
 
+/** The panels the borders resize. */
+const STUDIO_PANELS = ['.studio-lib', '.studio-insp', '[data-studio="timeline"]'];
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -28,7 +31,7 @@ async function dragBorder(name: string, dx: number, dy: number): Promise<void> {
   await page.mouse.down();
   await page.mouse.move(x + dx, y + dy, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(100);
+  await waitForStableLayout(page, STUDIO_PANELS);
 }
 
 /** The studio's sizes as the prefs keep them. */
@@ -87,7 +90,7 @@ describe('the panels’ borders', () => {
     await page.dblclick('[data-border="library"]');
     await page.dblclick('[data-border="inspector"]');
     await page.dblclick('[data-border="timeline"]');
-    await page.waitForTimeout(100);
+    await waitForStableLayout(page, STUDIO_PANELS);
     expect((await size('.studio-lib')).width).toBe(248);
     expect((await size('.studio-insp')).width).toBe(300);
     expect(await savedLayout()).toMatchObject({ library: null, inspector: null, timeline: null });

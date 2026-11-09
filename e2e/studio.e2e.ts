@@ -27,6 +27,9 @@ import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
+
 let launched: LaunchedApp;
 let page: Page;
 let _range: PlaybackSnapshot['range'];
@@ -444,7 +447,8 @@ describe('the studio', () => {
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === false);
     const paused = await page.evaluate(() => window.__ordTestPreview!.snapshot().time);
     expect(paused).toBeGreaterThan(600);
-    await page.waitForTimeout(300);
+    // A quiet time: a paused video must not move on.
+    await page.waitForTimeout(QUIET_MS);
     expect(await page.evaluate(() => window.__ordTestPreview!.snapshot().time)).toBe(paused);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
   });

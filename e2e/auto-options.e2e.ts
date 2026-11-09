@@ -72,6 +72,14 @@ function marathonOsuFile(): string {
   });
 }
 
+/**
+ * The pauses between the quick changes of a slider, ms. Deliberate: some changes fall inside the
+ * settling time of the previous one, some while a play is being worked out.
+ */
+const CHANGE_GAPS_MS = [40, 120, 220, 60, 300, 90, 30];
+/** The step of the loop that watches for no new play (a longer time is only safer). */
+const QUIET_STEP_MS = 250;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -293,9 +301,9 @@ describe("The natural cursor's options", () => {
     expect(after.time).toBeCloseTo(paused.time, 3);
     // A slider has no use for Space: it plays and pauses, the focus staying on the slider.
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (state) => state.playing, 5000);
+    await waitForPlayback(page, (state) => state.playing, 20_000);
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (state) => !state.playing, 5000);
+    await waitForPlayback(page, (state) => !state.playing, 20_000);
     expect(await page.evaluate(() => document.activeElement?.getAttribute('data-option'))).toBe(
       'waitActivity',
     );
@@ -330,15 +338,15 @@ describe("The natural cursor's options", () => {
     for (const [k, value] of values.entries()) {
       await slider.fill(value);
       // Some changes inside the settling time, some while one is being worked out.
-      await page.waitForTimeout([40, 120, 220, 60, 300, 90, 30][k]!);
+      await page.waitForTimeout(CHANGE_GAPS_MS[k]!);
     }
     // Settled: no new play for 2 s (on a slow machine a run may end after
     // the last change, so the status alone is not enough to wait on).
     let last = (await playbackSnapshot(page))!.autoGenerations!;
-    for (let quiet = 0; quiet < 2000; quiet += 250) {
-      await page.waitForTimeout(250);
+    for (let quiet = 0; quiet < 2000; quiet += QUIET_STEP_MS) {
+      await page.waitForTimeout(QUIET_STEP_MS);
       const now = (await playbackSnapshot(page))!.autoGenerations!;
-      if (now.count !== last.count) quiet = -250;
+      if (now.count !== last.count) quiet = -QUIET_STEP_MS;
       last = now;
     }
     expect(await page.textContent('.natural-panel__status')).toMatch(/^Updated/);

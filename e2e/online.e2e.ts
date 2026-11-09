@@ -13,6 +13,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
   SYNTHETIC_REPLAY_RESULT,
@@ -20,6 +21,12 @@ import {
   syntheticReplayFrames,
 } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
+
+/**
+ * A selection "rests" after this long (a second); the tests watch a little longer to see that
+ * nothing is asked for before it has, or when it is left.
+ */
+const REST_MS = 1200;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -353,7 +360,7 @@ async function shotAtSizes(name: string): Promise<void> {
     [1280, 720],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(300);
+    await waitForStableLayout(page, ['body']);
     await saveShot(page, `${name}-${width}.png`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -509,7 +516,7 @@ describe('the osu! API in the library', () => {
     await saveShot(page, 'online-leaderboard-idle.png');
     await shotAtSizes('online-leaderboard-idle');
     // Resting on the difficulty sends nothing.
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(REST_MS);
     expect((await readFake()).websiteRequests).toBe(0);
     await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard[data-state="loading"]');
@@ -587,7 +594,7 @@ describe('the osu! API in the library', () => {
     await openOnlineTab();
     await page.waitForSelector('#online-leaderboard[data-state="ready"]');
     expect(await page.locator('#online-leaderboard [data-score]').count()).toBe(3);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(REST_MS);
     expect((await readFake()).websiteRequests).toBe(before);
   });
 
@@ -636,7 +643,7 @@ describe('the osu! API in the library', () => {
     const before = (await readFake()).websiteRequests;
     await selectDifficulty(MD5.local);
     await page.click('[data-subtab="local"]');
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(REST_MS);
     expect((await readFake()).websiteRequests).toBe(before);
     // Back on the online tab, it rests there and is asked for.
     await page.click('[data-subtab="online"]');

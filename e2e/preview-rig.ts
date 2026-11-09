@@ -16,7 +16,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
-import { invoke, screenshotDir } from './launch.ts';
+import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
@@ -50,15 +50,12 @@ export async function waitForPreview(
   done: (state: Snapshot) => boolean,
   timeout = 60_000,
 ): Promise<Snapshot> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const state = await page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null);
-    if (state && done(state)) return state;
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for the preview: ${JSON.stringify(state)}`);
-    }
-    await page.waitForTimeout(100);
-  }
+  const state = await until(
+    () => page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null),
+    (now) => now !== null && done(now),
+    { timeoutMs: timeout, intervalMs: 100 },
+  );
+  return state!;
 }
 
 /** The preview's pixels at video time `ms`, once the frame is exactly the video's. */

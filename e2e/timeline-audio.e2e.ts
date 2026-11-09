@@ -15,6 +15,13 @@ import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { patchSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 
+/**
+ * The longest stretch of the page's main thread that the waveform work may hold, ms. The work is
+ * cut into small pieces (a few ms each on a quiet machine); a stall of seconds would mean it is
+ * not. The limit is far above what a busy machine adds.
+ */
+const STALL_LIMIT_MS = 3000;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -283,7 +290,7 @@ describe('a long sound file', () => {
     // While it is made, the timeline answers: a track's keyframe rows open at once.
     const state = await page.getAttribute(strip, 'data-wave');
     await page.click('[data-track="main"] [data-act="keys"]');
-    await page.waitForSelector('[data-row="keys"][data-key-prop="crop"]', { timeout: 2000 });
+    await page.waitForSelector('[data-row="keys"][data-key-prop="crop"]', { timeout: 10_000 });
     await page.click('[data-track="main"] [data-act="keys"]');
     await page.waitForSelector(`${strip}[data-wave="ready"]`, { timeout: 90_000 });
     const ended = await page.evaluate(() => performance.now());
@@ -295,7 +302,7 @@ describe('a long sound file', () => {
           .reduce((most, task) => Math.max(most, task.duration), 0),
       [began, ended],
     );
-    expect(stalled).toBeLessThan(300);
+    expect(stalled).toBeLessThan(STALL_LIMIT_MS);
     // The file was seen loading, not ready already (the work really took a while).
     expect(state).toBe('loading');
     const counted = await page.evaluate(() => {

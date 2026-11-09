@@ -6,6 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { waitForStableLayout } from './layout.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, playbackSnapshot } from './player.ts';
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await openAutoPlay(launched);
   // As large as the window gets, so that the pie is drawn with as many pixels as it can have.
   await page.setViewportSize({ width: 2560, height: 1440 });
-  await page.waitForTimeout(500);
+  await waitForStableLayout(page, ['canvas.game-canvas']);
 });
 
 afterAll(async () => {

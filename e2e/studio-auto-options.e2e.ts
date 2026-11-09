@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp } from './launch.ts';
+import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -65,13 +65,7 @@ describe("Auto's options in the studio", () => {
 
   /** Waits until the picture the preview draws exactly satisfies `ok` (the redraw follows a change). */
   async function pictureWhen(ok: (hash: string) => boolean): Promise<string> {
-    const deadline = Date.now() + 10_000;
-    for (;;) {
-      const hash = await monitorPicture();
-      if (ok(hash)) return hash;
-      if (Date.now() > deadline) throw new Error('The monitor never showed the expected picture');
-      await page.waitForTimeout(100);
-    }
+    return until(monitorPicture, ok, { intervalMs: 100 });
   }
 
   async function pickPreset(id: string): Promise<void> {

@@ -287,11 +287,11 @@ describe('the timeline', () => {
         scroller.scrollLeft = where === 'end' ? scroller.scrollWidth : 0;
       }, to);
     await scroll('end');
-    await page.waitForTimeout(200);
+    await waitForStableLayout(page, ['[data-lane="ruler"]']);
     await scroll('start');
-    await page.waitForTimeout(200);
-    expect(await page.locator('[data-lane="ruler"] [data-flag]').count()).toBe(2);
-    expect(await page.locator('[data-lane="ruler"] .tl-band').count()).toBe(1);
+    await waitForStableLayout(page, ['[data-lane="ruler"]']);
+    await expect.poll(() => page.locator('[data-lane="ruler"] [data-flag]').count()).toBe(2);
+    await expect.poll(() => page.locator('[data-lane="ruler"] .tl-band').count()).toBe(1);
     // A flag still drags.
     const before = (await inOutOf()).in!;
     const flag = page.locator('[data-flag="in"]');

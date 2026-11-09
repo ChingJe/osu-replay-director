@@ -26,6 +26,9 @@ import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 
+/** The time the page is given to notice a file that is gone, after its window gets the focus. */
+const FOCUS_REFRESH_MS = 2000;
+
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
@@ -245,7 +248,8 @@ describeWithFfmpeg('the preview of a video element', () => {
     // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${added.sha}.png`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await page.waitForTimeout(2000);
+    // The page looks at its files again when the window is focused; nothing shows when it has.
+    await page.waitForTimeout(FOCUS_REFRESH_MS);
     await openStudioWith(
       page,
       false,

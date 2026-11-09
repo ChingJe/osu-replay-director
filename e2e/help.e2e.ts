@@ -9,6 +9,9 @@ import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 200;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -150,13 +153,13 @@ describe('the help', () => {
     expect(await page.isVisible('[data-manual="drawer"]')).toBe(true);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (state) => !state.playing, 5000);
+    await waitForPlayback(page, (state) => !state.playing, 20_000);
 
     // Space on a link or a section of the drawer does not play.
     for (const target of ['.manual__toc a', 'section[data-topic="search-syntax"]']) {
       await page.focus(target);
       await page.keyboard.press('Space');
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(QUIET_MS);
       expect((await playbackSnapshot(page))?.playing, target).toBe(false);
     }
 

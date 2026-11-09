@@ -8,6 +8,9 @@ import type { SavedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -264,7 +267,8 @@ describe('the versions of a play', () => {
       }
     });
     await page.waitForSelector(DIALOG);
-    await page.waitForTimeout(300);
+    // A second dialog, if the keys opened one, would be there by now.
+    await page.waitForTimeout(QUIET_MS);
     expect(await page.locator(DIALOG).count()).toBe(1);
     expect(await page.locator('dialog[open]').count()).toBe(1);
     await page.keyboard.press('Escape');

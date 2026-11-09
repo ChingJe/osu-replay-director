@@ -220,9 +220,7 @@ describe('the box dragged from empty space', () => {
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(area.x + area.width - 10, main.y + main.height / 2, { steps: 6 });
-    await expect
-      .poll(() => scroller.evaluate((node) => node.scrollLeft), { timeout: 8000 })
-      .toBeGreaterThan(300);
+    await expect.poll(() => scroller.evaluate((node) => node.scrollLeft)).toBeGreaterThan(300);
     await shot('timeline-marquee-scrolling');
     await page.mouse.up();
     // The box grew while it scrolled: it touches the cards and the play, as far as it reached.

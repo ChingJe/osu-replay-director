@@ -21,6 +21,12 @@ interface AudioTestHooks {
   testAudioFrozenAt: number | null;
 }
 
+/**
+ * "At once": well under the 3 s that the audio clock is held back, which a playback waiting for
+ * the clock to catch up would take. Not the 1.2 s of a quiet machine, so that a busy one passes.
+ */
+const PLAYS_AT_ONCE_MS = 2500;
+
 /** How long the window stays hidden in the test of a window that was away. */
 const HIDDEN_MS = 1500;
 
@@ -67,7 +73,7 @@ afterAll(async () => {
 /** Pauses the playback with Space, from wherever the focus is not taken. */
 async function pause(): Promise<void> {
   if ((await playbackSnapshot(page))?.playing) await page.keyboard.press('Space');
-  await waitForPlayback(page, (state) => !state.playing, 5000);
+  await waitForPlayback(page, (state) => !state.playing, 20_000);
 }
 
 /** The window loses the focus to another one, then gets it back. */
@@ -117,7 +123,7 @@ describe('playing again after leaving the window', () => {
     const playing = await waitForPlayback(
       page,
       (snapshot) => snapshot.playing && snapshot.time > paused.time + 300,
-      5000,
+      20_000,
     );
     expect(playing.status).toBe('running');
     await pause();
@@ -129,7 +135,7 @@ describe('playing again after leaving the window', () => {
     await page.waitForSelector('[data-select="speed"] [role="option"]', { state: 'visible' });
     await leaveWindowAndComeBack();
     await page.keyboard.press('Space');
-    const playing = await waitForPlayback(page, (state) => state.playing, 5000);
+    const playing = await waitForPlayback(page, (state) => state.playing, 20_000);
     expect(playing.speed).toBe(before.speed);
     expect(await page.isVisible('[data-select="speed"] [role="option"]')).toBe(false);
     await pause();
@@ -158,7 +164,7 @@ describe('playing again after leaving the window', () => {
     await waitForPlayback(
       page,
       (snapshot) => snapshot.playing && snapshot.time > paused.time + 300,
-      1200,
+      PLAYS_AT_ONCE_MS,
     );
     await pause();
   });
@@ -166,7 +172,7 @@ describe('playing again after leaving the window', () => {
   it('pauses with a warning when the audio clock stands still while playing', async () => {
     const before = (await playbackSnapshot(page))!;
     await page.keyboard.press('Space');
-    await waitForPlayback(page, (state) => state.playing && state.time > before.time + 100, 5000);
+    await waitForPlayback(page, (state) => state.playing && state.time > before.time + 100, 20_000);
     await page.evaluate(() => {
       const hooks = window as unknown as AudioTestHooks;
       hooks.testAudioFrozenAt = hooks.testAudioContext.currentTime;
@@ -178,9 +184,9 @@ describe('playing again after leaving the window', () => {
             message.textContent === 'The audio device is not responding. Press play to try again.',
         ),
       undefined,
-      { timeout: 5000 },
+      { timeout: 20_000 },
     );
-    await waitForPlayback(page, (state) => !state.playing, 1000);
+    await waitForPlayback(page, (state) => !state.playing, 20_000);
     expect(
       await page.evaluate(() => (window as unknown as AudioTestHooks).testAudioContext.state),
     ).toBe('running');

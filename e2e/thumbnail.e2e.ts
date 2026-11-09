@@ -20,10 +20,14 @@ import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { nextFrames } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
+
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -53,7 +57,8 @@ function mapFile(): string {
 async function shot(name: string): Promise<void> {
   // The canvas is drawn once its fonts have loaded and the play's data is read.
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.waitForTimeout(300);
+  // Two frames: the canvas is drawn after the fonts, on the next one.
+  await nextFrames(page);
   await saveShot(page, name);
 }
 
@@ -78,9 +83,9 @@ async function fieldValue(selector: string): Promise<string> {
   return page.inputValue(selector);
 }
 
-/** The playback once it has had time to react to a key. */
+/** The playback once it has had time to react to a key (a quiet time: it must not change). */
 async function settled(): Promise<PlaybackSnapshot> {
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(QUIET_MS);
   return (await playbackSnapshot(page))!;
 }
 

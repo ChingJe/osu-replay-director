@@ -20,6 +20,9 @@ import {
 } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
 
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 500;
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -160,7 +163,7 @@ describe("the player's top bar and window", () => {
       button: await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed'),
     });
     const settles = (expected: { window: boolean; button: string }) =>
-      expect.poll(state, { timeout: 5000 }).toEqual({ ...expected, page: false });
+      expect.poll(state).toEqual({ ...expected, page: false });
     // F11 is the window's key, handled before the page; a key event sent to the window's
     // contents goes through that handler (Playwright's keyboard does not).
     const f11 = () =>
@@ -193,16 +196,16 @@ describe("the player's top bar and window", () => {
     await settles({ window: true, button: 'true' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await expect.poll(windowFullScreen, { timeout: 5000 }).toBe(true);
+    await expect.poll(windowFullScreen).toBe(true);
     // Fullscreen is the window's: it stays on in the library, and a player opened in it shows it.
     await playAuto();
     await settles({ window: true, button: 'true' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(QUIET_MS);
     expect(await windowFullScreen()).toBe(true);
     // Only F11 (or the button) leaves it.
     await f11();
-    await expect.poll(windowFullScreen, { timeout: 5000 }).toBe(false);
+    await expect.poll(windowFullScreen).toBe(false);
   });
 });

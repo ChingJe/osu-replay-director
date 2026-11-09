@@ -67,3 +67,12 @@ export async function waitForStableLayout(
     if (result.kind === 'timeout' || Date.now() > deadline) fail(result.detail);
   }
 }
+
+/** Waits for `count` frames of the page to be drawn (the page reacts to an input on the next one). */
+export function nextFrames(page: Page, count = 2): Promise<void> {
+  return page.evaluate(async (frames) => {
+    for (let i = 0; i < frames; i++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  }, count);
+}

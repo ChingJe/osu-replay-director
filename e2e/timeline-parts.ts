@@ -3,6 +3,7 @@
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { until } from './launch.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -25,13 +26,14 @@ export async function rulerBox(
   page: Page,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
   const lane = page.locator('[data-lane="ruler"]');
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    await lane.waitFor({ state: 'visible' });
-    const box = await lane.boundingBox();
-    if (box !== null) return box;
-    await page.waitForTimeout(50);
-  }
-  throw new Error('The ruler has no box');
+  const box = await until(
+    async () => {
+      await lane.waitFor({ state: 'visible' });
+      return lane.boundingBox();
+    },
+    (found) => found !== null,
+  );
+  return box!;
 }
 
 /** The x (page pixels) of video time `ms` on the lanes, and the lanes' px per ms. */

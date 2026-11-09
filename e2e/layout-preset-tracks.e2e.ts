@@ -21,7 +21,7 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/l
 import { stableBeatmapIndex } from '../test-support/osu-songs.ts';
 import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { invoke, launchApp } from './launch.ts';
+import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -219,12 +219,10 @@ describeWithLocalData(
           // The time line is drawn again after the cut: the lane is waited for.
           const laneBox = page.locator(`[data-lane="${lane}"]`);
           await laneBox.waitFor({ state: 'visible' });
-          let box = await laneBox.boundingBox();
-          for (let tries = 0; box === null && tries < 50; tries++) {
-            await page.waitForTimeout(100);
-            box = await laneBox.boundingBox();
-          }
-          if (box === null) throw new Error('The lane has no box');
+          const box = (await until(
+            () => laneBox.boundingBox(),
+            (found) => found !== null,
+          ))!;
           await page.mouse.click(await xOfTime(page, at), box.y + box.height / 2);
         }
         await page.keyboard.press('KeyV');

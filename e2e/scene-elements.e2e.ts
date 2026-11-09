@@ -54,7 +54,7 @@ import {
   runExport,
   transitionWindows,
 } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -236,7 +236,7 @@ async function pixelsUnder(rect: { x: number; y: number; width: number; height: 
 async function stablePixels(rect: { x: number; y: number; width: number; height: number }) {
   let last = await pixelsUnder(rect);
   for (let tries = 0; tries < 50; tries++) {
-    await page.waitForTimeout(200);
+    await sleep(200);
     const now = await pixelsUnder(rect);
     if (now.equals(last)) return now;
     last = now;
@@ -548,9 +548,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === true);
     await page.waitForSelector(`${MONITOR}[data-scene="Player card"]`);
     // The picture shows over the card (the preview draws the gameplay's HUD only in the gameplay, not this).
-    await expect
-      .poll(async () => (await pixelsUnder(introMiddle)).equals(introScene), { timeout: 4000 })
-      .toBe(false);
+    await expect.poll(async () => (await pixelsUnder(introMiddle)).equals(introScene)).toBe(false);
     await shot('scene-elements-preview-player-card');
     // Esc pauses it where it is.
     await page.keyboard.press('Escape');
