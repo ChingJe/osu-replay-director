@@ -1,0 +1,113 @@
+/**
+ * The preview host and the shared loudness reading: a host that was replaced before its sound
+ * came up (or failed to) must not write over the reading of the host that replaced it. The
+ * picture, the sound and the project are fakes.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
+import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
+
+const sound = vi.hoisted(() => ({
+  /** Settles the sound the host asks for: a rejection is a computer with no audio output. */
+  /** Called when the host asks for the sound. */
+  asked: () => {},
+  gate: null as {
+    resolve: () => void;
+    reject: (error: Error) => void;
+    promise: Promise<void>;
+  } | null,
+}));
+
+vi.mock('../src/studio/preview/preview-screen.ts', () => ({
+  PreviewScreen: { create: async () => ({ dispose: () => {}, canvas: null }) },
+}));
+vi.mock('../src/studio/preview/preview-audio.ts', () => ({
+  PreviewAudio: {
+    create: async () => {
+      sound.asked();
+      await sound.gate!.promise;
+      return { dispose: () => {} };
+    },
+  },
+}));
+vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
+
+const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+
+function gate(): NonNullable<typeof sound.gate> {
+  let resolve!: () => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<void>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { resolve, reject, promise };
+}
+
+function setUp() {
+  const loudness = new LoudnessStatus();
+  const config = {
+    stage: { append: () => {}, toggleAttribute: () => {}, removeAttribute: () => {} },
+    state: {},
+    facts: {},
+    playback: () => ({
+      parts: {},
+      session: { widgetFeed: null, widgetSources: {} },
+      songUrl: null,
+    }),
+    prefs: () => ({
+      export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
+    }),
+    loudness,
+    toast: () => {},
+    changed: () => {},
+  } as unknown as PreviewHostConfig;
+  const host = new PreviewHost(config);
+  // The project is not what these tests are about.
+  vi.spyOn(host as unknown as { projectOf(): unknown }, 'projectOf').mockReturnValue({});
+  return { host, loudness };
+}
+
+beforeEach(() => {
+  // The host makes one element to hold the picture; nothing here needs a page.
+  vi.stubGlobal('document', {
+    createElement: () => ({ setAttribute: () => {}, append: () => {}, remove: () => {} }),
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('a preview host that has no sound', () => {
+  it('says nothing can be measured', async () => {
+    sound.gate = gate();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { host, loudness } = setUp();
+    const asked = new Promise<void>((done) => {
+      sound.asked = done;
+    });
+    host.setVisible(true);
+    await asked;
+    sound.gate.reject(new Error('no audio output'));
+    await vi.waitFor(() => expect(loudness.reading).toEqual({ state: 'unavailable' }));
+  });
+
+  it('leaves the reading alone when it was replaced before its sound failed', async () => {
+    sound.gate = gate();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { host, loudness } = setUp();
+    const asked = new Promise<void>((done) => {
+      sound.asked = done;
+    });
+    host.setVisible(true);
+    await asked;
+    // The video's size changed: this host is disposed, and the new one starts the reading over.
+    host.dispose();
+    loudness.set({ state: 'measuring' });
+    sound.gate.reject(new Error('no audio output'));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(loudness.reading).toEqual({ state: 'measuring' });
+  });
+});

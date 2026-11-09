@@ -276,13 +276,14 @@ export class PreviewHost {
       }
       const sound = await this.makeSound();
       made.sound = sound;
-      // Without a sound nothing is measured: the mixer says so instead of waiting.
-      if (sound === null) this.config.loudness.set({ state: 'unavailable' });
       if (this.disposed) {
         sound?.dispose();
         renderer.dispose();
         return;
       }
+      // Without a sound nothing is measured: the mixer says so instead of waiting. (Not from a
+      // host that was replaced: the reading belongs to the one that replaced it.)
+      if (sound === null) this.config.loudness.set({ state: 'unavailable' });
       const mix =
         sound === null
           ? null
