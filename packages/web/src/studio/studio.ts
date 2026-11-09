@@ -233,6 +233,8 @@ export class Studio {
 
   private changed(change: StudioChange): void {
     const { state } = this.config;
+    // The project file keeps it; nothing on the screen changes.
+    if (change === 'stored') return;
     if (change === 'message') {
       this.timeline.updateStatus();
       return;

@@ -26,6 +26,7 @@ function setup(): {
     scenes: {} as never,
     timeline: newTimeline(layout),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as never,

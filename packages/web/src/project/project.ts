@@ -63,6 +63,14 @@ export interface InOut {
   out: number | null;
 }
 
+/** The loudness measured for a mix, as the project file keeps it: `lufs` is null for silence. */
+export interface StoredLoudness {
+  /** The key of the mix it was measured for (`mixKey`). */
+  readonly key: string;
+  readonly lufs: number | null;
+  readonly peak: number;
+}
+
 export interface StudioProject {
   layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
@@ -73,6 +81,12 @@ export interface StudioProject {
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
   inOut: InOut;
+  /**
+   * The loudness the preview measured for the mix of the video, with the key of that mix (what
+   * `mixKey` says), so that opening the project again brings the sound to the loudness target at
+   * once and an export of the whole video need not measure it again. Not a step of the undo history.
+   */
+  loudness: StoredLoudness | null;
   /**
    * The project's media list: the library files the user put in the project, in the order they
    * came, each once (see `media-list.ts`). Only names files of the library; an export looks at
@@ -227,6 +241,7 @@ function readLook(value: unknown): ProjectLook | null {
 interface KeptProject {
   readonly timeline: unknown;
   readonly inOut: InOut;
+  readonly loudness: StoredLoudness | null;
   readonly media: AssetRef[];
   readonly thumbnailSource: ThumbnailSource;
 }
@@ -240,6 +255,16 @@ function readInOut(value: unknown): InOut {
     typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null;
   const marks = { in: mark(start), out: mark(end) };
   return marks.in !== null && marks.out !== null && marks.in >= marks.out ? none : marks;
+}
+
+/** The loudness stored as `value`; none when it does not pass. */
+function readLoudness(value: unknown): StoredLoudness | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { key, lufs, peak } = value as Record<string, unknown>;
+  const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return null;
+  if (!(lufs === null || finite(lufs)) || !finite(peak) || peak < 0) return null;
+  return { key, lufs, peak };
 }
 
 /** The media list stored as `value`; null when it is none (the project cannot be used then). */
@@ -260,13 +285,14 @@ function readMedia(value: unknown): AssetRef[] | null {
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, thumbnailSource, media } = value as Record<string, unknown>;
+  const { timeline, inOut, loudness, thumbnailSource, media } = value as Record<string, unknown>;
   const list = readMedia(media);
   if (list === null) return null;
   return {
     timeline,
     media: list,
     inOut: readInOut(inOut),
+    loudness: readLoudness(loudness),
     thumbnailSource: readThumbnailSource(thumbnailSource),
   };
 }
@@ -455,6 +481,7 @@ export function projectOf(
         ...look,
         timeline,
         inOut: { in: null, out: null },
+        loudness: null,
         // A time line made again keeps the media list the stored project had.
         media: kept?.media ?? [],
         thumbnailSource: opened.thumbnailSource,
@@ -479,6 +506,8 @@ export function projectOf(
         ...look,
         timeline: same ? stored : timeline,
         inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
+        // A time line fitted to the play sounds different: its measure is made again.
+        loudness: same ? kept.loudness : null,
         media: kept.media,
         thumbnailSource: kept.thumbnailSource,
       },

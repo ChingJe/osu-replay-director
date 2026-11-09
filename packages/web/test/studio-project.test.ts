@@ -348,4 +348,42 @@ describe('the YouTube text of a project', () => {
     expect(state.undo()).toBe('YouTube title');
     expect(state.project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
   });
+
+  it('keep the loudness measured for the mix, when the time line passes, and not when it is fitted', () => {
+    const KEY = 'a'.repeat(64);
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, projectMemory());
+    saveProject('replay:1', { ...project, loudness: { key: KEY, lufs: -17.5, peak: 0.8 } }, store);
+    const kept = loadProject('replay:1', CENTRED, store);
+    expect(kept.loudness).toEqual({ key: KEY, lufs: -17.5, peak: 0.8 });
+    // A play that is longer fits the time line: it sounds different, and is measured again.
+    const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 4000 } };
+    expect(loadProject('replay:1', CENTRED, store, longer).loudness).toBeNull();
+  });
+
+  it('read a stored loudness that does not pass as none', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, projectMemory());
+    for (const bad of [
+      { key: 'short', lufs: -17, peak: 0.5 },
+      { key: 'b'.repeat(64), lufs: 'loud', peak: 0.5 },
+      { key: 'b'.repeat(64), lufs: -17, peak: -1 },
+      { key: 'b'.repeat(64), lufs: -17 },
+      'text',
+    ]) {
+      saveProject('replay:1', { ...project, loudness: bad } as never, store);
+      expect(loadProject('replay:1', CENTRED, store).loudness, JSON.stringify(bad)).toBeNull();
+    }
+    // Silence is stored as null.
+    saveProject(
+      'replay:1',
+      { ...project, loudness: { key: 'c'.repeat(64), lufs: null, peak: 0 } },
+      store,
+    );
+    expect(loadProject('replay:1', CENTRED, store).loudness).toEqual({
+      key: 'c'.repeat(64),
+      lufs: null,
+      peak: 0,
+    });
+  });
 });

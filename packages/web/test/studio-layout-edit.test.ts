@@ -192,6 +192,7 @@ function project(): StudioProject {
     scenes: SCENES,
     timeline: newTimeline(),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: 'builtin:stable-plus',
     edited: false,
     thumbnail: templateDesign(),

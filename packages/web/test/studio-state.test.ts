@@ -17,6 +17,7 @@ function project(): StudioProject {
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
@@ -372,5 +373,32 @@ describe('an element whose last clip is deleted', () => {
     state.undo();
     expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(clipsOf(state, 'pp').length).toBeGreaterThan(0);
+  });
+
+  describe('the loudness kept with the project', () => {
+    const LOUDNESS = { key: 'd'.repeat(64), lufs: -18, peak: 0.6 };
+
+    it('is no step of the history, and is in the project that is saved', () => {
+      const state = newState(project());
+      const changes: string[] = [];
+      state.subscribe((change) => changes.push(change));
+      state.setLoudness(LOUDNESS);
+      expect(changes).toEqual(['stored']);
+      expect(state.project.loudness).toEqual(LOUDNESS);
+      expect(state.committed.loudness).toEqual(LOUDNESS);
+      // An edit and its undo leave it as it is.
+      state.edit({ op: 'setMaster', patch: { volumeDb: -3 } });
+      expect(state.project.loudness).toEqual(LOUDNESS);
+      state.undo();
+      expect(state.project.loudness).toEqual(LOUDNESS);
+      expect(state.undoLabel).toBeNull();
+    });
+
+    it('is taken from a project the state starts again from', () => {
+      const state = newState(project());
+      state.setLoudness(LOUDNESS);
+      state.reset({ ...project(), loudness: null });
+      expect(state.project.loudness).toBeNull();
+    });
   });
 });

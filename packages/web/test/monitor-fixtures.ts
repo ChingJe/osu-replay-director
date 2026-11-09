@@ -54,6 +54,7 @@ export function project(layout: VideoLayout, timeline: EditTimeline): StudioProj
     scenes: {} as StudioProject['scenes'],
     timeline,
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

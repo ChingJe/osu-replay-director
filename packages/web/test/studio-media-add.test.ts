@@ -48,6 +48,7 @@ function project(media: AssetRef[] = []): StudioProject {
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

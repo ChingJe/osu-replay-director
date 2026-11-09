@@ -414,7 +414,10 @@ export class ProjectHost {
       const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
-        if (change === 'project' && !state.dragging && !this.fitting) this.write(state);
+        if (state.dragging || this.fitting) return;
+        // A measure of the loudness is kept with a project that has a file; one that has none (a play
+        // nobody edited) gets it with its first write, which takes the project as it is.
+        if (change === 'project' || (change === 'stored' && this.ident.hasFile)) this.write(state);
       });
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
@@ -435,6 +438,7 @@ export class ProjectHost {
         kept: {
           timeline: state.committed.timeline,
           inOut: state.committed.inOut,
+          loudness: state.committed.loudness,
           media: state.committed.media,
           thumbnailSource: state.committed.thumbnailSource,
         },

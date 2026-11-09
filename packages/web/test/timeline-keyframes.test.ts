@@ -47,6 +47,7 @@ function project(): StudioProject {
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
@@ -423,6 +424,7 @@ describe('snapping to keyframes', () => {
       playhead: 0,
       markers: [],
       inOut: { in: null, out: null },
+      loudness: null,
       exclude: new Set<string>(),
     };
     const keys = (extra: Partial<typeof sources & { skipKeys: ReadonlySet<string> }> = {}) =>

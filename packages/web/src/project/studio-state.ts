@@ -17,14 +17,15 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { EditHistory } from './history.ts';
-import type { InOut, StudioProject } from './project.ts';
+import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 
 /**
  * What the views are told: the project changed, only the selection did, the status line says
  * something else (`message`: only the line is drawn again), or an edit was refused or a drag ended
  * (`status`: the panels show what the project has).
  */
-export type StudioChange = 'project' | 'selection' | 'status' | 'message';
+/** `stored`: something the project file keeps that is no edit changed (the measured loudness). */
+export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'stored';
 
 /** What an edit of the time line came to. */
 export type EditOutcome = { ok: true; label: string } | { ok: false; reason: string };
@@ -99,6 +100,7 @@ export class StudioState {
   private refusals = 0;
   private endings = 0;
   private marks: InOut;
+  private stored: StoredLoudness | null;
   private readonly listeners = new Set<(change: StudioChange) => void>();
   private context: EditContextSource;
 
@@ -107,6 +109,7 @@ export class StudioState {
   constructor(initial: StudioProject, context: EditContextSource) {
     this.history = new EditHistory(initial);
     this.marks = initial.inOut;
+    this.stored = initial.loudness;
     this.context = context;
   }
 
@@ -118,6 +121,7 @@ export class StudioState {
     this.draft = null;
     this.history = new EditHistory(project);
     this.marks = project.inOut;
+    this.stored = project.loudness;
     this.dropMissingSelection();
     this.notify('project');
   }
@@ -132,9 +136,10 @@ export class StudioState {
     return this.context();
   }
 
-  /** The project with the marks it has now (they are no step of the history). */
+  /** The project with the marks and the measured loudness it has now (they are no step of the history). */
   private withMarks(project: StudioProject): StudioProject {
-    return project.inOut === this.marks ? project : { ...project, inOut: this.marks };
+    if (project.inOut === this.marks && project.loudness === this.stored) return project;
+    return { ...project, inOut: this.marks, loudness: this.stored };
   }
 
   /**
@@ -280,6 +285,12 @@ export class StudioState {
     if (marks.in === this.marks.in && marks.out === this.marks.out) return;
     this.marks = marks;
     this.notify(live ? 'selection' : 'project');
+  }
+
+  /** Keeps the loudness measured for the mix of the video with the project (no step of the history). */
+  setLoudness(loudness: StoredLoudness): void {
+    this.stored = loudness;
+    this.notify('stored');
   }
 
   /** Keeps the marks as they are (a drag of them ended). */

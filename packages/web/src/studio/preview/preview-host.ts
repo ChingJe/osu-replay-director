@@ -32,7 +32,7 @@ import type { LoudnessStatus } from './loudness-status.ts';
 import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
-import type { MixLoop, MixProject } from './preview-mix.ts';
+import type { LoudnessMemory, MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
@@ -71,6 +71,8 @@ export interface PreviewHostConfig {
   solo(): ReadonlySet<string>;
   /** Where the loudness the preview measures is kept, for the mixer. */
   readonly loudness: LoudnessStatus;
+  /** The loudness measured for earlier mixes, and the project file's. */
+  readonly loudnessMemory?: LoudnessMemory;
   /** The range a loop plays, or null for no loop. */
   loop(): MixLoop | null;
   /** Moves the studio's playhead (and the preview with it) to video `ms`, as a click on the ruler does (the test hook uses it). */
@@ -311,6 +313,7 @@ export class PreviewHost {
               },
               () => this.mixProject(),
               this.config.loudness,
+              this.config.loudnessMemory,
             );
       const transport = new PreviewTransport({
         picture: {

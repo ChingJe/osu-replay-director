@@ -27,6 +27,7 @@ function state(): StudioState {
     scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
     timeline: newTimeline(),
     inOut: { in: null, out: null },
+    loudness: null,
     layoutPresetId: null,
     edited: false,
     thumbnail: templateDesign(),

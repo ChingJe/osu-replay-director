@@ -12,7 +12,9 @@ import { playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import { PreviewHost } from './preview/preview-host.ts';
 import type { MeterReading } from './preview/level-bank.ts';
+import { loudnessMemory } from './preview/loudness-memory.ts';
 import { LoudnessStatus } from './preview/loudness-status.ts';
+import type { LoudnessMemory } from './preview/preview-mix.ts';
 import type { MixLoop } from './preview/preview-mix.ts';
 import type { StudioConfig } from './studio-config.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
@@ -44,6 +46,8 @@ export class StudioPreview {
   private host: PreviewHost;
   /** What the preview has measured of the mix's loudness (it outlives the host, which is made again with the video's size). */
   readonly loudness = new LoudnessStatus();
+  /** What was measured of the loudness of earlier mixes, with the project's own (it outlives the host as well). */
+  private readonly memory: LoudnessMemory;
   /** Whether it has the player's commands (it is made and the studio is open). */
   private delegated = false;
   /** The beatmap time of the play the playhead is in. */
@@ -53,6 +57,7 @@ export class StudioPreview {
   constructor(studio: PreviewOwner) {
     this.studio = studio;
     this.beatmapTime = studio.config.range.start;
+    this.memory = loudnessMemory(studio.state);
     this.host = this.make();
     this.delegate = this.makeDelegate();
   }
@@ -75,6 +80,7 @@ export class StudioPreview {
       scenes: () => config.scenes.playScenes(),
       solo: () => this.studio.solo(),
       loudness: this.loudness,
+      loudnessMemory: this.memory,
       loop: () => this.loopRange(),
       seekPlayhead: (ms) => this.studio.seekVideo(ms),
       toast: (message, kind) => config.toast(message, kind),
