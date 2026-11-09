@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  estimateLoudness,
+  estimateLoudnessAsync,
   finishMix,
   kWeightingFilters,
   measureLoudness,
@@ -191,19 +191,65 @@ describe('finishMix', () => {
   });
 });
 
-describe('estimateLoudness', () => {
-  it('reads a song as its first two minutes are', () => {
+/** The guess made of a song, with nothing to wait for. */
+const guess = (song: Pcm) => estimateLoudnessAsync(song, async () => {});
+
+describe('estimateLoudnessAsync', () => {
+  it('reads a song as its first two minutes are', async () => {
     // 2 minutes at -30 dBFS, then 30 s at -10 dBFS: only the first part is listened to.
     const song = stereo(joined(sine(120, -30), sine(30, -10)));
-    const estimate = estimateLoudness(song);
+    const estimate = await guess(song);
     const first = measureLoudness(stereo(sine(120, -30)));
     expect(estimate.integratedLufs).toBeCloseTo(first.integratedLufs, 6);
     expect(estimate.samplePeak).toBeCloseTo(first.samplePeak, 6);
     expect(estimate.integratedLufs).toBeLessThan(measureLoudness(song).integratedLufs - 1);
   });
 
-  it('reads a short song whole', () => {
+  it('reads a short song whole', async () => {
     const song = stereo(sine(10, -20));
-    expect(estimateLoudness(song)).toEqual(measureLoudness(song));
+    expect(await guess(song)).toEqual(measureLoudness(song));
+  });
+
+  it('is worked out in slices of work time, to the same measure, not with a pause after every step', async () => {
+    const song = stereo(joined(sine(60, -25), sine(100, -12)));
+    // A clock that says a millisecond passed for every time it is looked at: the work is the steps.
+    let clock = 0;
+    let pauses = 0;
+    const sliced = await estimateLoudnessAsync(
+      song,
+      async () => {
+        pauses++;
+      },
+      () => clock++,
+    );
+    // The first two minutes, measured in one go.
+    const frames = 120 * RATE;
+    const whole = measureLoudness({
+      sampleRate: RATE,
+      channels: song.channels.map((channel) => channel.subarray(0, frames)),
+    });
+    expect(sliced).toEqual(whole);
+    // About 120 steps and a pause every 8 ms of them: a dozen or so, not one per step.
+    expect(pauses).toBeGreaterThan(5);
+    expect(pauses).toBeLessThan(30);
+  });
+
+  it('does not pause at all for work that takes less than a slice', async () => {
+    let pauses = 0;
+    await estimateLoudnessAsync(
+      stereo(sine(10, -20)),
+      async () => {
+        pauses++;
+      },
+      () => 0,
+    );
+    expect(pauses).toBe(0);
+  });
+
+  it('reads a silent song as silence', async () => {
+    const silent = stereo(new Float32Array(RATE * 5));
+    const sliced = await guess(silent);
+    expect(sliced.integratedLufs).toBe(Number.NEGATIVE_INFINITY);
+    expect(sliced).toEqual(measureLoudness(silent));
   });
 });

@@ -66,15 +66,20 @@ export function kWeightingFilters(sampleRate: number): readonly [Biquad, Biquad]
   return [shelf, highPass];
 }
 
+/** How many hops of a channel are filtered between two steps (two seconds of sound at 48 kHz). */
+const HOPS_PER_STEP = 20;
+
 /**
  * Sum of the squared K-weighted samples of `channel` per hop of `hop` samples (the last, partial
- * hop is left out: no block can include it).
+ * hop is left out: no block can include it). A generator: it yields after every
+ * `HOPS_PER_STEP` hops, so that a caller that must not block for long can go on later, and
+ * returns the sums.
  */
-function weightedHopEnergy(
+function* weightedHopEnergy(
   channel: Float32Array,
   filters: readonly [Biquad, Biquad],
   hop: number,
-): Float64Array {
+): Generator<void, Float64Array, void> {
   const [f, g] = filters;
   const hops = Math.floor(channel.length / hop);
   const energy = new Float64Array(hops);
@@ -101,6 +106,7 @@ function weightedHopEnergy(
       sum += z * z;
     }
     energy[h] = sum;
+    if ((h + 1) % HOPS_PER_STEP === 0) yield;
   }
   return energy;
 }
@@ -109,13 +115,15 @@ function loudnessOf(meanSquare: number): number {
   return LOUDNESS_OFFSET + 10 * Math.log10(meanSquare);
 }
 
-export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
+/** The loudness of `pcm` as steps: a generator that yields now and then and returns the measure. */
+function* measureSteps(pcm: Pcm): Generator<void, LoudnessMeasurement, void> {
   let samplePeak = 0;
   for (const channel of pcm.channels) {
     for (let i = 0; i < channel.length; i++) {
       const value = Math.abs(channel[i]!);
       if (value > samplePeak) samplePeak = value;
     }
+    yield;
   }
 
   const hop = Math.round((pcm.sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK);
@@ -124,7 +132,7 @@ export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
   // Channel weights are 1 for left and right (and for a mono mix).
   let hopEnergy: Float64Array | null = null;
   for (const channel of pcm.channels) {
-    const energy = weightedHopEnergy(channel, filters, hop);
+    const energy = yield* weightedHopEnergy(channel, filters, hop);
     if (hopEnergy === null) hopEnergy = energy;
     else for (let h = 0; h < energy.length; h++) hopEnergy[h]! += energy[h]!;
   }
@@ -143,24 +151,55 @@ export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
   return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
 }
 
+export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
+  const steps = measureSteps(pcm);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) return step.value;
+  }
+}
+
 function mean(values: readonly number[]): number {
   let sum = 0;
   for (const value of values) sum += value;
   return sum / values.length;
 }
 
-/** How much of a song `estimateLoudness` listens to, seconds. */
+/** How much work the guess does before it gives the thread back, ms. */
+const SLICE_MS = 8;
+
+/** How much of a song `estimateLoudnessAsync` listens to, seconds. */
 const ESTIMATE_SECONDS = 120;
+
+/** The first two minutes of `song`, as a mix to measure. */
+function estimateOf(song: Pcm): Pcm {
+  const frames = Math.round(song.sampleRate * ESTIMATE_SECONDS);
+  return { sampleRate: song.sampleRate, channels: song.channels.map((c) => c.subarray(0, frames)) };
+}
 
 /**
  * A quick guess at the loudness of a mix from its song alone: the loudness of the song's first
  * two minutes at full volume. The song is most of what a mix sounds like, so the gain from it is
  * near the one of the whole mix, and the preview can play at it while the whole mix is measured.
+ * It is worked out without holding the thread for long: `pause` is awaited after every
+ * `SLICE_MS` of work, which lets the messages and the timers of the thread be handled.
  */
-export function estimateLoudness(song: Pcm): LoudnessMeasurement {
-  const frames = Math.round(song.sampleRate * ESTIMATE_SECONDS);
-  const channels = song.channels.map((channel) => channel.subarray(0, frames));
-  return measureLoudness({ sampleRate: song.sampleRate, channels });
+export async function estimateLoudnessAsync(
+  song: Pcm,
+  pause: () => Promise<void>,
+  now: () => number = () => performance.now(),
+): Promise<LoudnessMeasurement> {
+  const steps = measureSteps(estimateOf(song));
+  let since = now();
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) return step.value;
+    // The thread is given back once a slice of work has passed, not after every step.
+    if (now() - since >= SLICE_MS) {
+      await pause();
+      since = now();
+    }
+  }
 }
 
 /**

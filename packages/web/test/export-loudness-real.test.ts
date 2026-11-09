@@ -14,7 +14,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import {
-  estimateLoudness,
+  estimateLoudnessAsync,
   finishMix,
   measureLoudness,
   normalizationGain,
@@ -157,12 +157,12 @@ describeWithLocalData(
       it(
         'guesses the loudness of a song from its first two minutes within a few LU of the whole song',
         { timeout: 300_000 },
-        () => {
+        async () => {
           let worst = 0;
           for (const song of songs) {
             const pcm = planar(decode(song));
             const whole = measureLoudness(pcm);
-            const guess = estimateLoudness(pcm);
+            const guess = await estimateLoudnessAsync(pcm, async () => {});
             worst = Math.max(worst, Math.abs(guess.integratedLufs - whole.integratedLufs));
             expect(
               Math.abs(guess.integratedLufs - whole.integratedLufs),

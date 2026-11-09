@@ -4,7 +4,7 @@
  * goes on whatever the page is busy with.
  */
 
-import { estimateLoudness, measureLoudness } from '../../export/audio/loudness.ts';
+import { estimateLoudnessAsync, measureLoudness } from '../../export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { mix } from '../../export/audio/mixer.ts';
@@ -99,9 +99,25 @@ async function measure(id: number, plan: MixPlan | null): Promise<void> {
   self.postMessage({ type: 'loudness', id, result } satisfies ToPage);
 }
 
-/** Tells the page what the song alone sounds like, when it came: a guess at the whole mix's loudness. */
-function estimate(song: Pcm): void {
-  const measurement = estimateLoudness(song);
+/** Lets the pump and the messages have the thread (between the slices of a long piece of work). */
+const pause = (): Promise<void> =>
+  new Promise((resolve) => {
+    // A message, not a timer: nested timers are held back to 4 ms each, which for a guess of
+    // many slices is a good part of a second of waiting.
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+
+/**
+ * Tells the page what the song alone sounds like, when it came: a guess at the whole mix's
+ * loudness. Worked out in slices, so that the mix being fed to the sound is not held up by it.
+ */
+async function estimate(song: Pcm): Promise<void> {
+  const measurement = await estimateLoudnessAsync(song, pause);
   self.postMessage({ type: 'estimate', measurement } satisfies ToPage);
 }
 
@@ -111,7 +127,7 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
     case 'assets':
       if (message.music !== undefined) assets.music = message.music;
       for (const [key, pcm] of message.samples) assets.samples.set(key, pcm);
-      if (message.music != null) estimate(message.music);
+      if (message.music != null) void estimate(message.music);
       return;
     case 'link':
       stream = message.port;

@@ -81,7 +81,7 @@ export type ToPage =
     }
   /** How much of the mix the `measure` of `id` has measured, 0–1. */
   | { readonly type: 'progress'; readonly id: number; readonly fraction: number }
-  /** The loudness of the song alone, when it arrived (a guess at the mix's); null for a silent song. */
+  /** The loudness of the song alone, when it arrived (a guess at the mix's); -Infinity LUFS for a silent song. */
   | { readonly type: 'estimate'; readonly measurement: LoudnessMeasurement };
 
 export interface LevelsMessage {
