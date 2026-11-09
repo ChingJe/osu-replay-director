@@ -9,6 +9,10 @@ import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import * as requests from './pp-requests.ts';
+import { EXIT_WAIT_MS, cancelGraceMs, requestTimeoutMs, shutdownGraceMs } from './timeouts.ts';
+import type { HelperTimeouts } from './timeouts.ts';
+import type { CallableMethod, HelperRequestOptions, PpRequestOptions } from './pp-requests.ts';
 import { HELPER_PROTOCOL_VERSION, parseHelperMessage } from './protocol.ts';
 import type {
   HelperCancelNotification,
@@ -60,7 +64,7 @@ export class HelperError extends Error {
   }
 }
 
-export interface HelperClientOptions {
+export interface HelperClientOptions extends HelperTimeouts {
   /** The helper's executable, or null when there is none. */
   executable: string | null;
   /** Arguments for the executable (the real helper takes none; tests run a script). */
@@ -69,38 +73,6 @@ export interface HelperClientOptions {
   cacheDir: string;
   /** Receives the helper's diagnostics (its standard error) and the client's own notes. */
   log?: (message: string) => void;
-  /**
-   * Default time a request may take, in milliseconds (30 s). The helper handles one request at
-   * a time, so the client sends the next one only once the previous one is answered, and a
-   * request's time starts when it is sent: waiting behind others does not count.
-   */
-  timeoutMs?: number;
-  /** Time `lazer.readIndex` may take (180 s). */
-  readIndexTimeoutMs?: number;
-  /**
-   * Time `pp.difficulty` and `pp.play` may take before the work they do (300 s). The difficulty
-   * of every cut of a beatmap grows with the square of its objects (about 30 s for 10,000), so
-   * a request whose object count is known gets `ppObjectSquaredTimeoutMs` per object squared
-   * on top of it; one whose count is unknown gets `ppUnknownSizeTimeoutMs` instead.
-   */
-  ppTimeoutMs?: number;
-  /** See `ppTimeoutMs` (0.0015 ms: about five times the measured time; 20,000 objects add 600 s). */
-  ppObjectSquaredTimeoutMs?: number;
-  /** See `ppTimeoutMs` (30 min). */
-  ppUnknownSizeTimeoutMs?: number;
-  /**
-   * Time each item of `pp.stars` and `pp.scores` adds to `timeoutMs` (2 s), so a batch may take
-   * longer the more items it has. Typical items take tens of milliseconds; the helper fails a
-   * single item that takes over a minute on its own.
-   */
-  ppItemTimeoutMs?: number;
-  /**
-   * How long a request that timed out may take to answer `$/cancel` before the helper is
-   * stopped (5 s). The helper's long work checks for cancellation often.
-   */
-  cancelGraceMs?: number;
-  /** How long `close` waits for the process to end after `helper.shutdown` (2 s). */
-  shutdownGraceMs?: number;
   /** Restarts allowed within `restartWindowMs` before the helper is given up (3). */
   maxRestarts?: number;
   restartWindowMs?: number;
@@ -109,32 +81,6 @@ export interface HelperClientOptions {
   /** Starts the process (`child_process.spawn`); tests wrap it to reach the process. */
   spawnProcess?: typeof spawn;
 }
-
-export interface HelperRequestOptions {
-  /** Cancels the request: it fails with CANCELLED at once and the helper is told to stop. */
-  signal?: AbortSignal;
-  timeoutMs?: number;
-  onProgress?: (progress: HelperProgressParams) => void;
-  /**
-   * The request reads untrusted input (a copy of a database that may be torn or corrupt) that
-   * can make the helper's native code abort. The process ending during it fails the request
-   * with EXITED as usual, but does not count toward the restart limit: a bad file is not a
-   * broken helper, and the caller handles it (by copying again, then reporting busy).
-   */
-  inputMayCrash?: boolean;
-}
-
-/** `pp.difficulty` and `pp.play`: their time limit follows the size of the beatmap. */
-export interface PpRequestOptions extends HelperRequestOptions {
-  /** The beatmap's number of hit objects, when the caller knows it (see `ppTimeoutMs`). */
-  objectCount?: number;
-}
-
-/** The methods callers may send; the handshake and shutdown are the client's own. */
-type CallableMethod = Exclude<
-  HelperMethod,
-  'helper.hello' | 'helper.configure' | 'helper.shutdown'
->;
 
 interface Pending {
   method: string;
@@ -167,20 +113,8 @@ interface Waiting {
   redispatch: () => void;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
-const DEFAULT_READ_INDEX_TIMEOUT_MS = 180_000;
-const DEFAULT_PP_TIMEOUT_MS = 300_000;
-const DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS = 0.0015;
-const DEFAULT_PP_UNKNOWN_SIZE_TIMEOUT_MS = 30 * 60_000;
-const DEFAULT_CANCEL_GRACE_MS = 5_000;
-const DEFAULT_PP_ITEM_TIMEOUT_MS = 2_000;
-const DEFAULT_SHUTDOWN_GRACE_MS = 2_000;
 const DEFAULT_MAX_RESTARTS = 3;
 const DEFAULT_RESTART_WINDOW_MS = 5 * 60_000;
-/** How long to wait for a killed process to end. */
-const EXIT_WAIT_MS = 5_000;
-/** `setTimeout` takes at most 2^31 - 1 ms (about 24.8 days); pp requests wait 24 h at most. */
-const MAX_PP_TIMEOUT_MS = 24 * 60 * 60_000;
 
 /**
  * The handshake and shutdown are sent at once, past the requests waiting: they come before
@@ -243,16 +177,12 @@ export class HelperClient {
     params: HelperMethods['lazer.readIndex']['params'],
     options: HelperRequestOptions = {},
   ): Promise<HelperMethods['lazer.readIndex']['result']> {
-    return this.request('lazer.readIndex', params, {
-      ...options,
-      timeoutMs:
-        options.timeoutMs ?? this.#options.readIndexTimeoutMs ?? DEFAULT_READ_INDEX_TIMEOUT_MS,
-    });
+    return requests.readLazerIndex(this, this.#options, params, options);
   }
 
   /** The calculator's version (see `pp.info`). */
   ppInfo(options: HelperRequestOptions = {}): Promise<HelperMethods['pp.info']['result']> {
-    return this.request('pp.info', {}, options);
+    return requests.ppInfo(this, options);
   }
 
   /** Star ratings of many difficulties (see `pp.stars`); the time allowed grows with their number. */
@@ -260,10 +190,7 @@ export class HelperClient {
     params: HelperMethods['pp.stars']['params'],
     options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.stars']['result']> {
-    return this.request('pp.stars', params, {
-      ...options,
-      timeoutMs: options.timeoutMs ?? this.#batchTimeout(params.beatmaps.length),
-    });
+    return requests.ppStars(this, this.#options, params, options);
   }
 
   /** pp of many finished plays (see `pp.scores`); the time allowed grows with their number. */
@@ -271,10 +198,7 @@ export class HelperClient {
     params: HelperMethods['pp.scores']['params'],
     options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.scores']['result']> {
-    return this.request('pp.scores', params, {
-      ...options,
-      timeoutMs: options.timeoutMs ?? this.#batchTimeout(params.scores.length),
-    });
+    return requests.ppScores(this, this.#options, params, options);
   }
 
   /** One difficulty under some mods (see `pp.difficulty`). */
@@ -282,11 +206,7 @@ export class HelperClient {
     params: HelperMethods['pp.difficulty']['params'],
     options: PpRequestOptions = {},
   ): Promise<HelperMethods['pp.difficulty']['result']> {
-    const { objectCount, ...rest } = options;
-    return this.request('pp.difficulty', params, {
-      ...rest,
-      timeoutMs: rest.timeoutMs ?? this.#ppTimeout(objectCount),
-    });
+    return requests.ppDifficulty(this, this.#options, params, options);
   }
 
   /** pp over time of one play (see `pp.play`). */
@@ -294,30 +214,7 @@ export class HelperClient {
     params: HelperMethods['pp.play']['params'],
     options: PpRequestOptions = {},
   ): Promise<HelperMethods['pp.play']['result']> {
-    const { objectCount, ...rest } = options;
-    return this.request('pp.play', params, {
-      ...rest,
-      timeoutMs: rest.timeoutMs ?? this.#ppTimeout(objectCount),
-    });
-  }
-
-  #ppTimeout(objectCount: number | undefined): number {
-    const base = this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS;
-    // A count of 0 is a library that does not know it (such entries still have objects).
-    if (objectCount === undefined || !Number.isFinite(objectCount) || objectCount <= 0) {
-      return Math.max(
-        base,
-        this.#options.ppUnknownSizeTimeoutMs ?? DEFAULT_PP_UNKNOWN_SIZE_TIMEOUT_MS,
-      );
-    }
-    const perSquare =
-      this.#options.ppObjectSquaredTimeoutMs ?? DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS;
-    return Math.min(base + objectCount * objectCount * perSquare, MAX_PP_TIMEOUT_MS);
-  }
-
-  #batchTimeout(items: number): number {
-    const base = this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    return base + items * (this.#options.ppItemTimeoutMs ?? DEFAULT_PP_ITEM_TIMEOUT_MS);
+    return requests.ppPlay(this, this.#options, params, options);
   }
 
   /** Sends a request, starting the helper first when needed. */
@@ -339,7 +236,7 @@ export class HelperClient {
     const running = this.#running ?? (await this.#starting?.catch(() => null)) ?? null;
     if (running === null) return;
     running.stopping = true;
-    const grace = this.#options.shutdownGraceMs ?? DEFAULT_SHUTDOWN_GRACE_MS;
+    const grace = shutdownGraceMs(this.#options);
     this.#send(running, 'helper.shutdown', {}, { timeoutMs: grace }).catch(() => {});
     let ended = false;
     await settled(
@@ -579,7 +476,7 @@ export class HelperClient {
     options: HelperRequestOptions,
   ): Promise<unknown> {
     const id = this.#nextId++;
-    const timeoutMs = options.timeoutMs ?? this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeoutMs = options.timeoutMs ?? requestTimeoutMs(this.#options);
     const inTurn = !UNQUEUED_METHODS.has(method);
     const { signal } = options;
     return new Promise<unknown>((resolve, reject) => {
@@ -651,7 +548,7 @@ export class HelperClient {
         };
         pending.reject = pending.resolve;
         pending.onProgress = undefined;
-        timer = setTimeout(stop, this.#options.cancelGraceMs ?? DEFAULT_CANCEL_GRACE_MS);
+        timer = setTimeout(stop, cancelGraceMs(this.#options));
       };
       const send = (): void => {
         sent = true;
