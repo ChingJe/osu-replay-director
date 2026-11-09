@@ -2,9 +2,10 @@
 // not the one in the package's folder-tiers.json, which lists every folder once, lowest tier first:
 //  - a folder of src that the table does not list (or a listed folder that is gone);
 //  - a tier's noRestrictedImports override in biome.jsonc that does not ban exactly the folders
-//    of the tiers above it (or is missing), or the override of the modules at the top of src;
+//    of the tiers above it (or is missing), or the override of the modules at the top of src, or
+//    that does not ban exactly the other packages the package may not import;
 //  - an interface tier that is followed by one that is not;
-//  - a folder that the README does not name.
+//  - a folder that the package's own layering paragraph in the README does not name.
 // The render window's page check in packages/web/vite.config.ts reads the web table itself.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
@@ -13,6 +14,41 @@ import { root } from './lib.mjs';
 
 /** The packages whose folders are layered. */
 const PACKAGES = ['web', 'server'];
+
+/** What each override of a package bans besides folders: the packages (and modules) it may not import. */
+const PACKAGE_BANS = {
+  web: [
+    '@ord/server',
+    '@ord/server/**',
+    '**/server/src/**',
+    '**/server/test/**',
+    '@ord/desktop',
+    '@ord/desktop/**',
+    '**/desktop/src/**',
+    '**/desktop/test/**',
+    '@ord/builtin-skin',
+    '@ord/builtin-skin/**',
+    '**/builtin-skin/src/**',
+    '**/builtin-skin/test/**',
+    'electron',
+  ],
+  server: [
+    '@ord/desktop',
+    '@ord/desktop/**',
+    '**/desktop/src/**',
+    '**/desktop/test/**',
+    '@ord/web',
+    '@ord/web/**',
+    '**/web/src/**',
+    '**/web/test/**',
+    '@ord/builtin-skin',
+    '@ord/builtin-skin/**',
+    '**/builtin-skin/src/**',
+    '**/builtin-skin/test/**',
+    'electron',
+    'pixi.js',
+  ],
+};
 
 const problems = [];
 
@@ -44,6 +80,7 @@ const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
 
 /** Checks the folders of one package against its table, the overrides and the README. */
 async function checkPackage(name) {
+  const problemsBefore = problems.length;
   const SRC = `packages/${name}/src`;
   const table = JSON.parse(
     readFileSync(path.join(root, 'packages', name, 'folder-tiers.json'), 'utf8'),
@@ -91,12 +128,12 @@ async function checkPackage(name) {
   function bannedFolders(override) {
     const patterns = override.linter.rules.style.noRestrictedImports.options.patterns;
     const folders = [];
-    let packagesBanned = false;
+    const packages = [];
     for (const { group } of patterns) {
-      if (group.includes('electron')) packagesBanned = true;
+      if (group.includes('electron')) packages.push(...group);
       else folders.push(...group);
     }
-    return { folders, packagesBanned };
+    return { folders, packages };
   }
 
   /** Checks that the override with exactly these `includes` bans exactly `banned`. */
@@ -109,8 +146,15 @@ async function checkPackage(name) {
       return;
     }
     const found = bannedFolders(override);
-    if (!found.packagesBanned) {
-      problems.push(`biome.jsonc: the override for ${label} does not ban the other packages.`);
+    for (const pattern of PACKAGE_BANS[name]) {
+      if (!found.packages.includes(pattern)) {
+        problems.push(`biome.jsonc: the override for ${label} must ban ${pattern}.`);
+      }
+    }
+    for (const pattern of found.packages) {
+      if (!PACKAGE_BANS[name].includes(pattern)) {
+        problems.push(`biome.jsonc: the override for ${label} must not ban ${pattern}.`);
+      }
     }
     const want = banned.map((folder) => `**/${folder}/**`);
     for (const pattern of want) {
@@ -140,16 +184,30 @@ async function checkPackage(name) {
     listed,
   );
 
-  // The README names every folder.
-  for (const folder of listed) {
-    if (!readme.includes(`\`${folder}/\``)) {
-      problems.push(`README.md does not name the folder \`${folder}/\` in its layering paragraph.`);
+  // The package's own layering paragraph of the README names every folder (folders such as
+  // `library/` exist in both packages, so the other package's paragraph does not count).
+  const start = readme.indexOf(`Inside \`${name}\` the folders are layered`);
+  if (start === -1) {
+    problems.push(
+      `README.md has no paragraph starting "Inside \`${name}\` the folders are layered".`,
+    );
+  } else {
+    const end = readme.indexOf('\n\n', start);
+    const paragraph = readme.slice(start, end === -1 ? undefined : end);
+    for (const folder of listed) {
+      if (!paragraph.includes(`\`${folder}/\``)) {
+        problems.push(
+          `README.md does not name the folder \`${folder}/\` in its paragraph on the layers inside \`${name}\`.`,
+        );
+      }
     }
   }
 
-  console.log(
-    `${name} folder layers OK (${listed.length} folders in ${table.tiers.length} tiers).`,
-  );
+  if (problems.length === problemsBefore) {
+    console.log(
+      `${name} folder layers OK (${listed.length} folders in ${table.tiers.length} tiers).`,
+    );
+  }
 }
 
 for (const name of PACKAGES) await checkPackage(name);
