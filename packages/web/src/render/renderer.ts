@@ -109,6 +109,7 @@ export class GameRenderer {
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
+  /** See {@link GameRenderer.stageLook}. */
   private readonly look: StageLook = {
     stage: this.stage,
     play: new PlayLook(this.stage, () => [

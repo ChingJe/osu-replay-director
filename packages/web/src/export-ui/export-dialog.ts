@@ -111,7 +111,7 @@ export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
   /** The range fade the dialog starts with (the last one chosen). */
-  readonly rangeFade: { readonly value: RangeFadePrefs };
+  readonly rangeFade: RangeFadePrefs;
   /**
    * Keeps what the dialog was queued with as the settings (Video export): the dialog and the
    * settings edit one copy, so that the next dialog, and the settings page, start from it. The
@@ -291,7 +291,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     /** The marks on the frame grid of the video as it is set to be written. */
     const gridRange = (): ReturnType<typeof rangeOnGrid> | null =>
       marked === null ? null : rangeOnGrid(marked, draft.video.fps, host.marks.end);
-    const fade = new RangeFadeOptions(host.rangeFade.value, () => update());
+    const fade = new RangeFadeOptions(host.rangeFade, () => update());
     const rangeSelect = new Segmented<'whole' | 'marks'>({
       label: 'Range',
       name: 'export-range',

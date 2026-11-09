@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS, defaultLayout } from '@ord/core';
+import { EDIT_LIMITS } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
@@ -141,6 +142,34 @@ describe('adding a library file to the time line', () => {
       expect(state.timeline.links).toEqual(newTimeline().links);
       expect(state.timeline.audio).toEqual(newTimeline().audio);
       expect(state.undoLabel).toBeNull();
+    });
+
+    it('puts the clip on a frame of the video, not between two', async () => {
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: false });
+      const state = newState(project(), FACTS);
+      await add(state, { scene: 'gameplay', playhead: 2503, drop: null });
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      const { start } = clipsOf(state, element.id)[0]!;
+      const { frameMs } = state.editContext();
+      expect(start / frameMs).toBeCloseTo(Math.round(start / frameMs), 6);
+      expect(Math.abs(start - 2503)).toBeLessThanOrEqual(frameMs / 2 + 1e-6);
+    });
+
+    it('mutes the video, and says why, when its sound has no audio track to be on', async () => {
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: true });
+      const state = newState(project(), FACTS);
+      // A time line with as many audio tracks as there may be.
+      const template = state.timeline.audio[0]!;
+      state.timeline.audio = Array.from({ length: EDIT_LIMITS.audioTracks }, (_, n) => ({
+        ...structuredClone(template),
+        id: `full-${n}`,
+        clips: [],
+      }));
+      await add(state);
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      expect(element.options.audio).toBe('muted');
+      expect(state.timeline.links.some((link) => link.video.startsWith('element'))).toBe(false);
+      expect(state.status).toContain('muted');
     });
 
     it('has no sound clip, and stays muted, when the video has no sound track', async () => {

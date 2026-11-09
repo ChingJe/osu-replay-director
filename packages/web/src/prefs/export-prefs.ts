@@ -5,8 +5,8 @@
  * to its default on its own; the rest is kept.
  *
  * The export defaults are what a new export starts from (the export dialog edits the same copy:
- * what a job is queued with stays as the defaults); the look of an export comes from the player (what the preview shows) and its sound
- * from the project's time line.
+ * what a job is queued with stays as the defaults); the look of an export comes from the player
+ * (what the preview shows) and its sound from the project's time line.
  */
 
 import {

@@ -8,7 +8,13 @@
 
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
 import type { AssetRef, ElementType, VideoLayout, VideoScene } from '@ord/core';
-import { MIN_CLIP_MS, applyEdit, placeElementClip, reconcileElementClips } from '@ord/core/edit';
+import {
+  EDIT_LIMITS,
+  MIN_CLIP_MS,
+  applyEdit,
+  placeElementClip,
+  reconcileElementClips,
+} from '@ord/core/edit';
 import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
@@ -24,6 +30,7 @@ import {
 } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
 import { MEDIA_FULL, withMedia } from './media/media-list.ts';
+import { onFrame } from './timeline/axis.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 /** What the library offers to put on the time line. */
@@ -319,26 +326,39 @@ function addElement(
   options: AddOptions,
 ): string | null {
   const base = state.committed;
-  const added = withElement(base.layout, item, options.scene);
-  if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
+  const adding = withElement(base.layout, item, options.scene);
+  if (adding === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
+  let added = adding;
   let timeline = reconcileElementClips(
     base.timeline,
     added.layout,
     base.layout,
     state.editContext().facts.appears,
   );
+  let told: string | null = null;
   if (item.kind === 'file' && item.type === 'video') {
     // A video plays once for its own length from where it is put, not over the whole play.
     const length = item.shape?.durationMs ?? mediaLengths().get(item.sha256) ?? null;
     if (length !== null) {
-      const frameMs = state.editContext().frameMs;
+      const { frameMs } = state.editContext();
       const duration = Math.max(MIN_CLIP_MS, Math.round(length / frameMs) * frameMs);
-      timeline = placeElementClip(
-        timeline,
-        added.id,
-        Math.max(0, options.drop?.at ?? options.playhead),
-        duration,
-      );
+      const start = onFrame(Math.max(0, options.drop?.at ?? options.playhead), frameMs);
+      timeline = placeElementClip(timeline, added.id, start, duration);
+    }
+    // Its sound could not be added (a project has a limited number of audio tracks): the element
+    // is muted, not left to mix in a sound that has no clip.
+    const mixes = added.layout.elements.find((entry) => entry.id === added.id)?.options.audio;
+    const hasSound = timeline.audio.some((track) =>
+      track.clips.some(
+        (clip) =>
+          clip.kind === 'media' &&
+          clip.source.kind === 'element' &&
+          clip.source.elementId === added.id,
+      ),
+    );
+    if (mixes === 'mix' && !hasSound) {
+      added = { ...added, layout: setOption(added.layout, added.id, 'audio', 'muted') };
+      told = `The video's sound was not added: a project has at most ${EDIT_LIMITS.audioTracks} audio tracks. It is muted.`;
     }
   }
   if (options.drop !== null) {
@@ -357,5 +377,6 @@ function addElement(
     `Add ${element === undefined ? itemName(item as LibraryItem) : elementName(element)}`,
   );
   state.selectElement(added.id);
+  if (told !== null) state.say(told);
   return null;
 }

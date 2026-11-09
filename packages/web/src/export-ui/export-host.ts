@@ -69,7 +69,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
     });
-  const rangeFade = { value: input.prefs.export.rangeFade };
+  const rangeFade = input.prefs.export.rangeFade;
   // The settings are read again when the dialog is queued: they may have changed meanwhile.
   const remember: ExportDialogHost['remember'] = (choice) => {
     input.onPrefsChange(withExportChoice(loadPrefs(), choice));

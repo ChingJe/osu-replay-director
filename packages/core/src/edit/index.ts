@@ -31,6 +31,7 @@ export { editTimelineProblem } from './check-edit-timeline.ts';
 export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export {
+  EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
   MIN_CLIP_MS,
   RANGE_FADE_LIMITS,
