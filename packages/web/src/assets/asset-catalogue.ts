@@ -5,7 +5,7 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, jobAssetHashes, partsAssetHashes, planPacking } from '@ord/core';
+import { BUILTIN_STYLES, jobAssetTypes, partsAssetHashes, planPacking } from '@ord/core';
 import type {
   AssetInfo,
   AssetRef,
@@ -21,6 +21,8 @@ import { call } from '../ipc.ts';
 let known = new Map<string, AssetInfo>();
 /** The names files had, by hash, in this session: a file taken out of the library is still named. */
 const names = new Map<string, string>();
+/** The kinds files had, by hash, in this session (see {@link names}). */
+const kinds = new Map<string, AssetType>();
 /** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
 const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
@@ -61,8 +63,11 @@ export function assetsVersion(): number {
 }
 
 /** Remembers the names of `assets`. */
-function rememberNames(assets: readonly { sha256: string; name: string }[]): void {
-  for (const { sha256, name } of assets) names.set(sha256, name);
+function rememberNames(assets: readonly { sha256: string; name: string; type: AssetType }[]): void {
+  for (const { sha256, name, type } of assets) {
+    names.set(sha256, name);
+    kinds.set(sha256, type);
+  }
 }
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
@@ -158,8 +163,9 @@ export function assetName(sha256: string): string {
  * The files the elements of `layout` name (a hidden element's file too, since a clip can show
  * it), and the files the sound clips of `timeline` play (when given), as an export job lists
  * them: each by its hash, kind and name. A file the page does not know (removed from the library
- * meanwhile) is still listed, as a PNG named by its hash (a sound clip's file: as the clip names
- * it), so that the export finds it missing and says so.
+ * meanwhile) is still listed, so that the export finds it missing and says so: with the name and
+ * kind it had in this session, else named by its hash and of the first kind its options take (a
+ * video element's file is a video, which a job checks); a sound clip's file as the clip names it.
  */
 export function layoutAssets(
   layout: Readonly<VideoLayout>,
@@ -169,11 +175,17 @@ export function layoutAssets(
   const sounds = new Map(
     (timeline === null ? [] : timelineAssets(timeline)).map((a) => [a.sha256, a]),
   );
-  const hashes = new Set([...jobAssetHashes(layout, BUILTIN_STYLES), ...sounds.keys()]);
+  const accepted = jobAssetTypes(layout, BUILTIN_STYLES);
+  const hashes = new Set([...accepted.keys(), ...sounds.keys()]);
   return [...hashes].sort().map((sha256) => {
     const asset = assets.get(sha256);
     if (asset !== undefined) return { sha256, type: asset.type, name: asset.name };
-    return sounds.get(sha256) ?? { sha256, type: 'png', name: assetName(sha256) };
+    const sound = sounds.get(sha256);
+    if (sound !== undefined) return sound;
+    const takes = accepted.get(sha256) ?? [];
+    const seen = kinds.get(sha256);
+    const type = seen !== undefined && takes.includes(seen) ? seen : (takes[0] ?? 'png');
+    return { sha256, type, name: assetName(sha256) };
   });
 }
 

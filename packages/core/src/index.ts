@@ -220,7 +220,7 @@ export {
 export { layoutPresetChanges, sameData } from './layout-preset/layout-preset-changes.ts';
 export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { jobAssetHashes } from './layout/layout-assets.ts';
+export { jobAssetHashes, jobAssetTypes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX, checkAssetRefs } from './asset-refs.ts';
 export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';

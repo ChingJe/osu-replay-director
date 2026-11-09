@@ -276,6 +276,27 @@ describe('buildExportJob', () => {
     expect(checkExportJob(hidden)).toBeNull();
   });
 
+  it('lists a video the library lost as a file of a kind the video element takes', () => {
+    const sha256 = 'c'.repeat(64);
+    const layout = defaultLayout();
+    layout.elements.push({
+      ...layout.elements.find((element) => element.id === 'pp')!,
+      id: 'custom-2',
+      type: 'video',
+      styleId: 'builtin:video.plain',
+      options: { file: sha256, fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      rect: { x: 10, y: 10, width: 200, height: 100 },
+    });
+    const gone = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project([], layout),
+    });
+    // Missing files do not stop a job: the export draws the placeholder where the video shows.
+    expect(gone.look.assets).toEqual([{ sha256, type: 'mp4', name: 'cccccccccccc…' }]);
+    expect(checkExportJob(gone)).toBeNull();
+  });
+
   it('keeps what the website told the preview, with the pictures its video draws', () => {
     const online = sampleOnline();
     const job = buildExportJob({

@@ -20,6 +20,7 @@ import {
   onFrameGrid,
   playStart,
   previewLevel,
+  previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
 import type { Comparison } from './preview-rig.ts';
@@ -214,6 +215,7 @@ async function addElement(
 
 describeWithFfmpeg('the preview of a video element', () => {
   let from = 0;
+  let videoHash = '';
   const comparison: Comparison = {
     span: 2000,
     scenarios: [
@@ -238,7 +240,40 @@ describeWithFfmpeg('the preview of a video element', () => {
     );
     const saved = await addElement('video', path.join(videos, 'Colours.mp4'), 'Colours.mp4');
     from = onFrameGrid(playStart(saved.timeline) + 1000);
+    videoHash = saved.sha;
     await expectSame(from, comparison);
+  }, 900_000);
+
+  it('exports and previews the placeholder of a video whose file is missing', async () => {
+    // The file is taken out of the library, as when the folder is cleaned outside the application.
+    await rm(path.join(launched.dataDir, 'assets', `${videoHash}.mp4`));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(FOCUS_REFRESH_MS);
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.inOut = { in: from, out: from + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    // The export is queued (it used to be refused as a malformed request) and draws what the preview does.
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toEqual([]);
+    // What is drawn in the video's box is the dark placeholder, not one of the video's colours.
+    const pixels = await previewPixels(page, from + comparison.scenarios[0]!.at);
+    for (const [x, y] of [
+      [60, 150],
+      [420, 360],
+    ] as const) {
+      const at = (y * 1920 + x) * 4;
+      const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+      expect(Math.max(red, green, blue), `(${x}, ${y})`).toBeLessThan(90);
+      expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(30);
+    }
+    const warnings = (await invoke(page, 'export.queue', {})).items.at(-1)!.warnings;
+    expect(warnings.join(' ')).toContain('Colours.mp4');
   }, 900_000);
 
   it('draws the placeholder of a picture whose file is missing as the export does', async () => {

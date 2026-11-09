@@ -67,3 +67,14 @@ export function jobAssetHashes(
 ): Set<string> {
   return new Set(assetReferences(layout, registry).known.keys());
 }
+
+/**
+ * The files the elements of `layout` name, as {@link jobAssetHashes}, each with the kinds of file
+ * the options naming it accept: what a job lists a file as when the library no longer has it.
+ */
+export function jobAssetTypes(
+  layout: VideoLayout,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Map<string, readonly AssetType[]> {
+  return assetReferences(layout, registry).known;
+}
