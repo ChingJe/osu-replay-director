@@ -112,6 +112,8 @@ interface OrdPreviewSnapshot {
   readonly waiting: boolean;
   /** Frames not drawn in the last second because the computer was behind. */
   readonly dropped: number;
+  /** How far the exact frame being drawn is, 0–1; null when none is (or it is a short wait). */
+  readonly exactProgress: number | null;
   /** The playbacks the preview holds. */
   readonly sessions: number;
   /**
@@ -123,6 +125,8 @@ interface OrdPreviewSnapshot {
     readonly ms: number | null;
     readonly starved: boolean;
     readonly gain: number;
+    /** The loudness normalisation's gain the sound was told (1: none). */
+    readonly normalization: number;
   };
   readonly size: { readonly width: number; readonly height: number } | null;
   /** A hash of the canvas's pixels, as the export's frame hashes are. */

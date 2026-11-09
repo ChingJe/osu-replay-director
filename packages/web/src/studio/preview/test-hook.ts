@@ -25,6 +25,7 @@ export function exposePreviewHook(
       exact: host.exact,
       waiting: host.waiting,
       dropped: host.dropped,
+      exactProgress: host.exactProgress,
       sessions: host.sessions,
       audio: host.audio,
       size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },

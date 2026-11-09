@@ -19,6 +19,8 @@ export interface SavedProjectData {
   layout: { elements: PlacedElement[] };
   timeline: EditTimeline;
   inOut: { in: number | null; out: number | null };
+  /** The loudness measured for the mix, with the mix's key; null before it is measured. */
+  loudness: { key: string; lufs: number | null; peak: number } | null;
   [field: string]: unknown;
 }
 

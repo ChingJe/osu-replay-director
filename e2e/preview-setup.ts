@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { makePng } from '../test-support/images.ts';
+import { wavFile } from '../test-support/wav.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -27,10 +28,13 @@ function backgroundPng(): Uint8Array {
   ]);
 }
 
-/** Circles every 400 ms from 1 s to 40 s, with a break from 18 s to 24 s. */
-function longOsuFile(): string {
+/** The length of the map the tests share, ms: its last circle is at this time. */
+export const DEFAULT_MAP_MS = 40_000;
+
+/** Circles every 400 ms from 1 s to `lastMs`, with a break from 18 s to 24 s. */
+function longOsuFile(lastMs: number): string {
   const hitObjects: string[] = [];
-  for (let time = 1000; time <= 40_000; time += 400) {
+  for (let time = 1000; time <= lastMs; time += 400) {
     if (time > 17_000 && time < 24_000) continue;
     const k = hitObjects.length;
     hitObjects.push(`${80 + ((k * 97) % 350)},${80 + ((k * 61) % 220)},${time},1,0`);
@@ -56,9 +60,14 @@ export interface PreviewApp {
   readonly render: { log: string[]; errors: string[] };
 }
 
-/** Launches the app with the long synthetic map in its library. `before` runs on the fresh page first (to set the user's settings). */
+/**
+ * Launches the app with the long synthetic map in its library. `before` runs on the fresh page
+ * first (to set the user's settings). `lastMs` is the time of the map's last circle (a map of
+ * 20 minutes or more is a long project; its sound is then a quiet, low-rate file to stay small).
+ */
 export async function launchWithLongMap(
   before: (launched: LaunchedApp) => Promise<void> = async () => {},
+  lastMs: number = DEFAULT_MAP_MS,
 ): Promise<PreviewApp> {
   const launched = await launchApp();
   const { page } = launched;
@@ -71,8 +80,18 @@ export async function launchWithLongMap(
   await writeFile(
     archive,
     makeZip([
-      { name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu', data: longOsuFile() },
-      { name: 'click.wav', data: clickTrackWav(46_000), deflate: true },
+      {
+        name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu',
+        data: longOsuFile(lastMs),
+      },
+      {
+        name: 'click.wav',
+        data:
+          lastMs === DEFAULT_MAP_MS
+            ? clickTrackWav(46_000)
+            : wavFile(lastMs + 6000, { sampleRate: 8000, clicks: { everyMs: 500 } }),
+        deflate: true,
+      },
       { name: 'bg.png', data: backgroundPng() },
     ]),
   );

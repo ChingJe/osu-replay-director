@@ -319,9 +319,13 @@ describe('the master’s loudness', () => {
     // What the line says, every time it changes.
     await watchResult();
     await page.click('[data-mixer="analyze"]');
+    // It says Measuring… (with how far it is) and then the measure.
     await page.waitForFunction(
-      () => (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen.length >= 2,
-      undefined,
+      (source) => {
+        const seen = (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen;
+        return seen.length >= 2 && new RegExp(source).test(seen.at(-1)!);
+      },
+      MEASURED.source,
       { timeout: 120_000 },
     );
     const seen = await page.evaluate(
@@ -334,23 +338,29 @@ describe('the master’s loudness', () => {
     expect(await page.isDisabled('[data-mixer="analyze"]')).toBe(false);
   });
 
-  it('measures again for another target, and has nothing to say while the mix is not normalised', async () => {
+  it('works the gain out again at once for another target, without measuring, and has nothing to say while the mix is not normalised', async () => {
     await showTab('mixer');
     const before = await measured();
     console.info(`Measured ${before.lufs} LUFS, gain ${before.gainDb} dB for -14 LUFS`);
+    const was = await page.textContent(RESULT);
     await watchResult();
     await page.fill('[data-field="master-target"]', '-24');
     await page.keyboard.press('Enter');
     await savedWhen(page, (t) => t.master.targetLufs === -24);
-    // The section is drawn for the new target first (still with the old measure), then measures.
+    // The section is drawn for the new target with the gain worked out from the measure it has:
+    // it never says Measuring… for a new target.
     await page.waitForFunction(
-      (source) => {
+      ([source, was]) => {
         const seen = (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen;
-        return seen.includes('Measuring…') && new RegExp(source).test(seen.at(-1)!);
+        return new RegExp(source!).test(seen.at(-1)!) && seen.at(-1) !== was;
       },
-      MEASURED.source,
-      { timeout: 120_000, polling: 100 },
+      [MEASURED.source, was],
+      { timeout: 5000, polling: 50 },
     );
+    const seen = await page.evaluate(
+      () => (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen,
+    );
+    expect(seen.some((line) => line.startsWith('Measuring'))).toBe(false);
     const lower = await measured();
     console.info(`Measured ${lower.lufs} LUFS, gain ${lower.gainDb} dB for -24 LUFS`);
     // The loudness of the mix is its own; the gain is the target's, never more than for -14.
@@ -362,7 +372,7 @@ describe('the master’s loudness', () => {
     expect(await page.isVisible(RESULT)).toBe(false);
     expect(await page.isDisabled('[data-mixer="analyze"]')).toBe(true);
     await shot('mixer-loudness-off');
-    // On again: it is measured again.
+    // On again: the measure it has is used at once, nothing is measured.
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (t) => t.master.normalize);
     expect(await measured()).toEqual(lower);
