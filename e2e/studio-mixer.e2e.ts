@@ -573,6 +573,28 @@ describeWithFfmpeg('what an export mixes', () => {
     expect(render.errors).toEqual([]);
   }, 600_000);
 
+  it('mixes the same sound whether the job carries the loudness the preview measured or the export measures it', async () => {
+    const queue = await invoke(page, 'export.queue', {});
+    const item = queue.items.findLast((entry) => entry.job.output.fileNameTemplate === 'whole')!;
+    // The studio's own job carries what the preview measured, and the export took it.
+    expect(item.job.loudness).toEqual({
+      key: expect.stringMatching(/^[0-9a-f]{64}$/),
+      lufs: expect.any(Number),
+      peak: expect.any(Number),
+    });
+    const reused = await mixedAudioHash(page, item);
+    // The same job without it: the export measures its own mix.
+    const without = structuredClone(item.job);
+    delete without.loudness;
+    without.output.fileNameTemplate = 'whole-measured';
+    const second = await invoke(page, 'export.enqueue', { job: without });
+    const done: ExportQueueItem = await exportEnd(page, second.id);
+    expect(done.error).toBeNull();
+    expect(done.job.loudness).toBeUndefined();
+    expect(await mixedAudioHash(page, done)).toBe(reused);
+    expect(render.errors).toEqual([]);
+  }, 600_000);
+
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
   });
