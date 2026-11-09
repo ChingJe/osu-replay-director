@@ -3,6 +3,7 @@ import type { PreviewSound } from '../src/studio/preview/preview-audio.ts';
 import type { MixLoop } from '../src/studio/preview/preview-mix.ts';
 import {
   PreviewTransport,
+  PROGRESS_SHOW_MS,
   REPLAN_MS,
   SETTLE_MS,
   SPLICE_LEAD_MS,
@@ -198,6 +199,55 @@ describe('the preview transport', () => {
     await frame();
     await frame(SETTLE_MS);
     expect(transport.exact).toBe(true);
+  });
+
+  it('says how far an exact draw is once it has taken a while, and stops saying when it is over', async () => {
+    const { transport, picture, clock, frame } = setUp();
+    picture.cost.ms = 2000;
+    transport.seek(2000);
+    await frame();
+    clock.t += 2000;
+    picture.release();
+    await settle();
+    // The quick draw is over; the exact one starts once the frame has stood still.
+    await frame(SETTLE_MS);
+    const exact = picture.drawn.at(-1)!.how;
+    expect(exact.quick).toBe(false);
+    expect(transport.exactProgress).toBeNull();
+    exact.progress(0.4);
+    // A short wait is not worth a word.
+    expect(transport.exactProgress).toBeNull();
+    clock.t += PROGRESS_SHOW_MS;
+    expect(transport.exactProgress).toBe(0.4);
+    exact.progress(0.7);
+    expect(transport.exactProgress).toBe(0.7);
+    clock.t += 2000;
+    picture.release();
+    await settle();
+    expect(transport.exactProgress).toBeNull();
+    expect(transport.exact).toBe(true);
+  });
+
+  it('has no progress to say for a quick draw, or for an exact one the user moved on from', async () => {
+    const { transport, picture, clock, frame } = setUp();
+    picture.cost.ms = 100_000;
+    transport.seek(2000);
+    await frame();
+    expect(picture.drawn.at(-1)!.how.quick).toBe(true);
+    clock.t += PROGRESS_SHOW_MS * 2;
+    expect(transport.exactProgress).toBeNull();
+    // The quick draw is over, the exact one under way, and then the user moves.
+    clock.t += 100_000;
+    picture.release();
+    await settle();
+    await frame(SETTLE_MS);
+    clock.t += PROGRESS_SHOW_MS;
+    expect(transport.exactProgress).toBe(0);
+    transport.seek(4000);
+    clock.t += 100_000;
+    picture.release();
+    await settle();
+    expect(transport.exactProgress).toBeNull();
   });
 
   it('gives up an exact draw when the user moves on, and a quick one when moved again', async () => {

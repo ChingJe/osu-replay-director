@@ -179,6 +179,11 @@ export class PreviewHost {
     return this.transport?.dropped ?? 0;
   }
 
+  /** How far the exact frame being drawn is, 0–1; null when none is (or it is a short wait). */
+  get exactProgress(): number | null {
+    return this.transport?.exactProgress ?? null;
+  }
+
   /** Makes every draw take `ms` more (the end-to-end tests use it to stand in for a slow computer). */
   slowDraw(ms: number): void {
     this.slowedBy = ms;

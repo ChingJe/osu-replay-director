@@ -115,6 +115,11 @@ export class StudioPreview {
     return this.host.dropped;
   }
 
+  /** How far the exact frame being drawn is, 0–1; null when none is. */
+  get exactProgress(): number | null {
+    return this.host.exactProgress;
+  }
+
   /** The peaks of the sound being heard; null while nothing sounds. */
   levels(): MeterReading | null {
     return this.host.levels();

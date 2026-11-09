@@ -303,6 +303,7 @@ export class PreviewRenderer {
       waitForMedia: how.wait,
       abandon: how.abandon,
       yielding: true,
+      progress: how.progress,
     });
   }
 

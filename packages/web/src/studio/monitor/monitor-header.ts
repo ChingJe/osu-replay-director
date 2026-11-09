@@ -26,8 +26,17 @@ export interface HeaderMarks {
   readonly plan: FramePlan | null;
   /** Frames the preview did not draw in the last second because the computer was behind. */
   readonly dropped: number;
+  /** How far the exact frame being drawn is, 0–1; null when none is. */
+  readonly exactProgress: number | null;
   /** Whether any audio track is soloed. */
   readonly solo: boolean;
+}
+
+/** The readout of an exact frame being drawn ("Exact frame… 43 %"); empty when none is. */
+export function exactText(progress: number | null): string {
+  if (progress === null) return '';
+  // Never 100 % while it is still going: the last frames are the drawing itself.
+  return `Exact frame… ${Math.min(99, Math.floor(progress * 100))} %`;
 }
 
 export class MonitorHeader {
@@ -35,6 +44,7 @@ export class MonitorHeader {
   private readonly scene = el('b');
   private readonly loop: HTMLElement;
   private readonly dropped: HTMLElement;
+  private readonly exact: HTMLElement;
   private readonly badges: HTMLElement;
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
@@ -76,6 +86,15 @@ export class MonitorHeader {
       },
     });
     this.dropped.hidden = true;
+    this.exact = el('span', {
+      class: 'studio-readout studio-readout--warn',
+      attrs: {
+        'data-studio': 'exact-progress',
+        'data-tip':
+          'A paused frame is drawn exactly as the export draws it, which for a long play means going through the video from where the play starts. The picture is the quick one until it is done.',
+      },
+    });
+    this.exact.hidden = true;
     this.zoomMenu = new Select<string>({
       label: 'Zoom the picture',
       options: this.zoomOptions(),
@@ -113,6 +132,7 @@ export class MonitorHeader {
       this.sharp,
       this.loop,
       this.dropped,
+      this.exact,
       this.badges,
       safe,
     ]);
@@ -168,6 +188,9 @@ export class MonitorHeader {
     const dropped = marks.dropped > 0 ? `Skipping ${marks.dropped} frames/s` : '';
     this.dropped.hidden = dropped === '';
     if (this.dropped.textContent !== dropped) this.dropped.textContent = dropped;
+    const exact = exactText(marks.exactProgress);
+    this.exact.hidden = exact === '';
+    if (this.exact.textContent !== exact) this.exact.textContent = exact;
     const badges = monitorBadges(marks.timeline, marks.plan, marks.solo);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
     if (this.badges.dataset.marks === shown) return;

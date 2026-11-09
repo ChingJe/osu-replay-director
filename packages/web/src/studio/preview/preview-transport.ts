@@ -32,6 +32,8 @@ export interface DrawHow {
   readonly full: boolean;
   /** A draw of a moved-to frame stops when this says the caller has moved on. */
   readonly abandon: () => boolean;
+  /** Hears how far an exact draw is, 0–1, while it goes through the frames before the one asked for. */
+  readonly progress: (fraction: number) => void;
 }
 
 /** What the transport draws frames with. */
@@ -81,6 +83,8 @@ export const SPLICE_LEAD_MS = 300;
 const FOLLOW_SECONDS = 2;
 /** How long dropped frames are counted for the readout, ms. */
 const DROP_WINDOW_MS = 1000;
+/** How long an exact frame takes before the readout says how far it is, ms: a short one is not worth a word. */
+export const PROGRESS_SHOW_MS = 400;
 
 /** The index of the frame shown at video time `ms`: its frame, the last one at the end. */
 export function frameIndexAt(ms: number, frameMs: number, duration: number): number {
@@ -126,6 +130,8 @@ export class PreviewTransport {
   /** The sound could not be mixed: the clock is the real one until the next play. */
   private soundLost = false;
   private drops: { at: number; count: number }[] = [];
+  /** The exact draw being made, when it started and how far it is. */
+  private exactDraw: { readonly since: number; fraction: number } | null = null;
   private disposed = false;
 
   constructor(config: TransportConfig) {
@@ -163,6 +169,16 @@ export class PreviewTransport {
     return this.drops
       .filter((entry) => entry.at >= from)
       .reduce((sum, entry) => sum + entry.count, 0);
+  }
+
+  /**
+   * How far the exact frame being drawn is, from 0 to 1; null when none is being drawn, or it has
+   * not taken long enough yet to be worth saying.
+   */
+  get exactProgress(): number | null {
+    const draw = this.exactDraw;
+    if (draw === null || this.config.now() - draw.since < PROGRESS_SHOW_MS) return null;
+    return draw.fraction;
   }
 
   /** The loop, or null: the sound turns at its end from the next mix on. */
@@ -350,7 +366,13 @@ export class PreviewTransport {
     const full = !this.isPlaying && (wanted === 'restart' ? !quick : continues);
     // The playbacks of the other kind of picture are not where this one goes on from.
     const jump = wanted === 'follow' && before?.full !== full ? 'restart' : wanted;
+    const exactDraw =
+      jump === 'restart' && !quick ? { since: this.config.now(), fraction: 0 } : null;
+    this.exactDraw = exactDraw;
     const how: DrawHow = {
+      progress: (fraction) => {
+        if (exactDraw !== null) exactDraw.fraction = fraction;
+      },
       jump,
       quick: jump === 'restart' && wanted === 'follow' ? true : quick,
       full,
@@ -364,9 +386,13 @@ export class PreviewTransport {
     const skipped = jump === 'follow' && before?.jump === 'follow' ? index - before.index - 1 : 0;
     if (skipped > 0 && this.isPlaying) this.drops.push({ at: this.config.now(), count: skipped });
     this.busy = true;
+    const finished = (): void => {
+      this.busy = false;
+      if (this.exactDraw === exactDraw) this.exactDraw = null;
+    };
     picture.draw(index, how).then(
       (outcome) => {
-        this.busy = false;
+        finished();
         const approximate = outcome === 'approximate';
         this.drawn = {
           index,
@@ -380,7 +406,7 @@ export class PreviewTransport {
         this.config.changed();
       },
       (error: unknown) => {
-        this.busy = false;
+        finished();
         if (!(error instanceof Error && error.name === 'Abandoned')) {
           console.error('The preview could not draw the frame:', error);
           this.config.drawFailed();
