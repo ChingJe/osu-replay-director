@@ -24,8 +24,8 @@ export const PREVIEW_RATE = 48_000;
 /** The length of every join and ramp, in frames: 10 ms. */
 export const SEAM_FRAMES = 480;
 
-/** The length of the ramp to a new normalisation gain, in frames: 100 ms. */
-const NORM_RAMP_FRAMES = 4800;
+/** The length of the ramp to a new normalisation gain, in frames: 300 ms. */
+const NORM_RAMP_FRAMES = 14_400;
 
 /** How a chunk joins the sound already in the stream. */
 export type JoinMode = 'append' | 'seek' | 'splice' | 'loop';
@@ -92,10 +92,17 @@ export class PreviewStream {
 
   /**
    * Multiplies the sound by `gain` from now on: the loudness normalisation the export applies to
-   * its mix, known once the whole mix is measured. The output ramps to it, so that it is not heard.
+   * its mix, known once the whole mix is measured. The output ramps to it, so that it is not
+   * heard; while nothing is heard (paused, and the pause has ramped out) it is taken at once, so
+   * that playing starts at the right level, not at the old one on its way to the new.
    */
   setNormalization(gain: number): void {
     this.normTarget = gain;
+    if (!this.playing && this.gain <= 0) {
+      this.norm = gain;
+      this.normStep = 0;
+      return;
+    }
     this.normStep = (gain - this.norm) / NORM_RAMP_FRAMES;
   }
 

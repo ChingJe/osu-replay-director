@@ -260,4 +260,30 @@ describe('PreviewStream', () => {
     expect(stream.buffered).toBe(1000);
     expect(stream.overflow).toBe(600);
   });
+
+  describe('the loudness normalisation gain', () => {
+    /** The level of the steady sine, read in a window. */
+    const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
+
+    it('ramps to a new gain over 300 ms while playing, without a step', () => {
+      const { stream } = steady(40_000);
+      stream.setNormalization(0.5);
+      const ramp = play(stream, 20_000);
+      expect(steepest(ramp)).toBeLessThan(NATURAL_STEP);
+      // Still on the way a fifth of a second in, and there by 300 ms.
+      expect(level(ramp.subarray(9_000, 9_480))).toBeGreaterThan(0.3);
+      expect(level(ramp.subarray(9_000, 9_480))).toBeLessThan(0.5);
+      expect(level(ramp.subarray(15_000, 15_480))).toBeCloseTo(0.25, 2);
+    });
+
+    it('takes the gain at once while nothing is heard, so that playing starts at the right level', () => {
+      const stream = new PreviewStream();
+      stream.push(chunk(1000, sine(1000, 20_000), 'append'));
+      stream.setNormalization(0.5);
+      stream.setPlaying(true);
+      // Past the ramp up from silence: already at half the level, not on the way down from full.
+      const heard = play(stream, SEAM_FRAMES * 3);
+      expect(level(heard.subarray(SEAM_FRAMES * 2))).toBeCloseTo(0.25, 2);
+    });
+  });
 });
