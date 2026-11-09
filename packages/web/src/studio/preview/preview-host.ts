@@ -120,6 +120,8 @@ export class PreviewHost {
   private made: { video: string; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
   private asking = false;
+  /** The scene data came: the renderer takes it at the next frame, without the project being edited. */
+  private scenesArrived = false;
   /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
   private preparing: ReturnType<typeof setTimeout> | null = null;
   private lastHidden = false;
@@ -521,6 +523,13 @@ export class PreviewHost {
       this.volumeChanged();
     }
     transport.setLoop(this.config.loop());
+    if (this.scenesArrived) {
+      this.scenesArrived = false;
+      renderer.sync(this.projectOf(), this.scenes);
+      // The frame on show is drawn again only if it waited for them; an exact frame being worked
+      // out for another one is not wiped by the data coming.
+      if (renderer.waiting) transport.invalidate();
+    }
     if (this.dirty) {
       this.dirty = false;
       const project = this.projectOf();
@@ -559,7 +568,8 @@ export class PreviewHost {
           avatarUrl: made.avatarUrl,
           background: made.data.beatmap.backgroundUrl,
         };
-        this.dirty = true;
+        // Not an edit of the project: only cards and the failure effect read it.
+        this.scenesArrived = true;
       },
       () => {
         this.asking = false;

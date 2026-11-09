@@ -113,7 +113,7 @@ export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
   private compositor: Compositor;
   private readonly elements: ElementLayers;
-  private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  private scenes: ReadonlyMap<SceneKind, SceneView>;
   private input: PlanInput;
   private readonly setup: PlanRenderSetup;
   private readonly run: FrameRun;
@@ -300,6 +300,17 @@ export class PlanRenderer {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
     }
+  }
+
+  /**
+   * The scenes' views and data were made after the renderer: its cards and failure effect are
+   * drawn from them from now on, and the views are warmed. Nothing the playbacks go on from
+   * changes, so a warm-up under way carries on.
+   */
+  setScenes(scenes: ReadonlyMap<SceneKind, SceneView>, sceneData: SceneData | null): void {
+    this.scenes = scenes;
+    this.compositor.setScenes(scenes, sceneData);
+    this.warmScenes();
   }
 
   /**

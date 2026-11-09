@@ -7,14 +7,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 
+/** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
+const screen = vi.hoisted(() => ({
+  draws: 0,
+  waiting: false,
+  synced: [] as unknown[],
+}));
 vi.mock('../src/studio/preview/preview-screen.ts', () => ({
   PreviewScreen: {
     create: async () => ({
       dispose: () => {},
       canvas: null,
-      sync: () => {},
-      draw: async () => undefined,
-      waiting: false,
+      sync: (_project: unknown, scenes: unknown) => screen.synced.push(scenes),
+      draw: async () => {
+        screen.draws++;
+        return undefined;
+      },
+      get waiting() {
+        return screen.waiting;
+      },
       lost: false,
       sessions: 0,
     }),
@@ -37,8 +48,11 @@ function timelineOf(...kinds: string[]): unknown {
   return { video: [{ clips: kinds.map((kind) => ({ kind })) }] };
 }
 
-async function started(kinds: string[]) {
-  const scenes = vi.fn(async () => null);
+async function started(kinds: string[], answer: unknown = null) {
+  screen.draws = 0;
+  screen.waiting = false;
+  screen.synced.length = 0;
+  const scenes = vi.fn(async () => answer);
   const config = {
     stage: { append: () => {}, toggleAttribute: () => {}, removeAttribute: () => {} },
     state: { timeline: { video: [], audio: [], groups: [], clockRate: 1 } },
@@ -128,5 +142,46 @@ describe('the scene data of the preview', () => {
     host.dispose();
     await vi.advanceTimersByTimeAsync(5000);
     expect(scenes).not.toHaveBeenCalled();
+  });
+
+  it('are taken by the renderer without drawing the frame again, unless the frame waited for them', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host, scenes } = await started(['gameplay', 'scene'], made);
+    vi.useFakeTimers();
+    // The quick picture of the frame, then the exact one once it has stood still.
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    const drawn = screen.draws;
+    // The data comes, 1.5 s after the project is shown, and the renderer takes it at the next tick.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    // The renderer was given the data, and the frame (which shows no card) was not drawn again.
+    expect(screen.synced.at(-1)).toMatchObject({ data: made.data });
+    expect(screen.draws).toBe(drawn);
+  });
+
+  it('are drawn again at once when the frame on show waited for them', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host } = await started(['gameplay', 'scene'], made);
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    // The frame on show has a card, which waits for the data.
+    screen.waiting = true;
+    const before = screen.draws;
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(screen.draws).toBeGreaterThan(before);
   });
 });

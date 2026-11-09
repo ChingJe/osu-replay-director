@@ -30,6 +30,8 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView } from '../../scenes/scene-view.ts';
+import { planChange } from './plan-change.ts';
+import type { MadeFrom } from './plan-change.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import type { DrawHow } from './preview-transport.ts';
 
@@ -96,15 +98,14 @@ export class PreviewRenderer {
   private readonly making = new Map<string, Promise<void>>();
   private pending: { project: PreviewProject; scenes: PreviewScenes | null } | null = null;
   /** What the parts were last made from, to tell when they must be made again. */
-  private made: {
-    parts: string;
-    look: string;
-    scenes: PreviewScenes | null;
-    views: ReadonlyMap<string, SceneView>;
-    result: Readonly<HudState>;
-  } | null = null;
+  private made: MadeFrom<PreviewScenes, SceneView> | null = null;
   private disposed = false;
   private waitingForScenes = false;
+  /** Draws under way, and whether views were made that the plan has not taken yet. */
+  private drawing = 0;
+  private viewsReady = false;
+  /** Whether the frame drawn last shows a card or the failure effect. */
+  private showsScene = false;
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
   /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
@@ -184,9 +185,15 @@ export class PreviewRenderer {
           }
           view.layout(this.input.size);
           this.sceneViews.set(key, view);
-          // The plan draws the views it was made with: it is made again with this one.
+          // The plan takes the view now (when no draw is under way, else when it ends), not at the
+          // next draw, which would be whenever the user next edits and would make the cards (a good
+          // part of a second on a slow card) in the middle of that. The frame on show is drawn
+          // again with it only if it shows a card or the failure effect: nothing else changes, and a
+          // warm-up under way for another frame is left alone.
           this.pending ??= { project: this.current, scenes: this.currentScenes };
-          this.onViews();
+          this.viewsReady = true;
+          this.takeViews();
+          if (this.showsScene) this.onViews();
         },
         (error: unknown) => {
           // Left unmade until the look changes: the frames show the card as missing.
@@ -203,6 +210,7 @@ export class PreviewRenderer {
     if (next === null && this.plan !== null) return;
     const { project, scenes } = next ?? { project: this.current, scenes: this.currentScenes };
     this.pending = null;
+    const timelineBefore = this.current.timeline;
     this.current = project;
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
@@ -215,19 +223,24 @@ export class PreviewRenderer {
         looks.set(kind, view);
       }
     }
-    const parts = partsOf(project);
-    const look = lookKey(project);
-    const made = this.made;
-    const same =
-      made !== null &&
-      this.plan !== null &&
-      made.parts === parts &&
-      made.look === look &&
-      made.scenes === scenes &&
-      made.result === project.result &&
-      sameViews(made.views, views);
-    if (same) {
+    const built = {
+      parts: partsOf(project),
+      look: lookKey(project),
+      scenes,
+      views,
+      result: project.result,
+    };
+    const change = this.plan === null ? 'all' : planChange(this.made, built);
+    // A time line that is the one it was is no edit: a warm-up under way is not wiped by it.
+    if (change !== 'all' && project.timeline !== timelineBefore) {
       this.plan!.setTimeline(project.timeline);
+    }
+    if (change === 'none') return;
+    if (change === 'scenes') {
+      // Cards and the failure effect are drawn from the new views and data; nothing else changes.
+      this.plan!.setScenes(looks, scenes?.data ?? null);
+      this.made = built;
+      this.dropUnusedViews(views);
       return;
     }
     this.plan?.dispose();
@@ -266,12 +279,16 @@ export class PreviewRenderer {
       },
       planProject,
     );
-    this.made = { parts, look, scenes, views, result: project.result };
+    this.made = built;
     // The cards are drawn once here, off screen, not in the frame that first shows one.
     if (views.size > 0) this.plan.warmScenes();
-    // Views of looks no clip uses any more are let go.
+    this.dropUnusedViews(views);
+  }
+
+  /** Views of looks no clip uses any more are let go. */
+  private dropUnusedViews(used: ReadonlyMap<string, SceneView>): void {
     for (const [key, view] of this.sceneViews) {
-      if (!views.has(key)) {
+      if (!used.has(key)) {
         view.destroy();
         this.sceneViews.delete(key);
       }
@@ -294,12 +311,30 @@ export class PreviewRenderer {
    */
   async draw(index: number, how: DrawHow): Promise<boolean> {
     if (this.disposed) return false;
+    this.drawing++;
+    try {
+      return await this.drawFrame(index, how);
+    } finally {
+      this.drawing--;
+      this.takeViews();
+    }
+  }
+
+  /** Gives the plan the scene views that were made, when it is not in the middle of a draw. */
+  private takeViews(): void {
+    if (!this.viewsReady || this.drawing > 0 || this.disposed || this.plan === null) return;
+    this.viewsReady = false;
+    this.apply();
+  }
+
+  private async drawFrame(index: number, how: DrawHow): Promise<boolean> {
     this.apply();
     const plan = this.plan!;
     // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
     // and the views made from it are there, the frame shows a card as missing: it is not final.
     const shown = plan.planAt((index * 1000) / this.input.fps).layers;
     const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
+    this.showsScene = showsScene;
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
     if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;
@@ -339,10 +374,4 @@ function lookKey(project: PreviewProject): string {
     [...project.absent],
     [...project.offline],
   ]);
-}
-
-function sameViews(a: ReadonlyMap<string, SceneView>, b: ReadonlyMap<string, SceneView>): boolean {
-  if (a.size !== b.size) return false;
-  for (const [key, view] of a) if (b.get(key) !== view) return false;
-  return true;
 }

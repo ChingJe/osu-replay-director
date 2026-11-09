@@ -104,7 +104,7 @@ function mod(value: number, by: number): number {
 }
 
 export class Compositor {
-  private readonly input: CompositorInput;
+  private input: CompositorInput;
   private readonly kit: DrawKit;
   private readonly pool: ShotPool;
   private readonly perReference: number;
@@ -148,6 +148,14 @@ export class Compositor {
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
     this.readFailures(timeline);
+  }
+
+  /**
+   * The scenes' views and data changed (they were made after the compositor): cards and the
+   * failure effect are drawn from them from now on. Nothing the playbacks go on from changes.
+   */
+  setScenes(scenes: ReadonlyMap<SceneKind, SceneView>, sceneData: SceneData | null): void {
+    this.input = { ...this.input, scenes, sceneData };
   }
 
   /** How many playbacks the compositor made so far (see `ShotPool.size`). */

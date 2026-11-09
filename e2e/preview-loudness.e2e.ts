@@ -136,15 +136,53 @@ describe('the loudness of a long project', () => {
     const before = await gain();
     const count = (await said()).length;
     await page.fill('[data-field="master-target"]', '-23');
+    // The page's long tasks from here on, with where they were against the Enter (diagnosis).
+    await page.evaluate(() => {
+      const w = window as unknown as { __long: { at: number; ms: number }[] };
+      w.__long = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries())
+          w.__long.push({ at: entry.startTime, ms: entry.duration });
+      }).observe({ entryTypes: ['longtask'] });
+    });
+    // The line says the new gain in the same step that tells the sound, so when it changes is when
+    // the gain does, even if the page is busy for long after that.
+    const enterAt = await page.evaluate((selector) => {
+      const w = window as unknown as { __lineAt: number | null };
+      w.__lineAt = null;
+      const node = document.querySelector(selector)!;
+      const was = node.textContent;
+      new MutationObserver(() => {
+        if (w.__lineAt === null && node.textContent !== was) w.__lineAt = performance.now();
+      }).observe(node, { childList: true, characterData: true, subtree: true });
+      return performance.now();
+    }, RESULT);
     const asked = Date.now();
     await page.keyboard.press('Enter');
-    await savedWhen(page, (timeline) => timeline.master.targetLufs === -23);
+    // The time to the sound is the sound's own gain changing, not the project being written to disk.
     const after = await until(gain, (value) => value !== before, {
       timeoutMs: 5000,
-      intervalMs: 20,
+      intervalMs: 10,
     });
+    const took = Date.now() - asked;
+    const long = await page.evaluate(
+      () => (window as unknown as { __long: { at: number; ms: number }[] }).__long,
+    );
+    const lineAt = await page.evaluate(
+      () => (window as unknown as { __lineAt: number | null }).__lineAt,
+    );
     await note(
-      `a target change took ${Date.now() - asked} ms to reach the sound: gain ${before.toFixed(3)} -> ${after.toFixed(3)}`,
+      `the line (and the gain) changed ${lineAt === null ? 'never' : (lineAt - enterAt).toFixed(0)} ms after the Enter`,
+    );
+    // At the Enter's own frame, not after the cards were made for the first time in the middle of it.
+    expect(lineAt).not.toBeNull();
+    expect(lineAt! - enterAt).toBeLessThan(300);
+    await note(
+      `long tasks after the Enter: ${long.map((t) => `+${(t.at - enterAt).toFixed(0)} ms for ${t.ms.toFixed(0)} ms`).join(', ')}`,
+    );
+    await savedWhen(page, (timeline) => timeline.master.targetLufs === -23);
+    await note(
+      `a target change took ${took} ms to reach the sound: gain ${before.toFixed(3)} -> ${after.toFixed(3)}`,
     );
     // A quieter target: a lower gain (the peak ceiling held the one for -14 LUFS back).
     expect(dB(after)).toBeLessThan(dB(before));
