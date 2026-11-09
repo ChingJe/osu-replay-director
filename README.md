@@ -140,8 +140,8 @@ Inside `core` the folders are layered the same way: the leaf modules
 `video/`, with `beatmap/` and `skin/`, come first, then `objects/`, `rules/`,
 `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
 each lower layer from importing the ones above it. The rest of `core` builds
-on any of these layers: the IPC contract (`api*.ts`: types, constants and
-channel lists, no logic), `grades.ts`, `export/`, `edit/` (the time line),
+on any of these layers: the IPC contract (`api*.ts`: types, constants,
+channel lists and their guards), `grades.ts`, `export/`, `edit/` (the time line),
 `scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
 URLs), `osu-api/` (profile picture URLs and score links) and `project/` (ids,
 metadata, versions and the `.ordproject` archive of a project); the lint
