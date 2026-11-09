@@ -583,7 +583,7 @@ describe('the settings screen', () => {
 
     await page.click('[data-action="shortcuts-reset-all"]');
     await page.waitForSelector('[data-field="shortcut-conflicts"]', { state: 'detached' });
-    expect((await stored()).shortcuts).toEqual({});
+    expect((await stored()).shortcuts ?? {}).toEqual({});
     expect(await keyOf('player.toggleHud')).toBe('H');
   });
 
@@ -643,7 +643,7 @@ describe('the settings screen', () => {
       () => document.querySelector('[data-shortcut-key="studio.snap"]')?.textContent === 'S',
     );
     expect(await keyOf('studio.link')).toBe('Ctrl+L');
-    expect((await stored()).shortcuts).toEqual({});
+    expect((await stored()).shortcuts ?? {}).toEqual({});
   });
 
   it('finds shortcuts by their text in the search', async () => {

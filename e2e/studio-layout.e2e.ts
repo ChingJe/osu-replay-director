@@ -47,7 +47,9 @@ async function savedLayout(): Promise<{
   timeline: number | null;
   compact: boolean;
 }> {
-  return (await savedPrefs(page)).studio as never;
+  // The settings hold only what differs from the defaults: nothing of a size that was reset.
+  const stored = ((await savedPrefs(page)).studio ?? {}) as object;
+  return { library: null, inspector: null, timeline: null, compact: false, ...stored };
 }
 
 beforeAll(async () => {
