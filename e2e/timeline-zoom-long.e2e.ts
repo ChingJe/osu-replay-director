@@ -5,6 +5,7 @@
 // were scrolled by hand. Screenshots go to test-results/e2e.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { timelineEnd } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { wavFile } from '../test-support/wav.ts';
@@ -15,6 +16,8 @@ import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
 const LONG_MS = 22 * 60_000;
+/** Where the video ends: the sound clip starts at the playhead, not at 0. */
+let videoEnd = LONG_MS;
 /** The file is 8 kHz, 16-bit mono: about 21 MB. A generated file larger than this is a mistake. */
 const MAX_BYTES = 40 * 1024 * 1024;
 
@@ -64,6 +67,7 @@ beforeAll(async () => {
         track.clips.some((clip) => clip.kind === 'media' && clip.duration > LONG_MS - 1000),
       ),
   );
+  videoEnd = timelineEnd((await savedProject(page)).project.timeline);
 }, 180_000);
 
 afterAll(async () => {
@@ -78,8 +82,8 @@ describe('the timeline zoom on a project of 22 minutes', () => {
     // The whole video fits in the lanes shown: 22 minutes would not at the old lowest zoom.
     // ... and fills them: the end of the video is at the right edge, less the 12 px padding at both
     // ends (a fit that left 24 px over would show a band of empty lanes).
-    expect(fitted.width - 232 - (LONG_MS * fitted.pxPerMs + 24)).toBeLessThan(3);
-    expect(fitted.width - 232 - (LONG_MS * fitted.pxPerMs + 24)).toBeGreaterThanOrEqual(-1);
+    expect(fitted.width - 232 - (videoEnd * fitted.pxPerMs + 24)).toBeLessThan(3);
+    expect(fitted.width - 232 - (videoEnd * fitted.pxPerMs + 24)).toBeGreaterThanOrEqual(-1);
     expect(fitted.pxPerMs).toBeLessThan(0.002);
     expect(await disabled(zoomOut)).toBe(true);
     expect(await disabled(zoomIn)).toBe(false);

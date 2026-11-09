@@ -105,7 +105,10 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     expect(clips).toHaveLength(1);
     const clip = clips[0]!;
     // The length of the video (to a frame), from the playhead, not over the whole play.
-    expect(clip.start).toBeCloseTo(playhead, 3);
+    // On a frame of the 60 fps video, the nearest to the playhead.
+    const frameMs = 1000 / 60;
+    expect(clip.start / frameMs).toBeCloseTo(Math.round(clip.start / frameMs), 6);
+    expect(Math.abs(clip.start - playhead)).toBeLessThanOrEqual(frameMs / 2 + 1e-6);
     expect(Math.abs(clip.duration - VIDEO_MS)).toBeLessThan(70);
     expect(clip.follows).toBeNull();
     const sound = timeline.audio
