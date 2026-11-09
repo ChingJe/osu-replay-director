@@ -3,7 +3,6 @@
  * them. The files are the {@link ProjectStore}'s.
  */
 
-import path from 'node:path';
 import type {
   ProjectExportPlan,
   ProjectExportResult,
@@ -14,6 +13,7 @@ import type {
   ProjectSummary,
   StoredProject,
 } from '@ord/core';
+import { dataPaths } from '../data-dir.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';
@@ -33,7 +33,7 @@ export class ProjectService {
   constructor(options: ProjectServiceOptions) {
     this.#options = options;
     this.#store = new ProjectStore(
-      () => path.join(options.libraryDir(), 'projects'),
+      () => dataPaths(options.libraryDir()).projects,
       (message, error) => options.warn(message, error),
     );
     this.#transfer = new ProjectTransfer({ ...options, store: this.#store });

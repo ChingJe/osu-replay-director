@@ -26,6 +26,7 @@ import type {
   SkinInfo,
   StoredLayoutPreset,
 } from '@ord/core';
+import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
@@ -80,13 +81,13 @@ export class LayoutPresetService {
   constructor(options: LayoutPresetServiceOptions) {
     this.#options = options;
     this.#store = new LayoutPresetStore(
-      () => path.join(options.libraryDir(), 'layout-presets'),
+      () => dataPaths(options.libraryDir()).layoutPresets,
       (message, error) => options.warn(message, error),
     );
     this.#assets =
       options.assets ??
       new AssetLibrary({
-        folder: () => path.join(options.libraryDir(), 'assets'),
+        folder: () => dataPaths(options.libraryDir()).assets,
         inUse: () => this.assetHashes(),
       });
   }

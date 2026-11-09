@@ -23,9 +23,9 @@ const SETTINGS_VERSION = 1;
 
 /** The names of the folders a library makes when it opens (see `dataPaths`). */
 const SKELETON = new Set(
-  Object.entries(dataPaths(''))
-    .filter(([key]) => key !== 'root')
-    .map(([, folder]) => path.basename(folder)),
+  ((paths) => [paths.songs, paths.skins, paths.replays, paths.scratch])(dataPaths('')).map(
+    (folder) => path.basename(folder),
+  ),
 );
 
 /** What a move appends to the name of the old folder it renames aside. */

@@ -188,7 +188,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     songs: paths.songs,
     skins: paths.skins,
     replays: paths.replays,
-    assets: path.join(paths.root, 'assets'),
+    assets: paths.assets,
     avatars: avatarsDir(cacheDir),
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
@@ -226,7 +226,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         songs: moved.songs,
         skins: moved.skins,
         replays: moved.replays,
-        assets: path.join(moved.root, 'assets'),
+        assets: moved.assets,
       });
       listings.clear();
     },

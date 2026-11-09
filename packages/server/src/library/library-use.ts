@@ -6,7 +6,6 @@
 
 import { readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
-import path from 'node:path';
 import type { UseCheck, UseProblem } from '@ord/core';
 import {
   caseInsensitiveAt,
@@ -14,6 +13,7 @@ import {
   overlapsAny,
   realPathOf,
 } from '../installs/folder-overlap.ts';
+import { dataPaths } from '../data-dir.ts';
 import { isFolder } from './library-setting.ts';
 
 export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
@@ -27,9 +27,6 @@ export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
   overlapsCache: 'The library cannot overlap the application’s cache folder.',
   overlapsLibrary: 'That folder is inside the library in use, or holds it.',
 };
-
-/** The folders (not files) a library folder always has; one that lacks them is not a library. */
-const LIBRARY_FOLDERS = ['songs', 'skins', 'replays'] as const;
 
 /** How many entries of `folder` `accept` takes; zero when it cannot be read. */
 async function countEntries(folder: string, accept: (entry: Dirent) => boolean): Promise<number> {
@@ -66,8 +63,10 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   } catch {
     return answer('unreadable');
   }
-  for (const name of LIBRARY_FOLDERS) {
-    if (!(await isFolder(path.join(target, name)))) return answer('notLibrary');
+  // A library folder always has these folders; one that lacks them is not a library.
+  const inside = dataPaths(target);
+  for (const folder of [inside.songs, inside.skins, inside.replays]) {
+    if (!(await isFolder(folder))) return answer('notLibrary');
   }
   if (await overlapsAny(await context.osuFolders(), target)) return answer('overlapsOsu');
   if (await overlapsAny([target], context.cacheDir)) return answer('overlapsCache');
@@ -83,13 +82,13 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   ) {
     return answer('overlapsLibrary');
   }
-  const folders = (name: string) => countEntries(path.join(target, name), (e) => e.isDirectory());
-  const files = (name: string, extension: string) =>
-    countEntries(path.join(target, name), (e) => e.isFile() && e.name.endsWith(extension));
-  holds.songs = await folders('songs');
-  holds.skins = await folders('skins');
-  holds.replays = await files('replays', '.osr');
-  holds.projects = await files('projects', '.json');
-  holds.layoutPresets = await files('layout-presets', '.json');
+  const folders = (folder: string) => countEntries(folder, (e) => e.isDirectory());
+  const files = (folder: string, extension: string) =>
+    countEntries(folder, (e) => e.isFile() && e.name.endsWith(extension));
+  holds.songs = await folders(inside.songs);
+  holds.skins = await folders(inside.skins);
+  holds.replays = await files(inside.replays, '.osr');
+  holds.projects = await files(inside.projects, '.json');
+  holds.layoutPresets = await files(inside.layoutPresets, '.json');
   return answer(null);
 }
