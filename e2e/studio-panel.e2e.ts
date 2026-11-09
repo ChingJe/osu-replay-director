@@ -70,6 +70,20 @@ describe('the property panel', () => {
     await shot('panel-project');
   });
 
+  it('summarises the master, and the summary opens the Mixer', async () => {
+    const master = (await savedTimeline(page)).master;
+    expect(master).toMatchObject({ volumeDb: 0, normalize: true, targetLufs: -14 });
+    expect(await page.textContent('[data-studio="master-summary"]')).toBe(
+      '0.0 dB · Loudness -14 LUFS',
+    );
+    await page.click('[data-studio="master-summary"]');
+    await page.waitForSelector('[data-studio="mixer"]', { state: 'visible' });
+    expect(await page.getAttribute('[data-tl-tab="mixer"]', 'aria-selected')).toBe('true');
+    expect(await page.isVisible('[data-mixer-master]')).toBe(true);
+    await page.click('[data-tl-tab="timeline"]');
+    await page.waitForSelector('[data-studio="mixer"]', { state: 'hidden' });
+  });
+
   it('sets In and Out at the playhead as it is when the buttons are pressed', async () => {
     // The panel is drawn once, with the playhead where it was; the marks are set after it moved.
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });

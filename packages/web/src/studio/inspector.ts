@@ -76,6 +76,8 @@ export interface InspectorConfig {
   reveal(id: string): void;
   /** Reads the library's files again and draws what shows them. */
   refreshFiles(): void;
+  /** Shows the Mixer tab of the timeline panel. */
+  openMixer(): void;
 }
 
 /** A section heading. */
@@ -183,6 +185,7 @@ export class Inspector {
       files: this.config.files,
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
+      openMixer: () => this.config.openMixer(),
     };
   }
 

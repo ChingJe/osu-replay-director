@@ -272,6 +272,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     keys: () => timeline.keyController,
     reveal: (id) => timeline.reveal(id),
     refreshFiles: () => void hooks.refreshFiles(),
+    openMixer: () => timeline.setView('mixer'),
   });
   // The names of the pictures, once the library's files are read; a picture loaded or an
   // animation's frame decoded shows on the next frame, even while paused.
