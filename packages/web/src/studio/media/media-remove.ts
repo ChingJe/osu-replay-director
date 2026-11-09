@@ -9,7 +9,7 @@ import { removeAssetUses } from '@ord/core/edit';
 import type { AssetClipUse, AssetUses } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import { el } from '../../dom.ts';
-import { openDialog } from '../../ui/dialog.ts';
+import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { UNDO_OFFER_MS, showToast } from '../../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
 import { useText } from './media-rows.ts';
@@ -69,19 +69,13 @@ function usesList(uses: AssetUses): HTMLElement {
 
 /** Tells what removing `asset` takes along; resolves to whether the user agreed. */
 function confirmRemoval(asset: AssetRef, uses: AssetUses, thumbnail: boolean): Promise<boolean> {
-  return new Promise((resolve) => {
-    let agreed = false;
-    const dialog = openDialog({
-      title: `Remove “${asset.name}” from this project?`,
-      name: 'media-remove',
-      size: 'md',
-      onClose: () => resolve(agreed),
-    });
-    const items = uses.clips.length + uses.elements.length;
-    const note = thumbnail
-      ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' })
-      : null;
-    dialog.body.append(
+  const items = uses.clips.length + uses.elements.length;
+  const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
+  return confirmDialog({
+    title: `Remove “${asset.name}” from this project?`,
+    name: 'media-remove',
+    size: 'md',
+    body: [
       el('p', {}, [
         'This also removes ',
         el('b', { text: useText({ clips: uses.clips.length, elements: uses.elements.length }) }),
@@ -93,24 +87,9 @@ function confirmRemoval(asset: AssetRef, uses: AssetUses, thumbnail: boolean): P
         class: 'faint',
         text: 'The file stays in your library and in other projects. You can undo this with Ctrl+Z.',
       }),
-    );
-    const cancel = el('button', {
-      class: 'btn',
-      text: 'Cancel',
-      attrs: { type: 'button', 'data-action': 'cancel' },
-    });
-    const confirm = el('button', {
-      class: 'btn btn--danger',
-      text: `Remove and ${items} item${items === 1 ? '' : 's'}`,
-      attrs: { type: 'button', 'data-action': 'confirm' },
-    });
-    cancel.addEventListener('click', () => dialog.close());
-    confirm.addEventListener('click', () => {
-      agreed = true;
-      dialog.close();
-    });
-    dialog.footer.append(cancel, confirm);
-    cancel.focus();
+    ],
+    confirmLabel: `Remove and ${items} item${items === 1 ? '' : 's'}`,
+    danger: true,
   });
 }
 

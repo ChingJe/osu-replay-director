@@ -6,6 +6,7 @@
 import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS } from '@ord/core';
 import type { LayoutPresetPart, StoredLayoutPreset } from '@ord/core';
 import { el } from '../dom.ts';
+import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { PART_TITLES, partSummary } from './part-summaries.ts';
@@ -69,29 +70,17 @@ export function askLayoutPresetName(options: {
 
 /** Asks before a layout preset is deleted; resolves to whether it was confirmed. */
 export function confirmLayoutPresetDelete(name: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    let confirmed = false;
-    const dialog = openDialog({
-      title: 'Delete this layout preset?',
-      name: 'confirm-delete',
-      size: 'sm',
-      onClose: () => resolve(confirmed),
-    });
-    dialog.body.append(
+  return confirmDialog({
+    title: 'Delete this layout preset?',
+    name: 'confirm-delete',
+    body: [
       el('p', {
         text: `“${name}” will no longer be listed. Videos made with it stay as they are.`,
       }),
       el('p', { class: 'faint', text: 'It goes to the system’s trash, where it can be restored.' }),
-    );
-    const cancel = button(['Cancel'], 'btn', 'cancel', () => dialog.close());
-    dialog.footer.append(
-      cancel,
-      button([icon('trash-2'), 'Delete'], 'btn btn--danger', 'confirm', () => {
-        confirmed = true;
-        dialog.close();
-      }),
-    );
-    cancel.focus();
+    ],
+    confirmLabel: [icon('trash-2'), 'Delete'],
+    danger: true,
   });
 }
 

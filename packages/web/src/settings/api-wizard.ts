@@ -8,7 +8,7 @@
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { openDialog } from '../ui/dialog.ts';
+import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { actionButton, note, statusBadge } from './settings-context.ts';
@@ -85,7 +85,7 @@ function connectedView(ctx: SettingsContext): HTMLElement {
   const disconnect = actionButton(
     'Disconnect…',
     'api-disconnect',
-    () => confirmDisconnect(ctx),
+    () => void confirmDisconnect(ctx),
     'btn--danger-text',
   );
   const children: HTMLElement[] = [
@@ -158,41 +158,33 @@ function connectedView(ctx: SettingsContext): HTMLElement {
   return el('div', { class: 'setting-card', attrs: { 'data-api': 'connected' } }, children);
 }
 
-function confirmDisconnect(ctx: SettingsContext): void {
-  const { body, footer, close } = openDialog({
+async function confirmDisconnect(ctx: SettingsContext): Promise<void> {
+  const confirmed = await confirmDialog({
     title: 'Disconnect the osu! API?',
     name: 'api-disconnect',
-    size: 'sm',
+    body: [
+      el('p', {
+        text: 'The client id and secret are forgotten. Cached answers and downloaded replays stay.',
+      }),
+    ],
+    confirmLabel: 'Disconnect',
+    danger: true,
+    compact: true,
   });
-  body.append(
-    el('p', {
-      text: 'The client id and secret are forgotten. Cached answers and downloaded replays stay.',
-    }),
-  );
-  const cancel = actionButton('Cancel', 'cancel', close);
-  const confirm = actionButton(
-    'Disconnect',
-    'confirm',
-    () => {
-      close();
-      call('osuApi.disconnect', {})
-        .then((next) => {
-          ctx.data.api = next;
-          Object.assign(ctx.wizard, {
-            step: 1,
-            clientId: '',
-            secret: '',
-            result: null,
-            redo: false,
-          });
-          ctx.refreshRow('api');
-        })
-        .catch((error: unknown) => ctx.report(error));
-    },
-    'btn--danger',
-  );
-  footer.append(cancel, confirm);
-  cancel.focus();
+  if (!confirmed) return;
+  call('osuApi.disconnect', {})
+    .then((next) => {
+      ctx.data.api = next;
+      Object.assign(ctx.wizard, {
+        step: 1,
+        clientId: '',
+        secret: '',
+        result: null,
+        redo: false,
+      });
+      ctx.refreshRow('api');
+    })
+    .catch((error: unknown) => ctx.report(error));
 }
 
 function wizardView(ctx: SettingsContext): HTMLElement {

@@ -7,7 +7,7 @@
 import { removeUnusedAssets, unusedAssetSize } from '../project/asset-keep.ts';
 import { el } from '../dom.ts';
 import { formatBytes } from '../messages.ts';
-import { openDialog } from '../ui/dialog.ts';
+import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { actionButton } from './settings-context.ts';
@@ -30,15 +30,10 @@ export function refreshUnusedFiles(ctx: SettingsContext): void {
 
 /** Asks whether to remove `size`'s files; resolves to the answer. */
 function confirmRemoval(size: { files: number; bytes: number }): Promise<boolean> {
-  return new Promise((resolve) => {
-    let confirmed = false;
-    const dialog = openDialog({
-      title: 'Remove unused files?',
-      name: 'confirm-remove-unused',
-      size: 'sm',
-      onClose: () => resolve(confirmed),
-    });
-    dialog.body.append(
+  return confirmDialog({
+    title: 'Remove unused files?',
+    name: 'confirm-remove-unused',
+    body: [
       el('p', {
         text: `${files(size.files)} (${formatBytes(size.bytes)}) that no layout preset, project, thumbnail or queued export uses will be deleted from the library.`,
       }),
@@ -46,27 +41,9 @@ function confirmRemoval(size: { files: number; bytes: number }): Promise<boolean
         class: 'faint',
         text: 'They cannot be restored. Files added in the last minutes are kept.',
       }),
-    );
-    const cancel = el('button', {
-      class: 'btn',
-      text: 'Cancel',
-      attrs: { type: 'button', 'data-action': 'cancel' },
-    });
-    cancel.addEventListener('click', () => dialog.close());
-    const remove = el(
-      'button',
-      {
-        class: 'btn btn--danger',
-        attrs: { type: 'button', 'data-action': 'confirm' },
-      },
-      [icon('trash-2'), 'Remove'],
-    );
-    remove.addEventListener('click', () => {
-      confirmed = true;
-      dialog.close();
-    });
-    dialog.footer.append(cancel, remove);
-    cancel.focus();
+    ],
+    confirmLabel: [icon('trash-2'), 'Remove'],
+    danger: true,
   });
 }
 
