@@ -77,8 +77,8 @@ off the main thread, and the settings are remembered.
 
 ## Development
 
-Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows,
-macOS and Linux are supported. Reading osu!lazer's database and computing
+Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows and
+Linux are tested; macOS should work but is untested. Reading osu!lazer's database and computing
 star ratings and pp also need the .NET helper (`helpers/ord-helper`, which
 runs osu!'s own difficulty and performance calculators), built with the
 [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The SDK is
