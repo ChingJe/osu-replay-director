@@ -13,7 +13,7 @@ import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { mixMediaOf } from './audio/media-sources.ts';
 import { finishMix } from './audio/loudness.ts';
 import type { LoudnessMeasurement } from './audio/loudness.ts';
-import { mixKey } from './audio/mix-key.ts';
+import { mixKey, mixSources } from './audio/mix-key.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import { mix } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
@@ -55,10 +55,12 @@ export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
 export async function reusableLoudness(
   job: Pick<ExportJob, 'loudness'> & { readonly output: Pick<ExportJob['output'], 'range'> },
   plan: MixPlan,
+  songUrl: string | null,
 ): Promise<LoudnessMeasurement | null> {
   const { loudness } = job;
   if (loudness == null || job.output.range !== null) return null;
-  if (loudness.key !== (await mixKey(plan))) return null;
+  // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
+  if (loudness.key !== (await mixKey(plan, await mixSources(plan, songUrl)))) return null;
   return {
     integratedLufs: loudness.lufs === null ? Number.NEGATIVE_INFINITY : loudness.lufs,
     samplePeak: loudness.peak,
@@ -100,7 +102,9 @@ export async function exportAudio(
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
-  const known = job.timeline.master.normalize ? await reusableLoudness(job, plan) : null;
+  const known = job.timeline.master.normalize
+    ? await reusableLoudness(job, plan, data.audioUrl)
+    : null;
   finishMix(pcm, job.timeline.master, known);
   return pcm;
 }

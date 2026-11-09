@@ -3,13 +3,23 @@
  * measuring it again, when the mix is the same (the key of its plan says so); a range is
  * measured on its own.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishMix, measureLoudness } from '../src/export/audio/loudness.ts';
-import { mixKey } from '../src/export/audio/mix-key.ts';
+import { mixKey, mixSources } from '../src/export/audio/mix-key.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { reusableLoudness } from '../src/export/export-audio.ts';
 
 const RATE = 48_000;
+
+/** What the files under the URLs hold now. */
+const stored = vi.hoisted(() => ({ files: new Map<string, string>() }));
+vi.mock('../src/fetch.ts', () => ({
+  fetchBytes: async (url: string): Promise<ArrayBuffer> => {
+    const text = stored.files.get(url);
+    if (text === undefined) throw new Error('no such file');
+    return new TextEncoder().encode(text).buffer as ArrayBuffer;
+  },
+}));
 
 function sine(seconds: number, amplitude: number): Pcm {
   const channel = new Float32Array(Math.round(seconds * RATE));
@@ -27,6 +37,10 @@ const plan = {
   whooshes: [],
   media: [],
 } as unknown as MixPlan;
+
+beforeEach(() => {
+  stored.files.clear();
+});
 
 describe('finishing a mix with a loudness that is known', () => {
   const master = { normalize: true, targetLufs: -14 };
@@ -64,9 +78,14 @@ describe('the loudness an export may reuse', () => {
   it('is the preview’s measure when the whole video is exported and the mix has the same key', async () => {
     const key = await mixKey(plan);
     const job = { output: { range: null }, loudness: { key, lufs: -17.5, peak: 0.8 } };
-    expect(await reusableLoudness(job, plan)).toEqual({ integratedLufs: -17.5, samplePeak: 0.8 });
+    expect(await reusableLoudness(job, plan, null)).toEqual({
+      integratedLufs: -17.5,
+      samplePeak: 0.8,
+    });
     const silent = { output: { range: null }, loudness: { key, lufs: null, peak: 0 } };
-    expect((await reusableLoudness(silent, plan))!.integratedLufs).toBe(Number.NEGATIVE_INFINITY);
+    expect((await reusableLoudness(silent, plan, null))!.integratedLufs).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
   });
 
   it('is nothing for a range, which is measured on its own', async () => {
@@ -75,15 +94,37 @@ describe('the loudness an export may reuse', () => {
       output: { range: { start: 1000, end: 3000, fadeMs: 0 } },
       loudness: { key, lufs: -17.5, peak: 0.8 },
     };
-    expect(await reusableLoudness(job, plan)).toBeNull();
+    expect(await reusableLoudness(job, plan, null)).toBeNull();
   });
 
   it('is nothing when the mix is another one, or the job carries no measure', async () => {
     const key = await mixKey(plan);
     const other = { ...plan, durationMs: 5001 } as MixPlan;
     const job = { output: { range: null }, loudness: { key, lufs: -17.5, peak: 0.8 } };
-    expect(await reusableLoudness(job, other)).toBeNull();
-    expect(await reusableLoudness({ output: { range: null } }, plan)).toBeNull();
-    expect(await reusableLoudness({ output: { range: null }, loudness: null }, plan)).toBeNull();
+    expect(await reusableLoudness(job, other, null)).toBeNull();
+    expect(await reusableLoudness({ output: { range: null } }, plan, null)).toBeNull();
+    expect(
+      await reusableLoudness({ output: { range: null }, loudness: null }, plan, null),
+    ).toBeNull();
+  });
+
+  it('is nothing when a file the mix plays from changed under the same URL', async () => {
+    const withSample = {
+      ...plan,
+      sounds: [{ at: 0, sample: 'ord://skin/hit.wav', level: { base: 1, curves: [] } }],
+    } as unknown as MixPlan;
+    stored.files.set('ord://song', 'music');
+    stored.files.set('ord://skin/hit.wav', 'click');
+    const key = await mixKey(withSample, await mixSources(withSample, 'ord://song'));
+    const job = { output: { range: null }, loudness: { key, lufs: -17.5, peak: 0.8 } };
+    expect(await reusableLoudness(job, withSample, 'ord://song')).toEqual({
+      integratedLufs: -17.5,
+      samplePeak: 0.8,
+    });
+    stored.files.set('ord://skin/hit.wav', 'a louder click');
+    expect(await reusableLoudness(job, withSample, 'ord://song')).toBeNull();
+    stored.files.set('ord://skin/hit.wav', 'click');
+    stored.files.set('ord://song', 'other music');
+    expect(await reusableLoudness(job, withSample, 'ord://song')).toBeNull();
   });
 });

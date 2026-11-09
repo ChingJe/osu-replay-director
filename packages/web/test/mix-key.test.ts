@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mixKey } from '../src/export/audio/mix-key.ts';
+import { mixKey, mixSources, sourceDigests } from '../src/export/audio/mix-key.ts';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
 
 function plan(overrides: Partial<MixPlan> = {}): MixPlan {
@@ -32,5 +32,68 @@ describe('the key of a mix', () => {
     expect(await mixKey(moved)).not.toBe(base);
     expect(await mixKey(other)).not.toBe(base);
     expect(await mixKey(plan({ durationMs: 10_001 }))).not.toBe(base);
+  });
+});
+
+/** A file store: reading a URL gives its bytes, or fails when it has none. */
+function files(entries: Record<string, string>) {
+  const reads: string[] = [];
+  return {
+    reads,
+    read: async (url: string): Promise<ArrayBuffer> => {
+      reads.push(url);
+      const text = entries[url];
+      if (text === undefined) throw new Error('no such file');
+      return new TextEncoder().encode(text).buffer as ArrayBuffer;
+    },
+  };
+}
+
+describe('the files a mix plays from', () => {
+  it('give the key their bytes, so that a changed file under the same URL is another sound', async () => {
+    const before = files({ 'ord://skin/hit.wav': 'one' });
+    const after = files({ 'ord://skin/hit.wav': 'two' });
+    const urls = ['ord://skin/hit.wav'];
+    const a = await mixKey(plan(), await sourceDigests(urls, new Map(), before.read));
+    const b = await mixKey(plan(), await sourceDigests(urls, new Map(), after.read));
+    const again = await mixKey(plan(), await sourceDigests(urls, new Map(), before.read));
+    expect(a).not.toBe(b);
+    expect(again).toBe(a);
+  });
+
+  it('count a file that cannot be read as one thing, and read each file once for a cache', async () => {
+    const store = files({ 'ord://skin/a.wav': 'a' });
+    const cache = new Map<string, Promise<string>>();
+    const first = await sourceDigests(
+      ['ord://skin/a.wav', 'ord://skin/gone.wav'],
+      cache,
+      store.read,
+    );
+    expect(first.get('ord://skin/gone.wav')).toBe('unreadable');
+    await sourceDigests(['ord://skin/a.wav', 'ord://skin/gone.wav'], cache, store.read);
+    expect(store.reads.sort()).toEqual(['ord://skin/a.wav', 'ord://skin/gone.wav']);
+  });
+
+  it('are not read for a file of the library, which is named by the hash of its bytes', async () => {
+    const store = files({});
+    const digests = await sourceDigests(['ord://asset/' + 'a'.repeat(64)], new Map(), store.read);
+    expect(store.reads).toEqual([]);
+    expect(digests.size).toBe(0);
+  });
+
+  it('name the song as song, whatever its URL is, and the samples by their URL', async () => {
+    const store = files({ 'ord://song/a': 'music', 'ord://hit': 'click' });
+    const sample = plan({
+      sounds: [{ at: 0, sample: 'ord://hit', level: { base: 1, curves: [] } }] as never,
+    });
+    const first = await mixSources(sample, 'ord://song/a', new Map(), store.read);
+    const other = files({ 'ord://song/b': 'music', 'ord://hit': 'click' });
+    const second = await mixSources(sample, 'ord://song/b', new Map(), other.read);
+    expect([...first.keys()].sort()).toEqual(['ord://hit', 'song']);
+    expect(await mixKey(sample, first)).toBe(await mixKey(sample, second));
+    // The same URL with other music in it is another sound.
+    const changed = files({ 'ord://song/a': 'other music', 'ord://hit': 'click' });
+    const third = await mixSources(sample, 'ord://song/a', new Map(), changed.read);
+    expect(await mixKey(sample, third)).not.toBe(await mixKey(sample, first));
   });
 });

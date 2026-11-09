@@ -32,6 +32,16 @@ const decoding = vi.hoisted(() => ({
   mediaWaits: [] as Promise<void>[],
 }));
 
+/** What the files under the URLs hold now (a file with no entry cannot be read). */
+const bytes = vi.hoisted(() => ({ files: new Map<string, string>() }));
+vi.mock('../src/fetch.ts', () => ({
+  fetchBytes: async (url: string): Promise<ArrayBuffer> => {
+    const text = bytes.files.get(url);
+    if (text === undefined) throw new Error('no such file');
+    return new TextEncoder().encode(text).buffer as ArrayBuffer;
+  },
+}));
+
 vi.mock('../src/export/export-audio.ts', () => ({
   decode: (url: string) =>
     new Promise<Pcm | null>((resolve) => {
@@ -163,6 +173,7 @@ function reset(): void {
   decoding.plans.whole = ['hit'];
   decoding.failWhole = false;
   decoding.tag = 'a';
+  bytes.files.clear();
   decoding.mediaCalls = 0;
   decoding.mediaWaits.length = 0;
 }
@@ -305,6 +316,30 @@ describe('when the loudness is measured', () => {
     await mix.refreshLoudness();
     await settle();
     expect(measured).toHaveLength(1);
+  });
+
+  it('measures again when a file the mix plays from changed under the same URL', async () => {
+    reset();
+    bytes.files.set('song', 'music');
+    bytes.files.set('hit', 'click');
+    // What is measured is kept across the preview hosts of a project, as the project file keeps it.
+    const memory: LoudnessMemory = {
+      cache: new LoudnessCache(),
+      provisional: null,
+      keep: () => {},
+    };
+    const first = setUp({ normalize: -14, memory });
+    await measureOnce(first.mix, MEASURE, first.heard);
+    expect(first.measured).toHaveLength(1);
+    // The project is opened again with the files as they were: the same plan, the same sound.
+    const same = setUp({ normalize: -14, memory });
+    await measureOnce(same.mix);
+    expect(same.measured).toEqual([]);
+    // The file under 'hit' changed: the plan is the same, the sound is not.
+    bytes.files.set('hit', 'a louder click');
+    const changed = setUp({ normalize: -14, memory });
+    await measureOnce(changed.mix);
+    expect(changed.measured).toHaveLength(1);
   });
 
   it('keeps saying what it measured while an edit of the picture is looked at, not Measuring…', async () => {

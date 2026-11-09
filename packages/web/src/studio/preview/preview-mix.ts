@@ -23,7 +23,7 @@ import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
 import { mixMediaOf } from '../../export/audio/media-sources.ts';
 import type { MediaDecodeCache, MixedMedia } from '../../export/audio/media-sources.ts';
-import { mixKey } from '../../export/audio/mix-key.ts';
+import { mixKey, mixSources } from '../../export/audio/mix-key.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -96,6 +96,8 @@ export class PreviewMix {
   private measured: { timeline: unknown; layout: unknown; key: string } | null = null;
   /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
   private readonly decoded = new Map<string, Promise<Pcm | null>>();
+  /** The digests of the files the plans play from, by URL, read once. */
+  private readonly digests = new Map<string, Promise<string>>();
 
   /** Where what the loudness measure found is kept for the mixer to show. */
   private readonly loudness: LoudnessStatus;
@@ -425,7 +427,8 @@ export class PreviewMix {
       solo: { preview: false, tracks: new Set() },
       range: null,
     });
-    const key = await mixKey(plan);
+    // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
+    const key = await mixKey(plan, await mixSources(plan, this.play.songUrl, this.digests));
     // The mix was given up while its key was worked out.
     if (this.measured !== mine || this.disposed) return;
     const fresh = this.fresh;
