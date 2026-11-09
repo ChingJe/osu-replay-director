@@ -457,11 +457,12 @@ describeWithFfmpeg('the transitions at the cards', () => {
     await page.waitForSelector(
       `.toast:has-text("New projects start with a ${(dragged2 / 1000).toFixed(1)} s crossfade at the cards")`,
     );
+    // The settings hold only what differs from the defaults: the cut between plays is not there.
     const stored = (await savedPrefs(page)).export as {
-      timeline: { cardTransition: Transition; transition: Transition };
+      timeline: { cardTransition: Transition; transition?: Transition };
     };
     expect(stored.timeline.cardTransition).toEqual({ ...DEFAULT, durationMs: dragged2 });
-    expect(stored.timeline.transition).toMatchObject({ kind: 'cut' });
+    expect(stored.timeline.transition ?? { kind: 'cut' }).toMatchObject({ kind: 'cut' });
     // The offer goes when the selection changes.
     await page.locator(`[data-clip="${(await card('results')).id}"]`).click();
     expect(await page.locator('[data-act="make-default"]').count()).toBe(0);
@@ -500,9 +501,13 @@ describeWithFfmpeg('the transitions at the cards', () => {
     const row = page.locator('[data-setting="card-transition"]');
     await row.scrollIntoViewIfNeeded();
     expect(await row.textContent()).toContain('Card transitions');
-    const read = async (): Promise<Transition> =>
-      ((await savedPrefs(page)).export as { timeline: { cardTransition: Transition } }).timeline
-        .cardTransition;
+    // Not in the settings while it is the default.
+    const read = async (): Promise<Transition> => {
+      const exported = ((await savedPrefs(page)).export ?? {}) as {
+        timeline?: { cardTransition?: Transition };
+      };
+      return exported.timeline?.cardTransition ?? { ...DEFAULT };
+    };
     const chosen = async (value: string): Promise<void> => {
       await page.click('[data-select="card-transition-kind"] .select__btn');
       await page.click(

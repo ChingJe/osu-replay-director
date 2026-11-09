@@ -256,6 +256,13 @@ describeWithFfmpeg('the video element', () => {
       await page.waitForSelector(selector, { state: 'attached' });
     }
     await shot('custom-video');
+    // The video loops from here on: the checks of what follows draw it by its times, repeating.
+    await page.click('[data-switch="option-loop"]');
+    await page.waitForFunction(
+      (name) =>
+        document.querySelector(`[data-switch="${name}"]`)?.getAttribute('aria-checked') === 'true',
+      'option-loop',
+    );
     expect(launched.consoleErrors).toEqual([]);
   });
 
