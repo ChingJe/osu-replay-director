@@ -1,3 +1,22 @@
+// End-to-end check of the transitions at the joins between the cards and the play, on a synthetic
+// map played by Auto (the default project: the cards, the play, the results):
+//
+// - The opening: the default project joins the beatmap card to the play with a crossfade on the
+//   card's side. At the middle of its window the studio's exact frame is the export's, bit for
+//   bit; it is not black, and it differs from the middle of the card and from the play's first
+//   frame. The time line marks the play's held first frame.
+// - The ending joins the play to the results the same way, with the play's last frame held.
+// - A card after a trimmed start of the play: its join takes the default. In the Inspector the
+//   transition is set to be centred on the cut: the play then moves before the cut (the plan's
+//   play time differs from the held first frame), and the studio's frame in the window is the
+//   export's. Between two cards there is no Align and no game sound switch.
+// - Dragging the edge of the transition on the time line changes its length (one step of the
+//   history); "Make default" then appears, writes the settings and is gone with the selection; a
+//   project made afterwards starts with the new length.
+// - Settings: the row of the card transitions sets the kind, the length, the alignment and the
+//   game sound that new projects start with.
+//
+// Screenshots go to test-results/e2e.
 import path from 'node:path';
 import type { Locator, Page } from 'playwright';
 import { framePlanAt } from '@ord/core/edit';

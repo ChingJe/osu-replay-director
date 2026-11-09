@@ -1,3 +1,7 @@
+// End-to-end check of Auto's options inside the studio: "Auto options" in the top bar opens the
+// natural cursor's panel, floating over the monitor (the studio's grid has no column for it), a
+// change in it regenerates the play and the monitor draws the new cursor, and the button or Esc
+// closes it again.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp, until } from './launch.ts';

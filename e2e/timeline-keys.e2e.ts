@@ -1,3 +1,8 @@
+// End-to-end check of the keyframe rows of the studio's timeline on a synthetic map played by
+// Auto: a clip's property rows (add at the playhead, add by double-click, drag along the frame
+// grid as one step, the curve editor's presets, handles and numbers, delete), and a group's
+// adjustment rows (its keyframes are in video time and do not go with the group's unit).
+// Screenshots go to test-results/e2e.
 import type { Animated, EditTimeline, Keyframe } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

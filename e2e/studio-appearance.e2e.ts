@@ -1,3 +1,7 @@
+// End-to-end check of the clips of elements that are on screen only at times, on a synthetic map
+// with a long intro and a long break played by Auto: a new project lays the skip button only over
+// the skippable intro and the countdown only over the intro and the break; the timeline shows
+// what a longer clip cannot show as dimmed. Screenshots go to test-results/e2e.
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

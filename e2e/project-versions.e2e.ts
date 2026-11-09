@@ -1,3 +1,10 @@
+// End-to-end check of the versions of a play's project in the studio: a play with no file is an
+// unsaved draft until its first change makes a version named for the play; Save as… (Ctrl+Shift+S)
+// copies it under a name checked against the play's other versions and goes on in the copy; the
+// header's menu switches between the versions (the open one's changes written first, the history
+// started again); F2 renames without making the version the one opened by default; opening the
+// play again opens the version edited last; a version deleted while open becomes a draft that
+// keeps its changes. Screenshots go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { invoke, launchApp } from './launch.ts';

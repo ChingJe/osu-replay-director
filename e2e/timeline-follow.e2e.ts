@@ -1,3 +1,7 @@
+// End-to-end check of the timeline's playhead: it is drawn over the lanes only (never over the head
+// column, and not at all while out of the part shown), it follows playback by turning a page, a jump
+// to a time out of view brings it in, and scrolling by hand pauses the following until the next jump
+// or the next start of playback. Screenshots go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

@@ -1,3 +1,9 @@
+// End-to-end check of what clears the studio's selection and what the inspector shows then: a
+// click on the black around the picture, on the empty part of a lane, between the tracks or below
+// them (not a drag), and Ctrl+Shift+A; the inspector goes back to the Project (with its In and
+// Out). A double press on a gap selects it ("Empty space"). The In and Out buttons under the
+// monitor do what the keys do and show the marks and their length.
+// Screenshots go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

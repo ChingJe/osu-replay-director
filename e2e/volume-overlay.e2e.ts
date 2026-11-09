@@ -1,3 +1,7 @@
+// End-to-end check of the volume display: the round meters in the corner that Alt+arrows, Alt and
+// the wheel, Ctrl+F4 and the pointer change, on the library, in the player, in the settings and
+// in the studio. All of them change the same volumes the player's popover and the settings
+// show. Screenshots go to test-results/e2e.
 import path from 'node:path';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';

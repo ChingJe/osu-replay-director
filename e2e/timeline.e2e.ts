@@ -1,3 +1,9 @@
+// End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
+// its folders (collapsed, expanded, a unit of a group row moved, a member moved alone), dropping a
+// track into a folder with the insertion line and the status line (and Esc), a linked sound moved
+// with Alt so that both sides show their offset and "Into sync" takes it away, the Draw order list
+// and the numbers of the headers, the razor and the keys, and the window at 1280×720.
+// Screenshots go to test-results/e2e.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

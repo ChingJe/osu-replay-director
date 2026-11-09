@@ -1,3 +1,9 @@
+// End-to-end check of the studio's layout on a synthetic map played by Auto: the borders between
+// the panels are dragged (smallest sizes, double-click for the default, kept in the prefs and
+// following the window), the key under the backquote gives the screen to the panel under the
+// pointer and back, the timeline's toolbar stays on one line at 1280×720 with the less used buttons
+// in the "⋯" menu, and the tracks can be made compact. Screenshots of the real window sizes
+// (1920×1080 and 1280×720) go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

@@ -1,3 +1,10 @@
+// End-to-end check of a group's pivot in the studio: two text elements are grouped, the group is
+// scaled 150 % and turned 20°, and the pivot is changed in the property panel (Auto, Fixed, typed
+// X and Y) and by dragging the cross on the monitor. Whatever is done to the pivot, the members
+// stay where they are on the picture at the playhead (the group box on the monitor, and the
+// centres the saved time line gives them), the cross follows the pointer, one Ctrl+Z takes a
+// change back and Esc takes back a drag. An automatic pivot's cross cannot be dragged and says
+// how to make it movable. Screenshots at 1920×1080 and 1280×720 go to test-results/e2e.
 import type { EditTimeline, Vec2, VideoClip, VideoGroup } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

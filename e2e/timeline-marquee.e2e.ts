@@ -1,3 +1,8 @@
+// End-to-end check of the box dragged on the timeline from empty space: it selects the clips it
+// touches (not only those it holds whole); Shift adds, Ctrl toggles; a box over nothing clears the
+// selection; a click without a drag still puts the playhead there and clears the selection; the
+// lanes scroll while the pointer is held at their edge; Esc takes the box back. Screenshots go to
+// test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

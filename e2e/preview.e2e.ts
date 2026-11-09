@@ -1,3 +1,6 @@
+// End-to-end check of the studio's preview: it draws the video's frames as the export does
+// (the same pixels), plays them on the sound's clock, loops, and keeps a bounded number of
+// playbacks. A synthetic map of about 40 s with a break is played by Auto.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LaunchedApp } from './launch.ts';

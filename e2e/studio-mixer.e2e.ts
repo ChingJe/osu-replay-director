@@ -1,3 +1,12 @@
+// End-to-end check of the studio's mixer on a synthetic map played by Auto: the Timeline and Mixer
+// tabs (and Shift+6), a track's fader and the number in its header on the timeline being the same
+// value, one step to undo; the Master fader being off while the mix is normalised and back when it
+// is not; the loudness of the whole mix being measured and shown ("Measuring…", then "Measured"
+// with the gain), measured again by "Analyze now" and for another target, and being what a
+// whole-video export has; the stem faders acting on the selected game sound clips (or all of the
+// track's), saying "mixed" where they differ and keeping the differences with Alt; the meters
+// moving with the sound being played; and the mix an export writes not changing with a track
+// soloed or with the listening volume. Screenshots go to test-results/e2e.
 import type { ExportQueueItem } from '@ord/core';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';

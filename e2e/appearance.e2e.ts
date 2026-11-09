@@ -1,3 +1,6 @@
+// End-to-end checks of the appearance: the root carries the theme and layout attributes from
+// the start, the settings' Appearance category changes them at once, the choice survives a reload, and the
+// display fonts load under the strict Content Security Policy.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

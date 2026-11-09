@@ -1,3 +1,8 @@
+// End-to-end check of selecting several group rows of the timeline: Ctrl+click on a row's header
+// (or a block of its row) adds or removes it; the inspector says what applies to all of them and
+// what needs a single group; lock, hide and disable act on all; a drag of a block moves the clips
+// of all the selected groups together; Delete takes them with their tracks (one undo brings them
+// back); the monitor outlines each group and shows no pivot. Screenshots go to test-results/e2e.
 import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
