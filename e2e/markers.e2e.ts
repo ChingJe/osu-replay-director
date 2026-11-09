@@ -184,6 +184,34 @@ describe('timeline markers', () => {
     await saveShot(page, 'player-fail-flag');
   });
 
+  it('shows the failure effect at the fail and stops there; the rest cannot be played', async () => {
+    await playReplayOf('Fail Song');
+    const flag = page.locator('[data-player="fail-flag"]');
+    await flag.waitFor();
+    const failTime = Number(await flag.getAttribute('data-time'));
+    // Playing on from the start: the play slows down past the fail, and the effect is on.
+    const slowing = await waitForPlayback(
+      page,
+      (now) => now.playing && now.time > failTime + 80,
+      90_000,
+    );
+    await saveShot(page, 'player-fail-effect');
+    expect(slowing.time).toBeGreaterThan(failTime);
+    // Then it stops, and stays; the playhead is at the fail.
+    const stopped = await waitForPlayback(page, (now) => !now.playing && now.time > failTime);
+    await saveShot(page, 'player-fail-stopped', { stable: ['.playback-stage canvas'] });
+    // A click far past the fail goes to the fail, paused.
+    const box = await page.locator('[data-player="timeline"]').boundingBox();
+    await page.mouse.click(box!.x + box!.width * 0.97, box!.y + box!.height / 2);
+    await waitForPlayback(page, (now) => !now.playing && Math.abs(now.time - failTime) < 2);
+    // Play after the fail starts over from the beginning.
+    await page.keyboard.press('Space');
+    const again = await waitForPlayback(page, (now) => now.playing && now.time < failTime - 500);
+    expect(again.time).toBeLessThan(stopped.time);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+  });
+
   it("says that Auto's timeline has no markers", async () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#play-button');
