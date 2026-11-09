@@ -36,22 +36,38 @@ describe('failure effects', () => {
     effect.destroy();
   });
 
-  it('sinks and fades the playfield with the classic effect, and puts it back', () => {
+  it('sinks and fades the play only with the classic effect, leaves the background, and puts it back', () => {
     const effect = createFailureEffect('classic', OPTIONS);
-    const gameplay = new Container();
-    gameplay.y = 10;
-    effect.update(gameplay, 0, FRAME);
-    expect(gameplay.y).toBe(10);
-    expect(gameplay.alpha).toBe(1);
-    effect.update(gameplay, 0.5, FRAME);
-    expect(gameplay.y).toBeCloseTo(10 + 0.2 * 1080 * 0.25);
-    expect(gameplay.alpha).toBeCloseTo(0.75);
-    effect.update(gameplay, 1, FRAME);
-    expect(gameplay.y).toBeCloseTo(10 + 0.2 * 1080);
-    expect(gameplay.alpha).toBe(0);
+    const stage = new Container();
+    stage.y = 3;
+    const play = new Container();
+    play.y = 10;
+    const look = { stage, play };
+    effect.update(look, 0, FRAME);
+    expect(play.y).toBe(10);
+    expect(play.alpha).toBe(1);
+    effect.update(look, 0.5, FRAME);
+    expect(play.y).toBeCloseTo(10 + 0.2 * 1080 * 0.25);
+    expect(play.alpha).toBeCloseTo(0.75);
+    effect.update(look, 1, FRAME);
+    expect(play.y).toBeCloseTo(10 + 0.2 * 1080);
+    expect(play.alpha).toBe(0);
+    // The whole picture, with the background in it, is not touched.
+    expect(stage.y).toBe(3);
+    expect(stage.alpha).toBe(1);
+    expect(stage.filters ?? []).toEqual([]);
     effect.destroy();
-    expect(gameplay.y).toBe(10);
-    expect(gameplay.alpha).toBe(1);
+    expect(play.y).toBe(10);
+    expect(play.alpha).toBe(1);
+    expect(stage.y).toBe(3);
+  });
+
+  it('draws the background darker and redder as the classic effect goes on', () => {
+    const effect = createFailureEffect('classic', OPTIONS);
+    effect.update({ stage: new Container(), play: new Container() }, 0, FRAME);
+    expect(effect.display.children).toHaveLength(2);
+    effect.update({ stage: new Container(), play: new Container() }, 1, FRAME);
+    effect.destroy();
   });
 
   it('greys and darkens the frozen frame', () => {

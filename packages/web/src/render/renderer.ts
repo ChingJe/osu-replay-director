@@ -49,6 +49,7 @@ import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
+import { PlayLook } from './play-look.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
@@ -107,6 +108,16 @@ export class GameRenderer {
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
+  /** See {@link GameRenderer.stageLook}. */
+  private readonly look: StageLook = {
+    stage: this.stage,
+    play: new PlayLook(this.stage, () => [
+      this.playfield,
+      this.spinnerLayer,
+      this.flashlight.container,
+      this.shots.layer,
+    ]),
+  };
   private hud: Hud;
   private readonly skinIni: SkinIni;
   private readonly hitWindows: Readonly<HitWindows>;
@@ -556,11 +567,12 @@ export class GameRenderer {
   }
 
   /**
-   * The whole gameplay picture as an effect drawn over a play may change it (the export's
-   * failure effect sinks it, fades it and takes its colour away); nothing else of the scene.
+   * The gameplay picture as an effect drawn over a play may change it: the whole picture (the
+   * export's failure effect takes its colour away) and the play alone, without the background
+   * (which the failure effect sinks and fades); nothing else of the scene.
    */
   get stageLook(): StageLook {
-    return this.stage;
+    return this.look;
   }
 
   /**

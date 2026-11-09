@@ -471,11 +471,15 @@ export class Compositor {
       this.trackStage(shot, placement.rect, time);
       return;
     }
-    const stage = game.stageLook;
+    const look = game.stageLook;
+    const { stage, play } = look;
     // The renderer gives no filters as null, though its type says a list.
-    const before = { y: stage.y, alpha: stage.alpha, filters: [...(stage.filters ?? [])] };
-    // The effect changes the gameplay's stage (it sinks, fades, loses its colour).
-    effect?.update(stage, layer.progress, size);
+    const before = {
+      stage: { y: stage.y, alpha: stage.alpha, filters: [...(stage.filters ?? [])] },
+      play: { y: play.y, alpha: play.alpha },
+    };
+    // The effect changes the gameplay picture (the play sinks and fades, the colour goes).
+    effect?.update(look, layer.progress, size);
     try {
       if (!canvas.cleared && placement.opacity === 1 && isRest(placement)) {
         canvas.cleared = true;
@@ -496,9 +500,11 @@ export class Compositor {
       const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
     } finally {
-      stage.y = before.y;
-      stage.alpha = before.alpha;
-      stage.filters = before.filters.length === 0 ? null : before.filters;
+      stage.y = before.stage.y;
+      stage.alpha = before.stage.alpha;
+      stage.filters = before.stage.filters.length === 0 ? null : before.stage.filters;
+      play.y = before.play.y;
+      play.alpha = before.play.alpha;
     }
   }
 

@@ -13,6 +13,7 @@ import {
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
+import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
@@ -127,9 +128,20 @@ async function snapshot(app: Application): Promise<string> {
 function fakeGameplay(width: number, height: number): Container {
   const stage = new Container();
   stage.addChild(new Graphics().rect(0, 0, width, height).fill(0x151020));
+  // The background picture, which stays where it is under a failure effect.
+  stage.addChild(
+    new Graphics()
+      .rect(width * 0.1, height * 0.1, width * 0.8, height * 0.06)
+      .fill(0x35506e)
+      .rect(width * 0.1, height * 0.84, width * 0.8, height * 0.06)
+      .fill(0x35506e),
+  );
+  const play = new Container();
+  play.label = 'play';
+  stage.addChild(play);
   const s = height / 1080;
   const circle = (x: number, y: number, colour: number, label: string): void => {
-    stage.addChild(
+    play.addChild(
       new Graphics()
         .circle(x * s, y * s, 82 * s)
         .fill(0x16181d)
@@ -145,7 +157,7 @@ function fakeGameplay(width: number, height: number): Container {
     text.position.set(x * s, y * s);
     stage.addChild(text);
   };
-  stage.addChild(
+  play.addChild(
     new Graphics()
       .moveTo(620 * s, 640 * s)
       .quadraticCurveTo(820 * s, 820 * s, 1060 * s, 700 * s)
@@ -239,7 +251,12 @@ window.__sceneHarness = {
     });
     app.stage.addChild(gameplay, effect.display);
     effect.gameplayTime(14_000, shot.progress, shot.effectMs, 1);
-    effect.update(gameplay, shot.progress, { width: shot.width, height: shot.height });
+    const play = gameplay.getChildByLabel('play')!;
+    // The whole picture and the play alone, as the renderer gives them to the effect.
+    effect.update({ stage: gameplay, play: new PlayLook(gameplay, () => [play]) }, shot.progress, {
+      width: shot.width,
+      height: shot.height,
+    });
     const url = await snapshot(app);
     app.stage.removeChild(effect.display);
     effect.destroy();

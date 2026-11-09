@@ -90,11 +90,19 @@ vi.mock('../src/scenes/failure-effect.ts', () => ({
   createFailureEffect: () => ({
     display: { name: 'effect' },
     gameplayTime: (at: number) => at,
-    update(stage: { y: number; alpha: number; filters: unknown }, progress: number) {
+    update(
+      look: {
+        stage: { y: number; alpha: number; filters: unknown };
+        play: { y: number; alpha: number };
+      },
+      progress: number,
+    ) {
       hoisted.effect.lastProgress = progress;
-      stage.y = 999;
-      stage.alpha = 0.1;
-      stage.filters = [{ name: 'tint' }];
+      look.stage.y = 999;
+      look.stage.alpha = 0.1;
+      look.stage.filters = [{ name: 'tint' }];
+      look.play.y = 500;
+      look.play.alpha = 0.2;
     },
     destroy() {},
   }),
@@ -161,6 +169,7 @@ interface Rig {
   /** Where the stage was asked to be drawn: the playfield's rect and the target. */
   stages: { rect: unknown; target: unknown; shot: number }[];
   stage: { y: number; alpha: number; filters: unknown };
+  play: { y: number; alpha: number };
   resets: string[];
   game: { contextLost: boolean };
   shown: string[];
@@ -172,13 +181,14 @@ interface Rig {
 function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stages: Rig['stages'] = [];
   const stage = { y: 5, alpha: 0.8, filters: null as unknown };
+  const playLook = { y: 0, alpha: 1 };
   const resets: string[] = [];
   const shown: string[] = [];
   const tracked: number[] = [];
   const game = {
     contextLost: false,
     pixiRenderer: {},
-    stageLook: stage,
+    stageLook: { stage, play: playLook },
     backgroundDim: 0.8,
     setPlayfield() {},
     trackShot() {
@@ -225,7 +235,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, resets, game, shown, tracked };
+  return { compositor, stages, stage, play: playLook, resets, game, shown, tracked };
 }
 
 /** Composes `plans` as consecutive frames (`dry` the first ones given as such). */
@@ -467,6 +477,7 @@ describe('the failure effect', () => {
     expect(hoisted.effect.lastProgress).toBe(0.3);
     expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: null });
     expect(rigged.stage).toEqual({ y: 5, alpha: 0.8, filters: null });
+    expect(rigged.play).toEqual({ y: 0, alpha: 1 });
   });
 
   it('puts the stage back when drawing fails, and keeps a list of filters it had', () => {

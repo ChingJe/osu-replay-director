@@ -4,8 +4,9 @@
  *
  * - `classic` (as the game): time slows to a stop (the gameplay is drawn at
  *   `at + effectMs × clockRate × (progress − progress² / 2)`, so its speed falls linearly to 0),
- *   the playfield sinks (down by 0–20 % of the frame's height, ease-in) and fades, with a red
- *   tint rising to 40 %.
+ *   the play (objects, spinners, the cursor) sinks (down by 0–20 % of the frame's height,
+ *   ease-in) and fades, while the background stays where it is and only darkens, with a red
+ *   tint rising to 40 %. The shape follows osu!lazer's fail animation (MIT).
  * - `freeze`: the frame at the fail, desaturated over the first 300 ms, then a FAILED stamp lands
  *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with where the play failed and how
  *   much of the beatmap it got through under it.
@@ -20,7 +21,7 @@ import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { clampUnit } from '@ord/core';
 import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
-import type { StageLook } from '../render/types.ts';
+import type { LookTarget, StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
 import { labelOptions, placeText, sceneLabel, scenePalette } from './scene-style.ts';
@@ -51,6 +52,8 @@ export interface FailureEffectOptions {
 const SINK = 0.2;
 const TINT_ALPHA = 0.4;
 const TINT_COLOUR = 0x8a0a16;
+/** How dark the background gets under the classic effect, at most (black over it). */
+const DARKEN_ALPHA = 0.3;
 
 /** The freeze effect's timing (ms into the effect) and the stamp's landing. */
 const DESATURATE_MS = 300;
@@ -113,16 +116,20 @@ export function slowedTime(
   return at + effectMs * clockRate * (p - (p * p) / 2);
 }
 
-/** What the effect changed on a gameplay container, to put back. */
+/** What the effect changed on a part of the gameplay picture, to put back. */
 interface Saved {
   y: number;
   alpha: number;
-  filters: readonly Filter[] | null;
+  /** The filters the part had; null for none, undefined for a part that takes none. */
+  filters: readonly Filter[] | null | undefined;
 }
+
+/** A part of the picture that takes filters (the whole stage). */
+type Filtered = StageLook['stage'];
 
 abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
-  private readonly saved = new Map<StageLook, Saved>();
+  private readonly saved = new Map<LookTarget, Saved>();
   protected effectMs: number = DEFAULT_TIMELINE_RULES.failure.effectMs;
 
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number {
@@ -143,23 +150,29 @@ abstract class BaseEffect implements FailureEffect {
     frame: { width: number; height: number },
   ): void;
 
-  /** How `gameplay` was before the effect first touched it. */
-  protected original(gameplay: StageLook): Saved {
-    let saved = this.saved.get(gameplay);
+  /** How `part` was before the effect first touched it. */
+  protected original(part: LookTarget | Filtered): Saved {
+    let saved = this.saved.get(part);
     if (!saved) {
-      const filters = gameplay.filters;
-      saved = { y: gameplay.y, alpha: gameplay.alpha, filters: filters ? [...filters] : null };
-      this.saved.set(gameplay, saved);
+      const filters = 'filters' in part ? part.filters : undefined;
+      saved = {
+        y: part.y,
+        alpha: part.alpha,
+        filters: filters === undefined ? undefined : filters ? [...filters] : null,
+      };
+      this.saved.set(part, saved);
     }
     return saved;
   }
 
   destroy(): void {
-    for (const [gameplay, saved] of this.saved) {
-      if (gameplay.destroyed) continue;
-      gameplay.y = saved.y;
-      gameplay.alpha = saved.alpha;
-      gameplay.filters = saved.filters ? [...saved.filters] : null;
+    for (const [part, saved] of this.saved) {
+      if (part.destroyed) continue;
+      part.y = saved.y;
+      part.alpha = saved.alpha;
+      if (saved.filters !== undefined && 'filters' in part) {
+        part.filters = saved.filters ? [...saved.filters] : null;
+      }
     }
     this.saved.clear();
     this.display.destroy({ children: true });
@@ -167,11 +180,12 @@ abstract class BaseEffect implements FailureEffect {
 }
 
 class ClassicEffect extends BaseEffect {
+  private readonly dark = new Graphics();
   private readonly tint = new Graphics();
 
   constructor() {
     super();
-    this.display.addChild(this.tint);
+    this.display.addChild(this.dark, this.tint);
   }
 
   protected time(at: number, progress: number, effectMs: number, clockRate: number): number {
@@ -179,11 +193,17 @@ class ClassicEffect extends BaseEffect {
   }
 
   update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
-    const saved = this.original(gameplay);
+    const play = gameplay.play;
+    const saved = this.original(play);
     const p = clampUnit(progress);
     const sink = p * p;
-    gameplay.y = saved.y + SINK * frame.height * sink;
-    gameplay.alpha = saved.alpha * (1 - sink);
+    // Only the play sinks and fades; the background stays and darkens under the tint.
+    play.y = saved.y + SINK * frame.height * sink;
+    play.alpha = saved.alpha * (1 - sink);
+    this.dark
+      .clear()
+      .rect(0, 0, frame.width, frame.height)
+      .fill({ color: 0x000000, alpha: DARKEN_ALPHA * p });
     this.tint
       .clear()
       .rect(0, 0, frame.width, frame.height)
@@ -239,11 +259,12 @@ class FreezeEffect extends BaseEffect {
   }
 
   update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
-    const saved = this.original(gameplay);
+    const stage = gameplay.stage;
+    const saved = this.original(stage);
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
-    gameplay.filters = [...(saved.filters ?? []), this.filter];
+    stage.filters = [...(saved.filters ?? []), this.filter];
 
     const scale = frame.height / FRAME_HEIGHT;
     if (!this.stampDrawn) {

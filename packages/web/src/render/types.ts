@@ -366,14 +366,25 @@ export interface ElementShown {
 export type ElementsShown = (time: number) => ReadonlyMap<string, ElementShown> | null;
 
 /**
- * What an effect over the whole gameplay picture may change of it (`GameRenderer.stageLook`):
- * its vertical offset, its opacity and its filters. `destroyed` tells an effect that puts them
- * back that the renderer is already gone.
+ * What an effect over the gameplay picture may change of a part of it: its vertical offset (down,
+ * in pixels of the frame, from where the part is) and its opacity. `destroyed` tells an effect
+ * that puts them back that the renderer is already gone.
  */
-export interface StageLook {
+export interface LookTarget {
   y: number;
   alpha: number;
-  get filters(): readonly Filter[];
-  set filters(value: Filter[] | null);
   readonly destroyed: boolean;
+}
+
+/**
+ * The parts of the gameplay picture an effect over it may change (`GameRenderer.stageLook`): the
+ * whole picture (background included), which can also take filters, and the play alone (objects,
+ * spinners, the cursor), which leaves the background where it is.
+ */
+export interface StageLook {
+  readonly stage: LookTarget & {
+    get filters(): readonly Filter[];
+    set filters(value: Filter[] | null);
+  };
+  readonly play: LookTarget;
 }
