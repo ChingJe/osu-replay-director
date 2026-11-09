@@ -4,8 +4,8 @@
  * anything may be missing or malformed. Every field that is missing or out of range falls back
  * to its default on its own; the rest is kept.
  *
- * The export defaults are what a new export starts from (the export dialog may change them for
- * one job); the look of an export comes from the player (what the preview shows) and its sound
+ * The export defaults are what a new export starts from (the export dialog edits the same copy:
+ * what a job is queued with stays as the defaults); the look of an export comes from the player (what the preview shows) and its sound
  * from the project's time line.
  */
 
@@ -117,6 +117,34 @@ export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   scenes: DEFAULT_SCENE_STYLE,
   rangeFade: DEFAULT_RANGE_FADE,
 });
+
+/** The settings the export dialog edits, which stay as the user left them when a job is queued. */
+export interface ExportSettingsChoice {
+  readonly video: VideoSettings;
+  readonly output: Pick<OutputSettings, 'folder' | 'fileNameTemplate'>;
+  readonly rangeFade: RangeFadePrefs;
+}
+
+/** `prefs` with the Video export settings the dialog was queued with; the rest is kept. */
+export function withExportChoice<T extends { readonly export: ExportPrefs }>(
+  prefs: T,
+  choice: ExportSettingsChoice,
+): T {
+  const { video, output, rangeFade } = choice;
+  return {
+    ...prefs,
+    export: {
+      ...prefs.export,
+      video: structuredClone(video),
+      output: {
+        ...prefs.export.output,
+        folder: output.folder,
+        fileNameTemplate: output.fileNameTemplate,
+      },
+      rangeFade,
+    },
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -296,8 +324,9 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
   try {
     const withTransitions = {
       ...parsed,
-      transition: source.transition,
-      cardTransition: source.cardTransition,
+      // One that is not stored is the default (the files hold only what was changed).
+      transition: source.transition ?? fallback.transition,
+      cardTransition: source.cardTransition ?? fallback.cardTransition,
     };
     checkTimelineRules(withTransitions, 'timeline');
     return withTransitions as TimelineRules;

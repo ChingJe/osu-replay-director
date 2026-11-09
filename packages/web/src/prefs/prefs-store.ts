@@ -13,7 +13,7 @@ import { call } from '../ipc.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
-import { joinPrefs, splitPrefs } from './prefs-split.ts';
+import { changedHalves, joinPrefs, splitPrefs } from './prefs-split.ts';
 
 /** The built-in or saved layout preset the user chose last: its `layoutPresetId` and, to name it, its name. */
 export interface SelectedLayoutPreset {
@@ -88,9 +88,12 @@ function scheduleWrite(): void {
   timer = setTimeout(() => void flushPrefs(), WRITE_DELAY_MS);
 }
 
-/** The portable settings as they are written to the library folder (and to an exported file). */
+/**
+ * The portable settings as they are written to the library folder (and to an exported file):
+ * the values the user changed, with the layout preset new projects start from.
+ */
 export function portableSettings(): SettingsObject {
-  const { portable } = splitPrefs(current);
+  const { portable } = changedHalves(current);
   return selected === null ? portable : { ...portable, [SELECTED_KEY]: selected };
 }
 
@@ -109,7 +112,7 @@ export function importPortableSettings(imported: SettingsObject): Prefs {
 function halves(): { portable: string; machine: string } {
   return {
     portable: JSON.stringify(portableSettings()),
-    machine: JSON.stringify(splitPrefs(current).machine),
+    machine: JSON.stringify(changedHalves(current).machine),
   };
 }
 

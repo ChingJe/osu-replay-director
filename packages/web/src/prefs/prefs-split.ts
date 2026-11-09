@@ -13,10 +13,15 @@
  *
  * The two halves have the shape of the prefs, each with only its fields; reading puts them
  * together again.
+ *
+ * What is written is only what the user changed ({@link changedHalves}): a value equal to the
+ * program's default is left out, so that a default changed later reaches everyone who never
+ * changed that value. Reading takes the default for what is missing.
  */
 
 import { isPlainObject } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
+import { DEFAULT_PREFS } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 
 /** A plain copy of `value` as JSON keeps it (no `undefined`, no classes). */
@@ -74,4 +79,42 @@ function overlay(base: unknown, over: unknown): unknown {
 /** The prefs' stored form, put together from its two halves (either may be missing). */
 export function joinPrefs(portable: unknown, machine: unknown): unknown {
   return overlay(portable ?? {}, machine ?? {});
+}
+
+/**
+ * Parts of the halves that are kept or left out whole, not value by value: Auto's settings are
+ * read by a parser whose defaults are core's, not the program's, and a transition or an encoder
+ * is a choice among kinds whose fields mean nothing without the kind.
+ */
+const WHOLE: ReadonlySet<string> = new Set([
+  'auto',
+  'export.video.encoder',
+  'export.timeline.transition',
+  'export.timeline.cardTransition',
+]);
+
+/** `value` without what equals `base` (compared level by level); undefined when nothing is left. */
+function difference(value: unknown, base: unknown, path: string): unknown {
+  if (JSON.stringify(value) === JSON.stringify(base)) return undefined;
+  if (WHOLE.has(path) || !isPlainObject(value) || !isPlainObject(base)) return value;
+  const changed: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    const kept = difference(entry, base[key], path === '' ? key : `${path}.${key}`);
+    if (kept !== undefined) changed[key] = kept;
+  }
+  return Object.keys(changed).length === 0 ? undefined : changed;
+}
+
+const DEFAULT_HALVES = splitPrefs(DEFAULT_PREFS);
+
+/**
+ * The two halves of `prefs` with only what differs from the defaults: what is written to the
+ * settings files. Reading them (`joinPrefs`, then `parsePrefs`) gives `prefs` back.
+ */
+export function changedHalves(prefs: Prefs): { portable: SettingsObject; machine: SettingsObject } {
+  const { portable, machine } = splitPrefs(prefs);
+  return {
+    portable: (difference(portable, DEFAULT_HALVES.portable, '') ?? {}) as SettingsObject,
+    machine: (difference(machine, DEFAULT_HALVES.machine, '') ?? {}) as SettingsObject,
+  };
 }

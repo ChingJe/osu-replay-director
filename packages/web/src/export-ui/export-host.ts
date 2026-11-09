@@ -8,7 +8,7 @@ import type { ExportJob, ExportOnline, ExportSource } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
-import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
+import { withExportChoice } from '../prefs/export-prefs.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
@@ -26,12 +26,14 @@ function exportDialogHost(
   state: StudioState,
   makeJob: () => ExportJob,
   rangeFade: ExportDialogHost['rangeFade'],
+  remember: ExportDialogHost['remember'],
   openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind));
   return {
     marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
     rangeFade,
+    remember,
     openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
     replace: (sha256) => replaceMissingFile(state, files, sha256, makeJob),
@@ -67,15 +69,13 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
     });
-  const rangeFade = {
-    value: input.prefs.export.rangeFade,
-    remember: (rangeFade: RangeFadePrefs) => {
-      const now = loadPrefs();
-      input.onPrefsChange({ ...now, export: { ...now.export, rangeFade } });
-    },
+  const rangeFade = { value: input.prefs.export.rangeFade };
+  // The settings are read again when the dialog is queued: they may have changed meanwhile.
+  const remember: ExportDialogHost['remember'] = (choice) => {
+    input.onPrefsChange(withExportChoice(loadPrefs(), choice));
   };
   await openExportDialog(
     makeJob(),
-    exportDialogHost(input.state, makeJob, rangeFade, () => input.openMixer()),
+    exportDialogHost(input.state, makeJob, rangeFade, remember, () => input.openMixer()),
   );
 }

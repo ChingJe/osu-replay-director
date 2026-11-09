@@ -21,8 +21,11 @@ import { WriteTracker } from '../fs/write-tracker.ts';
 /** The portable settings' file in the library folder. */
 export const PORTABLE_SETTINGS_FILE = 'settings.json';
 
-/** The settings file's format version; a file of another version is not read. */
-const SETTINGS_VERSION = 1;
+/**
+ * The settings file's format version; a file of another version is not read. Version 2 holds only
+ * the values the user changed (version 1 held all of them, defaults included).
+ */
+const SETTINGS_VERSION = 2;
 
 export type SettingsKind = 'portable' | 'machine';
 

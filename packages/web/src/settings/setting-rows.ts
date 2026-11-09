@@ -45,7 +45,7 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   playback: { title: 'Playback', lead: 'How replays and Auto are shown in the player.' },
   video: {
     title: 'Video export',
-    lead: 'What a new export starts from. The export dialog can change it for one video.',
+    lead: 'What every export starts from. The export dialog edits these same settings: what you queue there stays here.',
   },
   shortcuts: {
     title: 'Keyboard shortcuts',

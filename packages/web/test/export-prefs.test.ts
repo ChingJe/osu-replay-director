@@ -6,6 +6,7 @@ import {
   DEFAULT_PLAYBACK_PREFS,
   parseExportPrefs,
   parsePlaybackPrefs,
+  withExportChoice,
 } from '../src/prefs/export-prefs.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
@@ -198,5 +199,45 @@ describe('reading stored settings', () => {
       'player.toggleHud': { code: 'KeyJ', shift: false },
       'library.play': { code: 'Enter', shift: null },
     });
+  });
+});
+
+describe('the export dialog and the settings share one copy', () => {
+  const chosen = {
+    video: {
+      ...DEFAULT_VIDEO_SETTINGS,
+      width: 1280,
+      height: 720,
+      fps: 30 as const,
+      motionBlur: { ...DEFAULT_VIDEO_SETTINGS.motionBlur, enabled: true },
+    },
+    output: { folder: '/videos/mine', fileNameTemplate: '{title} {diff}' },
+    rangeFade: { enabled: true, ms: 500 },
+  };
+
+  it('keeps what a job was queued with as the settings, and the rest as it was', () => {
+    const before = { ...DEFAULT_PREFS, skinId: 'builtin:neon' };
+    const next = withExportChoice(before, chosen);
+    expect(next.export.video).toEqual(chosen.video);
+    expect(next.export.output).toEqual(chosen.output);
+    expect(next.export.rangeFade).toEqual(chosen.rangeFade);
+    expect(next.export.timeline).toBe(before.export.timeline);
+    expect(next.export.scenes).toBe(before.export.scenes);
+    expect(next.skinId).toBe('builtin:neon');
+    // Read back from storage, it is the same.
+    expect(parseExportPrefs(JSON.parse(JSON.stringify(next.export)))).toEqual(next.export);
+    expect(before.export).toEqual(DEFAULT_EXPORT_PREFS);
+  });
+
+  it('goes back to the built-in folder when the choice is the default folder', () => {
+    const first = withExportChoice(DEFAULT_PREFS, chosen);
+    const back = withExportChoice(first, { ...chosen, output: { ...chosen.output, folder: null } });
+    expect(back.export.output.folder).toBeNull();
+  });
+
+  it('shares no object with the choice (a queued job is not changed by later edits)', () => {
+    const next = withExportChoice(DEFAULT_PREFS, chosen);
+    expect(next.export.video).not.toBe(chosen.video);
+    expect(next.export.video.motionBlur).not.toBe(chosen.video.motionBlur);
   });
 });

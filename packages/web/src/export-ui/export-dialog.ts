@@ -1,7 +1,8 @@
 /**
- * The export dialog (from the player's "Export video…", Ctrl+E): the export defaults with this
- * job's overrides (encoder, size, frame rate, quality, motion blur, the range and the fade at its
- * ends, folder, name), the loudness the project's master bus sets (shown, not set here), the
+ * The export dialog (from the player's "Export video…", Ctrl+E): the export settings (encoder,
+ * size, frame rate, quality, motion blur, folder, name, which Settings › Video export edits too:
+ * queueing a job keeps what was chosen there) with this job's range and the fade at its ends, the
+ * loudness the project's master bus sets (shown, not set here), the
  * file name preview, the video's length (with intro, outro and transitions) and the estimated
  * render time; "Export" queues the job (`export.enqueue`) and "Save job file…" writes it as JSON
  * for the command line. The queue panel (`queue-panel.ts`) then shows its progress.
@@ -28,7 +29,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
+import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -109,11 +110,14 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
-  /** The range fade the dialog starts with (the last one chosen), and where to keep what was chosen. */
-  readonly rangeFade: {
-    readonly value: RangeFadePrefs;
-    remember(next: RangeFadePrefs): void;
-  };
+  /** The range fade the dialog starts with (the last one chosen). */
+  readonly rangeFade: { readonly value: RangeFadePrefs };
+  /**
+   * Keeps what the dialog was queued with as the settings (Video export): the dialog and the
+   * settings edit one copy, so that the next dialog, and the settings page, start from it. The
+   * range of this one export is not part of it.
+   */
+  remember(next: ExportSettingsChoice): void;
   /** Shows the studio's Mixer tab, where the loudness is set; the dialog closes. */
   openMixer(): void;
 }
@@ -492,8 +496,12 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         draft.timeline = job.timeline;
         draft.online = job.online;
       }
-      host.rangeFade.remember(fade.value);
       const item = await call('export.enqueue', { job });
+      host.remember({
+        video: structuredClone(job.video),
+        output: { folder: job.output.folder, fileNameTemplate: job.output.fileNameTemplate },
+        rangeFade: fade.value,
+      });
       showToast(`Queued ${item.fileName}`, 'success');
       parts.close();
     }
