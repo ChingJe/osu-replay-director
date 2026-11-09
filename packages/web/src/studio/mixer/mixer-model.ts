@@ -83,6 +83,14 @@ export function formatDb(db: number): string {
 }
 
 /**
+ * Whether "Analyze now" can be pressed: the mix is normalised, there is a preview to measure it
+ * with, and it is not being measured just now (a failed measure can be tried again).
+ */
+export function analyzeEnabled(normalize: boolean, reading: LoudnessReading): boolean {
+  return normalize && reading.state !== 'measuring' && reading.state !== 'unavailable';
+}
+
+/**
  * The Loudness section's line for `reading`: "Measuring…", or the loudness of the whole mix and
  * the gain that takes it to the target ("Measured -17.3 LUFS · +3.3 dB").
  */
@@ -90,6 +98,8 @@ export function loudnessText(reading: LoudnessReading): string {
   switch (reading.state) {
     case 'none':
       return 'Measured when you export';
+    case 'unavailable':
+      return 'No sound output to measure with; measured when you export';
     case 'measuring':
       return 'Measuring…';
     case 'failed':

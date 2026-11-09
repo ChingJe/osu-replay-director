@@ -14,7 +14,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import type { LoudnessReading } from '../preview/loudness-status.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import { formatDb, loudnessText, spread } from './mixer-model.ts';
+import { analyzeEnabled, formatDb, loudnessText, spread } from './mixer-model.ts';
 import { levelBox } from './mixer-strips.ts';
 
 /** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
@@ -134,7 +134,7 @@ export class MasterStrip {
     result.text.hidden = !normalize;
     result.text.textContent = normalize ? loudnessText(reading) : '';
     result.text.dataset.state = reading.state;
-    result.analyze.disabled = !normalize || reading.state === 'measuring';
+    result.analyze.disabled = !analyzeEnabled(normalize, reading);
   }
 
   private drawLoudness(master: Readonly<MasterBus>): void {

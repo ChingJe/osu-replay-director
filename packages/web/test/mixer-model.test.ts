@@ -7,6 +7,7 @@ import {
   STEM_SCALE,
   TRACK_SCALE,
   PEAK_HOLD_MS,
+  analyzeEnabled,
   dbToPlace,
   faderKeyStep,
   formatDb,
@@ -238,5 +239,18 @@ describe('the loudness line', () => {
     stop();
     status.set({ state: 'none' });
     expect(calls).toEqual(['measuring', 'measured', 'measured']);
+  });
+});
+
+describe('Analyze now', () => {
+  it('can be pressed unless the mix is not normalised, is being measured or has no preview to measure it', () => {
+    expect(analyzeEnabled(true, { state: 'none' })).toBe(true);
+    expect(analyzeEnabled(true, { state: 'measured', lufs: -20, gainDb: 6 })).toBe(true);
+    // A measure that failed can be tried again.
+    expect(analyzeEnabled(true, { state: 'failed' })).toBe(true);
+    expect(analyzeEnabled(true, { state: 'measuring' })).toBe(false);
+    expect(analyzeEnabled(true, { state: 'unavailable' })).toBe(false);
+    expect(analyzeEnabled(false, { state: 'none' })).toBe(false);
+    expect(loudnessText({ state: 'unavailable' })).toMatch(/no sound output/i);
   });
 });

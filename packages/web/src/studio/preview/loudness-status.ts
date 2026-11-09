@@ -5,8 +5,10 @@
  */
 
 export type LoudnessReading =
-  /** Nothing to show: the mix is not normalised, or the preview has no sound to measure it with. */
+  /** Nothing known yet: the mix is not normalised, or it was not measured for this project yet. */
   | { readonly state: 'none' }
+  /** The preview has no sound (no audio output), so nothing can be measured; the export still normalises. */
+  | { readonly state: 'unavailable' }
   | { readonly state: 'measuring' }
   /** `lufs` is -Infinity for a silent mix; `gainDb` is what the export multiplies the mix by. */
   | { readonly state: 'measured'; readonly lufs: number; readonly gainDb: number }

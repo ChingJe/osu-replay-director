@@ -370,4 +370,12 @@ describe('the loudness reading', () => {
     expect(measured).toEqual([]);
     vi.restoreAllMocks();
   });
+
+  it('reads Failed when the sound files of the clips cannot be decoded, so that Analyze now can be pressed again', async () => {
+    reset();
+    const { mix, status } = setUp({ normalize: -14 });
+    decoding.mediaWaits.push(Promise.reject(new Error('no sound')));
+    await expect(mix.analyze()).rejects.toThrow('no sound');
+    expect(status.reading).toEqual({ state: 'failed' });
+  });
 });
