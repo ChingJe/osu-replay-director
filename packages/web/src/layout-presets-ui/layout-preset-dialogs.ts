@@ -80,7 +80,6 @@ export function confirmLayoutPresetDelete(name: string): Promise<boolean> {
       el('p', { class: 'faint', text: 'It goes to the system’s trash, where it can be restored.' }),
     ],
     confirmLabel: [icon('trash-2'), 'Delete'],
-    danger: true,
   });
 }
 

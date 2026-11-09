@@ -1,8 +1,9 @@
 /**
- * A plain confirmation: a dialog with some text, a Cancel button and a button that confirms. It
- * resolves to whether the user confirmed; Esc, the close button, a click outside and Cancel all
- * answer no. The focus starts on Cancel, so that a stray Enter never confirms. A dialog with a
- * body of its own to fill in (a field, a choice, a progress) builds with `openDialog` instead.
+ * A plain confirmation of something destructive: a dialog with some text, a Cancel button and a
+ * red button that confirms. It resolves to whether the user confirmed; Esc, the close button, a
+ * click outside and Cancel all answer no. The focus starts on Cancel, so that a stray Enter never
+ * confirms. A dialog with a body of its own to fill in (a field, a choice, a progress) builds with
+ * `openDialog` instead.
  */
 
 import { el } from '../dom.ts';
@@ -17,8 +18,6 @@ export interface ConfirmDialogOptions {
   body: readonly (Node | string)[];
   /** The confirming button's content: its label, or an icon and a label. */
   confirmLabel: string | readonly (Node | string)[];
-  /** The confirming button is red: what it does cannot be undone, or removes something. */
-  danger?: boolean;
   /** The buttons are the small size (`btn--sm`), as in the settings. */
   compact?: boolean;
 }
@@ -43,7 +42,7 @@ export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
     const confirm = el(
       'button',
       {
-        class: `btn${size}${options.danger === true ? ' btn--danger' : ' btn--primary'}`,
+        class: `btn${size} btn--danger`,
         attrs: { type: 'button', 'data-action': 'confirm' },
       },
       typeof options.confirmLabel === 'string' ? [options.confirmLabel] : [...options.confirmLabel],

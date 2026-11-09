@@ -43,7 +43,6 @@ function confirmRemoval(size: { files: number; bytes: number }): Promise<boolean
       }),
     ],
     confirmLabel: [icon('trash-2'), 'Remove'],
-    danger: true,
   });
 }
 

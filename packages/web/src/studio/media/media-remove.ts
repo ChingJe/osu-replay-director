@@ -89,7 +89,6 @@ function confirmRemoval(asset: AssetRef, uses: AssetUses, thumbnail: boolean): P
       }),
     ],
     confirmLabel: `Remove and ${items} item${items === 1 ? '' : 's'}`,
-    danger: true,
   });
 }
 

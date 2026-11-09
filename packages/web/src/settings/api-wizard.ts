@@ -168,7 +168,6 @@ async function confirmDisconnect(ctx: SettingsContext): Promise<void> {
       }),
     ],
     confirmLabel: 'Disconnect',
-    danger: true,
     compact: true,
   });
   if (!confirmed) return;
