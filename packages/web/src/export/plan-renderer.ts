@@ -52,7 +52,7 @@ import type { Shot } from './compose/shot-pool.ts';
 import { ExportFailure } from './export-failure.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { capturingRenderer } from './shot-capture.ts';
-import { continuingKeys, createPace, goThrough, warmUpStartPaced } from './warm-up.ts';
+import { continuingKeys, createPace, goThrough, resumeFrom, warmUpStartPaced } from './warm-up.ts';
 import type { LoopControl } from './warm-up.ts';
 
 /** What a renderer draws frames of: the play and the renderer the compositor draws with. */
@@ -144,6 +144,11 @@ export class PlanRenderer {
   private readonly setup: PlanRenderSetup;
   /** The index of the frame drawn last; `-2` before the first. */
   private last = -2;
+  /**
+   * The frame the playbacks and elements are exactly at (see `resumeFrom`); null when they are not
+   * exactly anywhere: after a quick start, a frame drawn out of order, or an edit.
+   */
+  private exactNext: number | null = null;
   private disposed = false;
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
@@ -225,6 +230,8 @@ export class PlanRenderer {
    */
   setTimeline(timeline: EditTimeline): void {
     this.input = { ...this.input, timeline };
+    // What the playbacks went through may have changed.
+    this.exactNext = null;
     this.compositor.setTimeline(timeline);
   }
 
@@ -240,13 +247,20 @@ export class PlanRenderer {
   async render(index: number, options: RenderOptions = {}): Promise<void> {
     if (this.disposed) throw new Error('The frame renderer was disposed.');
     const follow = options.jump === 'follow' && this.last >= -1;
-    if (index !== this.last + 1 && !follow) {
+    const sequential = index === this.last + 1;
+    let exact = this.exactNext === index && sequential;
+    if (!sequential && !follow) {
       this.last = -2;
-      await this.warmUp(index, options);
+      exact = await this.warmUp(index, options);
+    } else if (!sequential) {
+      exact = false;
     }
     const wait = options.waitForMedia !== false;
+    // A frame that fails half way leaves the playbacks nowhere exact.
+    this.exactNext = null;
     await this.drawFrame(index, wait);
     this.last = index;
+    this.exactNext = exact ? index + 1 : null;
   }
 
   /** The keys of what frame `index` draws that goes on from one frame to the next. */
@@ -261,10 +275,12 @@ export class PlanRenderer {
   }
 
   /**
-   * Starts afresh at frame `index`: goes through the frames before it that the playbacks and
-   * elements it draws have been running over, drawing nothing.
+   * Gets the playbacks and elements ready for frame `index`, drawing nothing: from where they are
+   * when they are exactly at a frame before it, else afresh, going through the frames before it
+   * that they have been running over. True when they are exactly where the video has them.
    */
-  private async warmUp(index: number, options: RenderOptions): Promise<void> {
+  private async warmUp(index: number, options: RenderOptions): Promise<boolean> {
+    const exact = options.warmUpFrames === undefined;
     const pace = options.yielding === true ? createPace() : () => null;
     const report = options.progress;
     const control = (share: number, offset: number): LoopControl => {
@@ -276,21 +292,33 @@ export class PlanRenderer {
         progress: (done, total) => report(offset + (share * done) / Math.max(1, total)),
       };
     };
-    this.compositor.restart();
-    const start = await warmUpStartPaced(
-      index,
-      (at) => this.continuing(at),
-      options.warmUpFrames ?? Number.POSITIVE_INFINITY,
-      control(SEARCH_SHARE, 0),
-    );
-    if (start === null) throw new Abandoned();
+    let start = resumeFrom(this.exactNext, index, exact);
+    let searched = SEARCH_SHARE;
+    if (start === null) {
+      this.exactNext = null;
+      this.compositor.restart();
+      start = await warmUpStartPaced(
+        index,
+        (at) => this.continuing(at),
+        options.warmUpFrames ?? Number.POSITIVE_INFINITY,
+        control(SEARCH_SHARE, 0),
+      );
+      if (start === null) throw new Abandoned();
+    } else {
+      searched = 0;
+    }
     const reached = await goThrough(
       start,
       index,
-      (at) => this.dryFrame(at),
-      control(1 - SEARCH_SHARE, SEARCH_SHARE),
+      (at) => {
+        this.dryFrame(at);
+        // Every frame gone through is the video's own (not after a quick start).
+        if (exact) this.exactNext = at + 1;
+      },
+      control(1 - searched, searched),
     );
     if (reached < index) throw new Abandoned();
+    return exact;
   }
 
   /** Goes through frame `index` without drawing it (see the compositor). */

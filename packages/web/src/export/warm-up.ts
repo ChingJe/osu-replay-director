@@ -147,3 +147,14 @@ function yieldToMain(): Promise<void> {
     channel.port2.postMessage(null);
   });
 }
+
+/**
+ * Where a warm-up for frame `index` can go on from instead of starting over: `next` is the frame
+ * the renderer's playbacks and elements are exactly at (they went through every frame of the
+ * video before it, and none after), null when they are not exactly anywhere. Only a frame at or
+ * after `next` can go on from it, and only a warm-up that is to be exact (a quick one has its own
+ * short start). Returns the frame to go through first, or null for a start over.
+ */
+export function resumeFrom(next: number | null, index: number, exact: boolean): number | null {
+  return exact && next !== null && next <= index ? next : null;
+}

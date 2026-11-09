@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@ord/core/edit';
-import { continuingKeys, createPace, goThrough, warmUpStartPaced } from '../src/export/warm-up.ts';
+import {
+  continuingKeys,
+  createPace,
+  goThrough,
+  resumeFrom,
+  warmUpStartPaced,
+} from '../src/export/warm-up.ts';
 import type { LoopControl } from '../src/export/warm-up.ts';
 
 /** Only the fields the keys read. */
@@ -204,5 +210,19 @@ describe('warmUpStartPaced', () => {
     );
     expect(found).toBeNull();
     expect(looked).toBeLessThan(10);
+  });
+});
+
+describe('resumeFrom', () => {
+  it('goes on from the frame the playbacks are exactly at when the frame asked for is at or after it', () => {
+    expect(resumeFrom(500, 900, true)).toBe(500);
+    expect(resumeFrom(500, 500, true)).toBe(500);
+    expect(resumeFrom(0, 3, true)).toBe(0);
+  });
+
+  it('starts over for a frame before it, from nowhere, or for a quick warm-up', () => {
+    expect(resumeFrom(500, 499, true)).toBeNull();
+    expect(resumeFrom(null, 900, true)).toBeNull();
+    expect(resumeFrom(500, 900, false)).toBeNull();
   });
 });
