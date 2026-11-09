@@ -1,0 +1,398 @@
+/**
+ * Builds the parts of the studio and wires them together (`Studio` keeps the behaviour): the
+ * layout, the monitor, the panels, the timeline, the mixer, the preview, the keys, and the
+ * listeners they need. The parts reach each other, and the studio's own operations, through
+ * `StudioHooks`.
+ */
+
+import { BUILTIN_STYLES } from '@ord/core';
+import type { PlacedElement } from '@ord/core';
+import { el } from '../dom.ts';
+import type { StudioAction } from '../keys/shortcuts.ts';
+import type { TimelineAction } from '../keys/timeline-keys.ts';
+import { icon } from '../ui/icons.ts';
+import { StudioLayout } from './studio-layout.ts';
+import { createStudioTools } from './studio-tools.ts';
+import type { StudioToolbarParts } from './studio-tools.ts';
+import { StudioPreview } from './studio-preview.ts';
+import { windowAssetMedia } from '../render/media/asset-media.ts';
+import { keepWhileOpen } from '../project/asset-keep.ts';
+import { libraryFileChooser } from '../ui/asset-chooser.ts';
+import { IoControls } from './io-controls.ts';
+import { followVolume } from '../audio/volume-sync.ts';
+import { ListenControl } from './listen-control.ts';
+import { SaveStatusChip } from './versions/save-status.ts';
+import { VersionMenu } from './versions/version-menu.ts';
+import { Inspector } from './inspector.ts';
+import { StudioPlayhead } from './studio-playhead.ts';
+import { PlanSource } from './plan-source.ts';
+import { studioTiming } from './studio-timing.ts';
+import type { DropTarget, LibraryItem } from './library-add.ts';
+import { LibraryPanel } from './library-panel.ts';
+import { onAssetsChanged } from '../assets/asset-catalogue.ts';
+import { Monitor } from './monitor/monitor.ts';
+import { MonitorHeader } from './monitor/monitor-header.ts';
+import { MonitorZoom } from './monitor/monitor-zoom.ts';
+import { MonitorNudge } from './monitor/monitor-nudge.ts';
+import { StudioKeys } from './studio-keys.ts';
+import { createPickSurface } from './monitor/pick-surface.ts';
+import { StudioScenes } from './studio-scenes.ts';
+import type { StudioChange } from '../project/studio-state.ts';
+import { StudioWorkspaces } from './studio-workspaces.ts';
+import { makeCardDefault } from './card-default.ts';
+import type { VideoTiming } from '../playback/video-look.ts';
+import type { StudioConfig } from './studio-config.ts';
+import { Mixer } from './mixer/mixer-panel.ts';
+import { StudioTimeline } from './timeline/timeline.ts';
+
+/** The name of the style an element is drawn in. */
+function styleName(element: Readonly<PlacedElement>): string {
+  return BUILTIN_STYLES.get(element.styleId)?.name ?? element.styleId;
+}
+
+/** What the parts ask of the studio itself. */
+export interface StudioHooks {
+  isOpen(): boolean;
+  isLooping(): boolean;
+  toggle(): void;
+  toggleLoop(): void;
+  act(action: StudioAction): void;
+  runTimeline(action: TimelineAction, alone: boolean): void;
+  saveAs(): void;
+  renameProject(): void;
+  refreshFiles(): Promise<void>;
+  filesChanged(): void;
+  seekVideo(ms: number): void;
+  updateMarks(): void;
+  updateStatus(): void;
+  dropItem(item: LibraryItem, target: DropTarget): void;
+  place(): void;
+  changed(change: StudioChange): void;
+  listenGain(): number;
+}
+
+export interface StudioParts {
+  readonly layout: StudioLayout;
+  readonly nudging: MonitorNudge;
+  readonly button: HTMLButtonElement;
+  readonly status: HTMLElement;
+  readonly io: IoControls;
+  readonly listen: ListenControl;
+  readonly versionMenu: VersionMenu;
+  readonly saved: SaveStatusChip;
+  readonly plans: PlanSource;
+  readonly timing: VideoTiming;
+  readonly playhead: StudioPlayhead;
+  readonly monitor: Monitor;
+  readonly inspector: Inspector;
+  readonly library: LibraryPanel;
+  readonly toolbar: StudioToolbarParts;
+  readonly mixer: Mixer;
+  readonly timeline: StudioTimeline;
+  readonly zoom: MonitorZoom;
+  readonly monitorHead: MonitorHeader;
+  readonly workspaces: StudioWorkspaces;
+  readonly stopLayoutPresets: () => void;
+  readonly scenes: StudioScenes;
+  readonly preview: StudioPreview;
+  readonly keys: StudioKeys;
+  readonly unsubscribe: () => void;
+  readonly resizeObserver: ResizeObserver;
+  readonly lifetime: AbortController;
+}
+
+export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
+  const lifetime = new AbortController();
+  const { state } = config;
+  const layout = new StudioLayout({
+    screen: config.screen,
+    initial: config.layout.prefs,
+    save: (layout) => config.layout.save(layout),
+  });
+  const nudging = new MonitorNudge({
+    state,
+    targetsAt: (at) => plans.targetsAt(at),
+    time: () => playhead.time,
+  });
+  const button = el(
+    'button',
+    {
+      class: 'btn btn--ghost studio-toggle',
+      attrs: {
+        type: 'button',
+        'aria-pressed': 'false',
+        'data-player': 'studio',
+        'data-tip': 'Edit the video: its layout, elements and timeline',
+        'data-tip-shortcut': 'player.studio',
+      },
+    },
+    [icon('layout-grid', 'sm'), el('span', { text: 'Studio' })],
+  );
+  button.addEventListener('click', () => hooks.toggle());
+  const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
+  const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
+  const _inOutControls = io.element;
+  const listen = new ListenControl({
+    volume: () => config.prefs().volume.listen,
+    setVolume: (percent) => config.setListenVolume(percent),
+    changed: () => preview.volumeChanged(),
+  });
+  const _listenControl = listen.element;
+  const versionMenu = new VersionMenu({
+    file: config.file,
+    toast: (message, kind) => config.toast(message, kind),
+    saveAs: () => hooks.saveAs(),
+    rename: () => hooks.renameProject(),
+    showInProjects: () => config.showInProjects(),
+  });
+  const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
+  const _saveStatus = saved.element;
+
+  const plans = new PlanSource({
+    state,
+    facts: config.facts,
+    frameMs: () => config.frameMs(),
+    boxes: () => preview.boxes(),
+    cardFade: (card) => scenes.fade(card),
+  });
+  const timing = studioTiming({ state, plans: plans, scenes: () => scenes });
+  const playhead = new StudioPlayhead({
+    state,
+    plans: plans,
+    scenes: () => scenes,
+    controller: config.controller,
+    preview: () => (preview.ready ? preview : null),
+    active: () => hooks.isOpen(),
+    setPlayhead: (ms, how) => timeline.setPlayhead(ms, how),
+  });
+  const monitor = new Monitor({
+    view: config.view,
+    state,
+    targets: () => plans.targetsAt(playhead.time),
+    surface: createPickSurface({
+      media: windowAssetMedia(),
+      element: (id) => state.layout.elements.find((entry) => entry.id === id),
+      textLines: (id, onCard) =>
+        preview.ready
+          ? preview.textLines(id)
+          : (config.controller.current?.renderer.textLines(id, onCard) ?? null),
+    }),
+    playhead: () => playhead.time,
+    frameMs: () => config.frameMs(),
+    pivot: (id, at) => plans.pivotAt(id, at),
+  });
+  const inspector = new Inspector({
+    state,
+    boxes: () => preview.boxes(),
+    facts: () => config.facts,
+    frameMs: () => config.frameMs(),
+    files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+    playhead: () => playhead.time,
+    seek: (ms) => hooks.seekVideo(ms),
+    keys: () => timeline.keyController,
+    reveal: (id) => timeline.reveal(id),
+    refreshFiles: () => void hooks.refreshFiles(),
+  });
+  // The names of the pictures, once the library's files are read; a picture loaded or an
+  // animation's frame decoded shows on the next frame, even while paused.
+  void hooks.refreshFiles();
+  // Files can be taken out of the library while the studio is open (outside the application):
+  // the library is read again when the window is back, and what lost its file shows so.
+  window.addEventListener('focus', () => void hooks.refreshFiles(), {
+    signal: lifetime.signal,
+  });
+  const stop = windowAssetMedia().subscribe(() => config.controller.wake());
+  lifetime.signal.addEventListener('abort', stop);
+  // A file deleted from the library counts as missing at once, and again as there if it is taken back.
+  lifetime.signal.addEventListener(
+    'abort',
+    onAssetsChanged(() => hooks.filesChanged()),
+  );
+  const library = new LibraryPanel({
+    state,
+    styleName,
+    scene: () => playhead.card() ?? 'gameplay',
+    playhead: () => playhead.time,
+    files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+    projectId: () => config.file.id(),
+    layoutPresets: config.layoutPresets,
+    prefs: () => config.prefs(),
+    applyPrefs: (next) => config.applyPrefs(next),
+    toast: (message, kind) => config.toast(message, kind),
+  });
+
+  const toolbar = createStudioTools(state, {
+    undo: () => hooks.act({ type: 'undo' }),
+    redo: () => hooks.act({ type: 'redo' }),
+    preview: () => hooks.act({ type: 'preview' }),
+  });
+  const mixer = new Mixer({
+    state,
+    solo: () => timeline.soloed,
+    toggleSolo: (track) => timeline.toggleSolo(track),
+    levels: () => (preview.ready && preview.playing ? preview.levels() : null),
+  });
+  const timeline = new StudioTimeline({
+    state,
+    mixer: {
+      element: mixer.element,
+      initial: layout.mixer ? 'mixer' : 'timeline',
+      changed: (view) => {
+        layout.setMixer(view === 'mixer');
+        mixer.setVisible(view === 'mixer' && hooks.isOpen());
+      },
+    },
+    facts: () => config.facts,
+    frameMs: () => config.frameMs(),
+    markers: config.markers,
+    breaks: config.breaks,
+    scrub: {
+      start: () => {
+        playhead.scrubStart();
+        config.controller.scrubStart();
+      },
+      move: (ms) => playhead.scrubMove(ms),
+      end: () => config.controller.scrubEnd(),
+    },
+    loop: { active: () => hooks.isLooping(), toggle: () => hooks.toggleLoop() },
+    soloChanged: () => {
+      preview.projectChanged();
+      mixer.update();
+      hooks.updateMarks();
+    },
+    keysChanged: () => inspector.update(),
+    makeCardDefault: (clip) => makeCardDefault(config, clip),
+    drop: (item, target) => hooks.dropItem(item, target),
+    seek: (ms) => hooks.seekVideo(ms),
+    songUrl: config.songUrl,
+    tools: toolbar.tools,
+    density: {
+      compact: () => layout.compact,
+      set: (compact) => {
+        layout.setCompact(compact);
+        timeline.densityChanged();
+      },
+    },
+  });
+
+  const zoom = new MonitorZoom({
+    view: config.view,
+    stage: config.stage,
+    holder: () => preview.picture,
+    videoSize: () => config.prefs().export.video,
+    active: () => hooks.isOpen(),
+    playPause: () => config.controller.playPause(),
+    changed: () => hooks.place(),
+  });
+  const monitorHead = new MonitorHeader(() => {
+    monitor.setSafeAreas(!monitor.safeAreas);
+    return monitor.safeAreas;
+  }, zoom);
+
+  const workspaces = new StudioWorkspaces({
+    screen: config.screen,
+    state,
+    thumbnail: config.thumbnail,
+    layoutPresets: config.layoutPresets,
+    theme: () => config.theme(),
+    pause: () => config.controller.pause(),
+    toast: (message, kind) => config.toast(message, kind),
+    changed: () => hooks.changed('selection'),
+  });
+  // The preset's name in the status (and whether its layout preset is gone) follows the library.
+  const stopLayoutPresets = config.layoutPresets.subscribe(() => {
+    if (hooks.isOpen()) hooks.updateStatus();
+  });
+  const scenes = new StudioScenes({ state });
+  const preview = new StudioPreview({
+    config,
+    state,
+    plans: plans,
+    playhead: playhead,
+    open: () => hooks.isOpen(),
+    looping: () => hooks.isLooping(),
+    solo: () => timeline.soloed,
+    listenGain: () => hooks.listenGain(),
+    seekVideo: (ms) => hooks.seekVideo(ms),
+    place: () => hooks.place(),
+  });
+
+  config.screen.append(
+    library.element,
+    monitorHead.element,
+    inspector.element,
+    timeline.element,
+    ...layout.borders,
+  );
+  const unsubscribe = state.subscribe((change) => hooks.changed(change));
+  // The listening volume and its mute also change from outside (the volume display's keys).
+  followVolume(() => {
+    listen.update();
+    preview.volumeChanged();
+  }, lifetime.signal);
+  // An undo can bring back a file the project as saved no longer names: it is not removed.
+  lifetime.signal.addEventListener(
+    'abort',
+    keepWhileOpen(() => state.projects),
+  );
+  const keys = new StudioKeys({
+    isOpen: () => hooks.isOpen(),
+    state,
+    nudging: nudging,
+    workspaces: workspaces,
+    zoom: zoom,
+    monitor: monitor,
+    timeline: timeline,
+    preview: preview,
+    act: (action) => hooks.act(action),
+    runTimeline: (action, alone) => hooks.runTimeline(action, alone),
+  });
+  // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
+  // before the player's own shortcuts on the window.
+  document.addEventListener('keydown', (event) => keys.key(event), {
+    signal: lifetime.signal,
+  });
+  // The arrows' moves end when the key is released, or anything is clicked.
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.code.startsWith('Arrow')) nudging.end();
+    },
+    { signal: lifetime.signal },
+  );
+  config.screen.addEventListener('pointerdown', () => nudging.end(), {
+    capture: true,
+    signal: lifetime.signal,
+  });
+  const resizeObserver = new ResizeObserver(() => hooks.place());
+  resizeObserver.observe(config.view);
+  return {
+    layout,
+    nudging,
+    button,
+    status,
+    io,
+    listen,
+    versionMenu,
+    saved,
+    plans,
+    timing,
+    playhead,
+    monitor,
+    inspector,
+    library,
+    toolbar,
+    mixer,
+    timeline,
+    zoom,
+    monitorHead,
+    workspaces,
+    stopLayoutPresets,
+    scenes,
+    preview,
+    keys,
+    unsubscribe,
+    resizeObserver,
+    lifetime,
+  };
+}

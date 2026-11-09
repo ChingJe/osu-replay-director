@@ -6,26 +6,17 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { jobElements } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
-import {
-  assetName,
-  hasAsset,
-  knownAssets,
-  layoutAssets,
-  mediaLengths,
-} from '../../assets/asset-catalogue.ts';
-import { el } from '../../dom.ts';
+import { assetName, hasAsset, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
-import { TimelineDrag } from '../../ui/timeline-drag.ts';
+import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import {
   deleteSelection,
   groupSelection,
-  moveIntoSync,
   nudgeSelection,
   splitSelection,
   toggleCollapse,
@@ -35,30 +26,29 @@ import {
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
 import type { Reveal } from './follow.ts';
-import { PanelTabs } from './panel-tabs.ts';
+import type { PanelTabs } from './panel-tabs.ts';
 import type { PanelView } from './panel-tabs.ts';
-import { PlayheadView } from './playhead-view.ts';
-import { AudioController } from './audio-controller.ts';
-import { DrawOrderList } from './draw-order.ts';
-import { attachLibraryDrop } from './library-drop.ts';
+import type { PlayheadView } from './playhead-view.ts';
+import type { AudioController } from './audio-controller.ts';
+import type { DrawOrderList } from './draw-order.ts';
 import type { LibraryDropHost } from './library-drop.ts';
-import { KeyController } from './key-controller.ts';
+import type { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
-import { Renaming } from './renaming.ts';
+import type { Renaming } from './renaming.ts';
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
 import type { MenuHost } from './menus.ts';
-import { CardDefaultOffer } from './card-default-offer.ts';
+import type { CardDefaultOffer } from './card-default-offer.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './regions.ts';
 import type { Span } from './regions.ts';
-import { PointerRouter } from './routing.ts';
-import { buildToolbar } from './toolbar.ts';
+import type { PointerRouter } from './routing.ts';
+import { buildTimeline } from './build-timeline.ts';
 import type { StudioTools, Toolbar } from './toolbar.ts';
 import { drawnSpanOf, viewSpanOf } from './view-span.ts';
-import { WaveLayer } from './wave/wave-layer.ts';
-import { createWaveformStore } from './wave/wave-store.ts';
+import type { WaveLayer } from './wave/wave-layer.ts';
+import type { createWaveformStore } from './wave/wave-store.ts';
 import {
   HEAD_W,
   keepRows,
@@ -124,7 +114,7 @@ export class StudioTimeline {
   private readonly order: DrawOrderList;
   private readonly keys: KeyController;
   private readonly audio: AudioController;
-  private readonly waveStore = createWaveformStore();
+  private readonly waveStore: ReturnType<typeof createWaveformStore>;
   private readonly waves: WaveLayer;
   private readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
   private readonly toolbar: Toolbar;
@@ -134,7 +124,7 @@ export class StudioTimeline {
   private readonly pointer: PointerHost;
   private readonly menus: MenuHost;
   private readonly solo = new Set<string>();
-  private readonly defaultOffer = new CardDefaultOffer();
+  private readonly defaultOffer: CardDefaultOffer;
   private pxPerMs = 0;
   private drag: Drag | null = null;
   private razor = false;
@@ -147,207 +137,62 @@ export class StudioTimeline {
   private rulerSpan: Span = { start: 0, end: 0 };
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
   private marks: LaneMarks | null = null;
-  private readonly cleanup = new AbortController();
+  private readonly cleanup: AbortController;
 
   constructor(config: StudioTimelineConfig) {
     this.config = config;
-    const { state } = config;
-    this.scrubDrag = new TimelineDrag({
-      scrubStart: () => config.scrub.start(),
-      scrub: (ms) => config.scrub.move(ms),
-      scrubEnd: () => config.scrub.end(),
-    });
-    this.order = new DrawOrderList(state);
-    this.guideLine = el('div', { class: 'tl-guide' });
-    this.guideLine.hidden = true;
-    this.dropLine = el('div', { class: 'tl-dropline' });
-    this.dropLine.hidden = true;
-    this.grid = el('div', { class: 'tl-grid', attrs: { 'data-studio': 'lanes' } });
-    this.scroller = el('div', { class: 'tl-scroll', attrs: { 'data-studio': 'timeline-scroll' } }, [
-      this.grid,
-    ]);
-    this.playheadView = new PlayheadView(
-      el('div', { class: 'tl-playhead', attrs: { 'data-studio': 'playhead' } }),
-      this.scroller,
-      () => this.pxPerMs,
-      () => this.refreshRuler(),
-    );
-    this.keys = new KeyController({
-      state,
-      grid: this.grid,
-      frameMs: () => config.frameMs(),
-      playhead: () => this.playhead,
-      seek: (ms) => config.seek(ms),
-      timeAt: (x) => this.timeAt(x),
-      beginDrag: (drag) => {
-        this.drag = drag;
-      },
-      render: () => this.render(),
-      selected: () => config.keysChanged(),
-    });
-    this.audio = new AudioController({
-      state,
-      frameMs: () => config.frameMs(),
-      timeAt: (x) => this.timeAt(x),
-      render: () => this.render(),
-    });
-    this.waves = new WaveLayer(
-      this.waveStore,
-      {
-        songUrl: config.songUrl,
-        elements: () => jobElements(state.layout, layoutAssets(state.layout, knownAssets())),
-      },
-      () => this.drawWaves(),
-    );
-    this.status = el('div', {
-      class: 'tl-status',
-      attrs: { 'data-studio': 'status-line', role: 'status' },
-    });
-    const toolbar = buildToolbar(
-      {
-        select: () => this.setRazor(false),
-        razor: () => this.setRazor(true),
-        split: () => this.run({ type: 'split' }, false),
-        snap: () => this.setSnap(!this.snap),
-        loop: () => config.loop.toggle(),
-        link: () => toggleLink(state),
-        sync: () => moveIntoSync(state),
-        group: () => void this.run({ type: 'group' }, false),
-        ungroup: () => ungroupSelection(state),
-        zoomOut: () => this.zoomBy(0.8),
-        zoomIn: () => this.zoomBy(1.25),
-        fit: () => this.fit(),
-        order: () => this.toggleOrder(),
-        compact: () => config.density.compact(),
-        setCompact: (compact) => config.density.set(compact),
-      },
-      config.tools,
-    );
-    this.toolbar = toolbar;
-    this.buttons = toolbar.buttons;
-    this.tabs = new PanelTabs(config.mixer.initial, (view) => this.viewChanged(view));
-    this.element = el(
-      'section',
-      {
-        class: 'studio-panel studio-tl',
-        attrs: {
-          'data-studio': 'timeline',
-          'data-view': config.mixer.initial,
-          tabindex: '0',
-          'aria-label': 'Timeline',
-        },
-      },
-      [
-        el('div', { class: 'studio-panel__head' }, [this.tabs.element, toolbar.element]),
-        this.scroller,
-        this.order.element,
-        config.mixer.element,
-        this.status,
-      ],
-    );
-    this.renaming = new Renaming({
-      state,
-      render: () => this.render(),
-      rendering: () => this.rendering,
-    });
-    this.pointer = {
-      state,
-      frameMs: () => config.frameMs(),
-      facts: () => config.facts(),
+    const parts = buildTimeline(config, {
       pxPerMs: () => this.pxPerMs,
       snapping: () => this.snap,
-      playhead: () => this.playhead,
-      markers: () => this.marks?.misses ?? [],
-      timeAt: (x) => this.timeAt(x),
-      laneAt: (y, kind) => this.laneAt(y, kind),
-      guide: (ms) => this.showGuide(ms),
-    };
-    this.router = new PointerRouter({
-      state,
-      grid: this.grid,
-      scroller: this.scroller,
-      dropLine: this.dropLine,
-      scrub: this.scrubDrag,
-      pointer: this.pointer,
-      defaultOffer: this.defaultOffer,
       razor: () => this.razor,
-      focus: () => this.element.focus({ preventScroll: true }),
-      keys: this.keys,
-      audio: this.audio,
+      playhead: () => this.playhead,
+      rendering: () => this.rendering,
+      marks: () => this.marks,
+      drag: () => this.drag,
       setDrag: (drag) => {
         this.drag = drag;
       },
-    });
-    this.menus = {
-      state,
-      split: (alone) => splitSelection(state, onFrame(this.playhead, config.frameMs()), alone),
-      rename: (id) => this.renaming.start(id),
-      drawOrder: () => this.toggleOrder(true),
-    };
-    const signal = this.cleanup.signal;
-    const detach = attachLibraryDrop(this.grid, {
-      timeAt: (x) => onFrame(this.timeAt(x), config.frameMs()),
+      render: () => this.render(),
+      refreshRuler: () => this.refreshRuler(),
+      drawWaves: () => this.drawWaves(),
+      viewChanged: (view) => this.viewChanged(view),
+      timeAt: (x) => this.timeAt(x),
       laneAt: (y, kind) => this.laneAt(y, kind),
-      drop: (item, target) => config.drop(item, target),
+      showGuide: (ms) => this.showGuide(ms),
+      setRazor: (on) => this.setRazor(on),
+      setSnap: (on) => this.setSnap(on),
+      run: (action, alone) => this.run(action, alone),
+      zoomBy: (factor, anchorClientX) => this.zoomBy(factor, anchorClientX),
+      fit: () => this.fit(),
+      toggleOrder: (open) => this.toggleOrder(open),
+      hoverRazor: (event) => this.hoverRazor(event),
+      click: (event) => this.click(event),
+      contextMenu: (event) => this.contextMenu(event),
+      release: (event) => this.release(event),
+      cancel: () => this.cancel(),
     });
-    signal.addEventListener('abort', detach);
-    this.grid.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || this.drag !== null) return;
-      // A double press adds a keyframe or a volume point. It is told from the presses (not the
-      // browser's double-click): the first press may draw the rows again, and a click whose
-      // press node is gone is not dispatched at all.
-      if (
-        this.router.doublePress(event) &&
-        (this.keys.doubleClick(event) ||
-          this.router.doublePressOnFade(event) ||
-          this.audio.doubleClick(event) ||
-          this.router.doublePressOnGap(event))
-      ) {
-        return;
-      }
-      this.router.press(event);
-    });
-    this.scroller.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (event.button === 0 && this.drag === null)
-          this.router.pressBelowRows(event, this.scroller);
-      },
-      { signal },
-    );
-    // The browser's own drag of a selection or an image would end a drag of ours (pointercancel).
-    this.grid.addEventListener('dragstart', (event) => event.preventDefault());
-    this.grid.addEventListener('pointermove', (event) => this.hoverRazor(event));
-    this.grid.addEventListener('pointerleave', () => {
-      if (this.drag === null) this.showGuide(null);
-    });
-    this.grid.addEventListener('click', (event) => this.click(event));
-    this.grid.addEventListener('dblclick', (event) => this.renaming.doubleClick(event));
-    this.grid.addEventListener('contextmenu', (event) => this.contextMenu(event));
-    this.grid.addEventListener('change', (event) => this.renaming.fieldChange(event));
-    this.grid.addEventListener('keydown', (event) => this.renaming.key(event));
-    this.grid.addEventListener('focusout', (event) => this.renaming.blur(event));
-    this.scroller.addEventListener(
-      'wheel',
-      (event) => {
-        if (!event.ctrlKey && !event.metaKey) return;
-        event.preventDefault();
-        this.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, event.clientX);
-      },
-      { passive: false, signal },
-    );
-    this.playheadView.watchUser(signal);
-    this.scroller.addEventListener(
-      'scroll',
-      () => {
-        this.playheadView.onScroll();
-        this.refreshRuler();
-      },
-      { signal, passive: true },
-    );
-    window.addEventListener('pointermove', (event) => this.drag?.move(event), { signal });
-    window.addEventListener('pointerup', (event) => this.release(event), { signal });
-    window.addEventListener('pointercancel', () => this.cancel(), { signal });
+    this.scrubDrag = parts.scrubDrag;
+    this.order = parts.order;
+    this.guideLine = parts.guideLine;
+    this.dropLine = parts.dropLine;
+    this.grid = parts.grid;
+    this.scroller = parts.scroller;
+    this.playheadView = parts.playheadView;
+    this.keys = parts.keys;
+    this.audio = parts.audio;
+    this.waves = parts.waves;
+    this.status = parts.status;
+    this.toolbar = parts.toolbar;
+    this.buttons = parts.buttons;
+    this.tabs = parts.tabs;
+    this.element = parts.element;
+    this.renaming = parts.renaming;
+    this.pointer = parts.pointer;
+    this.router = parts.router;
+    this.menus = parts.menus;
+    this.waveStore = parts.waveStore;
+    this.defaultOffer = parts.defaultOffer;
+    this.cleanup = parts.cleanup;
   }
 
   // ---- State of the view ----------------------------------------------------------------
