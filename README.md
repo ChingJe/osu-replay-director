@@ -152,6 +152,7 @@ elements), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
 `library/` and `osu-api/` build on; `layout-preset/` (built-in and saved
 layout presets) builds on those, and only `project/` (its archive packs layout
 presets), the IPC contract and the package entry build on `layout-preset/`.
+
 Inside `server` the folders are layered the same way
 (`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
 file locks, hashing, zip and JSON guards); `model/` (how the library stores
@@ -162,6 +163,7 @@ importer and the installations; then the services `performance/`, `export/`,
 `layout-presets/` and `projects/`. The modules at the top of
 `packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no
 folder; `app-services.ts` and `index.ts` bring them together.
+
 Inside `web` the folders are layered too, lowest first, and a folder may
 import only the ones before it (types included): the building blocks
 (`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`, `fonts/`); `prefs/`;
@@ -181,13 +183,6 @@ module of the interface folders (`play/`, `shell/`, `settings/`, `studio/`,
 `thumbnail/`, `ui/`, `export-ui/`, `layout-presets-ui/` or `help/`), however
 indirectly. Type-only imports, which leave nothing in the build, are fine
 there.
-Inside `server` the folders are layered the same way (`packages/server/folder-tiers.json`),
-lowest first: `fs/` (file-system helpers); `model/` (the storage model of the
-library), `assets/`, `helper/`, `ffmpeg/` and `settings/`; `import/`, `installs/`
-and `osu-api/`; `library/`; then the services `performance/`, `export/`,
-`layout-presets/` and `projects/`. The modules at the top of `packages/server/src`
-(`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no folder; `app-services.ts`
-and `index.ts` bring them together.
 `biome.jsonc` explains these layers in its comments. An override's
 `noRestrictedImports` replaces the options of any earlier override that
 matches the same file instead of adding to them, so each of these folder rules
