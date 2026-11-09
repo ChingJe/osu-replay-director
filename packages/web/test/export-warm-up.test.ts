@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@ord/core/edit';
 import { continuingKeys, createPace, goThrough, warmUpStartPaced } from '../src/export/warm-up.ts';
 import type { LoopControl } from '../src/export/warm-up.ts';
@@ -103,6 +103,24 @@ describe('createPace', () => {
     expect(pace()).toBeNull();
     clock.t = 16;
     expect(pace()).not.toBeNull();
+  });
+});
+
+describe('the default way to give the thread back', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is a message event, which waits behind the queued tasks, not scheduler.yield, which goes before them', async () => {
+    const yielded = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('scheduler', { yield: yielded });
+    const clock = { t: 0 };
+    const pace = createPace(8, () => clock.t);
+    clock.t = 10;
+    const wait = pace();
+    expect(wait).not.toBeNull();
+    await wait;
+    expect(yielded).not.toHaveBeenCalled();
   });
 });
 

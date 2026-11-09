@@ -131,10 +131,13 @@ export function createPace(
   };
 }
 
-/** Lets the page handle its events and draw before the code goes on (`scheduler.yield`, else a message). */
+/**
+ * Lets the page handle its events and draw before the code goes on: the code goes on in a
+ * message event, which waits behind the tasks already queued (input, timers, the frame). (Not
+ * `scheduler.yield`: its continuation is put before the queued tasks of its priority, so a loop
+ * that yields every few milliseconds with it keeps timers and the page's own messages waiting.)
+ */
 function yieldToMain(): Promise<void> {
-  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-  if (typeof scheduler?.yield === 'function') return scheduler.yield();
   return new Promise((resolve) => {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {
