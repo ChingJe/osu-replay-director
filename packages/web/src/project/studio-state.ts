@@ -21,10 +21,10 @@ import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 
 /**
  * What the views are told: the project changed, only the selection did, the status line says
- * something else (`message`: only the line is drawn again), or an edit was refused or a drag ended
- * (`status`: the panels show what the project has).
+ * something else (`message`: only the line is drawn again), an edit was refused or a drag ended
+ * (`status`: the panels show what the project has), or something the project file keeps that is
+ * no edit changed (`stored`: the measured loudness).
  */
-/** `stored`: something the project file keeps that is no edit changed (the measured loudness). */
 export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'stored';
 
 /** What an edit of the time line came to. */
