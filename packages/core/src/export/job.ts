@@ -308,6 +308,18 @@ export interface OutputSettings {
 // The job
 // ---------------------------------------------------------------------------
 
+/**
+ * The loudness the studio's preview measured for the mix of the whole video: `key` names the mix
+ * it was measured for (a hash of the plan the export would mix), `lufs` is its integrated
+ * loudness (null for silence) and `peak` its sample peak. An export of the whole video whose mix
+ * has the same key takes the measure from here and does not measure its mix again.
+ */
+export interface ExportLoudness {
+  readonly key: string;
+  readonly lufs: number | null;
+  readonly peak: number;
+}
+
 export interface ExportJob {
   version: typeof EXPORT_JOB_VERSION;
   source: ExportSource;
@@ -327,4 +339,6 @@ export interface ExportJob {
    * draws instead of asking again: it asks the website nothing.
    */
   online: ExportOnline;
+  /** What the preview measured of the whole video's loudness; absent or null when it has not. */
+  loudness?: ExportLoudness | null;
 }

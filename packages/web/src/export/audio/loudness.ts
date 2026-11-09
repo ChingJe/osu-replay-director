@@ -182,10 +182,16 @@ export function normalizationGain(
 /**
  * Finishes a mix by the master bus, in place: scaled to the bus's target loudness when it
  * normalises (never so far that the peak goes over the ceiling), written as it is otherwise.
+ * `known` is the mix's loudness when it is known already (the preview measured it): the mix is
+ * not measured again then.
  */
-export function finishMix(pcm: Pcm, master: Pick<MasterBus, 'normalize' | 'targetLufs'>): void {
+export function finishMix(
+  pcm: Pcm,
+  master: Pick<MasterBus, 'normalize' | 'targetLufs'>,
+  known: LoudnessMeasurement | null = null,
+): void {
   if (!master.normalize) return;
-  const gain = normalizationGain(measureLoudness(pcm), master.targetLufs);
+  const gain = normalizationGain(known ?? measureLoudness(pcm), master.targetLufs);
   if (gain === 1) return;
   for (const channel of pcm.channels) {
     for (let i = 0; i < channel.length; i++) channel[i]! *= gain;

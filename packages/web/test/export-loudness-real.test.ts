@@ -15,6 +15,7 @@ import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import {
   estimateLoudness,
+  finishMix,
   measureLoudness,
   normalizationGain,
 } from '../src/export/audio/loudness.ts';
@@ -112,6 +113,46 @@ describeWithLocalData(
       afterAll(() => {
         rmSync(dir, { recursive: true, force: true });
       });
+
+      it(
+        'finishes a song to the same samples with the measure kept as with the mix measured again',
+        { timeout: 300_000 },
+        () => {
+          for (const song of songs) {
+            const label = path.basename(path.dirname(song));
+            const interleaved = decode(song);
+            for (const target of [-14, -9]) {
+              const master = { normalize: true, targetLufs: target };
+              const measured = planar(interleaved);
+              const reused = planar(interleaved);
+              finishMix(measured, master);
+              // What the preview keeps in the project file (JSON: silence is null) and the export reads back.
+              const kept = JSON.parse(JSON.stringify(measureLoudness(reused))) as {
+                integratedLufs: number | null;
+                samplePeak: number;
+              };
+              finishMix(reused, master, {
+                integratedLufs: kept.integratedLufs ?? Number.NEGATIVE_INFINITY,
+                samplePeak: kept.samplePeak,
+              });
+              expect(
+                Buffer.compare(
+                  Buffer.from(reused.channels[0]!.buffer),
+                  Buffer.from(measured.channels[0]!.buffer),
+                ),
+                `${label} left at ${target}`,
+              ).toBe(0);
+              expect(
+                Buffer.compare(
+                  Buffer.from(reused.channels[1]!.buffer),
+                  Buffer.from(measured.channels[1]!.buffer),
+                ),
+                `${label} right at ${target}`,
+              ).toBe(0);
+            }
+          }
+        },
+      );
 
       it(
         'guesses the loudness of a song from its first two minutes within a few LU of the whole song',

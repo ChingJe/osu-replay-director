@@ -16,7 +16,7 @@ import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { MAX_VIDEO_MS, RANGE_FADE_LIMITS } from '../edit/limits.ts';
-import { fail, firstProblem, number, object, text } from '../field-checks.ts';
+import { fail, firstProblem, number, object, pattern, text } from '../field-checks.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
@@ -106,6 +106,14 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
   }
 }
 
+/** The loudness the preview measured: a key of 64 hex digits, a loudness (null: silence) and a sample peak. */
+function checkExportLoudness(value: unknown, path: string): void {
+  const fields = object(value, path, ['key', 'lufs', 'peak']);
+  pattern(fields.key, `${path}.key`, /^[0-9a-f]{64}$/, '64 hex digits');
+  if (fields.lufs !== null) number(fields.lufs, `${path}.lufs`, -200, 100);
+  number(fields.peak, `${path}.peak`, 0, 1e6);
+}
+
 /**
  * Null when `value` is a valid `ExportJob`; otherwise what is wrong with the first bad field,
  * in English, starting with its path (for example `video.fps must be one of 30, 60, 120, 240`),
@@ -114,15 +122,12 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
  */
 export function checkExportJob(value: unknown): string | null {
   return firstProblem(() => {
-    const fields = object(value, 'job', [
-      'version',
-      'source',
-      'look',
-      'timeline',
-      'video',
-      'output',
-      'online',
-    ]);
+    const fields = object(
+      value,
+      'job',
+      ['version', 'source', 'look', 'timeline', 'video', 'output', 'online'],
+      ['loudness'],
+    );
     if (fields.version !== EXPORT_JOB_VERSION) {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
@@ -138,5 +143,8 @@ export function checkExportJob(value: unknown): string | null {
       (fields.video as { fps: number }).fps,
     );
     checkExportOnline(fields.online, 'online');
+    if (fields.loudness !== undefined && fields.loudness !== null) {
+      checkExportLoudness(fields.loudness, 'loudness');
+    }
   });
 }

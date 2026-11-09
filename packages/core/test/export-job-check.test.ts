@@ -403,4 +403,22 @@ describe('checkExportJob', () => {
     });
     expect(checkExportJob(job)).toBeNull();
   });
+
+  it('takes the loudness the preview measured, which is optional, and checks it', () => {
+    const KEY = 'ab'.repeat(32);
+    const job = sampleExportJob();
+    expect(checkExportJob({ ...job, loudness: { key: KEY, lufs: -17.5, peak: 0.8 } })).toBeNull();
+    expect(checkExportJob({ ...job, loudness: { key: KEY, lufs: null, peak: 0 } })).toBeNull();
+    expect(checkExportJob({ ...job, loudness: null })).toBeNull();
+    expect(checkExportJob(job)).toBeNull();
+    for (const bad of [
+      { key: 'short', lufs: -17.5, peak: 0.8 },
+      { key: KEY, lufs: 'loud', peak: 0.8 },
+      { key: KEY, lufs: -17.5, peak: -1 },
+      { key: KEY, lufs: -17.5 },
+      { key: KEY, lufs: -17.5, peak: 0.8, extra: 1 },
+    ]) {
+      expect(checkExportJob({ ...job, loudness: bad }), JSON.stringify(bad)).toMatch(/^loudness/);
+    }
+  });
 });

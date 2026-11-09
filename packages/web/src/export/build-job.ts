@@ -10,7 +10,7 @@
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { AssetInfo, ExportJob, ExportOnline, ExportSource } from '@ord/core';
+import type { AssetInfo, ExportJob, ExportLoudness, ExportOnline, ExportSource } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
@@ -23,7 +23,11 @@ export interface ExportJobInput {
   source: ExportSource;
   prefs: Prefs;
   /** The studio's project of the play. */
-  project: ProjectVideo & { readonly timeline: EditTimeline };
+  project: ProjectVideo & {
+    readonly timeline: EditTimeline;
+    /** What the preview measured of the loudness of the whole video's mix; the job carries it. */
+    readonly loudness?: ExportLoudness | null;
+  };
   /** Whether the player hides the HUD (H): the video then shows the playfield only. */
   hudHidden?: boolean;
   /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
@@ -64,5 +68,6 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     video: defaults.video,
     output: { ...defaults.output, range: null },
     online: { ...online, avatars: drawnAvatars(online, layout, timeline) },
+    ...(project.loudness == null ? {} : { loudness: project.loudness }),
   });
 }

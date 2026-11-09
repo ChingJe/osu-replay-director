@@ -7,10 +7,13 @@
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { mixMediaOf } from './audio/media-sources.ts';
 import { finishMix } from './audio/loudness.ts';
+import type { LoudnessMeasurement } from './audio/loudness.ts';
+import { mixKey } from './audio/mix-key.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import { mix } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
@@ -42,6 +45,24 @@ export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
   const samples = new Map<string, Pcm>();
   for (const [url, pcm] of decoded) if (pcm !== null) samples.set(url, pcm);
   return samples;
+}
+
+/**
+ * The loudness the preview measured for this mix, when the export may use it instead of measuring:
+ * the whole video is exported (a range is measured on its own) and the preview's measure is of a
+ * mix with the same key as `plan`'s. Null otherwise.
+ */
+export async function reusableLoudness(
+  job: Pick<ExportJob, 'loudness'> & { readonly output: Pick<ExportJob['output'], 'range'> },
+  plan: MixPlan,
+): Promise<LoudnessMeasurement | null> {
+  const { loudness } = job;
+  if (loudness == null || job.output.range !== null) return null;
+  if (loudness.key !== (await mixKey(plan))) return null;
+  return {
+    integratedLufs: loudness.lufs === null ? Number.NEGATIVE_INFINITY : loudness.lufs,
+    samplePeak: loudness.peak,
+  };
 }
 
 export interface ExportAudioOptions {
@@ -79,6 +100,7 @@ export async function exportAudio(
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
-  finishMix(pcm, job.timeline.master);
+  const known = job.timeline.master.normalize ? await reusableLoudness(job, plan) : null;
+  finishMix(pcm, job.timeline.master, known);
   return pcm;
 }

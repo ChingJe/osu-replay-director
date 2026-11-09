@@ -69,6 +69,27 @@ describe('buildExportJob', () => {
     }
   });
 
+  it('carries the loudness the preview measured of the whole video’s mix, and nothing when there is none', () => {
+    const loudness = { key: 'cd'.repeat(32), lufs: -16.5, peak: 0.7 };
+    const measured = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: { ...project(), loudness },
+    });
+    expect(measured.loudness).toEqual(loudness);
+    expect(checkExportJob(measured)).toBeNull();
+    // A copy: the job travels and must not share the project's object.
+    expect(measured.loudness).not.toBe(loudness);
+    for (const none of [{ loudness: null }, {}]) {
+      const job = buildExportJob({
+        source: replay,
+        prefs: DEFAULT_PREFS,
+        project: { ...project(), ...none },
+      });
+      expect('loudness' in job).toBe(false);
+    }
+  });
+
   it('builds the same job whatever the listening volumes are: the mix is the project’s', () => {
     const build = (volume: Prefs['volume']) =>
       buildExportJob({ source: auto, prefs: { ...DEFAULT_PREFS, volume }, project: project() });
