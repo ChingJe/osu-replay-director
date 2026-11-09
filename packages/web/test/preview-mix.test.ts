@@ -90,14 +90,19 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
   const begun: FeedStart[] = [];
   const measured: unknown[] = [];
   const gains: number[] = [];
+  /** The id of the measure the sound was last asked for, which its answer carries. */
+  const asked = { id: 0 };
+  let answer = (_result: LoudnessMeasurement | null, _id: number): void => {};
   const heard = {
-    report: (_result: LoudnessMeasurement | null) => {},
+    /** The worker's answer to the measure `id` (by default the last one asked for). */
+    report: (result: LoudnessMeasurement | null, id: number = asked.id) => answer(result, id),
+    asked,
     progress: (_fraction: number) => {},
     estimate: (_estimate: LoudnessMeasurement) => {},
   };
   const sound = {
-    onLoudness: (listener: (result: LoudnessMeasurement | null) => void) => {
-      heard.report = listener;
+    onLoudness: (listener: (result: LoudnessMeasurement | null, id: number) => void) => {
+      answer = listener;
     },
     onProgress: (listener: (fraction: number) => void) => {
       heard.progress = listener;
@@ -114,7 +119,10 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
       added.push({ music, keys: samples.map(([key]) => key) });
     },
     begin: (start: FeedStart) => begun.push(start),
-    measure: (plan: unknown) => measured.push(plan),
+    measure: (plan: unknown) => {
+      if (plan !== null) measured.push(plan);
+      return ++asked.id;
+    },
   };
   const project = {
     timeline: newTimeline(defaultLayout()),
@@ -365,6 +373,66 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
     expect(status.reading).toEqual({ state: 'measuring', progress: 0.5 });
     heard.report(MEASURE);
+    expect(status.reading).toMatchObject({ state: 'measured', lufs: -20 });
+  });
+
+  it('sends the measure once when an edit that leaves the sound alone comes while its files are decoded', async () => {
+    reset();
+    const { mix, measured, current, project, heard, status } = setUp({ normalize: -14 });
+    // The whole mix has a sample no mixing has handed over: its measure waits for it to be decoded.
+    decoding.plans.whole = ['hit', 'late'];
+    const first = mix.refreshLoudness();
+    await vi.waitFor(() => expect(decoding.waiting.has('late')).toBe(true));
+    // An edit of the picture: another time line, the same sound; its refresh finds the same key.
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    const second = mix.refreshLoudness();
+    await settle();
+    await decoded('song', 'hit', 'late');
+    await Promise.all([first, second]);
+    await settle();
+    expect(measured).toHaveLength(1);
+    expect(status.reading).toEqual({ state: 'measuring', progress: null });
+    heard.report(MEASURE);
+    expect(status.reading).toMatchObject({ state: 'measured', lufs: -20 });
+    // "Analyze now" is not held up by a measure that was never sent.
+    await mix.analyze();
+    await settle();
+    expect(measured).toHaveLength(2);
+  });
+
+  it('keeps the answer for the mix it measured, not for the one that came while it was under way', async () => {
+    reset();
+    const kept: { key: string; measure: LoudnessMeasurement }[] = [];
+    const memory: LoudnessMemory = {
+      cache: new LoudnessCache(),
+      provisional: null,
+      keep: (key, measure) => kept.push({ key, measure }),
+    };
+    const { mix, measured, current, project, heard, status, gains } = setUp({
+      normalize: -14,
+      memory,
+    });
+    await measureOnce(mix);
+    expect(measured).toHaveLength(1);
+    const firstAsked = heard.asked.id;
+    // The sound changes (another sample too, which has to be decoded before its measure is sent).
+    decoding.tag = 'b';
+    decoding.plans.whole = ['hit', 'late'];
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    const second = mix.refreshLoudness();
+    await vi.waitFor(() => expect(decoding.waiting.has('late')).toBe(true));
+    // The answer for the first mix arrives now.
+    heard.report({ integratedLufs: -30, samplePeak: 0.1 }, firstAsked);
+    expect(kept).toEqual([]);
+    expect(gains.at(-1)).not.toBeCloseTo(10 ** (16 / 20));
+    await decoded('late');
+    await second;
+    await settle();
+    expect(measured).toHaveLength(2);
+    // The answer for the second is the one that is kept, under the key of the second mix.
+    heard.report(MEASURE);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.measure).toEqual(MEASURE);
     expect(status.reading).toMatchObject({ state: 'measured', lufs: -20 });
   });
 

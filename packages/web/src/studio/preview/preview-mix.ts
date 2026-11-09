@@ -103,8 +103,15 @@ export class PreviewMix {
   /** The measure of the mix as it is (or the project file's, until that is known), and the guess from the song. */
   private known: LoudnessMeasurement | null;
   private estimate: LoudnessMeasurement | null = null;
-  /** The key of the mix being measured and how far the worker is; null when none is. */
-  private pending: string | null = null;
+  /**
+   * The key of the mix as it is now (once worked out), the key of the mix whose plan is being got
+   * ready for the worker, and the measure the worker has been given (its id, and the key of the
+   * mix it was made for). An answer is kept only under the key of the request it answers.
+   */
+  private current: string | null = null;
+  private preparing: string | null = null;
+  private inFlight: { readonly id: number; readonly key: string } | null = null;
+  /** How far the worker is with the measure in flight. */
   private progress: number | null = null;
   /** Whether a measure is being prepared or made (from the claim of a project to its answer). */
   private busy = false;
@@ -127,9 +134,9 @@ export class PreviewMix {
     this.loudness = loudness;
     this.memory = memory;
     this.known = memory.provisional;
-    sound.onLoudness((result) => this.measuredNow(result));
+    sound.onLoudness((result, id) => this.measuredNow(result, id));
     sound.onProgress((fraction) => {
-      if (this.pending === null) return;
+      if (!this.underWay()) return;
       // Told to the percent: the worker reports every second of sound.
       if (this.progress !== null && Math.floor(fraction * 100) === Math.floor(this.progress * 100))
         return;
@@ -176,7 +183,7 @@ export class PreviewMix {
     if (basis !== null) this.tell(normalizationGain(basis, normalize));
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
     // the project that has nothing better to say, and for a measure that is under way.
-    if (this.pending !== null || (this.busy && this.known === null)) {
+    if (this.underWay() || (this.busy && this.known === null)) {
       this.show({ state: 'measuring', progress: this.progress });
     } else if (this.known !== null) this.show(measuredReading(this.known, normalize));
   }
@@ -188,19 +195,34 @@ export class PreviewMix {
     this.sound.setNormalization(gain);
   }
 
-  /** The worker's answer to the measure under way: kept by the key of the mix it was made for. */
-  private measuredNow(result: LoudnessMeasurement | null): void {
-    const key = this.pending;
-    if (key === null) return;
-    this.pending = null;
+  /** Whether a measure of the mix as it is now is being got ready or made. */
+  private underWay(): boolean {
+    return (
+      this.preparing !== null || (this.inFlight !== null && this.inFlight.key === this.current)
+    );
+  }
+
+  /**
+   * The worker's answer to the measure `id`: kept by the key of the mix that measure was made
+   * for, which is the mix as it is now only if nothing has changed the sound since.
+   */
+  private measuredNow(result: LoudnessMeasurement | null, id: number): void {
+    const asked = this.inFlight;
+    if (asked === null || asked.id !== id) return;
+    this.inFlight = null;
+    const now = asked.key === this.current;
+    if (result !== null) {
+      this.memory.cache.set(asked.key, result);
+      if (now) this.memory.keep(asked.key, result);
+    }
+    // The answer is of a mix that is not the one now: it is kept for the day it is, and no more.
+    if (!now) return;
     this.progress = null;
     this.busy = false;
     if (result === null) {
       this.show({ state: 'failed' });
       return;
     }
-    this.memory.cache.set(key, result);
-    this.memory.keep(key, result);
     this.known = result;
     this.targetChanged();
   }
@@ -333,7 +355,7 @@ export class PreviewMix {
     } catch (error) {
       if (this.measured === mine) {
         this.measured = null;
-        this.pending = null;
+        this.preparing = null;
         this.busy = false;
         this.show({ state: 'failed' });
       }
@@ -371,9 +393,15 @@ export class PreviewMix {
     if (!wasBusy) return;
     // Turned on again, the project is measured again: it is not the one measured.
     this.measured = null;
-    if (this.pending === null) return;
-    this.pending = null;
+    this.preparing = null;
     this.progress = null;
+    this.giveUpMeasure();
+  }
+
+  /** Tells the worker to stop measuring, if it is. */
+  private giveUpMeasure(): void {
+    if (this.inFlight === null) return;
+    this.inFlight = null;
     this.sound.measure(null);
   }
 
@@ -402,31 +430,36 @@ export class PreviewMix {
     if (this.measured !== mine || this.disposed) return;
     const fresh = this.fresh;
     this.fresh = false;
+    this.current = key;
     const cached = fresh ? undefined : this.memory.cache.get(key);
     if (cached !== undefined) {
-      // Measured for this very sound before: nothing to measure.
-      if (this.pending !== null) this.sound.measure(null);
-      this.pending = null;
+      // Measured for this very sound before: nothing to measure, and what is under way is not wanted.
+      this.preparing = null;
       this.progress = null;
+      this.giveUpMeasure();
       this.busy = false;
       this.known = cached;
       this.memory.keep(key, cached);
       this.targetChanged();
       return;
     }
-    // The same mix is being measured already (an edit that left its sound alone): it goes on.
-    if (this.pending === key) {
+    // The same mix is being measured, or got ready for it, already (an edit that left its sound
+    // alone): the one that is on its way sends it.
+    if (this.preparing === key || this.inFlight?.key === key) {
       this.targetChanged();
       return;
     }
-    this.pending = key;
+    // Another mix: what is under way is of no use any more.
+    this.giveUpMeasure();
+    this.preparing = key;
     this.progress = null;
     this.targetChanged();
     const assets = await this.assetsFor([plan], media.sounds);
-    // The mix was given up while the files were decoded: its worker is gone.
-    if (this.measured !== mine || this.disposed) return;
+    // The mix was given up, or another one took its place, while the files were decoded.
+    if (this.preparing !== key || this.disposed) return;
     this.handOver(assets);
-    this.sound.measure(plan);
+    this.preparing = null;
+    this.inFlight = { id: this.sound.measure(plan), key };
   }
 
   /** `url` decoded, once however often it is asked for (a mixing that is given up leaves it decoded for the next). */

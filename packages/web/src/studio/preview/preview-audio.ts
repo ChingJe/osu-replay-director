@@ -24,14 +24,14 @@ export interface PreviewSound {
   /**
    * Has the whole mix of `plan` mixed and measured in the background, as the export measures it;
    * the answer comes to `onLoudness`. A measure under way is given up for it; without a plan it
-   * is only given up.
+   * is only given up. Returns the id of the measure, which its answer carries.
    */
-  measure(plan: MixPlan | null): void;
+  measure(plan: MixPlan | null): number;
   /**
    * Calls `listener` with what the latest `measure` found (null: the mix could not be measured),
    * once it is known; a measure given up for a newer one reports nothing.
    */
-  onLoudness(listener: (result: LoudnessMeasurement | null) => void): void;
+  onLoudness(listener: (result: LoudnessMeasurement | null, id: number) => void): void;
   /** Calls `listener` with how much of the latest `measure` is done, 0–1, as it goes. */
   onProgress(listener: (fraction: number) => void): void;
   /** Calls `listener` with a guess at the mix's loudness from the song alone, once the song is there. */
@@ -71,7 +71,8 @@ export class PreviewAudio implements PreviewSound {
   private readonly bank = new LevelBank();
   private tick: Tick | null = null;
   private measures = 0;
-  private loudnessListener: ((result: LoudnessMeasurement | null) => void) | null = null;
+  private loudnessListener: ((result: LoudnessMeasurement | null, id: number) => void) | null =
+    null;
   private progressListener: ((fraction: number) => void) | null = null;
   private estimateListener: ((estimate: LoudnessMeasurement) => void) | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
@@ -98,7 +99,7 @@ export class PreviewAudio implements PreviewSound {
       // An answer to a measure that a newer one has replaced says nothing of the project now.
       else if (message.id !== this.measures) return;
       else if (message.type === 'progress') this.progressListener?.(message.fraction);
-      else this.loudnessListener?.(message.result);
+      else this.loudnessListener?.(message.result, message.id);
     };
   }
 
@@ -151,11 +152,13 @@ export class PreviewAudio implements PreviewSound {
     this.toWorklet({ type: 'clear' });
   }
 
-  measure(plan: MixPlan | null): void {
-    this.toWorker({ type: 'measure', id: ++this.measures, plan });
+  measure(plan: MixPlan | null): number {
+    const id = ++this.measures;
+    this.toWorker({ type: 'measure', id, plan });
+    return id;
   }
 
-  onLoudness(listener: (result: LoudnessMeasurement | null) => void): void {
+  onLoudness(listener: (result: LoudnessMeasurement | null, id: number) => void): void {
     this.loudnessListener = listener;
   }
 

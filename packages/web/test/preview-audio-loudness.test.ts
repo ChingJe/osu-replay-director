@@ -66,11 +66,16 @@ describe('the preview sound’s loudness answers', () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
     const sound = await PreviewAudio.create();
     const heard: (LoudnessMeasurement | null)[] = [];
-    sound.onLoudness((result) => heard.push(result));
-    sound.measure(plan);
-    sound.measure(plan);
+    const heardIds: number[] = [];
+    sound.onLoudness((result, id) => {
+      heard.push(result);
+      heardIds.push(id);
+    });
+    const returned = [sound.measure(plan), sound.measure(plan)];
     const worker = workers[0]!;
     const ids = worker.sent.filter((message) => message.type === 'measure').map((m) => m.id!);
+    // The id the page keeps for the request is the one its answer carries.
+    expect(returned).toEqual(ids);
     expect(ids).toHaveLength(2);
     expect(ids[1]).not.toBe(ids[0]);
     // The older measure's answer arrives late: it says nothing of the project now.
@@ -78,6 +83,7 @@ describe('the preview sound’s loudness answers', () => {
     expect(heard).toEqual([]);
     worker.say({ type: 'loudness', id: ids[1], result: { integratedLufs: -20, samplePeak: 0.2 } });
     expect(heard).toEqual([{ integratedLufs: -20, samplePeak: 0.2 }]);
+    expect(heardIds).toEqual([ids[1]]);
     // A measure that failed answers null.
     sound.measure(plan);
     const latest = worker.sent.filter((message) => message.type === 'measure').at(-1)!.id!;
