@@ -28,7 +28,7 @@ interface AudioTestHooks {
 const PLAYS_AT_ONCE_MS = 2500;
 
 /** How long the window stays hidden in the test of a window that was away. */
-const HIDDEN_MS = 1500;
+const HIDDEN_MS = 3500;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -144,8 +144,8 @@ describe('playing again after leaving the window', () => {
   it('plays at once with Space after the window was hidden and the audio clock lost time', async () => {
     const { app } = launched;
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
-    // Long enough for no audio-clock sample to be taken in between (the clock starts its
-    // estimate again after a gap of 250 ms); the stretch that the clock "lost" is set below.
+    // The audio clock cannot lose more time than passed, so the window stays hidden longer than
+    // the 3 s that the clock is held back below.
     await page.waitForTimeout(HIDDEN_MS);
     // Meanwhile the audio clock fell 3 s behind the system clock (a device
     // that slept, an audio thread that was throttled).
