@@ -635,7 +635,8 @@ describeWithFfmpeg('the elements of the scenes', () => {
     ]);
     const shown = withLayout(listed, (layout) => {
       const element = layout.elements.find((entry) => entry.id === id)!;
-      element.options = { ...element.options, audio: 'mix', volume: 100 };
+      // A new video plays once; the colours below follow it as it loops.
+      element.options = { ...element.options, audio: 'mix', volume: 100, loop: true };
     });
     // No fade in: the results' first frame shows the video at full opacity.
     const results = shown.look.scenes.results;

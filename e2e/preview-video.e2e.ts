@@ -253,6 +253,13 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
   id = await addElement(page, 'video');
+  // A new video plays once; these checks follow the colours as it loops.
+  await page.click('[data-switch="option-loop"]');
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-switch="option-loop"]')?.getAttribute('aria-checked') ===
+      'true',
+  );
 }, 180_000);
 
 afterAll(async () => {
