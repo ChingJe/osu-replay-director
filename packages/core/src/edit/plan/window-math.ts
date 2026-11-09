@@ -17,16 +17,16 @@ export const MAX_GHOST_STEP_MS = 180;
 export const TIME_JUMP_DIM_SHARE = 0.2;
 
 /**
- * `value` held between `min` and `max`. The order of the two bounds only matters when `min` is
- * above `max`: this gives `max` there, where the `clamp` of `math.ts` gives `min`.
+ * `value` held between `min` and `max`. Unlike the `clamp` of `math.ts` it gives `max` when `min`
+ * is above `max` (the clip's in point past the end of its scene, say): the upper bound wins.
  */
-export function clamp(value: number, min: number, max: number): number {
+export function clampMaxWins(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
 /** How far `x` is through `length`, 0–1 (1 when there is no length). */
 export function fraction(x: number, length: number): number {
-  return length > 0 ? clamp(x / length, 0, 1) : 1;
+  return length > 0 ? clampMaxWins(x / length, 0, 1) : 1;
 }
 
 /** Eases in and out (quadratic), 0–1 to 0–1. */
@@ -41,5 +41,5 @@ export function fadeBlack(u: number): number {
 
 /** A time skip's dimming `u` through its window: in over the first fifth, out over the last. */
 export function timeJumpDim(u: number): number {
-  return clamp(Math.min(u / TIME_JUMP_DIM_SHARE, (1 - u) / TIME_JUMP_DIM_SHARE), 0, 1);
+  return clampMaxWins(Math.min(u / TIME_JUMP_DIM_SHARE, (1 - u) / TIME_JUMP_DIM_SHARE), 0, 1);
 }

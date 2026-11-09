@@ -19,7 +19,7 @@ import { playEnd } from '../play-facts.ts';
 import type { Join } from '../transition.ts';
 import { cardMix } from './card-mix.ts';
 import { copyPlacement } from './placement.ts';
-import { clamp, fraction } from './window-math.ts';
+import { clampMaxWins, fraction } from './window-math.ts';
 import { playTime } from './windows.ts';
 import type { PlayLayer } from './windows.ts';
 
@@ -67,7 +67,7 @@ export function cardTimeAt(
   edges: CardTime['edges'],
 ): CardTime {
   const sceneDuration = clip.inPoint + clip.duration;
-  const sceneTime = clamp(clip.inPoint + (t - clip.start), clip.inPoint, sceneDuration);
+  const sceneTime = clampMaxWins(clip.inPoint + (t - clip.start), clip.inPoint, sceneDuration);
   return { scene: clip.scene, sceneTime, sceneDuration, edges };
 }
 
@@ -87,7 +87,7 @@ function playTimeIn(
     position === 'right'
       ? clip.inPoint
       : Math.max(clip.inPoint, clip.outPoint - frameMs * clockRate);
-  return clamp(held, play.start, playEnd(play));
+  return clampMaxWins(held, play.start, playEnd(play));
 }
 
 export function cardWindowLayers(input: CardWindowInput): CardWindowLayers {

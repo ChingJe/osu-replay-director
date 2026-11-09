@@ -6,7 +6,7 @@
 
 import { clipDuration } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
-import { clamp } from './window-math.ts';
+import { clampMaxWins } from './window-math.ts';
 
 /**
  * The factor a clip's fades give its opacity at video time `t`: 1 outside the fades, rising
@@ -20,9 +20,9 @@ export function clipFade(clip: Readonly<VideoClip>, clockRate: number, t: number
   if (fadeInMs === 0 && fadeOutMs === 0) return 1;
   const rel = t - clip.start;
   let factor = 1;
-  if (fadeInMs > 0) factor = clamp(rel / fadeInMs, 0, 1);
+  if (fadeInMs > 0) factor = clampMaxWins(rel / fadeInMs, 0, 1);
   if (fadeOutMs > 0) {
-    factor *= clamp((clipDuration(clip, clockRate) - rel) / fadeOutMs, 0, 1);
+    factor *= clampMaxWins((clipDuration(clip, clockRate) - rel) / fadeOutMs, 0, 1);
   }
   return factor;
 }
@@ -44,6 +44,9 @@ export function fadeToBlack(
   const end = Math.min(videoMs, Math.max(start, range.end));
   const length = Math.min(range.fadeMs, (end - start) / 2);
   if (!(length > 0)) return 0;
-  const shown = Math.min(clamp((t - start) / length, 0, 1), clamp((end - t) / length, 0, 1));
+  const shown = Math.min(
+    clampMaxWins((t - start) / length, 0, 1),
+    clampMaxWins((end - t) / length, 0, 1),
+  );
   return 1 - shown;
 }

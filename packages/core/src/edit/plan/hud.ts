@@ -9,7 +9,7 @@ import type { HudBlend } from '../play-facts.ts';
 import { cardMix } from './card-mix.ts';
 import type { Incoming, Presence } from './presence.ts';
 import {
-  clamp,
+  clampMaxWins,
   ease,
   fadeBlack,
   fraction,
@@ -23,7 +23,7 @@ const NO_HUD: Readonly<HudBlend> = Object.freeze({ opacity: 0, carry: null });
 
 /** The beatmap time the numbers run from after a cut: where the clip before it ended, within the play. */
 function carryFrom(leftOutPoint: number, play: Readonly<PlayExtent>): number {
-  return clamp(leftOutPoint, play.start, playEnd(play));
+  return clampMaxWins(leftOutPoint, play.start, playEnd(play));
 }
 
 /** The HUD after the join `incoming` into a gameplay clip has ended (and while it is still settling). */

@@ -10,7 +10,7 @@ import { playEnd } from '../play-facts.ts';
 import type { Join } from '../transition.ts';
 import { copyPlacement } from './placement.ts';
 import {
-  clamp,
+  clampMaxWins,
   ease,
   fadeBlack,
   fraction,
@@ -49,7 +49,7 @@ export function playTime(
   clockRate: number,
   play: Readonly<PlayExtent>,
 ): number {
-  return clamp(clip.inPoint + (t - clip.start) * clockRate, play.start, playEnd(play));
+  return clampMaxWins(clip.inPoint + (t - clip.start) * clockRate, play.start, playEnd(play));
 }
 
 function playLayer(
@@ -101,7 +101,7 @@ export function windowLayers(input: WindowInput): WindowLayers {
       const perVideoMs = (to - from) / join.duration;
       const layer = playLayer(
         current,
-        clamp(from + (to - from) * u, play.start, playEnd(play)),
+        clampMaxWins(from + (to - from) * u, play.start, playEnd(play)),
         input,
         {
           ghost: {
@@ -116,7 +116,7 @@ export function windowLayers(input: WindowInput): WindowLayers {
       // Each half freezes the picture at the window's edge on its side.
       const frozen =
         time < join.cut ? left.outPoint - half * clockRate : right.inPoint + half * clockRate;
-      const layer = playLayer(current, clamp(frozen, play.start, playEnd(play)), input);
+      const layer = playLayer(current, clampMaxWins(frozen, play.start, playEnd(play)), input);
       const cover: Layer = {
         kind: 'cover',
         track: input.track,
