@@ -174,8 +174,11 @@ export class PreviewMix {
     }
     const basis = this.known ?? this.estimate;
     if (basis !== null) this.tell(normalizationGain(basis, normalize));
-    if (this.busy) this.show({ state: 'measuring', progress: this.progress });
-    else if (this.known !== null) this.show(measuredReading(this.known, normalize));
+    // A measure of a mix that is the same as one known is no news: the line says Measuring… for
+    // the project that has nothing better to say, and for a measure that is under way.
+    if (this.pending !== null || (this.busy && this.known === null)) {
+      this.show({ state: 'measuring', progress: this.progress });
+    } else if (this.known !== null) this.show(measuredReading(this.known, normalize));
   }
 
   /** Tells the sound its gain, unless it has it already. */

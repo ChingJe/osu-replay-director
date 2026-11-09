@@ -299,6 +299,19 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
   });
 
+  it('keeps saying what it measured while an edit of the picture is looked at, not Measuring…', async () => {
+    reset();
+    const { mix, current, project, heard, status } = setUp({ normalize: -14 });
+    await measureOnce(mix, MEASURE, heard);
+    const seen: string[] = [];
+    status.subscribe(() => seen.push(status.reading.state));
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    await mix.refreshLoudness();
+    await settle();
+    expect(seen).not.toContain('measuring');
+    expect(status.reading.state).toBe('measured');
+  });
+
   it('does not measure a sound again when the mix goes back to it (undo), and keeps the gain of each', async () => {
     reset();
     const { mix, measured, current, project, heard, gains } = setUp({ normalize: -14 });
