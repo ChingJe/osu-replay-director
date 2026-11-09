@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { clockRate } from '@ord/core';
-import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
+import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';

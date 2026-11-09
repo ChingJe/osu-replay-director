@@ -8,7 +8,7 @@ import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
-import { programClipsOf } from '../test-support/edit-timeline.ts';
+import { programClipsOf } from './edit-timeline.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';

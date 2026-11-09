@@ -10,8 +10,8 @@ import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
-import { programTimeline } from './program-settings.ts';
-import type { ProgramClip, ProgramSettings } from './program-settings.ts';
+import { programTimeline } from '../test-support/program-settings.ts';
+import type { ProgramClip, ProgramSettings } from '../test-support/program-settings.ts';
 
 /**
  * The play of the synthetic map the end-to-end tests export, Auto without mods: it starts at the

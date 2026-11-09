@@ -14,7 +14,7 @@ import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { withLayout } from '../test-support/edit-timeline.ts';
+import { withLayout } from './edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {

@@ -32,7 +32,7 @@ import type { ExportJob, ExportQueueItem, PlacedElement, SceneKind } from '@ord/
 import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { withLayout } from '../test-support/edit-timeline.ts';
+import { withLayout } from './edit-timeline.ts';
 import { osrFile } from '../test-support/osr.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

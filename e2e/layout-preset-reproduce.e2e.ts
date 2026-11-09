@@ -10,7 +10,7 @@ import { BUILTIN_STYLES, LAYOUT_PRESET_PARTS, applyLayoutPresetToJob, skinByName
 import type { ExportJob, LayoutPreset } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
+import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sampleLayoutPreset } from '../test-support/layout-presets.ts';

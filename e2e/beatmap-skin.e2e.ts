@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
+import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

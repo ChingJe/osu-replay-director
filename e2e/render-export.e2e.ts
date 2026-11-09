@@ -14,7 +14,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
-import { SYNTHETIC_FACTS, editTimelineOf, syntheticFacts } from '../test-support/edit-timeline.ts';
+import { SYNTHETIC_FACTS, editTimelineOf, syntheticFacts } from './edit-timeline.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';

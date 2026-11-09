@@ -12,7 +12,7 @@ import type { GameplayClip, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { editTimelineOf } from '../test-support/edit-timeline.ts';
+import { editTimelineOf } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {

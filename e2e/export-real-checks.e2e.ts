@@ -30,7 +30,7 @@ import type {
 } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { editTimelineOf, longPlayFacts, programClipsOf } from '../test-support/edit-timeline.ts';
+import { editTimelineOf, longPlayFacts, programClipsOf } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
