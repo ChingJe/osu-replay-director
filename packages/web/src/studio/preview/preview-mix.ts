@@ -97,6 +97,11 @@ export class PreviewMix {
    */
   async refreshLoudness(): Promise<void> {
     const project = this.project();
+    // Not normalised: nothing is measured, so the sound files of the clips are not decoded for it.
+    if (project.normalize === null) {
+      this.stopMeasuring(project);
+      return;
+    }
     const sounds = this.soundsOf();
     const media = await mixMediaOf(
       { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
@@ -190,19 +195,8 @@ export class PreviewMix {
    * mixing came before is not applied (the newer one measures again).
    */
   private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
-    const key = JSON.stringify([project.normalize, [...project.offline]]);
-    const last = this.measured;
-    if (
-      last !== null &&
-      last.timeline === project.timeline &&
-      last.layout === project.layout &&
-      last.key === key
-    ) {
-      return;
-    }
-    const mine = { timeline: project.timeline, layout: project.layout, key };
-    this.measured = mine;
-    this.loudness.set({ state: project.normalize === null ? 'none' : 'measuring' });
+    const mine = this.claim(project);
+    if (mine === null) return;
     try {
       await this.measureWhole(mine, project, sounds, media);
     } catch (error) {
@@ -213,6 +207,32 @@ export class PreviewMix {
       }
       throw error;
     }
+  }
+
+  /**
+   * Takes the measure of `project` on, unless the loudness was measured for it already; null then.
+   * What it returns says which measure is the latest (`this.measured`).
+   */
+  private claim(project: MixProject): { timeline: unknown; layout: unknown; key: string } | null {
+    const key = JSON.stringify([project.normalize, [...project.offline]]);
+    const last = this.measured;
+    if (
+      last !== null &&
+      last.timeline === project.timeline &&
+      last.layout === project.layout &&
+      last.key === key
+    ) {
+      return null;
+    }
+    const mine = { timeline: project.timeline, layout: project.layout, key };
+    this.measured = mine;
+    this.loudness.set({ state: project.normalize === null ? 'none' : 'measuring' });
+    return mine;
+  }
+
+  /** The mix is not normalised: nothing is measured, and the worker is told to stop measuring. */
+  private stopMeasuring(project: MixProject): void {
+    if (this.claim(project) !== null) this.sound.measure(null, null);
   }
 
   private async measureWhole(

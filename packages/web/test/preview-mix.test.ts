@@ -22,6 +22,10 @@ const decoding = vi.hoisted(() => ({
   plans: { range: ['hit'], whole: ['hit'] },
   /** Whether the plan of the whole video cannot be made. */
   failWhole: false,
+  /** How many times the sound files of the clips were asked for. */
+  mediaCalls: 0,
+  /** What each call of the media decoder waits for, in turn (none: it answers at once). */
+  mediaWaits: [] as Promise<void>[],
 }));
 
 vi.mock('../src/export/export-audio.ts', () => ({
@@ -52,7 +56,11 @@ vi.mock('../src/export/audio/audio-plan.ts', () => ({
   },
 }));
 vi.mock('../src/export/audio/media-sources.ts', () => ({
-  mixMediaOf: async () => ({ files: new Map(), sounds: new Map(), gainOf: () => 1 }),
+  mixMediaOf: async () => {
+    decoding.mediaCalls++;
+    await decoding.mediaWaits.shift();
+    return { files: new Map(), sounds: new Map(), gainOf: () => 1 };
+  },
 }));
 
 const pcm = (): Pcm => ({ sampleRate: 48_000, channels: [new Float32Array(10)] });
@@ -108,6 +116,8 @@ function reset(): void {
   decoding.plans.range = ['hit'];
   decoding.plans.whole = ['hit'];
   decoding.failWhole = false;
+  decoding.mediaCalls = 0;
+  decoding.mediaWaits.length = 0;
 }
 
 const settle = (): Promise<void> => sleep(0);
@@ -280,5 +290,19 @@ describe('the loudness reading', () => {
     await expect(mix.refreshLoudness()).rejects.toThrow('no plan');
     expect(status.reading).toEqual({ state: 'failed' });
     vi.restoreAllMocks();
+  });
+
+  it('does not decode the sound files of the clips while the mix is not normalised', async () => {
+    reset();
+    const { mix, measured, current, project } = setUp({ normalize: null });
+    await mix.refreshLoudness();
+    // An edit (another time line) and a request to measure again.
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    await mix.refreshLoudness();
+    await mix.analyze();
+    expect(decoding.mediaCalls).toBe(0);
+    expect(decoding.asked).toEqual([]);
+    // The worker is told, once per project, that nothing is measured.
+    expect(measured).toEqual([null, null, null]);
   });
 });
