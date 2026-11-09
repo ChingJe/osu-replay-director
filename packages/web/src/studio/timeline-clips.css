@@ -1,0 +1,279 @@
+/* Rows of a group: a colour band at the left of the headers, a tinted lane, a closing line. */
+.tl-row--group,
+.tl-row--member {
+  --gc: var(--color-border);
+}
+.tl-row--group .tl-head,
+.tl-row--member .tl-head {
+  box-shadow: inset 3px 0 0 var(--gc);
+}
+.tl-row--member .tl-head {
+  padding-left: 14px;
+}
+.tl-row--member .tl-lane,
+.tl-row--group .tl-lane {
+  background: color-mix(in srgb, var(--gc) 9%, transparent);
+}
+.tl-row--tail {
+  border-bottom: 2px solid var(--gc);
+  margin-bottom: 3px;
+}
+.tl-row[data-dragging='true'] {
+  opacity: 0.45;
+}
+.tl-row[data-lit] .tl-head {
+  background: color-mix(in srgb, var(--gc, var(--color-accent)) 30%, var(--color-surface-2));
+}
+.tl-row[data-lit='onto'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.tl-dropline {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  height: 2px;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+.tl-dropline[data-indent='false'] {
+  background: var(--color-warning);
+}
+.tl-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-warning);
+  z-index: 7;
+  pointer-events: none;
+}
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-playhead);
+  z-index: 7;
+  pointer-events: none;
+}
+.tl-clip {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 3px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-top: 2px solid var(--clip, var(--color-text-3));
+  border-radius: 2px;
+  background: var(--color-surface-4);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.tl-clip--game {
+  --clip: var(--color-group-gameplay);
+  background: #26292b;
+}
+.tl-clip--scene {
+  --clip: var(--color-group-scene);
+  background: #2a2822;
+}
+.tl-clip--fail {
+  --clip: var(--color-judge-miss);
+  background: #2c2023;
+}
+.tl-clip--element {
+  --clip: var(--color-accent);
+  background: #232738;
+}
+.tl-clip--media {
+  --clip: var(--color-success);
+  background: #1f2d27;
+}
+.tl-clip[data-disabled='true'] {
+  opacity: 0.4;
+}
+.tl-clip[data-locked='true'] {
+  cursor: not-allowed;
+}
+.tl-clip[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.tl-clip[data-partner='true'] {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: -2px;
+}
+/* The part of a clip past the end of its file: hatched (the last frame stays, or silence). */
+.tl-spent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    rgba(255, 255, 255, 0.16) 5px 6px
+  );
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+/* The part of an element clip where its element cannot be seen (the game does not show it then): dimmed. */
+.tl-unseen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--color-surface-1, #14161a) 62%, transparent);
+  pointer-events: none;
+}
+/* A clip whose file is missing: red, with red stripes over the whole clip. */
+.tl-clip[data-offline='true'] {
+  --clip: var(--color-danger, #e5484d);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(229, 72, 77, 0.28) 0 6px,
+    rgba(229, 72, 77, 0.1) 6px 12px
+  );
+}
+.tl-clip[data-offline='true'] .tl-clip__name {
+  color: var(--color-danger, #e5484d);
+}
+.tl-clip__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-clip__tag {
+  color: var(--clip, var(--color-text-3));
+  font: 700 9px/1 var(--font-mono);
+}
+.tl-offset {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(242, 184, 75, 0.9);
+  color: #000;
+  font: 700 9.5px/13px var(--font-mono);
+}
+.tl-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 6px;
+  cursor: ew-resize;
+}
+.tl-clip[data-kind='gameplay'] .tl-edge {
+  top: 16px;
+}
+.tl-edge--start {
+  left: 0;
+}
+.tl-edge--end {
+  right: 0;
+}
+.tl-edge:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.tl-gap {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    rgba(255, 255, 255, 0.05) 4px 5px
+  );
+  border-radius: 2px;
+  cursor: pointer;
+}
+.tl-gap[aria-selected='true'] {
+  outline: 1px solid var(--color-accent);
+}
+.tl-unit {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--gc) 30%, var(--color-surface-3));
+  border: 1px solid var(--gc);
+  cursor: pointer;
+}
+.tl-unit[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.tl-unit__stripe {
+  position: absolute;
+  height: 3px;
+  background: var(--clip, var(--color-text-3));
+  border: 0;
+  opacity: 0.8;
+}
+.tl-unit__label {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-surface-1) 80%, transparent);
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-unit__label em {
+  color: var(--color-text-3);
+  font-style: normal;
+}
+.tl-window {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: color-mix(in srgb, var(--chip) 22%, transparent);
+  border-left: 1px solid var(--chip);
+  border-right: 1px solid var(--chip);
+  pointer-events: none;
+}
+.tl-hold {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.25) 3px 4px
+  );
+  pointer-events: none;
+}
+.tl-chip {
+  position: absolute;
+  top: 1px;
+  z-index: 3;
+  display: inline-flex;
+  gap: 3px;
+  margin-left: -9px;
+  max-width: 120px;
+  padding: 0 3px;
+  height: 14px;
+  border: 1px solid var(--chip);
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  color: var(--chip);
+  font: 600 9.5px/12px var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

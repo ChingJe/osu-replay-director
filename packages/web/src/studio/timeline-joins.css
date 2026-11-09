@@ -1,0 +1,144 @@
+/* The chip of a join with a card spans its window, with a handle on each edge that can be dragged. */
+.tl-chip--span {
+  margin-left: 0;
+  max-width: none;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-surface-2) 82%, var(--chip));
+}
+.tl-chip__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--chip) 45%, transparent);
+}
+.tl-chip__edge:hover {
+  background: var(--chip);
+}
+.tl-chip__edge--start {
+  left: 0;
+}
+.tl-chip__edge--end {
+  right: 0;
+}
+/* A side that holds one frame while a transition plays, framed with a dashed line. */
+.tl-hold--framed {
+  top: 16px;
+  bottom: 2px;
+  border: 1px dashed var(--color-border-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.1) 3px 4px
+  );
+  color: var(--color-text-3);
+  font: 500 9px/9px var(--font-mono);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.tl-hold--framed span {
+  padding: 0 3px;
+}
+.tl-make-default {
+  position: absolute;
+  top: 1px;
+  z-index: 4;
+  height: 14px;
+  padding: 0 6px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-surface-2) 78%, var(--color-accent));
+  color: var(--color-accent-hover);
+  font: 600 9.5px/12px var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tl-make-default:hover {
+  background: var(--color-surface-4);
+}
+.tl-chip--cut .tl-chip__label {
+  display: none;
+}
+.tl-chip[aria-pressed='true'] {
+  background: var(--color-surface-4);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.tl-status {
+  min-height: 20px;
+  padding: 3px 10px;
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-2);
+  font: 11.5px/14px var(--font-ui);
+}
+/* The draw order list. */
+.tl-order {
+  position: absolute;
+  z-index: 10;
+  top: 34px;
+  right: 8px;
+  width: 360px;
+  max-height: 70%;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.tl-order__head {
+  font-weight: var(--weight-medium);
+  margin-bottom: 4px;
+}
+.tl-order__note {
+  color: var(--color-text-3);
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.tl-order__row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 80px 56px auto;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+}
+.tl-order__rank {
+  font: 600 11px/1 var(--font-mono);
+  color: var(--color-text-3);
+}
+.tl-order__group {
+  color: var(--color-text-3);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-order__field {
+  width: 56px;
+  height: 22px;
+  background: var(--color-field);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font: 11px/1 var(--font-mono);
+}
+
+/* The razor shows where it would cut with a dashed line. */
+.studio-tl[data-tool='razor'] .tl-guide {
+  width: 0;
+  background: none;
+  border-left: 1px dashed var(--color-warning);
+}
+.studio-tl[data-tool='razor'] .tl-clip,
+.studio-tl[data-tool='razor'] .tl-unit {
+  cursor: crosshair;
+}
+
+/* The tracks compact: their names and labels on one line, in a smaller size. */
+.studio-tl[data-density='compact'] .tl-clip__label {
+  padding: 0 6px;
+  font-size: 10px;
+}
+.studio-tl[data-density='compact'] .tl-name,
+.studio-tl[data-density='compact'] .tl-groupname {
+  font-size: 11px;
+}
