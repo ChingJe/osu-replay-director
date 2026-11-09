@@ -8,6 +8,8 @@
  * never repeated as where it is used.
  */
 
+import { formatClockTime } from '@ord/core';
+
 /** The parts of a project outside the layout and the time line, by the key they sit under. */
 const PARTS: Readonly<Record<string, string>> = {
   thumbnail: 'Thumbnail',
@@ -18,12 +20,6 @@ const PARTS: Readonly<Record<string, string>> = {
 
 /** Most uses told of one file. */
 const MAX_USES = 5;
-
-/** `ms` as minutes and seconds (`0:10`). */
-function clock(ms: number): string {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 
 function textOf(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim().slice(0, 60) : null;
@@ -66,7 +62,10 @@ export function usesOf(project: unknown, hash: string): string[] {
     if (Array.isArray(record.clips)) here = { ...here, track: labelOf(record) ?? here.track };
     // A clip of a track: by the track and where it starts.
     else if (typeof record.start === 'number' && context.track !== null) {
-      here = { ...here, label: `${context.track} · ${clock(record.start)}` };
+      here = {
+        ...here,
+        label: `${context.track} · ${formatClockTime(record.start / 1000, 'floor')}`,
+      };
     } else {
       const own = labelOf(record);
       if (own !== null && depth > 0) here = { ...here, label: own };

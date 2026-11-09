@@ -7,6 +7,7 @@
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracyFloor, replayAccuracy } from '../grades.ts';
+import { localDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
 /**
@@ -19,12 +20,6 @@ export function modsToken(mods: readonly AppliedMod[]): string {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-
-/** `YYYY-MM-DD` in local time. */
-export function localDateToken(timestamp: number): string {
-  const date = new Date(timestamp);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /**
  * `YYYY-MM-DD` in the zone `utcOffset` minutes ahead of UTC, so that it is the same on every

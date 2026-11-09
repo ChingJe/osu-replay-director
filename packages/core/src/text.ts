@@ -56,3 +56,30 @@ export function parseRgb(value: string): Rgb | null {
 export function normalizePathSeparators(value: string): string {
   return value.replaceAll('\\', '/');
 }
+
+/** How {@link formatClockTime} turns a fractional number of seconds into whole ones. */
+type ClockRounding = 'floor' | 'round';
+
+/**
+ * A duration as `m:ss` (or `h:mm:ss` with `hours`: the minutes then stop at 59). Negative
+ * durations show as zero. `rounding` says whether a part of a second counts down (`floor`, as a
+ * playing clock does) or to the nearest second (`round`, as a length or a time left does).
+ */
+export function formatClockTime(seconds: number, rounding: ClockRounding, hours = false): string {
+  const whole = Math.max(0, rounding === 'floor' ? Math.floor(seconds) : Math.round(seconds));
+  const rest = String(whole % 60).padStart(2, '0');
+  if (hours) {
+    const hourCount = Math.floor(whole / 3600);
+    const minutes = Math.floor((whole % 3600) / 60);
+    if (hourCount > 0) return `${hourCount}:${String(minutes).padStart(2, '0')}:${rest}`;
+    return `${minutes}:${rest}`;
+  }
+  return `${Math.floor(whole / 60)}:${rest}`;
+}
+
+/** `YYYY-MM-DD` of a timestamp, in local time. */
+export function localDateToken(timestamp: number): string {
+  const date = new Date(timestamp);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

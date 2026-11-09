@@ -1,11 +1,11 @@
 /** Labels of the library screen, and the choice of skin. Pure. */
 
+import { formatClockTime } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 
 /** `m:ss` of a length in ms. */
 export function formatLength(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return formatClockTime(ms / 1000, 'round');
 }
 
 /**

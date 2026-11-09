@@ -1,5 +1,7 @@
 /** How the editors write times and lengths: the video time, a ruler label, a length and an offset. */
 
+import { formatClockTime } from '@ord/core';
+
 /** The video time, to the tenth of a second: `1:05.3` (negative times with a minus). */
 export function formatTenths(ms: number): string {
   const sign = ms < 0 ? '-' : '';
@@ -11,9 +13,9 @@ export function formatTenths(ms: number): string {
 
 /** A time to the second: `1:05`. */
 export function formatSeconds(ms: number): string {
-  const seconds = Math.round(Math.abs(ms) / 1000);
-  const sign = ms < 0 && seconds > 0 ? '-' : '';
-  return `${sign}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const text = formatClockTime(Math.abs(ms) / 1000, 'round');
+  // A time that rounds to zero has no sign.
+  return ms < 0 && text !== '0:00' ? `-${text}` : text;
 }
 
 /** A ruler label: whole seconds as `1:05`, finer ones (`label` under a second) as `1.25 s`. */

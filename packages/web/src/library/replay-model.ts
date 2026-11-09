@@ -1,6 +1,6 @@
 /** How a replay is described on the library screen. Pure. */
 
-import { clockRate } from '@ord/core';
+import { clockRate, localDateToken } from '@ord/core';
 import type { AppliedMod, ReplayInfo } from '@ord/core';
 
 /**
@@ -25,9 +25,7 @@ export function modsWithSpeed(mods: readonly AppliedMod[]): string {
 
 /** A play's date as `YYYY-MM-DD`, in local time. */
 export function formatReplayDate(timestamp: number): string {
-  const date = new Date(timestamp);
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return localDateToken(timestamp);
 }
 
 /** The name to show for a replay's player. */

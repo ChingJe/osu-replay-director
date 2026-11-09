@@ -3,6 +3,7 @@
  * progress in words, the toolbar ring's share, and the queue with a progress report applied.
  */
 
+import { formatClockTime } from '@ord/core';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({
@@ -27,11 +28,7 @@ export function isFinished(item: Pick<ExportQueueItem, 'state'>): boolean {
 
 /** `1:05`, `1:02:03` */
 export function formatDuration(seconds: number): string {
-  const whole = Math.max(0, Math.round(seconds));
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
-  const rest = String(whole % 60).padStart(2, '0');
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+  return formatClockTime(seconds, 'round', true);
 }
 
 /** Share of the work done, 0–1 (the frames rendered); 0 before the video phase. */

@@ -8,7 +8,13 @@
  * left queued stay queued: the render window is only handed this run's jobs (see
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
-import { applyLayoutPresetToJob, checkExportJob, findListed, skinByName } from '@ord/core';
+import {
+  applyLayoutPresetToJob,
+  checkExportJob,
+  findListed,
+  formatClockTime,
+  skinByName,
+} from '@ord/core';
 import type {
   ExportBeatmap,
   ExportJob,
@@ -156,12 +162,6 @@ function isFinished(item: ExportQueueItem): boolean {
   return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
 }
 
-/** `1:05` */
-function formatSeconds(seconds: number): string {
-  const whole = Math.max(0, Math.round(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
 export function progressLine(progress: ExportProgress): string {
   const parts: string[] = [progress.phase];
   if (progress.frames > 0) {
@@ -169,7 +169,8 @@ export function progressLine(progress: ExportProgress): string {
     parts.push(`${progress.frame}/${progress.frames} frames (${percent}%)`);
   }
   if (progress.renderFps !== null) parts.push(`${progress.renderFps.toFixed(1)} fps`);
-  if (progress.etaSeconds !== null) parts.push(`${formatSeconds(progress.etaSeconds)} left`);
+  if (progress.etaSeconds !== null)
+    parts.push(`${formatClockTime(progress.etaSeconds, 'round')} left`);
   return parts.join(', ');
 }
 

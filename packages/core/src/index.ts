@@ -62,6 +62,7 @@ export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
+export { formatClockTime, localDateToken } from './text.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export type { TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';

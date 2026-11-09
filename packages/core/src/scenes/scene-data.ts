@@ -17,6 +17,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
+import { formatClockTime, localDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
 
 // ---------------------------------------------------------------------------
@@ -169,7 +170,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.name':
       return player.name;
     case 'player.playedAt':
-      return player.playedAt === null ? null : formatDate(player.playedAt);
+      return player.playedAt === null ? null : localDateToken(player.playedAt);
     case 'player.country':
       return user?.countryCode ?? null;
     case 'player.globalRank':
@@ -227,7 +228,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
         ? formatPercent(website.passCount / website.playCount)
         : null;
     case 'beatmap.rankedDate':
-      return website?.rankedDate == null ? null : formatDate(website.rankedDate);
+      return website?.rankedDate == null ? null : localDateToken(website.rankedDate);
     case 'beatmap.status':
       return website ? RANK_STATUS_NAMES[website.status] : null;
     case 'play.score':
@@ -309,15 +310,7 @@ function formatPercent(ratio: number): string {
 
 /** `m:ss` of a duration in ms (whole seconds, rounded down). */
 function formatDuration(ms: number): string {
-  const seconds = Math.floor(Math.max(0, ms) / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** `YYYY-MM-DD` of a timestamp, in local time (as the library lists plays). */
-function formatDate(timestamp: number): string {
-  const date = new Date(timestamp);
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return formatClockTime(ms / 1000, 'floor');
 }
 
 /** A difficulty value with up to two decimals and at least one: `4.0`, `9.5`, `10.33`. */
