@@ -51,6 +51,8 @@ import {
 import type { AnswerLimits, Answer } from './http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
+import { TokenKeeper } from './token.ts';
+import type { Contact } from './token.ts';
 
 /**
  * What the IPC handlers use of the API (the `osuApi.*` channels but the link, download and
@@ -118,8 +120,6 @@ export interface OsuApiClientOptions {
 const DEFAULT_BASE_URL = 'https://osu.ppy.sh';
 /** The API version whose JSON the mapping reads (scores in the "solo score" format). */
 const API_VERSION = '20240529';
-/** A token is replaced this long before it expires. */
-const TOKEN_MARGIN_MS = 60_000;
 /** Replay downloads: spaced as the website asks. */
 const DOWNLOAD: ThrottledKind = {
   name: 'replayDownload',
@@ -138,23 +138,8 @@ const REPLAY_LIMITS: AnswerLimits = {
   timeoutMs: 120_000,
 };
 
-interface Token {
-  value: string;
-  expiresAt: number;
-}
-
 /** The query of an API request; a list is sent as repeated `name` parameters. */
 type Query = Record<string, string | number | readonly string[]>;
-
-/** The outcome of the latest contact with the website, for the status. */
-type Contact = Extract<OsuApiState, 'connected' | 'invalidCredentials' | 'unreachable'>;
-
-function unauthorized(): OrdError {
-  return new OrdError(
-    'API_UNAUTHORIZED',
-    'The osu! website refused the client id and secret. Check the OAuth application on the website, then connect again.',
-  );
-}
 
 function notConfigured(): OrdError {
   return new OrdError('API_NOT_CONFIGURED', 'The osu! API is not set up. Connect it in Settings.');
@@ -210,8 +195,7 @@ export class OsuApiClient implements OsuApiService {
   private generation = 0;
   private contact: Contact | null = null;
   private checkedAt: number | null = null;
-  private token: Token | null = null;
-  private tokenRequest: Promise<string> | null = null;
+  private readonly tokens: TokenKeeper;
   /** Answers being fetched, by cache key: the same question asked twice is sent once. */
   private readonly pending = new Map<string, Promise<unknown>>();
   /** Replay downloads under way, by score id. */
@@ -228,6 +212,21 @@ export class OsuApiClient implements OsuApiService {
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.tokens = new TokenKeeper({
+      fetch: this.fetch,
+      limiter: this.limiter,
+      baseUrl: this.baseUrl,
+      now: this.now,
+      log: this.log,
+      check: (response, label) => this.check(response, label),
+      requireCredentials: () => this.requireCredentials(),
+      generation: () => this.generation,
+      contact: () => this.contact,
+      record: (contact) => {
+        this.checkedAt = this.now();
+        this.setContact(contact);
+      },
+    });
   }
 
   async status(): Promise<OsuApiStatus> {
@@ -243,12 +242,11 @@ export class OsuApiClient implements OsuApiService {
         'This system offers no keychain to keep the osu! API secret in.',
       );
     }
-    const token = await this.requestToken(credentials);
+    const token = await this.tokens.request(credentials);
     await this.store.save(credentials);
     this.generation++;
     this.credentials = { clientId: credentials.clientId, clientSecret: credentials.clientSecret };
-    this.token = token;
-    this.tokenRequest = null;
+    this.tokens.adopt(token);
     this.checkedAt = this.now();
     this.setContact('connected');
     return this.snapshot();
@@ -257,9 +255,9 @@ export class OsuApiClient implements OsuApiService {
   async test(): Promise<OsuApiStatus> {
     await this.load();
     if (this.credentials === null) return this.snapshot();
-    this.token = null;
+    this.tokens.invalidate();
     try {
-      await this.freshToken();
+      await this.tokens.fresh();
     } catch (error) {
       // The status tells what happened; only other failures are errors of the test itself.
       const code = error instanceof OrdError ? error.code : null;
@@ -273,8 +271,7 @@ export class OsuApiClient implements OsuApiService {
     await this.store.clear();
     this.generation++;
     this.credentials = null;
-    this.token = null;
-    this.tokenRequest = null;
+    this.tokens.forget();
     this.contact = null;
     this.checkedAt = null;
     this.announce();
@@ -500,86 +497,6 @@ export class OsuApiClient implements OsuApiService {
     return this.credentials;
   }
 
-  /** Asks the website for a token with `credentials` (the client-credentials grant). */
-  private async requestToken(credentials: OsuApiCredentials): Promise<Token> {
-    const label = 'POST /oauth/token';
-    await this.limiter.acquire();
-    const response = await sendRequest(
-      this.fetch,
-      `${this.baseUrl}/oauth/token`,
-      {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          client_id: credentials.clientId,
-          client_secret: credentials.clientSecret,
-          grant_type: 'client_credentials',
-          scope: 'public',
-        }),
-      },
-      label,
-      this.log,
-    );
-    if (response.status === 400 || response.status === 401) {
-      this.log(`osu! API: the website refused the client credentials (HTTP ${response.status}).`);
-      throw unauthorized();
-    }
-    this.check(response, label);
-    const json = readJson(response, label);
-    const { access_token: value, expires_in: expiresIn } = (json ?? {}) as Record<string, unknown>;
-    if (typeof value !== 'string' || value.length === 0) throw unexpectedAnswer('token');
-    if (typeof expiresIn !== 'number' || !(expiresIn > 0)) throw unexpectedAnswer('expires_in');
-    return { value, expiresAt: this.now() + expiresIn * 1000 };
-  }
-
-  /** The token kept for the stored credentials, or a new one. */
-  private async currentToken(): Promise<string> {
-    await this.requireCredentials();
-    if (this.token !== null && this.token.expiresAt - TOKEN_MARGIN_MS > this.now()) {
-      return this.token.value;
-    }
-    // Refused credentials stay refused: asking again would only spend requests.
-    if (this.contact === 'invalidCredentials') throw unauthorized();
-    return this.freshToken();
-  }
-
-  /** Asks for a new token with the stored credentials (one request for all who wait). */
-  private freshToken(): Promise<string> {
-    if (this.tokenRequest !== null) return this.tokenRequest;
-    const request = this.askToken().finally(() => {
-      if (this.tokenRequest === request) this.tokenRequest = null;
-    });
-    this.tokenRequest = request;
-    return request;
-  }
-
-  private async askToken(): Promise<string> {
-    const credentials = await this.requireCredentials();
-    const generation = this.generation;
-    const current = () => generation === this.generation;
-    try {
-      const token = await this.requestToken(credentials);
-      if (current()) {
-        this.token = token;
-        this.checkedAt = this.now();
-        this.setContact('connected');
-      }
-      return token.value;
-    } catch (error) {
-      if (current() && error instanceof OrdError) {
-        if (error.code === 'API_UNAUTHORIZED') {
-          this.token = null;
-          this.checkedAt = this.now();
-          this.setContact('invalidCredentials');
-        } else if (error.code === 'API_UNREACHABLE') {
-          this.checkedAt = this.now();
-          this.setContact('unreachable');
-        }
-      }
-      throw error;
-    }
-  }
-
   /**
    * A GET of an API path with the token; null for a 404. A 401 drops the token and tries once
    * more with a new one; a second refusal fails with API_ERROR and leaves the status alone (only
@@ -593,7 +510,7 @@ export class OsuApiClient implements OsuApiService {
     const label = `GET ${path}`;
     const url = this.apiUrl(path, query);
     for (let attempt = 0; ; attempt++) {
-      const token = await this.currentToken();
+      const token = await this.tokens.current();
       await this.limiter.acquire(options.kind);
       const headers = {
         Accept: options.accept ?? 'application/json',
@@ -602,7 +519,7 @@ export class OsuApiClient implements OsuApiService {
       };
       const response = await this.sendWithToken(url, headers, label, options.limits);
       if (response.status === 401) {
-        if (this.token?.value === token) this.token = null;
+        this.tokens.drop(token);
         if (attempt === 0) continue;
         // The website has just granted a token, so the credentials are good: the refusal is this
         // endpoint's, and must not lock every other request out as refused credentials would.
