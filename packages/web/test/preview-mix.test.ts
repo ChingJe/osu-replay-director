@@ -378,4 +378,64 @@ describe('the loudness reading', () => {
     await expect(mix.analyze()).rejects.toThrow('no sound');
     expect(status.reading).toEqual({ state: 'failed' });
   });
+
+  it('sends nothing to the worker once the mix is given up, whatever it was decoding', async () => {
+    reset();
+    // Still decoding the clips' sounds.
+    const slow = deferred();
+    decoding.mediaWaits.push(slow.promise);
+    const first = setUp({ normalize: -14 });
+    const refresh = first.mix.refreshLoudness();
+    await settle();
+    first.mix.dispose();
+    slow.resolve();
+    await settle();
+    // It asked for nothing more: the worker it would have measured with is gone.
+    expect(decoding.asked).toEqual([]);
+    await refresh;
+    expect(first.measured).toEqual([]);
+    expect(first.added).toEqual([]);
+
+    // Still decoding the song and the samples of the whole mix.
+    const second = setUp({ normalize: -14 });
+    const analysis = second.mix.analyze();
+    await settle();
+    second.mix.dispose();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await Promise.race([analysis, sleep(200)]);
+    await settle();
+    expect(second.measured).toEqual([]);
+    expect(second.added).toEqual([]);
+
+    // A mixing that was decoding when the host went.
+    reset();
+    const third = setUp({ normalize: -14 });
+    const mixing = third.mix.begin(0, 'seek', null);
+    await settle();
+    third.mix.dispose();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await Promise.race([mixing, sleep(200)]);
+    await settle();
+    expect(third.begun).toEqual([]);
+    expect(third.measured).toEqual([]);
+    expect(third.added).toEqual([]);
+  });
+
+  it('plans no mixing once the mix is given up while the clips’ sounds were decoding', async () => {
+    reset();
+    const slow = deferred();
+    decoding.mediaWaits.push(slow.promise);
+    const { mix, begun, added } = setUp({ normalize: -14 });
+    const mixing = mix.begin(0, 'seek', null);
+    await settle();
+    mix.dispose();
+    slow.resolve();
+    await settle();
+    expect(decoding.asked).toEqual([]);
+    await mixing;
+    expect(begun).toEqual([]);
+    expect(added).toEqual([]);
+  });
 });

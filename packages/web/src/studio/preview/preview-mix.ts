@@ -127,7 +127,7 @@ export class PreviewMix {
         this.media,
       );
       // A newer measure came while the sound files were decoded: it measures the project now.
-      if (this.measured !== mine) return;
+      if (this.measured !== mine || this.disposed) return;
       await this.measureWhole(mine, project, sounds, media);
     });
   }
@@ -161,7 +161,7 @@ export class PreviewMix {
       project.offline,
       this.media,
     );
-    if (gen !== this.generation) return;
+    if (gen !== this.generation || this.disposed) return;
     const planFrom = (start: number): FeedPlan | null => {
       // On the sound's own frame grid, so that the plan's time 0 is a whole sample of the video.
       const fromFrame = frameOfMs(Math.max(0, start));
@@ -192,7 +192,7 @@ export class PreviewMix {
       [first, lap].flatMap((entry) => (entry === null ? [] : [entry.plan])),
       media.sounds,
     );
-    if (gen !== this.generation) return;
+    if (gen !== this.generation || this.disposed) return;
     this.handOver(assets);
     this.measure(project, sounds, media).catch((error: unknown) => {
       // The sound plays, as loud as the mix is.
@@ -284,7 +284,8 @@ export class PreviewMix {
       range: null,
     });
     const assets = await this.assetsFor([plan], media.sounds);
-    if (this.measured !== mine) return;
+    // The mix was given up while the files were decoded: its worker is gone.
+    if (this.measured !== mine || this.disposed) return;
     this.handOver(assets);
     this.sound.measure(plan, project.normalize);
   }
