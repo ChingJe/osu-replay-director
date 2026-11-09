@@ -27,8 +27,8 @@ video.
 > nudged; the inspector sets the style, place and options of the selected
 > element or scene; the time line holds the tracks and clips of pictures and
 > sound, the parts of the play that go into the video, and the transitions
-> between them (the intro, results and outro cards and the failure scene
-> included, with card transitions); the mixer sets the levels, fades and the
+> between them (the intro cards (player and beatmap), the results card and
+> the failure scene included, with card transitions); the mixer sets the levels, fades and the
 > loudness of the sound. The Media tab adds your own pictures, videos and
 > sounds, and the thumbnail workspace designs a thumbnail and writes the
 > YouTube title and description from templates. Work is kept as projects,
