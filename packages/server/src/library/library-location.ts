@@ -23,9 +23,7 @@
  *   setting was written, the old folder stays as a second complete copy.
  */
 
-import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import type { Dirent } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import {
   constants,
   copyFile,
@@ -35,14 +33,13 @@ import {
   rm,
   rmdir,
   stat,
-  statfs,
   unlink,
-  writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress, UseCheck } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
+import { hashFile } from '../file-hash.ts';
 import { isLockError, retryWhileLocked } from '../file-locks.ts';
 import {
   caseInsensitiveAt,
@@ -62,6 +59,9 @@ import {
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
+import { freeSpace, isWritable, readTree, underFile } from './move-fs.ts';
+import type { Tree } from './move-fs.ts';
+import { PhaseReporter } from './move-progress.ts';
 
 /**
  * The free space a move leaves on the target's drive, beyond the library's size: 5% of it, at
@@ -70,109 +70,6 @@ import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
  */
 export function spaceMargin(bytes: number): number {
   return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
-}
-
-/** At most one progress report per this many milliseconds (and one at the end of each phase). */
-const PROGRESS_INTERVAL_MS = 100;
-
-/** The files of a folder, relative to it, and their sizes. */
-interface Tree {
-  /** Every folder below the root (not the root), parents before their children. */
-  dirs: string[];
-  files: { path: string; size: number }[];
-  bytes: number;
-}
-
-/**
- * Every file below `root`. A link counts as what it points to when that is a file; links to
- * folders are not followed (what they point to is not the library's).
- */
-async function readTree(root: string): Promise<Tree> {
-  const tree: Tree = { dirs: [], files: [], bytes: 0 };
-  const walk = async (relative: string): Promise<void> => {
-    let entries: Dirent[];
-    try {
-      entries = await readdir(path.join(root, relative), { withFileTypes: true });
-    } catch (error) {
-      if (relative === '' && (error as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw error;
-    }
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    for (const entry of entries) {
-      const child = path.join(relative, entry.name);
-      if (entry.isDirectory()) {
-        tree.dirs.push(child);
-        await walk(child);
-        continue;
-      }
-      // Follows a link (to count what it points to); a link to a folder is not a file.
-      const info = await stat(path.join(root, child)).catch(() => null);
-      if (!info?.isFile()) continue;
-      tree.files.push({ path: child, size: info.size });
-      tree.bytes += info.size;
-    }
-  };
-  await walk('');
-  return tree;
-}
-
-/** The deepest folder of `target` and its parents that exists; null when none does. */
-async function existingAncestor(target: string): Promise<string | null> {
-  let current = target;
-  for (;;) {
-    if (await isFolder(current)) return current;
-    const parent = path.dirname(current);
-    if (parent === current) return null;
-    current = parent;
-  }
-}
-
-/**
- * Whether a file stands where one of the folders above `target` should be. POSIX systems
- * report such a path as ENOTDIR; Windows reports it as missing (ENOENT), as if the folders
- * could still be created.
- */
-async function underFile(target: string): Promise<boolean> {
-  let current = path.resolve(target);
-  for (;;) {
-    const parent = path.dirname(current);
-    if (parent === current) return false;
-    current = parent;
-    const info = await stat(current).catch(() => null);
-    if (info !== null) return !info.isDirectory();
-  }
-}
-
-/** Free space on the drive of `target` (or of the folder that would hold it), bytes. */
-async function freeSpace(target: string): Promise<number | null> {
-  const dir = await existingAncestor(target);
-  if (dir === null) return null;
-  try {
-    const info = await statfs(dir);
-    return info.bavail * info.bsize;
-  } catch {
-    return null;
-  }
-}
-
-/** Whether a file can be created in `target` (or in the folder that would hold it). */
-async function isWritable(target: string): Promise<boolean> {
-  const dir = await existingAncestor(target);
-  if (dir === null) return false;
-  const probe = path.join(dir, `.ord-write-check-${randomUUID()}`);
-  try {
-    await writeFile(probe, '');
-  } catch {
-    return false;
-  }
-  await unlink(probe).catch(() => {});
-  return true;
-}
-
-async function sha256Of(file: string): Promise<string> {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
-  return hash.digest('hex');
 }
 
 /**
@@ -209,55 +106,6 @@ function moveError(error: unknown): unknown {
     return new OrdError('NO_SPACE', 'The drive ran out of space; nothing was moved.', error);
   }
   return error;
-}
-
-/** Paces the progress of one phase (see `MoveProgress`). */
-class PhaseReporter {
-  #done = 0;
-  #bytes = 0;
-  #last = Number.NEGATIVE_INFINITY;
-  readonly #phase: MoveProgress['phase'];
-  readonly #total: number;
-  readonly #totalBytes: number;
-  readonly #listener: (progress: MoveProgress) => void;
-
-  constructor(
-    phase: MoveProgress['phase'],
-    total: number,
-    totalBytes: number,
-    listener: (progress: MoveProgress) => void,
-  ) {
-    this.#phase = phase;
-    this.#total = total;
-    this.#totalBytes = totalBytes;
-    this.#listener = listener;
-  }
-
-  /** One more file of `size` bytes. */
-  step(size: number): void {
-    this.#done++;
-    this.#bytes += size;
-    const now = performance.now();
-    if (this.#done < this.#total && now - this.#last < PROGRESS_INTERVAL_MS) return;
-    this.#last = now;
-    this.#send();
-  }
-
-  /** The phase ended. */
-  end(): void {
-    if (this.#done === this.#total && this.#total > 0) return;
-    this.#send();
-  }
-
-  #send(): void {
-    this.#listener({
-      phase: this.#phase,
-      done: this.#done,
-      total: this.#total,
-      bytes: this.#bytes,
-      totalBytes: this.#totalBytes,
-    });
-  }
 }
 
 /** The steps of a move, for {@link LibraryLocationOptions.beforeStep}. */
@@ -594,7 +442,7 @@ export class LibraryLocationService {
         const [source, copy] = [path.join(from, file.path), path.join(to, file.path)];
         const same =
           (await stat(copy)).size === file.size &&
-          (await sha256Of(source)) === (await sha256Of(copy));
+          (await hashFile(source)).sha256 === (await hashFile(copy)).sha256;
         if (!same) throw new Error(`The copy of ${file.path} differs from the original.`);
         verifying.step(file.size);
       }
