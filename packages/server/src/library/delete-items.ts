@@ -12,11 +12,9 @@ import { isLocalSource, parseLibraryId } from '@ord/core';
 import type { DeleteResult, LibraryItemKey } from '@ord/core';
 import { OrdError, toIpcError } from '../errors.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
+import type { TrashItem } from '../fs/trash.ts';
 import { importedItemPath } from './imported.ts';
 import type { ImportedItems, LibraryWarn } from './imported.ts';
-
-/** Moves a file or folder to the system's trash; rejects when it cannot. */
-export type TrashItem = (path: string) => Promise<void>;
 
 /** The path of the imported item `item`; throws READ_ONLY or NOT_FOUND. */
 function importedPath(items: ImportedItems, item: LibraryItemKey): string {

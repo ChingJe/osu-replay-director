@@ -3,7 +3,7 @@ import { fileIndexKey } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
 import { MAX_ID_BYTES, sanitizeId } from '../src/ids.ts';
 import { safeEntrySegments, toExtractError } from '../src/import/extract.ts';
-import { resolveInIndex } from '../src/library/file-index.ts';
+import { resolveInIndex } from '../src/model/file-index.ts';
 import { resolveImportTarget } from '../src/import/importer.ts';
 
 describe('sanitizeId', () => {

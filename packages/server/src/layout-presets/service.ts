@@ -28,7 +28,7 @@ import type {
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
-import type { TrashItem } from '../library/delete-items.ts';
+import type { TrashItem } from '../fs/trash.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
 import { LayoutPresetStore } from './store.ts';

@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { ImportResult } from '@ord/core';
 import { dataPaths, openLibrary } from '../src/index.ts';
 import type { LibraryService } from '../src/index.ts';
-import type { ImportLimits } from '../src/import/limits.ts';
+import type { ImportLimits } from '../src/model/limits.ts';
 
 export { makeZip } from '../../../test-support/archives.ts';
 export { sampleOsuFile } from '../../../test-support/osu-file.ts';

@@ -12,9 +12,9 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ReplayParseError, parseOsr } from '@ord/core';
-import { readReplayFile } from '../../import/replay-file.ts';
-import { describeReplay, replayIdOf } from '../../library/replays.ts';
-import type { StoredReplay } from '../../library/replays.ts';
+import { readReplayFile } from '../../model/replay-file.ts';
+import { describeReplay, replayIdOf } from '../../model/replays.ts';
+import type { StoredReplay } from '../../model/replays.ts';
 import { compareCodeUnits } from '../../ordering.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { isReplayRelPath } from './replay-paths.ts';

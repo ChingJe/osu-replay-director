@@ -5,7 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { isSafeSegment } from '@ord/core';
-import type { ImportLimits } from './limits.ts';
+import type { ImportLimits } from '../model/limits.ts';
 
 /** Files that are never needed for playback and are left out of the extracted data. */
 const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([

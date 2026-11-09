@@ -11,10 +11,10 @@ import path from 'node:path';
 import type { DifficultyInfo } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../../fs/json-guards.ts';
-import type { StoredReplay } from '../../library/replays.ts';
-import { isReplayId, storedReplayFromJson } from '../../library/replays.ts';
-import type { BeatmapSetMeta } from '../../library/songs.ts';
-import { difficultyFromJson } from '../../library/songs.ts';
+import type { StoredReplay } from '../../model/replays.ts';
+import { isReplayId, storedReplayFromJson } from '../../model/replays.ts';
+import type { BeatmapSetMeta } from '../../model/songs.ts';
+import { difficultyFromJson } from '../../model/songs.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */

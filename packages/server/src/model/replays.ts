@@ -20,7 +20,7 @@ import path from 'node:path';
 import { isMd5Hex, isReplayRank, isSettingValue, parseOsr } from '@ord/core';
 import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
-import { readReplayFile } from '../import/replay-file.ts';
+import { readReplayFile } from './replay-file.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { lazerAccuracy, lazerRank } from './lazer-score.ts';
 import { compareCodeUnits } from '../ordering.ts';

@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import { crc32 } from 'node:zlib';
 import yauzl from 'yauzl';
 import { extractedSegments, readEntries } from './extract.ts';
-import type { ImportLimits } from './limits.ts';
+import type { ImportLimits } from '../model/limits.ts';
 
 /** How much of the archive one read fetches ahead, so the directory is read in few calls. */
 const WINDOW_BYTES = 1024 * 1024;

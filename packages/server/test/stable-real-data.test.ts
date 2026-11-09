@@ -8,7 +8,7 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-sup
 import { parseOsuDb } from '../src/installs/stable/osu-db.ts';
 import { readBackgrounds } from '../src/installs/stable/stable-backgrounds.ts';
 import { scanStable } from '../src/installs/stable/stable-index.ts';
-import { buildFileIndex } from '../src/library/file-index.ts';
+import { buildFileIndex } from '../src/model/file-index.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 interface InstallManifest {

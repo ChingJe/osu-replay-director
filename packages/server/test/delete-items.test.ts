@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osrFile } from '../../../test-support/osr.ts';
 import type { LibraryService } from '../src/index.ts';
 import { OrdError } from '../src/errors.ts';
-import { replayIdOf } from '../src/library/replays.ts';
+import { replayIdOf } from '../src/model/replays.ts';
 import {
   importBytes,
   makeTempRoot,

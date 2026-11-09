@@ -15,14 +15,14 @@ import type {
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError, toIpcError } from '../errors.ts';
-import { DEFAULT_IMPORT_LIMITS } from '../import/limits.ts';
-import type { ImportLimits } from '../import/limits.ts';
+import { DEFAULT_IMPORT_LIMITS } from '../model/limits.ts';
+import type { ImportLimits } from '../model/limits.ts';
 import { mergeBeatmapSets, mergeReplays } from '../installs/merge.ts';
 import type { LocalSources, SourceConfiguration } from '../installs/sources.ts';
 import { deleteImportedItems } from './delete-items.ts';
-import type { TrashItem } from './delete-items.ts';
+import type { TrashItem } from '../fs/trash.ts';
 import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
-import { BuiltinSkinLibrary } from './skins.ts';
+import { BuiltinSkinLibrary } from '../model/skins.ts';
 import { withPerformance } from '../performance/library-hook.ts';
 import type { PerformanceService } from '../performance/service.ts';
 

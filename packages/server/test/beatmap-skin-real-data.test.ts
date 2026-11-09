@@ -12,7 +12,7 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-sup
 import { HelperClient } from '../src/helper/client.ts';
 import { LazerIndex, readLazerIndexFile } from '../src/installs/lazer/lazer-index.ts';
 import { readLazerRealm } from '../src/installs/lazer/read-realm.ts';
-import { buildFileIndex } from '../src/library/file-index.ts';
+import { buildFileIndex } from '../src/model/file-index.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 interface SkinSet {

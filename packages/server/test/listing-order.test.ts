@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { DirectoryListings } from '../src/directory-listings.ts';
-import { buildFileIndex } from '../src/library/file-index.ts';
+import { buildFileIndex } from '../src/model/file-index.ts';
 import { isCaseSensitiveDir } from './helpers.ts';
 
 vi.mock('node:fs/promises', async (importOriginal) => {

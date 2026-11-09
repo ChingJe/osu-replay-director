@@ -102,7 +102,7 @@ export interface DataPaths {
   songs: string;
   /** One folder per imported skin. */
   skins: string;
-  /** Imported replays: one `.osr` file each, and their index (see `library/replays.ts`). */
+  /** Imported replays: one `.osr` file each, and their index (see `model/replays.ts`). */
   replays: string;
   /** Media files the user added (images, videos, sounds), one file per content hash. */
   assets: string;

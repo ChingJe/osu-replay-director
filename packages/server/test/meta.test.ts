@@ -4,7 +4,7 @@ import { chmod, link, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DifficultyInfo } from '@ord/core';
-import { META_VERSION, SongLibrary } from '../src/library/songs.ts';
+import { META_VERSION, SongLibrary } from '../src/model/songs.ts';
 import type { LibraryService } from '../src/index.ts';
 import {
   importBytes,

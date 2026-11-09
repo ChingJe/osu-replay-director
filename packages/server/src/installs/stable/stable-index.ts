@@ -18,12 +18,12 @@ import type {
   SkinManifest,
 } from '@ord/core';
 import { isLockError, retryWhileLocked } from '../../fs/file-locks.ts';
-import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
-import { buildFileIndex } from '../../library/file-index.ts';
-import { IdMap } from '../../library/id-map.ts';
-import type { BeatmapSetMeta } from '../../library/songs.ts';
+import { DEFAULT_IMPORT_LIMITS } from '../../model/limits.ts';
+import { buildFileIndex } from '../../model/file-index.ts';
+import { IdMap } from '../../model/id-map.ts';
+import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
-import { scanSkin } from '../../library/skins.ts';
+import { scanSkin } from '../../model/skins.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { readBackgroundCache } from './stable-backgrounds.ts';
 import type { BackgroundNames, BackgroundTask } from './stable-backgrounds.ts';

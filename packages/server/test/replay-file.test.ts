@@ -7,7 +7,7 @@ import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrdError } from '../src/errors.ts';
-import { readReplayFile } from '../src/import/replay-file.ts';
+import { readReplayFile } from '../src/model/replay-file.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** How the opened handles behave: the size `stat` reports, and the reads made. */

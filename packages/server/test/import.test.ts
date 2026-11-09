@@ -15,7 +15,7 @@ import {
   removeTempRoot,
 } from './helpers.ts';
 import type { TestLibrary } from './helpers.ts';
-import type { ImportLimits } from '../src/import/limits.ts';
+import type { ImportLimits } from '../src/model/limits.ts';
 
 let tempRoot: string;
 let dataDir: string;

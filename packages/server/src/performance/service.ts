@@ -28,7 +28,7 @@ import { OrdError } from '../errors.ts';
 import type { HelperClient } from '../helper/client.ts';
 import { HelperError } from '../helper/client.ts';
 import type { PpScore } from '../helper/protocol.ts';
-import { readReplayFile } from '../import/replay-file.ts';
+import { readReplayFile } from '../model/replay-file.ts';
 import { PerformanceCache } from './cache.ts';
 import type { ScoreValue } from './cache.ts';
 import { headerStatistics, isUnfinishedPlay, lazerStatistics, legacyTotalScore } from './inputs.ts';

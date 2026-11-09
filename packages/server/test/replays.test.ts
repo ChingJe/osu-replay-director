@@ -8,8 +8,8 @@ import type { ReplayInfo } from '@ord/core';
 import { LAZER_VERSION, osrFile } from '../../../test-support/osr.ts';
 import { dataPaths, resolveOrdUrl } from '../src/index.ts';
 import type { LibraryService } from '../src/index.ts';
-import type { ImportLimits } from '../src/import/limits.ts';
-import { REPLAY_INDEX_VERSION } from '../src/library/replays.ts';
+import type { ImportLimits } from '../src/model/limits.ts';
+import { REPLAY_INDEX_VERSION } from '../src/model/replays.ts';
 import {
   importBytes,
   listTree,

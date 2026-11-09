@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DirectoryListings } from '../src/directory-listings.ts';
 import { sanitizeId } from '../src/ids.ts';
 import { isImportablePath } from '../src/import/importer.ts';
-import { buildFileIndex } from '../src/library/file-index.ts';
-import { IdMap } from '../src/library/id-map.ts';
+import { buildFileIndex } from '../src/model/file-index.ts';
+import { IdMap } from '../src/model/id-map.ts';
 import { fileIndexKey, foldName, isSafeSegment } from '@ord/core';
 import { isCaseSensitiveDir } from './helpers.ts';
 

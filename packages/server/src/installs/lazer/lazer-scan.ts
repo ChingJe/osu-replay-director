@@ -16,7 +16,7 @@ import path from 'node:path';
 import type { LocalSourceProblem } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import type { HelperClient } from '../../helper/client.ts';
-import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
+import { DEFAULT_IMPORT_LIMITS } from '../../model/limits.ts';
 import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { throttleProgress } from '../scan-progress.ts';

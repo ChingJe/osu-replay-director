@@ -14,7 +14,7 @@ import type {
   StoredProject,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
-import type { TrashItem } from '../library/delete-items.ts';
+import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';
 import { ProjectTransfer } from './transfer.ts';

@@ -5,7 +5,7 @@ import { osuDbFile } from '../../../test-support/osu-db.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
 import type { FakeStableInstall } from '../../../test-support/stable-install.ts';
-import { replayIdOf } from '../src/library/replays.ts';
+import { replayIdOf } from '../src/model/replays.ts';
 import type { ScanProgress } from '../src/installs/scan-progress.ts';
 import { isReplayRelPath } from '../src/installs/stable/replay-paths.ts';
 import { stableCachePath } from '../src/installs/stable/stable-cache.ts';

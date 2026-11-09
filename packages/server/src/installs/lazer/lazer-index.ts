@@ -12,8 +12,8 @@ import { createInterface } from 'node:readline';
 import { fileIndexKey, formatLibraryId, isMd5Hex, isSafeSegment } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, FileIndex, ReplayInfo, SkinInfo } from '@ord/core';
 import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
-import type { StoredReplay } from '../../library/replays.ts';
-import type { BeatmapSetMeta } from '../../library/songs.ts';
+import type { StoredReplay } from '../../model/replays.ts';
+import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
 
 /** The index format this version reads (`header.format`). */

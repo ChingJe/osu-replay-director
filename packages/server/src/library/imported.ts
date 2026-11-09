@@ -8,11 +8,11 @@ import { mkdir, stat } from 'node:fs/promises';
 import type { LibraryKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { Importer } from '../import/importer.ts';
-import type { ImportLimits } from '../import/limits.ts';
+import type { ImportLimits } from '../model/limits.ts';
 import { recoverScratch } from '../import/scratch.ts';
-import { ReplayLibrary } from './replays.ts';
-import { SkinLibrary } from './skins.ts';
-import { SongLibrary } from './songs.ts';
+import { ReplayLibrary } from '../model/replays.ts';
+import { SkinLibrary } from '../model/skins.ts';
+import { SongLibrary } from '../model/songs.ts';
 
 export interface ImportedItems {
   paths: DataPaths;

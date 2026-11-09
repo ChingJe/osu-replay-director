@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osrFile } from '../../../test-support/osr.ts';
 import type { LibraryService } from '../src/index.ts';
-import { REPLAY_INDEX_VERSION } from '../src/library/replays.ts';
+import { REPLAY_INDEX_VERSION } from '../src/model/replays.ts';
 import { importBytes, makeTempRoot, openTestLibrary, outcome, removeTempRoot } from './helpers.ts';
 
 let tempRoot: string;

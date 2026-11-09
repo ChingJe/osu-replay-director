@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { parseOsr } from '@ord/core';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
-import { describeReplay } from '../src/library/replays.ts';
+import { describeReplay } from '../src/model/replays.ts';
 
 /** What the replay set's manifest says of a score, as the osu! API reported it. */
 interface ManifestEntry {

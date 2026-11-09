@@ -9,7 +9,7 @@ export { NotInLibraryError } from './export/describe-job.ts';
 /** @internal Only the desktop tests open a library of their own. */
 export { openLibrary } from './library/library.ts';
 export type { LibraryService } from './library/library.ts';
-export type { TrashItem } from './library/delete-items.ts';
+export type { TrashItem } from './fs/trash.ts';
 export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';
 export type { OrdRoots } from './ord-url.ts';
