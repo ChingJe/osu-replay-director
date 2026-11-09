@@ -223,7 +223,8 @@ What the application keeps of its own is stored in the library folder:
 | macOS    | `~/Library/Application Support/osu-replay-director/library`                 |
 | Linux    | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
 
-Set `ORD_DATA_DIR` to use a different folder (see
+The library folder can also be moved in Settings → Library → Location, which
+moves the files for you. Set `ORD_DATA_DIR` to use a different folder (see
 [Environment variables](#environment-variables)); the tests always use a
 temporary one.
 
