@@ -5,6 +5,7 @@ import { newProjectId } from '@ord/core';
 import type { PlacedElement, ProjectMeta, StoredLayoutPreset } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
+import { parsePrefs } from '../packages/web/src/prefs/prefs.ts';
 import { invoke, until } from './launch.ts';
 import type { UntilOptions } from './launch.ts';
 
@@ -110,6 +111,15 @@ export async function savedPrefs(page: Page): Promise<Record<string, unknown>> {
     return merged;
   };
   return overlay(portable ?? {}, machine ?? {}) as Record<string, unknown>;
+}
+
+/**
+ * The prefs as the app has them: the stored ones (see `savedPrefs`) with every setting the files
+ * leave out, because it is the default, filled in. The files hold only what the user changed.
+ */
+export async function effectivePrefs(page: Page): Promise<Record<string, unknown>> {
+  const stored = await savedPrefs(page);
+  return { ...stored, ...parsePrefs(stored) };
 }
 
 /**

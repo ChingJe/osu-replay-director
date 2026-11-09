@@ -17,7 +17,7 @@ import { exportEnd, mixedAudioHash, videoFile, watchRenderWindow } from './expor
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { loudness } from './loudness.ts';
-import { savedPrefs } from './saved.ts';
+import { effectivePrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -121,11 +121,11 @@ describe('the Mixer tab', () => {
     );
     expect(await page.isVisible('[data-mixer-master]')).toBe(true);
     // The tab is remembered with the panel sizes.
-    expect(((await savedPrefs(page)).studio as { mixer?: boolean }).mixer).toBe(true);
+    expect(((await effectivePrefs(page)).studio as { mixer?: boolean }).mixer).toBe(true);
     await shot('mixer-normalized');
     await showTab('timeline');
     expect(await page.isVisible(MIXER)).toBe(false);
-    expect(((await savedPrefs(page)).studio as { mixer?: boolean }).mixer).toBe(false);
+    expect(((await effectivePrefs(page)).studio as { mixer?: boolean }).mixer).toBe(false);
   });
 
   it('is switched to and from with Shift+6, while the timeline has the keyboard', async () => {

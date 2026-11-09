@@ -23,7 +23,7 @@ import {
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { savedPrefs } from './saved.ts';
+import { effectivePrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -164,7 +164,7 @@ describe('the export dialog', () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     // Nothing was queued, so nothing was remembered either.
-    expect((await savedPrefs(page)).export).not.toMatchObject({ rangeFade: { enabled: true } });
+    expect((await effectivePrefs(page)).export).not.toMatchObject({ rangeFade: { enabled: true } });
   });
 });
 
@@ -185,7 +185,7 @@ describeWithFfmpeg('exporting a range with and without the fade', () => {
       fadeMs: FADE_MS,
     });
     faded = queued;
-    const stored = (await savedPrefs(page)).export as { rangeFade: unknown };
+    const stored = (await effectivePrefs(page)).export as { rangeFade: unknown };
     expect(stored.rangeFade).toEqual({ enabled: true, ms: FADE_MS });
 
     // The next export starts from it (the project's range is chosen again; the fade is as it was).
@@ -196,7 +196,7 @@ describeWithFfmpeg('exporting a range with and without the fade', () => {
     const second = await queue();
     expect(second.job.output.range!.fadeMs).toBe(0);
     plain = second;
-    expect((await savedPrefs(page)).export).toMatchObject({
+    expect((await effectivePrefs(page)).export).toMatchObject({
       rangeFade: { enabled: false, ms: FADE_MS },
     });
   });

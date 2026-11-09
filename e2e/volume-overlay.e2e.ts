@@ -11,7 +11,7 @@ import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { savedPrefs } from './saved.ts';
+import { effectivePrefs } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -51,7 +51,7 @@ async function stored(): Promise<{
   effects: number;
   listen: number;
 }> {
-  return (await savedPrefs(page)).volume as never;
+  return (await effectivePrefs(page)).volume as never;
 }
 
 const isShown = (): Promise<boolean> =>

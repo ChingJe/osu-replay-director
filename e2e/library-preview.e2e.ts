@@ -13,7 +13,7 @@ import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp, until } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
-import { savedPrefs } from './saved.ts';
+import { effectivePrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 const SET_COUNT = 4;
@@ -198,9 +198,9 @@ describe('the song preview', () => {
     await selectSet(2);
     await page.waitForTimeout(QUIET_MS);
     expect((await audios()).length).toBe(count);
-    expect(((await savedPrefs(page)).songSelect as { musicPreview: boolean }).musicPreview).toBe(
-      false,
-    );
+    expect(
+      ((await effectivePrefs(page)).songSelect as { musicPreview: boolean }).musicPreview,
+    ).toBe(false);
     // Off stays off after a restart of the screen.
     await page.reload();
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`);
@@ -211,9 +211,9 @@ describe('the song preview', () => {
     await page.click(SWITCH);
     await page.waitForSelector(`${SWITCH}[aria-checked="true"]`);
     await waitForPhase('fade-in');
-    expect(((await savedPrefs(page)).songSelect as { musicPreview: boolean }).musicPreview).toBe(
-      true,
-    );
+    expect(
+      ((await effectivePrefs(page)).songSelect as { musicPreview: boolean }).musicPreview,
+    ).toBe(true);
   });
 
   it('works from the search box, and does not play on the replays tab', async () => {

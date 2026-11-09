@@ -9,7 +9,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { savedPrefs } from './saved.ts';
+import { effectivePrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -27,7 +27,7 @@ afterAll(async () => {
 
 /** The volumes as stored in the prefs. */
 async function storedVolume(): Promise<unknown> {
-  return (await savedPrefs(page)).volume;
+  return (await effectivePrefs(page)).volume;
 }
 
 describe('the volume popover', () => {
