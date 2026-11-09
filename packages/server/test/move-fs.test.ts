@@ -1,0 +1,88 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  existingAncestor,
+  freeSpace,
+  isWritable,
+  readTree,
+  underFile,
+} from '../src/library/move-fs.ts';
+
+let root: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), 'ord-move-fs-'));
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('readTree', () => {
+  it('lists the folders parents first and the files with their sizes', async () => {
+    await mkdir(path.join(root, 'songs', 'a'), { recursive: true });
+    await mkdir(path.join(root, 'skins'));
+    await writeFile(path.join(root, 'songs', 'a', 'x.osu'), '12345');
+    await writeFile(path.join(root, 'top.txt'), '123');
+    const tree = await readTree(root);
+    expect(tree.dirs).toEqual(['skins', 'songs', path.join('songs', 'a')]);
+    expect(tree.files).toEqual([
+      { path: path.join('songs', 'a', 'x.osu'), size: 5 },
+      { path: 'top.txt', size: 3 },
+    ]);
+    expect(tree.bytes).toBe(8);
+  });
+
+  it('is empty for a folder that does not exist', async () => {
+    expect(await readTree(path.join(root, 'missing'))).toEqual({ dirs: [], files: [], bytes: 0 });
+  });
+
+  it('counts a link to a file as the file and does not follow a link to a folder', async () => {
+    await mkdir(path.join(root, 'outside'));
+    await writeFile(path.join(root, 'outside', 'big.bin'), 'x'.repeat(100));
+    await mkdir(path.join(root, 'lib'));
+    await writeFile(path.join(root, 'lib', 'real.txt'), 'abc');
+    try {
+      await symlink(path.join(root, 'lib', 'real.txt'), path.join(root, 'lib', 'file-link'));
+      await symlink(path.join(root, 'outside'), path.join(root, 'lib', 'folder-link'), 'dir');
+    } catch {
+      // Links need a privilege on some systems: nothing to test there.
+      return;
+    }
+    const tree = await readTree(path.join(root, 'lib'));
+    expect(tree.files.map((file) => file.path)).toEqual(['file-link', 'real.txt']);
+    expect(tree.bytes).toBe(6);
+  });
+});
+
+describe('existingAncestor', () => {
+  it('is the folder itself when it exists, else the nearest folder above it', async () => {
+    expect(await existingAncestor(root)).toBe(root);
+    expect(await existingAncestor(path.join(root, 'a', 'b', 'c'))).toBe(root);
+  });
+});
+
+describe('underFile', () => {
+  it('is true when a file stands where a folder above the target should be', async () => {
+    await writeFile(path.join(root, 'file'), '');
+    expect(await underFile(path.join(root, 'file', 'inside'))).toBe(true);
+    expect(await underFile(path.join(root, 'folder', 'inside'))).toBe(false);
+    expect(await underFile(path.join(root, 'inside'))).toBe(false);
+  });
+});
+
+describe('freeSpace and isWritable', () => {
+  it('read the folder that would hold a target that does not exist yet', async () => {
+    const target = path.join(root, 'new', 'library');
+    expect(await freeSpace(target)).toBeGreaterThan(0);
+    expect(await isWritable(target)).toBe(true);
+  });
+
+  it('leave no probe file behind', async () => {
+    await isWritable(root);
+    const tree = await readTree(root);
+    expect(tree.files).toEqual([]);
+  });
+});
