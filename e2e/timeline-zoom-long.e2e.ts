@@ -76,7 +76,10 @@ describe('the timeline zoom on a project of 22 minutes', () => {
     const fitted = await metrics();
     expect(fitted.scrollLeft).toBe(0);
     // The whole video fits in the lanes shown: 22 minutes would not at the old lowest zoom.
-    expect(LONG_MS * fitted.pxPerMs).toBeLessThan(fitted.width - 232);
+    // ... and fills them: the end of the video is at the right edge, less the 12 px padding at both
+    // ends (a fit that left 24 px over would show a band of empty lanes).
+    expect(fitted.width - 232 - (LONG_MS * fitted.pxPerMs + 24)).toBeLessThan(3);
+    expect(fitted.width - 232 - (LONG_MS * fitted.pxPerMs + 24)).toBeGreaterThanOrEqual(-1);
     expect(fitted.pxPerMs).toBeLessThan(0.002);
     expect(await disabled(zoomOut)).toBe(true);
     expect(await disabled(zoomIn)).toBe(false);

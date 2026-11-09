@@ -274,9 +274,12 @@ export class StudioTimeline {
     return timelineEnd(this.config.state.timeline);
   }
 
-  /** The width of the lanes the whole video is fitted in, px. */
+  /**
+   * The width of the lanes the whole video is fitted in, px (`TimeAxis.fit` leaves the padding
+   * at both ends). The first zoom, Fit and the lowest zoom all use it.
+   */
   private fitWidth(): number {
-    return Math.max(200, this.scroller.clientWidth - HEAD_W - 2 * AXIS_PAD);
+    return Math.max(200, this.scroller.clientWidth - HEAD_W);
   }
 
   /** The zooms the video allows: any length of video can be fitted whole. */
@@ -313,18 +316,22 @@ export class StudioTimeline {
    */
   private zoomBy(factor: number, anchorClientX?: number): void {
     if (anchorClientX === undefined) {
-      const left = this.scroller.getBoundingClientRect().left;
-      const x = HEAD_W + AXIS_PAD + this.playheadView.time * this.pxPerMs;
-      const view = {
-        scrollLeft: this.scroller.scrollLeft,
-        width: this.scroller.clientWidth,
-        headW: HEAD_W,
-      };
-      this.setZoom(this.pxPerMs * factor, left + zoomAnchorX(x, view) - view.scrollLeft);
+      this.setZoom(this.pxPerMs * factor, this.playheadAnchor());
       this.playheadView.resumeFollowing();
     } else {
       this.setZoom(this.pxPerMs * factor, anchorClientX);
     }
+  }
+
+  /** The pointer x (client px) a zoom around the playhead keeps still (see `zoomAnchorX`). */
+  private playheadAnchor(): number {
+    const x = HEAD_W + AXIS_PAD + this.playheadView.time * this.pxPerMs;
+    const view = {
+      scrollLeft: this.scroller.scrollLeft,
+      width: this.scroller.clientWidth,
+      headW: HEAD_W,
+    };
+    return this.scroller.getBoundingClientRect().left + zoomAnchorX(x, view) - view.scrollLeft;
   }
 
   /** Disables Zoom in and Zoom out at the highest and lowest zoom. */
@@ -423,13 +430,15 @@ export class StudioTimeline {
   update(): void {
     if (this.pxPerMs === 0) {
       if (this.scroller.clientWidth === 0) return;
-      this.pxPerMs = TimeAxis.fit(
-        Math.max(this.end(), 5000),
-        Math.max(200, this.scroller.clientWidth - HEAD_W),
-      );
+      this.pxPerMs = TimeAxis.fit(Math.max(this.end(), 5000), this.fitWidth());
     } else {
-      // A video that got shorter raises the lowest zoom: the lanes are not left below it.
-      this.pxPerMs = clampZoom(this.pxPerMs, this.zoomLimits());
+      // A video that got shorter raises the lowest zoom: the lanes are not left below it, and
+      // the view stays on the playhead as a zoom from the toolbar keeps it.
+      const limited = clampZoom(this.pxPerMs, this.zoomLimits());
+      if (limited !== this.pxPerMs) {
+        this.setZoom(limited, this.playheadAnchor());
+        return;
+      }
     }
     this.render();
   }

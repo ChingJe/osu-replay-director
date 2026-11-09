@@ -3,6 +3,9 @@
  * and the frame grid a time snaps to.
  */
 
+import { playheadVisible } from './follow.ts';
+import type { ScrollView } from './follow.ts';
+
 /** Zoom limits, px per ms. The lower one is for a video of ordinary length; see {@link zoomRange}. */
 export const ZOOM = Object.freeze({ min: 0.002, max: 1.5 });
 
@@ -52,12 +55,10 @@ export function clampZoom(pxPerMs: number, range: { min: number; max: number }):
  * still: the playhead's when the lanes show it, else the middle of the part shown. `x` is the
  * playhead's x in that content, `scrollLeft`, `width` and `headW` the lanes' view.
  */
-export function zoomAnchorX(
-  x: number,
-  view: { scrollLeft: number; width: number; headW: number },
-): number {
-  const visible = x >= view.scrollLeft + view.headW && x <= view.scrollLeft + view.width;
-  return visible ? x : view.scrollLeft + view.headW + (view.width - view.headW) / 2;
+export function zoomAnchorX(x: number, view: ScrollView): number {
+  return playheadVisible(x, view)
+    ? x
+    : view.scrollLeft + view.headW + (view.width - view.headW) / 2;
 }
 
 /**
