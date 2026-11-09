@@ -9,10 +9,11 @@ import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp } from './launch.ts';
+import { invoke, launchApp, sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
+import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -23,6 +24,8 @@ let realKey = '';
 
 const OTHER_MD5 = 'f'.repeat(32);
 const LIST = '#project-list';
+/** Projects are listed by time, so the next one is made in a later millisecond. */
+const DISTINCT_TIME_MS = 30;
 const DIALOG = 'dialog[data-dialog="version-name"]';
 
 const SIZES = [
@@ -33,11 +36,11 @@ const SIZES = [
 async function shot(name: string): Promise<void> {
   for (const size of SIZES) {
     await page.setViewportSize(size);
-    await page.waitForTimeout(250);
+    await waitForStableLayout(page, [LIST]);
     await saveShot(page, `projects-tab-${name}-${size.width}`);
   }
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.waitForTimeout(150);
+  await waitForStableLayout(page, [LIST]);
 }
 
 /** The play with this key's group of the tab. */
@@ -114,9 +117,9 @@ beforeAll(async () => {
     project: stored.project,
     create: true,
   });
-  await page.waitForTimeout(30);
+  await sleep(DISTINCT_TIME_MS);
   await invoke(page, 'projects.duplicate', { id: neon, name: 'Neon cut 2' });
-  await page.waitForTimeout(30);
+  await sleep(DISTINCT_TIME_MS);
   await invoke(page, 'projects.duplicate', { id: savedFirst, name: 'Highlights' });
   await page.click('button:has-text("Library")');
   await page.waitForSelector('.library-top');

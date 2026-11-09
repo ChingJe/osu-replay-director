@@ -15,6 +15,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { patchSavedProject, savedProjectWhen } from './saved.ts';
 import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -34,11 +35,11 @@ const SIZES = [
 async function shot(name: string): Promise<void> {
   for (const size of SIZES) {
     await page.setViewportSize(size);
-    await page.waitForTimeout(250);
+    await waitForStableLayout(page, ['body']);
     await saveShot(page, `pack-${name}-${size.width}`);
   }
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.waitForTimeout(150);
+  await waitForStableLayout(page, ['body']);
 }
 
 /**

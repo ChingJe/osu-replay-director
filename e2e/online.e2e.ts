@@ -346,10 +346,6 @@ async function loadLeaderboard(settled: string): Promise<void> {
   await page.waitForSelector(`#online-leaderboard[data-state="${settled}"]`);
 }
 
-async function shot(name: string): Promise<void> {
-  await saveShot(page, name);
-}
-
 /** Screenshots at the two window sizes the screens are designed for, then back to the usual one. */
 async function shotAtSizes(name: string): Promise<void> {
   for (const [width, height] of [
@@ -358,7 +354,7 @@ async function shotAtSizes(name: string): Promise<void> {
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(300);
-    await shot(`${name}-${width}.png`);
+    await saveShot(page, `${name}-${width}.png`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 }
@@ -444,7 +440,7 @@ describe('the osu! API in the library', () => {
     expect(await dialog.locator('[data-state="api-missing"]').textContent()).toContain(
       'osu! API required',
     );
-    await shot('online-score-link-no-api.png');
+    await saveShot(page, 'online-score-link-no-api.png');
     // "Set up osu! API…" closes the dialog and opens the settings where the API is connected.
     await dialog.locator('[data-action="api-setup"]').click();
     await page.waitForSelector('.settings__page[data-category="api"]');
@@ -496,7 +492,7 @@ describe('the osu! API in the library', () => {
     await openOnlineTab();
     expect(await page.getAttribute('#online-leaderboard', 'data-state')).toBe('api-missing');
     expect(await page.textContent('#online-leaderboard')).toContain('Set up osu! API');
-    await shot('online-leaderboard-no-api.png');
+    await saveShot(page, 'online-leaderboard-no-api.png');
 
     // The replay without a beatmap keeps its MD5 and Copy, and offers no look-up.
     await page.click('[data-tab="replays"]');
@@ -510,14 +506,14 @@ describe('the osu! API in the library', () => {
     await setFake({ state: 'connected', leaderboard: 'held' });
     await page.waitForSelector('#online-leaderboard[data-state="idle"]');
     expect(await page.textContent('#online-leaderboard')).toContain('Load leaderboard');
-    await shot('online-leaderboard-idle.png');
+    await saveShot(page, 'online-leaderboard-idle.png');
     await shotAtSizes('online-leaderboard-idle');
     // Resting on the difficulty sends nothing.
     await page.waitForTimeout(1200);
     expect((await readFake()).websiteRequests).toBe(0);
     await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard[data-state="loading"]');
-    await shot('online-leaderboard-loading.png');
+    await saveShot(page, 'online-leaderboard-loading.png');
     await expect
       .poll(() =>
         launched.app.evaluate(
@@ -544,7 +540,7 @@ describe('the osu! API in the library', () => {
     expect(rows[1]?.text).toContain('HD');
     // The website keeps no replay of the second score.
     expect(rows.map((row) => row.download)).toEqual([false, true, false]);
-    await shot('online-leaderboard.png');
+    await saveShot(page, 'online-leaderboard.png');
   });
 
   it('says why a difficulty has no leaderboard', async () => {
@@ -560,7 +556,7 @@ describe('the osu! API in the library', () => {
     await page.waitForSelector('#online-leaderboard[data-state="idle"]');
     await loadLeaderboard('notOnWebsite');
     expect(await page.textContent('#online-leaderboard')).toContain('Not on the osu! website');
-    await shot('online-leaderboard-not-on-website.png');
+    await saveShot(page, 'online-leaderboard-not-on-website.png');
     // Back on one that was loaded: shown at once, nothing asked.
     const before = (await readFake()).websiteRequests;
     await selectDifficulty(MD5.ranked);
@@ -605,7 +601,7 @@ describe('the osu! API in the library', () => {
     await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard [data-state="rate-limited"]');
     expect(await page.textContent('#online-leaderboard')).toContain('Too many requests');
-    await shot('online-leaderboard-rate-limited.png');
+    await saveShot(page, 'online-leaderboard-rate-limited.png');
     await setFake({ leaderboard: 'failed' });
     await page.click('[data-action="leaderboard-retry"]');
     await page.waitForSelector('#online-leaderboard [data-state="failed"]');
@@ -628,7 +624,7 @@ describe('the osu! API in the library', () => {
     await page.click(`${row} [data-switch="autoLoadLeaderboard"]`);
     await page.waitForSelector(`${row} [data-note="warning"]`, { state: 'visible' });
     expect(await page.textContent(`${row} [data-note="warning"]`)).toContain('30 a minute');
-    await shot('settings-auto-load-leaderboard.png');
+    await saveShot(page, 'settings-auto-load-leaderboard.png');
     await shotAtSizes('settings-auto-load-leaderboard');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
@@ -675,7 +671,7 @@ describe('the osu! API in the library', () => {
     await dialog.locator('[data-action="score-look-up"]').click();
     expect((await readFake()).scoreLinks).toBe(asked);
     expect(await page.getAttribute('#score-link-result', 'data-state')).toBe('preview');
-    await shot('online-score-link-preview.png');
+    await saveShot(page, 'online-score-link-preview.png');
 
     await dialog.locator('[data-action="score-download"]').click();
     await page.waitForSelector('#score-link-result[data-state="done"]');
@@ -686,7 +682,7 @@ describe('the osu! API in the library', () => {
     const selected = await page.textContent('#replay-table [aria-selected="true"]');
     expect(selected).toContain('Fake Player One');
     expect(selected).toContain('API');
-    await shot('online-score-link-done.png');
+    await saveShot(page, 'online-score-link-done.png');
 
     await dialog.locator('[data-action="score-download"]').click();
     await leavePlayback();
@@ -716,7 +712,7 @@ describe('the osu! API in the library', () => {
     expect(await note.locator('[data-action="open-website"]').getAttribute('href')).toBe(
       'https://osu.ppy.sh/beatmapsets/9103#osu/103',
     );
-    await shot('online-score-link-missing-beatmap.png');
+    await saveShot(page, 'online-score-link-missing-beatmap.png');
     await page.click('dialog [data-action="score-download"]');
     await page.waitForSelector('#score-link-result[data-state="done"]');
     expect(await page.textContent('#score-link-result')).toContain('import its beatmap');
@@ -735,7 +731,7 @@ describe('the osu! API in the library', () => {
       'Made-up Band - Another Made-up Song [Fake Insane]',
     );
     expect(await page.textContent('#unmatched-replay [data-field="md5"]')).toBe(MD5.missing);
-    await shot('online-beatmap-lookup.png');
+    await saveShot(page, 'online-beatmap-lookup.png');
     await page.click('#beatmap-lookup [data-action="open-website"]');
     await expect
       .poll(async () => (await readFake()).opened)

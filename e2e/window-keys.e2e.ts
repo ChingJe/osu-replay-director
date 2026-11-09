@@ -33,11 +33,19 @@ async function windowState(app: LaunchedApp): Promise<{
   });
 }
 
+/** The pause after a key, for the app to have handled it before the next one. */
+const KEY_GAP_MS = 150;
+/**
+ * How long the window is watched for something that must not happen, such as developer tools
+ * that open (a longer time is only safer).
+ */
+const QUIET_MS = 2000;
+
 /** Presses `chords` on the page. */
 async function pressAll(page: Page, chords: string[]): Promise<void> {
   for (const chord of chords) {
     await page.keyboard.press(chord);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(KEY_GAP_MS);
   }
 }
 
@@ -61,7 +69,7 @@ async function nativeKey(
     },
     { code: keyCode, mods: modifiers },
   );
-  await app.page.waitForTimeout(150);
+  await app.page.waitForTimeout(KEY_GAP_MS);
 }
 
 describe('the window’s keys in a normal run', () => {
@@ -94,7 +102,7 @@ describe('the window’s keys in a normal run', () => {
     // F12 opens the developer tools of a development run; this is not one.
     await nativeKey(launched, 'F12');
     // Opening the tools takes a moment when they do open.
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(QUIET_MS);
     expect((await windowState(launched)).devTools).toBe(false);
     for (const [key, mods] of [
       ['I', ['control', 'shift']],
@@ -109,7 +117,7 @@ describe('the window’s keys in a normal run', () => {
     ] as const) {
       await nativeKey(launched, key, [...mods]);
     }
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(QUIET_MS);
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(
       true,
     );
@@ -131,7 +139,7 @@ describe('the developer tools', () => {
     const logged: string[] = [];
     page.on('console', (message) => logged.push(message.text()));
     await nativeKey(launched, 'I', ['control', 'shift']);
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(QUIET_MS);
     expect((await windowState(launched)).devTools).toBe(false);
     await nativeKey(launched, 'F12');
     await expect

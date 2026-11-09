@@ -24,6 +24,33 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 let start = 0;
 
+/** How long the preview's clock is watched against real time. */
+const CLOCK_WATCH_MS = 1500;
+/** The gap between two looks at the picture while frames are skipped. */
+const SAMPLE_MS = 150;
+/** The gap between two looks at the clock while it loops. */
+const LOOP_SAMPLE_MS = 40;
+
+/** The preview's state, and the page's own clock (ms) at the same moment. */
+interface Timed {
+  state: Snapshot;
+  wall: number;
+}
+const timed = (): Promise<Timed> =>
+  page.evaluate(() => ({ state: window.__ordTestPreview!.snapshot(), wall: performance.now() }));
+
+/**
+ * The video time ran with the page's real time between `from` and `to`. Both are read inside the
+ * page, so a slow round trip on a busy machine stretches both sides alike; the picture shown is
+ * the last frame drawn, which can be a slow frame behind.
+ */
+function expectRealTime(from: Timed, to: Timed): void {
+  const wall = to.wall - from.wall;
+  const video = to.state.time - from.state.time;
+  expect(video).toBeGreaterThan(wall * 0.8);
+  expect(video).toBeLessThan(wall * 1.2 + 100);
+}
+
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
   // The project the play now has is changed to the scenarios, and the play opened again.
@@ -88,21 +115,20 @@ describe('the studio’s preview', () => {
     await showFrame(start + 1000);
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitForPreview(page, (now) => now.playing && now.audio.ms !== null);
-    const before = await snapshot(page);
-    await page.waitForTimeout(1500);
-    const quick = await snapshot(page);
+    const before = await timed();
+    await page.waitForTimeout(CLOCK_WATCH_MS);
+    const quick = await timed();
     // The clock ran with real time, however many frames could be drawn.
-    expect(quick.time - before.time).toBeGreaterThan(1200);
-    expect(quick.time - before.time).toBeLessThan(2000);
-    expect(quick.audio.starved).toBe(false);
+    expectRealTime(before, quick);
+    expect(quick.state.audio.starved).toBe(false);
     // A computer that takes 150 ms for a frame: the clock still runs in real time, frames are skipped.
     await page.evaluate(() => window.__ordTestPreview!.slowDraw(150));
-    const slowFrom = await snapshot(page);
-    await page.waitForTimeout(1500);
-    const slow = await snapshot(page);
-    expect(slow.time - slowFrom.time).toBeGreaterThan(1200);
-    expect(slow.dropped).toBeGreaterThan(0);
-    expect(slow.audio.starved).toBe(false);
+    const slowFrom = await timed();
+    await page.waitForTimeout(CLOCK_WATCH_MS);
+    const slow = await timed();
+    expectRealTime(slowFrom, slow);
+    expect(slow.state.dropped).toBeGreaterThan(0);
+    expect(slow.state.audio.starved).toBe(false);
     // The picture goes on being drawn while it skips: it is not black.
     for (let i = 0; i < 5; i++) {
       const shown = await snapshot(page);
@@ -110,7 +136,7 @@ describe('the studio’s preview', () => {
         shown.lit,
         `the share of the picture that is lit (${JSON.stringify(shown)})`,
       ).toBeGreaterThan(0);
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(SAMPLE_MS);
     }
     await page.waitForSelector('[data-studio="dropped"]:not([hidden])');
     expect(await page.textContent('[data-studio="dropped"]')).toMatch(/Skipping \d+ frames\/s/);
@@ -138,7 +164,7 @@ describe('the studio’s preview', () => {
     const until = Date.now() + 7000;
     while (Date.now() < until) {
       seen.push(await snapshot(page));
-      await page.waitForTimeout(40);
+      await page.waitForTimeout(LOOP_SAMPLE_MS);
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
     const turns = seen.filter((now, i) => i > 0 && now.time < seen[i - 1]!.time - 500).length;

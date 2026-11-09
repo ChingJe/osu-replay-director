@@ -31,10 +31,6 @@ const LONG_SKIN = 'A Skin With A Rather Long Name That Does Not Fit In The List 
 let launched: LaunchedApp;
 let page: Page;
 
-async function shot(name: string): Promise<void> {
-  await saveShot(page, name);
-}
-
 /**
  * The elements matching `selector` that stick out of `container` (the closest ancestor matching
  * it), or whose content is wider or taller than their box unless `clipped` allows that (text cut
@@ -123,7 +119,7 @@ describe('text fits its box', () => {
       await page.setViewportSize(size);
       await page.click('#replay-table .replay-table__row');
       await waitForStableLayout(page, ['#replay-table', '#replay-panel']);
-      await shot(`fit-replays-${size.width}.png`);
+      await saveShot(page, `fit-replays-${size.width}.png`);
       // Theme C's frame corners reach past the row on purpose; they hold no text.
       expect(
         await overflowing(
@@ -171,7 +167,7 @@ describe('text fits its box', () => {
         await page.click(`${menu} .select__btn`);
         await waitForStableLayout(page, [`${menu} .menu.is-open`]);
         const name = skin === SHORT_SKIN ? 'short' : 'long';
-        await shot(`fit-player-skin-${name}-${size.width}.png`);
+        await saveShot(page, `fit-player-skin-${name}-${size.width}.png`);
         expect(await overflowing(`${menu} .menu.is-open`, 'body')).toEqual([]);
         expect(await overflowing(`${menu} .menu.is-open [role="option"]`, '.menu')).toEqual([]);
         expect(
@@ -196,7 +192,7 @@ describe('text fits its box', () => {
       await page.hover('[data-player="auto-mods"]');
       await page.waitForSelector('.tooltip.is-open');
       await waitForStableLayout(page, ['.tooltip.is-open']);
-      await shot(`fit-auto-mods-tip-${size.width}.png`);
+      await saveShot(page, `fit-auto-mods-tip-${size.width}.png`);
       expect(await page.textContent('.tooltip.is-open')).toContain("library's Auto tab");
       expect(await overflowing('.tooltip.is-open', 'body')).toEqual([]);
     }
@@ -208,7 +204,7 @@ describe('text fits its box', () => {
       await page.setViewportSize(size);
       await page.click('[data-help="auto-mods"]');
       await waitForStableLayout(page, ['.popover.is-open', '#detail']);
-      await shot(`fit-auto-help-${size.width}.png`);
+      await saveShot(page, `fit-auto-help-${size.width}.png`);
       expect(await overflowing('.popover.is-open, .popover.is-open *', 'body')).toEqual([]);
       expect(await overflowing('#detail [data-field="auto-tab"] *', '#detail')).toEqual([]);
       await page.keyboard.press('Escape');

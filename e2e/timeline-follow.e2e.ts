@@ -17,6 +17,9 @@ const playhead = '[data-studio="playhead"]';
 const scrollLeft = (): Promise<number> =>
   page.evaluate((selector) => document.querySelector<HTMLElement>(selector)!.scrollLeft, scroller);
 
+/** How long the lanes are watched for a scroll that must not happen (a longer time is only safer). */
+const QUIET_MS = 300;
+
 /** Scrolls the lanes the way a wheel does (the page cannot tell it from the user's). */
 const scrollTo = (left: number): Promise<void> =>
   page.evaluate(
@@ -94,15 +97,14 @@ describe('the playhead on the timeline', () => {
   it('is drawn in the lanes only, and not at all where the lanes have scrolled it away', async () => {
     const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 60, ruler.y + ruler.height / 2);
-    await page.waitForTimeout(100);
+    await expect.poll(playheadBox).not.toBeNull();
     const at = (await playheadBox())!.x + 1;
     // Scrolled until it is a few pixels under the head column: not drawn, instead of over the names.
     await scrollTo(at - (await headEdge()) + 20);
-    await page.waitForTimeout(100);
-    expect(await playheadBox()).toBeNull();
+    await expect.poll(playheadBox).toBeNull();
     // Scrolled until it is just right of the head column.
     await scrollTo(at - (await headEdge()) - 10);
-    await page.waitForTimeout(100);
+    await expect.poll(playheadBox).not.toBeNull();
     const near = (await playheadBox())!;
     expect(near.x + near.width).toBeGreaterThanOrEqual(await headEdge());
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
@@ -119,12 +121,10 @@ describe('the playhead on the timeline', () => {
     expect(box.x).toBeGreaterThanOrEqual(await headEdge());
     // Scrolled back by hand with the playhead out of view: the next frame step is a jump.
     await scrollTo(0);
-    await page.waitForTimeout(100);
-    expect(await playheadBox()).toBeNull();
+    await expect.poll(playheadBox).toBeNull();
     await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(150);
-    expect(await scrollLeft()).toBeGreaterThan(300);
-    expect(await playheadBox()).not.toBeNull();
+    await expect.poll(scrollLeft).toBeGreaterThan(300);
+    await expect.poll(playheadBox).not.toBeNull();
   });
 
   it('stops following after a scroll by hand until the next start of playback', async () => {
@@ -136,10 +136,11 @@ describe('the playhead on the timeline', () => {
     await page.mouse.move(lanes.x + lanes.width / 2, lanes.y + lanes.height / 2);
     await page.mouse.wheel(40, 0);
     await expect.poll(scrollLeft).toBeGreaterThan(0);
-    await page.waitForTimeout(300);
+    // Nothing may move the lanes now, however long the playhead runs: a quiet time is the test.
+    await page.waitForTimeout(QUIET_MS);
     const held = await scrollLeft();
     await page.waitForFunction((to) => window.__ordTestPreview!.snapshot().time > to, past);
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(QUIET_MS);
     await pause();
     expect(await scrollLeft()).toBe(held);
     expect(await playheadBox()).toBeNull();
@@ -155,7 +156,7 @@ describe('the playhead on the timeline', () => {
     // Zoom in twice while it plays: the zoom scrolls the lanes too, which is not a scroll by hand.
     await page.click('[data-studio="zoom-in"]');
     await page.click('[data-studio="zoom-in"]');
-    await page.waitForTimeout(200);
+    await waitForStableLayout(page, [scroller]);
     await page.waitForFunction(
       (to) => window.__ordTestPreview!.snapshot().time > to,
       await pastFirstScreen(),

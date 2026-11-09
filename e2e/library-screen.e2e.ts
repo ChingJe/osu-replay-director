@@ -27,10 +27,6 @@ let launched: LaunchedApp;
 let page: Page;
 let library: FakeLibrary;
 
-async function shot(name: string): Promise<void> {
-  await saveShot(page, name);
-}
-
 /** Chooses a theme and a list style in the settings' Appearance category. */
 async function appearance(theme: string, listStyle: string): Promise<void> {
   await page.click('#settings-button');
@@ -191,7 +187,7 @@ describe('the library screen', () => {
     expect(narrowed).toBeLessThan(ALL_SETS);
     expect(narrowed).toBeGreaterThan(0);
     await waitForStableLayout(page, ['#filter-panel']);
-    await shot('library-filter-panel.png');
+    await saveShot(page, 'library-filter-panel.png');
     await page.click('#filter-panel [data-action="reset-filters"]');
     expect(await count()).toBe(String(ALL_SETS));
     expect(await page.inputValue('#library-search')).toBe('');
@@ -221,7 +217,7 @@ describe('the library screen', () => {
     expect(await page.textContent('#filter-panel [data-range="ar"] output')).toBe('> 9');
     expect(await page.inputValue('#filter-panel [data-field="difficulty-name"]')).toBe('extra');
     await page.click('#filter-button');
-    await shot('library-search-syntax.png');
+    await saveShot(page, 'library-search-syntax.png');
     // A focused chip opens the panel with Enter, and does not play or delete.
     await page.focus('#filter-chips [data-chip="range:ar"]');
     await page.keyboard.press('Enter');
@@ -265,7 +261,7 @@ describe('the library screen', () => {
     expect(text).toContain('Its replays are kept');
     expect(text).toContain('trash');
     await waitForStableLayout(page, ['dialog[data-dialog="confirm-delete"]']);
-    await shot('library-delete-confirm.png');
+    await saveShot(page, 'library-delete-confirm.png');
     // Cancel deletes nothing.
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="cancel"]');
     await page.waitForSelector('dialog[data-dialog="confirm-delete"]', { state: 'detached' });
@@ -341,7 +337,7 @@ describe('the library screen', () => {
     await page.click(`#replay-table [data-replay="${withPp[0]}"]`);
     expect(await page.getAttribute('#replay-panel', 'data-state')).toBe('ready');
     expect(await page.textContent('#replay-panel [data-value="pp"]')).toMatch(/\d/);
-    await shot('library-replays-table.png');
+    await saveShot(page, 'library-replays-table.png');
     await page.click('[data-tab="beatmaps"]');
   });
 
@@ -461,7 +457,7 @@ describe('the library screen', () => {
             document.querySelectorAll('#beatmap-sets [data-thumb="ready"]').length > 0,
         );
         await waitForStableLayout(page, ['#detail', '#beatmap-sets']);
-        await shot(`library-${theme}-${style}.png`);
+        await saveShot(page, `library-${theme}-${style}.png`);
       });
     }
   }

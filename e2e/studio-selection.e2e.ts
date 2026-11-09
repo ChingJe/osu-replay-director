@@ -12,6 +12,12 @@ let launched: LaunchedApp;
 let page: Page;
 
 const inspector = '[data-studio="inspector"]';
+const CONTROLS = '[data-player="controls"] .controls';
+const MONITOR = '[data-studio="monitor"]';
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 500;
+/** A pause longer than the time in which two presses of a button make a double press. */
+const CLICK_GAP_MS = 700;
 /** Where the playhead's line is on the page (px): the video time it stands at, on the lanes. */
 const playheadX = async (): Promise<number> =>
   (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
@@ -167,7 +173,7 @@ describe('Esc in the studio', () => {
     await inspectorShows('project');
     // Nothing left to drop: Esc does nothing at all.
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(QUIET_MS);
     expect(await fullScreen()).toBe(true);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
     await launched.app.evaluate(({ BrowserWindow }) => {
@@ -186,8 +192,8 @@ describe('a gap', () => {
     const gap = page.locator('[data-lane="main"] [data-gap]').first();
     await gap.click();
     await inspectorShows('project');
-    // Not a third press of the same place in a row.
-    await page.waitForTimeout(700);
+    // Not a third press of the same place in a row: the pause is the point.
+    await page.waitForTimeout(CLICK_GAP_MS);
     await gap.dblclick();
     await inspectorShows('empty space');
     // A click elsewhere on empty space goes back to the Project.
@@ -248,15 +254,15 @@ describe('the In and Out buttons under the monitor', () => {
   });
 
   it('fit in the transport row, in one row, at the widths of a laptop and below', async () => {
-    const row = page.locator('[data-player="controls"] .controls');
-    const frame = page.locator('[data-studio="monitor"]');
+    const row = page.locator(CONTROLS);
+    const frame = page.locator(MONITOR);
     for (const [width, height] of [
       [1280, 720],
       [1536, 864],
       [1920, 1080],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(500);
+      await waitForStableLayout(page, [CONTROLS, MONITOR]);
       // No control is cut or covered: each is inside the row, whole, none overlaps the next, and
       // all stand in one row.
       const boxes = await row.evaluate((node) =>
@@ -298,10 +304,10 @@ describe('the In and Out buttons under the monitor', () => {
       await cluster.evaluate((node: HTMLElement) =>
         node.style.setProperty('display', 'none', 'important'),
       );
-      await page.waitForTimeout(400);
+      await waitForStableLayout(page, [MONITOR]);
       const without = (await frame.boundingBox())!.height;
       await cluster.evaluate((node: HTMLElement) => node.style.removeProperty('display'));
-      await page.waitForTimeout(400);
+      await waitForStableLayout(page, [MONITOR]);
       expect(Math.abs(withControls - without), `${width}: the monitor shrank`).toBeLessThan(1);
       await shot(`studio-io-controls-${width}`);
     }

@@ -12,10 +12,6 @@ import { saveShot } from './shots.ts';
 let launched: LaunchedApp;
 let page: Page;
 
-async function shot(name: string): Promise<void> {
-  await saveShot(page, name);
-}
-
 beforeAll(async () => {
   let stableRoot = '';
   launched = await launchApp(
@@ -50,7 +46,7 @@ describe('the help', () => {
       await page.locator(`button[data-help="${name}"]`).filter({ visible: true }).first().click();
       const link = page.locator(`[data-help-manual="${name}"]`);
       await link.waitFor();
-      if (name === names[0]) await shot('help-popover.png');
+      if (name === names[0]) await saveShot(page, 'help-popover.png');
       await link.click();
       await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
       // The popover closed, and the section has the focus and the highlight.
@@ -59,7 +55,7 @@ describe('the help', () => {
       expect(await section.evaluate((element) => element === document.activeElement)).toBe(true);
       expect(await section.getAttribute('class')).toContain('is-flash');
       expect(await page.getAttribute('body', 'data-manual')).toBe('open');
-      if (name === names[0]) await shot('help-manual-section.png');
+      if (name === names[0]) await saveShot(page, 'help-manual-section.png');
       await page.keyboard.press('Escape');
       await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
       expect(await page.getAttribute('body', 'data-manual')).toBeNull();
@@ -90,7 +86,7 @@ describe('the help', () => {
     expect(await page.locator('section[data-topic="volume"] mark').allTextContents()).toEqual(
       expect.arrayContaining(['Music', 'Effects']),
     );
-    await shot('help-manual-search.png');
+    await saveShot(page, 'help-manual-search.png');
 
     await page.fill('[data-manual="search"]', 'zzzz');
     expect(await visible()).toEqual([]);
@@ -110,7 +106,7 @@ describe('the help', () => {
     await page.click('[data-help-manual="lock"]');
     await page.click('[data-manual="shortcuts"]');
     await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
-    await shot('help-shortcuts.png');
+    await saveShot(page, 'help-shortcuts.png');
     const shown = await page.$$eval('dialog[data-dialog="shortcuts"] .shortcut-group', (groups) =>
       groups.map((group) => ({
         screen: group.getAttribute('data-shortcuts'),

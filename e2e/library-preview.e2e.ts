@@ -3,7 +3,8 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp } from './launch.ts';
+import { importFiles, launchApp, until } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedPrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
@@ -23,10 +24,6 @@ interface AudioState {
   paused: boolean;
   currentTime: number;
   volume: number;
-}
-
-async function shot(name: string): Promise<void> {
-  await saveShot(page, name);
 }
 
 /** Every audio element the page played, oldest first. */
@@ -78,15 +75,11 @@ function snapshot(): Promise<Snapshot> {
 }
 
 /** Looks every 25 ms until `check` takes the snapshot; returns that snapshot. */
-async function waitFor(check: (shot: Snapshot) => boolean, timeout = 25_000): Promise<Snapshot> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const shot = await snapshot();
-    if (check(shot)) return shot;
-    if (Date.now() > deadline) throw new Error(`Never seen: ${JSON.stringify(shot)}`);
-    await page.waitForTimeout(25);
-  }
-}
+const waitFor = (check: (shot: Snapshot) => boolean, timeoutMs = 25_000): Promise<Snapshot> =>
+  until(snapshot, check, { timeoutMs, intervalMs: 25 });
+
+/** How long the page is watched for something that must not happen (a longer time is only safer). */
+const QUIET_MS = 600;
 
 const waitForPhase = (expected: string) => waitFor((shot) => shot.phase === expected);
 
@@ -151,7 +144,7 @@ describe('the song preview', () => {
     expect(now!.currentTime).toBeGreaterThanOrEqual(1);
     expect(now!.currentTime).toBeLessThan(2.9);
     expect(now!.volume).toBeCloseTo(GAIN, 2);
-    await shot('library-preview-playing.png');
+    await saveShot(page, 'library-preview-playing.png');
   });
 
   it('fades out, rests, and starts again from the preview point', async () => {
@@ -192,11 +185,11 @@ describe('the song preview', () => {
     await page.waitForSelector(`${SWITCH}[aria-checked="false"]`);
     expect(await phase()).toBeNull();
     expect(await sounding()).toBeUndefined();
-    await shot('library-preview-off.png');
+    await saveShot(page, 'library-preview-off.png');
     // Selecting plays nothing while it is off.
     const count = (await audios()).length;
     await selectSet(2);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(QUIET_MS);
     expect((await audios()).length).toBe(count);
     expect(((await savedPrefs(page)).songSelect as { musicPreview: boolean }).musicPreview).toBe(
       false,
@@ -205,7 +198,7 @@ describe('the song preview', () => {
     await page.reload();
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`);
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(QUIET_MS);
     expect(await phase()).toBeNull();
     // On with the switch itself: the selected beatmap plays.
     await page.click(SWITCH);
@@ -241,7 +234,7 @@ describe('the song preview', () => {
     const landed = await page.getAttribute('#beatmap-sets [aria-selected="true"]', 'data-set-id');
     expect(landed).not.toBe(selected);
     await waitFor((shot) => shot.audios.length > before);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(QUIET_MS);
     const all = await audios();
     expect(all).toHaveLength(before + 1);
     expect(decodeURIComponent(all.at(-1)!.src)).toContain(landed!.replace(/^[a-z]+:/, ''));
@@ -253,7 +246,8 @@ describe('the song preview', () => {
     await page.keyboard.down('F3');
     await page.keyboard.up('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="false"]`);
-    await page.waitForTimeout(300);
+    // The auto-repeats must not have turned it on again.
+    await page.waitForTimeout(QUIET_MS);
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
     await page.keyboard.press('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="true"]`);
@@ -276,7 +270,7 @@ describe('the song preview', () => {
       [1280, 720],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(300);
+      await waitForStableLayout(page, [SWITCH]);
       const box = await page.locator(SWITCH).boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
       // The search box keeps room to type in.
@@ -284,13 +278,13 @@ describe('the song preview', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
-      await shot(`library-preview-${width}.png`);
+      await saveShot(page, `library-preview-${width}.png`);
     }
     await page.keyboard.press('F3');
     for (const width of [1920, 1280]) {
       await page.setViewportSize({ width, height: width === 1920 ? 1080 : 720 });
-      await page.waitForTimeout(300);
-      await shot(`library-preview-off-${width}.png`);
+      await waitForStableLayout(page, [SWITCH]);
+      await saveShot(page, `library-preview-off-${width}.png`);
     }
   });
 });

@@ -10,5 +10,8 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 120_000,
     hookTimeout: 120_000,
+    // `expect.poll` waits for the app to have done something; on a busy machine that can take far
+    // longer than the default second.
+    expect: { poll: { timeout: 20_000, interval: 50 } },
   },
 });
