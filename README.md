@@ -18,19 +18,31 @@ video.
 > judgement counts recorded in real replay files. Star ratings and pp come
 > from osu!'s own calculators and show in the library and, live, in the
 > player's information widgets (pp, stars, BPM, strain graph, leaderboard,
-> player). With an osu! API client of your own, the library shows a
-> beatmap's online leaderboard and downloads the replay of a pasted score
-> link. For a video, the player picks the segments to keep and the
-> transitions between them and previews the intro, outro and failure
-> scenes, and the export dialog queues the job. A hidden window then draws
-> the frames and writes an MP4, with the built-in encoder (WebCodecs) or
-> FFmpeg, optionally with motion blur, including the transitions and the
-> scenes. The same export runs from the command line
+> player). With an osu! API client of your own (entered in Settings → osu!
+> API), the library shows a beatmap's online leaderboard and downloads the
+> replay of a pasted score link.
+>
+> For a video, the studio opens around the player. Its monitor draws the
+> frame as the export will, and any element in it can be picked, dragged and
+> nudged; the inspector sets the style, place and options of the selected
+> element or scene; the time line holds the tracks and clips of pictures and
+> sound, the parts of the play that go into the video, and the transitions
+> between them (the intro, results and outro cards and the failure scene
+> included, with card transitions); the mixer sets the levels, fades and the
+> loudness of the sound. The Media tab adds your own pictures, videos and
+> sounds, and the thumbnail workspace designs a thumbnail and writes the
+> YouTube title and description from templates. Work is kept as projects,
+> with several versions of each play, which the library's Projects tab lists
+> and which can be moved to another computer as a `.ordproject` file. A look
+> can be saved as a layout preset, shared as an `.ordlayout` file and
+> imported elsewhere (with a preview of what it holds first).
+>
+> The export dialog queues the job. A hidden window then draws the frames and
+> writes an MP4, with the built-in encoder (WebCodecs) or FFmpeg, optionally
+> with motion blur. The same export runs from the command line
 > (`osu-replay-director --export [options] <input>...`, `--help` lists the
-> options). A look can be saved as a layout preset, shared as an
-> `.ordlayout` file and imported elsewhere (with a preview of what it holds
-> first); `--layout-preset` exports a batch of replays in one. The layout editor
-> is not there yet.
+> options); `--layout-preset` exports a batch of replays in one layout
+> preset.
 
 ## Auto's natural cursor
 
@@ -57,10 +69,11 @@ presses, and every object stays a 300 with full combo; the same seed and
 options always give the same play. A change regenerates the play at once,
 off the main thread, and the settings are remembered.
 
-## Planned features
+## Not supported yet
 
-- A layout editor for every element, including intro, outro, and skin HUD
-  elements.
+- Beatmap storyboards and background videos: the parser skips them.
+- The judgement of a few lazer fun mods: the replay plays, but its results
+  may differ from the game.
 
 ## Development
 
@@ -82,9 +95,10 @@ npm run test:helper # build the .NET helper and run its tests (needs the .NET SD
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check every package
 npm run build       # build the renderer, the main process and the helper
-npm run lint        # formatting, lint rules, package boundaries, unused code, file sizes
+npm run lint        # formatting, lint rules, package and folder boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
-npm run check       # typecheck + lint + helper tests + every Vitest test (run before committing)
+npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
+npm run check       # typecheck + lint + dependency audit + helper tests + every Vitest test (run before committing)
 ```
 
 `npm run test:helper` also saves the small synthetic lazer databases that
@@ -109,6 +123,10 @@ header. Run it with `--help` for the options.
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`)                     |
 | `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | The folders of `packages/web/src` and `packages/server/src` against the tiers in each package's `folder-tiers.json`: every folder is in a tier, and `biome.jsonc` bans each tier's imports of the tiers above it |
 
+`npm run audit:deps` (run by `npm run check`, not by `npm run lint`) asks the
+npm registry for known high or critical vulnerabilities in the dependencies
+(`scripts/audit.mjs`); without a connection it warns and passes.
+
 Packages may depend on each other only in this direction: `server` uses `core`;
 `desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
 serves the generated skins); `web` uses `core` only and reaches the main process
@@ -118,16 +136,32 @@ renderer code in `packages/web/src` do not import Node.js modules.
 Inside `core` the folders are layered the same way: the leaf modules
 (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
 `safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`,
-`asset-refs.ts`), `beatmap/` and `skin/` come first, then `objects/`,
-`rules/`, `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
-each lower layer from importing the ones above it. The rest of `core` (the IPC
-contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds
-on any of these layers, and the lint keeps the layers up to `replay/` from
-importing it. The video's design data is layered as well: `theme/` (the
-component theme), then `styles/` (element types, the style registry and option
-schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
-`widgets/` build on; `layout-preset/` (built-in and saved layout presets) builds on those,
-and only the IPC contract builds on `layout-preset/`.
+`asset-refs.ts`, `asset-magic.ts`) and the file readers `images/`, `sound/` and
+`video/`, with `beatmap/` and `skin/`, come first, then `objects/`, `rules/`,
+`game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
+each lower layer from importing the ones above it. The rest of `core` builds
+on any of these layers: the IPC contract (`api*.ts`: types, constants and
+channel lists, no logic), `grades.ts`, `export/`, `edit/` (the time line),
+`scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
+URLs), `osu-api/` (profile picture URLs and score links) and `project/` (ids,
+metadata, versions and the `.ordproject` archive of a project); the lint
+keeps the layers up to `replay/` from importing it. The video's design data
+is layered as well: `theme/` (the component theme), then `styles/` (element
+types, the style registry and option schemas), then `layout/` (placed
+elements), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
+`library/` and `osu-api/` build on; `layout-preset/` (built-in and saved
+layout presets) builds on those, and only `project/` (its archive packs layout
+presets), the IPC contract and the package entry build on `layout-preset/`.
+Inside `server` the folders are layered the same way
+(`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
+file locks, hashing, zip and JSON guards); `model/` (how the library stores
+beatmap sets, skins and replays), `assets/` (the media files a user adds),
+`helper/`, `ffmpeg/` and `settings/`; `import/`, `installs/` (the local osu!
+installations) and `osu-api/`; `library/`, which composes the model, the
+importer and the installations; then the services `performance/`, `export/`,
+`layout-presets/` and `projects/`. The modules at the top of
+`packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no
+folder; `app-services.ts` and `index.ts` bring them together.
 Inside `web` the folders are layered too, lowest first, and a folder may
 import only the ones before it (types included): the building blocks
 (`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`, `fonts/`); `prefs/`;
@@ -168,17 +202,17 @@ accepts.
 
 ### Project layout
 
-| Folder                  | Contents                                                                                                                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`         | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`)                                                                                                                               |
-| `packages/server`       | Node-only logic: the library and imports, the local osu! installations (`src/installs`), the helper's client (`src/helper`), the export queue and FFmpeg (`src/export`, `src/ffmpeg`), the osu! API client (`src/osu-api`), `ord://` URLs |
-| `packages/desktop`      | Electron main process, preload script, the hidden render window and the command line                                                                                                                                                      |
-| `packages/web`          | The renderer (Vite, TypeScript, PixiJS), which also draws and encodes the exported videos                                                                                                                                                 |
-| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                                                                          |
-| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                                                             |
-| `test-support`          | Helpers shared by the tests                                                                                                                                                                                                               |
-| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                                                                            |
-| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                                                                |
+| Folder                  | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`         | Platform-independent logic and the types shared by every process: the beatmap, skin and replay formats, the game rules and Auto, the time line edit model (`src/edit`), layout presets and projects, and the IPC contract (`src/api.ts`, `src/api-*.ts`)                                                                                                                                                                                              |
+| `packages/server`       | Node-only logic, in the layers above: the library and imports, the local osu! installations (`src/installs`), the media assets, projects and layout presets stored in the library (`src/assets`, `src/projects`, `src/layout-presets`), the helper's client (`src/helper`), star ratings and pp (`src/performance`), the export queue and FFmpeg (`src/export`, `src/ffmpeg`), the osu! API client (`src/osu-api`), the settings files, `ord://` URLs |
+| `packages/desktop`      | Electron main process, preload script, the check of every request a page sends (`src/validate-*.ts`), the hidden render window and the command line                                                                                                                                                                                                                                                                                                   |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): the library screen (`src/shell`), the player (`src/play`) with the studio around it (`src/studio`: monitor, inspector, time line, mixer, media, versions), the thumbnail workspace (`src/thumbnail`), the export dialog and queue (`src/export-ui`), the settings and the in-app manual (`src/settings`, `src/help`); it also draws and encodes the exported videos (`src/export`)                           |
+| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                                                                                                                                                                                                                                                                         |
+| `test-support`          | Helpers shared by the tests                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 The renderer runs sandboxed and talks to the main process only through
 `window.ord` (see `OrdBridge` in `packages/core/src/api.ts`). Library and skin
@@ -186,7 +220,7 @@ files are read with `fetch()` from `ord://` URLs, served by the main process.
 
 ### Data folder
 
-Imported beatmaps, skins and replays are stored in:
+What the application keeps of its own is stored in the library folder:
 
 | Platform | Folder                                                                      |
 | -------- | --------------------------------------------------------------------------- |
@@ -198,17 +232,35 @@ Set `ORD_DATA_DIR` to use a different folder (see
 [Environment variables](#environment-variables)); the tests always use a
 temporary one.
 
-Inside it, `songs/<id>/` holds each extracted beatmap set (plus a `meta.json`
-cache of its difficulties), `skins/<id>/` each extracted skin, and
-`.ord-import-tmp/` the imports in progress (left-overs of an import that was
-interrupted are removed on the next start). The id is the imported file's
-name without its extension; importing a file with the same name again
-replaces the earlier import.
-`replays/` holds each imported replay as `<id>.osr`, where the id comes from
-the file's contents (importing the same replay twice keeps one copy), and an
-`index.json` of their headers, which is rebuilt from the files when it is
-missing or damaged. The original `.osz` / `.osk` / `.osr` files are only read,
-never moved or changed.
+Inside it:
+
+- `songs/<id>/` holds each extracted beatmap set (plus a `meta.json` cache of
+  its difficulties), and `skins/<id>/` each extracted skin. The id is the
+  imported file's name without its extension; importing a file with the same
+  name again replaces the earlier import.
+- `replays/` holds each imported replay as `<id>.osr`, where the id comes from
+  the file's contents (importing the same replay twice keeps one copy), and an
+  `index.json` of their headers, which is rebuilt from the files when it is
+  missing or damaged.
+- `assets/` holds the pictures, videos and sounds added to a project, one file
+  per content hash.
+- `projects/` holds the saved projects, one `<id>.json` file per version. A
+  project moves to another computer as a `.ordproject` file: a zip of the
+  version and the files it uses.
+- `layout-presets/` holds the saved layout presets, one `.json` file each. A
+  layout preset is shared as an `.ordlayout` file, a zip of the preset and the
+  files it packs.
+- `settings.json` holds the settings that follow the library; the settings of
+  this computer are kept in the application's own settings folder.
+- `.ord-import-tmp/` holds the imports in progress (left-overs of an import
+  that was interrupted are removed on the next start).
+
+The original `.osz` / `.osk` / `.osr` files are only read, never moved or
+changed.
+
+The osu! API client id and secret are entered in _Settings → osu! API_. The
+secret is encrypted with the operating system's key store, never written in
+clear text, and the application reads no environment file for it.
 
 Every beatmap set and skin has a library id of the form `<source>:<id>`:
 `imported:<id>` for imported items (the `<id>` above) and `builtin:<folder>`
@@ -245,7 +297,11 @@ Their library ids are `stable:<folder>` and `lazer:<id>`, served from
 What was read is cached, so a start lists it at once and then only reads
 what changed. The app checks for changes when its window gains focus and
 every minute while the library is shown; _Rescan_ reads everything again.
-The cache can be deleted at any time:
+The cache folder also holds the osu! API answers and profile pictures
+(`osu-api/`, pictures in `osu-api/avatars/`), the star ratings and pp computed
+so far (`performance/`), the temporary files of unfinished exports
+(`export-temp/`) and the indexes of the local installations (`local/`). It can
+be deleted at any time (Settings → Library also clears parts of it):
 
 | Platform | Folder                                                         |
 | -------- | -------------------------------------------------------------- |
@@ -278,37 +334,47 @@ a display is available.
 
 None of these are needed for normal use.
 
-| Variable                       | Used by            | Effect                                                                                                          |
-| ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `ORD_DATA_DIR`                 | the app            | Folder of the library (beatmap sets and skins) instead of the platform default                                  |
-| `ORD_USER_DATA_DIR`            | the app            | Electron's own settings folder instead of the platform default                                                  |
-| `ORD_CACHE_DIR`                | the app            | Cache folder (what was read from the local osu! installations) instead of the platform default                  |
-| `ORD_STABLE_PATH`              | the app            | osu! stable folder to read, instead of the settings and detection (for tests)                                   |
-| `ORD_LAZER_PATH`               | the app            | osu!lazer data folder to read, instead of the settings and detection (for tests)                                |
-| `ORD_HELPER_PATH`              | the app            | Another helper executable (only when run from the repository, never in a packaged app)                          |
-| `ORD_VIDEO_DIR`                | the app            | Default folder of exported videos instead of `<Videos>/osu-replay-director` (for tests)                         |
-| `ORD_TEST_TRASH_DIR`           | the app            | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)            |
-| `ORD_TEST_EXPORT_WORKER`       | the app            | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                          |
-| `ORD_MUTE_AUDIO`               | the app            | `1` mutes all sound (the end-to-end tests set it)                                                               |
-| `ORD_DEV_SERVER_URL`           | the app            | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine)  |
-| `ORD_WEB_PORT`                 | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                      |
-| `ORD_TEST_HOOKS`               | `npm run build`    | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)    |
-| `ORD_E2E_XVFB`                 | `npm run test:e2e` | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                     |
-| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e` | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it  |
-| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e` | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                        |
-| `ORD_LOCAL_DATA`               | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                           |
-| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                  |
-| `ORD_REQUIRE_HELPER`           | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                    |
-| `ORD_ALLOW_MISSING_HELPER`     | `npm test`         | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`             |
-| `ORD_FFMPEG_PATH`              | `npm test`         | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                             |
-| `ORD_FFPROBE_PATH`             | `npm test`         | The `ffprobe` those tests run (default: the one on `PATH`)                                                      |
-| `ORD_REQUIRE_FFMPEG`           | `npm test`         | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip                                               |
-| `ORD_MODEL_SCHEDULES`          | `npm test`         | How many random schedules the model test of the local sources runs (default 300)                                |
-| `ORD_MODEL_FIRST_SEED`         | `npm test`         | The seed of that test's first schedule (default 1), to rerun a failing one                                      |
-| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`         | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it              |
-| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`         | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder) |
-| `ORD_AUTO_REAL_STRIDE`         | `npm test`         | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)        |
-| `VITEST_MAX_WORKERS`           | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                               |
+| Variable                       | Used by              | Effect                                                                                                                     |
+| ------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `ORD_DATA_DIR`                 | the app              | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                    |
+| `ORD_USER_DATA_DIR`            | the app              | Electron's own settings folder instead of the platform default                                                             |
+| `ORD_CACHE_DIR`                | the app              | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default |
+| `ORD_STABLE_PATH`              | the app              | osu! stable folder to read, instead of the settings and detection (for tests)                                              |
+| `ORD_LAZER_PATH`               | the app              | osu!lazer data folder to read, instead of the settings and detection (for tests)                                           |
+| `ORD_HELPER_PATH`              | the app              | Another helper executable (only when run from the repository, never in a packaged app)                                     |
+| `ORD_VIDEO_DIR`                | the app              | Default folder of exported videos instead of `<Videos>/osu-replay-director` (for tests)                                    |
+| `ORD_TEST_TRASH_DIR`           | the app              | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                       |
+| `ORD_TEST_EXPORT_WORKER`       | the app              | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                     |
+| `ORD_MUTE_AUDIO`               | the app              | `1` mutes all sound (the end-to-end tests set it)                                                                          |
+| `ORD_DEV_SERVER_URL`           | the app              | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine)             |
+| `ORD_WEB_PORT`                 | `npm run dev`        | Port of the Vite dev server (default 5173)                                                                                 |
+| `ORD_TEST_HOOKS`               | `npm run build`      | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)               |
+| `ORD_E2E_XVFB`                 | `npm run test:e2e`   | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                |
+| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`   | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it             |
+| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`   | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                   |
+| `ORD_LOCAL_DATA`               | `npm test`           | Folder with the real-world test data (default: `local` next to the repository folder)                                      |
+| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`           | `1` makes a missing real-data file a failure instead of a skip                                                             |
+| `ORD_REQUIRE_HELPER`           | `npm test`           | `1` makes a missing helper build a failure instead of a skip                                                               |
+| `ORD_ALLOW_MISSING_HELPER`     | `npm test`           | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                        |
+| `ORD_FFMPEG_PATH`              | `npm test`           | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                        |
+| `ORD_FFPROBE_PATH`             | `npm test`           | The `ffprobe` those tests run (default: the one on `PATH`)                                                                 |
+| `ORD_REQUIRE_FFMPEG`           | `npm test`           | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip                                                          |
+| `ORD_MODEL_SCHEDULES`          | `npm test`           | How many random schedules the model test of the local sources runs (default 300)                                           |
+| `ORD_MODEL_FIRST_SEED`         | `npm test`           | The seed of that test's first schedule (default 1), to rerun a failing one                                                 |
+| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`           | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                         |
+| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`           | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)            |
+| `ORD_AUTO_REAL_STRIDE`         | `npm test`           | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                   |
+| `ORD_PROPERTY_SEEDS`           | `npm test`           | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                     |
+| `ORD_PRINT_GAPS`               | `npm test`           | A file the bake-plan test writes its worst measured gaps to                                                                |
+| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps` | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                           |
+| `ORD_REAL_TRASH`               | `npm run test:e2e`   | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                           |
+| `ORD_DRAWN_HASHES_DIR`         | `npm run test:e2e`   | Folder the export tests write the hashes of every finished export's drawn pixels to, to compare two builds frame by frame  |
+| `VITEST_MAX_WORKERS`           | `npm test`           | Most test files run at once (default 4; the suites are CPU-heavy)                                                          |
+
+The end-to-end tests also read a few variables that the scripts set for
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`),
+and `ORD_*_SHOTS` switches that save extra screenshots of a test; none of them
+is needed to run the tests.
 
 ## Disclaimer
 
