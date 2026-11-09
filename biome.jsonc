@@ -63,10 +63,13 @@
   // osu-api, and the video's design data: theme, styles, layout and layout
   // preset). The design data is layered too:
   // theme <- styles <- layout <- export, edit (the edit time line), scenes,
-  // widgets, thumbnail, library and osu-api <- layout preset <- project (which
-  // packs layout presets into its archive) and the IPC contract. The edit time
-  // line, the thumbnail and the others of that group may not import layout
-  // preset: layout preset builds on them.
+  // widgets, thumbnail, library and osu-api <- layout preset <- the IPC contract
+  // (api*.ts) <- project <- the package entry (index.ts). project/ is the top layer:
+  // its archive packs layout presets and its metadata uses the contract's types
+  // (archive.ts and meta.ts import api-projects.ts), so the contract is under it. The
+  // edit time line, the thumbnail and the others of that group may not import layout
+  // preset: layout preset builds on them. Nothing but project/ and index.ts may import
+  // project/.
   //
   // Inside web the folders are layered, lowest first, and a folder may import only the
   // ones before it (types included). packages/web/folder-tiers.json lists the tiers;
@@ -887,8 +890,144 @@
                     "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
-                    "group": ["**/layout-preset/**"],
-                    "message": "layout-preset/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts), project/ and index.ts build on it.",
+                    "group": ["**/layout-preset/**", "**/project/**"],
+                    "message": "layout-preset/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts), project/ and index.ts build on it. project/ (the .ordproject archive) is above layout-preset/ and the IPC contract.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // layout-preset/ is above the rest of core and under the IPC contract and project/.
+    {
+      "includes": ["packages/core/src/layout-preset/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package.",
+                  },
+                  {
+                    "group": ["**/project/**"],
+                    "message": "project/ (the .ordproject archive, which packs layout presets) builds on layout-preset/ and the IPC contract; layout-preset/ must not import it.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // The IPC contract (api*.ts) is under project/.
+    {
+      "includes": ["packages/core/src/api*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package.",
+                  },
+                  {
+                    "group": ["**/project/**"],
+                    "message": "project/ builds on the IPC contract (its archive and metadata use the contract's types); the contract must not import it.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // auto, hud and assist are the top of the lower layers: they may not import project or layout preset.
+    {
+      "includes": [
+        "packages/core/src/auto/**",
+        "packages/core/src/hud/**",
+        "packages/core/src/assist/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package.",
+                  },
+                  {
+                    "group": ["**/project/**", "**/layout-preset/**"],
+                    "message": "core's layers (the leaf modules up to auto, hud and assist) must not import project or layout preset: they are built on those layers.",
                   },
                 ],
               },
