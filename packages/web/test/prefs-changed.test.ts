@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
-import { changedHalves, joinPrefs } from '../src/prefs/prefs-split.ts';
+import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 
 /** What reading the files written for `prefs` gives. */
 function readBack(prefs: Prefs): Prefs {
@@ -17,8 +17,12 @@ function changed(change: (prefs: Prefs) => Partial<Prefs>): Prefs {
 }
 
 describe('the settings written', () => {
-  it('are empty while nothing differs from the defaults', () => {
+  it('are empty while nothing differs from the defaults, as read from no file at all', () => {
     expect(changedHalves(DEFAULT_PREFS)).toEqual({ portable: {}, machine: {} });
+    // Read from nothing, the prefs hold the defaults in the parsers' own key order.
+    const read = parsePrefs({});
+    expect(read).toEqual(DEFAULT_PREFS);
+    expect(changedHalves(read)).toEqual({ portable: {}, machine: {} });
     expect(readBack(DEFAULT_PREFS)).toEqual(DEFAULT_PREFS);
   });
 
@@ -87,5 +91,72 @@ describe('the settings written', () => {
       })),
     ];
     for (const prefs of variants) expect(readBack(prefs)).toEqual(prefs);
+  });
+});
+
+/** Every leaf of `value` as a path of keys. */
+function leaves(value: unknown, path: string[] = []): string[][] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return [path];
+  const entries = Object.entries(value);
+  return entries.length === 0 ? [path] : entries.flatMap(([k, v]) => leaves(v, [...path, k]));
+}
+
+/** `value` with the leaf at `path` replaced. */
+function withLeaf(value: unknown, path: string[], leaf: unknown): unknown {
+  if (path.length === 0) return leaf;
+  const [key, ...rest] = path;
+  const copy = { ...(value as Record<string, unknown>) };
+  copy[key!] = withLeaf(copy[key!], rest, leaf);
+  return copy;
+}
+
+/** Values a leaf may be changed to: the parsers take the ones that are valid for it. */
+function candidates(old: unknown): unknown[] {
+  const words = [
+    'asc',
+    'desc',
+    'title',
+    'artist',
+    'date',
+    'name',
+    'stable',
+    'lazer',
+    'today',
+    'week',
+  ];
+  if (typeof old === 'boolean') return [!old];
+  if (typeof old === 'number') return [old + 1, old - 1, old * 2, old / 2, 0, 1, 2, 5, 50];
+  return [...words, 'DT', true, 7];
+}
+
+describe('every setting changed on its own', () => {
+  const { portable, machine } = splitPrefs(DEFAULT_PREFS);
+  const changeable = new Set<string>();
+  for (const [side, half] of [
+    ['portable', portable],
+    ['machine', machine],
+  ] as const) {
+    for (const path of leaves(half)) {
+      const name = `${side}.${path.join('.')}`;
+      it(`comes back as it was written: ${name}`, () => {
+        const old = path.reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], half);
+        const other = side === 'portable' ? machine : portable;
+        for (const candidate of candidates(old)) {
+          const stored = withLeaf(half, path, candidate);
+          const prefs =
+            side === 'portable'
+              ? parsePrefs(joinPrefs(stored, other))
+              : parsePrefs(joinPrefs(other, stored));
+          // A value the parser does not take is the default: nothing to keep.
+          if (JSON.stringify(prefs) === JSON.stringify(DEFAULT_PREFS)) continue;
+          changeable.add(name);
+          expect(readBack(prefs), `${name} = ${JSON.stringify(candidate)}`).toEqual(prefs);
+        }
+      });
+    }
+  }
+
+  it('changes a good share of the settings (the candidates reach them)', () => {
+    expect(changeable.size).toBeGreaterThan(40);
   });
 });

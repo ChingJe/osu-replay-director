@@ -19,7 +19,7 @@
  * changed that value. Reading takes the default for what is missing.
  */
 
-import { isPlainObject } from '@ord/core';
+import { isPlainObject, sameData } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
 import { DEFAULT_PREFS } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
@@ -83,24 +83,42 @@ export function joinPrefs(portable: unknown, machine: unknown): unknown {
 
 /**
  * Parts of the halves that are kept or left out whole, not value by value: Auto's settings are
- * read by a parser whose defaults are core's, not the program's, and a transition or an encoder
- * is a choice among kinds whose fields mean nothing without the kind.
+ * read by a parser whose defaults are core's, not the program's, a transition or an encoder is a
+ * choice among kinds whose fields mean nothing without the kind, and a sort is a key with a
+ * direction that is only taken as a pair.
  */
 const WHOLE: ReadonlySet<string> = new Set([
   'auto',
+  'library.beatmapSort',
+  'library.replaySort',
   'export.video.encoder',
   'export.timeline.transition',
   'export.timeline.cardTransition',
 ]);
 
-/** `value` without what equals `base` (compared level by level); undefined when nothing is left. */
+/**
+ * Fields of one object that are read only together: a size is taken when its width and height
+ * are one of the sizes offered, so when either differs from the default both are kept.
+ */
+const TOGETHER: Readonly<Record<string, readonly string[]>> = {
+  'export.video': ['width', 'height'],
+};
+
+/**
+ * `value` without what equals `base` (compared level by level, whatever the order of the keys);
+ * undefined when nothing is left.
+ */
 function difference(value: unknown, base: unknown, path: string): unknown {
-  if (JSON.stringify(value) === JSON.stringify(base)) return undefined;
+  if (sameData(value, base)) return undefined;
   if (WHOLE.has(path) || !isPlainObject(value) || !isPlainObject(base)) return value;
   const changed: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
     const kept = difference(entry, base[key], path === '' ? key : `${path}.${key}`);
     if (kept !== undefined) changed[key] = kept;
+  }
+  const together = TOGETHER[path];
+  if (together?.some((key) => key in changed)) {
+    for (const key of together) if (key in value) changed[key] = value[key];
   }
   return Object.keys(changed).length === 0 ? undefined : changed;
 }
