@@ -267,6 +267,8 @@ export class PreviewRenderer {
       planProject,
     );
     this.made = { parts, look, scenes, views, result: project.result };
+    // The cards are drawn once here, off screen, not in the frame that first shows one.
+    if (views.size > 0) this.plan.warmScenes();
     // Views of looks no clip uses any more are let go.
     for (const [key, view] of this.sceneViews) {
       if (!views.has(key)) {

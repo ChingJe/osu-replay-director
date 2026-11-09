@@ -47,6 +47,7 @@ import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState } from '../render/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
+import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
 import type { Shot } from './compose/shot-pool.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -128,6 +129,9 @@ export interface RenderOptions {
   readonly progress?: (fraction: number) => void;
 }
 
+/** Where in a card `warmScenes` shows it, ms: past its entrance, so that all of it is drawn. */
+const WARM_SCENE_MS = 3000;
+
 /** The share of an exact warm-up's progress that the search for its start is. */
 const SEARCH_SHARE = 0.3;
 
@@ -140,6 +144,7 @@ export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
   private compositor: Compositor;
   private readonly elements: ElementLayers;
+  private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private input: PlanInput;
   private readonly setup: PlanRenderSetup;
   /** The index of the frame drawn last; `-2` before the first. */
@@ -156,6 +161,7 @@ export class PlanRenderer {
 
   constructor(setup: PlanRenderSetup, project: PlanProject) {
     this.setup = setup;
+    this.scenes = project.scenes;
     const { game } = setup;
     const { timeline, layout } = project;
     const files = jobElements(layout, project.assets);
@@ -383,6 +389,28 @@ export class PlanRenderer {
     } catch (error) {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
+    }
+  }
+
+  /**
+   * Draws each card once into a texture nobody sees: the first draw of a card makes its textures
+   * and shaders, which takes a good part of a second on a slow graphics card, and the preview
+   * does it before the playhead gets there instead of in the frame that shows the card. The
+   * frames it draws are not the video's: nothing of the playbacks or the elements is touched.
+   */
+  warmScenes(): void {
+    if (this.disposed || this.scenes.size === 0) return;
+    const { game } = this.setup;
+    const kit = this.compositor.drawing;
+    const target = kit.texture('warm');
+    for (const view of this.scenes.values()) {
+      // As a card on its own, whole: its entrance and exit play, nothing of the play behind it.
+      view.update(WARM_SCENE_MS, 2 * WARM_SCENE_MS, {
+        edges: { entrance: true, exit: true },
+        settle: null,
+        playDim: game.backgroundDim,
+      });
+      kit.drawMapped([view.display], IDENTITY, 1, null, target);
     }
   }
 
