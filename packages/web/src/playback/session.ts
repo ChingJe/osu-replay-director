@@ -368,19 +368,24 @@ export class PlaybackSession {
     if (playing) this.begin();
   }
 
-  /** Pauses the clock. Returns false when it was not running. */
-  pause(): boolean {
+  /**
+   * Pauses the clock and stops the sounds that ring. With `keepSounds` they play on (the player's
+   * failure effect pauses the play at its end, and the fail sound plays to its own end; a pause
+   * or a move of the user stops it). Returns false when it was not running.
+   */
+  pause(options: { keepSounds?: boolean } = {}): boolean {
     const { music } = this.options;
+    const keep = options.keepSounds === true;
     if (this.current !== 'running') {
       // Completed, only the music and the last animations run on. Music that
       // runs while the session is idle or paused (a start that failed
       // halfway) is stopped all the same.
       if (!music.isPlaying) {
         // Nothing runs, but a long sound (a fail sound) may still ring.
-        this.stopRinging();
+        if (!keep) this.stopRinging();
         return false;
       }
-      this.holdMusic();
+      this.holdMusic(keep);
       return true;
     }
     // Everything up to the pause still happens, with its sounds.
@@ -388,19 +393,19 @@ export class PlaybackSession {
     this.process(this.shownTime(now));
     this.scheduleSounds(now);
     // The last object was judged just now: pause as a completed playback.
-    if (this.current !== 'running') return this.pause();
-    this.holdMusic();
+    if (this.current !== 'running') return this.pause(options);
+    this.holdMusic(keep);
     this.stopLoops();
     this.current = 'paused';
     return true;
   }
 
-  /** Pauses the music and cancels the sounds after the time it holds at. */
-  private holdMusic(): void {
+  /** Pauses the music and cancels the sounds after the time it holds at (and those that ring, unless `keep`). */
+  private holdMusic(keep = false): void {
     const { music } = this.options;
     music.pause();
     this.cancelSoundsAfter(music.currentTime());
-    this.stopRinging();
+    if (!keep) this.stopRinging();
   }
 
   /** Continues after `pause`. */

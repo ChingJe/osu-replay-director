@@ -442,6 +442,20 @@ describe('a session in which the player fails', () => {
     }
   });
 
+  it('keeps the fail sound when paused with keepSounds, and stops it with the next plain pause', () => {
+    const { session, run, hitSounds } = setup({ beatmap: map, inputs: [] });
+    session.start(0);
+    run(5000);
+    expect(hitSounds.calls).toContain('failsound');
+    // The effect's own pause at its end: the play stops, the sound goes on.
+    session.pause({ keepSounds: true });
+    expect(session.playing).toBe(false);
+    expect(hitSounds.calls).toContain('failsound');
+    // The user pauses, moves or leaves: it stops.
+    session.pause();
+    expect(hitSounds.calls).not.toContain('failsound');
+  });
+
   it('ends as soon as it begins when moved past the fail', () => {
     const { session, completed } = setup({ beatmap: map, inputs: [] });
     session.moveTo(5000);

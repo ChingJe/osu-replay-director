@@ -25,8 +25,8 @@ class FakeSession implements ControlledSession {
     return this.status === 'running';
   }
 
-  pause(): boolean {
-    this.calls.push('pause');
+  pause(options?: { keepSounds?: boolean }): boolean {
+    this.calls.push(options?.keepSounds === true ? 'pause keep' : 'pause');
     const was = this.playing;
     if (was) this.status = 'paused';
     return was;
@@ -576,6 +576,42 @@ describe('a replay that failed', () => {
     // Drawn on for as long as the picture is redrawn.
     scheduler.tick();
     expect(progress.at(-1)).toBe(1);
+  });
+
+  it('has no HUD while the effect shows, as the video has none, and gives it back', () => {
+    const { controller, playback, scheduler, renderer } = withFail();
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    expect(renderer.hudShown).toBe(true);
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    expect(renderer.hudShown).toBe(false);
+    scheduler.tick(EFFECT_MS);
+    expect(renderer.hudShown).toBe(false);
+    controller.seekTo(1000);
+    expect(renderer.hudShown).toBe(true);
+    // A HUD the user hid stays hidden.
+    controller.toggleHud();
+    session.time = FAIL_AT + 50;
+    controller.playPause();
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    controller.seekTo(1000);
+    expect(renderer.hudShown).toBe(false);
+  });
+
+  it('lets the sounds play on when the effect pauses the play at its end', () => {
+    const { controller, playback, scheduler } = withFail();
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    scheduler.tick(EFFECT_MS);
+    expect(session.calls).toContain('pause keep');
+    // The user's own pause is a plain one.
+    session.calls.length = 0;
+    controller.pause();
+    expect(session.calls).toEqual(['pause']);
   });
 
   it('shows the playhead at the fail, not past it', () => {

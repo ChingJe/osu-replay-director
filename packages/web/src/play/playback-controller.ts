@@ -593,6 +593,8 @@ export class PlaybackController<
       const effect = fail.createEffect();
       renderer.setOverlay?.(effect.display);
       this.failRun = { effect, startedAt: now, stopped: false };
+      // The video has no HUD while its failure effect shows: the player has none either.
+      renderer.setHudShown(false);
       this.wake();
     }
     const run = this.failRun;
@@ -601,7 +603,8 @@ export class PlaybackController<
       session.setPlaybackSpeed(this.speedValue * Math.max(FAIL_MIN_SPEED, 1 - progress));
       if (progress >= 1) {
         run.stopped = true;
-        session.pause();
+        // The play stops, the fail sound plays to its own end: the user's pause or move stops it.
+        session.pause({ keepSounds: true });
         session.setPlaybackSpeed(this.speedValue);
       }
     }
@@ -615,6 +618,7 @@ export class PlaybackController<
     this.failRun = null;
     const playback = this.playback;
     playback?.renderer.setOverlay?.(null);
+    playback?.renderer.setHudShown(!this.hudHiddenValue);
     run.effect.destroy();
     playback?.session.setPlaybackSpeed(this.speedValue);
     this.wake();
