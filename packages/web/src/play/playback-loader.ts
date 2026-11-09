@@ -1,0 +1,285 @@
+/**
+ * Loading the playback of the screen: the set-up of the session, the renderer and the sounds,
+ * the player's bar, Auto's options, and the studio around the picture (`mount-studio.ts`); and
+ * showing the playback once it is there.
+ */
+
+import { skipTargetTime } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
+import { mediaLengths } from '../assets/asset-catalogue.ts';
+import { el } from '../dom.ts';
+import { playFactsOf } from '../export/play-facts.ts';
+import { modsWithSpeed, playerLabel } from '../library/replay-model.ts';
+import { loadPrefs } from '../prefs/prefs-store.ts';
+import { AutoGenerator } from '../playback/auto-generator.ts';
+import { setUpPlayback } from '../playback/playback-setup.ts';
+import type { PlaybackSetup } from '../playback/playback-setup.ts';
+import { clampToTimeline } from '../playback/timeline-range.ts';
+import { markersOf } from '../playback/timeline-markers.ts';
+import type { MarkersContent } from '../playback/timeline-markers.ts';
+import { projectVideoLook } from '../playback/video-look.ts';
+import { icon } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
+import { AutoOptions } from './auto-options.ts';
+import { mountStudio } from './mount-studio.ts';
+import { PlayerPanel } from './player-panel.ts';
+import { setScreenState } from './playback-chrome.ts';
+import type { Loaded, PlayContext, Resume } from './playback-types.ts';
+import { exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
+import { breakSpans, objectDensity } from './timeline-data.ts';
+
+/** Bins of the timeline's density graph. */
+const DENSITY_BINS = 160;
+
+/** The markers of the play. Auto plays every object a 300: it has none (and never fails). */
+function playMarkers(ctx: PlayContext, setup: PlaybackSetup): MarkersContent {
+  return ctx.options.replay === null
+    ? { markers: [], failTime: null, auto: true }
+    : markersOf(setup.session.events);
+}
+
+function createPanel(ctx: PlayContext, setup: PlaybackSetup): PlayerPanel {
+  const { data, range } = setup;
+  const { controller, options } = ctx;
+  return new PlayerPanel({
+    range,
+    density: objectDensity(data.beatmap, range, DENSITY_BINS),
+    breaks: breakSpans(data.beatmap, range),
+    markers: playMarkers(ctx, setup),
+    speed: controller.speed,
+    volume: ctx.volume,
+    hudHidden: controller.hudHidden,
+    handlers: {
+      playPause: () => controller.playPause(),
+      step: (action) => controller.step(action),
+      scrubStart: () => controller.scrubStart(),
+      scrub: (time) => controller.scrub(time),
+      scrubEnd: () => controller.scrubEnd(),
+      setSpeed: (speed) => controller.setSpeed(speed),
+      setVolume: (next) => {
+        ctx.volume = next;
+        ctx.applyVolumes();
+        options.onVolumeChange(next);
+      },
+      toggleHud: () => controller.toggleHud(),
+      toggleFullscreen: () => ctx.fullScreen.toggle(),
+      seekTo: (time) => controller.seekTo(time),
+      jumpToMarker: (direction) => controller.jumpToMarker(direction),
+    },
+  });
+}
+
+/** The boxes drawn of the elements without a rect of their own, as the edits need them. */
+function studioBoxes(ctx: PlayContext): ReadonlyMap<string, LayoutRect> {
+  const boxes = new Map<string, LayoutRect>();
+  const layout = ctx.project.video.layout;
+  const playfield = layout.elements.find((element) => element.type === 'playfield');
+  const drawn = ctx.controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield');
+  for (const [id, box] of drawn ?? []) boxes.set(id, box);
+  const box = playfield === undefined ? undefined : boxes.get(playfield.id);
+  if (box !== undefined) boxes.set('playfield', box);
+  return boxes;
+}
+
+/** Auto's cursor menu and options, regenerating the play on every change. */
+function autoOptions(ctx: PlayContext, setup: PlaybackSetup): NonNullable<Loaded['auto']> {
+  const generator = new AutoGenerator(setup.data.beatmap, setup.data.parsed, setup.rules.mods);
+  const auto = new AutoOptions({
+    settings: ctx.options.auto,
+    generator,
+    onChange: ctx.options.onAutoChange,
+    onFrames: (frames) => ctx.controller.playAutoFrames(frames),
+    onPanel() {
+      // The picture's area changes; the resize observer refits it.
+      ctx.wake();
+    },
+  });
+  return { options: auto, generator };
+}
+
+/** Sets the playback up and makes the studio of its project. */
+export async function loadPlayback(
+  ctx: PlayContext,
+): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
+  const { options, project, controller, chrome } = ctx;
+  // A new project's look (the layout preset it starts from) is needed to draw the video.
+  await project.ready();
+  const setup = await setUpPlayback({
+    target: options.target,
+    replay: options.replay,
+    auto: options.auto.cursor,
+    autoMods: options.auto.mods,
+    speed: controller.speed,
+    renderer: ctx.rendererSettings,
+    audio: options.output.context,
+    master: options.master,
+    music: ctx.music,
+  });
+  const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
+  const panel = createPanel(ctx, setup);
+  const markers = playMarkers(ctx, setup);
+  const facts = playFactsOf(
+    { data, rules, startTime: range.start, songLength: setup.songLength },
+    ctx.look.skipIntro,
+    markers.failTime,
+  );
+  // The project's time line for this play: kept, fitted to it, or new.
+  const attached = project.attach(facts, () => ({
+    mediaLengths: mediaLengths(),
+    resolvedRects: studioBoxes(ctx),
+  }));
+  if (attached.origin === 'fitted') {
+    showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
+  } else if (attached.origin === 'rebuilt') {
+    showToast(
+      'The timeline kept for this video could not be used; a new one was made from the defaults.',
+      'warning',
+    );
+  }
+  // What of the layout preset's tracks the new time line could not have as the layout preset does.
+  if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
+  const loaded: Loaded = {
+    data,
+    replay,
+    playedAt,
+    rules,
+    notices,
+    bank,
+    range,
+    audioMissing,
+    panel,
+    studio: mountStudio({
+      screen: chrome.screen,
+      view: chrome.view,
+      stage: chrome.stage,
+      top: chrome.top,
+      exportButton: chrome.exportButton,
+      panel,
+      controller,
+      project: attached.state,
+      setup,
+      facts,
+      target: options.target,
+      markers,
+      videoPrefs: () => ctx.videoPrefs,
+      frameMs: () => project.frameMs(),
+      prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume: ctx.volume }),
+      setListenVolume: (listen) => {
+        ctx.volume = { ...ctx.volume, listen };
+        options.onVolumeChange(ctx.volume);
+      },
+      applyPrefs: (next) => ctx.applyPrefs(next, ctx.here),
+      layout: {
+        prefs: loadPrefs().studio,
+        save: (layout) => options.onStudioLayoutChange(layout),
+      },
+      layoutPresets: options.layoutPresets,
+      file: project.file,
+      showInProjects: () => ctx.exit(project.play),
+      toast: (message, kind) => showToast(message, kind),
+      wake: () => ctx.wake(),
+    }),
+    auto: options.replay ? null : autoOptions(ctx, setup),
+    facts,
+    songLength: setup.songLength,
+  };
+  return { loaded, setup };
+}
+
+/** Takes a loaded playback down. */
+export function releasePlayback(
+  target: Loaded,
+  live: Pick<PlaybackSetup, 'session' | 'renderer'>,
+): void {
+  live.session.stop();
+  target.auto?.options.dispose();
+  target.auto?.generator.dispose();
+  target.studio.destroy();
+  target.panel.destroy();
+  target.bank.dispose();
+  live.renderer.destroy();
+}
+
+/**
+ * Puts a loaded playback on the screen and starts it: the controller takes the session and the
+ * renderer, the title and the player's bar are filled in, and it plays from the start (or from
+ * where the one it replaces was).
+ */
+export function showLoadedPlayback(
+  ctx: PlayContext,
+  result: Loaded,
+  setup: PlaybackSetup,
+  resume: Resume | null,
+  watchContext: (renderer: PlaybackSetup['renderer']) => void,
+): void {
+  const { options, project, controller, chrome } = ctx;
+  ctx.loaded = result;
+  ctx.applyVolumes();
+  controller.attach({
+    session: setup.session,
+    renderer: setup.renderer,
+    range: result.range,
+    skipTarget: skipTargetTime(setup.data.beatmap),
+    panel: result.panel,
+    autoSession: setup.autoSession,
+  });
+  // The time line is there now: the renderer draws the video by it (the playfield, the
+  // elements), which it was made without.
+  setup.renderer.setVideo(projectVideoLook(project.video, ctx.videoPrefs, ctx.timing));
+  exposeProjectHook(() => project.snapshot());
+  watchContext(setup.renderer);
+  const { data } = result;
+  const general = data.parsed.metadata;
+  const player = options.replay
+    ? `${playerLabel(options.replay)} · ${modsWithSpeed(options.replay.mods)}`
+    : 'Auto';
+  chrome.title.replaceChildren(
+    el('b', { text: `${general.artist} - ${general.title}` }),
+    el('span', { text: ` [${general.version}] · ${player}` }),
+  );
+  chrome.title.after(
+    ...result.notices.map((notice) =>
+      el(
+        'span',
+        {
+          class: 'badge badge--warning playback-notice',
+          attrs: { 'data-tip': notice.detail, 'aria-label': notice.detail },
+        },
+        [icon('triangle-alert'), notice.label],
+      ),
+    ),
+  );
+  chrome.bottom.replaceChildren(result.panel.element);
+  result.panel.setFullscreen(ctx.fullScreen.isOn);
+  if (result.auto) {
+    chrome.skinMenu.before(...result.auto.options.controls);
+    chrome.screen.append(result.auto.options.host);
+  }
+  chrome.status.hidden = true;
+  setScreenState(chrome, 'ready');
+  if (result.audioMissing) {
+    showToast('The audio file of this beatmap is missing; it plays without music.', 'warning');
+  }
+  exposePlaybackHook(
+    () => controller.current?.session ?? setup.session,
+    result.auto ? controller.autoGenerations : null,
+    result.range,
+    data.beatmap,
+    () => ({
+      master: options.master.gain.value,
+      music: ctx.music.volume,
+      effects: result.bank.volume,
+    }),
+    () =>
+      controller.current?.renderer.drawnElements(
+        project.video.layout.elements.find((element) => element.type === 'playfield')?.id ??
+          'playfield',
+      ) ?? [],
+    ctx.signal,
+  );
+  if (resume?.studio) result.studio.toggle();
+  const from = resume?.time ?? null;
+  if (from === null) controller.playFromStart();
+  else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));
+  else setup.session.prepare(clampToTimeline(from, result.range));
+}

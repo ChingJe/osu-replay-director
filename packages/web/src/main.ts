@@ -54,7 +54,7 @@ import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
-import type { MountedPlayback } from './play/playback-view.ts';
+import type { MountedPlayback } from './play/playback-types.ts';
 import { DEFAULT_PREFS, mergeAutoChange } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';

@@ -1,0 +1,68 @@
+/**
+ * Exporting the playback on screen: the player's export button and Ctrl+E open the export dialog
+ * on what the player shows (the studio's project as it stands, open or not, and the HUD as shown).
+ */
+
+import { openProjectExport } from '../export-ui/export-host.ts';
+import { exportSourceOf } from '../export/export-source.ts';
+import { previewOnline } from '../export/job-online.ts';
+import { loadPrefs } from '../prefs/prefs-store.ts';
+import { describeError } from '../messages.ts';
+import { askThrough } from '../playback/online-play.ts';
+import { showToast } from '../ui/toast.ts';
+import type { PlayContext } from './playback-types.ts';
+
+/** The function that opens the export dialog on the playback of `ctx`. */
+export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
+  const { options, project, controller } = ctx;
+  let exporting = false;
+  /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
+  return async function exportVideo(): Promise<void> {
+    if (exporting) return;
+    // A time line that keeps nothing of this play makes no video.
+    const problem = ctx.loaded?.studio.exportProblem() ?? null;
+    if (problem !== null) {
+      showToast(problem, 'error');
+      return;
+    }
+    exporting = true;
+    controller.pause();
+    // The playback the export was asked of: one left or replaced while waiting makes no job.
+    const asked = { loaded: ctx.loaded, session: controller.current?.session };
+    const open = () =>
+      !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
+    try {
+      // What the website told the preview, pictures and all, before a job is made of it.
+      const online = await previewOnline(
+        askThrough(window.ord!),
+        asked.session?.widgetFeed ?? null,
+        project.state!.committed.timeline,
+        { waiting: () => showToast('Preparing online data…'), open },
+      );
+      if (online === 'closed') return;
+      if (online === 'loading') {
+        showToast(
+          'The osu! website’s data of this play is still loading: export again in a moment.',
+          'warning',
+        );
+        return;
+      }
+      // The studio's project as it stands (open or not), and the HUD as shown.
+      await openProjectExport({
+        source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now()),
+        online,
+        prefs: { ...loadPrefs(), skinId: options.target.skinId, volume: ctx.volume },
+        hudHidden: controller.hudHidden,
+        onPrefsChange: options.onPrefsChange,
+        state: project.state!,
+        openMixer: () => ctx.loaded?.studio.showMixer(),
+        stillOpen: () => open() && asked.loaded !== null,
+      });
+    } catch (error) {
+      console.error(error);
+      showToast(describeError(error), 'error');
+    } finally {
+      exporting = false;
+    }
+  };
+}
