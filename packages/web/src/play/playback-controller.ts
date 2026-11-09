@@ -8,6 +8,8 @@
  */
 
 import type { GameFrame } from '@ord/core';
+import type { GameRenderer } from '../render/renderer.ts';
+import type { FailureEffect } from '../scenes/failure-effect.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import type { ToastKind } from '../messages.ts';
 import { stepTarget } from './controls.ts';
@@ -41,8 +43,34 @@ export const STALL_AFTER_MS = 500;
  */
 const STALL_WATCH_GAP_MS = 250;
 
-/** What the controller uses of a renderer. */
-export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean): void };
+/**
+ * What the controller uses of a renderer. A renderer that can show the failure effect also gives
+ * its stage, its size and an overlay to put the effect on.
+ */
+export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean): void } & Partial<
+    Pick<GameRenderer, 'stageLook' | 'frameSize' | 'setOverlay'>
+  >;
+
+/**
+ * The failure of the replay played: at `time` (beatmap ms) the player slows the play to a stop
+ * over `effectMs` (real ms) with the failure effect `createEffect` makes, and stays there. The
+ * part after the fail cannot be played.
+ */
+export interface FailPlan {
+  readonly time: number;
+  readonly effectMs: number;
+  createEffect(): FailureEffect;
+}
+
+/** The failure effect being shown: when it began (real ms) and whether the play has stopped. */
+interface FailRun {
+  readonly effect: FailureEffect;
+  readonly startedAt: number;
+  stopped: boolean;
+}
+
+/** The speed the play slows to at the end of the failure effect (a clock cannot run at 0). */
+const FAIL_MIN_SPEED = 0.02;
 
 /**
  * A loaded playback, as the controller drives it. The controller owns it: its session is
@@ -60,6 +88,8 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   >;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
+  /** The fail of a replay that failed; absent for one that did not and for Auto. */
+  readonly fail?: FailPlan;
 }
 
 /** Why the speed control does nothing while the studio plays the video. */
@@ -136,6 +166,8 @@ export class PlaybackController<
   /** Ends the watch on the audio output. */
   private readonly lifetime = new AbortController();
   private delegate: TransportDelegate | null = null;
+  /** The failure effect while it is shown (and after it, until the user moves or plays). */
+  private failRun: FailRun | null = null;
 
   constructor(config: PlaybackControllerConfig) {
     this.config = config;
@@ -176,6 +208,7 @@ export class PlaybackController<
 
   /** Stops the frame loop and lets the playback go (the owner releases it). */
   dispose(): void {
+    this.endFail();
     this.delegate = null;
     this.lifetime.abort();
     this.running = false;
@@ -185,6 +218,7 @@ export class PlaybackController<
 
   /** Hands the commands and the frame loop to `delegate` (the studio's preview), or takes them back (null). */
   setDelegate(delegate: TransportDelegate | null): void {
+    if (delegate !== null) this.endFail();
     this.delegate = delegate;
     this.playback?.panel.lockSpeed(delegate === null ? null : STUDIO_SPEED_NOTE);
     this.pendingScrub = null;
@@ -238,12 +272,15 @@ export class PlaybackController<
       return;
     }
     if (session.playing) {
+      this.endFail();
       session.pause();
       return;
     }
     this.runAudio();
-    // At the end, play starts over.
-    if (session.time >= range.end - 1) {
+    // At the end, or at the fail, play starts over.
+    const failed = playback.fail !== undefined && session.time >= playback.fail.time;
+    if (failed || session.time >= range.end - 1) {
+      this.endFail();
       session.start(this.beginning(playback));
       return;
     }
@@ -272,8 +309,12 @@ export class PlaybackController<
 
   /** Pauses the clock (a completed playback's music too). */
   pause(): void {
-    if (this.delegate !== null) this.delegate.pause();
-    else this.playback?.session.pause();
+    if (this.delegate !== null) {
+      this.delegate.pause();
+      return;
+    }
+    this.endFail();
+    this.playback?.session.pause();
   }
 
   /** The window was hidden: a playing playback pauses until the user plays it again. */
@@ -353,6 +394,7 @@ export class PlaybackController<
     const playback = this.playback;
     if (!playback) return;
     this.wake();
+    this.endFail();
     playback.renderer = renderer;
     playback.session.setRenderer(renderer);
   }
@@ -370,7 +412,9 @@ export class PlaybackController<
     }
     const { session, range } = playback;
     if (session.playing) this.runAudio();
-    session.moveTo(stepTarget(session.time, action, range));
+    const from = this.limit(session.time);
+    this.endFail();
+    session.moveTo(this.limit(stepTarget(from, action, range)));
   }
 
   /** Pauses and moves to `time` (a click on a marker of the timeline). */
@@ -388,8 +432,9 @@ export class PlaybackController<
     const playback = this.playback;
     if (!playback) return;
     this.pausedAway = false;
+    this.endFail();
     playback.session.pause();
-    playback.session.moveTo(clampToTimeline(time, playback.range));
+    playback.session.moveTo(this.limit(clampToTimeline(time, playback.range)));
     this.wake();
   }
 
@@ -427,6 +472,7 @@ export class PlaybackController<
       this.delegate.scrubStart();
       return;
     }
+    this.endFail();
     this.resumeAfterScrub = this.playing;
     if (this.resumeAfterScrub) this.playback?.session.pause();
   }
@@ -445,7 +491,7 @@ export class PlaybackController<
     const playback = this.playback;
     if (!playback) return;
     if (this.pendingScrub !== null) {
-      playback.session.prepare(this.pendingScrub);
+      playback.session.prepare(this.limit(this.pendingScrub));
       this.pendingScrub = null;
     }
     if (this.resumeAfterScrub) {
@@ -512,12 +558,65 @@ export class PlaybackController<
       return;
     }
     if (this.pendingScrub !== null) {
-      session.prepare(this.pendingScrub);
+      session.prepare(this.limit(this.pendingScrub));
       this.pendingScrub = null;
     }
+    this.driveFail(playback);
     session.update();
     // The end of the timeline: everything is judged and has faded out.
     if (session.playing && session.time >= range.end) session.pause();
-    panel.update(clampToTimeline(session.time, range), session.playing);
+    panel.update(clampToTimeline(this.limit(session.time), range), session.playing);
+  }
+
+  // ---- The fail ---------------------------------------------------------------
+
+  /** `time` kept to the part of the play that can be played: up to the fail of a replay that failed. */
+  private limit(time: number): number {
+    const fail = this.playback?.fail;
+    return fail === undefined ? time : Math.min(time, fail.time);
+  }
+
+  /**
+   * Shows the failure effect when the play reaches the fail: from then the play slows to a stop
+   * over the effect's length (the same law as the video's, speed falling linearly to 0), the
+   * effect sinks and fades the play, and the play is paused at the end of it. The effect stays
+   * on the picture until the user moves or plays.
+   */
+  private driveFail(playback: OwnedPlayback<S, R>): void {
+    const { session, renderer, fail } = playback;
+    if (fail === undefined) return;
+    const { stageLook, frameSize, setOverlay } = renderer;
+    if (stageLook === undefined || frameSize === undefined || setOverlay === undefined) return;
+    const now = this.scheduler.now();
+    if (this.failRun === null) {
+      if (!session.playing || session.time < fail.time) return;
+      const effect = fail.createEffect();
+      renderer.setOverlay?.(effect.display);
+      this.failRun = { effect, startedAt: now, stopped: false };
+      this.wake();
+    }
+    const run = this.failRun;
+    const progress = Math.min(1, Math.max(0, (now - run.startedAt) / fail.effectMs));
+    if (!run.stopped) {
+      session.setPlaybackSpeed(this.speedValue * Math.max(FAIL_MIN_SPEED, 1 - progress));
+      if (progress >= 1) {
+        run.stopped = true;
+        session.pause();
+        session.setPlaybackSpeed(this.speedValue);
+      }
+    }
+    run.effect.update(renderer.stageLook!, progress, renderer.frameSize!);
+  }
+
+  /** Takes the failure effect off the picture and gives the play its speed back. */
+  private endFail(): void {
+    const run = this.failRun;
+    if (run === null) return;
+    this.failRun = null;
+    const playback = this.playback;
+    playback?.renderer.setOverlay?.(null);
+    run.effect.destroy();
+    playback?.session.setPlaybackSpeed(this.speedValue);
+    this.wake();
   }
 }

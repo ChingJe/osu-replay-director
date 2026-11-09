@@ -6,7 +6,7 @@
  *   `at + effectMs × clockRate × (progress − progress² / 2)`, so its speed falls linearly to 0),
  *   the play (objects, spinners, the cursor) sinks (down by 0–20 % of the frame's height,
  *   ease-in) and fades, while the background stays where it is and only darkens, with a red
- *   tint rising to 40 %. The shape follows osu!lazer's fail animation (MIT).
+ *   tint rising to 40 %.
  * - `freeze`: the frame at the fail, desaturated over the first 300 ms, then a FAILED stamp lands
  *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with where the play failed and how
  *   much of the beatmap it got through under it.
@@ -42,8 +42,11 @@ export interface FailureEffect {
 
 /** What the effect shows of the play. */
 export interface FailureEffectOptions {
-  /** The play (its `play.failed` gives the line under the freeze stamp). */
-  data: SceneData;
+  /**
+   * The play (its `play.failed` gives the line under the freeze stamp); null where it is not
+   * known (the player), when the stamp has no line under it.
+   */
+  data: SceneData | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
 }
@@ -218,7 +221,7 @@ class FreezeEffect extends BaseEffect {
   private readonly stamp = new Container();
   /** Whether the stamp is drawn (on the first update, like the filter). */
   private stampDrawn = false;
-  private readonly data: SceneData;
+  private readonly data: SceneData | null;
   private readonly palette: ScenePalette;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
@@ -229,7 +232,10 @@ class FreezeEffect extends BaseEffect {
     const { data } = options;
     this.data = data;
     this.palette = scenePalette(options.theme);
-    this.note = elementShown(STAMP_NOTE, data) ? fillSceneText(STAMP_NOTE.text ?? '', data) : null;
+    this.note =
+      data !== null && elementShown(STAMP_NOTE, data)
+        ? fillSceneText(STAMP_NOTE.text ?? '', data)
+        : null;
   }
 
   protected time(at: number): number {
@@ -244,7 +250,7 @@ class FreezeEffect extends BaseEffect {
     const drawn = drawStamp(style.size, rect, this.palette);
     drawn.position.set(-rect.width / 2, -rect.height / 2);
     this.stamp.addChild(drawn);
-    if (this.note !== null) {
+    if (this.note !== null && this.data !== null) {
       const note = STAMP_NOTE;
       const label = sceneLabel(
         this.note,

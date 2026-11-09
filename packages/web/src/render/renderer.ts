@@ -104,11 +104,11 @@ export class GameRenderer {
    */
   private readonly root: Container;
   private readonly background: Sprite | null;
+  private overlay: Container | null = null;
   private readonly dim = new Graphics();
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
-  /** See {@link GameRenderer.stageLook}. */
   private readonly look: StageLook = {
     stage: this.stage,
     play: new PlayLook(this.stage, () => [
@@ -573,6 +573,18 @@ export class GameRenderer {
    */
   get stageLook(): StageLook {
     return this.look;
+  }
+
+  /** Draws `overlay` over the picture (the player's failure effect), or nothing over it (null). */
+  setOverlay(overlay: Container | null): void {
+    if (this.overlay !== null && !this.overlay.destroyed) this.root.removeChild(this.overlay);
+    this.overlay = overlay;
+    if (overlay !== null) this.root.addChild(overlay);
+  }
+
+  /** The size of the picture, px: what an overlay is laid out in. */
+  get frameSize(): { width: number; height: number } {
+    return { width: this.renderer.screen.width, height: this.renderer.screen.height };
   }
 
   /**

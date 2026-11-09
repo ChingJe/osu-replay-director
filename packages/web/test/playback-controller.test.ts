@@ -518,3 +518,147 @@ describe('the playback controller', () => {
     expect(session.calls).toContain('update');
   });
 });
+
+describe('a replay that failed', () => {
+  const FAIL_AT = 4000;
+  const EFFECT_MS = 1000;
+
+  /** A failure effect and renderer that note what they are asked to do. */
+  function withFail() {
+    const rig = setUp();
+    const log: string[] = [];
+    const look = { stage: {}, play: {} } as never;
+    let overlay: unknown = null;
+    Object.assign(rig.renderer, {
+      stageLook: look,
+      frameSize: { width: 1280, height: 720 },
+      setOverlay(display: unknown) {
+        overlay = display;
+        log.push(display === null ? 'overlay off' : 'overlay on');
+      },
+    });
+    const progress: number[] = [];
+    Object.assign(rig.playback, {
+      fail: {
+        time: FAIL_AT,
+        effectMs: EFFECT_MS,
+        createEffect: () => ({
+          display: { name: 'effect' },
+          gameplayTime: (at: number) => at,
+          update: (_look: unknown, p: number) => void progress.push(p),
+          destroy: () => void log.push('effect destroyed'),
+        }),
+      },
+    });
+    rig.controller.attach(rig.playback);
+    rig.controller.start();
+    return { ...rig, log, progress, overlay: () => overlay };
+  }
+
+  it('slows the play to a stop at the fail, shows the effect, and pauses there', () => {
+    const { controller, playback, scheduler, log, progress, overlay } = withFail();
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    expect(overlay()).toEqual({ name: 'effect' });
+    expect(progress.at(-1)).toBe(0);
+    // Half-way the play runs at half its speed.
+    scheduler.tick(EFFECT_MS / 2);
+    expect(session.speed).toBeCloseTo(0.5);
+    expect(session.playing).toBe(true);
+    scheduler.tick(EFFECT_MS / 2);
+    expect(progress.at(-1)).toBe(1);
+    expect(session.playing).toBe(false);
+    // The speed is given back, and the effect stays on the picture.
+    expect(session.speed).toBe(1);
+    expect(log).toEqual(['overlay on']);
+    // Drawn on for as long as the picture is redrawn.
+    scheduler.tick();
+    expect(progress.at(-1)).toBe(1);
+  });
+
+  it('shows the playhead at the fail, not past it', () => {
+    const { controller, playback, scheduler, panel } = withFail();
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    scheduler.tick(EFFECT_MS);
+    session.time = FAIL_AT + 700;
+    scheduler.tick();
+    expect(panel.updates.at(-1)![0]).toBe(FAIL_AT);
+  });
+
+  it('cannot be moved past the fail: a move, a drag and a step stop at it', () => {
+    const { controller, playback } = withFail();
+    const session = playback.session as FakeSession;
+    controller.seekTo(8000);
+    expect(session.calls.at(-1)).toBe(`moveTo ${FAIL_AT}`);
+    controller.scrubStart();
+    controller.scrub(7000);
+    controller.scrubEnd();
+    expect(session.calls.at(-1)).toBe(`prepare ${FAIL_AT}`);
+    session.time = FAIL_AT - 100;
+    controller.step({ type: 'jump', ms: 5000 });
+    expect(session.calls.at(-1)).toBe(`moveTo ${FAIL_AT}`);
+  });
+
+  it('takes the effect off when the user moves, and play after the fail starts over', () => {
+    const { controller, playback, scheduler, log } = withFail();
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = FAIL_AT + 50;
+    scheduler.tick();
+    scheduler.tick(EFFECT_MS);
+    expect(session.playing).toBe(false);
+    controller.seekTo(1000);
+    expect(log).toEqual(['overlay on', 'overlay off', 'effect destroyed']);
+    expect(session.calls.at(-1)).toBe('moveTo 1000');
+    // At the fail again, stopped by the effect: play starts from the beginning.
+    session.time = FAIL_AT + 600;
+    controller.playPause();
+    expect(session.calls.at(-1)).toBe('start -1000');
+    expect(log.filter((entry) => entry === 'overlay on')).toHaveLength(1);
+  });
+
+  it('takes the effect off when paused, when the studio takes over and when it is let go', () => {
+    for (const leave of ['pause', 'delegate', 'dispose'] as const) {
+      const { controller, playback, scheduler, log } = withFail();
+      const session = playback.session as FakeSession;
+      controller.playPause();
+      session.time = FAIL_AT + 50;
+      scheduler.tick();
+      expect(log, leave).toEqual(['overlay on']);
+      if (leave === 'pause') controller.pause();
+      else if (leave === 'delegate') {
+        controller.setDelegate({
+          playing: () => false,
+          beatmapTime: () => 0,
+          playPause() {},
+          pause() {},
+          step() {},
+          seekTo() {},
+          scrubStart() {},
+          scrub() {},
+          scrubEnd() {},
+          frame: () => ({ time: 0, playing: false }),
+        });
+      } else controller.dispose();
+      expect(log, leave).toContain('effect destroyed');
+    }
+  });
+
+  it('does nothing special for a play that did not fail', () => {
+    const { controller, playback, scheduler, log } = withFail();
+    delete (playback as { fail?: unknown }).fail;
+    controller.attach(playback);
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = 8000;
+    scheduler.tick();
+    expect(log).toEqual([]);
+    controller.seekTo(8500);
+    expect(session.calls.at(-1)).toBe('moveTo 8500');
+  });
+});

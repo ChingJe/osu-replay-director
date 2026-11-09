@@ -73,6 +73,21 @@ export const STALE_SOUND_MS = 250;
  */
 export const SOUND_LOOKAHEAD_MS = 100;
 
+/**
+ * How long (beatmap ms) after its time a sound that was reached is still kept to be stopped on a
+ * pause or a move: the hit sounds and skin sounds of a play are short. The fail sound is kept
+ * until it is stopped, since a skin's can be a whole piece of music.
+ */
+export const RINGING_MS = 15_000;
+
+/** A sound that was scheduled, and the time it belongs to. */
+interface ScheduledSound {
+  readonly time: number;
+  readonly handle: SoundHandle;
+  /** Kept until stopped, however old (the fail sound). */
+  readonly long: boolean;
+}
+
 export type SessionStatus = 'idle' | 'running' | 'paused' | 'completed';
 
 /** What the session needs of the renderer. */
@@ -167,7 +182,9 @@ export class PlaybackSession {
   /** The next sound of `sounds` to schedule. */
   private soundIndex = 0;
   /** Scheduled sounds whose time the clock may not have reached yet, in time order. */
-  private scheduled: { readonly time: number; readonly handle: SoundHandle }[] = [];
+  private scheduled: ScheduledSound[] = [];
+  /** Sounds the clock has reached: playing, or over by now. A pause or a move stops them. */
+  private ringing: ScheduledSound[] = [];
   private renderer: SessionRenderer;
   /** Where a countdown shows; set by `prepare`. */
   private countdowns: readonly CountdownSection[] = [];
@@ -308,6 +325,7 @@ export class PlaybackSession {
     const { music } = this.options;
     this.stopLoops();
     this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
+    this.stopRinging();
     music.pause();
     music.seek(time);
     this.engine = this.options.createGame();
@@ -357,7 +375,11 @@ export class PlaybackSession {
       // Completed, only the music and the last animations run on. Music that
       // runs while the session is idle or paused (a start that failed
       // halfway) is stopped all the same.
-      if (!music.isPlaying) return false;
+      if (!music.isPlaying) {
+        // Nothing runs, but a long sound (a fail sound) may still ring.
+        this.stopRinging();
+        return false;
+      }
       this.holdMusic();
       return true;
     }
@@ -378,6 +400,7 @@ export class PlaybackSession {
     const { music } = this.options;
     music.pause();
     this.cancelSoundsAfter(music.currentTime());
+    this.stopRinging();
   }
 
   /** Continues after `pause`. */
@@ -478,10 +501,12 @@ export class PlaybackSession {
    */
   private scheduleSounds(now: number): void {
     const { music, hitSounds } = this.options;
-    // Sounds the clock has reached are playing or over: not to be cancelled.
+    // Sounds the clock has reached are playing or over: not to be cancelled by a rate change,
+    // but stopped by a pause or a move.
     let played = 0;
     while (played < this.scheduled.length && this.scheduled[played]!.time <= now) played++;
-    if (played > 0) this.scheduled.splice(0, played);
+    if (played > 0) this.ringing.push(...this.scheduled.splice(0, played));
+    this.ringing = this.ringing.filter((sound) => sound.long || now - sound.time < RINGING_MS);
 
     const horizon = now + SOUND_LOOKAHEAD_MS * this.rate;
     const sounds = this.sounds;
@@ -490,7 +515,11 @@ export class PlaybackSession {
       if (now - sound.time > STALE_SOUND_MS) continue;
       const when = music.contextTimeAt(sound.time) ?? undefined;
       const handle = playSoundAction(hitSounds, sound.action, when);
-      this.scheduled.push({ time: sound.time, handle });
+      this.scheduled.push({
+        time: sound.time,
+        handle,
+        long: sound.action.type === 'skin' && sound.action.name === 'failsound',
+      });
     }
   }
 
@@ -506,6 +535,12 @@ export class PlaybackSession {
     }
     this.scheduled = kept;
     this.soundIndex = Math.min(this.soundIndex, this.firstSoundAfter(time));
+  }
+
+  /** Stops every sound the clock has reached that may still be playing. */
+  private stopRinging(): void {
+    for (const sound of this.ringing) sound.handle.stop();
+    this.ringing = [];
   }
 
   /** Index of the first sound later than `time` (`sounds.length` when none is). */

@@ -4,7 +4,7 @@
  * showing the playback once it is there.
  */
 
-import { skipTargetTime } from '@ord/core';
+import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -18,8 +18,10 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import { markersOf } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
+import { createFailureEffect } from '../scenes/failure-effect.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import type { FailPlan } from './playback-controller.ts';
 import { AutoOptions } from './auto-options.ts';
 import { mountStudio } from './mount-studio.ts';
 import { PlayerPanel } from './player-panel.ts';
@@ -222,6 +224,7 @@ export function showLoadedPlayback(
     skipTarget: skipTargetTime(setup.data.beatmap),
     panel: result.panel,
     autoSession: setup.autoSession,
+    ...failOf(result.facts.play.failTime),
   });
   // The time line is there now: the renderer draws the video by it (the playfield, the
   // elements), which it was made without.
@@ -282,4 +285,23 @@ export function showLoadedPlayback(
   if (from === null) controller.playFromStart();
   else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));
   else setup.session.prepare(clampToTimeline(from, result.range));
+}
+
+/**
+ * The fail of a replay that failed at `failTime` (beatmap ms; null for none), with the failure
+ * effect of the settings (its style and length) as the video has it; the stamp of the freeze
+ * style has no line under it, since the play's data is only worked out for the studio.
+ */
+function failOf(failTime: number | null): { fail?: FailPlan } {
+  if (failTime === null) return {};
+  const prefs = loadPrefs();
+  const { style, effectMs } = prefs.export.timeline.failure;
+  const theme = classicThemeWithAccent(prefs.export.scenes.accent);
+  return {
+    fail: {
+      time: failTime,
+      effectMs,
+      createEffect: () => createFailureEffect(style, { data: null, theme }),
+    },
+  };
 }

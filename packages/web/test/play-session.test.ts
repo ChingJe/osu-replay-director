@@ -427,6 +427,21 @@ describe('a session in which the player fails', () => {
     expect(completed()).toBe(1);
   });
 
+  it('stops the fail sound with a pause or a move, however long ago it began', () => {
+    for (const leave of ['pause', 'stop', 'moveTo'] as const) {
+      const { session, run, hitSounds } = setup({ beatmap: map, inputs: [] });
+      session.start(0);
+      run(5000);
+      expect(hitSounds.calls).toContain('failsound');
+      // Far beyond what a short sound is kept for: a skin's fail sound can be a piece of music.
+      run(45_000, 500);
+      expect(hitSounds.calls, leave).toContain('failsound');
+      if (leave === 'moveTo') session.moveTo(100);
+      else session[leave]();
+      expect(hitSounds.calls, leave).not.toContain('failsound');
+    }
+  });
+
   it('ends as soon as it begins when moved past the fail', () => {
     const { session, completed } = setup({ beatmap: map, inputs: [] });
     session.moveTo(5000);
@@ -577,14 +592,30 @@ describe('scheduling the sounds', () => {
     expect(hitSounds.calls.filter((call) => call.startsWith('hit'))).toHaveLength(1 + 4 + 1);
   });
 
-  it('keeps the sounds up to the pause', () => {
+  it('plays the sounds up to the pause, and stops them with it', () => {
     const { session, run, hitSounds } = setup();
     session.start(-1000);
     run(990);
-    // Paused after the circle's time: its sound stays.
+    // Paused after the circle's time: its sound had begun, and the pause stops it.
     run(1001, 11);
-    session.pause();
     expect(hitSounds.calls).toEqual(['hit 8']);
+    session.pause();
+    expect(hitSounds.played.map((sound) => [sound.name, sound.cancelled])).toEqual([
+      ['hit 8', true],
+    ]);
+  });
+
+  it('stops a sound the clock has reached when moved, and when stopped', () => {
+    for (const leave of ['moveTo', 'stop', 'prepare'] as const) {
+      const { session, run, hitSounds } = setup();
+      session.start(-1000);
+      run(990);
+      run(1001, 11);
+      expect(hitSounds.calls).toEqual(['hit 8']);
+      if (leave === 'stop') session.stop();
+      else session[leave](3000);
+      expect(hitSounds.calls, leave).toEqual([]);
+    }
   });
 
   it('reschedules the sounds ahead when the speed changes', () => {
