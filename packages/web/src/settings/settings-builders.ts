@@ -1,0 +1,139 @@
+/**
+ * The builders of the settings' rows: which module builds the controls of each row, when a row is
+ * left out, and the icons of the categories.
+ */
+
+import { unusedFilesControl } from './asset-rows.ts';
+import { el } from '../dom.ts';
+import { icon } from '../ui/icons.ts';
+import type { IconName } from '../ui/icons.ts';
+import { apiControl } from './api-wizard.ts';
+import {
+  arcControl,
+  audioOffsetControl,
+  autoCursorControl,
+  automaticCursorSizeControl,
+  backdropControl,
+  backgroundDimControl,
+  cursorSizeControl,
+  ignoreBeatmapControl,
+  detailSideControl,
+  hit300Control,
+  listStyleControl,
+  skinControl,
+  skipIntroControl,
+  themeControl,
+  volumeControl,
+  volumeKeysControl,
+} from './look-rows.ts';
+import type { SettingsContext } from './settings-context.ts';
+import { SETTING_ROWS } from './setting-rows.ts';
+import type { SettingRow, SettingsCategory } from './setting-rows.ts';
+import { shortcutSearchText, shortcutsControl } from './shortcut-rows.ts';
+import {
+  cacheFolderControl,
+  dataFolderControl,
+  locationControl,
+  privacyControl,
+  sourceControl,
+  usageControl,
+  versionControl,
+} from './system-rows.ts';
+import { autoLoadLeaderboardControl } from './online-rows.ts';
+import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
+import {
+  audioCodecControl,
+  codecControl,
+  encoderControl,
+  fileNameControl,
+  ffmpegControl,
+  fpsControl,
+  loudnessControl,
+  motionBlurControl,
+  outputFolderControl,
+  qualityControl,
+  resolutionControl,
+  usesFfmpeg,
+} from './video-rows.ts';
+import { cardTransitionControl } from './transition-rows.ts';
+
+export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
+  general: 'settings',
+  folders: 'folder',
+  library: 'folder-open',
+  api: 'key-round',
+  appearance: 'sliders-horizontal',
+  playback: 'play',
+  video: 'film',
+  shortcuts: 'keyboard',
+  privacy: 'lock',
+};
+
+type Builder = (ctx: SettingsContext) => HTMLElement;
+
+/** Each row's controls; a row whose `shown` says no is left out (the codec with ffmpeg, say). */
+export const BUILDERS: Readonly<
+  Record<string, { build: Builder; shown?: (ctx: SettingsContext) => boolean }>
+> = {
+  version: { build: versionControl },
+  'data-folder': { build: dataFolderControl },
+  'cache-folder': { build: cacheFolderControl },
+  stable: { build: (ctx) => sourceControl(ctx, 'stable') },
+  lazer: { build: (ctx) => sourceControl(ctx, 'lazer') },
+  'read-only': {
+    build: () => el('span', { class: 'setting-lock faint' }, [icon('lock'), 'Always']),
+  },
+  'library-location': { build: locationControl },
+  'library-use': { build: libraryUseControl },
+  'settings-file': { build: settingsFileControl },
+  'disk-usage': { build: usageControl },
+  'unused-files': { build: unusedFilesControl },
+  api: { build: apiControl },
+  'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
+  theme: { build: themeControl },
+  'list-style': { build: listStyleControl },
+  'detail-side': { build: detailSideControl },
+  arc: { build: arcControl },
+  backdrop: { build: backdropControl },
+  skin: { build: skinControl },
+  'auto-cursor': { build: autoCursorControl },
+  'show-hit300': { build: hit300Control },
+  'background-dim': { build: backgroundDimControl },
+  'cursor-size': { build: cursorSizeControl },
+  'automatic-cursor-size': { build: automaticCursorSizeControl },
+  'skip-intro': { build: skipIntroControl },
+  'ignore-beatmap-skin': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapSkin') },
+  'ignore-beatmap-colours': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours') },
+  'audio-offset': { build: audioOffsetControl },
+  'ignore-beatmap-hitsounds': {
+    build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapHitsounds'),
+  },
+  'volume-master': { build: (ctx) => volumeControl(ctx, 'master') },
+  'volume-music': { build: (ctx) => volumeControl(ctx, 'music') },
+  'volume-effects': { build: (ctx) => volumeControl(ctx, 'effects') },
+  'volume-keys': { build: volumeKeysControl },
+  encoder: { build: encoderControl },
+  codec: { build: codecControl, shown: (ctx) => !usesFfmpeg(ctx) },
+  ffmpeg: { build: ffmpegControl, shown: usesFfmpeg },
+  resolution: { build: resolutionControl },
+  fps: { build: fpsControl },
+  quality: { build: qualityControl },
+  'motion-blur': { build: motionBlurControl },
+  'audio-codec': { build: audioCodecControl },
+  'card-transition': { build: cardTransitionControl },
+  loudness: { build: loudnessControl },
+  'output-folder': { build: outputFolderControl },
+  'file-name': { build: fileNameControl },
+  shortcuts: { build: shortcutsControl },
+  privacy: { build: privacyControl },
+};
+
+/** Text a row shows beyond its label and description, that the search also finds. */
+export function searchExtra(row: SettingRow): string {
+  return row.id === 'shortcuts' ? shortcutSearchText() : '';
+}
+
+/** The rows that are shown now: those whose `shown` does not say no. */
+export function visibleRows(ctx: SettingsContext): SettingRow[] {
+  return SETTING_ROWS.filter((row) => BUILDERS[row.id]?.shown?.(ctx) ?? true);
+}

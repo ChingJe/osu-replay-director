@@ -1,0 +1,224 @@
+/**
+ * The page of the settings: the category list with the search box, and the content that shows
+ * the rows of the category, or the rows that match the search in every category.
+ */
+
+import { el } from '../dom.ts';
+import { helpButton } from '../help/help-button.ts';
+import { highlightPieces, queryWords } from '../help/search.ts';
+import { icon } from '../ui/icons.ts';
+import { BUILDERS, CATEGORY_ICONS, searchExtra, visibleRows } from './settings-builders.ts';
+import { CATEGORY_INFO, SETTING_ROWS, SETTINGS_CATEGORIES, rowMatches } from './setting-rows.ts';
+import type { SettingRow, SettingsCategory } from './setting-rows.ts';
+import type { SettingsContext } from './settings-context.ts';
+
+/** What can take the focus in a row. */
+const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+
+export class SettingsPage {
+  readonly search = el('input', {
+    attrs: {
+      id: 'settings-search',
+      type: 'search',
+      placeholder: 'Search settings',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      'aria-label': 'Search settings',
+    },
+  });
+  readonly nav = el('div', { class: 'settings__cats', attrs: { role: 'list' } });
+  readonly page = el('div', { class: 'settings__page' });
+  readonly content = el('main', { class: 'settings__content', attrs: { id: 'settings-content' } }, [
+    this.page,
+  ]);
+  category: SettingsCategory;
+  query = '';
+  readonly #ctx: SettingsContext;
+  readonly #load: (category: SettingsCategory) => void;
+  /** The category shown last, to open at the next time. */
+  readonly #remember: (category: SettingsCategory) => void;
+
+  constructor(
+    ctx: SettingsContext,
+    first: SettingsCategory,
+    load: (category: SettingsCategory) => void,
+    remember: (category: SettingsCategory) => void,
+  ) {
+    this.#ctx = ctx;
+    this.category = first;
+    this.#load = load;
+    this.#remember = remember;
+    this.search.addEventListener('input', () => {
+      this.query = this.search.value;
+      this.content.scrollTop = 0;
+      this.renderContent();
+    });
+  }
+
+  #marked(text: string, words: readonly string[]): (Node | string)[] {
+    return highlightPieces(text, words).map((piece) =>
+      piece.hit ? el('mark', { text: piece.text }) : piece.text,
+    );
+  }
+
+  #rowElement(row: SettingRow, words: readonly string[]): HTMLElement {
+    const builder = BUILDERS[row.id]!;
+    const label = el('div', { class: 'setting__label' }, [
+      el('span', {}, this.#marked(row.label, words)),
+      helpButton(row.help),
+    ]);
+    const text = el('div', { class: 'setting__text' }, [label]);
+    if (row.description) {
+      text.append(el('p', { class: 'setting__desc' }, this.#marked(row.description, words)));
+    }
+    return el(
+      'div',
+      {
+        class: `setting${row.wide ? ' setting--wide' : ''}`,
+        attrs: { id: `setting-${row.id}`, 'data-setting': row.id },
+      },
+      [text, el('div', { class: 'setting__control' }, [builder.build(this.#ctx)])],
+    );
+  }
+
+  #renderNav(words: readonly string[], counts: ReadonlyMap<SettingsCategory, number>): void {
+    this.nav.replaceChildren(
+      ...SETTINGS_CATEGORIES.map((id) => {
+        const count = counts.get(id) ?? 0;
+        const button = el(
+          'button',
+          {
+            class: 'settings__cat',
+            attrs: {
+              type: 'button',
+              role: 'listitem',
+              'data-category': id,
+              'aria-current': String(words.length === 0 && id === this.category),
+            },
+          },
+          [icon(CATEGORY_ICONS[id]), el('span', { text: CATEGORY_INFO[id].title })],
+        );
+        if (words.length > 0) {
+          button.classList.toggle('is-empty', count === 0);
+          if (count > 0)
+            button.append(el('span', { class: 'settings__count num', text: String(count) }));
+        }
+        button.addEventListener('click', () => this.show(id));
+        return button;
+      }),
+    );
+  }
+
+  /** Builds the page again: the category, or the search's results. */
+  renderContent(): void {
+    const focus = this.#focusPlace();
+    const words = queryWords(this.query);
+    const rows = visibleRows(this.#ctx);
+    const found =
+      words.length === 0 ? [] : rows.filter((row) => rowMatches(row, words, searchExtra(row)));
+    const counts = new Map<SettingsCategory, number>();
+    for (const row of found) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+    for (const shown of counts.keys()) this.#load(shown);
+    this.#renderNav(words, counts);
+    const children: HTMLElement[] = [];
+    if (words.length > 0) {
+      children.push(
+        el('h2', { text: 'Search results' }),
+        el('p', {
+          class: 'settings__lead',
+          attrs: { 'data-field': 'search-count' },
+          text: `${found.length} setting${found.length === 1 ? '' : 's'} matching “${this.query.trim()}” in every category.`,
+        }),
+      );
+      if (found.length === 0) {
+        children.push(
+          el('p', {
+            class: 'settings__none faint',
+            text: 'No settings match. Try “fps”, “keychain”, “lazer” or “blur”.',
+          }),
+        );
+      }
+      let shown: SettingsCategory | null = null;
+      for (const row of found) {
+        if (row.category !== shown) {
+          shown = row.category;
+          const link = el('button', {
+            class: 'settings__group link-btn',
+            text: CATEGORY_INFO[row.category].title,
+            attrs: { type: 'button', 'data-result-category': row.category },
+          });
+          const target = row.category;
+          link.addEventListener('click', () => this.show(target));
+          children.push(link);
+        }
+        children.push(this.#rowElement(row, words));
+      }
+    } else {
+      const info = CATEGORY_INFO[this.category];
+      children.push(
+        el('h2', { text: info.title }),
+        el('p', { class: 'settings__lead', text: info.lead }),
+      );
+      let group: string | undefined;
+      for (const row of rows.filter((candidate) => candidate.category === this.category)) {
+        if (row.group !== undefined && row.group !== group) {
+          group = row.group;
+          children.push(el('div', { class: 'section-label settings__section', text: row.group }));
+        }
+        children.push(this.#rowElement(row, words));
+      }
+    }
+    this.page.dataset.category = words.length > 0 ? 'search' : this.category;
+    this.page.replaceChildren(...children);
+    this.#restoreFocus(focus);
+  }
+
+  /** Builds one row again, in place, keeping the focus where it was. */
+  refreshRow(id: string): void {
+    if (this.#ctx.signal.aborted) return;
+    const current = this.page.querySelector<HTMLElement>(`[data-setting="${id}"]`);
+    const row = SETTING_ROWS.find((candidate) => candidate.id === id);
+    if (!current || !row) return;
+    const focus = this.#focusPlace();
+    current.replaceWith(this.#rowElement(row, queryWords(this.query)));
+    this.#restoreFocus(focus);
+  }
+
+  /** Which control of which row has the focus, to find it again after the row is rebuilt. */
+  #focusPlace(): { row: string; index: number } | null {
+    const active = document.activeElement;
+    const row =
+      active instanceof HTMLElement ? active.closest<HTMLElement>('[data-setting]') : null;
+    if (!row || !this.page.contains(row)) return null;
+    const index = [...row.querySelectorAll<HTMLElement>(FOCUSABLE)].indexOf(active as HTMLElement);
+    return { row: row.dataset.setting!, index };
+  }
+
+  #restoreFocus(place: { row: string; index: number } | null): void {
+    if (place === null) return;
+    const row = this.page.querySelector<HTMLElement>(`[data-setting="${place.row}"]`);
+    const targets = row ? [...row.querySelectorAll<HTMLElement>(FOCUSABLE)] : [];
+    (targets[place.index] ?? targets[0])?.focus({ preventScroll: true });
+  }
+
+  /** Shows `next` (the search is cleared). */
+  show(next: SettingsCategory): void {
+    this.category = next;
+    this.#remember(next);
+    this.query = '';
+    this.search.value = '';
+    this.content.scrollTop = 0;
+    this.renderContent();
+    this.nav
+      .querySelector<HTMLElement>(`[data-category="${next}"]`)
+      ?.focus({ preventScroll: true });
+    this.#load(next);
+  }
+
+  /** Clears the search box and shows the category again. */
+  clearSearch(): void {
+    this.search.value = '';
+    this.query = '';
+    this.renderContent();
+  }
+}
