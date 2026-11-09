@@ -101,19 +101,8 @@ export interface StudioParts {
   readonly lifetime: AbortController;
 }
 
-export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
-  const lifetime = new AbortController();
-  const { state } = config;
-  const layout = new StudioLayout({
-    screen: config.screen,
-    initial: config.layout.prefs,
-    save: (layout) => config.layout.save(layout),
-  });
-  const nudging = new MonitorNudge({
-    state,
-    targetsAt: (at) => plans.targetsAt(at),
-    time: () => playhead.time,
-  });
+/** The top bar's button that opens and closes the studio. */
+function studioButton(toggle: () => void): HTMLButtonElement {
   const button = el(
     'button',
     {
@@ -128,7 +117,101 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     [icon('layout-grid', 'sm'), el('span', { text: 'Studio' })],
   );
-  button.addEventListener('click', () => hooks.toggle());
+  button.addEventListener('click', toggle);
+  return button;
+}
+
+/** The parts the studio's listeners and keys are made on. */
+interface WiredParts {
+  readonly layout: StudioLayout;
+  readonly nudging: MonitorNudge;
+  readonly listen: ListenControl;
+  readonly library: LibraryPanel;
+  readonly monitorHead: MonitorHeader;
+  readonly inspector: Inspector;
+  readonly timeline: StudioTimeline;
+  readonly workspaces: StudioWorkspaces;
+  readonly zoom: MonitorZoom;
+  readonly monitor: Monitor;
+  readonly preview: StudioPreview;
+}
+
+/** Puts the panels on the screen and listens to the project, the volume and the keys. */
+function wireStudio(
+  config: StudioConfig,
+  hooks: StudioHooks,
+  lifetime: AbortController,
+  parts: WiredParts,
+): Pick<StudioParts, 'keys' | 'unsubscribe' | 'resizeObserver'> {
+  const { state } = config;
+  const { layout, nudging, listen, library, monitorHead, inspector, timeline } = parts;
+  const { workspaces, zoom, monitor, preview } = parts;
+  config.screen.append(
+    library.element,
+    monitorHead.element,
+    inspector.element,
+    timeline.element,
+    ...layout.borders,
+  );
+  const unsubscribe = state.subscribe((change) => hooks.changed(change));
+  // The listening volume and its mute also change from outside (the volume display's keys).
+  followVolume(() => {
+    listen.update();
+    preview.volumeChanged();
+  }, lifetime.signal);
+  // An undo can bring back a file the project as saved no longer names: it is not removed.
+  lifetime.signal.addEventListener(
+    'abort',
+    keepWhileOpen(() => state.projects),
+  );
+  const keys = new StudioKeys({
+    isOpen: () => hooks.isOpen(),
+    state,
+    nudging,
+    workspaces,
+    zoom,
+    monitor,
+    timeline,
+    preview,
+    act: (action) => hooks.act(action),
+    runTimeline: (action, alone) => hooks.runTimeline(action, alone),
+  });
+  // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
+  // before the player's own shortcuts on the window.
+  document.addEventListener('keydown', (event) => keys.key(event), {
+    signal: lifetime.signal,
+  });
+  // The arrows' moves end when the key is released, or anything is clicked.
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.code.startsWith('Arrow')) nudging.end();
+    },
+    { signal: lifetime.signal },
+  );
+  config.screen.addEventListener('pointerdown', () => nudging.end(), {
+    capture: true,
+    signal: lifetime.signal,
+  });
+  const resizeObserver = new ResizeObserver(() => hooks.place());
+  resizeObserver.observe(config.view);
+  return { keys, unsubscribe, resizeObserver };
+}
+
+export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
+  const lifetime = new AbortController();
+  const { state } = config;
+  const layout = new StudioLayout({
+    screen: config.screen,
+    initial: config.layout.prefs,
+    save: (layout) => config.layout.save(layout),
+  });
+  const nudging = new MonitorNudge({
+    state,
+    targetsAt: (at) => plans.targetsAt(at),
+    time: () => playhead.time,
+  });
+  const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
   const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
   const _inOutControls = io.element;
@@ -158,7 +241,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const timing = studioTiming({ state, plans: plans, scenes: () => scenes });
   const playhead = new StudioPlayhead({
     state,
-    plans: plans,
+    plans,
     scenes: () => scenes,
     controller: config.controller,
     preview: () => (preview.ready ? preview : null),
@@ -307,8 +390,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const preview = new StudioPreview({
     config,
     state,
-    plans: plans,
-    playhead: playhead,
+    plans,
+    playhead,
     open: () => hooks.isOpen(),
     looping: () => hooks.isLooping(),
     solo: () => timeline.soloed,
@@ -317,55 +400,19 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     place: () => hooks.place(),
   });
 
-  config.screen.append(
-    library.element,
-    monitorHead.element,
-    inspector.element,
-    timeline.element,
-    ...layout.borders,
-  );
-  const unsubscribe = state.subscribe((change) => hooks.changed(change));
-  // The listening volume and its mute also change from outside (the volume display's keys).
-  followVolume(() => {
-    listen.update();
-    preview.volumeChanged();
-  }, lifetime.signal);
-  // An undo can bring back a file the project as saved no longer names: it is not removed.
-  lifetime.signal.addEventListener(
-    'abort',
-    keepWhileOpen(() => state.projects),
-  );
-  const keys = new StudioKeys({
-    isOpen: () => hooks.isOpen(),
-    state,
-    nudging: nudging,
-    workspaces: workspaces,
-    zoom: zoom,
-    monitor: monitor,
-    timeline: timeline,
-    preview: preview,
-    act: (action) => hooks.act(action),
-    runTimeline: (action, alone) => hooks.runTimeline(action, alone),
+  const { keys, unsubscribe, resizeObserver } = wireStudio(config, hooks, lifetime, {
+    layout,
+    nudging,
+    listen,
+    library,
+    monitorHead,
+    inspector,
+    timeline,
+    workspaces,
+    zoom,
+    monitor,
+    preview,
   });
-  // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
-  // before the player's own shortcuts on the window.
-  document.addEventListener('keydown', (event) => keys.key(event), {
-    signal: lifetime.signal,
-  });
-  // The arrows' moves end when the key is released, or anything is clicked.
-  document.addEventListener(
-    'keyup',
-    (event) => {
-      if (event.code.startsWith('Arrow')) nudging.end();
-    },
-    { signal: lifetime.signal },
-  );
-  config.screen.addEventListener('pointerdown', () => nudging.end(), {
-    capture: true,
-    signal: lifetime.signal,
-  });
-  const resizeObserver = new ResizeObserver(() => hooks.place());
-  resizeObserver.observe(config.view);
   return {
     layout,
     nudging,

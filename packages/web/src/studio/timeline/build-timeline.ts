@@ -86,6 +86,89 @@ export interface TimelineParts {
   readonly cleanup: AbortController;
 }
 
+/** The parts the timeline's listeners are made on. */
+interface ListenedParts {
+  readonly grid: HTMLElement;
+  readonly scroller: HTMLElement;
+  readonly router: PointerRouter;
+  readonly keys: KeyController;
+  readonly audio: AudioController;
+  readonly renaming: Renaming;
+  readonly playheadView: PlayheadView;
+}
+
+/** Listens to the pointer, the wheel, the scroll and the window for the timeline; ends with `signal`. */
+function listenToTimeline(
+  config: StudioTimelineConfig,
+  hooks: TimelineHooks,
+  signal: AbortSignal,
+  parts: ListenedParts,
+): void {
+  const { grid, scroller, router, keys, audio, renaming, playheadView } = parts;
+  const detach = attachLibraryDrop(grid, {
+    timeAt: (x) => onFrame(hooks.timeAt(x), config.frameMs()),
+    laneAt: (y, kind) => hooks.laneAt(y, kind),
+    drop: (item, target) => config.drop(item, target),
+  });
+  signal.addEventListener('abort', detach);
+  grid.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || hooks.drag() !== null) return;
+    // A double press adds a keyframe or a volume point. It is told from the presses (not the
+    // browser's double-click): the first press may draw the rows again, and a click whose
+    // press node is gone is not dispatched at all.
+    if (
+      router.doublePress(event) &&
+      (keys.doubleClick(event) ||
+        router.doublePressOnFade(event) ||
+        audio.doubleClick(event) ||
+        router.doublePressOnGap(event))
+    ) {
+      return;
+    }
+    router.press(event);
+  });
+  scroller.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.button === 0 && hooks.drag() === null) router.pressBelowRows(event, scroller);
+    },
+    { signal },
+  );
+  // The browser's own drag of a selection or an image would end a drag of ours (pointercancel).
+  grid.addEventListener('dragstart', (event) => event.preventDefault());
+  grid.addEventListener('pointermove', (event) => hooks.hoverRazor(event));
+  grid.addEventListener('pointerleave', () => {
+    if (hooks.drag() === null) hooks.showGuide(null);
+  });
+  grid.addEventListener('click', (event) => hooks.click(event));
+  grid.addEventListener('dblclick', (event) => renaming.doubleClick(event));
+  grid.addEventListener('contextmenu', (event) => hooks.contextMenu(event));
+  grid.addEventListener('change', (event) => renaming.fieldChange(event));
+  grid.addEventListener('keydown', (event) => renaming.key(event));
+  grid.addEventListener('focusout', (event) => renaming.blur(event));
+  scroller.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      hooks.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, event.clientX);
+    },
+    { passive: false, signal },
+  );
+  playheadView.watchUser(signal);
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      playheadView.onScroll();
+      hooks.refreshRuler();
+    },
+    { signal, passive: true },
+  );
+  window.addEventListener('pointermove', (event) => hooks.drag()?.move(event), { signal });
+  window.addEventListener('pointerup', (event) => hooks.release(event), { signal });
+  window.addEventListener('pointercancel', () => hooks.cancel(), { signal });
+}
+
 export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks): TimelineParts {
   const { state } = config;
   const waveStore = createWaveformStore();
@@ -222,69 +305,15 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     rename: (id) => renaming.start(id),
     drawOrder: () => hooks.toggleOrder(true),
   };
-  const signal = cleanup.signal;
-  const detach = attachLibraryDrop(grid, {
-    timeAt: (x) => onFrame(hooks.timeAt(x), config.frameMs()),
-    laneAt: (y, kind) => hooks.laneAt(y, kind),
-    drop: (item, target) => config.drop(item, target),
+  listenToTimeline(config, hooks, cleanup.signal, {
+    grid,
+    scroller,
+    router,
+    keys,
+    audio,
+    renaming,
+    playheadView,
   });
-  signal.addEventListener('abort', detach);
-  grid.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || hooks.drag() !== null) return;
-    // A double press adds a keyframe or a volume point. It is told from the presses (not the
-    // browser's double-click): the first press may draw the rows again, and a click whose
-    // press node is gone is not dispatched at all.
-    if (
-      router.doublePress(event) &&
-      (keys.doubleClick(event) ||
-        router.doublePressOnFade(event) ||
-        audio.doubleClick(event) ||
-        router.doublePressOnGap(event))
-    ) {
-      return;
-    }
-    router.press(event);
-  });
-  scroller.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (event.button === 0 && hooks.drag() === null) router.pressBelowRows(event, scroller);
-    },
-    { signal },
-  );
-  // The browser's own drag of a selection or an image would end a drag of ours (pointercancel).
-  grid.addEventListener('dragstart', (event) => event.preventDefault());
-  grid.addEventListener('pointermove', (event) => hooks.hoverRazor(event));
-  grid.addEventListener('pointerleave', () => {
-    if (hooks.drag() === null) hooks.showGuide(null);
-  });
-  grid.addEventListener('click', (event) => hooks.click(event));
-  grid.addEventListener('dblclick', (event) => renaming.doubleClick(event));
-  grid.addEventListener('contextmenu', (event) => hooks.contextMenu(event));
-  grid.addEventListener('change', (event) => renaming.fieldChange(event));
-  grid.addEventListener('keydown', (event) => renaming.key(event));
-  grid.addEventListener('focusout', (event) => renaming.blur(event));
-  scroller.addEventListener(
-    'wheel',
-    (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      hooks.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, event.clientX);
-    },
-    { passive: false, signal },
-  );
-  playheadView.watchUser(signal);
-  scroller.addEventListener(
-    'scroll',
-    () => {
-      playheadView.onScroll();
-      hooks.refreshRuler();
-    },
-    { signal, passive: true },
-  );
-  window.addEventListener('pointermove', (event) => hooks.drag()?.move(event), { signal });
-  window.addEventListener('pointerup', (event) => hooks.release(event), { signal });
-  window.addEventListener('pointercancel', () => hooks.cancel(), { signal });
   return {
     scrubDrag,
     order,
