@@ -120,6 +120,25 @@ describe('a layout preset applied, and the look saved again', () => {
     ).toBe('builtin:results.showcase');
   });
 
+  it('puts the element tracks back in their folders when a layout preset with tracks is applied', () => {
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const widgetsOf = (timeline: StudioProject['timeline']): string[] =>
+      timeline.video.filter((track) => track.group === 'widgets').map((track) => track.id);
+    const base = project();
+    const state = newState(base);
+    // Showcase without a saved clip for any of its elements.
+    const parts = {
+      layout: structuredClone(showcase.layout),
+      tracks: { video: [], audio: [], groups: [], links: [] },
+    };
+    const next = { ...base, ...projectFromParts(parts, base, DEFAULT_PREFS, state.editContext()) };
+    expect(widgetsOf(next.timeline).length).toBeGreaterThan(1);
+    expect(next.timeline.groups.find((group) => group.id === 'widgets')).toMatchObject({
+      name: 'Widgets',
+      collapsed: true,
+    });
+  });
+
   it('makes a valid layout preset of the look', () => {
     const parts = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: 'Clean' });
     const layoutPreset = newLayoutPreset(
