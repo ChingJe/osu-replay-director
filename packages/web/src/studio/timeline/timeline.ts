@@ -304,6 +304,9 @@ export class StudioTimeline {
       // Keep the time under the anchor where it was.
       const gridLeft = this.grid.getBoundingClientRect().left + HEAD_W + AXIS_PAD;
       this.scroller.scrollLeft += gridLeft + before * next - anchorClientX;
+      // Drawn at the new zoom before the lanes were scrolled, the line may have been hidden as out
+      // of view: it is put right now, not when the scroll event comes a frame later.
+      this.playheadView.place();
       this.refreshRuler();
     }
   }

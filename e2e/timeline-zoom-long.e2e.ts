@@ -103,6 +103,9 @@ describe('the timeline zoom on a project of 22 minutes', () => {
     await page.waitForFunction(() => window.__ordTestPreview!.time() > 17 * 60_000);
     // The playhead is far to the right at Fit; every Zoom in keeps it where it is on screen.
     await page.click('[data-studio="fit"]');
+    // The timeline follows the preview a frame or two behind: its playhead is drawn at the seek
+    // before the zoom starts from it.
+    await page.waitForSelector(playhead, { state: 'visible' });
     for (let i = 0; i < 12; i++) {
       await page.click(zoomIn);
       expect(await page.locator(playhead).isVisible()).toBe(true);
