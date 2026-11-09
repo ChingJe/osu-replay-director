@@ -11,11 +11,11 @@ import { normalizationGain } from '../src/export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
 import { LoudnessCache } from '../src/studio/preview/loudness-cache.ts';
 import { PreviewMix } from '../src/studio/preview/preview-mix.ts';
-import type { LoudnessMemory, MixProject } from '../src/studio/preview/preview-mix.ts';
+import type { LoudnessMemory } from '../src/studio/preview/loudness-memory.ts';
+import type { MixProject } from '../src/studio/preview/preview-mix.ts';
 import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { defaultLayout } from '@ord/core';
-import { sleep } from '../../../test-support/timing.ts';
 
 const decoding = vi.hoisted(() => ({
   waiting: new Map<string, (pcm: Pcm | null) => void>(),
@@ -34,12 +34,19 @@ const decoding = vi.hoisted(() => ({
 
 /** What the files under the URLs hold now (a file with no entry cannot be read). */
 const bytes = vi.hoisted(() => ({ files: new Map<string, string>() }));
-vi.mock('../src/fetch.ts', () => ({
-  fetchBytes: async (url: string): Promise<ArrayBuffer> => {
-    const text = bytes.files.get(url);
-    if (text === undefined) throw new Error('no such file');
-    return new TextEncoder().encode(text).buffer as ArrayBuffer;
+// The key of a mix is a hash computed on another thread; here it is the plan and the bytes
+// themselves, worked out in microtasks, so that the tests wait for what the mix does and for nothing else.
+// (The hash and the digests are tested on their own, in `mix-key.test.ts`.)
+vi.mock('../src/export/audio/mix-key.ts', () => ({
+  mixSources: async (plan: { sounds: { sample: string }[] }, songUrl: string | null) => {
+    const sources = new Map<string, string>();
+    if (songUrl !== null) sources.set('song', bytes.files.get(songUrl) ?? 'unreadable');
+    for (const { sample } of plan.sounds)
+      sources.set(sample, bytes.files.get(sample) ?? 'unreadable');
+    return sources;
   },
+  mixKey: async (plan: unknown, sources: ReadonlyMap<string, string> = new Map()) =>
+    JSON.stringify([plan, [...sources]]),
 }));
 
 vi.mock('../src/export/export-audio.ts', () => ({
@@ -130,7 +137,7 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
     },
     begin: (start: FeedStart) => begun.push(start),
     measure: (plan: unknown) => {
-      if (plan !== null) measured.push(plan);
+      measured.push(plan);
       return ++asked.id;
     },
   };
@@ -178,17 +185,23 @@ function reset(): void {
   decoding.mediaWaits.length = 0;
 }
 
-/** Long enough for what the mix does next, which includes working out a key (a digest on another thread). */
-const settle = (): Promise<void> => sleep(10);
+/** Lets everything the mix can do without being given a decoded file happen. */
+async function flush(): Promise<void> {
+  for (let turn = 0; turn < 200; turn++) await Promise.resolve();
+}
+
+/** Waits, in microtasks, until `done` holds: what the mix does is asynchronous but not timed. */
+async function until(done: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 2000 && !done(); turn++) await Promise.resolve();
+  expect(done()).toBe(true);
+}
 
 /**
  * Waits for the mix to ask for the files `urls` (it works their key out first, which takes a
  * moment of its own), and gives it them decoded.
  */
 async function decoded(...urls: string[]): Promise<void> {
-  await vi.waitFor(() => {
-    for (const url of urls) expect(decoding.waiting.has(url), url).toBe(true);
-  });
+  await until(() => urls.every((url) => decoding.waiting.has(url)));
   for (const url of urls) {
     decoding.waiting.get(url)!(pcm());
     decoding.waiting.delete(url);
@@ -200,7 +213,7 @@ describe('what the preview mix hands the sound', () => {
     reset();
     const { mix, added, begun } = setUp();
     const first = mix.begin(0, 'seek', null);
-    await settle();
+    await flush();
     // A second mixing starts while the files are decoded: the first is given up.
     const second = mix.begin(500, 'seek', null);
     await decoded('song', 'hit');
@@ -234,15 +247,15 @@ describe('what the preview mix hands the sound', () => {
     const first = mix.begin(100, 'seek', null);
     await decoded('song', 'hit');
     await first;
-    await settle();
+    await flush();
     // The measure of the whole mix waits for 'late'; a mixing that needs it too starts meanwhile.
-    await vi.waitFor(() => expect(decoding.asked).toContain('late'));
+    await until(() => decoding.asked.includes('late'));
     decoding.plans.range = ['hit', 'late'];
     const second = mix.begin(200, 'seek', null);
-    await settle();
+    await flush();
     decoding.waiting.get('late')!(pcm());
     await second;
-    await settle();
+    await flush();
     const keys = added.flatMap((entry) => entry.keys);
     expect(keys.sort()).toEqual(['hit', 'late']);
     expect(added.filter((entry) => entry.music !== undefined)).toHaveLength(1);
@@ -271,15 +284,15 @@ async function measureOnce(
         resolve(pcm());
         decoding.waiting.delete(url);
       }
-      await sleep(1);
+      await flush();
     }
   })();
   await refreshed;
   await driver;
-  await settle();
+  await flush();
   if (heard !== undefined) {
     heard.report(answer);
-    await settle();
+    await flush();
   }
 }
 
@@ -290,19 +303,19 @@ describe('when the loudness is measured', () => {
     const first = mix.begin(0, 'seek', null);
     await decoded('song', 'hit');
     await first;
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     // The same time line and layout in a project made anew (as the page makes it each time).
     current.project = { ...project, offline: new Set(), solo: new Set(['track']) };
     await mix.begin(500, 'seek', null);
     await mix.begin(900, 'splice', null);
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     // Another time line that sounds different.
     decoding.tag = 'b';
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.begin(900, 'splice', null);
-    await settle();
+    await flush();
     expect(measured).toHaveLength(2);
   });
 
@@ -314,7 +327,7 @@ describe('when the loudness is measured', () => {
     // A picture moved: another time line, the same sound.
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
   });
 
@@ -350,7 +363,7 @@ describe('when the loudness is measured', () => {
     status.subscribe(() => seen.push(status.reading.state));
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(seen).not.toContain('measuring');
     expect(status.reading.state).toBe('measured');
   });
@@ -370,7 +383,7 @@ describe('when the loudness is measured', () => {
     decoding.tag = 'a';
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(2);
     expect(gains.at(-1)).toBeCloseTo(normalizationGain(MEASURE, -14));
   });
@@ -387,7 +400,7 @@ describe('when the loudness is measured', () => {
     decoding.tag = 'b';
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(9);
     decoding.tag = 'a';
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
@@ -404,7 +417,7 @@ describe('when the loudness is measured', () => {
     // A picture moved while the mix is being measured: another time line, the same sound.
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     expect(status.reading).toEqual({ state: 'measuring', progress: 0.5 });
     heard.report(MEASURE);
@@ -417,21 +430,21 @@ describe('when the loudness is measured', () => {
     // The whole mix has a sample no mixing has handed over: its measure waits for it to be decoded.
     decoding.plans.whole = ['hit', 'late'];
     const first = mix.refreshLoudness();
-    await vi.waitFor(() => expect(decoding.waiting.has('late')).toBe(true));
+    await until(() => decoding.waiting.has('late'));
     // An edit of the picture: another time line, the same sound; its refresh finds the same key.
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     const second = mix.refreshLoudness();
-    await settle();
+    await flush();
     await decoded('song', 'hit', 'late');
     await Promise.all([first, second]);
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
     heard.report(MEASURE);
     expect(status.reading).toMatchObject({ state: 'measured', lufs: -20 });
     // "Analyze now" is not held up by a measure that was never sent.
     await mix.analyze();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(2);
   });
 
@@ -455,20 +468,27 @@ describe('when the loudness is measured', () => {
     decoding.plans.whole = ['hit', 'late'];
     current.project = { ...project, timeline: newTimeline(defaultLayout()) };
     const second = mix.refreshLoudness();
-    await vi.waitFor(() => expect(decoding.waiting.has('late')).toBe(true));
+    await until(() => decoding.waiting.has('late'));
     // The answer for the first mix arrives now.
     heard.report({ integratedLufs: -30, samplePeak: 0.1 }, firstAsked);
     expect(kept).toEqual([]);
     expect(gains.at(-1)).not.toBeCloseTo(10 ** (16 / 20));
     await decoded('late');
     await second;
-    await settle();
+    await flush();
     expect(measured).toHaveLength(2);
     // The answer for the second is the one that is kept, under the key of the second mix.
     heard.report(MEASURE);
     expect(kept).toHaveLength(1);
     expect(kept[0]!.measure).toEqual(MEASURE);
     expect(status.reading).toMatchObject({ state: 'measured', lufs: -20 });
+    // Going back to the first mix finds its own measure in the cache, not the other's.
+    decoding.tag = 'a';
+    decoding.plans.whole = ['hit'];
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    await mix.refreshLoudness();
+    await flush();
+    expect(status.reading).toMatchObject({ state: 'measured', lufs: -30 });
   });
 
   it('works the gain out again at once for a new target, without a measure', async () => {
@@ -483,7 +503,7 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
     // The slow path after the project rests has nothing more to do.
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
   });
 
@@ -499,7 +519,7 @@ describe('when the loudness is measured', () => {
     mix.targetChanged();
     expect(gains.at(-1)).toBeCloseTo(10 ** (6 / 20));
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
   });
 
@@ -508,14 +528,14 @@ describe('when the loudness is measured', () => {
     const { mix, current, project, heard, gains, status } = setUp({ normalize: -14 });
     const refreshed = mix.refreshLoudness();
     // The mix is being measured once it asks for its files.
-    await vi.waitFor(() => expect(decoding.waiting.size).toBeGreaterThan(0));
+    await until(() => decoding.waiting.size > 0);
     // The worker has the song and tells what it sounds like on its own.
     heard.estimate({ integratedLufs: -18, samplePeak: 0.1 });
     expect(gains.at(-1)).toBeCloseTo(10 ** (4 / 20));
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
     await decoded('song', 'hit');
     await refreshed;
-    await settle();
+    await flush();
     // The whole mix is quieter: the gain is corrected when it is known.
     heard.report({ integratedLufs: -22, samplePeak: 0.1 });
     expect(gains.at(-1)).toBeCloseTo(10 ** (8 / 20));
@@ -550,7 +570,7 @@ describe('when the loudness is measured', () => {
     await measureOnce(first.mix, MEASURE, first.heard);
     expect(kept).toHaveLength(1);
     expect(kept[0]!.measure).toEqual(MEASURE);
-    expect(kept[0]!.key).toMatch(/^[0-9a-f]{64}$/);
+    expect(typeof kept[0]!.key).toBe('string');
     // The project is opened again: its file's measure is in a new cache, and applies at once.
     reset();
     const reopened = setUp({
@@ -583,12 +603,12 @@ describe('when the loudness is measured', () => {
     const first = mix.begin(100, 'seek', null);
     await decoded('song', 'hit');
     await first;
-    await settle();
+    await flush();
     expect(errors).toHaveBeenCalledTimes(1);
     expect(measured).toHaveLength(0);
     decoding.failWhole = false;
     await mix.begin(200, 'seek', null);
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     errors.mockRestore();
   });
@@ -602,7 +622,7 @@ describe('the loudness reading', () => {
     const refreshed = mix.refreshLoudness();
     await decoded('song', 'hit');
     await refreshed;
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
     heard.report({ integratedLufs: -17.3, samplePeak: 0.1 });
@@ -620,15 +640,15 @@ describe('the loudness reading', () => {
     const first = mix.refreshLoudness();
     await decoded('song', 'hit');
     await first;
-    await settle();
+    await flush();
     heard.report({ integratedLufs: -20, samplePeak: 0.1 });
     // The project did not change: nothing is measured again unless it is asked for.
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     expect(status.reading.state).toBe('measured');
     await mix.analyze();
-    await settle();
+    await flush();
     expect(measured).toHaveLength(2);
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
   });
@@ -637,7 +657,7 @@ describe('the loudness reading', () => {
     reset();
     const { mix, measured, status, gains } = setUp({ normalize: null });
     await mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(status.reading).toEqual({ state: 'none' });
     expect(measured).toEqual([]);
     expect(gains.at(-1) ?? 1).toBe(1);
@@ -681,19 +701,19 @@ describe('the loudness reading', () => {
     const slow = deferred();
     decoding.mediaWaits.push(slow.promise);
     const older = mix.refreshLoudness();
-    await settle();
+    await flush();
     // An edit: another time line, whose refresh is quick and finishes first.
     const newer = { ...project, timeline: newTimeline(defaultLayout()) };
     current.project = newer;
     const newerRefresh = mix.refreshLoudness();
     await decoded('song', 'hit');
     await newerRefresh;
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
     // The older one is done decoding now: it has nothing to say any more.
     slow.resolve();
     await older;
-    await settle();
+    await flush();
     expect(measured).toHaveLength(1);
   });
 
@@ -704,7 +724,7 @@ describe('the loudness reading', () => {
     decoding.mediaWaits.push(slow.promise);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const refresh = mix.refreshLoudness();
-    await settle();
+    await flush();
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
     // The host is replaced: the new one starts from nothing.
     mix.dispose();
@@ -736,10 +756,10 @@ describe('the loudness reading', () => {
     decoding.mediaWaits.push(slow.promise);
     const first = setUp({ normalize: -14 });
     const refresh = first.mix.refreshLoudness();
-    await settle();
+    await flush();
     first.mix.dispose();
     slow.resolve();
-    await settle();
+    await flush();
     // It asked for nothing more: the worker it would have measured with is gone.
     expect(decoding.asked).toEqual([]);
     await refresh;
@@ -749,12 +769,12 @@ describe('the loudness reading', () => {
     // Still decoding the song and the samples of the whole mix.
     const second = setUp({ normalize: -14 });
     const analysis = second.mix.analyze();
-    await vi.waitFor(() => expect(decoding.waiting.size).toBeGreaterThan(0));
+    await until(() => decoding.waiting.size > 0);
     second.mix.dispose();
     decoding.waiting.get('song')!(pcm());
     decoding.waiting.get('hit')!(pcm());
-    await Promise.race([analysis, sleep(200)]);
-    await settle();
+    await Promise.race([analysis, flush()]);
+    await flush();
     expect(second.measured).toEqual([]);
     expect(second.added).toEqual([]);
 
@@ -762,12 +782,12 @@ describe('the loudness reading', () => {
     reset();
     const third = setUp({ normalize: -14 });
     const mixing = third.mix.begin(0, 'seek', null);
-    await settle();
+    await flush();
     third.mix.dispose();
     decoding.waiting.get('song')!(pcm());
     decoding.waiting.get('hit')!(pcm());
-    await Promise.race([mixing, sleep(200)]);
-    await settle();
+    await Promise.race([mixing, flush()]);
+    await flush();
     expect(third.begun).toEqual([]);
     expect(third.measured).toEqual([]);
     expect(third.added).toEqual([]);
@@ -779,10 +799,10 @@ describe('the loudness reading', () => {
     decoding.mediaWaits.push(slow.promise);
     const { mix, begun, added } = setUp({ normalize: -14 });
     const mixing = mix.begin(0, 'seek', null);
-    await settle();
+    await flush();
     mix.dispose();
     slow.resolve();
-    await settle();
+    await flush();
     expect(decoding.asked).toEqual([]);
     await mixing;
     expect(begun).toEqual([]);

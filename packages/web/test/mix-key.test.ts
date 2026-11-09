@@ -76,7 +76,7 @@ describe('the files a mix plays from', () => {
 
   it('are not read for a file of the library, which is named by the hash of its bytes', async () => {
     const store = files({});
-    const digests = await sourceDigests(['ord://asset/' + 'a'.repeat(64)], new Map(), store.read);
+    const digests = await sourceDigests([`ord://asset/${'a'.repeat(64)}`], new Map(), store.read);
     expect(store.reads).toEqual([]);
     expect(digests.size).toBe(0);
   });

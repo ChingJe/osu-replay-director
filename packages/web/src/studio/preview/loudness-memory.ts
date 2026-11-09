@@ -8,7 +8,19 @@
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { StoredLoudness, StudioProject } from '../../project/project.ts';
 import { LoudnessCache } from './loudness-cache.ts';
-import type { LoudnessMemory } from './preview-mix.ts';
+
+/** What the loudness of earlier mixes is kept in, across the preview hosts of a project. */
+export interface LoudnessMemory {
+  /** The measures of the last few mixes, by `mixKey`. */
+  readonly cache: LoudnessCache;
+  /**
+   * The measure the project file holds: used for the gain at once, though the mix it was measured
+   * for is not known to be the one now (the measure of the mix as it is replaces it).
+   */
+  readonly provisional: LoudnessMeasurement | null;
+  /** Called with each measure the worker made, to be kept in the project file. */
+  keep(key: string, measure: LoudnessMeasurement): void;
+}
 
 /** The measure a project file keeps, as the measure (null is a silent mix). */
 export function measureOfStored(stored: StoredLoudness): LoudnessMeasurement {
