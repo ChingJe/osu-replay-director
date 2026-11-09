@@ -28,6 +28,7 @@ import type { ToastKind } from '../../messages.ts';
 import type { PlayScenes } from '../play-scenes.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { MeterReading } from './level-bank.ts';
+import type { LoudnessStatus } from './loudness-status.ts';
 import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
@@ -66,6 +67,8 @@ export interface PreviewHostConfig {
   scenes(): Promise<PlayScenes | null>;
   /** The audio tracks soloed in the timeline. */
   solo(): ReadonlySet<string>;
+  /** Where the loudness the preview measures is kept, for the mixer. */
+  readonly loudness: LoudnessStatus;
   /** The range a loop plays, or null for no loop. */
   loop(): MixLoop | null;
   /** Moves the studio's playhead (and the preview with it) to video `ms`, as a click on the ruler does (the test hook uses it). */
@@ -91,12 +94,18 @@ function videoKey(video: Prefs['export']['video']): string {
   return JSON.stringify([video.width, video.height, video.fps, video.motionBlur]);
 }
 
+/** How long the project rests before the loudness is measured for it, ms. */
+const MEASURE_REST_MS = 300;
+
 export class PreviewHost {
   private readonly config: PreviewHostConfig;
   private readonly holder: HTMLElement;
   private renderer: PreviewScreen | null = null;
   private transport: PreviewTransport | null = null;
   private sound: PreviewSound | null = null;
+  private mix: PreviewMix | null = null;
+  /** The pause after the last edit before the loudness is measured again, ms. */
+  private measureTimer: ReturnType<typeof setTimeout> | null = null;
   private starting = false;
   private dirty = true;
   private visible = false;
@@ -283,6 +292,7 @@ export class PreviewHost {
                 songUrl: playback.songUrl,
               },
               () => this.mixProject(),
+              this.config.loudness,
             );
       const transport = new PreviewTransport({
         picture: {
@@ -324,6 +334,7 @@ export class PreviewHost {
       this.renderer = renderer;
       this.transport = transport;
       this.sound = sound;
+      this.mix = mix;
       // The host holds them from here on (`dispose` releases them).
       made.screen = null;
       made.sound = null;
@@ -440,6 +451,35 @@ export class PreviewHost {
     };
   }
 
+  /**
+   * Has the loudness of the whole mix measured once the project has rested for a moment (a fader
+   * being dragged changes it many times a second), whether the video plays or not.
+   */
+  private measureSoon(): void {
+    if (this.mix === null) return;
+    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
+    this.measureTimer = setTimeout(() => {
+      this.measureTimer = null;
+      this.measureNow(false);
+    }, MEASURE_REST_MS);
+  }
+
+  /** Measures the loudness now: of the project as it is, or again when `again` ("Analyze now"). */
+  private measureNow(again: boolean): void {
+    const mix = this.mix;
+    if (mix === null || this.disposed) return;
+    (again ? mix.analyze() : mix.refreshLoudness()).catch((error: unknown) => {
+      console.error('The preview could not measure the loudness:', error);
+    });
+  }
+
+  /** Measures the whole mix again, though it was measured for the project as it is ("Analyze now"). */
+  analyzeLoudness(): void {
+    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
+    this.measureTimer = null;
+    this.measureNow(true);
+  }
+
   /** Takes the listening gain up at the output (the user moved the slider or muted). */
   volumeChanged(): void {
     this.listened = this.config.listenGain();
@@ -472,6 +512,7 @@ export class PreviewHost {
       renderer.sync(project, this.scenes);
       transport.invalidate();
       transport.edited();
+      this.measureSoon();
     }
     transport.tick();
   }
@@ -551,6 +592,7 @@ export class PreviewHost {
 
   dispose(): void {
     this.disposed = true;
+    if (this.measureTimer !== null) clearTimeout(this.measureTimer);
     this.unexpose();
     this.unsubscribeMedia();
     this.transport?.dispose();

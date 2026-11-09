@@ -10,6 +10,7 @@ import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
 import type { Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
 import { LevelBank } from './level-bank.ts';
+import type { LoudnessResult } from './loudness-status.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
@@ -25,6 +26,11 @@ export interface PreviewSound {
    * LUFS once it is known, as the export normalises; without a plan, the sound is not normalised.
    */
   measure(plan: MixPlan | null, target: number | null): void;
+  /**
+   * Calls `listener` with what the latest `measure` found (null: the mix could not be measured),
+   * once it is known; a measure given up for a newer one reports nothing.
+   */
+  onLoudness(listener: (result: LoudnessResult | null) => void): void;
   setPlaying(playing: boolean): void;
   /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
   discard(): void;
@@ -57,6 +63,8 @@ export class PreviewAudio implements PreviewSound {
   private readonly worker: Worker;
   private readonly bank = new LevelBank();
   private tick: Tick | null = null;
+  private measures = 0;
+  private loudnessListener: ((result: LoudnessResult | null) => void) | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
   private seeking: number | null = null;
   /** Stops the context a while after the sound is paused, so that it does not run for nothing. */
@@ -75,7 +83,10 @@ export class PreviewAudio implements PreviewSound {
       this.tick = event.data;
     };
     this.worker.onmessage = (event: MessageEvent<ToPage>) => {
-      if (event.data.type === 'levels') this.bank.push(event.data);
+      const message = event.data;
+      if (message.type === 'levels') this.bank.push(message);
+      // An answer to a measure that a newer one has replaced says nothing of the project now.
+      else if (message.id === this.measures) this.loudnessListener?.(message.result);
     };
   }
 
@@ -129,7 +140,11 @@ export class PreviewAudio implements PreviewSound {
   }
 
   measure(plan: MixPlan | null, target: number | null): void {
-    this.toWorker({ type: 'measure', plan, target });
+    this.toWorker({ type: 'measure', id: ++this.measures, plan, target });
+  }
+
+  onLoudness(listener: (result: LoudnessResult | null) => void): void {
+    this.loudnessListener = listener;
   }
 
   setPlaying(playing: boolean): void {

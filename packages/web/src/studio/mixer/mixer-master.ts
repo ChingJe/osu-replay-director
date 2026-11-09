@@ -11,9 +11,10 @@ import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { numberField } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import type { LoudnessReading } from '../preview/loudness-status.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import { formatDb, spread } from './mixer-model.ts';
+import { formatDb, loudnessText, spread } from './mixer-model.ts';
 import { levelBox } from './mixer-strips.ts';
 
 /** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
@@ -23,6 +24,15 @@ const TARGETS = [
   { value: '-23', label: '-23 LUFS · broadcast' },
 ] as const;
 
+/** What the Loudness section shows of the preview's measure, and how it asks for a new one. */
+export interface LoudnessSource {
+  reading(): LoudnessReading;
+  /** Calls `listener` whenever the reading changes; returns the way to stop. */
+  subscribe(listener: () => void): () => void;
+  /** Measures the whole mix again ("Analyze now"). */
+  analyze(): void;
+}
+
 export class MasterStrip {
   readonly element: HTMLElement;
   readonly meter: Meter;
@@ -31,11 +41,17 @@ export class MasterStrip {
   private readonly box: ReturnType<typeof levelBox>;
   private readonly note: HTMLElement;
   private readonly loudness: HTMLElement;
+  private readonly source: LoudnessSource;
+  /** Stops following the preview's measure; null before the strip is first drawn. */
+  private unsubscribe: (() => void) | null = null;
+  /** The line and button of the Loudness section that show the measure (made with the section). */
+  private result: { text: HTMLElement; analyze: HTMLButtonElement } | null = null;
   /** The master the loudness section was drawn for. */
   private drawn = '';
 
-  constructor(state: StudioState) {
+  constructor(state: StudioState, source: LoudnessSource) {
     this.state = state;
+    this.source = source;
     this.fader = new Fader({
       name: 'master',
       label: 'Master volume',
@@ -82,12 +98,19 @@ export class MasterStrip {
     ]);
   }
 
+  dispose(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+  }
+
   private master(): Readonly<MasterBus> {
     return this.state.timeline.master;
   }
 
   /** Draws the fader, the number and the Loudness section for the project now. */
   update(): void {
+    // Followed from the first drawing on, not from the construction: the studio is still being put together then.
+    this.unsubscribe ??= this.source.subscribe(() => this.showResult());
     const master = this.master();
     this.box.show(formatDb(master.volumeDb), master.normalize);
     this.note.hidden = !master.normalize;
@@ -98,6 +121,20 @@ export class MasterStrip {
       this.drawn = key;
       this.drawLoudness(master);
     }
+    this.showResult();
+  }
+
+  /** Shows the measure: "Measuring…" or "Measured -17.3 LUFS · +3.3 dB", and the button that measures again. */
+  private showResult(): void {
+    const { result } = this;
+    if (result === null) return;
+    const { normalize } = this.master();
+    const reading = this.source.reading();
+    // Off, the hint below says so: there is nothing to measure.
+    result.text.hidden = !normalize;
+    result.text.textContent = normalize ? loudnessText(reading) : '';
+    result.text.dataset.state = reading.state;
+    result.analyze.disabled = !normalize || reading.state === 'measuring';
   }
 
   private drawLoudness(master: Readonly<MasterBus>): void {
@@ -127,6 +164,17 @@ export class MasterStrip {
           },
         }),
     });
+    const text = el('p', {
+      class: 'mx-loudness__result',
+      attrs: { 'data-mixer': 'loudness-result', 'aria-live': 'polite' },
+    });
+    const analyze = el('button', {
+      class: 'btn btn--sm',
+      text: 'Analyze now',
+      attrs: { type: 'button', 'data-mixer': 'analyze' },
+    });
+    analyze.addEventListener('click', () => this.source.analyze());
+    this.result = { text, analyze };
     this.loudness.replaceChildren(
       el('div', { class: 'mx-loudness__title', text: 'Loudness' }),
       createSwitch({
@@ -136,6 +184,7 @@ export class MasterStrip {
         onChange: (normalize) => state.edit({ op: 'setMaster', patch: { normalize } }),
       }),
       el('div', { class: 'mx-loudness__row' }, [target.element, custom]),
+      el('div', { class: 'mx-loudness__measure' }, [text, analyze]),
       el('p', {
         class: 'mx-loudness__hint',
         text: master.normalize

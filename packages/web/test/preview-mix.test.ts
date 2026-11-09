@@ -1,13 +1,16 @@
 /**
  * What `PreviewMix` hands the sound: the song and the samples reach the worker even when a
  * mixing is given up while they are decoded, each of them once even when two mixings decode them
- * together, and an edit near a loop's end keeps the loop.
+ * together, an edit near a loop's end keeps the loop, and the loudness reading follows the
+ * measures (also without the video playing).
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 import type { FeedStart } from '../src/studio/preview/mix-feeder.ts';
 import { PreviewMix } from '../src/studio/preview/preview-mix.ts';
 import type { MixProject } from '../src/studio/preview/preview-mix.ts';
+import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
+import type { LoudnessResult } from '../src/studio/preview/loudness-status.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { defaultLayout } from '@ord/core';
 import { sleep } from '../../../test-support/timing.ts';
@@ -58,7 +61,11 @@ function setUp(options: { normalize?: number | null } = {}) {
   const added: { music: Pcm | null | undefined; keys: string[] }[] = [];
   const begun: FeedStart[] = [];
   const measured: unknown[] = [];
+  const heard: { report: (result: LoudnessResult | null) => void } = { report: () => {} };
   const sound = {
+    onLoudness: (listener: (result: LoudnessResult | null) => void) => {
+      heard.report = listener;
+    },
     addAssets: (music: Pcm | null | undefined, samples: readonly [string, Pcm][]) => {
       // Handing over moves the buffers to the worker, as the page's does: a buffer moved twice throws.
       for (const sent of [music, ...samples.map(([, value]) => value)]) {
@@ -80,6 +87,7 @@ function setUp(options: { normalize?: number | null } = {}) {
     normalize: options.normalize ?? null,
   } satisfies MixProject;
   const current = { project: project as MixProject };
+  const status = new LoudnessStatus();
   const mix = new PreviewMix(
     sound as never,
     {
@@ -89,8 +97,9 @@ function setUp(options: { normalize?: number | null } = {}) {
       songUrl: 'song',
     },
     () => current.project,
+    status,
   );
-  return { mix, added, begun, measured, current, project };
+  return { mix, added, begun, measured, current, project, status, heard };
 }
 
 function reset(): void {
@@ -206,5 +215,70 @@ describe('when the loudness is measured', () => {
     await settle();
     expect(measured).toHaveLength(1);
     errors.mockRestore();
+  });
+});
+
+describe('the loudness reading', () => {
+  it('measures without a mixing, shows Measuring until the worker answers, then the result', async () => {
+    reset();
+    const { mix, measured, status, heard } = setUp({ normalize: -14 });
+    expect(status.reading).toEqual({ state: 'none' });
+    const refreshed = mix.refreshLoudness();
+    await settle();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await refreshed;
+    await settle();
+    expect(measured).toHaveLength(1);
+    expect(status.reading).toEqual({ state: 'measuring' });
+    heard.report({ lufs: -17.3, gain: 10 ** (3.3 / 20) });
+    const reading = status.reading;
+    expect(reading.state).toBe('measured');
+    if (reading.state === 'measured') {
+      expect(reading.lufs).toBe(-17.3);
+      expect(reading.gainDb).toBeCloseTo(3.3, 10);
+    }
+  });
+
+  it('measures the same project again on request, and reads Measuring until the answer', async () => {
+    reset();
+    const { mix, measured, status, heard } = setUp({ normalize: -14 });
+    const first = mix.refreshLoudness();
+    await settle();
+    decoding.waiting.get('song')!(pcm());
+    decoding.waiting.get('hit')!(pcm());
+    await first;
+    await settle();
+    heard.report({ lufs: -20, gain: 2 });
+    // The project did not change: nothing is measured again unless it is asked for.
+    await mix.refreshLoudness();
+    await settle();
+    expect(measured).toHaveLength(1);
+    expect(status.reading.state).toBe('measured');
+    await mix.analyze();
+    await settle();
+    expect(measured).toHaveLength(2);
+    expect(status.reading).toEqual({ state: 'measuring' });
+  });
+
+  it('shows nothing while the mix is not normalised, and a failure as a failure', async () => {
+    reset();
+    const { mix, measured, status, heard } = setUp({ normalize: null });
+    await mix.refreshLoudness();
+    await settle();
+    expect(status.reading).toEqual({ state: 'none' });
+    expect(measured).toEqual([null]);
+    heard.report(null);
+    expect(status.reading).toEqual({ state: 'failed' });
+  });
+
+  it('reads Failed when the whole mix cannot be planned', async () => {
+    reset();
+    const { mix, status } = setUp({ normalize: -14 });
+    decoding.failWhole = true;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(mix.refreshLoudness()).rejects.toThrow('no plan');
+    expect(status.reading).toEqual({ state: 'failed' });
+    vi.restoreAllMocks();
   });
 });

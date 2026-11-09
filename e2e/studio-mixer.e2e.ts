@@ -3,9 +3,11 @@ import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { exportEnd, mixedAudioHash, watchRenderWindow } from './export-run.ts';
+import path from 'node:path';
+import { exportEnd, mixedAudioHash, videoFile, watchRenderWindow } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { loudness } from './loudness.ts';
 import { savedPrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
@@ -259,6 +261,107 @@ describe('the master', () => {
   });
 });
 
+const RESULT = '[data-mixer="loudness-result"]';
+const MEASURED = /^Measured (-?\d+\.\d) LUFS · ([+-]?\d+\.\d) dB$/;
+
+/** What the Loudness section says of the measure, once it says "Measured". */
+async function measured(): Promise<{ lufs: number; gainDb: number }> {
+  await page.waitForFunction(
+    ([selector, source]) =>
+      new RegExp(source!).test(document.querySelector(selector!)?.textContent ?? ''),
+    [RESULT, MEASURED.source],
+    { timeout: 120_000 },
+  );
+  const found = MEASURED.exec((await page.textContent(RESULT)) ?? '')!;
+  return { lufs: Number(found[1]), gainDb: Number(found[2]) };
+}
+
+/** Records what the line says every time the Loudness section changes (it is drawn anew when the target changes). */
+async function watchResult(): Promise<void> {
+  await page.evaluate(
+    ([section, result]) => {
+      const seen: string[] = [];
+      const node = document.querySelector(section!)!;
+      new MutationObserver(() => {
+        const text = document.querySelector(result!)?.textContent;
+        if (text && text !== seen.at(-1)) seen.push(text);
+      }).observe(node, { childList: true, characterData: true, subtree: true });
+      (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen = seen;
+    },
+    ['[data-mixer="loudness"]', RESULT],
+  );
+}
+
+describe('the master’s loudness', () => {
+  it('measures the whole mix and says what the export will do to it', async () => {
+    await showTab('mixer');
+    expect((await savedTimeline(page)).master).toMatchObject({ normalize: true, targetLufs: -14 });
+    const first = await measured();
+    expect(Number.isFinite(first.lufs)).toBe(true);
+    // The gain takes the mix to the target, or less where the peak would go over the ceiling.
+    expect(first.gainDb).toBeLessThanOrEqual(-14 - first.lufs + 0.06);
+    expect(first.gainDb).toBeGreaterThan(-14 - first.lufs - 12);
+    await shot('mixer-loudness-measured');
+  });
+
+  it('measures again at the click of Analyze now, saying Measuring… meanwhile', async () => {
+    await showTab('mixer');
+    const first = await measured();
+    // What the line says, every time it changes.
+    await watchResult();
+    await page.click('[data-mixer="analyze"]');
+    await page.waitForFunction(
+      () => (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen.length >= 2,
+      undefined,
+      { timeout: 120_000 },
+    );
+    const seen = await page.evaluate(
+      () => (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen,
+    );
+    expect(seen[0]).toBe('Measuring…');
+    expect(seen.at(-1)).toMatch(MEASURED);
+    // The same mix: the same loudness.
+    expect(await measured()).toEqual(first);
+    expect(await page.isDisabled('[data-mixer="analyze"]')).toBe(false);
+  });
+
+  it('measures again for another target, and has nothing to say while the mix is not normalised', async () => {
+    await showTab('mixer');
+    const before = await measured();
+    console.info(`Measured ${before.lufs} LUFS, gain ${before.gainDb} dB for -14 LUFS`);
+    await watchResult();
+    await page.fill('[data-field="master-target"]', '-24');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (t) => t.master.targetLufs === -24);
+    // The section is drawn for the new target first (still with the old measure), then measures.
+    await page.waitForFunction(
+      (source) => {
+        const seen = (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen;
+        return seen.includes('Measuring…') && new RegExp(source).test(seen.at(-1)!);
+      },
+      MEASURED.source,
+      { timeout: 120_000, polling: 100 },
+    );
+    const lower = await measured();
+    console.info(`Measured ${lower.lufs} LUFS, gain ${lower.gainDb} dB for -24 LUFS`);
+    // The loudness of the mix is its own; the gain is the target's, never more than for -14.
+    expect(lower.lufs).toBe(before.lufs);
+    expect(lower.gainDb).toBeLessThanOrEqual(before.gainDb);
+    expect(lower.gainDb).toBeCloseTo(-24 - lower.lufs, 0);
+    await page.click('[data-switch="master-normalize"]');
+    await savedWhen(page, (t) => !t.master.normalize);
+    expect(await page.isVisible(RESULT)).toBe(false);
+    expect(await page.isDisabled('[data-mixer="analyze"]')).toBe(true);
+    await shot('mixer-loudness-off');
+    // On again: it is measured again.
+    await page.click('[data-switch="master-normalize"]');
+    await savedWhen(page, (t) => t.master.normalize);
+    expect(await measured()).toEqual(lower);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => t.master.normalize && t.master.targetLufs === -14);
+  });
+});
+
 describe('the stem faders', () => {
   /** The values of the game sound clips' Hitsounds stem. */
   const hits = (timeline: EditTimeline): number[] =>
@@ -425,6 +528,29 @@ describeWithFfmpeg('what an export mixes', () => {
     await page.keyboard.press('Enter');
     await savedWhen(page, (t) => gameTrack(t).volumeDb === -12);
     expect(await mixOf('mixed-down')).not.toBe(plain);
+    expect(render.errors).toEqual([]);
+  }, 600_000);
+
+  it('is as loud as the Loudness section said it would be', async () => {
+    await showTab('mixer');
+    const shown = await measured();
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', 'whole');
+    await page.click('[data-select="export-resolution"] .select__btn');
+    await page.click('[data-select="export-resolution"] [role="option"][data-value="1280x720"]');
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+    await page.click('[data-segmented="export-range"] [data-value="whole"]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    const item: ExportQueueItem = await exportEnd(page, queued.id);
+    expect(item.error).toBeNull();
+    const made = loudness(videoFile(path.join(launched.tempDir, 'videos'), item));
+    console.info(`Section: ${shown.lufs} LUFS ${shown.gainDb} dB; file: ${made.lufs} LUFS`);
+    // The mix measured for the preview, times the gain it showed, is the sound in the file (AAC moves it a little).
+    expect(Math.abs(made.lufs - (shown.lufs + shown.gainDb))).toBeLessThan(0.5);
     expect(render.errors).toEqual([]);
   }, 600_000);
 

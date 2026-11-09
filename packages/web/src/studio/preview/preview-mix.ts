@@ -20,6 +20,7 @@ import type { MediaDecodeCache, MixedMedia } from '../../export/audio/media-sour
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
+import { LoudnessStatus, readingOf } from './loudness-status.ts';
 import { frameOfMs } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 import type { FeedPlan, FeedStart } from './mix-feeder.ts';
@@ -74,10 +75,47 @@ export class PreviewMix {
   /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
   private readonly decoded = new Map<string, Promise<Pcm | null>>();
 
-  constructor(sound: PreviewSound, play: MixPlay, project: () => MixProject) {
+  /** Where what the loudness measure found is kept for the mixer to show. */
+  private readonly loudness: LoudnessStatus;
+
+  constructor(
+    sound: PreviewSound,
+    play: MixPlay,
+    project: () => MixProject,
+    loudness: LoudnessStatus = new LoudnessStatus(),
+  ) {
     this.sound = sound;
     this.play = play;
     this.project = project;
+    this.loudness = loudness;
+    sound.onLoudness((result) => loudness.set(readingOf(result)));
+  }
+
+  /**
+   * Measures the loudness of the project as it is now, when it was not measured for it: the
+   * mixer shows it without the video playing (a mixing measures it too).
+   */
+  async refreshLoudness(): Promise<void> {
+    const project = this.project();
+    const sounds = this.soundsOf();
+    const media = await mixMediaOf(
+      { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
+      project.offline,
+      this.media,
+    );
+    await this.measure(project, sounds, media);
+  }
+
+  /** The play's sounds, worked out once. */
+  private soundsOf(): PlaySounds {
+    this.sounds ??= playSounds(this.play.play, this.play.events, this.play.look);
+    return this.sounds;
+  }
+
+  /** Measures the project again, though it was measured for what it is now ("Analyze now"). */
+  analyze(): Promise<void> {
+    this.measured = null;
+    return this.refreshLoudness();
   }
 
   /** The mixing of the plan from video `ms` on (looping when `loop` is given and the start is inside it), handed to the worker. */
@@ -91,8 +129,7 @@ export class PreviewMix {
         ? Math.max(loop.in, loop.out - project.frameMs)
         : ms;
     const total = timelineEnd(project.timeline);
-    this.sounds ??= playSounds(this.play.play, this.play.events, this.play.look);
-    const sounds = this.sounds;
+    const sounds = this.soundsOf();
     const media = await mixMediaOf(
       { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
       project.offline,
@@ -165,11 +202,15 @@ export class PreviewMix {
     }
     const mine = { timeline: project.timeline, layout: project.layout, key };
     this.measured = mine;
+    this.loudness.set({ state: project.normalize === null ? 'none' : 'measuring' });
     try {
       await this.measureWhole(mine, project, sounds, media);
     } catch (error) {
       // Not measured: the same project is measured again by the next mixing.
-      if (this.measured === mine) this.measured = null;
+      if (this.measured === mine) {
+        this.measured = null;
+        this.loudness.set({ state: 'failed' });
+      }
       throw error;
     }
   }

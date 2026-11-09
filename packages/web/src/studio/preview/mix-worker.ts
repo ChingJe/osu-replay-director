@@ -9,6 +9,7 @@ import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { mix } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
 import type { Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
+import type { LoudnessResult } from './loudness-status.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 
 /** How much sound is kept mixed ahead of the playhead: half a second. */
@@ -70,17 +71,21 @@ let measuring: AbortController | null = null;
 /**
  * Mixes the whole of `plan` as the export does (in blocks, between the pumps), measures it, and
  * tells the worklet the gain that normalises it to `target` LUFS: what the export multiplies its
- * mix by. Nothing is told if a newer measuring came meanwhile.
+ * mix by, and the page what it found (`id` is the page's name for this measuring). Nothing is told
+ * if a newer measuring came meanwhile.
  */
-async function measure(plan: MixPlan | null, target: number | null): Promise<void> {
+async function measure(id: number, plan: MixPlan | null, target: number | null): Promise<void> {
   measuring?.abort();
   const control = new AbortController();
   measuring = control;
   let gain = 1;
+  let result: LoudnessResult | null = null;
   if (plan !== null && target !== null) {
     try {
       const pcm = await mix(plan, assets, { signal: control.signal });
-      gain = normalizationGain(measureLoudness(pcm), target);
+      const found = measureLoudness(pcm);
+      gain = normalizationGain(found, target);
+      result = { lufs: found.integratedLufs, gain };
     } catch (error) {
       if (control.signal.aborted) return;
       console.error('The preview could not measure the loudness:', error);
@@ -89,6 +94,7 @@ async function measure(plan: MixPlan | null, target: number | null): Promise<voi
   if (control.signal.aborted || stream === null) return;
   normGain = gain;
   stream.postMessage({ type: 'gain', gain } satisfies ToStream);
+  if (plan !== null) self.postMessage({ type: 'loudness', id, result } satisfies ToPage);
 }
 
 self.onmessage = (event: MessageEvent<ToWorker>) => {
@@ -115,7 +121,7 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       pump();
       return;
     case 'measure':
-      void measure(message.plan, message.target);
+      void measure(message.id, message.plan, message.target);
       return;
     case 'stop':
       ended = true;

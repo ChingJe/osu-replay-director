@@ -12,6 +12,7 @@ import { playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import { PreviewHost } from './preview/preview-host.ts';
 import type { MeterReading } from './preview/level-bank.ts';
+import { LoudnessStatus } from './preview/loudness-status.ts';
 import type { MixLoop } from './preview/preview-mix.ts';
 import type { StudioConfig } from './studio-config.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
@@ -41,6 +42,8 @@ export interface PreviewOwner {
 export class StudioPreview {
   private readonly studio: PreviewOwner;
   private host: PreviewHost;
+  /** What the preview has measured of the mix's loudness (it outlives the host, which is made again with the video's size). */
+  readonly loudness = new LoudnessStatus();
   /** Whether it has the player's commands (it is made and the studio is open). */
   private delegated = false;
   /** The beatmap time of the play the playhead is in. */
@@ -71,6 +74,7 @@ export class StudioPreview {
       hudHidden: () => config.controller.hudHidden,
       scenes: () => config.scenes.playScenes(),
       solo: () => this.studio.solo(),
+      loudness: this.loudness,
       loop: () => this.loopRange(),
       seekPlayhead: (ms) => this.studio.seekVideo(ms),
       toast: (message, kind) => config.toast(message, kind),
@@ -114,6 +118,11 @@ export class StudioPreview {
   /** The peaks of the sound being heard; null while nothing sounds. */
   levels(): MeterReading | null {
     return this.host.levels();
+  }
+
+  /** Measures the whole mix again ("Analyze now"). */
+  analyzeLoudness(): void {
+    this.host.analyzeLoudness();
   }
 
   /** The preview's time: video ms. */
@@ -256,6 +265,7 @@ export class StudioPreview {
     if (this.host.stale()) {
       // The frame rate or the playback changed: what the picture was made for is gone.
       this.host.dispose();
+      this.loudness.set({ state: 'none' });
       config.controller.setDelegate(null);
       this.delegated = false;
       this.host = this.make();

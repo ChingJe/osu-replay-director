@@ -12,6 +12,7 @@ import type { MeterReading } from '../preview/level-bank.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { groupHues, trackLabel } from '../timeline/model.ts';
 import { MasterStrip } from './mixer-master.ts';
+import type { LoudnessSource } from './mixer-master.ts';
 import { TrackStrip, hasGameSound } from './mixer-strips.ts';
 
 /** Below this height a fader is short: only 0 and "-inf" are marked, px. */
@@ -24,6 +25,8 @@ export interface MixerConfig {
   toggleSolo(track: string): void;
   /** The peaks of the sound being heard; null while nothing sounds. */
   levels(): MeterReading | null;
+  /** The loudness the preview measured, and how to measure it again. */
+  readonly loudness: LoudnessSource;
 }
 
 /** What the strips are made of: a change of it makes them again. */
@@ -52,7 +55,7 @@ export class Mixer {
 
   constructor(config: MixerConfig) {
     this.config = config;
-    this.master = new MasterStrip(config.state);
+    this.master = new MasterStrip(config.state, config.loudness);
     this.element = el('div', { class: 'mx', attrs: { 'data-studio': 'mixer', hidden: '' } }, [
       this.strips,
       this.master.element,
@@ -145,6 +148,7 @@ export class Mixer {
     cancelAnimationFrame(this.frame);
     this.visible = false;
     this.resize.disconnect();
+    this.master.dispose();
     this.element.remove();
   }
 }

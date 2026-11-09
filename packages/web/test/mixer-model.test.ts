@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { masterGain } from '@ord/core/edit';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import { LoudnessStatus, readingOf } from '../src/studio/preview/loudness-status.ts';
 import {
   MeterState,
   STEM_SCALE,
@@ -9,6 +10,7 @@ import {
   dbToPlace,
   faderKeyStep,
   formatDb,
+  loudnessText,
   meterFraction,
   nudgeOf,
   parseDb,
@@ -203,5 +205,38 @@ describe('the keys of a focused fader', () => {
     for (const key of ['ArrowLeft', 'ArrowRight', ' ', 'Delete', 'k']) {
       expect(faderKeyStep(key)).toBeNull();
     }
+  });
+});
+
+describe('the loudness line', () => {
+  it('says what is known of the loudness of the whole mix', () => {
+    expect(loudnessText({ state: 'measuring' })).toBe('Measuring…');
+    expect(loudnessText({ state: 'none' })).toBe('Measured when you export');
+    expect(loudnessText({ state: 'failed' })).toMatch(/could not be measured/i);
+    // The gain is the one the export applies: the target minus the loudness.
+    const found = readingOf({ lufs: -17.3, gain: 10 ** (3.3 / 20) });
+    expect(loudnessText(found)).toBe('Measured -17.3 LUFS · +3.3 dB');
+    expect(loudnessText(readingOf({ lufs: -9.04, gain: 10 ** (-4.96 / 20) }))).toBe(
+      'Measured -9.0 LUFS · -5.0 dB',
+    );
+    expect(loudnessText(readingOf({ lufs: -14, gain: 1 }))).toBe('Measured -14.0 LUFS · 0.0 dB');
+    expect(loudnessText(readingOf({ lufs: Number.NEGATIVE_INFINITY, gain: 1 }))).toBe(
+      'Measured silence · 0.0 dB',
+    );
+    expect(readingOf(null)).toEqual({ state: 'failed' });
+  });
+
+  it('tells the listeners only of a change', () => {
+    const status = new LoudnessStatus();
+    const calls: string[] = [];
+    const stop = status.subscribe(() => calls.push(status.reading.state));
+    status.set({ state: 'measuring' });
+    status.set({ state: 'measuring' });
+    status.set({ state: 'measured', lufs: -20, gainDb: 6 });
+    status.set({ state: 'measured', lufs: -20, gainDb: 6 });
+    status.set({ state: 'measured', lufs: -19, gainDb: 5 });
+    stop();
+    status.set({ state: 'none' });
+    expect(calls).toEqual(['measuring', 'measured', 'measured']);
   });
 });

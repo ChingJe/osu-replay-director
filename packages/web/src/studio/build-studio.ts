@@ -311,6 +311,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     solo: () => timeline.soloed,
     toggleSolo: (track) => timeline.toggleSolo(track),
     levels: () => (preview.ready && preview.playing ? preview.levels() : null),
+    loudness: {
+      reading: () => preview.loudness.reading,
+      subscribe: (listener) => preview.loudness.subscribe(listener),
+      analyze: () => preview.analyzeLoudness(),
+    },
   });
   const timeline = new StudioTimeline({
     state,

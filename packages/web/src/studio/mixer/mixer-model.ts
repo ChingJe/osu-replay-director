@@ -5,6 +5,7 @@
  */
 
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import type { LoudnessReading } from '../preview/loudness-status.ts';
 
 /** How a fader maps levels to places: its range, the law between them and the marks it draws. */
 export interface FaderScale {
@@ -79,6 +80,26 @@ export function placeToDb(place: number, scale: FaderScale = TRACK_SCALE): numbe
 export function formatDb(db: number): string {
   if (db <= TRACK_SCALE.min) return '-inf';
   return `${db > 0 ? '+' : ''}${db.toFixed(1)}`;
+}
+
+/**
+ * The Loudness section's line for `reading`: "Measuring…", or the loudness of the whole mix and
+ * the gain that takes it to the target ("Measured -17.3 LUFS · +3.3 dB").
+ */
+export function loudnessText(reading: LoudnessReading): string {
+  switch (reading.state) {
+    case 'none':
+      return 'Measured when you export';
+    case 'measuring':
+      return 'Measuring…';
+    case 'failed':
+      return 'Could not be measured; measured when you export';
+    case 'measured': {
+      const gain = formatDb(Math.round(reading.gainDb * 10) / 10 + 0);
+      if (!Number.isFinite(reading.lufs)) return `Measured silence · ${gain} dB`;
+      return `Measured ${reading.lufs.toFixed(1)} LUFS · ${gain} dB`;
+    }
+  }
 }
 
 /** What was typed into a fader's number box; null when it is no level. A typed level is kept within the range. */

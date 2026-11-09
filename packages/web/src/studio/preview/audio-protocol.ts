@@ -5,13 +5,15 @@
  *                     worklet), `begin` (what to mix), `stop`
  *   page → worklet:   `playing`, `clear`
  *   worker → worklet: `chunk` (mixed sound, over the linked port)
- *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk)
+ *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk), `loudness`
+ *                     (what a `measure` found)
  *   worklet → page:   `tick` (where it plays, how much it holds)
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
 
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import type { FeedStart } from './mix-feeder.ts';
+import type { LoudnessResult } from './loudness-status.ts';
 import type { Chunk } from './preview-stream.ts';
 
 export type ToWorker =
@@ -24,9 +26,15 @@ export type ToWorker =
   | { readonly type: 'begin'; readonly start: FeedStart }
   /**
    * Measures the whole mix of `plan` as the export does and tells the worklet the gain that
-   * brings it to `target` LUFS (1 without a plan); a newer `measure` gives the older one up.
+   * brings it to `target` LUFS (1 without a plan); a newer `measure` gives the older one up. A
+   * measure with a plan answers with `loudness` (`id` says which one), unless it was given up.
    */
-  | { readonly type: 'measure'; readonly plan: MixPlan | null; readonly target: number | null }
+  | {
+      readonly type: 'measure';
+      readonly id: number;
+      readonly plan: MixPlan | null;
+      readonly target: number | null;
+    }
   | { readonly type: 'stop' };
 
 export type ToWorklet =
@@ -64,7 +72,12 @@ export type ToStream =
   | { readonly type: 'gain'; readonly gain: number };
 
 /** What the worker tells the page. */
-export type ToPage = {
+export type ToPage =
+  | LevelsMessage
+  /** What the `measure` of `id` found; `result` is null when the mix could not be measured. */
+  | { readonly type: 'loudness'; readonly id: number; readonly result: LoudnessResult | null };
+
+export interface LevelsMessage {
   readonly type: 'levels';
   /** Which mixing (`FeedStart.gen`) and which video frame (at `PREVIEW_RATE`) the chunk starts at. */
   readonly gen: number;
@@ -72,4 +85,4 @@ export type ToPage = {
   /** Peak per `METER_BLOCK` frames of the chunk: the whole mix (after the normalisation), and each track by id. */
   readonly master: Float32Array;
   readonly tracks: Readonly<Record<string, Float32Array>>;
-};
+}
