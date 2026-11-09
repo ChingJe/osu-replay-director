@@ -29,6 +29,7 @@ import {
   defaultLayout,
   keptThumbnailDesign,
   parseLibraryId,
+  readExportLoudness,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
@@ -37,6 +38,7 @@ import {
 import type {
   AssetRef,
   ComponentTheme,
+  ExportLoudness,
   ProjectPlay,
   SceneChoice,
   SceneKind,
@@ -63,13 +65,8 @@ export interface InOut {
   out: number | null;
 }
 
-/** The loudness measured for a mix, as the project file keeps it: `lufs` is null for silence. */
-export interface StoredLoudness {
-  /** The key of the mix it was measured for (`mixKey`). */
-  readonly key: string;
-  readonly lufs: number | null;
-  readonly peak: number;
-}
+/** The loudness measured for a mix, as the project file keeps it (and an export job carries it). */
+export type StoredLoudness = ExportLoudness;
 
 export interface StudioProject {
   layout: VideoLayout;
@@ -257,16 +254,6 @@ function readInOut(value: unknown): InOut {
   return marks.in !== null && marks.out !== null && marks.in >= marks.out ? none : marks;
 }
 
-/** The loudness stored as `value`; none when it does not pass. */
-function readLoudness(value: unknown): StoredLoudness | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { key, lufs, peak } = value as Record<string, unknown>;
-  const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-  if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return null;
-  if (!(lufs === null || finite(lufs)) || !finite(peak) || peak < 0) return null;
-  return { key, lufs, peak };
-}
-
 /** The media list stored as `value`; null when it is none (the project cannot be used then). */
 function readMedia(value: unknown): AssetRef[] | null {
   try {
@@ -292,7 +279,7 @@ function readKept(value: unknown): KeptProject | null {
     timeline,
     media: list,
     inOut: readInOut(inOut),
-    loudness: readLoudness(loudness),
+    loudness: readExportLoudness(loudness),
     thumbnailSource: readThumbnailSource(thumbnailSource),
   };
 }

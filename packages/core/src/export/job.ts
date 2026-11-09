@@ -14,6 +14,7 @@
  * Units: times in milliseconds, sizes in pixels of the output frame, bitrates in bits per second.
  */
 
+import type { ExportLoudness } from './loudness.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
@@ -307,18 +308,6 @@ export interface OutputSettings {
 // ---------------------------------------------------------------------------
 // The job
 // ---------------------------------------------------------------------------
-
-/**
- * The loudness the studio's preview measured for the mix of the whole video: `key` names the mix
- * it was measured for (a hash of the plan the export would mix), `lufs` is its integrated
- * loudness (null for silence) and `peak` its sample peak. An export of the whole video whose mix
- * has the same key takes the measure from here and does not measure its mix again.
- */
-export interface ExportLoudness {
-  readonly key: string;
-  readonly lufs: number | null;
-  readonly peak: number;
-}
 
 export interface ExportJob {
   version: typeof EXPORT_JOB_VERSION;

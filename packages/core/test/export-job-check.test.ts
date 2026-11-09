@@ -7,6 +7,7 @@ import {
   builtinSceneLooks,
   checkExportJob,
   parseExportJob,
+  readExportLoudness,
 } from '../src/index.ts';
 import type { ExportJob, OsuScore, PlacedElement } from '../src/index.ts';
 
@@ -419,6 +420,29 @@ describe('checkExportJob', () => {
       { key: KEY, lufs: -17.5, peak: 0.8, extra: 1 },
     ]) {
       expect(checkExportJob({ ...job, loudness: bad }), JSON.stringify(bad)).toMatch(/^loudness/);
+    }
+  });
+
+  it('reads the loudness of a project file by the same check as the job: what the job would refuse is not read', () => {
+    const KEY = 'ab'.repeat(32);
+    const cases: [unknown, boolean][] = [
+      [{ key: KEY, lufs: -17.5, peak: 0.8 }, true],
+      [{ key: KEY, lufs: null, peak: 0 }, true],
+      [{ key: KEY, lufs: -200, peak: 1e6 }, true],
+      [{ key: KEY, lufs: 101, peak: 0.8 }, false],
+      [{ key: KEY, lufs: -17.5, peak: 1e6 + 1 }, false],
+      [{ key: KEY, lufs: -17.5, peak: -0.1 }, false],
+      [{ key: 'short', lufs: -17.5, peak: 0.8 }, false],
+      [{ key: KEY, lufs: -17.5 }, false],
+      ['text', false],
+      [null, false],
+    ];
+    for (const [value, valid] of cases) {
+      expect(readExportLoudness(value) !== null, JSON.stringify(value)).toBe(valid);
+      expect(
+        checkExportJob({ ...sampleExportJob(), loudness: value }) === null,
+        JSON.stringify(value),
+      ).toBe(valid || value === null);
     }
   });
 });

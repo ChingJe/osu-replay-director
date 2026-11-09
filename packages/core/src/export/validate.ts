@@ -16,7 +16,8 @@ import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { MAX_VIDEO_MS, RANGE_FADE_LIMITS } from '../edit/limits.ts';
-import { fail, firstProblem, number, object, pattern, text } from '../field-checks.ts';
+import { fail, firstProblem, number, object, text } from '../field-checks.ts';
+import { checkExportLoudness } from './loudness.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
@@ -104,14 +105,6 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
   if (range.fadeMs !== 0) {
     number(range.fadeMs, `${path}.range.fadeMs`, RANGE_FADE_LIMITS.min, RANGE_FADE_LIMITS.max);
   }
-}
-
-/** The loudness the preview measured: a key of 64 hex digits, a loudness (null: silence) and a sample peak. */
-function checkExportLoudness(value: unknown, path: string): void {
-  const fields = object(value, path, ['key', 'lufs', 'peak']);
-  pattern(fields.key, `${path}.key`, /^[0-9a-f]{64}$/, '64 hex digits');
-  if (fields.lufs !== null) number(fields.lufs, `${path}.lufs`, -200, 100);
-  number(fields.peak, `${path}.peak`, 0, 1e6);
 }
 
 /**

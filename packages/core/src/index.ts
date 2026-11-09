@@ -57,6 +57,8 @@ export {
 export { isAvatarUrl } from './osu-api/avatar-url.ts';
 export { parseScoreLink } from './osu-api/score-link.ts';
 export * from './export/job.ts';
+export { readExportLoudness } from './export/loudness.ts';
+export type { ExportLoudness } from './export/loudness.ts';
 export { PLAY_TAIL_MS } from './edit/play-facts.ts';
 export type { FailureStyle, PlayExtent } from './edit/play-facts.ts';
 export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';

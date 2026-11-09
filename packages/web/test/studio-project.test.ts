@@ -369,6 +369,9 @@ describe('the YouTube text of a project', () => {
       { key: 'b'.repeat(64), lufs: 'loud', peak: 0.5 },
       { key: 'b'.repeat(64), lufs: -17, peak: -1 },
       { key: 'b'.repeat(64), lufs: -17 },
+      // Out of the range the export job accepts: a project value the job would refuse is not kept.
+      { key: 'b'.repeat(64), lufs: 500, peak: 0.5 },
+      { key: 'b'.repeat(64), lufs: -17, peak: 1e9 },
       'text',
     ]) {
       saveProject('replay:1', { ...project, loudness: bad } as never, store);
