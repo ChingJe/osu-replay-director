@@ -5,22 +5,30 @@
  * worker is told to begin (`FeedStart`), for a seek, an edit or a loop.
  *
  * The preview's mix is the export's, with one difference: the user's solo applies. The loudness
- * normalisation is one gain over the whole mix, so the worker measures the whole mix of the
- * project in the background (`measure`) and the sound is multiplied by the gain once it is known:
- * the same gain the export of the whole video applies (an export of a part measures that part).
+ * normalisation is one gain over the whole mix: the target minus the loudness of the whole mix.
+ * The worker measures the whole mix of the project in the background (`measure`), keyed by what
+ * the mix sounds like (`mixKey`), so that an edit of the picture, switching the normalisation off
+ * and on, or an undo needs no new measure, and a change of the target needs none either: the gain
+ * is worked out from the measure at once (the same gain the export of the whole video applies; an
+ * export of a part measures that part). Until the whole mix is measured the sound is brought to
+ * the target from a guess made of the song alone, and the sound ramps to each new gain.
  */
 
 import type { AssetRef, GameEvent, VideoLayout } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
+import { normalizationGain } from '../../export/audio/loudness.ts';
+import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
 import { mixMediaOf } from '../../export/audio/media-sources.ts';
 import type { MediaDecodeCache, MixedMedia } from '../../export/audio/media-sources.ts';
+import { mixKey } from '../../export/audio/mix-key.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
-import { LoudnessStatus, readingOf } from './loudness-status.ts';
+import { LoudnessCache } from './loudness-cache.ts';
+import { LoudnessStatus, measuredReading } from './loudness-status.ts';
 import type { LoudnessReading } from './loudness-status.ts';
 import { frameOfMs } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
@@ -58,6 +66,19 @@ export interface MixLoop {
   readonly out: number;
 }
 
+/** What the loudness of earlier mixes is kept in, across the preview hosts of a project. */
+export interface LoudnessMemory {
+  /** The measures of the last few mixes, by `mixKey`. */
+  readonly cache: LoudnessCache;
+  /**
+   * The measure the project file holds: used for the gain at once, though the mix it was measured
+   * for is not known to be the one now (the measure of the mix as it is replaces it).
+   */
+  readonly provisional: LoudnessMeasurement | null;
+  /** Called with each measure the worker made, to be kept in the project file. */
+  keep(key: string, measure: LoudnessMeasurement): void;
+}
+
 /** The shortest loop the sound loops: under this the turns would be most of it. */
 export const MIN_LOOP_MS = 100;
 
@@ -71,13 +92,26 @@ export class PreviewMix {
   private readonly sent = new Set<string>();
   private readonly media: MediaDecodeCache = new Map();
   private generation = 0;
-  /** What the loudness was last measured for (see `measureLoudness`), to measure it again only when it changed. */
+  /** What the loudness was last measured for (see `claim`), to work it out again only when it changed. */
   private measured: { timeline: unknown; layout: unknown; key: string } | null = null;
   /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
   private readonly decoded = new Map<string, Promise<Pcm | null>>();
 
   /** Where what the loudness measure found is kept for the mixer to show. */
   private readonly loudness: LoudnessStatus;
+  private readonly memory: LoudnessMemory;
+  /** The measure of the mix as it is (or the project file's, until that is known), and the guess from the song. */
+  private known: LoudnessMeasurement | null;
+  private estimate: LoudnessMeasurement | null = null;
+  /** The key of the mix being measured and how far the worker is; null when none is. */
+  private pending: string | null = null;
+  private progress: number | null = null;
+  /** Whether a measure is being prepared or made (from the claim of a project to its answer). */
+  private busy = false;
+  /** The next measure ignores the cache ("Analyze now"). */
+  private fresh = false;
+  /** The gain the sound was last told. */
+  private told = 1;
   private disposed = false;
 
   constructor(
@@ -85,12 +119,27 @@ export class PreviewMix {
     play: MixPlay,
     project: () => MixProject,
     loudness: LoudnessStatus = new LoudnessStatus(),
+    memory: LoudnessMemory = { cache: new LoudnessCache(), provisional: null, keep: () => {} },
   ) {
     this.sound = sound;
     this.play = play;
     this.project = project;
     this.loudness = loudness;
-    sound.onLoudness((result) => this.show(readingOf(result)));
+    this.memory = memory;
+    this.known = memory.provisional;
+    sound.onLoudness((result) => this.measuredNow(result));
+    sound.onProgress((fraction) => {
+      if (this.pending === null) return;
+      // Told to the percent: the worker reports every second of sound.
+      if (this.progress !== null && Math.floor(fraction * 100) === Math.floor(this.progress * 100))
+        return;
+      this.progress = fraction;
+      this.show({ state: 'measuring', progress: fraction });
+    });
+    sound.onEstimate((estimate) => {
+      this.estimate = estimate;
+      if (this.known === null) this.targetChanged();
+    });
   }
 
   /**
@@ -105,6 +154,54 @@ export class PreviewMix {
     if (!this.disposed) this.loudness.set(reading);
   }
 
+  /** The loudness normalisation's gain the sound was last told (1: none). */
+  get gain(): number {
+    return this.told;
+  }
+
+  /**
+   * Takes the loudness target up now: the sound is brought to it from the measure of the mix (or,
+   * until there is one, from the guess made of the song), and the mixer shows the gain. Not a
+   * measure: a new target needs none.
+   */
+  targetChanged(): void {
+    if (this.disposed) return;
+    const { normalize } = this.project();
+    if (normalize === null) {
+      this.tell(1);
+      this.show({ state: 'none' });
+      return;
+    }
+    const basis = this.known ?? this.estimate;
+    if (basis !== null) this.tell(normalizationGain(basis, normalize));
+    if (this.busy) this.show({ state: 'measuring', progress: this.progress });
+    else if (this.known !== null) this.show(measuredReading(this.known, normalize));
+  }
+
+  /** Tells the sound its gain, unless it has it already. */
+  private tell(gain: number): void {
+    if (gain === this.told) return;
+    this.told = gain;
+    this.sound.setNormalization(gain);
+  }
+
+  /** The worker's answer to the measure under way: kept by the key of the mix it was made for. */
+  private measuredNow(result: LoudnessMeasurement | null): void {
+    const key = this.pending;
+    if (key === null) return;
+    this.pending = null;
+    this.progress = null;
+    this.busy = false;
+    if (result === null) {
+      this.show({ state: 'failed' });
+      return;
+    }
+    this.memory.cache.set(key, result);
+    this.memory.keep(key, result);
+    this.known = result;
+    this.targetChanged();
+  }
+
   /**
    * Measures the loudness of the project as it is now, when it was not measured for it: the
    * mixer shows it without the video playing (a mixing measures it too).
@@ -114,10 +211,11 @@ export class PreviewMix {
     const project = this.project();
     // Not normalised: nothing is measured, so the sound files of the clips are not decoded for it.
     if (project.normalize === null) {
-      this.stopMeasuring(project);
+      this.stopMeasuring();
       return;
     }
     const mine = this.claim(project);
+    this.targetChanged();
     if (mine === null) return;
     await this.guarded(mine, async () => {
       const sounds = this.soundsOf();
@@ -141,6 +239,7 @@ export class PreviewMix {
   /** Measures the project again, though it was measured for what it is now ("Analyze now"). */
   analyze(): Promise<void> {
     this.measured = null;
+    this.fresh = true;
     return this.refreshLoudness();
   }
 
@@ -212,12 +311,15 @@ export class PreviewMix {
 
   /**
    * Has the loudness of the whole mix measured and applied, when the project is not the one it was
-   * last measured for. Until it is known the sound is not normalised; a measure that a newer
-   * mixing came before is not applied (the newer one measures again).
+   * last measured for. Until it is known the sound is brought to the target from the guess made
+   * of the song; a measure that a newer mixing came before is not applied (the newer one measures
+   * again).
    */
   private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
+    if (project.normalize === null) return;
     const mine = this.claim(project);
     if (mine === null) return;
+    this.targetChanged();
     await this.guarded(mine, () => this.measureWhole(mine, project, sounds, media));
   }
 
@@ -228,6 +330,8 @@ export class PreviewMix {
     } catch (error) {
       if (this.measured === mine) {
         this.measured = null;
+        this.pending = null;
+        this.busy = false;
         this.show({ state: 'failed' });
       }
       throw error;
@@ -236,10 +340,11 @@ export class PreviewMix {
 
   /**
    * Takes the measure of `project` on, unless the loudness was measured for it already; null then.
-   * What it returns says which measure is the latest (`this.measured`).
+   * What it returns says which measure is the latest (`this.measured`). The target is no part of
+   * what is measured: a new one is taken up by `targetChanged`.
    */
   private claim(project: MixProject): { timeline: unknown; layout: unknown; key: string } | null {
-    const key = JSON.stringify([project.normalize, [...project.offline]]);
+    const key = JSON.stringify([...project.offline]);
     const last = this.measured;
     if (
       last !== null &&
@@ -251,13 +356,22 @@ export class PreviewMix {
     }
     const mine = { timeline: project.timeline, layout: project.layout, key };
     this.measured = mine;
-    this.show({ state: project.normalize === null ? 'none' : 'measuring' });
+    this.busy = true;
     return mine;
   }
 
-  /** The mix is not normalised: nothing is measured, and the worker is told to stop measuring. */
-  private stopMeasuring(project: MixProject): void {
-    if (this.claim(project) !== null) this.sound.measure(null, null);
+  /** The mix is not normalised: nothing is measured, and a measure being prepared or made is given up. */
+  private stopMeasuring(): void {
+    const wasBusy = this.busy;
+    this.busy = false;
+    this.targetChanged();
+    if (!wasBusy) return;
+    // Turned on again, the project is measured again: it is not the one measured.
+    this.measured = null;
+    if (this.pending === null) return;
+    this.pending = null;
+    this.progress = null;
+    this.sound.measure(null);
   }
 
   private async measureWhole(
@@ -266,10 +380,7 @@ export class PreviewMix {
     sounds: PlaySounds,
     media: MixedMedia,
   ): Promise<void> {
-    if (project.normalize === null) {
-      this.sound.measure(null, null);
-      return;
-    }
+    if (project.normalize === null) return;
     // The export's plan: the whole video, no solo.
     const plan = mixPlanOf({
       timeline: project.timeline,
@@ -283,11 +394,36 @@ export class PreviewMix {
       solo: { preview: false, tracks: new Set() },
       range: null,
     });
+    const key = await mixKey(plan);
+    // The mix was given up while its key was worked out.
+    if (this.measured !== mine || this.disposed) return;
+    const fresh = this.fresh;
+    this.fresh = false;
+    const cached = fresh ? undefined : this.memory.cache.get(key);
+    if (cached !== undefined) {
+      // Measured for this very sound before: nothing to measure.
+      if (this.pending !== null) this.sound.measure(null);
+      this.pending = null;
+      this.progress = null;
+      this.busy = false;
+      this.known = cached;
+      this.memory.keep(key, cached);
+      this.targetChanged();
+      return;
+    }
+    // The same mix is being measured already (an edit that left its sound alone): it goes on.
+    if (this.pending === key) {
+      this.targetChanged();
+      return;
+    }
+    this.pending = key;
+    this.progress = null;
+    this.targetChanged();
     const assets = await this.assetsFor([plan], media.sounds);
     // The mix was given up while the files were decoded: its worker is gone.
     if (this.measured !== mine || this.disposed) return;
     this.handOver(assets);
-    this.sound.measure(plan, project.normalize);
+    this.sound.measure(plan);
   }
 
   /** `url` decoded, once however often it is asked for (a mixing that is given up leaves it decoded for the next). */

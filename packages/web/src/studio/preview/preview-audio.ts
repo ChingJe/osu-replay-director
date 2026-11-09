@@ -6,11 +6,11 @@
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
 import type { Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
 import { LevelBank } from './level-bank.ts';
-import type { LoudnessResult } from './loudness-status.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
@@ -22,15 +22,22 @@ export interface PreviewSound {
   /** Mixes `start` from now on. */
   begin(start: FeedStart): void;
   /**
-   * Has the whole mix of `plan` measured in the background and the sound normalised to `target`
-   * LUFS once it is known, as the export normalises; without a plan, the sound is not normalised.
+   * Has the whole mix of `plan` mixed and measured in the background, as the export measures it;
+   * the answer comes to `onLoudness`. A measure under way is given up for it; without a plan it
+   * is only given up.
    */
-  measure(plan: MixPlan | null, target: number | null): void;
+  measure(plan: MixPlan | null): void;
   /**
    * Calls `listener` with what the latest `measure` found (null: the mix could not be measured),
    * once it is known; a measure given up for a newer one reports nothing.
    */
-  onLoudness(listener: (result: LoudnessResult | null) => void): void;
+  onLoudness(listener: (result: LoudnessMeasurement | null) => void): void;
+  /** Calls `listener` with how much of the latest `measure` is done, 0–1, as it goes. */
+  onProgress(listener: (fraction: number) => void): void;
+  /** Calls `listener` with a guess at the mix's loudness from the song alone, once the song is there. */
+  onEstimate(listener: (estimate: LoudnessMeasurement) => void): void;
+  /** Multiplies the sound by `gain` (1: not at all) from now on, ramping to it: the loudness normalisation. */
+  setNormalization(gain: number): void;
   setPlaying(playing: boolean): void;
   /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
   discard(): void;
@@ -64,7 +71,9 @@ export class PreviewAudio implements PreviewSound {
   private readonly bank = new LevelBank();
   private tick: Tick | null = null;
   private measures = 0;
-  private loudnessListener: ((result: LoudnessResult | null) => void) | null = null;
+  private loudnessListener: ((result: LoudnessMeasurement | null) => void) | null = null;
+  private progressListener: ((fraction: number) => void) | null = null;
+  private estimateListener: ((estimate: LoudnessMeasurement) => void) | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
   private seeking: number | null = null;
   /** Stops the context a while after the sound is paused, so that it does not run for nothing. */
@@ -85,8 +94,11 @@ export class PreviewAudio implements PreviewSound {
     this.worker.onmessage = (event: MessageEvent<ToPage>) => {
       const message = event.data;
       if (message.type === 'levels') this.bank.push(message);
+      else if (message.type === 'estimate') this.estimateListener?.(message.measurement);
       // An answer to a measure that a newer one has replaced says nothing of the project now.
-      else if (message.id === this.measures) this.loudnessListener?.(message.result);
+      else if (message.id !== this.measures) return;
+      else if (message.type === 'progress') this.progressListener?.(message.fraction);
+      else this.loudnessListener?.(message.result);
     };
   }
 
@@ -139,12 +151,24 @@ export class PreviewAudio implements PreviewSound {
     this.toWorklet({ type: 'clear' });
   }
 
-  measure(plan: MixPlan | null, target: number | null): void {
-    this.toWorker({ type: 'measure', id: ++this.measures, plan, target });
+  measure(plan: MixPlan | null): void {
+    this.toWorker({ type: 'measure', id: ++this.measures, plan });
   }
 
-  onLoudness(listener: (result: LoudnessResult | null) => void): void {
+  onLoudness(listener: (result: LoudnessMeasurement | null) => void): void {
     this.loudnessListener = listener;
+  }
+
+  onProgress(listener: (fraction: number) => void): void {
+    this.progressListener = listener;
+  }
+
+  onEstimate(listener: (estimate: LoudnessMeasurement) => void): void {
+    this.estimateListener = listener;
+  }
+
+  setNormalization(gain: number): void {
+    this.toWorker({ type: 'gain', gain });
   }
 
   setPlaying(playing: boolean): void {

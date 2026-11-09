@@ -149,6 +149,20 @@ function mean(values: readonly number[]): number {
   return sum / values.length;
 }
 
+/** How much of a song `estimateLoudness` listens to, seconds. */
+const ESTIMATE_SECONDS = 120;
+
+/**
+ * A quick guess at the loudness of a mix from its song alone: the loudness of the song's first
+ * two minutes at full volume. The song is most of what a mix sounds like, so the gain from it is
+ * near the one of the whole mix, and the preview can play at it while the whole mix is measured.
+ */
+export function estimateLoudness(song: Pcm): LoudnessMeasurement {
+  const frames = Math.round(song.sampleRate * ESTIMATE_SECONDS);
+  const channels = song.channels.map((channel) => channel.subarray(0, frames));
+  return measureLoudness({ sampleRate: song.sampleRate, channels });
+}
+
 /**
  * The linear gain that brings `measure` to `targetLufs`, lowered so that the sample peak stays
  * at or below `ceilingDbfs` (-1 by default); 1 for silence. A mix that is louder than the

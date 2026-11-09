@@ -105,9 +105,9 @@ describe('a preview host that has no sound', () => {
     await asked;
     // The video's size changed: this host is disposed, and the new one starts the reading over.
     host.dispose();
-    loudness.set({ state: 'measuring' });
+    loudness.set({ state: 'measuring', progress: null });
     sound.gate.reject(new Error('no audio output'));
     await new Promise((done) => setTimeout(done, 20));
-    expect(loudness.reading).toEqual({ state: 'measuring' });
+    expect(loudness.reading).toEqual({ state: 'measuring', progress: null });
   });
 });

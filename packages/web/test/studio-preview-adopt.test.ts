@@ -28,7 +28,7 @@ function setUp(sessionTime: number | null) {
         setDelegate: () => calls.push('delegate'),
       },
     },
-    state: {},
+    state: { project: { loudness: null }, setLoudness: () => {} },
     playhead: { adoptPlayer: (time: number) => calls.push(`adopt ${time}`) },
     open: () => true,
     place: () => calls.push('place'),

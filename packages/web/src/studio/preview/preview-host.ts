@@ -211,6 +211,8 @@ export class PreviewHost {
     readonly ms: number | null;
     readonly starved: boolean;
     readonly gain: number;
+    /** The loudness normalisation's gain the sound was told (1: none). */
+    readonly normalization: number;
   } {
     const sound = this.sound;
     return {
@@ -218,6 +220,7 @@ export class PreviewHost {
       ms: sound?.videoMs() ?? null,
       starved: sound?.starved ?? false,
       gain: this.listened,
+      normalization: this.mix?.gain ?? 1,
     };
   }
 
@@ -522,6 +525,8 @@ export class PreviewHost {
       this.prepareScenes(project.timeline);
       transport.invalidate();
       transport.edited();
+      // A new target is taken up at once; the measure itself waits for the project to rest.
+      this.mix?.targetChanged();
       this.measureSoon();
     }
     transport.tick();

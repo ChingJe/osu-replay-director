@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
-import type { LoudnessResult } from '../src/studio/preview/loudness-status.ts';
+import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
 
 vi.mock('../src/studio/preview/preview-worklet.ts?worker&url', () => ({ default: 'worklet.js' }));
 
@@ -65,24 +65,57 @@ describe('the preview sound’s loudness answers', () => {
   it('passes on the answer to the latest measure and drops the answer to an older one', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
     const sound = await PreviewAudio.create();
-    const heard: (LoudnessResult | null)[] = [];
+    const heard: (LoudnessMeasurement | null)[] = [];
     sound.onLoudness((result) => heard.push(result));
-    sound.measure(plan, -14);
-    sound.measure(plan, -16);
+    sound.measure(plan);
+    sound.measure(plan);
     const worker = workers[0]!;
     const ids = worker.sent.filter((message) => message.type === 'measure').map((m) => m.id!);
     expect(ids).toHaveLength(2);
     expect(ids[1]).not.toBe(ids[0]);
     // The older measure's answer arrives late: it says nothing of the project now.
-    worker.say({ type: 'loudness', id: ids[0], result: { lufs: -30, gain: 4 } });
+    worker.say({ type: 'loudness', id: ids[0], result: { integratedLufs: -30, samplePeak: 0.4 } });
     expect(heard).toEqual([]);
-    worker.say({ type: 'loudness', id: ids[1], result: { lufs: -20, gain: 2 } });
-    expect(heard).toEqual([{ lufs: -20, gain: 2 }]);
+    worker.say({ type: 'loudness', id: ids[1], result: { integratedLufs: -20, samplePeak: 0.2 } });
+    expect(heard).toEqual([{ integratedLufs: -20, samplePeak: 0.2 }]);
     // A measure that failed answers null.
-    sound.measure(plan, -14);
+    sound.measure(plan);
     const latest = worker.sent.filter((message) => message.type === 'measure').at(-1)!.id!;
     worker.say({ type: 'loudness', id: latest, result: null });
     expect(heard.at(-1)).toBeNull();
+    sound.dispose();
+  });
+
+  it('tells how far the latest measure is, and drops the progress of an older one', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    const heard: number[] = [];
+    sound.onProgress((fraction) => heard.push(fraction));
+    sound.measure(plan);
+    sound.measure(plan);
+    const worker = workers[0]!;
+    const ids = worker.sent.filter((message) => message.type === 'measure').map((m) => m.id!);
+    worker.say({ type: 'progress', id: ids[0], fraction: 0.9 });
+    worker.say({ type: 'progress', id: ids[1], fraction: 0.25 });
+    expect(heard).toEqual([0.25]);
+    sound.dispose();
+  });
+
+  it('passes on the worker’s guess from the song, whichever measure is the latest', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    const heard: LoudnessMeasurement[] = [];
+    sound.onEstimate((estimate) => heard.push(estimate));
+    workers[0]!.say({ type: 'estimate', measurement: { integratedLufs: -18, samplePeak: 0.7 } });
+    expect(heard).toEqual([{ integratedLufs: -18, samplePeak: 0.7 }]);
+    sound.dispose();
+  });
+
+  it('tells the worker the normalisation gain, which it passes on to the worklet', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    sound.setNormalization(0.5);
+    expect(workers[0]!.sent.at(-1)).toEqual({ type: 'gain', gain: 0.5 });
     sound.dispose();
   });
 

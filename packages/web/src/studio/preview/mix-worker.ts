@@ -4,12 +4,12 @@
  * goes on whatever the page is busy with.
  */
 
-import { measureLoudness, normalizationGain } from '../../export/audio/loudness.ts';
+import { estimateLoudness, measureLoudness } from '../../export/audio/loudness.ts';
+import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import { mix } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
 import type { Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
-import type { LoudnessResult } from './loudness-status.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 
 /** How much sound is kept mixed ahead of the playhead: half a second. */
@@ -69,32 +69,40 @@ function pump(): void {
 let measuring: AbortController | null = null;
 
 /**
- * Mixes the whole of `plan` as the export does (in blocks, between the pumps), measures it, and
- * tells the worklet the gain that normalises it to `target` LUFS: what the export multiplies its
- * mix by, and the page what it found (`id` is the page's name for this measuring). Nothing is told
- * if a newer measuring came meanwhile.
+ * Mixes the whole of `plan` as the export does (in blocks, between the pumps) and measures it,
+ * telling the page how far it is and what it found (`id` is the page's name for this measuring).
+ * Nothing is told if a newer measuring came meanwhile; without a plan it only gives the one under
+ * way up.
  */
-async function measure(id: number, plan: MixPlan | null, target: number | null): Promise<void> {
+async function measure(id: number, plan: MixPlan | null): Promise<void> {
   measuring?.abort();
+  measuring = null;
+  if (plan === null) return;
   const control = new AbortController();
   measuring = control;
-  let gain = 1;
-  let result: LoudnessResult | null = null;
-  if (plan !== null && target !== null) {
-    try {
-      const pcm = await mix(plan, assets, { signal: control.signal });
-      const found = measureLoudness(pcm);
-      gain = normalizationGain(found, target);
-      result = { lufs: found.integratedLufs, gain };
-    } catch (error) {
-      if (control.signal.aborted) return;
-      console.error('The preview could not measure the loudness:', error);
-    }
+  let result: LoudnessMeasurement | null = null;
+  try {
+    const pcm = await mix(plan, assets, {
+      signal: control.signal,
+      onProgress: (fraction) => {
+        if (!control.signal.aborted) {
+          self.postMessage({ type: 'progress', id, fraction } satisfies ToPage);
+        }
+      },
+    });
+    result = measureLoudness(pcm);
+  } catch (error) {
+    if (control.signal.aborted) return;
+    console.error('The preview could not measure the loudness:', error);
   }
-  if (control.signal.aborted || stream === null) return;
-  normGain = gain;
-  stream.postMessage({ type: 'gain', gain } satisfies ToStream);
-  if (plan !== null) self.postMessage({ type: 'loudness', id, result } satisfies ToPage);
+  if (control.signal.aborted) return;
+  self.postMessage({ type: 'loudness', id, result } satisfies ToPage);
+}
+
+/** Tells the page what the song alone sounds like, when it came: a guess at the whole mix's loudness. */
+function estimate(song: Pcm): void {
+  const measurement = estimateLoudness(song);
+  self.postMessage({ type: 'estimate', measurement } satisfies ToPage);
 }
 
 self.onmessage = (event: MessageEvent<ToWorker>) => {
@@ -103,6 +111,7 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
     case 'assets':
       if (message.music !== undefined) assets.music = message.music;
       for (const [key, pcm] of message.samples) assets.samples.set(key, pcm);
+      if (message.music != null) estimate(message.music);
       return;
     case 'link':
       stream = message.port;
@@ -121,7 +130,11 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       pump();
       return;
     case 'measure':
-      void measure(message.id, message.plan, message.target);
+      void measure(message.id, message.plan);
+      return;
+    case 'gain':
+      normGain = message.gain;
+      stream?.postMessage({ type: 'gain', gain: message.gain } satisfies ToStream);
       return;
     case 'stop':
       ended = true;

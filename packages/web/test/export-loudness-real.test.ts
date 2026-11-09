@@ -13,7 +13,11 @@ import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
-import { measureLoudness, normalizationGain } from '../src/export/audio/loudness.ts';
+import {
+  estimateLoudness,
+  measureLoudness,
+  normalizationGain,
+} from '../src/export/audio/loudness.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 
 const RATE = 48_000;
@@ -108,6 +112,27 @@ describeWithLocalData(
       afterAll(() => {
         rmSync(dir, { recursive: true, force: true });
       });
+
+      it(
+        'guesses the loudness of a song from its first two minutes within a few LU of the whole song',
+        { timeout: 300_000 },
+        () => {
+          let worst = 0;
+          for (const song of songs) {
+            const pcm = planar(decode(song));
+            const whole = measureLoudness(pcm);
+            const guess = estimateLoudness(pcm);
+            worst = Math.max(worst, Math.abs(guess.integratedLufs - whole.integratedLufs));
+            expect(
+              Math.abs(guess.integratedLufs - whole.integratedLufs),
+              path.basename(path.dirname(song)),
+            ).toBeLessThan(4);
+          }
+          console.info(
+            `The song's first two minutes read within ${worst.toFixed(2)} LU of the whole song`,
+          );
+        },
+      );
 
       it('measures and normalises as ebur128 does', { timeout: 300_000 }, () => {
         expect(songs.length).toBeGreaterThanOrEqual(3);

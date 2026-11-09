@@ -2,18 +2,20 @@
  * The messages between the page, the mix worker and the audio worklet of the studio's preview.
  *
  *   page → worker:    `assets` (the decoded sound the plans refer to), `link` (a port to the
- *                     worklet), `begin` (what to mix), `stop`
+ *                     worklet), `begin` (what to mix), `measure` (what to measure the loudness of),
+ *                     `gain` (the loudness normalisation's gain), `stop`
  *   page → worklet:   `playing`, `clear`
  *   worker → worklet: `chunk` (mixed sound, over the linked port)
  *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk), `loudness`
- *                     (what a `measure` found)
+ *                     (what a `measure` found), `progress` (how far it is), `estimate` (what the
+ *                     song alone sounds like)
  *   worklet → page:   `tick` (where it plays, how much it holds)
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
 
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import type { FeedStart } from './mix-feeder.ts';
-import type { LoudnessResult } from './loudness-status.ts';
+import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { Chunk } from './preview-stream.ts';
 
 export type ToWorker =
@@ -25,16 +27,13 @@ export type ToWorker =
   | { readonly type: 'link'; readonly port: MessagePort }
   | { readonly type: 'begin'; readonly start: FeedStart }
   /**
-   * Measures the whole mix of `plan` as the export does and tells the worklet the gain that
-   * brings it to `target` LUFS (1 without a plan); a newer `measure` gives the older one up. A
-   * measure with a plan answers with `loudness` (`id` says which one), unless it was given up.
+   * Measures the loudness of the whole mix of `plan` as the export does, and answers with
+   * `loudness` (`id` says which measure) and `progress` on the way; a newer `measure` gives the
+   * older one up (no answer), and one without a plan only gives up the one under way.
    */
-  | {
-      readonly type: 'measure';
-      readonly id: number;
-      readonly plan: MixPlan | null;
-      readonly target: number | null;
-    }
+  | { readonly type: 'measure'; readonly id: number; readonly plan: MixPlan | null }
+  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for none. */
+  | { readonly type: 'gain'; readonly gain: number }
   | { readonly type: 'stop' };
 
 export type ToWorklet =
@@ -75,7 +74,15 @@ export type ToStream =
 export type ToPage =
   | LevelsMessage
   /** What the `measure` of `id` found; `result` is null when the mix could not be measured. */
-  | { readonly type: 'loudness'; readonly id: number; readonly result: LoudnessResult | null };
+  | {
+      readonly type: 'loudness';
+      readonly id: number;
+      readonly result: LoudnessMeasurement | null;
+    }
+  /** How much of the mix the `measure` of `id` has measured, 0–1. */
+  | { readonly type: 'progress'; readonly id: number; readonly fraction: number }
+  /** The loudness of the song alone, when it arrived (a guess at the mix's); null for a silent song. */
+  | { readonly type: 'estimate'; readonly measurement: LoudnessMeasurement };
 
 export interface LevelsMessage {
   readonly type: 'levels';

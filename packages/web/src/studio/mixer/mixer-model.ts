@@ -113,7 +113,9 @@ export function loudnessText(reading: LoudnessReading): string {
     case 'unavailable':
       return 'No sound output to measure with; measured when you export';
     case 'measuring':
-      return 'Measuring…';
+      return reading.progress === null
+        ? 'Measuring…'
+        : `Measuring… ${Math.min(99, Math.floor(reading.progress * 100))} %`;
     case 'failed':
       return 'Could not be measured; measured when you export';
     case 'measured': {

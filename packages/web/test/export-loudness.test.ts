@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  estimateLoudness,
   finishMix,
   kWeightingFilters,
   measureLoudness,
@@ -187,5 +188,22 @@ describe('finishMix', () => {
     const pcm = stereo(-3);
     finishMix(pcm, { normalize: true, targetLufs: -9 });
     expect(measureLoudness(pcm).samplePeak).toBeLessThanOrEqual(10 ** (-1 / 20) + 1e-6);
+  });
+});
+
+describe('estimateLoudness', () => {
+  it('reads a song as its first two minutes are', () => {
+    // 2 minutes at -30 dBFS, then 30 s at -10 dBFS: only the first part is listened to.
+    const song = stereo(joined(sine(120, -30), sine(30, -10)));
+    const estimate = estimateLoudness(song);
+    const first = measureLoudness(stereo(sine(120, -30)));
+    expect(estimate.integratedLufs).toBeCloseTo(first.integratedLufs, 6);
+    expect(estimate.samplePeak).toBeCloseTo(first.samplePeak, 6);
+    expect(estimate.integratedLufs).toBeLessThan(measureLoudness(song).integratedLufs - 1);
+  });
+
+  it('reads a short song whole', () => {
+    const song = stereo(sine(10, -20));
+    expect(estimateLoudness(song)).toEqual(measureLoudness(song));
   });
 });

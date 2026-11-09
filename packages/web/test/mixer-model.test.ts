@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { masterGain } from '@ord/core/edit';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
-import { LoudnessStatus, readingOf } from '../src/studio/preview/loudness-status.ts';
+import { LoudnessStatus, measuredReading } from '../src/studio/preview/loudness-status.ts';
 import {
   MeterState,
   STEM_SCALE,
@@ -212,37 +212,49 @@ describe('the keys of a focused fader', () => {
 
 describe('the loudness line', () => {
   it('says what is known of the loudness of the whole mix', () => {
-    expect(loudnessText({ state: 'measuring' })).toBe('Measuring…');
+    expect(loudnessText({ state: 'measuring', progress: null })).toBe('Measuring…');
+    expect(loudnessText({ state: 'measuring', progress: 0.432 })).toBe('Measuring… 43 %');
+    expect(loudnessText({ state: 'measuring', progress: 1 })).toBe('Measuring… 99 %');
     expect(loudnessText({ state: 'none' })).toBe('Measured when you export');
     expect(loudnessText({ state: 'failed' })).toMatch(/could not be measured/i);
     // The gain is the one the export applies: the target minus the loudness.
-    const found = readingOf({ lufs: -17.3, gain: 10 ** (3.3 / 20) });
-    expect(loudnessText(found)).toBe('Measured -17.3 LUFS · +3.3 dB');
-    expect(loudnessText(readingOf({ lufs: -9.04, gain: 10 ** (-4.96 / 20) }))).toBe(
-      'Measured -9.0 LUFS · -5.0 dB',
+    const measure = (lufs: number) => ({ integratedLufs: lufs, samplePeak: 0.1 });
+    expect(loudnessText(measuredReading(measure(-17.3), -14))).toBe(
+      'Measured -17.3 LUFS · +3.3 dB',
     );
-    expect(loudnessText(readingOf({ lufs: -14, gain: 1 }))).toBe('Measured -14.0 LUFS · 0.0 dB');
-    expect(loudnessText(readingOf({ lufs: Number.NEGATIVE_INFINITY, gain: 1 }))).toBe(
+    expect(loudnessText(measuredReading(measure(-9.04), -14))).toBe('Measured -9.0 LUFS · -5.0 dB');
+    expect(loudnessText(measuredReading(measure(-14), -14))).toBe('Measured -14.0 LUFS · 0.0 dB');
+    expect(loudnessText(measuredReading(measure(Number.NEGATIVE_INFINITY), -14))).toBe(
       'Measured silence · 0.0 dB',
     );
-    expect(loudnessText(readingOf({ lufs: -14.04, gain: 10 ** (-0.04 / 20) }))).toBe(
+    expect(loudnessText(measuredReading(measure(-13.96), -14))).toBe(
       'Measured -14.0 LUFS · 0.0 dB',
     );
-    expect(readingOf(null)).toEqual({ state: 'failed' });
+  });
+
+  it('works the gain out from the target at once, and keeps the peak under the ceiling', () => {
+    const measure = { integratedLufs: -20, samplePeak: 0.4 };
+    const at = (target: number) => measuredReading(measure, target);
+    expect(at(-14)).toEqual({ state: 'measured', lufs: -20, gainDb: expect.closeTo(6, 6) });
+    expect(at(-23)).toEqual({ state: 'measured', lufs: -20, gainDb: expect.closeTo(-3, 3) });
+    // 12 dB up would put the 0.4 peak over -1 dBFS: the gain stops at the ceiling.
+    const loud = at(-8) as { gainDb: number };
+    expect(loud.gainDb).toBeCloseTo(20 * Math.log10(10 ** (-1 / 20) / 0.4), 6);
   });
 
   it('tells the listeners only of a change', () => {
     const status = new LoudnessStatus();
     const calls: string[] = [];
     const stop = status.subscribe(() => calls.push(status.reading.state));
-    status.set({ state: 'measuring' });
-    status.set({ state: 'measuring' });
+    status.set({ state: 'measuring', progress: null });
+    status.set({ state: 'measuring', progress: null });
+    status.set({ state: 'measuring', progress: 0.5 });
     status.set({ state: 'measured', lufs: -20, gainDb: 6 });
     status.set({ state: 'measured', lufs: -20, gainDb: 6 });
     status.set({ state: 'measured', lufs: -19, gainDb: 5 });
     stop();
     status.set({ state: 'none' });
-    expect(calls).toEqual(['measuring', 'measured', 'measured']);
+    expect(calls).toEqual(['measuring', 'measuring', 'measured', 'measured']);
   });
 });
 
@@ -252,7 +264,7 @@ describe('Analyze now', () => {
     expect(analyzeEnabled(true, { state: 'measured', lufs: -20, gainDb: 6 })).toBe(true);
     // A measure that failed can be tried again.
     expect(analyzeEnabled(true, { state: 'failed' })).toBe(true);
-    expect(analyzeEnabled(true, { state: 'measuring' })).toBe(false);
+    expect(analyzeEnabled(true, { state: 'measuring', progress: null })).toBe(false);
     expect(analyzeEnabled(true, { state: 'unavailable' })).toBe(false);
     expect(analyzeEnabled(false, { state: 'none' })).toBe(false);
     expect(loudnessText({ state: 'unavailable' })).toMatch(/no sound output/i);
