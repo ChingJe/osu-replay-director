@@ -83,6 +83,16 @@ export function formatDb(db: number): string {
 }
 
 /**
+ * What the Loudness section says under its controls. The measure is of the whole video; an
+ * export of a marked range measures that range on its own, so its gain can differ.
+ */
+export function loudnessHint(normalize: boolean): string {
+  return normalize
+    ? 'The final mix is brought to the target when the video is exported. The measure is of the whole video; an In to Out export is measured on its own.'
+    : 'Off: the video keeps the level you mixed.';
+}
+
+/**
  * Whether "Analyze now" can be pressed: the mix is normalised, there is a preview to measure it
  * with, and it is not being measured just now (a failed measure can be tried again).
  */

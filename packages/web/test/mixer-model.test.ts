@@ -8,6 +8,7 @@ import {
   TRACK_SCALE,
   PEAK_HOLD_MS,
   analyzeEnabled,
+  loudnessHint,
   dbToPlace,
   faderKeyStep,
   formatDb,
@@ -252,5 +253,13 @@ describe('Analyze now', () => {
     expect(analyzeEnabled(true, { state: 'unavailable' })).toBe(false);
     expect(analyzeEnabled(false, { state: 'none' })).toBe(false);
     expect(loudnessText({ state: 'unavailable' })).toMatch(/no sound output/i);
+  });
+});
+
+describe('the loudness hint', () => {
+  it('says the measure is of the whole video, and that an In to Out export is measured on its own', () => {
+    expect(loudnessHint(true)).toMatch(/whole video/);
+    expect(loudnessHint(true)).toMatch(/In to Out export is measured on its own/);
+    expect(loudnessHint(false)).toBe('Off: the video keeps the level you mixed.');
   });
 });

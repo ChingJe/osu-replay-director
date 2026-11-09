@@ -14,7 +14,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import type { LoudnessReading } from '../preview/loudness-status.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import { analyzeEnabled, formatDb, loudnessText, spread } from './mixer-model.ts';
+import { analyzeEnabled, formatDb, loudnessHint, loudnessText, spread } from './mixer-model.ts';
 import { levelBox } from './mixer-strips.ts';
 
 /** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
@@ -187,9 +187,7 @@ export class MasterStrip {
       el('div', { class: 'mx-loudness__measure' }, [text, analyze]),
       el('p', {
         class: 'mx-loudness__hint',
-        text: master.normalize
-          ? 'The final mix is brought to the target when the video is exported.'
-          : 'Off: the video keeps the level you mixed.',
+        text: loudnessHint(master.normalize),
       }),
     );
   }
