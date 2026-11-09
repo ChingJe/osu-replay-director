@@ -24,7 +24,7 @@ import {
   toggleLink,
   ungroupSelection,
 } from './actions.ts';
-import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
+import { AXIS_PAD, TimeAxis, clampZoom, onFrame, zoomAnchorX, zoomRange } from './axis.ts';
 import type { Reveal } from './follow.ts';
 import type { PanelTabs } from './panel-tabs.ts';
 import type { PanelView } from './panel-tabs.ts';
@@ -274,28 +274,69 @@ export class StudioTimeline {
     return timelineEnd(this.config.state.timeline);
   }
 
-  /** The zoom that shows the whole video. */
+  /** The width of the lanes the whole video is fitted in, px. */
+  private fitWidth(): number {
+    return Math.max(200, this.scroller.clientWidth - HEAD_W - 2 * AXIS_PAD);
+  }
+
+  /** The zooms the video allows: any length of video can be fitted whole. */
+  private zoomLimits(): { min: number; max: number } {
+    return zoomRange(Math.max(this.end(), 5000), this.fitWidth());
+  }
+
+  /** The zoom that shows the whole video, scrolled to its start. */
   fit(): void {
-    const width = this.scroller.clientWidth - HEAD_W - 2 * AXIS_PAD;
-    this.setZoom(TimeAxis.fit(Math.max(this.end(), 5000), Math.max(200, width)));
+    this.setZoom(TimeAxis.fit(Math.max(this.end(), 5000), this.fitWidth()));
+    this.scroller.scrollLeft = 0;
+    this.refreshRuler();
   }
 
   private setZoom(pxPerMs: number, anchorClientX?: number): void {
-    const next = clampZoom(pxPerMs);
+    const next = clampZoom(pxPerMs, this.zoomLimits());
     if (next === this.pxPerMs) return;
     const before = anchorClientX === undefined ? null : this.timeAt(anchorClientX);
     this.pxPerMs = next;
     this.render();
     if (before !== null && anchorClientX !== undefined) {
-      // Keep the time under the pointer where it was.
+      // Keep the time under the anchor where it was.
       const gridLeft = this.grid.getBoundingClientRect().left + HEAD_W + AXIS_PAD;
       this.scroller.scrollLeft += gridLeft + before * next - anchorClientX;
       this.refreshRuler();
     }
   }
 
+  /**
+   * Zooms by `factor` around `anchorClientX` (the pointer, for the wheel); without it, around the
+   * playhead, or the middle of the lanes shown when the playhead is out of them (the toolbar and
+   * the shortcuts). Zooming from the toolbar also resumes the following of the playhead that
+   * scrolling by hand paused.
+   */
   private zoomBy(factor: number, anchorClientX?: number): void {
-    this.setZoom(this.pxPerMs * factor, anchorClientX);
+    if (anchorClientX === undefined) {
+      const left = this.scroller.getBoundingClientRect().left;
+      const x = HEAD_W + AXIS_PAD + this.playheadView.time * this.pxPerMs;
+      const view = {
+        scrollLeft: this.scroller.scrollLeft,
+        width: this.scroller.clientWidth,
+        headW: HEAD_W,
+      };
+      this.setZoom(this.pxPerMs * factor, left + zoomAnchorX(x, view) - view.scrollLeft);
+      this.playheadView.resumeFollowing();
+    } else {
+      this.setZoom(this.pxPerMs * factor, anchorClientX);
+    }
+  }
+
+  /** Disables Zoom in and Zoom out at the highest and lowest zoom. */
+  private updateZoomButtons(): void {
+    const { min, max } = this.zoomLimits();
+    const set = (name: string, disabled: boolean): void => {
+      const button = this.buttons.get(name);
+      if (button !== undefined && button.disabled !== disabled) button.disabled = disabled;
+    };
+    // Equal within a rounding: the zoom reached the limit by clamping.
+    set('zoom-in', this.pxPerMs >= max - 1e-9);
+    set('zoom-out', this.pxPerMs <= min + 1e-12);
   }
 
   /** Zooms in, out or to fit. */
@@ -386,6 +427,9 @@ export class StudioTimeline {
         Math.max(this.end(), 5000),
         Math.max(200, this.scroller.clientWidth - HEAD_W),
       );
+    } else {
+      // A video that got shorter raises the lowest zoom: the lanes are not left below it.
+      this.pxPerMs = clampZoom(this.pxPerMs, this.zoomLimits());
     }
     this.render();
   }
@@ -432,6 +476,7 @@ export class StudioTimeline {
     this.playheadView.place();
     this.order.update();
     this.updateTools();
+    this.updateZoomButtons();
     this.updateStatus();
     this.keys.refresh();
     this.drawWaves();

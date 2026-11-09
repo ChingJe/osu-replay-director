@@ -46,6 +46,11 @@ export class PlayheadView {
     this.place();
   }
 
+  /** The lanes follow the playhead again, though the user scrolled by hand before. */
+  resumeFollowing(): void {
+    this.following.resume();
+  }
+
   /**
    * The user is scrolling by hand (a wheel turned, a finger moved): the scrolls that follow within
    * `ms` are theirs. Zooming and the browser's own clamping scroll the lanes too, and are not.

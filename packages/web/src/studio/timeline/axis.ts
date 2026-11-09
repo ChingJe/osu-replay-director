@@ -3,7 +3,7 @@
  * and the frame grid a time snaps to.
  */
 
-/** Zoom limits, px per ms. */
+/** Zoom limits, px per ms. The lower one is for a video of ordinary length; see {@link zoomRange}. */
 export const ZOOM = Object.freeze({ min: 0.002, max: 1.5 });
 
 /** Where the axis starts, px from the left of the lanes. */
@@ -27,14 +27,37 @@ export class TimeAxis {
     return ms * this.pxPerMs;
   }
 
-  /** The zoom that fits `total` ms in `width` px. */
+  /** The zoom that fits `total` ms in `width` px (never beyond the highest zoom). */
   static fit(total: number, width: number): number {
-    return clampZoom(Math.max(1, width - 2 * AXIS_PAD) / Math.max(1000, total));
+    return Math.min(ZOOM.max, Math.max(1, width - 2 * AXIS_PAD) / Math.max(1000, total));
   }
 }
 
-export function clampZoom(pxPerMs: number): number {
-  return Math.min(ZOOM.max, Math.max(ZOOM.min, pxPerMs));
+/**
+ * The lowest and highest zoom for a video of `total` ms in `width` px of lanes. The lowest is
+ * {@link ZOOM}'s, or the zoom that fits the whole video when that is lower, so that a video of
+ * any length can be fitted.
+ */
+export function zoomRange(total: number, width: number): { min: number; max: number } {
+  return { min: Math.min(ZOOM.min, TimeAxis.fit(total, width)), max: ZOOM.max };
+}
+
+/** `pxPerMs` kept within `range`. */
+export function clampZoom(pxPerMs: number, range: { min: number; max: number }): number {
+  return Math.min(range.max, Math.max(range.min, pxPerMs));
+}
+
+/**
+ * The x (px from the left of the lanes' scrolled content) a toolbar or shortcut zoom keeps
+ * still: the playhead's when the lanes show it, else the middle of the part shown. `x` is the
+ * playhead's x in that content, `scrollLeft`, `width` and `headW` the lanes' view.
+ */
+export function zoomAnchorX(
+  x: number,
+  view: { scrollLeft: number; width: number; headW: number },
+): number {
+  const visible = x >= view.scrollLeft + view.headW && x <= view.scrollLeft + view.width;
+  return visible ? x : view.scrollLeft + view.headW + (view.width - view.headW) / 2;
 }
 
 /**

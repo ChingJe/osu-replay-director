@@ -56,6 +56,11 @@ export class FollowState {
     this.paused = true;
   }
 
+  /** The following goes on again (the user zoomed from the toolbar or a shortcut). */
+  resume(): void {
+    this.paused = false;
+  }
+
   /**
    * Whether the playhead brought to a time by `how` is to be scrolled into view: a jump or a start
    * of playback resumes the following first.

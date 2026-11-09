@@ -68,4 +68,11 @@ describe('FollowState', () => {
     follow.follows('drag');
     expect(follow.follows('play')).toBe(false);
   });
+
+  it('goes on again when it is resumed (a zoom from the toolbar)', () => {
+    const follow = new FollowState();
+    follow.scrolledByHand();
+    follow.resume();
+    expect(follow.follows('play')).toBe(true);
+  });
 });
