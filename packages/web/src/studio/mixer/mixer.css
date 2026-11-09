@@ -432,7 +432,10 @@
 }
 .mx-loudness__result {
   margin: 0;
-  font: var(--weight-medium) 11px/14px var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text);
 }
 .mx-loudness__result[data-state='measuring'],
