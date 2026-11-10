@@ -468,8 +468,11 @@ const wanted = SAMPLES.filter(
 );
 for (const sample of wanted) {
   const file = path.join(out, sample.name);
+  // Only a file made by this run is removed when something fails: a good one stays.
+  let made = false;
   try {
     if (force || !existsSync(file)) {
+      made = true;
       process.stdout.write(`making ${sample.name}\n`);
       sample.make(file, out);
     }
@@ -478,7 +481,7 @@ for (const sample of wanted) {
       ...probe(file, sample.long === true),
     };
   } catch (error) {
-    rmSync(file, { force: true });
+    if (made) rmSync(file, { force: true });
     process.stderr.write(
       `${sample.optional ? 'skipped' : 'FAILED'} ${sample.name}: ${String(error.message).split('\n')[0]}\n`,
     );
