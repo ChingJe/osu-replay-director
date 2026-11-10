@@ -6,7 +6,7 @@
  */
 
 import { foldName } from '@ord/core';
-import { ENCODER_HELP } from '../prefs/export-prefs.ts';
+import { ENCODER_HELP } from '../messages.ts';
 
 /** The categories, in order. */
 export const SETTINGS_CATEGORIES = [

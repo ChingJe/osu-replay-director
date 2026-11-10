@@ -29,10 +29,9 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { ENCODER_HELP } from '../prefs/export-prefs.ts';
 import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
-import { describeError } from '../messages.ts';
+import { ENCODER_HELP, describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { markedRange, rangeOnGrid } from './export-range.ts';
 import { confirmOffline } from './offline-warning.ts';

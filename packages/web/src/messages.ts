@@ -191,3 +191,10 @@ export function performanceText(progress: PerformanceProgress): string {
   const what = progress.phase === 'difficulties' ? 'star ratings' : 'pp of the replays';
   return `Computing ${what}… ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`;
 }
+
+/**
+ * The line under the choice of encoder, in the export dialog and in the settings: which one is
+ * usually faster, and what the other has to offer.
+ */
+export const ENCODER_HELP =
+  'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options.';
