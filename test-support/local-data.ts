@@ -161,6 +161,25 @@ function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
  */
 export const LOCAL_FILES = {
   /**
+   * The manifest of the synthetic media samples (`node scripts/make-media-samples.mjs`): the
+   * samples in the same folder and what ffprobe says of each.
+   */
+  mediaSampleManifest: localFile(
+    '.json',
+    'manifest',
+    'The media sample manifest (media-samples/manifest.json, made by scripts/make-media-samples.mjs)',
+    false,
+    'media-samples',
+  ),
+  /** A recording as OBS writes it to Matroska (the first `.mkv` of `test-videos`): several sound tracks. */
+  recordedMatroska: localFile(
+    '.mkv',
+    '',
+    'A recorded video (an .mkv file in test-videos)',
+    true,
+    'test-videos',
+  ),
+  /**
    * A video as a screen recorder writes it (the first `.mp4` of `test-videos`): large, with
    * B-frames and a data stream next to the sound, the kind of file the synthetic test videos
    * are not.

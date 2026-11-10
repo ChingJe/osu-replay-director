@@ -111,6 +111,13 @@ of the folder on its beatmap (found by MD5 in an osu! stable `Songs` folder)
 and compares the judgement counts, max combo and score with each replay's
 header. Run it with `--help` for the options.
 
+`node scripts/make-media-samples.mjs` makes small synthetic media files with
+your ffmpeg (a recording in Matroska, a fragmented MP4, an HDR movie with a
+turn tag, ProRes, WebM, sound files, ...) in `media-samples` of the local data
+folder, with ffprobe's answer for each in a `manifest.json`; the tests of the
+media readers compare what they find with it. `--long` also makes a two-hour
+recording and other large files.
+
 ### Code checks
 
 `npm run lint` runs these checks; each also has its own script:
