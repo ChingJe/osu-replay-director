@@ -6,6 +6,7 @@
  * worker is replaced, so that one bad file never blocks the next.
  */
 
+import { stat } from 'node:fs/promises';
 import { Worker } from 'node:worker_threads';
 import { judgeMedia } from '@ord/core';
 import type { ApiErrorCode, FfmpegInfo, JudgeEnv, MediaFacts, MediaJudgement } from '@ord/core';
@@ -37,7 +38,7 @@ export interface JudgeSettings {
 export interface MediaInspectorOptions {
   /** The worker's script; the one beside this module by default (development and tests). */
   workerFile?: string | URL;
-  /** The longest an inspection may take, ms. */
+  /** The longest every inspection may take, ms; by default it grows with the size of the file (`inspectionTimeoutMs`). */
   timeoutMs?: number;
 }
 
@@ -50,7 +51,14 @@ export interface MediaInspector {
   close(): Promise<void>;
 }
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+/**
+ * The longest an inspection of a file of `bytes` may take, ms: a minute, and a second more for
+ * every 100 MB. A large recording on a slow disk, or on a network drive that has to wake up, is
+ * read in many small parts, and takes longer than a small one.
+ */
+export function inspectionTimeoutMs(bytes: number): number {
+  return 60_000 + Math.ceil(bytes / (100 * 1024 * 1024)) * 1000;
+}
 
 /** The ffmpeg as `judgeMedia` takes it: what it can do, and whether a hardware encoder was found to write H.264. */
 export function judgingFfmpeg(info: FfmpegInfo): JudgeEnv['ffmpeg'] {
@@ -65,13 +73,15 @@ export function judgingFfmpeg(info: FfmpegInfo): JudgeEnv['ffmpeg'] {
 
 interface Job {
   request: InspectRequest;
+  /** How long it may take, ms. */
+  timeoutMs: number;
   resolve(reply: InspectedFile): void;
   reject(error: unknown): void;
 }
 
 export function createMediaInspector(options: MediaInspectorOptions = {}): MediaInspector {
   const workerFile = options.workerFile ?? new URL('./inspect-worker.ts', import.meta.url);
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  let closed = false;
   const queue: Job[] = [];
   let worker: Worker | null = null;
   let running: Job | null = null;
@@ -94,6 +104,8 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
     const old = worker;
     worker = null;
     old?.removeAllListeners();
+    // A worker that is ending can still fail: that is nobody's business any more.
+    old?.on('error', () => {});
     void old?.terminate();
   }
 
@@ -124,17 +136,31 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
     running = job;
     worker ??= start();
     timer = setTimeout(() => {
+      // A read that is stuck on the disk cannot be interrupted: the thread is left to end by itself.
       discard();
       finish(job, { error: new OrdError('INTERNAL', 'The file took too long to inspect.') });
-    }, timeoutMs);
+    }, job.timeoutMs);
     worker.postMessage(job.request);
   }
 
-  const inspect = (file: string) =>
-    new Promise<InspectedFile>((resolve, reject) => {
-      queue.push({ request: { id: nextId++, file }, resolve, reject });
+  async function inspect(file: string): Promise<InspectedFile> {
+    if (closed) throw new OrdError('CANCELLED', 'The application is closing.');
+    let bytes: number;
+    try {
+      bytes = (await stat(file)).size;
+    } catch (error) {
+      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    }
+    return new Promise<InspectedFile>((resolve, reject) => {
+      if (closed) {
+        reject(new OrdError('CANCELLED', 'The application is closing.'));
+        return;
+      }
+      const timeoutMs = options.timeoutMs ?? inspectionTimeoutMs(bytes);
+      queue.push({ request: { id: nextId++, file }, timeoutMs, resolve, reject });
       pump();
     });
+  }
 
   return {
     inspect,
@@ -151,6 +177,7 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
       return { ...judgement, bytes };
     },
     async close() {
+      closed = true;
       for (const job of queue.splice(0)) {
         job.reject(new OrdError('CANCELLED', 'The application is closing.'));
       }

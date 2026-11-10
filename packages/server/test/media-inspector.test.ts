@@ -6,7 +6,11 @@ import type { FfmpegInfo } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { avcRecord, settingsBox } from '../../../test-support/codec-records.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
-import { createMediaInspector, judgingFfmpeg } from '../src/media/inspector.ts';
+import {
+  createMediaInspector,
+  inspectionTimeoutMs,
+  judgingFfmpeg,
+} from '../src/media/inspector.ts';
 import type { JudgeSettings, MediaInspector } from '../src/media/inspector.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -127,6 +131,13 @@ describe('media inspector', () => {
     await crashing.close();
   });
 
+  it('answers NOT_FOUND for a file that is not there, and CANCELLED once it is closed', async () => {
+    const closing = createMediaInspector();
+    await closing.close();
+    const file = await write('g.mp4', makeMp4({ samples: samples(2) }));
+    await expect(closing.inspect(file)).rejects.toMatchObject({ code: 'CANCELLED' });
+  });
+
   it('ends the requests that wait when it is closed', async () => {
     const silent = createMediaInspector({
       workerFile: fixture('silent-worker.mjs'),
@@ -138,6 +149,15 @@ describe('media inspector', () => {
     const results = Promise.allSettled([first, second]);
     await silent.close();
     expect((await results).map((r) => r.status)).toEqual(['rejected', 'rejected']);
+  });
+});
+
+describe('the time an inspection may take', () => {
+  it('is a minute, and a second more for every 100 MB of the file', () => {
+    expect(inspectionTimeoutMs(0)).toBe(60_000);
+    expect(inspectionTimeoutMs(1)).toBe(61_000);
+    expect(inspectionTimeoutMs(100 * 1024 * 1024)).toBe(61_000);
+    expect(inspectionTimeoutMs(8 * 1024 ** 3)).toBe(60_000 + 82 * 1000);
   });
 });
 
