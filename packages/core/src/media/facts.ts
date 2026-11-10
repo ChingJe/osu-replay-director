@@ -5,6 +5,8 @@
  * `judgeMedia` to say.
  */
 
+import type { SoundCodec } from './sound-codecs.ts';
+
 /** The colour description of a video (ITU-T H.273 code points); null where the file says nothing. */
 export interface ColourFacts {
   /** 1 is BT.709, 9 is BT.2020. */
@@ -72,4 +74,62 @@ export interface VideoFacts {
   frames: number | null;
   /** Whether the frames are encrypted. */
   encrypted: boolean;
+  /** Whether the frames are packed inside the file (Matroska's content compression), which our reader does not unpack. */
+  packed: boolean;
+}
+
+/** One sound track of a file. */
+export interface SoundFacts {
+  /** Which sound track it is, from 0. */
+  index: number;
+  codec: SoundCodec;
+  /** The sample entry type (`mp4a`) or Matroska codec id (`A_AAC`). */
+  codecId: string;
+  /** The name shown to the user (`AAC LC`). */
+  codecName: string;
+  /** Whether the codec is read as it is. */
+  direct: boolean;
+  channels: number | null;
+  sampleRate: number | null;
+  bitDepth: number | null;
+  /** The name the file gives the track; null when it gives none. */
+  name: string | null;
+  language: string | null;
+  encrypted: boolean;
+}
+
+/** A still or animated picture. */
+export interface ImageFacts {
+  /** `png`, `jpeg`, `webp`, `gif`, `heif` or `avif`. */
+  format: string;
+  /** The size shown, after the orientation is applied. */
+  width: number;
+  height: number;
+  /** Frames of an animation; 1 for a still picture. */
+  frames: number;
+  /** An image sequence (an animated AVIF or HEIF). */
+  sequence: boolean;
+  colour: ColourFacts | null;
+}
+
+/** What kind of file it is, whatever its name says. */
+export type MediaKind = 'video' | 'audio' | 'image' | 'other' | 'unknown';
+
+/** Everything read from the structure of a media file. */
+export interface MediaFacts {
+  kind: MediaKind;
+  /**
+   * The container or file format: `mp4`, `m4v`, `mov`, `m4a`, `webm`, `matroska`, `wav`,
+   * `mp3`, `ogg`, `flac`, `png`, `jpeg`, `webp`, `gif`, `heif`, `avif`, or the name of
+   * another format that is only recognized (`avi`, `flv`, `mpegts`, `asf`, `mxf`, `mpegps`); '' for none.
+   */
+  container: string;
+  fragmented: boolean;
+  /** How long it plays, ms; null when the file does not say. */
+  durationMs: number | null;
+  video: VideoFacts | null;
+  sounds: SoundFacts[];
+  image: ImageFacts | null;
+  /** Why the file cannot be read (damaged, encrypted, cut), a sentence for the user; null when it can. */
+  problem: string | null;
 }

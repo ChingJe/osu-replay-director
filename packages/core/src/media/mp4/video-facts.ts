@@ -182,5 +182,6 @@ export function mp4VideoFacts(reader: VideoReader, movie: Mp4Movie): VideoFacts 
     frameRate: timing.frameRate,
     frames: timing.frames,
     encrypted: entry.type === 'encv',
+    packed: false,
   };
 }

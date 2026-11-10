@@ -260,7 +260,8 @@ export interface MatroskaSound {
   encrypted: boolean;
 }
 
-/** @internal Read by the tests until the media inspection uses it. */
+/** @internal Used by the media inspection, which the server runs next. */
+/** The description of the sound track `track`. */
 export function describeSound(track: Track): MatroskaSound {
   const info = matroskaSoundCodec(track.codecId, track.codecPrivate);
   const config =

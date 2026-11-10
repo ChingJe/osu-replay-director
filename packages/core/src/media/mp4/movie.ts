@@ -69,6 +69,22 @@ function familyOf(brand: string): Mp4Family {
   return 'mp4';
 }
 
+/** The major brand of a still picture (HEIF, AVIF) that a file starting with `head` has; null for any other file. */
+export function pictureBrandOf(head: Uint8Array): string | null {
+  if (head.length < 12 || String.fromCharCode(...head.subarray(4, 8)) !== 'ftyp') return null;
+  const brand = String.fromCharCode(...head.subarray(8, 12));
+  return PICTURE_BRANDS.has(brand) ? brand : null;
+}
+
+/** @internal Used by the media inspection, which the server runs next. */
+/** Whether the file starting with `head` (at least its first 12 bytes) is an MP4 family file. */
+export function isMp4Family(head: Uint8Array): boolean {
+  if (head.length < 8) return false;
+  const type = String.fromCharCode(...head.subarray(4, 8));
+  if (type === 'ftyp') return pictureBrandOf(head) === null;
+  return QUICKTIME_START.has(type);
+}
+
 /**
  * Opens the MP4 family file of `reader`. `extended` takes what the application's video elements
  * do not yet: QuickTime files without `ftyp`, fragmented files and files cut short.
@@ -126,10 +142,8 @@ function trackHandler(reader: VideoReader, trak: Box): string | null {
   return hdlr === null || hdlr.end - hdlr.body < 12 ? null : reader.fourCC(hdlr.body + 8);
 }
 
-/** @internal Read by the tests until the media inspection uses it. */
+/** @internal Used by the media inspection, which the server runs next. */
+/** The sound tracks of `movie`, described. */
 export function mp4Sounds(reader: VideoReader, movie: Mp4Movie): Mp4Sound[] {
-  return movie.sounds.map((track) => ({
-    ...soundEntry(reader, track.head.entry!),
-    name: track.head.name,
-  }));
+  return movie.sounds.map((track) => soundEntry(reader, track.head.entry!, track.head.name));
 }

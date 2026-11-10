@@ -554,6 +554,10 @@ export interface WebmOptions {
   alpha?: boolean;
   /** Maps Dolby Vision's `dvcC` to the video track. */
   dolby?: boolean;
+  /** Leaves the video track and its blocks out (a sound file); `frames` then only place the clusters. */
+  videoless?: boolean;
+  /** Writes a `SeekHead` that points to `Cues` after the clusters, and the `Cues` (one cue per cluster). */
+  cues?: boolean;
 }
 
 /** The `Colour` element of the video track. */
@@ -677,14 +681,18 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       ]),
     ]),
   );
-  const tracks = ebml(0x1654ae6b, [videoTrack, ...audioTrack, ...soundTracks]);
+  const tracks = ebml(0x1654ae6b, [
+    ...(options.videoless ? [] : [videoTrack]),
+    ...audioTrack,
+    ...soundTracks,
+  ]);
   const perCluster = options.perCluster ?? Math.max(1, options.frames.length);
   const clusters: Uint8Array[] = [];
   const size = options.unknownSizes ? null : 'known';
   for (let first = 0; first < options.frames.length; first += perCluster) {
     const group = options.frames.slice(first, first + perCluster);
     const base = group[0]!.time;
-    const blocks = group.map((frame, index) => {
+    const blocks = (options.videoless ? [] : group).map((frame, index) => {
       const data =
         first + index === 0 && options.firstFrame !== undefined
           ? options.firstFrame
@@ -694,7 +702,7 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       if (!options.blockGroups) return ebml(0xa3, [head, data]);
       return ebml(0xa0, [ebml(0xa1, [head, data]), ...(frame.key ? [] : [ebml(0xfb, [u8(0xff)])])]);
     });
-    const timed = group.map((frame, index) => ({ time: frame.time, block: blocks[index]! }));
+    const timed = blocks.map((block, index) => ({ time: group[index]!.time, block }));
     // The sound blocks that start within this cluster, before the next one's first frame.
     const until =
       first + perCluster < options.frames.length
@@ -719,7 +727,33 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       ebml(0x1f43b675, [ebmlUint(0xe7, base), ...timed.map((item) => item.block)], size),
     );
   }
-  const segment = ebml(0x18538067, [info, tracks, ...clusters], size);
+  let head: Uint8Array[] = [info, tracks];
+  let tail: Uint8Array[] = [];
+  if (options.cues) {
+    // Eight-byte numbers, so that the length of the SeekHead does not depend on the positions.
+    const fixed = (id: number, value: number) => {
+      const bytes = new Uint8Array(8);
+      new DataView(bytes.buffer).setBigUint64(0, BigInt(value));
+      return ebml(id, [bytes]);
+    };
+    const seekHead = (cuesAt: number) =>
+      ebml(0x114d9b74, [
+        ebml(0x4dbb, [ebml(0x53ab, [u8(0x1c, 0x53, 0xbb, 0x6b)]), fixed(0x53ac, cuesAt)]),
+      ]);
+    const before = seekHead(0).length + info.length + tracks.length;
+    let at = before;
+    const points = clusters.map((cluster, index) => {
+      const point = ebml(0xbb, [
+        ebmlUint(0xb3, options.frames[index * perCluster]!.time),
+        ebml(0xb7, [ebmlUint(0xf7, 1), fixed(0xf1, at)]),
+      ]);
+      at += cluster.length;
+      return point;
+    });
+    head = [seekHead(at), info, tracks];
+    tail = [ebml(0x1c53bb6b, points)];
+  }
+  const segment = ebml(0x18538067, [...head, ...clusters, ...tail], size);
   const file = concat([header, segment]);
   return options.cut === undefined ? file : file.subarray(0, file.length - options.cut);
 }

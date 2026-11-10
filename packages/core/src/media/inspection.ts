@@ -1,0 +1,92 @@
+/**
+ * What the import panel, the drop targets and Add file show about a media file before it is
+ * imported: one line per property with its verdict (read as it is, converted when imported, or
+ * cannot be read), the sound tracks, and what importing would do. Plain data: it goes between
+ * the processes as it is. `judgeMedia` makes everything here that the file itself decides; the
+ * rest (the file's token, name and size, the free space, an existing link) is added by the
+ * program that holds the file.
+ */
+
+/** One property's verdict: read as it is, converted when imported, or cannot be read. */
+export type Verdict = 'direct' | 'convert' | 'blocked';
+
+export interface MediaFact {
+  readonly property:
+    | 'container'
+    | 'video'
+    | 'picture'
+    | 'frameRate'
+    | 'color'
+    | 'length'
+    | 'size'
+    | 'image'
+    | 'sound';
+  /** The sound track a `sound` fact is about, from 0. */
+  readonly sound?: number;
+  readonly value: string;
+  readonly note: string | null;
+  readonly verdict: Verdict;
+  /** Why it is converted or cannot be read; null when it is read as it is. */
+  readonly reason: { readonly title: string; readonly detail: string } | null;
+}
+
+export type SoundChoice =
+  | { readonly mode: 'each' }
+  | { readonly mode: 'one'; readonly index: number }
+  | { readonly mode: 'mixed' }
+  | { readonly mode: 'none' };
+
+export type ConvertQuality = 'efficient' | 'balanced' | 'high';
+
+export interface MediaInspection {
+  /** The token of the file (the program that holds the file gives it). */
+  readonly token: string;
+  readonly name: string;
+  readonly bytes: number;
+  readonly kind: 'video' | 'audio' | 'image' | 'library' | 'other';
+  /** Which kind of library file it is when `kind` is `library`. */
+  readonly libraryKind: 'replay' | 'beatmap' | 'skin' | 'layoutPreset' | 'project' | null;
+  readonly durationMs: number | null;
+  /** The size after the turn the file asks for is applied. */
+  readonly shown: { readonly width: number; readonly height: number } | null;
+  readonly sounds: readonly {
+    readonly index: number;
+    readonly name: string;
+    readonly codec: string;
+    readonly channels: number;
+    readonly sampleRate: number;
+    readonly verdict: Verdict;
+  }[];
+  readonly facts: readonly MediaFact[];
+  readonly outcome: 'ready' | 'convert' | 'blocked' | 'refused';
+  /** Why a file that has to be converted cannot be: there is no ffmpeg, or it is too old for HEIC. */
+  readonly blockedBy: 'noFfmpeg' | 'oldFfmpeg' | null;
+  /** Why a file is refused (longer than 12 hours, damaged, encrypted, not media), a sentence for the user. */
+  readonly refusal: string | null;
+  readonly conversion: {
+    readonly label: string;
+    /** What conversion also does: applies the rotation, makes the frame rate constant. */
+    readonly also: readonly string[];
+    readonly estimates: Readonly<
+      Record<ConvertQuality, Readonly<Record<'full' | 'half', { seconds: number; bytes: number }>>>
+    >;
+  } | null;
+  /** Whether the file can be linked instead of copied (it is read as it is, and is a local file). */
+  readonly linkable: boolean;
+  readonly defaults: {
+    readonly store: 'copy' | 'link';
+    readonly sounds: SoundChoice;
+    readonly quality: ConvertQuality;
+    readonly openSource: boolean;
+  };
+  /** The free space of the disk of the library, bytes. */
+  readonly freeBytes: number;
+  /** The library file that is the same file (linked from the same path), if any. */
+  readonly existing: string | null;
+}
+
+/** The parts of a {@link MediaInspection} that the file and the settings decide: what `judgeMedia` makes. */
+export type MediaJudgement = Omit<
+  MediaInspection,
+  'token' | 'name' | 'bytes' | 'freeBytes' | 'existing'
+>;

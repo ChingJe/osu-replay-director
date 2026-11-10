@@ -14,7 +14,7 @@ import type { Box } from './boxes.ts';
 
 export interface Mp4Sound {
   /** The name the file gives the track; null for none. */
-  name?: string | null;
+  name: string | null;
   /** The sample entry's type (`mp4a`, `Opus`, `sowt`). */
   entry: string;
   info: SoundCodecInfo;
@@ -69,7 +69,7 @@ function readEsds(bytes: Uint8Array): { objectType: number; config: Uint8Array |
 }
 
 /** The sound sample entry `entry`, described. */
-export function soundEntry(reader: VideoReader, entry: Box): Mp4Sound {
+export function soundEntry(reader: VideoReader, entry: Box, name: string | null): Mp4Sound {
   const type = entry.type;
   if (entry.end - entry.body < 28) throw damaged('a sound entry is too short');
   const version = reader.u16(entry.body + 8);
@@ -111,6 +111,7 @@ export function soundEntry(reader: VideoReader, entry: Box): Mp4Sound {
   else bitDepth = null;
   return {
     entry: type,
+    name,
     info,
     channels: channels === 0 ? null : channels,
     sampleRate: sampleRate === 0 ? null : sampleRate,

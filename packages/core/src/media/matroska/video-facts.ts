@@ -158,5 +158,6 @@ export function matroskaVideoFacts(
     frameRate,
     frames,
     encrypted: track.encrypted,
+    packed: track.encoded && !track.encrypted,
   };
 }
