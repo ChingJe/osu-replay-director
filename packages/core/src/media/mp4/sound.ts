@@ -85,7 +85,7 @@ export function soundEntry(reader: VideoReader, entry: Box): Mp4Sound {
     bitDepth = reader.u32(entry.body + 48);
     childrenAt = entry.body + 64;
   }
-  const inner = { type, body: Math.min(childrenAt, entry.end), end: entry.end };
+  const inner = { ...entry, body: Math.min(childrenAt, entry.end) };
   let objectType: number | null = null;
   let audioType: number | null = null;
   const esds = child(reader, inner, 'esds');

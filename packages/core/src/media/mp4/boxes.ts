@@ -11,6 +11,8 @@ import type { VideoReader } from '../reader.ts';
 
 export interface Box {
   type: string;
+  /** Where the box starts (its size field). */
+  start: number;
   /** Its contents. */
   body: number;
   end: number;
@@ -44,7 +46,7 @@ export function boxes(reader: VideoReader, start: number, end: number, clamp = f
       size = end - at;
       if (size < body - at) break;
     }
-    found.push({ type, body, end: at + size });
+    found.push({ type, start: at, body, end: at + size });
     at += size;
   }
   return found;

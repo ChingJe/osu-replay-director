@@ -125,7 +125,7 @@ export function videoCodec(
   height: number,
 ): { codec: VideoCodec; codecString: string; description: Uint8Array | null } {
   // A visual sample entry: 78 bytes of fields, then its boxes.
-  const inner = { type: entry.type, body: entry.body + 78, end: entry.end };
+  const inner = { ...entry, body: entry.body + 78 };
   reader.need(entry.body, 78);
   switch (entry.type) {
     case 'avc1':

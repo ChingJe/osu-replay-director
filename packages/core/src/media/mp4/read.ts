@@ -14,10 +14,14 @@
 import { avcLengthSize, isIdrSample } from '../h264.ts';
 import type { VideoReader } from '../reader.ts';
 import type { DemuxedVideo } from '../track.ts';
-import { VideoProblem } from '../video-info.ts';
+import { VIDEO_LIMITS, VideoProblem } from '../video-info.ts';
 import type { VideoTrack } from '../video-info.ts';
+import { child } from './boxes.ts';
+import type { Box } from './boxes.ts';
 import { videoCodec } from './describe.ts';
+import { walkFragments } from './fragments.ts';
 import { openMp4 } from './movie.ts';
+import type { Mp4Movie } from './movie.ts';
 import { addOffsets, decodeTimes, keyFrames, sampleOffsets, sampleSizes } from './sample-table.ts';
 
 /** The most bytes of the first sample read to find its first slice. */
@@ -36,6 +40,75 @@ export function checkMp4Start(reader: VideoReader, track: Readonly<VideoTrack>):
   }
 }
 
+/** The samples of a track in the track's own timescale, in the order of the file. */
+interface Samples {
+  offsets: Float64Array;
+  sizes: Uint32Array;
+  /** Presentation times: decode times plus composition offsets. */
+  times: Float64Array;
+  durations: Float64Array;
+  keys: Uint8Array;
+}
+
+/** The samples of the sample table of a (non-fragmented) track; none when it has no table. */
+function tableSamples(reader: VideoReader, stbl: Box, fragmented: boolean): Samples {
+  // A fragmented file keeps empty tables in moov, and some writers leave them out.
+  if (fragmented && child(reader, stbl, 'stsz') === null && child(reader, stbl, 'stz2') === null) {
+    return {
+      offsets: new Float64Array(0),
+      sizes: new Uint32Array(0),
+      times: new Float64Array(0),
+      durations: new Float64Array(0),
+      keys: new Uint8Array(0),
+    };
+  }
+  const sizes = sampleSizes(reader, stbl);
+  const offsets = sampleOffsets(reader, stbl, sizes);
+  const { times, durations } = decodeTimes(reader, stbl, sizes.length);
+  addOffsets(reader, stbl, times);
+  return { offsets, sizes, times, durations, keys: keyFrames(reader, stbl, sizes.length) };
+}
+
+/** `first` followed by the samples of the movie fragments of the track `id`. */
+function withFragments(reader: VideoReader, movie: Mp4Movie, id: number, first: Samples): Samples {
+  const offsets: number[] = [];
+  const sizes: number[] = [];
+  const times: number[] = [];
+  const durations: number[] = [];
+  const keys: number[] = [];
+  walkFragments(
+    reader,
+    movie.moov,
+    movie.top,
+    id,
+    VIDEO_LIMITS.frames - first.sizes.length,
+    (s) => {
+      offsets.push(s.offset);
+      sizes.push(s.size);
+      times.push(s.decode + s.composition);
+      durations.push(s.duration);
+      keys.push(s.key ? 1 : 0);
+    },
+  );
+  const join = <T extends Float64Array | Uint32Array | Uint8Array>(
+    head: T,
+    tail: readonly number[],
+    make: (length: number) => T,
+  ): T => {
+    const out = make(head.length + tail.length);
+    out.set(head);
+    out.set(tail, head.length);
+    return out;
+  };
+  return {
+    offsets: join(first.offsets, offsets, (n) => new Float64Array(n)),
+    sizes: join(first.sizes, sizes, (n) => new Uint32Array(n)),
+    times: join(first.times, times, (n) => new Float64Array(n)),
+    durations: join(first.durations, durations, (n) => new Float64Array(n)),
+    keys: join(first.keys, keys, (n) => new Uint8Array(n)),
+  };
+}
+
 /**
  * The video track of the MP4 file of `reader` (see the module's notes). `extended` also reads
  * what the application's video elements do not take yet (see `openMp4`).
@@ -50,12 +123,10 @@ export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
   const height = reader.u16(entry.body + 26);
   const codec = videoCodec(reader, entry, width, height);
 
-  const { stbl, timescale } = video;
-  const sizes = sampleSizes(reader, stbl);
-  const offsets = sampleOffsets(reader, stbl, sizes);
-  const { times, durations } = decodeTimes(reader, stbl, sizes.length);
-  addOffsets(reader, stbl, times);
-  const keys = keyFrames(reader, stbl, sizes.length);
+  const { timescale } = video;
+  let samples = tableSamples(reader, video.stbl, movie.fragmented);
+  if (movie.fragmented) samples = withFragments(reader, movie, video.id, samples);
+  const { offsets, sizes, times, durations, keys } = samples;
   const toUs = 1e6 / timescale;
   const delayUs = video.delay * 1e6;
   let endUs = 0;

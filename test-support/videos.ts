@@ -47,6 +47,16 @@ function fullBox(type: string, version: number, ...parts: Uint8Array[]): Uint8Ar
   return box(type, u8(version, 0, 0, 0), ...parts);
 }
 
+/** A full box with flags. */
+function flaggedBox(
+  type: string,
+  version: number,
+  flags: number,
+  ...parts: Uint8Array[]
+): Uint8Array {
+  return box(type, u8(version, (flags >> 16) & 0xff, (flags >> 8) & 0xff, flags & 0xff), ...parts);
+}
+
 export interface Mp4Sample {
   size: number;
   /** Decode duration, timescale units. */
@@ -507,4 +517,144 @@ export function makeWebm(options: WebmOptions): Uint8Array {
   }
   const segment = ebml(0x18538067, [info, tracks, ...clusters], size);
   return concat([header, segment]);
+}
+
+export interface FragmentedMp4Options {
+  samples: readonly Mp4Sample[];
+  /** Samples per movie fragment (4 by default). */
+  perFragment?: number;
+  timescale?: number;
+  width?: number;
+  height?: number;
+  /** The major brand (`isom` by default). */
+  brand?: string;
+  /** Leaves the durations and sizes out of the `trun` boxes: `tfhd` and `trex` give them. */
+  defaults?: boolean;
+  /** Writes the offsets from the start of the `moof` (`default-base-is-moof`), true by default. */
+  baseIsMoof?: boolean;
+  /** Writes `tfdt` boxes (true by default). */
+  decodeTimes?: boolean;
+  /** Adds a sound track whose samples (7 bytes, 1024 ticks at 48 kHz) follow the video's in each fragment. */
+  sound?: boolean;
+  /** Cuts this many bytes off the end of the file, as an interrupted recording is. */
+  cut?: number;
+  /** Writes each sample's flags in the `trun` (a non-key sample is not a sync sample). */
+  sampleFlags?: boolean;
+  /** Puts a sync flag in `first_sample_flags` and a non-sync flag in the default flags. */
+  firstSampleFlags?: boolean;
+}
+
+/** A fragmented MP4 file: an empty `moov` with `mvex`, then `moof`/`mdat` pairs. */
+export function makeFragmentedMp4(options: FragmentedMp4Options): Uint8Array {
+  const { samples } = options;
+  const codec = 'avc1';
+  const timescale = options.timescale ?? 1000;
+  const perFragment = options.perFragment ?? 4;
+  const empty = [
+    fullBox('stts', 0, u32(0)),
+    fullBox('stsz', 0, u32(0), u32(0)),
+    fullBox('stsc', 0, u32(0)),
+    fullBox('stco', 0, u32(0)),
+  ];
+  const trex = (id: number) =>
+    fullBox(
+      'trex',
+      0,
+      u32(id),
+      u32(1),
+      u32(0),
+      u32(0),
+      u32(options.firstSampleFlags ? 0x10000 : 0),
+    );
+  const moov = box(
+    'moov',
+    fullBox('mvhd', 0, u32(0), u32(0), u32(1000), u32(0), new Uint8Array(80)),
+    track(
+      'vide',
+      timescale,
+      visualEntry(codec, options.width ?? 64, options.height ?? 48),
+      empty,
+      null,
+      {
+        id: 1,
+      },
+    ),
+    ...(options.sound
+      ? [track('soun', 48000, soundEntry({ entry: 'mp4a' }), empty, null, { id: 2 })]
+      : []),
+    box('mvex', trex(1), ...(options.sound ? [trex(2)] : [])),
+  );
+  const parts: Uint8Array[] = [
+    box('ftyp', ascii(options.brand ?? 'isom'), u32(512), ascii('isomiso2avc1mp41')),
+    moov,
+  ];
+  let decode = 0;
+  let soundDecode = 0;
+  const baseIsMoof = options.baseIsMoof ?? true;
+  for (let first = 0, number = 1; first < samples.length; first += perFragment, number++) {
+    const group = samples.slice(first, first + perFragment);
+    const payloads = group.map((sample, index) => mp4Sample(codec, sample, first + index));
+    const soundPayloads = options.sound ? group.map(() => new Uint8Array(7).fill(0xaa)) : [];
+    const fragment = (moofLength: number): Uint8Array => {
+      const videoData = moofLength + 8;
+      const full = !options.defaults;
+      const trunFlags =
+        0x001 |
+        (full ? 0x100 | 0x200 | 0x800 : 0) |
+        (options.sampleFlags ? 0x400 : 0) |
+        (options.firstSampleFlags ? 0x004 : 0);
+      const videoTrun = flaggedBox(
+        'trun',
+        1,
+        trunFlags,
+        u32(group.length),
+        i32(videoData),
+        ...(options.firstSampleFlags ? [u32(0)] : []),
+        ...(full
+          ? group.flatMap((sample) => [
+              u32(sample.duration),
+              u32(sample.size),
+              ...(options.sampleFlags ? [u32(sample.key ? 0 : 0x10000)] : []),
+              i32(sample.offset ?? 0),
+            ])
+          : []),
+      );
+      const first0 = group[0]!;
+      const tfhdFlags = (baseIsMoof ? 0x20000 : 0) | (options.defaults ? 0x08 | 0x10 : 0);
+      const tfhd = (id: number, duration: number, size: number) =>
+        flaggedBox(
+          'tfhd',
+          0,
+          tfhdFlags,
+          u32(id),
+          ...(options.defaults ? [u32(duration), u32(size)] : []),
+        );
+      const tfdt = (time: number) =>
+        options.decodeTimes === false ? [] : [fullBox('tfdt', 0, u32(time))];
+      const videoTraf = box(
+        'traf',
+        tfhd(1, first0.duration, first0.size),
+        ...tfdt(decode),
+        videoTrun,
+      );
+      const soundTrun = flaggedBox(
+        'trun',
+        0,
+        0x301,
+        u32(group.length),
+        i32(baseIsMoof ? videoData + payloads.reduce((sum, p) => sum + p.length, 0) : 0),
+        ...group.flatMap(() => [u32(1024), u32(7)]),
+      );
+      const soundTraf = options.sound
+        ? [box('traf', tfhd(2, 1024, 7), ...tfdt(soundDecode), soundTrun)]
+        : [];
+      return box('moof', fullBox('mfhd', 0, u32(number)), videoTraf, ...soundTraf);
+    };
+    const moof = fragment(fragment(0).length);
+    parts.push(moof, box('mdat', ...payloads, ...soundPayloads));
+    decode += group.reduce((sum, sample) => sum + sample.duration, 0);
+    soundDecode += group.length * 1024;
+  }
+  const file = concat(parts);
+  return options.cut === undefined ? file : file.subarray(0, file.length - options.cut);
 }
