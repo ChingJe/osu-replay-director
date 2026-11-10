@@ -1,0 +1,205 @@
+import type { ExportJob } from '@ord/core';
+import { describe, expect, it } from 'vitest';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { sleep } from '../../../test-support/timing.ts';
+import {
+  MAX_FRAMES_IN_FLIGHT,
+  createRawFrameEncoder,
+} from '../src/export/encode/raw-frame-encoder.ts';
+import type { ExportSink } from '../src/export/encode/video-encoder.ts';
+import type { FrameSource } from '../src/export/frame-source.ts';
+
+const SIZE = { width: 16, height: 8 };
+const FRAME_BYTES = SIZE.width * SIZE.height * 4;
+
+function job(): ExportJob {
+  const sample = sampleExportJob();
+  return {
+    ...sample,
+    video: {
+      ...sample.video,
+      ...SIZE,
+      fps: 60,
+      encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 },
+    },
+  };
+}
+
+const canvas = { ...SIZE } as HTMLCanvasElement;
+const silence = { sampleRate: 48_000, channels: [new Float32Array(48), new Float32Array(48)] };
+
+/** What the fake GPU did: the frames started and finished, and the most reads on their way. */
+function fakeSource(readAhead: number, readDelayMs = 0) {
+  const state = { started: 0, finished: 0, maxPending: 0, order: [] as string[] };
+  const queue: number[] = [];
+  const source: FrameSource = {
+    format: 'rgba',
+    readAhead,
+    start() {
+      queue.push(state.started++);
+      state.order.push(`start ${state.started - 1}`);
+      state.maxPending = Math.max(state.maxPending, queue.length);
+    },
+    async finish(into) {
+      if (readDelayMs > 0) await sleep(readDelayMs);
+      const frame = queue.shift();
+      if (frame === undefined) throw new Error('nothing was started');
+      // The frame's own bytes: if a buffer were reused too early, a later frame would show.
+      into.fill(frame % 251);
+      state.finished++;
+      state.order.push(`finish ${frame}`);
+    },
+  };
+  return { source, state };
+}
+
+/** A sink whose sends take `delayMs` and which checks each frame's bytes when its send ends. */
+function fakeSink(delayMs: (index: number) => number) {
+  const log = {
+    arrived: [] as number[],
+    answered: 0,
+    inFlight: 0,
+    maxInFlight: 0,
+    corrupted: [] as number[],
+    buffers: new Set<ArrayBuffer>(),
+    format: null as string | null,
+  };
+  const release: Array<() => void> = [];
+  let hold = false;
+  const sink: ExportSink = {
+    async writeFile() {},
+    async writeAudio() {},
+    async startFfmpeg(format) {
+      log.format = format.pixelFormat;
+    },
+    async writeFrames(data) {
+      const bytes = new Uint8Array(data);
+      const index = log.arrived.length;
+      const first = bytes[0]!;
+      log.arrived.push(first);
+      log.buffers.add(data);
+      log.inFlight++;
+      log.maxInFlight = Math.max(log.maxInFlight, log.inFlight);
+      if (hold) await new Promise<void>((resolve) => release.push(resolve));
+      else await sleep(delayMs(index));
+      // Still the frame it was when it was sent, all of it.
+      if (bytes.length !== FRAME_BYTES || bytes.some((value) => value !== first)) {
+        log.corrupted.push(index);
+      }
+      log.inFlight--;
+      log.answered++;
+    },
+  };
+  return {
+    sink,
+    log,
+    hold: () => {
+      hold = true;
+    },
+    releaseAll: () => {
+      hold = false;
+      for (const resolve of release.splice(0)) resolve();
+    },
+  };
+}
+
+describe('the ffmpeg encoder’s frame pipeline', () => {
+  it('sends every frame once, in order and unchanged, with at most 3 on their way', async () => {
+    const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));
+    const { source, state } = fakeSource(2, 1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
+    await encoder.writeAudio(silence);
+    for (let index = 0; index < 40; index++) await encoder.addFrame(canvas, index);
+    await encoder.finish();
+    // `finish` returns after the last answer.
+    expect(log.answered).toBe(40);
+    expect(log.arrived).toEqual(Array.from({ length: 40 }, (_, index) => index % 251));
+    expect(log.corrupted).toEqual([]);
+    expect(log.maxInFlight).toBeLessThanOrEqual(MAX_FRAMES_IN_FLIGHT);
+    // The sends do overlap (the point of sending several at once).
+    expect(log.maxInFlight).toBeGreaterThanOrEqual(2);
+    // And the reads: never more than the source's read-ahead and the one just started.
+    expect(state.maxPending).toBeLessThanOrEqual(3);
+    expect(state.finished).toBe(40);
+    // A buffer of its own for every frame in flight, reused afterwards.
+    expect(log.buffers.size).toBeLessThanOrEqual(MAX_FRAMES_IN_FLIGHT + 1);
+  });
+
+  it('holds the drawing back when the main process is slow, and goes on when it answers', async () => {
+    const { sink, log, hold, releaseAll } = fakeSink(() => 0);
+    const { source } = fakeSource(1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
+    await encoder.writeAudio(silence);
+    hold();
+    let added = 0;
+    const adding = (async () => {
+      for (let index = 0; index < 12; index++) {
+        await encoder.addFrame(canvas, index);
+        added = index + 1;
+      }
+    })();
+    await sleep(30);
+    // 3 sent and unanswered, and the next frame's read is done and waits for a place.
+    expect(log.inFlight).toBe(MAX_FRAMES_IN_FLIGHT);
+    expect(added).toBeLessThanOrEqual(MAX_FRAMES_IN_FLIGHT + 2);
+    expect(added).toBeLessThan(12);
+    releaseAll();
+    // The rest is answered as it is sent.
+    await adding;
+    await encoder.finish();
+    expect(log.answered).toBe(12);
+    expect(log.corrupted).toEqual([]);
+  });
+
+  it('keeps the order of the frames when their reads take different times', async () => {
+    const { sink, log } = fakeSink(() => 1);
+    const { source, state } = fakeSource(2, 3);
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
+    await encoder.writeAudio(silence);
+    for (let index = 0; index < 9; index++) await encoder.addFrame(canvas, index);
+    await encoder.finish();
+    expect(log.arrived).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // Reads are finished in the order they were started.
+    const finishes = state.order.filter((entry) => entry.startsWith('finish'));
+    expect(finishes).toEqual(Array.from({ length: 9 }, (_, index) => `finish ${index}`));
+  });
+
+  it('reports a failed send on a later call, and sends nothing more', async () => {
+    const { sink, log } = fakeSink(() => 0);
+    let calls = 0;
+    const writeFrames = sink.writeFrames;
+    sink.writeFrames = async (data) => {
+      calls++;
+      if (calls === 2) throw new Error('ffmpeg stopped unexpectedly.');
+      await writeFrames(data);
+    };
+    const { source } = fakeSource(2);
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
+    await encoder.writeAudio(silence);
+    let failed: unknown = null;
+    try {
+      for (let index = 0; index < 20; index++) await encoder.addFrame(canvas, index);
+      await encoder.finish();
+    } catch (error) {
+      failed = error;
+    }
+    expect(failed).toMatchObject({ message: 'ffmpeg stopped unexpectedly.' });
+    // Frames already on their way when it failed may follow; not a flood after.
+    expect(calls).toBeLessThanOrEqual(2 + MAX_FRAMES_IN_FLIGHT + 2);
+    await expect(encoder.finish()).rejects.toThrow('ffmpeg stopped unexpectedly.');
+    expect(log.corrupted).toEqual([]);
+  });
+
+  it('stops at once when cancelled, with frames on their way', async () => {
+    const { sink, hold, releaseAll } = fakeSink(() => 0);
+    hold();
+    const { source } = fakeSource(1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source);
+    await encoder.writeAudio(silence);
+    for (let index = 0; index < 3; index++) await encoder.addFrame(canvas, index);
+    encoder.cancel();
+    await expect(encoder.addFrame(canvas, 3)).rejects.toMatchObject({ code: 'CANCELLED' });
+    await expect(encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
+    releaseAll();
+  });
+});

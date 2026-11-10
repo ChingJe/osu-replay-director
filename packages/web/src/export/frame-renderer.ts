@@ -11,8 +11,6 @@ import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
-import { createProfiler } from './export-profile.ts';
-import type { ExportProfiler } from './export-profile.ts';
 import type { FrameSource } from './frame-source.ts';
 import { createRgbaReader } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
@@ -30,8 +28,7 @@ export interface FrameRenderer {
   render(index: number): Promise<void>;
   /**
    * Where ffmpeg's frames come from: the canvas read back top row first, as YUV 4:2:0 in
-   * `layout` when the GPU can pack it (and the size suits), else as `rgba`. A frame's array is
-   * reused two reads later: a frame may still be on its way while the next is read, never two.
+   * `layout` when the GPU can pack it (and the size suits), else as `rgba`.
    */
   frameSource(layout: YuvLayout): FrameSource;
   /**
@@ -50,8 +47,7 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
   /** The read-back of `frameSource`. */
-  private readback: { reader: FrameReader } | null = null;
-  private readonly profiler: ExportProfiler;
+  private reader: FrameReader | null = null;
   private disposed = false;
 
   constructor(
@@ -59,9 +55,7 @@ class ExportFrameRenderer implements FrameRenderer {
     host: HTMLElement,
     game: GameRenderer,
     scenes: ReadonlyMap<SceneKind, SceneView>,
-    profiler: ExportProfiler,
   ) {
-    this.profiler = profiler;
     this.host = host;
     this.game = game;
     this.canvas = game.canvas;
@@ -106,7 +100,7 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   frameSource(layout: YuvLayout): FrameSource {
-    this.readback?.reader.dispose();
+    this.reader?.dispose();
     // The renderer only starts on WebGL 2.
     const gl = this.game.pixiRenderer.gl as WebGL2RenderingContext;
     const { width, height } = this.size;
@@ -114,33 +108,20 @@ class ExportFrameRenderer implements FrameRenderer {
     const reader =
       (testWantsRgbaFrames() ? null : createYuvReader(gl, width, height, layout, forget)) ??
       createRgbaReader(gl, width, height, forget);
-    // Kept between frames: at 1080p an `rgba` frame is 8 MB, too much to allocate for every
-    // frame. Two frames turn about because the encoder reads the next frame while the one
-    // before is still being sent to the main process.
-    const frames: [Uint8Array, Uint8Array] = [
-      new Uint8Array(reader.frameBytes),
-      new Uint8Array(reader.frameBytes),
-    ];
-    this.readback = { reader };
-    let next: 0 | 1 = 0;
+    this.reader = reader;
     return {
       format: reader.format,
-      read: () => {
-        const pixels = frames[next];
-        next = next === 0 ? 1 : 0;
-        // Measuring: the wait for the drawing to finish on the GPU is told from the copy that follows.
-        if (this.profiler.enabled) this.profiler.time('gpu', () => gl.finish());
-        this.profiler.time('readback', () => reader.read(pixels));
-        return pixels.buffer as ArrayBuffer;
-      },
+      readAhead: reader.readAhead,
+      start: () => reader.start(),
+      finish: (into) => reader.finish(into),
     };
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.readback?.reader.dispose();
-    this.readback = null;
+    this.reader?.dispose();
+    this.reader = null;
     this.renderer.dispose();
     for (const view of this.scenes.values()) view.destroy();
     this.game.destroy();
@@ -174,10 +155,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
   return views;
 }
 
-export async function createFrameRenderer(
-  loaded: LoadedExport,
-  profiler: ExportProfiler = createProfiler(false),
-): Promise<FrameRenderer> {
+export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
   const { job } = loaded;
   // The canvas needs a place in the page; the window is small and never shown.
   const host = document.createElement('div');
@@ -194,7 +172,7 @@ export async function createFrameRenderer(
       theme: job.look.theme,
     });
     const scenes = await createScenes(loaded);
-    return new ExportFrameRenderer(loaded, host, game, scenes, profiler);
+    return new ExportFrameRenderer(loaded, host, game, scenes);
   } catch (error) {
     game?.destroy();
     host.remove();

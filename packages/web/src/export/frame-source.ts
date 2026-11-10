@@ -1,18 +1,24 @@
 /**
  * Where the ffmpeg encoder gets its frames from: the renderer reads the drawn canvas back in
  * the format the encoder asks for when it can (YUV 4:2:0 made on the GPU), else as `rgba`.
+ * A read is made in two parts so that the GPU can work on later frames meanwhile: `start` asks
+ * for the canvas as it is now, `finish` waits for the bytes of the oldest read.
  */
 
 import type { RawFrameFormat, YuvLayout } from '@ord/core';
 
 export interface FrameSource {
-  /** The format `read` gives. */
+  /** The format of the frames. */
   readonly format: RawFrameFormat['pixelFormat'];
   /**
-   * Reads the canvas as drawn now, top row first. The buffer may be reused from the call before
-   * last (one frame is sent while the next is read).
+   * How many reads may be started before the oldest is finished: 0 for a source that reads at
+   * `start`, else the GPU's frames in the making.
    */
-  read(canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number): ArrayBuffer;
+  readonly readAhead: number;
+  /** Starts reading the canvas as drawn now (top row first). */
+  start(canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number): void;
+  /** Waits for the oldest read to be done and copies its bytes to `into`. */
+  finish(into: Uint8Array): Promise<void>;
 }
 
 /** Makes the source for an encoder that takes YUV frames in `layout` (it may give `rgba` instead). */

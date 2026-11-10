@@ -568,6 +568,21 @@ describe('ExportQueue: ffmpeg', () => {
     expect(await readdir(options().tempFolder)).toEqual([]);
   });
 
+  it('hands frames to ffmpeg in the order the calls were made, however many are on their way', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(item.id, format);
+    // Three calls without waiting for an answer (the render window sends up to three), told
+    // apart by their sizes.
+    const calls = [1, 2, 3].map((frames) =>
+      queue.writeFrames(item.id, new Uint8Array(frameBytes * frames)),
+    );
+    await Promise.all(calls);
+    expect(ffmpeg.frames).toEqual([frameBytes, frameBytes * 2, frameBytes * 3]);
+  });
+
   it('fails the job with ffmpeg’s error and rejects the write with it', async () => {
     const queue = await openQueue();
     const item = await queue.enqueue(ffmpegJob());

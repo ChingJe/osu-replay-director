@@ -23,6 +23,7 @@ import {
 import type { YuvLayout } from '@ord/core';
 import { createFlipTarget } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
+import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
 
 const float = (value: number): string => value.toFixed(8);
 
@@ -155,7 +156,7 @@ export function createYuvReader(
   const complete = gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
-  const dispose = (): void => {
+  const release = (): void => {
     flip?.dispose();
     if (program) gl.deleteProgram(program);
     gl.deleteTexture(texture);
@@ -163,7 +164,7 @@ export function createYuvReader(
     gl.deleteVertexArray(vao);
   };
   if (!flip || !program || !complete) {
-    dispose();
+    release();
     done();
     return null;
   }
@@ -171,7 +172,8 @@ export function createYuvReader(
   const size = gl.getUniformLocation(program, 'uSize');
   const frameBytes = (width * height * 3) / 2;
 
-  const read = (into: Uint8Array): void => {
+  /** Copies the canvas, packs it, and leaves the packed frame as the framebuffer to read from. */
+  const pack = (): void => {
     flip.capture();
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
     gl.viewport(0, 0, packedWidth, packedHeight);
@@ -188,23 +190,51 @@ export function createYuvReader(
     gl.uniform1i(frame, 0);
     gl.uniform2i(size, width, height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
-    gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, into);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindVertexArray(null);
     gl.useProgram(null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    done();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
   };
 
-  // One pass before the first frame, so that a GPU that cannot do it is found out here.
-  const trial = new Uint8Array(frameBytes);
+  // One pass before the first frame, read at once, so that a GPU that cannot do it is found out here.
   gl.getError();
-  read(trial);
+  pack();
+  gl.readPixels(
+    0,
+    0,
+    packedWidth,
+    packedHeight,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(frameBytes),
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  done();
   if (gl.getError() !== gl.NO_ERROR) {
-    dispose();
-    done();
+    release();
     return null;
   }
-  return { format: layout, frameBytes, read, dispose };
+  const ring = createReadbackRing(gl, frameBytes, READ_AHEAD + 1);
+  done();
+  return {
+    format: layout,
+    frameBytes,
+    readAhead: READ_AHEAD,
+    start() {
+      pack();
+      ring.start(() =>
+        gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, 0),
+      );
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      done();
+    },
+    async finish(into) {
+      await ring.finish(into);
+      done();
+    },
+    dispose() {
+      ring.dispose();
+      release();
+    },
+  };
 }

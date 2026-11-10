@@ -108,3 +108,20 @@ describe.each(['yuv420p', 'nv12'] as const)('the frame packed as %s on the GPU',
     expect(result.packed).toBe(false);
   });
 });
+
+describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
+  'the frames read back %s a few at a time',
+  (layout) => {
+    it('come back in the colours they were drawn in, in order', async () => {
+      const result = await page.evaluate(
+        (options) => (window as unknown as ReadbackHooks).ordRingTest(options),
+        { width: 256, height: 128, layout, frames: 24 },
+      );
+      expect(result.wrong).toEqual([]);
+      // The reads were really on their way together.
+      expect(result.readAhead).toBeGreaterThanOrEqual(2);
+      expect(result.maxPending).toBe(result.readAhead + 1);
+      expect(launched.consoleErrors).toEqual([]);
+    });
+  },
+);

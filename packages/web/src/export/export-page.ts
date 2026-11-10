@@ -122,7 +122,7 @@ async function runJob(work: ExportWork): Promise<void> {
       },
     });
     recordAudioHash(id, pcm.channels);
-    renderer = await createFrameRenderer(loaded, profiler);
+    renderer = await createFrameRenderer(loaded);
     await encoder.writeAudio(pcm);
     meter.enter('video');
     await report(true);

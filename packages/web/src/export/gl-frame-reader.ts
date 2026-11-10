@@ -2,15 +2,18 @@
  * Reads the frame drawn on a WebGL 2 canvas back for ffmpeg, top row first, on the GPU as far
  * as it goes. WebGL reads the bottom row first, so the picture is turned over while it is
  * copied to a texture of the frame's size (`blitFramebuffer` with a flipped destination, the
- * `FlipTarget`); `readPixels` then writes straight into the array to send: no row-by-row copy
- * in JavaScript. A reader for `rgba` reads that copy; the YUV reader (`yuv-pack.ts`) packs it
- * into 4:2:0 first.
+ * `FlipTarget`); `readPixels` then writes into a pixel buffer without waiting (`start`), and the
+ * bytes are copied out when the GPU has passed a fence behind it (`finish`, see
+ * `gl-readback-ring.ts`): no row-by-row copy in JavaScript, and the GPU draws the next frames
+ * while the CPU works on this one. A reader for `rgba` reads that copy; the YUV reader
+ * (`yuv-pack.ts`) packs it into 4:2:0 first.
  *
  * The readers use the context behind the renderer's back; `done` is called after each use so
  * that the renderer can forget what it knew of the context's state.
  */
 
 import type { YuvLayout } from '@ord/core';
+import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
 
 /** What a reader reads: `rgba`, or YUV 4:2:0 in a layout. */
 export type FrameFormat = 'rgba' | YuvLayout;
@@ -19,8 +22,12 @@ export interface FrameReader {
   readonly format: FrameFormat;
   /** Bytes of one frame in `format`. */
   readonly frameBytes: number;
-  /** Reads the canvas as it is now into `into` (`frameBytes` long), top row first. */
-  read(into: Uint8Array): void;
+  /** How many reads may be started before the oldest is finished. */
+  readonly readAhead: number;
+  /** Starts reading the canvas as it is now, top row first; the GPU does it while the CPU goes on. */
+  start(): void;
+  /** Waits for the oldest read to be done and copies its `frameBytes` to `into`. */
+  finish(into: Uint8Array): Promise<void>;
   dispose(): void;
 }
 
@@ -80,19 +87,30 @@ export function createRgbaReader(
   done: () => void,
 ): FrameReader {
   const target = createFlipTarget(gl, width, height);
+  if (!target) {
+    done();
+    throw new Error('The frame read-back buffer is not complete.');
+  }
+  const frameBytes = width * height * 4;
+  const ring = createReadbackRing(gl, frameBytes, READ_AHEAD + 1);
   done();
-  if (!target) throw new Error('The frame read-back buffer is not complete.');
   return {
     format: 'rgba',
-    frameBytes: width * height * 4,
-    read(into) {
+    frameBytes,
+    readAhead: READ_AHEAD,
+    start() {
       target.capture();
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, into);
+      ring.start(() => gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       done();
     },
+    async finish(into) {
+      await ring.finish(into);
+      done();
+    },
     dispose() {
+      ring.dispose();
       target.dispose();
     },
   };

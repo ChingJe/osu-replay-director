@@ -79,10 +79,12 @@ async function readbackTest(options: ReadbackOptions): Promise<ReadbackResult> {
   const before = readRowByRow(gl, width, height);
   const reader = createRgbaReader(gl, width, height, () => {});
   const after = new Uint8Array(width * height * 4);
-  reader.read(after);
+  reader.start();
+  await reader.finish(after);
   // A second read gives the same again (the reader leaves nothing behind).
   const again = new Uint8Array(width * height * 4);
-  reader.read(again);
+  reader.start();
+  await reader.finish(again);
   reader.dispose();
   return {
     differing: countDifferences(before, after) + countDifferences(after, again),
@@ -120,8 +122,10 @@ async function yuvTest(options: YuvOptions): Promise<YuvResult> {
   if (!reader) return { packed: false, bytes: '', differing: 0 };
   const first = new Uint8Array(reader.frameBytes);
   const second = new Uint8Array(reader.frameBytes);
-  reader.read(first);
-  reader.read(second);
+  reader.start();
+  await reader.finish(first);
+  reader.start();
+  await reader.finish(second);
   reader.dispose();
   return {
     packed: reader.format === layout,
@@ -130,11 +134,88 @@ async function yuvTest(options: YuvOptions): Promise<YuvResult> {
   };
 }
 
+export interface RingOptions extends ReadbackOptions {
+  layout: 'rgba' | YuvLayout;
+  frames: number;
+}
+
+export interface RingResult {
+  /** The frames whose bytes were not the colour they were drawn in. */
+  wrong: number[];
+  readAhead: number;
+  /** The most reads that were started and not finished at once. */
+  maxPending: number;
+}
+
+/** The colour frame `k` is drawn in. */
+const colourOf = (k: number): [number, number, number] => [
+  (k * 37 + 20) % 256,
+  (k * 91 + 50) % 256,
+  (k * 53 + 90) % 256,
+];
+
+/**
+ * Draws frames of different flat colours and reads them back the way the encoder does (the
+ * oldest finished after `readAhead` newer ones are started): every frame must come back in the
+ * colour it was drawn in, not in that of a later frame that reused its buffer.
+ */
+async function ringTest(options: RingOptions): Promise<RingResult> {
+  const { width, height, layout, frames } = options;
+  const gl = plainContext(width, height);
+  const forget = (): void => {};
+  const reader =
+    layout === 'rgba'
+      ? createRgbaReader(gl, width, height, forget)
+      : createYuvReader(gl, width, height, layout, forget);
+  if (!reader) throw new Error('The reader was refused.');
+  const into = new Uint8Array(reader.frameBytes);
+  const wrong: number[] = [];
+  const pending: number[] = [];
+  let maxPending = 0;
+  const check = (k: number): void => {
+    const [r, g, b] = colourOf(k);
+    if (layout === 'rgba') {
+      const last = into.length - 4;
+      const ok = [0, last].every(
+        (at) => into[at] === r && into[at + 1] === g && into[at + 2] === b && into[at + 3] === 255,
+      );
+      if (!ok) wrong.push(k);
+      return;
+    }
+    const luma = 16 + 219 * (0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255));
+    const ok = [0, width * height - 1].every((at) => Math.abs((into[at] ?? 0) - luma) <= 1);
+    if (!ok) wrong.push(k);
+  };
+  const finishOldest = async (): Promise<void> => {
+    const k = pending.shift() as number;
+    await reader.finish(into);
+    check(k);
+  };
+  for (let k = 0; k < frames; k++) {
+    const [r, g, b] = colourOf(k);
+    gl.clearColor(r / 255, g / 255, b / 255, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    reader.start();
+    pending.push(k);
+    maxPending = Math.max(maxPending, pending.length);
+    while (pending.length > reader.readAhead) await finishOldest();
+  }
+  while (pending.length > 0) await finishOldest();
+  const { readAhead } = reader;
+  reader.dispose();
+  return { wrong, readAhead, maxPending };
+}
+
 /** The entry points the test calls through `page.evaluate`. */
 export interface ReadbackHooks {
   ordReadbackTest(options: ReadbackOptions): Promise<ReadbackResult>;
   ordYuvTest(options: YuvOptions): Promise<YuvResult>;
+  ordRingTest(options: RingOptions): Promise<RingResult>;
 }
 
-const hooks: ReadbackHooks = { ordReadbackTest: readbackTest, ordYuvTest: yuvTest };
+const hooks: ReadbackHooks = {
+  ordReadbackTest: readbackTest,
+  ordYuvTest: yuvTest,
+  ordRingTest: ringTest,
+};
 Object.assign(window, hooks);

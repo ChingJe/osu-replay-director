@@ -54,7 +54,8 @@ function memorySink() {
     },
     async writeFrames(data) {
       calls.push(`frames ${data.byteLength}`);
-      frames.push(data);
+      // The encoder reuses its buffers once a frame is answered: keep what it was.
+      frames.push(data.slice(0));
     },
   };
   return { sink, calls, audio, frames, file: () => file };
@@ -67,7 +68,7 @@ function silence(seconds: number): Pcm {
 
 const canvas = (width = WIDTH, height = HEIGHT) => ({ width, height }) as HTMLCanvasElement;
 
-/** A source that gives `rgba` frames read by `read`. */
+/** A source that gives `rgba` frames read by `read` (at the start; the frame is kept for `finish`). */
 const rgbaFrames =
   (
     read: (
@@ -76,7 +77,19 @@ const rgbaFrames =
       height: number,
     ) => ArrayBuffer,
   ): FrameSourceFactory =>
-  () => ({ format: 'rgba', read });
+  () => {
+    const started: ArrayBuffer[] = [];
+    return {
+      format: 'rgba',
+      readAhead: 0,
+      start: (canvas, width, height) => {
+        started.push(read(canvas, width, height));
+      },
+      finish: async (into) => {
+        into.set(new Uint8Array(started.shift() as ArrayBuffer));
+      },
+    };
+  };
 
 describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
   beforeEach(() => {
@@ -312,14 +325,14 @@ describe('the ffmpeg encoder (raw frames)', () => {
     await expect(encoder.writeAudio(pcm)).rejects.toThrow('already');
   });
 
-  it('reads each frame back and sends it, one frame on its way at a time', async () => {
+  it('reads each frame back and sends it, three frames on their way at most', async () => {
     const { sink, calls, frames } = memorySink();
-    let release: () => void = () => {};
+    const releases: Array<() => void> = [];
     const writes: string[] = [];
     sink.writeFrames = (data) => {
       writes.push(`frame ${new Uint8Array(data)[0]}`);
       return new Promise<void>((resolve) => {
-        release = resolve;
+        releases.push(resolve);
       });
     };
     let read = 0;
@@ -332,24 +345,25 @@ describe('the ffmpeg encoder (raw frames)', () => {
       }),
     );
     await encoder.writeAudio(silence(0.1));
-    await encoder.addFrame(canvas(), 0);
-    let second = false;
-    const next = encoder.addFrame(canvas(), 1).then(() => {
-      second = true;
+    for (let index = 0; index < 3; index++) await encoder.addFrame(canvas(), index);
+    expect(writes).toEqual(['frame 0', 'frame 1', 'frame 2']);
+    let fourth = false;
+    const next = encoder.addFrame(canvas(), 3).then(() => {
+      fourth = true;
     });
     await sleep(10);
-    // Frame 1 is read at once but waits for frame 0 to be taken.
-    expect([read, second, writes]).toEqual([2, false, ['frame 0']]);
-    release();
+    // Frame 3 is read at once but waits for one of the three to be taken.
+    expect([read, fourth, writes.length]).toEqual([4, false, 3]);
+    releases[0]?.();
     await next;
-    expect(writes).toEqual(['frame 0', 'frame 1']);
+    expect(writes).toEqual(['frame 0', 'frame 1', 'frame 2', 'frame 3']);
     let finished = false;
     const finish = encoder.finish().then(() => {
       finished = true;
     });
     await sleep(10);
     expect(finished).toBe(false);
-    release();
+    for (const release of releases) release();
     await finish;
     expect(calls.filter((call) => call.startsWith('frames'))).toEqual([]);
     expect(frames).toEqual([]);
@@ -372,18 +386,27 @@ describe('the ffmpeg encoder (raw frames)', () => {
         await encoder.addFrame(canvas(), index);
       }
       await encoder.finish();
-      return { sent: frames.map((data) => [...new Uint8Array(data)]), report: profiler.report() };
+      return {
+        sent: frames.map((data) => [...new Uint8Array(data).subarray(0, 16)]),
+        report: profiler.report(),
+      };
     };
     const measured = await run(true);
     const plain = await run(false);
     expect(measured.sent).toEqual(plain.sent);
     expect(plain.report).toBeNull();
-    expect(measured.report?.counters).toEqual({ frames: 5, sends: 5, bytes: 80, maxInFlight: 1 });
+    expect(measured.report?.counters).toEqual({
+      frames: 5,
+      sends: 5,
+      bytes: 5 * WIDTH * HEIGHT * 4,
+      maxInFlight: 1,
+    });
     expect(Object.keys(measured.report?.series ?? {}).sort()).toEqual([
       'frame',
       'invoke',
       'read',
       'rtt',
+      'start',
       'wait',
     ]);
     expect(measured.report?.series.rtt).toHaveLength(5);
@@ -401,7 +424,12 @@ describe('the ffmpeg encoder (raw frames)', () => {
         sink,
         (layout) => {
           asked.push(layout);
-          return { format, read: () => new ArrayBuffer(8) };
+          return {
+            format,
+            readAhead: 0,
+            start: () => {},
+            finish: async () => {},
+          };
         },
       );
       await made.writeAudio(silence(0.01));

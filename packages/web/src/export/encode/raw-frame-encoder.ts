@@ -2,13 +2,18 @@
  * The ffmpeg encoder's side in the render window: the mix goes to the main process as 32-bit
  * float little-endian interleaved stereo (a temporary file ffmpeg reads), then ffmpeg is started
  * and each frame is read back from the canvas (top row first; YUV 4:2:0 made on the GPU in the
- * layout the encoder takes when that can be done, else `rgba`) and sent on. One frame
- * is on its way to the main process while the next is drawn; `addFrame` waits for the one
- * before, so ffmpeg's pace holds the drawing back.
+ * layout the encoder takes when that can be done, else `rgba`) and sent on.
+ *
+ * Frames move through three stages that overlap: the GPU makes a frame ready while later ones
+ * are drawn (a read is started at `addFrame` and finished `readAhead` frames later), and up to
+ * `MAX_FRAMES_IN_FLIGHT` frames are on their way to the main process at once. The main process
+ * writes them to ffmpeg in the order they were sent. Each frame has a buffer of its own until
+ * its send is answered, so a frame cannot change while it is on its way. When the sends are
+ * all in flight, `addFrame` waits for one to be answered: ffmpeg's pace holds the drawing back.
  */
 
 import type { ExportJob } from '@ord/core';
-import { EXPORT_SAMPLE_RATE, encoderYuvLayout } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, encoderYuvLayout, rawFrameBytes } from '@ord/core';
 import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-types.ts';
 import { createProfiler } from '../export-profile.ts';
@@ -19,19 +24,29 @@ import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 /** The audio goes to the main process in pieces of this size. */
 const AUDIO_WRITE_BYTES = 4 * 1024 * 1024;
 
+/** The most frames that are on their way to the main process at once. */
+export const MAX_FRAMES_IN_FLIGHT = 3;
+
 /** Draws the canvas onto a 2D canvas of the same size and reads that (any kind of canvas works). */
 function canvasFrameSource(): FrameSource {
   let reader: OffscreenCanvasRenderingContext2D | null = null;
+  const started: Uint8ClampedArray[] = [];
   return {
     format: 'rgba',
-    read(canvas, width, height) {
+    readAhead: 0,
+    start(canvas, width, height) {
       if (!reader || reader.canvas.width !== width || reader.canvas.height !== height) {
         reader = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
         if (!reader) throw new Error('A 2D canvas is not available to read the frames.');
       }
       reader.clearRect(0, 0, width, height);
       reader.drawImage(canvas, 0, 0);
-      return reader.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
+      started.push(reader.getImageData(0, 0, width, height).data);
+    },
+    async finish(into) {
+      const data = started.shift();
+      if (!data) throw new Error('No frame was read.');
+      into.set(data);
     },
   };
 }
@@ -69,24 +84,61 @@ export function createRawFrameEncoder(
   let started = false;
   let nextFrame = 0;
   let cancelled = false;
-  /** The frame on its way to the main process. */
-  let sending: Promise<void> = Promise.resolve();
-
-  /** Hands frame `index` to the main process; the time it takes to answer is its `rtt`. */
-  function send(pixels: ArrayBuffer, index: number): Promise<void> {
-    if (!profiler.enabled) return sink.writeFrames(pixels);
-    profiler.sendStarted(pixels.byteLength);
-    const started = performance.now();
-    // The synchronous part of the call (copying the bytes across) is its `invoke`.
-    const sending = profiler.time('invoke', () => sink.writeFrames(pixels));
-    return sending.finally(() => {
-      profiler.sendEnded();
-      profiler.record(index, 'rtt', performance.now() - started);
-    });
-  }
+  /** The numbers of the frames whose reads are started, oldest first. */
+  const reading: number[] = [];
+  /** The sends that are not answered yet. */
+  const sends = new Set<Promise<void>>();
+  /** The first send that failed; reported by the next call. */
+  let failure: { error: unknown } | null = null;
+  /** Buffers not in use; one more is made when none is free. */
+  const free: Uint8Array[] = [];
 
   function check(): void {
     if (cancelled) throw new IpcCallError('CANCELLED', 'The export was cancelled.');
+    // A failed send is reported by the next call (or `finish`), not as an unhandled rejection.
+    if (failure) throw failure.error;
+  }
+
+  /** Hands frame `index` to the main process; the time it takes to answer is its `rtt`. */
+  function send(buffer: Uint8Array, index: number): void {
+    const bytes = buffer.buffer as ArrayBuffer;
+    let sending: Promise<void>;
+    if (profiler.enabled) {
+      profiler.sendStarted(bytes.byteLength);
+      const sentAt = performance.now();
+      // The synchronous part of the call (copying the bytes across) is its `invoke`.
+      const answer = profiler.time('invoke', () => sink.writeFrames(bytes));
+      sending = answer.finally(() => {
+        profiler.sendEnded();
+        profiler.record(index, 'rtt', performance.now() - sentAt);
+      });
+    } else {
+      sending = sink.writeFrames(bytes);
+    }
+    const settled: Promise<void> = sending
+      .catch((error: unknown) => {
+        failure ??= { error };
+      })
+      .finally(() => {
+        sends.delete(settled);
+        free.push(buffer);
+      });
+    sends.add(settled);
+  }
+
+  /** Finishes the oldest read and sends its frame, after waiting for a place among the sends. */
+  async function sendOldest(frameSource: FrameSource): Promise<void> {
+    const index = reading.shift();
+    if (index === undefined) return;
+    const buffer =
+      free.pop() ??
+      new Uint8Array(rawFrameBytes({ width, height, pixelFormat: frameSource.format }));
+    await profiler.timeAsync('read', () => frameSource.finish(buffer));
+    await profiler.timeAsync('wait', async () => {
+      while (sends.size >= MAX_FRAMES_IN_FLIGHT) await Promise.race(sends);
+    });
+    check();
+    send(buffer, index);
   }
 
   return {
@@ -116,17 +168,16 @@ export function createRawFrameEncoder(
       }
       nextFrame++;
       const frameSource = source;
-      const pixels = profiler.time('read', () => frameSource.read(canvas, width, height));
-      await profiler.timeAsync('wait', () => sending);
-      check();
-      sending = send(pixels, index);
-      // A failed send is reported by the next call (or `finish`), not as an unhandled rejection.
-      sending.catch(() => {});
+      profiler.time('start', () => frameSource.start(canvas, width, height));
+      reading.push(index);
+      while (reading.length > frameSource.readAhead) await sendOldest(frameSource);
     },
 
     async finish() {
       check();
-      await sending;
+      const frameSource = source;
+      while (frameSource && reading.length > 0) await sendOldest(frameSource);
+      while (sends.size > 0) await Promise.all(sends);
       check();
     },
 
