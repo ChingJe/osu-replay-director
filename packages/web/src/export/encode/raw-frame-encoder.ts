@@ -107,7 +107,7 @@ export function createRawFrameEncoder(
       profiler.sendStarted(bytes.byteLength);
       const sentAt = performance.now();
       // The synchronous part of the call (copying the bytes across) is its `invoke`.
-      const answer = profiler.time('invoke', () => sink.writeFrames(bytes));
+      const answer = profiler.time('invoke', () => sink.writeFrames(bytes), index);
       sending = answer.finally(() => {
         profiler.sendEnded();
         profiler.record(index, 'rtt', performance.now() - sentAt);
@@ -133,10 +133,14 @@ export function createRawFrameEncoder(
     const buffer =
       free.pop() ??
       new Uint8Array(rawFrameBytes({ width, height, pixelFormat: frameSource.format }));
-    await profiler.timeAsync('read', () => frameSource.finish(buffer));
-    await profiler.timeAsync('wait', async () => {
-      while (sends.size >= MAX_FRAMES_IN_FLIGHT) await Promise.race(sends);
-    });
+    await profiler.timeAsync('read', () => frameSource.finish(buffer), index);
+    await profiler.timeAsync(
+      'wait',
+      async () => {
+        while (sends.size >= MAX_FRAMES_IN_FLIGHT) await Promise.race(sends);
+      },
+      index,
+    );
     check();
     send(buffer, index);
   }
@@ -168,7 +172,7 @@ export function createRawFrameEncoder(
       }
       nextFrame++;
       const frameSource = source;
-      profiler.time('start', () => frameSource.start(canvas, width, height));
+      profiler.time('start', () => frameSource.start(canvas, width, height), index);
       reading.push(index);
       while (reading.length > frameSource.readAhead) await sendOldest(frameSource);
     },

@@ -46,6 +46,31 @@ describe('the export profiler', () => {
     clock.mockRestore();
   });
 
+  it('records work done for an earlier frame under that frame, and adds up a frame’s own pieces', async () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const profiler = createProfiler(true);
+    profiler.beginFrame(5);
+    // Frame 5 is being drawn; this is the read-back of frame 3, twice (two pieces of work).
+    profiler.time(
+      'read',
+      () => {
+        now += 4;
+      },
+      3,
+    );
+    await profiler.timeAsync(
+      'read',
+      async () => {
+        now += 1;
+      },
+      3,
+    );
+    const report = profiler.report();
+    expect(report?.series.read).toEqual([0, 0, 0, 5, 0, 0]);
+    clock.mockRestore();
+  });
+
   it('counts the sends exactly, and the most that were on their way at once', () => {
     const profiler = createProfiler(true);
     profiler.sendStarted(100);

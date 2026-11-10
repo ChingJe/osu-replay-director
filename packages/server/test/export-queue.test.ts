@@ -707,7 +707,7 @@ describe('ExportQueue: measuring mode', () => {
     const rows = (await readFile(path.join(logs, `export-profile-${item.id}.csv`), 'utf8'))
       .trimEnd()
       .split('\n');
-    expect(rows[0]).toBe('frame,render.draw,main.arrive,main.pipe');
+    expect(rows[0]).toBe('frame,render.draw,main.arrive_by_call,main.pipe_by_call');
     expect(rows).toHaveLength(4);
     // The calls were made 5 ms (at least) before they arrived.
     expect(Number(rows[1]!.split(',')[2])).toBeGreaterThanOrEqual(5);

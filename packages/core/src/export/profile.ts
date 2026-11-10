@@ -81,14 +81,15 @@ export function profileSummaryText(sides: {
   const lines = ['Export profile'];
   if (sides.render) lines.push(...sideLines('Render window', sides.render));
   else lines.push('Render window: no report.');
-  if (sides.main) lines.push(...sideLines('Main process', sides.main));
-  else lines.push('Main process: no report.');
+  if (sides.main) {
+    lines.push(...sideLines('Main process (one entry per write call, not per frame)', sides.main));
+  } else lines.push('Main process: no report.');
   return `${lines.join('\n')}\n`;
 }
 
 /**
  * The per-frame table as CSV: a row per frame, a column per series (`render.<step>` then
- * `main.<step>`); a frame a series has no value for is left empty.
+ * `main.<step>_by_call`, whose rows are write calls); a frame a series has no value for is left empty.
  */
 export function profileCsv(sides: {
   render: ProfileSide | null;
@@ -101,7 +102,9 @@ export function profileCsv(sides: {
   ] as const) {
     if (!side) continue;
     for (const [name, values] of Object.entries(side.series)) {
-      columns.push([`${prefix}.${name}`, values]);
+      // The main process's series have an entry per write call; a call carries one frame, but
+      // the name says what the index is.
+      columns.push([prefix === 'main' ? `main.${name}_by_call` : `${prefix}.${name}`, values]);
     }
   }
   const rows = Math.max(0, ...columns.map(([, values]) => values.length));

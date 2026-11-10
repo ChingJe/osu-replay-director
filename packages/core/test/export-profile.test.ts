@@ -33,6 +33,8 @@ describe('profileSummaryText', () => {
   it('has a table per side and every counter', () => {
     const text = profileSummaryText({ render, main });
     expect(text).toContain('Render window');
+    // The main process's entries are by write call.
+    expect(text).toContain('Main process (one entry per write call');
     expect(text).toMatch(/draw\s+2\.000\s+2\.000\s+3\.000\s+3\.000/);
     expect(text).toMatch(/arrive\s+4\.500/);
     expect(text).toContain('frames: 3');
@@ -50,7 +52,7 @@ describe('profileSummaryText', () => {
 describe('profileCsv', () => {
   it('has a row per frame and a column per series, empty where a series ends early', () => {
     expect(profileCsv({ render, main }).trimEnd().split('\n')).toEqual([
-      'frame,render.draw,render.read,main.arrive',
+      'frame,render.draw,render.read,main.arrive_by_call',
       '0,1.000,0.500,4.000',
       '1,2.000,0.250,5.000',
       '2,3.000,0.125,',

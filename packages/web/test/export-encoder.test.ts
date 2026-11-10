@@ -444,6 +444,40 @@ describe('the ffmpeg encoder (raw frames)', () => {
     expect(asked).toEqual(['yuv420p', 'nv12', 'nv12']);
   });
 
+  it('puts each step of the profile under the frame it was done for, also those finished last', async () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { sink } = memorySink();
+    const profiler = createProfiler(true);
+    // Frame k takes 100 × (k + 1) ms to be read; three frames are read ahead.
+    let issued = 0;
+    const started: number[] = [];
+    const encoder = createRawFrameEncoder(
+      ffmpegJob(),
+      sink,
+      () => ({
+        format: 'rgba',
+        readAhead: 2,
+        start: () => {
+          started.push(issued++);
+        },
+        finish: async () => {
+          now += 100 * ((started.shift() ?? 0) + 1);
+        },
+      }),
+      profiler,
+    );
+    await encoder.writeAudio(silence(0.1));
+    for (let index = 0; index < 6; index++) {
+      profiler.beginFrame(index);
+      await encoder.addFrame(canvas(), index);
+    }
+    await encoder.finish();
+    const report = profiler.report();
+    clock.mockRestore();
+    expect(report?.series.read).toEqual([100, 200, 300, 400, 500, 600]);
+  });
+
   it('reports a failed send on the next call', async () => {
     const { sink } = memorySink();
     sink.writeFrames = async () => {

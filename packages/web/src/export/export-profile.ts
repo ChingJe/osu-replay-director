@@ -11,11 +11,15 @@ export interface ExportProfiler {
   readonly enabled: boolean;
   /** Frame `index` starts; the time since the frame before started is that frame's `frame` step. */
   beginFrame(index: number): void;
-  /** Runs `work` and records its time as `step` of the current frame. */
-  time<T>(step: string, work: () => T): T;
+  /**
+   * Runs `work` and records its time as `step` of frame `index` (default: the frame being
+   * drawn). Work on another frame's behalf (the read-back and send of an earlier frame) says
+   * whose.
+   */
+  time<T>(step: string, work: () => T, index?: number): T;
   /** The same for work that finishes later (the time includes the wait). */
-  timeAsync<T>(step: string, work: () => Promise<T>): Promise<T>;
-  /** Records `ms` as `step` of frame `index` (for a step that ends after its frame has moved on). */
+  timeAsync<T>(step: string, work: () => Promise<T>, index?: number): Promise<T>;
+  /** Adds `ms` to `step` of frame `index` (for a step that ends after its frame has moved on). */
   record(index: number, step: string, ms: number): void;
   /** `bytes` are handed to the main process; pairs with `sendEnded` when it has answered. */
   sendStarted(bytes: number): void;
@@ -45,8 +49,7 @@ class Recording implements ExportProfiler {
     this.frames = Math.max(this.frames, index + 1);
   }
 
-  time<T>(step: string, work: () => T): T {
-    const index = this.frame;
+  time<T>(step: string, work: () => T, index = this.frame): T {
     const started = performance.now();
     try {
       return work();
@@ -55,8 +58,7 @@ class Recording implements ExportProfiler {
     }
   }
 
-  async timeAsync<T>(step: string, work: () => Promise<T>): Promise<T> {
-    const index = this.frame;
+  async timeAsync<T>(step: string, work: () => Promise<T>, index = this.frame): Promise<T> {
     const started = performance.now();
     try {
       return await work();
@@ -71,7 +73,7 @@ class Recording implements ExportProfiler {
       series = [];
       this.steps.set(step, series);
     }
-    series[index] = ms;
+    series[index] = (series[index] ?? 0) + ms;
   }
 
   sendStarted(bytes: number): void {
