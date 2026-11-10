@@ -24,7 +24,7 @@ const LEAD_MS = 12_000;
 // The longest stop across the cut is one slow frame, and under the software renderer of the run it
 // varies from 250 to 500 ms between runs of the same code (both plays, whichever is run first), so
 // the long play may be well above the short one before it is worse than it.
-const RATIO = 1.5;
+const RATIO = 2;
 const MARGIN_MS = 100;
 
 /** The user's settings: motion blur on, eight frames of it. */
