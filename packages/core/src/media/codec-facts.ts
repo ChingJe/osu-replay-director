@@ -7,6 +7,7 @@
  */
 
 import { spsOfAvcC } from './h264-sps.ts';
+import { colourOfHvcC } from './hevc-sps.ts';
 import type { ColourFacts, VideoFacts } from './facts.ts';
 
 /** The fields of {@link VideoFacts} a codec record gives. */
@@ -87,7 +88,7 @@ export function hevcDetails(record: Uint8Array): CodecDetails {
     bitDepth: (record[17]! & 7) + 8,
     chroma: chromaOfIdc(record[16]! & 3),
     progressive: null,
-    colour: null,
+    colour: colourOfHvcC(record),
   };
 }
 

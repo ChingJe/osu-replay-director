@@ -38,10 +38,12 @@ export function trackTiming(reader: VideoReader, movie: Mp4Movie, track: Mp4Trac
       counter.add(sample.duration);
     });
   }
-  const length = Math.max(0, counter.ticks - info.start) / info.timescale;
+  // The edit list says how long the track is shown (and the delays it starts with); without one
+  // the track lasts as long as its samples.
+  const samples = Math.max(0, counter.ticks - info.start) / info.timescale;
   return {
     frames: counter.frames,
     frameRate: counter.result(info.timescale),
-    seconds: info.delay + length,
+    seconds: info.editSeconds ?? info.delay + samples,
   };
 }

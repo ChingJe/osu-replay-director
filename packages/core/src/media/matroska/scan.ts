@@ -18,7 +18,14 @@ import type { Track } from './tracks.ts';
 
 /** The most video frames sampled for the frame rate, and the most clusters they are taken from. */
 const SAMPLE_FRAMES = 2000;
-const SAMPLE_CLUSTERS = 4;
+const SAMPLE_CLUSTERS = 64;
+
+/**
+ * Frames at the end of a sample that do not make a run of times: the frames of the clusters not
+ * read can be earlier than the latest in those that were (reordered frames), so the end of a
+ * sample has holes.
+ */
+const REORDER_TAIL = 16;
 
 /** The bytes at the end of the file searched for the last cluster. */
 const TAIL_BYTES = 8 * 1024 * 1024;
@@ -79,22 +86,23 @@ function lastCuedCluster(reader: VideoReader, file: MatroskaFile): number | null
   return last < 0 ? null : file.segment.data + last;
 }
 
-/** Where the last cluster starts, found in the last bytes of the file; null when none looks like one. */
-function lastClusterInTail(reader: VideoReader, file: MatroskaFile): number | null {
+/** Where clusters seem to start in the last bytes of the file, the last first (at most `limit`). */
+function clustersInTail(reader: VideoReader, file: MatroskaFile, limit: number): number[] {
   const start = Math.max(file.segment.data, reader.length - TAIL_BYTES);
   const tail = reader.slice(start, reader.length - start);
-  for (let index = tail.length - CLUSTER_ID.length; index >= 0; index--) {
+  const found: number[] = [];
+  for (let index = tail.length - CLUSTER_ID.length; index >= 0 && found.length < limit; index--) {
     if (!CLUSTER_ID.every((byte, k) => tail[index + k] === byte)) continue;
     try {
       const item = element(reader, start + index, reader.length, true);
       // A cluster starts with its timestamp (after any void or CRC-32 elements).
       const first = reader.u8(item.data);
-      if (item.id === ID.cluster && [0xe7, 0xec, 0xbf].includes(first)) return start + index;
+      if (item.id === ID.cluster && [0xe7, 0xec, 0xbf].includes(first)) found.push(start + index);
     } catch {
       // Not a cluster: bytes of a frame that look like its id.
     }
   }
-  return null;
+  return found;
 }
 
 /** The end of the last frame of any track from the cluster at `from` to the end of the file (timestamp units). */
@@ -170,8 +178,11 @@ export function scanMatroska(
     }
   }
   times.sort((a, b) => a - b);
+  // Unless the whole file was read, the latest times of the sample may be missing frames.
+  const steady =
+    complete || times.length <= 2 * REORDER_TAIL ? times.length : times.length - REORDER_TAIL;
   const counter = new FrameRateCounter();
-  for (let i = 1; i < times.length; i++) counter.add(times[i]! - times[i - 1]!);
+  for (let i = 1; i < steady; i++) counter.add(times[i]! - times[i - 1]!);
   const perSecond = 1e9 / file.scale;
   let frameRate = counter.result(perSecond, 2);
   if (frameRate === null && video !== null && video.defaultDuration > 0) {
@@ -183,9 +194,17 @@ export function scanMatroska(
   let units: number | null =
     file.declared > 0 && Number.isFinite(file.declared) ? file.declared : null;
   if (units === null && file.firstCluster !== null) {
-    const clusterAt = lastCuedCluster(reader, file) ?? lastClusterInTail(reader, file);
-    const end = endFrom(reader, file, clusterAt ?? file.firstCluster, step);
-    units = end > 0 ? end : null;
+    // From the last cluster the cues name, else from the last cluster that has a frame in it
+    // (a recording cut short can end in a cluster that holds none).
+    const cued = lastCuedCluster(reader, file);
+    const candidates = [...(cued === null ? [] : [cued]), ...clustersInTail(reader, file, 8)];
+    for (const at of candidates) {
+      const end = endFrom(reader, file, at, step);
+      if (end > 0) {
+        units = end;
+        break;
+      }
+    }
   }
   if (units === null && times.length > 0) units = times[times.length - 1]! + step;
   const durationMs = units === null ? null : units / unitsPerMs;

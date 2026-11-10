@@ -31,6 +31,8 @@ export interface TrackHead {
   /** Its edit list: the delay of leading empty edits (s) and the media time it starts at (ticks). */
   delay: number;
   start: number;
+  /** How long the edit list shows the track, seconds; null when it has none or does not say. */
+  editSeconds: number | null;
 }
 
 export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number): TrackHead {
@@ -48,6 +50,7 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
   const entry = boxes(reader, stsd.body + 8, stsd.end)[0] ?? null;
   let delay = 0;
   let start = 0;
+  let editSeconds: number | null = null;
   const edts = child(reader, trak, 'edts');
   const elst = edts === null ? null : child(reader, edts, 'elst');
   if (elst !== null) {
@@ -56,6 +59,15 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
     const count = fields.getUint32(4);
     const size = v1 ? 20 : 12;
     const table = entries(reader, elst, elst.body + 8, count, size);
+    // The track is shown for as long as its edits last (an edit of no duration says nothing).
+    let total = 0;
+    let known = movieTimescale > 0 && count > 0;
+    for (let i = 0; i < count; i++) {
+      const duration = v1 ? u64(table, i * size) : table.getUint32(i * size);
+      known &&= duration > 0;
+      total += duration;
+    }
+    editSeconds = known ? total / movieTimescale : null;
     for (let i = 0; i < count; i++) {
       reader.part();
       const at = i * size;
@@ -70,7 +82,17 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
       break;
     }
   }
-  return { id, timescale, handler, name: trackName(reader, trak, hdlr), stbl, entry, delay, start };
+  return {
+    id,
+    timescale,
+    handler,
+    name: trackName(reader, trak, hdlr),
+    stbl,
+    entry,
+    delay,
+    start,
+    editSeconds,
+  };
 }
 
 /** The names programs give every track of a kind, which say nothing about the track. */
