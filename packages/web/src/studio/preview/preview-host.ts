@@ -125,6 +125,8 @@ export class PreviewHost {
   private scenesArrived = false;
   /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
   private preparing: ReturnType<typeof setTimeout> | null = null;
+  /** Whether the clips of the project last looked at have a card or a failure effect. */
+  private needsScenes = false;
   private lastHidden = false;
   private readonly shown = new ShownVideoCache();
   private looks: { scenes: unknown; value: Record<SceneKind, SceneLook> } | null = null;
@@ -249,8 +251,16 @@ export class PreviewHost {
     this.visible = visible;
     this.holder.hidden = !visible;
     this.config.stage.toggleAttribute('data-preview-on', visible && this.renderer !== null);
-    if (visible) void this.start();
-    else this.transport?.pause();
+    if (visible) {
+      void this.start();
+      // Asked for again if the studio was left before the data was.
+      if (this.needsScenes) this.armPrepare();
+    } else {
+      this.transport?.pause();
+      // A preview that is not shown asks the website nothing: the player, or an export, may be
+      // running meanwhile, and its asks are the ones that count.
+      this.disarmPrepare();
+    }
   }
 
   /** The project changed: the picture and the sound follow from the next frame. */
@@ -552,8 +562,22 @@ export class PreviewHost {
    * long as it takes. (A frame that shows one before that still asks, see `askScenes`.)
    */
   private prepareScenes(timeline: EditTimeline): void {
-    if (this.preparing !== null || this.scenes !== null || !needsSceneData(timeline)) return;
-    this.preparing = setTimeout(() => this.askScenes(), PREPARE_SCENES_MS);
+    this.needsScenes = needsSceneData(timeline);
+    if (this.needsScenes) this.armPrepare();
+  }
+
+  /** Waits to ask for the scene data, once, while the preview is shown. */
+  private armPrepare(): void {
+    if (this.preparing !== null || this.scenes !== null || !this.visible) return;
+    this.preparing = setTimeout(() => {
+      this.preparing = null;
+      if (this.visible) this.askScenes();
+    }, PREPARE_SCENES_MS);
+  }
+
+  private disarmPrepare(): void {
+    if (this.preparing !== null) clearTimeout(this.preparing);
+    this.preparing = null;
   }
 
   /** Asks for the scene data when a frame first shows a scene or a failure effect, or `prepareScenes` has. */
@@ -632,7 +656,7 @@ export class PreviewHost {
 
   dispose(): void {
     this.disposed = true;
-    if (this.preparing !== null) clearTimeout(this.preparing);
+    this.disarmPrepare();
     this.measureRest.cancel();
     this.mix?.dispose();
     this.unexpose();

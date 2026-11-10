@@ -135,6 +135,19 @@ describe('the scene data of the preview', () => {
     expect(scenes).not.toHaveBeenCalled();
   });
 
+  it('is not asked for while the preview is not shown, which the player or an export may be running behind, and is when it is shown again', async () => {
+    const { host, scenes } = await started(['gameplay', 'scene']);
+    vi.useFakeTimers();
+    host.tick();
+    // The studio is left before the data was asked for.
+    host.setVisible(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).not.toHaveBeenCalled();
+    host.setVisible(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).toHaveBeenCalledTimes(1);
+  });
+
   it('is not asked for once the host is gone', async () => {
     const { host, scenes } = await started(['gameplay', 'scene']);
     vi.useFakeTimers();
