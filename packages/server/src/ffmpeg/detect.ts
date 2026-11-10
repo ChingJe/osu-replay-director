@@ -8,6 +8,11 @@
  * Linux `/usr/bin`, `/usr/local/bin`, `/snap/bin`. The first that answers `-version` within
  * 5 seconds wins.
  *
+ * Media support (`FfmpegInfo.media`, what converting imported files needs): `-filters` lists
+ * `zscale`, `tonemap`, `bwdif` and `amix`; `-encoders` `libx264`, `libopenh264` and `aac`; HEIC pictures
+ * made of tiles open from ffmpeg 7.1 (a build from git, whose version is a date or a commit
+ * count, is taken as new enough); `ffprobe` is the program of that name in the same folder.
+ *
  * Encoders: `ffmpeg -hide_banner -encoders` lists what the build has (`missing` otherwise);
  * `testEncoders` encodes one black 256x256 frame with each listed hardware encoder
  * (`-f lavfi -i color=black:s=256x256:r=1 -frames:v 1 -c:v <encoder> -f null -`, 10 s at most
@@ -17,8 +22,13 @@
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { FfmpegEncoderSupport, FfmpegInfo, FfmpegVideoEncoder } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS } from '@ord/core';
+import type {
+  FfmpegEncoderSupport,
+  FfmpegInfo,
+  FfmpegMediaSupport,
+  FfmpegVideoEncoder,
+} from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isRecord } from '../fs/json-guards.ts';
@@ -76,6 +86,7 @@ export interface FfmpegLocatorOptions {
 
 const VERSION_TIMEOUT_MS = 5_000;
 const ENCODERS_TIMEOUT_MS = 5_000;
+const FILTERS_TIMEOUT_MS = 5_000;
 const TEST_TIMEOUT_MS = 10_000;
 
 async function isFileOnDisk(file: string): Promise<boolean> {
@@ -153,6 +164,24 @@ function listedEncoders(output: string): Set<string> {
   return names;
 }
 
+/** The filter names listed by `ffmpeg -filters` (` T.. zscale  V->V …` lines). */
+function listedFilters(output: string): Set<string> {
+  const names = new Set<string>();
+  for (const line of output.split(/\r?\n/)) {
+    const match = /^\s*[A-Z.]{3}\s+(\S+)\s/.exec(line);
+    if (match?.[1]) names.add(match[1]);
+  }
+  return names;
+}
+
+/** Whether HEIC pictures made of tiles open with the ffmpeg of `version` (7.1 and later; a git build is taken as new). */
+export function supportsHeic(version: string | null): boolean {
+  const release = /^(\d+)\.(\d+)/.exec(version ?? '');
+  if (release === null) return version !== null;
+  const [major, minor] = [Number(release[1]), Number(release[2])];
+  return major > 7 || (major === 7 && minor >= 1);
+}
+
 function notFound(userChosen: boolean): FfmpegInfo {
   return {
     found: false,
@@ -161,6 +190,7 @@ function notFound(userChosen: boolean): FfmpegInfo {
     version: null,
     encoders: FFMPEG_VIDEO_ENCODERS.map((encoder) => ({ encoder, state: 'missing' })),
     aac: false,
+    media: NO_FFMPEG_MEDIA,
   };
 }
 
@@ -179,24 +209,85 @@ async function probeVersion(
   }
 }
 
-async function readEncoders(
+/** The names a program lists when asked `args` (empty when it fails). */
+async function listed(
   file: string,
   run: RunProgram,
-): Promise<Pick<FfmpegInfo, 'encoders' | 'aac'>> {
-  let listed = new Set<string>();
+  args: readonly string[],
+  timeoutMs: number,
+  parse: (output: string) => Set<string>,
+): Promise<Set<string>> {
   try {
-    const result = await run(file, ['-hide_banner', '-encoders'], {
-      timeoutMs: ENCODERS_TIMEOUT_MS,
-    });
-    if (result.code === 0) listed = listedEncoders(result.stdout);
+    const result = await run(file, args, { timeoutMs });
+    if (result.code === 0) return parse(result.stdout);
   } catch {
-    // Treated as a build without any of the encoders.
+    // Treated as a build without any of them.
   }
+  return new Set();
+}
+
+/** The ffprobe program beside `file` (the ffmpeg program), or null when there is none. */
+async function siblingProbe(
+  file: string,
+  platform: NodeJS.Platform,
+  isFile: (file: string) => Promise<boolean>,
+): Promise<string | null> {
+  const paths = platform === 'win32' ? path.win32 : path.posix;
+  const base = paths.basename(file);
+  const name = /^ffmpeg/i.test(base)
+    ? base.replace(/^ffmpeg/i, 'ffprobe')
+    : platform === 'win32'
+      ? 'ffprobe.exe'
+      : 'ffprobe';
+  const probe = paths.join(paths.dirname(file), name);
+  return (await isFile(probe)) ? probe : null;
+}
+
+async function readCapabilities(
+  file: string,
+  run: RunProgram,
+  version: string,
+  platform: NodeJS.Platform,
+  isFile: (file: string) => Promise<boolean>,
+): Promise<Pick<FfmpegInfo, 'encoders' | 'aac' | 'media'>> {
+  const encodersListed = await listed(
+    file,
+    run,
+    ['-hide_banner', '-encoders'],
+    ENCODERS_TIMEOUT_MS,
+    listedEncoders,
+  );
+  const filtersListed = await listed(
+    file,
+    run,
+    ['-hide_banner', '-filters'],
+    FILTERS_TIMEOUT_MS,
+    listedFilters,
+  );
   const encoders = FFMPEG_VIDEO_ENCODERS.map((encoder): FfmpegEncoderSupport => ({
     encoder,
-    state: !listed.has(encoder) ? 'missing' : encoder === 'libx264' ? 'available' : 'untested',
+    state: !encodersListed.has(encoder)
+      ? 'missing'
+      : encoder === 'libx264'
+        ? 'available'
+        : 'untested',
   }));
-  return { encoders, aac: listed.has('aac') };
+  const media: FfmpegMediaSupport = {
+    filters: {
+      zscale: filtersListed.has('zscale'),
+      tonemap: filtersListed.has('tonemap'),
+      bwdif: filtersListed.has('bwdif'),
+      amix: filtersListed.has('amix'),
+    },
+    encoders: {
+      libx264: encodersListed.has('libx264'),
+      libopenh264: encodersListed.has('libopenh264'),
+      aac: encodersListed.has('aac'),
+    },
+    heic: supportsHeic(version),
+    ffprobe: await siblingProbe(file, platform, isFile),
+  };
+  return { encoders, aac: encodersListed.has('aac'), media };
 }
 
 /**
@@ -219,7 +310,7 @@ export async function locateFfmpeg(options: FfmpegLocatorOptions): Promise<Ffmpe
       path: file,
       userChosen: options.chosen !== null,
       version,
-      ...(await readEncoders(file, options.run)),
+      ...(await readCapabilities(file, options.run, version, platform, isFile)),
     };
   }
   return notFound(options.chosen !== null);

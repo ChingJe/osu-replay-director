@@ -16,6 +16,8 @@ import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';
+import { createMediaInspector } from './media/inspector.ts';
+import type { MediaInspector } from './media/inspector.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
@@ -68,6 +70,8 @@ export interface AppServicesOptions {
   encryption: Encryption;
   /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
+  /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled); the source's own by default. */
+  mediaWorker?: string | URL;
   /**
    * The measuring mode of exports (`ORD_EXPORT_PROFILE=1`): the folder each export's profile is
    * written to. Off when absent.
@@ -99,6 +103,8 @@ export interface AppServices {
   /** The players' profile pictures, downloaded from the website's image host (`osuApi.avatars`). */
   avatars: AvatarStore;
   ffmpeg: FfmpegService;
+  /** Reads the structure of media files in a worker thread and judges them with the user's ffmpeg. */
+  media: MediaInspector;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
@@ -268,6 +274,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
   // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
+  const media = createMediaInspector(
+    options.mediaWorker === undefined ? {} : { workerFile: options.mediaWorker },
+  );
   const exports = await ExportQueue.open({
     file: settingsFile('exportQueue'),
     defaultFolder: options.defaultVideoFolder,
@@ -349,6 +358,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     osuApi,
     avatars,
     ffmpeg,
+    media,
     exports,
     apiCache,
     storage,
@@ -397,6 +407,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       // Writes of projects and settings that were asked for end first.
       await Promise.allSettled([
         exports.close(),
+        media.close(),
         local.close(),
         helperDone,
         projects.idle(),

@@ -157,7 +157,7 @@ Inside `server` the folders are layered the same way
 (`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
 file locks, hashing, zip and JSON guards); `model/` (how the library stores
 beatmap sets, skins and replays), `assets/` (the media files a user adds),
-`helper/`, `ffmpeg/` and `settings/`; `import/`, `installs/` (the local osu!
+`helper/`, `ffmpeg/`, `media/` (the inspection of media files in a worker thread) and `settings/`; `import/`, `installs/` (the local osu!
 installations) and `osu-api/`; `library/`, which composes the model, the
 importer and the installations; then the services `performance/`, `export/`,
 `layout-presets/` and `projects/`. The modules at the top of

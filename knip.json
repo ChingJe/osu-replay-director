@@ -15,7 +15,8 @@
       "entry": ["src/main.ts!", "src/preload.ts!"]
     },
     "packages/server": {
-      "includeEntryExports": true
+      "includeEntryExports": true,
+      "entry": ["src/media/inspect-worker.ts", "test/fixtures/*.mjs"]
     },
     "packages/core": {
       "includeEntryExports": true

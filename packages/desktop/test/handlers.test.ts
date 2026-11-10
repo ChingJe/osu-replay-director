@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { NO_FFMPEG_MEDIA } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   DeleteResult,
@@ -57,6 +58,7 @@ const FFMPEG_INFO: FfmpegInfo = {
   version: '7.1',
   encoders: [{ encoder: 'libx264', state: 'available' }],
   aac: true,
+  media: NO_FFMPEG_MEDIA,
 };
 
 function setup(results: ImportResult[] = []) {

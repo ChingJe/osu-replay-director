@@ -8,7 +8,7 @@ import type {
   FfmpegInfo,
   FileNameValues,
 } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS } from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
 import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
 import type { ExportQueueOptions } from '../src/export/queue.ts';
@@ -81,6 +81,7 @@ const FOUND_FFMPEG: FfmpegInfo = {
     state: encoder === 'libx264' ? 'available' : encoder === 'h264_nvenc' ? 'untested' : 'missing',
   })),
   aac: true,
+  media: NO_FFMPEG_MEDIA,
 };
 
 let root: string;

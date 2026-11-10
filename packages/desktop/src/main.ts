@@ -412,6 +412,8 @@ app
       appVersion: app.getVersion(),
       encryption,
       defaultVideoFolder: defaultVideoFolder(),
+      // Bundled beside this script (build.mjs).
+      mediaWorker: path.join(here, 'media-inspect-worker.mjs'),
       // The measuring mode of exports: each export's timings go to the application's log folder.
       ...(process.env.ORD_EXPORT_PROFILE === '1'
         ? { exportProfileFolder: app.getPath('logs') }

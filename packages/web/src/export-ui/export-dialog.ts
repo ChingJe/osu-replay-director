@@ -13,6 +13,7 @@ import {
   FRAME_RATES,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
+  NO_FFMPEG_MEDIA,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   formatFileName,
@@ -545,6 +546,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
           version: null,
           encoders: [],
           aac: false,
+          media: NO_FFMPEG_MEDIA,
         };
         update();
       });

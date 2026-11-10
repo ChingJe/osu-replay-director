@@ -76,7 +76,6 @@ export function pictureBrandOf(head: Uint8Array): string | null {
   return PICTURE_BRANDS.has(brand) ? brand : null;
 }
 
-/** @internal Used by the media inspection, which the server runs next. */
 /** Whether the file starting with `head` (at least its first 12 bytes) is an MP4 family file. */
 export function isMp4Family(head: Uint8Array): boolean {
   if (head.length < 8) return false;
@@ -142,7 +141,6 @@ function trackHandler(reader: VideoReader, trak: Box): string | null {
   return hdlr === null || hdlr.end - hdlr.body < 12 ? null : reader.fourCC(hdlr.body + 8);
 }
 
-/** @internal Used by the media inspection, which the server runs next. */
 /** The sound tracks of `movie`, described. */
 export function mp4Sounds(reader: VideoReader, movie: Mp4Movie): Mp4Sound[] {
   return movie.sounds.map((track) => soundEntry(reader, track.head.entry!, track.head.name));

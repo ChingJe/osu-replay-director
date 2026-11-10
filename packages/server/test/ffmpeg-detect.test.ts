@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
@@ -7,6 +8,7 @@ import {
   createFfmpegService,
   locateFfmpeg,
   parseFfmpegVersion,
+  supportsHeic,
   runProgram,
   testEncoders,
 } from '../src/ffmpeg/detect.ts';
@@ -33,9 +35,23 @@ const ENCODERS_OUTPUT = [
   ' A....D libopus              libopus Opus (codec opus)',
 ].join('\n');
 
+const FILTERS_OUTPUT = [
+  'Filters:',
+  '  T.. = Timeline support',
+  '  .S. = Slice threading',
+  '  ..C = Command support',
+  '  A = Audio input/output',
+  ' ... amix             N->A       Audio mixing.',
+  ' TS. bwdif            V->V       Deinterlace the input image.',
+  ' ... zscale           V->V       Apply resizing, colorspace and bit depth conversion.',
+  ' T.. tonemap          V->V       Conversion to/from different dynamic ranges.',
+  ' ... scale            V->V       Scale the input video size.',
+].join('\n');
+
 interface FakeProgram {
   version?: string;
   encoders?: string;
+  filters?: string;
   /** Exit code of the version query (default 0). */
   versionCode?: number | null;
   /** Hardware encoders whose one-frame test works. */
@@ -56,6 +72,7 @@ function fakeRun(programs: Record<string, FakeProgram>) {
       return { code: program.versionCode ?? 0, stdout: program.version ?? '', stderr: '' };
     }
     if (args.includes('-encoders')) return { code: 0, stdout: program.encoders ?? '', stderr: '' };
+    if (args.includes('-filters')) return { code: 0, stdout: program.filters ?? '', stderr: '' };
     const encoder = args[args.indexOf('-c:v') + 1] ?? '';
     const works = program.working?.includes(encoder) ?? false;
     return { code: works ? 0 : 1, stdout: '', stderr: works ? '' : 'Cannot load nvcuda.dll' };
@@ -63,12 +80,90 @@ function fakeRun(programs: Record<string, FakeProgram>) {
   return { run, calls };
 }
 
-const FFMPEG: FakeProgram = { version: VERSION_OUTPUT, encoders: ENCODERS_OUTPUT };
+const FFMPEG: FakeProgram = {
+  version: VERSION_OUTPUT,
+  encoders: ENCODERS_OUTPUT,
+  filters: FILTERS_OUTPUT,
+};
 
 function files(...present: string[]) {
   const set = new Set(present);
   return async (file: string) => set.has(file);
 }
+
+describe('what ffmpeg can do for media', () => {
+  const locate = (program: FakeProgram, present: string[] = ['/usr/bin/ffmpeg']) => {
+    const { run } = fakeRun({ '/usr/bin/ffmpeg': program });
+    return locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: { PATH: '/usr/bin' },
+      isFile: files(...present),
+    });
+  };
+
+  it('tells the filters and encoders of the conversions, and finds ffprobe beside ffmpeg', async () => {
+    const full = await locate(FFMPEG, ['/usr/bin/ffmpeg', '/usr/bin/ffprobe']);
+    expect(full.media.ffprobe).toBe('/usr/bin/ffprobe');
+    expect(full.media.filters).toEqual({ zscale: true, tonemap: true, bwdif: true, amix: true });
+    const lean = await locate({
+      version: VERSION_OUTPUT,
+      encoders: ' V....D libopenh264 OpenH264\n A....D aac AAC',
+      filters: ' ... scale V->V Scale\n T.. tonemap V->V Tone',
+    });
+    expect(lean.media).toEqual({
+      filters: { zscale: false, tonemap: true, bwdif: false, amix: false },
+      encoders: { libx264: false, libopenh264: true, aac: true },
+      heic: true,
+      ffprobe: null,
+    });
+  });
+
+  it('finds ffprobe.exe beside a Windows ffmpeg, and a probe beside a renamed program', async () => {
+    const { run } = fakeRun({ 'C:\\Tools\\ffmpeg.exe': FFMPEG, 'C:\\Tools\\encode.exe': FFMPEG });
+    const present = files(
+      'C:\\Tools\\ffmpeg.exe',
+      'C:\\Tools\\ffprobe.exe',
+      'C:\\Tools\\encode.exe',
+    );
+    const named = await locateFfmpeg({
+      chosen: 'C:\\Tools\\ffmpeg.exe',
+      run,
+      platform: 'win32',
+      isFile: present,
+    });
+    expect(named.media.ffprobe).toBe('C:\\Tools\\ffprobe.exe');
+    const renamed = await locateFfmpeg({
+      chosen: 'C:\\Tools\\encode.exe',
+      run,
+      platform: 'win32',
+      isFile: present,
+    });
+    expect(renamed.media.ffprobe).toBe('C:\\Tools\\ffprobe.exe');
+  });
+
+  it('opens HEIC from ffmpeg 7.1, and takes a build from git as new', () => {
+    expect(supportsHeic('7.1')).toBe(true);
+    expect(supportsHeic('7.1.2')).toBe(true);
+    expect(supportsHeic('8.0')).toBe(true);
+    expect(supportsHeic('7.0.2')).toBe(false);
+    expect(supportsHeic('6.1.1')).toBe(false);
+    expect(supportsHeic('2025-01-10-git-abcdef-full_build')).toBe(true);
+    expect(supportsHeic(null)).toBe(false);
+  });
+
+  it('reads a build that answers nothing to -filters as one without the filters', async () => {
+    const found = await locate({ version: VERSION_OUTPUT, encoders: ENCODERS_OUTPUT });
+    expect(found.found).toBe(true);
+    expect(found.media.filters).toEqual({
+      zscale: false,
+      tonemap: false,
+      bwdif: false,
+      amix: false,
+    });
+  });
+});
 
 describe('parseFfmpegVersion', () => {
   it('reads release numbers and git builds', () => {
@@ -99,7 +194,7 @@ describe('locateFfmpeg', () => {
       run,
       platform: 'linux',
       env: { PATH: '/nothing/here:/opt/bin' },
-      isFile: files('/opt/bin/ffmpeg'),
+      isFile: files('/opt/bin/ffmpeg', '/opt/bin/ffprobe'),
     });
     expect(info).toEqual<FfmpegInfo>({
       found: true,
@@ -119,10 +214,17 @@ describe('locateFfmpeg', () => {
         { encoder: 'av1_amf', state: 'missing' },
       ],
       aac: true,
+      media: {
+        filters: { zscale: true, tonemap: true, bwdif: true, amix: true },
+        encoders: { libx264: true, libopenh264: false, aac: true },
+        heic: true,
+        ffprobe: '/opt/bin/ffprobe',
+      },
     });
     expect(calls.map((call) => [call.file, call.args.join(' '), call.timeoutMs])).toEqual([
       ['/opt/bin/ffmpeg', '-version', 5000],
       ['/opt/bin/ffmpeg', '-hide_banner -encoders', 5000],
+      ['/opt/bin/ffmpeg', '-hide_banner -filters', 5000],
     ]);
   });
 
@@ -235,6 +337,7 @@ describe('locateFfmpeg', () => {
         version: null,
         encoders: expect.arrayContaining([{ encoder: 'libx264', state: 'missing' }]),
         aac: false,
+        media: NO_FFMPEG_MEDIA,
       });
       expect(info.encoders.every((support) => support.state === 'missing')).toBe(true);
     }

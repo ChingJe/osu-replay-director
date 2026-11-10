@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo, IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type {
@@ -271,6 +272,7 @@ const NO_FFMPEG: FfmpegInfo = {
   version: null,
   encoders: [],
   aac: false,
+  media: NO_FFMPEG_MEDIA,
 };
 
 /** What the channels that are written already answer to the requests above. */

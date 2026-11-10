@@ -23,3 +23,11 @@ export interface FfmpegMediaSupport {
   /** The ffprobe program in the same folder as ffmpeg; null when there is none. */
   ffprobe: string | null;
 }
+
+/** What an ffmpeg that is not there can do: nothing. */
+export const NO_FFMPEG_MEDIA: FfmpegMediaSupport = Object.freeze({
+  filters: Object.freeze({ zscale: false, tonemap: false, bwdif: false, amix: false }),
+  encoders: Object.freeze({ libx264: false, libopenh264: false, aac: false }),
+  heic: false,
+  ffprobe: null,
+});

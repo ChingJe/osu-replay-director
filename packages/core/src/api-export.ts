@@ -16,6 +16,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
+import type { FfmpegMediaSupport } from './media/capabilities.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
 import type { ProfileSide } from './export/profile.ts';
 import type { LayoutPreset } from './layout-preset/layout-preset.ts';
@@ -114,6 +115,8 @@ export interface FfmpegInfo {
   encoders: FfmpegEncoderSupport[];
   /** Whether ffmpeg has its native AAC encoder (all usual builds do). */
   aac: boolean;
+  /** What it can do for converting media files that are imported. */
+  media: FfmpegMediaSupport;
 }
 
 // ---------------------------------------------------------------------------

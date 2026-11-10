@@ -7,41 +7,23 @@
  * uses it.
  */
 
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { VideoProblem, readVideo } from '@ord/core';
 import type { VideoInfo } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { openFileBytes } from '../fs/file-bytes.ts';
 
 /**
  * Checks the video file `file` and tells what it is; UNSUPPORTED_TYPE, with what is wrong, when
  * it is not a video taken, NOT_FOUND when it cannot be read.
  */
 export function checkVideoFile(file: string): VideoInfo {
-  let handle: number;
+  const opened = openFileBytes(file);
   try {
-    handle = openSync(file, 'r');
-  } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-  }
-  try {
-    const { size } = fstatSync(handle);
-    return readVideo({
-      length: size,
-      read(at, count) {
-        const part = new Uint8Array(count);
-        let done = 0;
-        while (done < count) {
-          const read = readSync(handle, part, done, count - done, at + done);
-          if (read === 0) throw new VideoProblem('The video file is cut short.');
-          done += read;
-        }
-        return part;
-      },
-    }).info;
+    return readVideo(opened.bytes).info;
   } catch (error) {
     if (error instanceof VideoProblem) throw new OrdError('UNSUPPORTED_TYPE', error.message);
     throw error;
   } finally {
-    closeSync(handle);
+    opened.close();
   }
 }

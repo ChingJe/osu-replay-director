@@ -32,6 +32,13 @@ const targets = [
     },
   },
   {
+    // The worker thread that inspects media files (the server starts it by this file's name).
+    ...common,
+    entryPoints: [path.join(here, '../server/src/media/inspect-worker.ts')],
+    outfile: path.join(here, 'dist/media-inspect-worker.mjs'),
+    format: 'esm',
+  },
+  {
     // Sandboxed preload scripts must be CommonJS.
     ...common,
     entryPoints: [path.join(here, 'src/preload.ts')],

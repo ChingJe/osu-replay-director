@@ -95,8 +95,8 @@
   // Inside server the folders are layered the same way (packages/server/folder-tiers.json,
   // checked by the same script), lowest first:
   //   1. fs: the file-system helpers (atomic writes, locks, hashing, zip, JSON guards);
-  //   2. model, assets, helper, ffmpeg, settings: the storage model of the library, the media
-  //      assets, the helper's client, FFmpeg and the settings store;
+  //   2. model, assets, helper, ffmpeg, media, settings: the storage model of the library, the media
+  //      assets, the helper's client, FFmpeg, the inspection of media files and the settings store;
   //   3. import, installs, osu-api: the importer, the local osu! installations, the osu! API;
   //   4. library: composes the model, the importer and the installations;
   //   5. performance, export, layout-presets, projects: the services built on the library.
@@ -1118,6 +1118,7 @@
                       "**/assets/**",
                       "**/helper/**",
                       "**/ffmpeg/**",
+                      "**/media/**",
                       "**/settings/**",
                       "**/import/**",
                       "**/installs/**",
@@ -1128,7 +1129,7 @@
                       "**/layout-presets/**",
                       "**/projects/**",
                     ],
-                    "message": "Code in fs may not import model, assets, helper, ffmpeg, settings, import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                    "message": "Code in fs may not import model, assets, helper, ffmpeg, media, settings, import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
                   },
                 ],
               },
@@ -1137,13 +1138,14 @@
         },
       },
     },
-    // server's storage model, the media assets, the helper client, FFmpeg and the settings store.
+    // server's storage model, the media assets, the helper client, FFmpeg, the media inspection and the settings store.
     {
       "includes": [
         "packages/server/src/model/**",
         "packages/server/src/assets/**",
         "packages/server/src/helper/**",
         "packages/server/src/ffmpeg/**",
+        "packages/server/src/media/**",
         "packages/server/src/settings/**",
       ],
       "linter": {
@@ -1183,7 +1185,7 @@
                       "**/layout-presets/**",
                       "**/projects/**",
                     ],
-                    "message": "Code in model, assets, helper, ffmpeg and settings may not import import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                    "message": "Code in model, assets, helper, ffmpeg, media and settings may not import import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
                   },
                 ],
               },
@@ -1327,6 +1329,7 @@
                       "**/assets/**",
                       "**/helper/**",
                       "**/ffmpeg/**",
+                      "**/media/**",
                       "**/settings/**",
                       "**/import/**",
                       "**/installs/**",

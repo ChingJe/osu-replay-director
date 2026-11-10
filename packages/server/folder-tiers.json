@@ -7,7 +7,7 @@
     },
     {
       "name": "building blocks",
-      "folders": ["model", "assets", "helper", "ffmpeg", "settings"]
+      "folders": ["model", "assets", "helper", "ffmpeg", "media", "settings"]
     },
     {
       "name": "import, installs and osu-api",
