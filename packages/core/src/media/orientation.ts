@@ -58,8 +58,10 @@ export function swapsSides(orientation: Orientation): boolean {
  */
 const GROUP_D8_OF_ORIENTATION: readonly number[] = Object.freeze([0, 12, 4, 8, 10, 6, 14, 2]);
 
-/** @internal Used by the drawing of videos by their turn tag, which comes next.
- * The `groupD8` value that draws a picture of `orientation` upright (see the note above). */
+/**
+ * The `groupD8` value that draws a picture of `orientation` upright (see the note above).
+ * @internal Used by the drawing of videos by their turn tag, which comes next.
+ */
 export function groupD8Of(orientation: Orientation): number {
   return GROUP_D8_OF_ORIENTATION[orientation]!;
 }

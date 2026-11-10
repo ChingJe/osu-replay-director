@@ -59,7 +59,14 @@ export function movieTimings(
   }
   if (movie.fragmented) {
     const wanted = tracks.filter((track) => counters.get(track)!.frames === 0);
-    const byId = new Map(wanted.map((track) => [track.head.id, counters.get(track)!] as const));
+    // Fragments name a track by its number only: a damaged file that gives two tracks the same
+    // number (or none) feeds every one of them, and none is left without.
+    const byId = new Map<number, FrameRateCounter[]>();
+    for (const track of wanted) {
+      const list = byId.get(track.head.id) ?? [];
+      list.push(counters.get(track)!);
+      byId.set(track.head.id, list);
+    }
     if (wanted.length > 0) {
       walkFragments(
         reader,
@@ -67,7 +74,9 @@ export function movieTimings(
         movie.top,
         [...byId.keys()],
         MEDIA_LIMITS.frames * wanted.length,
-        (id, sample) => byId.get(id)!.add(sample.duration),
+        (id, sample) => {
+          for (const counter of byId.get(id)!) counter.add(sample.duration);
+        },
       );
     }
   }

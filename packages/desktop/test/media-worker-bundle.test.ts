@@ -18,7 +18,8 @@ beforeAll(async () => {
   await promisify(execFile)(process.execPath, [
     fileURLToPath(new URL('../build.mjs', import.meta.url)),
   ]);
-});
+  // Three esbuild bundles, with other test files running beside: more than the default 10 s.
+}, 120_000);
 afterAll(() => rm(folder, { recursive: true, force: true }));
 
 it('runs as a bundle, inspects a file and answers', async () => {

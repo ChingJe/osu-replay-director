@@ -107,3 +107,22 @@ describe('a hybrid MP4: full tables, and movie fragments after them', () => {
     expect(found.video?.frameRate?.average).toBeCloseTo(25, 5);
   });
 });
+
+describe('a damaged fragmented file whose tracks have the same number', () => {
+  it('gives each of them the samples of that number, and none is left with nothing', () => {
+    const file = makeFragmentedMp4({
+      samples: Array.from({ length: 8 }, () => ({ size: 6, duration: 40, key: true })),
+      perFragment: 4,
+      sound: true,
+    });
+    // The sound track's `tkhd` is made to say track 1 too: version and flags, creation and
+    // modification times, then the number.
+    const at = [...file.keys()].filter(
+      (i) => String.fromCharCode(...file.subarray(i, i + 4)) === 'tkhd',
+    )[1]!;
+    new DataView(file.buffer).setUint32(at + 4 + 12, 1);
+    const found = inspectMp4(new VideoReader(file));
+    expect(found.video?.frames).toBe(8);
+    expect(found.durationMs).toBe(320);
+  });
+});

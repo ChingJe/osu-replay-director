@@ -182,8 +182,9 @@ export function walkFragments(
 }
 
 /**
- * Reads the `trun` box `trun`, calling `each` with its samples (when `wanted`) (their decode times are filled in
- * by the caller; `each` answers false to stop). Returns where its data ends.
+ * Reads the `trun` box `trun`. When `wanted`, calls `each` with its samples (the caller fills in
+ * their decode times; `each` answers false to stop). Returns where its data ends, and whether
+ * all its samples were given.
  */
 function readTrun(
   reader: VideoReader,
