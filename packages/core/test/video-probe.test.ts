@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { box, ebml, makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import type { Mp4Sample, WebmFrame } from '../../../test-support/videos.ts';
-import { readVideo } from '../src/video/probe.ts';
-import { VIDEO_LIMITS, VideoProblem, videoFrameAt } from '../src/video/video-info.ts';
+import { readVideo } from '../src/media/probe.ts';
+import { VIDEO_LIMITS, VideoProblem, videoFrameAt } from '../src/media/video-info.ts';
 
 /** `count` samples of 40 ms (timescale 1000), a key frame every `gop`. */
 function samples(count: number, gop = 4): Mp4Sample[] {

@@ -5,13 +5,13 @@
  */
 
 import { assetTypeOfBytes } from '../asset-magic.ts';
-import { checkMp4Start, readMp4 } from './mp4.ts';
+import { checkMp4Start, readMp4 } from './mp4/read.ts';
 import { VideoReader } from './reader.ts';
 import type { VideoBytes } from './reader.ts';
 import { finishTrack } from './track.ts';
 import { VIDEO_LIMITS, VideoProblem } from './video-info.ts';
 import type { VideoTrack } from './video-info.ts';
-import { readWebm } from './webm.ts';
+import { readWebm } from './matroska/read.ts';
 
 /**
  * Reads the video `file` (its bytes, or a source of them): throws a `VideoProblem` (a sentence for the user) when they are not a

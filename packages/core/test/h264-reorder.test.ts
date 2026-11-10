@@ -9,8 +9,8 @@ import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
 import type { SpsOptions } from '../../../test-support/h264-sps.ts';
 import { traceHeaders } from '../../../test-support/h264-trace.ts';
-import { declareReorder } from '../src/video/h264-reorder.ts';
-import type { VideoTrack } from '../src/video/video-info.ts';
+import { declareReorder } from '../src/media/h264-reorder.ts';
+import type { VideoTrack } from '../src/media/video-info.ts';
 
 /** I P B B pictures in groups of four, shown in the order 0 2 3 1 (decode) → 0 1 2 3 (shown). */
 const IPBB = [0, 3, 2, 1, 4, 7, 6, 5];

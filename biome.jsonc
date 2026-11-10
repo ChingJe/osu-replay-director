@@ -55,7 +55,7 @@
   // Inside core the folders are layered: the leaf modules (types.ts, mods.ts,
   // math.ts, text.ts, file-names.ts, safe-names.ts, scene-kinds.ts,
   // field-checks.ts, text-template.ts, asset-refs.ts, asset-magic.ts, and the
-  // file readers in images, sound and video), beatmap and skin come
+  // file readers in images, sound and media), beatmap and skin come
   // first, then objects, rules, game and replay, and auto, hud and assist on
   // top. Each layer may not import the ones above it, and none of them up to
   // replay may import the rest of core that builds on them (the IPC contract
@@ -162,7 +162,7 @@
         "packages/core/src/asset-magic.ts",
         "packages/core/src/images/**",
         "packages/core/src/sound/**",
-        "packages/core/src/video/**",
+        "packages/core/src/media/**",
       ],
       "linter": {
         "rules": {

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
-import { readVideo } from '../src/video/probe.ts';
+import { readVideo } from '../src/media/probe.ts';
 
 const CASES = [
   {
