@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { RawFrameFormat } from '@ord/core';
-import { encoderYuvLayout, rawFrameBytes } from '@ord/core';
+import { rawFrameBytes } from '@ord/core';
 import type { FfmpegVideoEncoder } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
@@ -195,25 +195,42 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
     expect(await probe(viaYuv.file)).toMatchObject(await probe(viaRgba.file));
   });
 
-  it('is not slower to feed ffmpeg YUV frames than rgba frames', async () => {
+  it('makes the same video from 3/8 of the bytes with YUV frames', async () => {
     const size = { width: 1280, height: 720 };
     const card = testCard(size.width, size.height);
+    const count = 30;
     const frames = {
-      rgba: Array<Uint8Array>(90).fill(card.rgba),
-      yuv420p: Array<Uint8Array>(90).fill(rgbaToYuv(card.rgba, size.width, size.height, 'yuv420p')),
+      rgba: Array<Uint8Array>(count).fill(card.rgba),
+      yuv420p: Array<Uint8Array>(count).fill(
+        rgbaToYuv(card.rgba, size.width, size.height, 'yuv420p'),
+      ),
     };
-    const best = { rgba: Infinity, yuv420p: Infinity };
-    // Alternating, and the best of three each, so that the machine's noise cancels out.
-    for (let run = 0; run < 3; run++) {
-      for (const pixelFormat of ['rgba', 'yuv420p'] as const) {
-        const { ms } = await encodeFrames({ ...size, fps: 60, pixelFormat }, frames[pixelFormat]);
-        best[pixelFormat] = Math.min(best[pixelFormat], ms);
+    const written = { rgba: 0, yuv420p: 0 };
+    for (const pixelFormat of ['rgba', 'yuv420p'] as const) {
+      for (const frame of frames[pixelFormat]) {
+        expect(frame.length).toBe(rawFrameBytes({ ...size, pixelFormat }));
       }
+      const { file, ms } = await encodeFrames(
+        { ...size, fps: 60, pixelFormat },
+        frames[pixelFormat],
+      );
+      const probed = JSON.parse(
+        (
+          await promisify(execFile)(FFPROBE, [
+            ...['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_streams'],
+            ...['-of', 'json', file],
+          ])
+        ).stdout,
+      ) as { streams: ProbedStream[] };
+      written[pixelFormat] = Number(probed.streams[0]?.nb_frames);
+      // The time is for the log only: it depends on the machine and x264 dominates it.
+      console.info(`${count} frames of 1280×720 as ${pixelFormat}: ${ms.toFixed(0)} ms`);
     }
-    console.info(
-      `90 frames of 1280×720 through libx264 draft: rgba ${best.rgba.toFixed(0)} ms, ` +
-        `yuv420p ${best.yuv420p.toFixed(0)} ms (${encoderYuvLayout('libx264')})`,
-    );
-    expect(best.yuv420p).toBeLessThanOrEqual(best.rgba * 1.1);
+    // ffmpeg makes whole frames of what it is given: the frames it made, times the size of a frame
+    // in its input format, is what went through the pipe (it would be more if it read more).
+    expect(written).toEqual({ rgba: count, yuv420p: count });
+    const piped = (pixelFormat: 'rgba' | 'yuv420p') =>
+      written[pixelFormat] * rawFrameBytes({ ...size, pixelFormat });
+    expect(piped('yuv420p') * 8).toBe(piped('rgba') * 3);
   });
 });
