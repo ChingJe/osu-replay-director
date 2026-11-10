@@ -223,6 +223,16 @@ export const FFMPEG_VIDEO_ENCODERS = [
 ] as const;
 export type FfmpegVideoEncoder = (typeof FFMPEG_VIDEO_ENCODERS)[number];
 
+/** The family of an ffmpeg encoder: what its presets and its input pixel format depend on. */
+export type FfmpegEncoderFamily = 'libx264' | 'nvenc' | 'qsv' | 'amf';
+
+export function ffmpegEncoderFamily(encoder: FfmpegVideoEncoder): FfmpegEncoderFamily {
+  if (encoder === 'libx264') return 'libx264';
+  if (encoder.endsWith('_nvenc')) return 'nvenc';
+  if (encoder.endsWith('_qsv')) return 'qsv';
+  return 'amf';
+}
+
 /** AAC bitrates offered with ffmpeg. */
 export const AAC_BITRATES = [192_000, 256_000, 320_000] as const;
 export type AacBitrate = (typeof AAC_BITRATES)[number];

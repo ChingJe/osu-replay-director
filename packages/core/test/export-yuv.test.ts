@@ -3,21 +3,45 @@ import {
   FFMPEG_VIDEO_ENCODERS,
   canPackYuv,
   encoderYuvLayout,
+  ffmpegEncoderFamily,
   rawFrameBytes,
 } from '../src/index.ts';
+import type { FfmpegVideoEncoder } from '../src/index.ts';
 import { CHROMA_TAPS } from '../src/export/yuv.ts';
 
 describe('the YUV layout of each encoder', () => {
-  it('gives nv12 to QSV and AMF and yuv420p to the rest', () => {
-    const layouts = Object.fromEntries(
-      FFMPEG_VIDEO_ENCODERS.map((encoder) => [encoder, encoderYuvLayout(encoder)]),
-    );
-    for (const [encoder, layout] of Object.entries(layouts)) {
-      const hardwareSurface = encoder.endsWith('_qsv') || encoder.endsWith('_amf');
-      expect(layout, encoder).toBe(hardwareSurface ? 'nv12' : 'yuv420p');
+  it('gives nv12 to QSV and AMF and yuv420p to the rest, encoder by encoder', () => {
+    const expected: Record<FfmpegVideoEncoder, 'yuv420p' | 'nv12'> = {
+      libx264: 'yuv420p',
+      h264_nvenc: 'yuv420p',
+      hevc_nvenc: 'yuv420p',
+      av1_nvenc: 'yuv420p',
+      h264_qsv: 'nv12',
+      hevc_qsv: 'nv12',
+      av1_qsv: 'nv12',
+      h264_amf: 'nv12',
+      hevc_amf: 'nv12',
+      av1_amf: 'nv12',
+    };
+    expect(Object.keys(expected).sort()).toEqual([...FFMPEG_VIDEO_ENCODERS].sort());
+    for (const encoder of FFMPEG_VIDEO_ENCODERS) {
+      expect(encoderYuvLayout(encoder), encoder).toBe(expected[encoder]);
     }
-    expect(Object.values(layouts)).toContain('nv12');
-    expect(Object.values(layouts)).toContain('yuv420p');
+  });
+
+  it('has one family rule for presets and layouts', () => {
+    expect(FFMPEG_VIDEO_ENCODERS.map(ffmpegEncoderFamily)).toEqual([
+      'libx264',
+      'nvenc',
+      'nvenc',
+      'nvenc',
+      'qsv',
+      'qsv',
+      'qsv',
+      'amf',
+      'amf',
+      'amf',
+    ]);
   });
 });
 

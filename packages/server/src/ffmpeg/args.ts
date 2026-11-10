@@ -24,11 +24,18 @@
  * accept it.
  */
 
-import type { FfmpegVideoEncoder, QualityPreset, RawFrameFormat, YuvLayout } from '@ord/core';
+import type {
+  FfmpegEncoderFamily,
+  FfmpegVideoEncoder,
+  QualityPreset,
+  RawFrameFormat,
+  YuvLayout,
+} from '@ord/core';
 import {
   EXPORT_AUDIO_CHANNELS,
   EXPORT_SAMPLE_RATE,
   encoderYuvLayout,
+  ffmpegEncoderFamily,
   videoBitrate,
 } from '@ord/core';
 
@@ -44,10 +51,8 @@ export interface FfmpegExportArguments {
   outputFile: string;
 }
 
-type EncoderFamily = 'libx264' | 'nvenc' | 'qsv' | 'amf';
-
 /** The preset of each family for draft, balanced, high and archive (see the table above). */
-const PRESETS: Readonly<Record<EncoderFamily, readonly [string, string, string, string]>> = {
+const PRESETS: Readonly<Record<FfmpegEncoderFamily, readonly [string, string, string, string]>> = {
   libx264: ['veryfast', 'fast', 'medium', 'slow'],
   nvenc: ['p2', 'p4', 'p5', 'p7'],
   qsv: ['veryfast', 'fast', 'medium', 'veryslow'],
@@ -61,15 +66,8 @@ const QUALITY_INDEX: Readonly<Record<QualityPreset, 0 | 1 | 2 | 3>> = {
   archive: 3,
 };
 
-function encoderFamily(encoder: FfmpegVideoEncoder): EncoderFamily {
-  if (encoder === 'libx264') return 'libx264';
-  if (encoder.endsWith('_nvenc')) return 'nvenc';
-  if (encoder.endsWith('_qsv')) return 'qsv';
-  return 'amf';
-}
-
 /** The encoder's own options: its speed preset and its variable-bitrate mode. */
-function encoderOptions(family: EncoderFamily, quality: QualityPreset): string[] {
+function encoderOptions(family: FfmpegEncoderFamily, quality: QualityPreset): string[] {
   const preset = PRESETS[family][QUALITY_INDEX[quality]];
   switch (family) {
     case 'libx264':
@@ -96,7 +94,7 @@ function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): 
 /** The arguments (without the program) of an export. */
 export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
   const { encoder, quality, frame } = options;
-  const family = encoderFamily(encoder);
+  const family = ffmpegEncoderFamily(encoder);
   const pixelFormat = encoderYuvLayout(encoder);
   const bitrate = videoBitrate(quality, frame.width, frame.height, frame.fps);
   return [

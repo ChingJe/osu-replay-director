@@ -11,6 +11,7 @@
  * the edge rows repeated beyond the picture); the taps were measured from ffmpeg's output.
  */
 
+import { ffmpegEncoderFamily } from './job.ts';
 import type { FfmpegVideoEncoder } from './job.ts';
 
 /** The layouts of YUV frames: planar (`yuv420p`: Y, U, V) and semi-planar (`nv12`: Y, then U and V interleaved). */
@@ -18,7 +19,8 @@ export type YuvLayout = 'yuv420p' | 'nv12';
 
 /** The layout an encoder takes: QSV and AMF want `nv12`, the others `yuv420p`. */
 export function encoderYuvLayout(encoder: FfmpegVideoEncoder): YuvLayout {
-  return encoder.endsWith('_qsv') || encoder.endsWith('_amf') ? 'nv12' : 'yuv420p';
+  const family = ffmpegEncoderFamily(encoder);
+  return family === 'qsv' || family === 'amf' ? 'nv12' : 'yuv420p';
 }
 
 /**
