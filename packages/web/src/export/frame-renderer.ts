@@ -13,6 +13,8 @@ import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import type { ExportProfiler } from './export-profile.ts';
+import { createFlippedReader } from './gl-frame-reader.ts';
+import type { FrameReader } from './gl-frame-reader.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -43,9 +45,12 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly renderer: PlanRenderer;
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
-  /** The readback's buffers (see `readPixels`): WebGL's rows, and the two frames turn about. */
-  private readback: { read: Uint8Array; frames: [Uint8Array, Uint8Array]; next: 0 | 1 } | null =
-    null;
+  /** The read-back (see `readPixels`): the GPU's copy of the canvas, and the two frames turn about. */
+  private readback: {
+    reader: FrameReader;
+    frames: [Uint8Array, Uint8Array];
+    next: 0 | 1;
+  } | null = null;
   private readonly profiler: ExportProfiler;
   private disposed = false;
 
@@ -101,40 +106,30 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   readPixels(): Uint8Array {
-    const gl = this.game.pixiRenderer.gl;
+    // The renderer only starts on WebGL 2.
+    const gl = this.game.pixiRenderer.gl as WebGL2RenderingContext;
     const { width, height } = this.size;
-    const rowBytes = width * 4;
-    const bytes = rowBytes * height;
     // Kept between frames: at 1080p a frame is 8 MB, too much to allocate for every frame.
     // Two frames turn about because the encoder reads the next frame while the one before is
     // still being sent to the main process.
     this.readback ??= {
-      read: new Uint8Array(bytes),
-      frames: [new Uint8Array(bytes), new Uint8Array(bytes)],
+      reader: createFlippedReader(gl, width, height, () => this.game.pixiRenderer.resetState()),
+      frames: [new Uint8Array(width * height * 4), new Uint8Array(width * height * 4)],
       next: 0,
     };
-    const { read, frames, next } = this.readback;
+    const { reader, frames, next } = this.readback;
     this.readback.next = next === 0 ? 1 : 0;
     // Measuring: the wait for the drawing to finish on the GPU is told from the copy that follows.
     if (this.profiler.enabled) this.profiler.time('gpu', () => gl.finish());
-    // The canvas is the last target every frame is drawn to, so it is the one bound.
-    this.profiler.time('readback', () =>
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, read),
-    );
-    // WebGL reads the bottom row first.
     const pixels = frames[next];
-    this.profiler.time('flip', () => {
-      for (let y = 0; y < height; y++) {
-        const from = (height - 1 - y) * rowBytes;
-        pixels.set(read.subarray(from, from + rowBytes), y * rowBytes);
-      }
-    });
+    this.profiler.time('readback', () => reader.read(pixels));
     return pixels;
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.readback?.reader.dispose();
     this.readback = null;
     this.renderer.dispose();
     for (const view of this.scenes.values()) view.destroy();
