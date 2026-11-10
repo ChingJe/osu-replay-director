@@ -9,25 +9,22 @@
  * (`yuv-pack.ts`) packs it into 4:2:0 first.
  *
  * The readers use the context behind the renderer's back; `done` is called after each use so
- * that the renderer can forget what it knew of the context's state.
+ * that the renderer can forget what it knew of the context's state. What the renderer does not
+ * keep track of (the scissor test and the colour mask) is left as it was found.
  */
 
 import type { YuvLayout } from '@ord/core';
+import type { FrameSource } from './frame-source.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
 
 /** What a reader reads: `rgba`, or YUV 4:2:0 in a layout. */
 export type FrameFormat = 'rgba' | YuvLayout;
 
-export interface FrameReader {
+/** A frame source that reads the renderer's canvas on the GPU, and can be released. */
+export interface FrameReader extends FrameSource {
   readonly format: FrameFormat;
   /** Bytes of one frame in `format`. */
   readonly frameBytes: number;
-  /** How many reads may be started before the oldest is finished. */
-  readonly readAhead: number;
-  /** Starts reading the canvas as it is now, top row first; the GPU does it while the CPU goes on. */
-  start(): void;
-  /** Waits for the oldest read to be done and copies its `frameBytes` to `into`. */
-  finish(into: Uint8Array): Promise<void>;
   dispose(): void;
 }
 
@@ -69,11 +66,14 @@ export function createFlipTarget(
     framebuffer,
     texture,
     capture() {
-      // A blit is cut by the scissor box; it reads the canvas when nothing else is bound.
-      gl.disable(gl.SCISSOR_TEST);
+      // A blit is cut by the scissor box; it reads the canvas when nothing else is bound. The
+      // renderer does not keep track of the scissor test, so it is left as it was found.
+      const scissor = gl.isEnabled(gl.SCISSOR_TEST);
+      if (scissor) gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
       gl.blitFramebuffer(0, 0, width, height, 0, height, width, 0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      if (scissor) gl.enable(gl.SCISSOR_TEST);
     },
     dispose,
   };
@@ -92,7 +92,7 @@ export function createRgbaReader(
     throw new Error('The frame read-back buffer is not complete.');
   }
   const frameBytes = width * height * 4;
-  const ring = createReadbackRing(gl, frameBytes, READ_AHEAD + 1);
+  const ring = createReadbackRing(gl, frameBytes);
   done();
   return {
     format: 'rgba',
@@ -105,8 +105,8 @@ export function createRgbaReader(
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       done();
     },
-    async finish(into) {
-      await ring.finish(into);
+    async finish(into, signal) {
+      await ring.finish(into, signal);
       done();
     },
     dispose() {

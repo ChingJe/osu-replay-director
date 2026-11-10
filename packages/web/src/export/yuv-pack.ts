@@ -23,7 +23,7 @@ import {
 import type { YuvLayout } from '@ord/core';
 import { createFlipTarget } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
-import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
+import { READ_AHEAD, createReadbackRing, drainGlErrors } from './gl-readback-ring.ts';
 
 const float = (value: number): string => value.toFixed(8);
 
@@ -182,6 +182,8 @@ export function createYuvReader(
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.CULL_FACE);
+    // The renderer does not keep track of the colour mask: it is put back after the pass.
+    const mask = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
     gl.colorMask(true, true, true, true);
     gl.useProgram(program);
     gl.bindVertexArray(vao);
@@ -193,11 +195,13 @@ export function createYuvReader(
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindVertexArray(null);
     gl.useProgram(null);
+    gl.colorMask(mask[0] ?? true, mask[1] ?? true, mask[2] ?? true, mask[3] ?? true);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
   };
 
-  // One pass before the first frame, read at once, so that a GPU that cannot do it is found out here.
-  gl.getError();
+  // One pass before the first frame, read at once, so that a GPU that cannot do it is found out
+  // here. The errors of earlier work (not ours) are read away first.
+  drainGlErrors(gl);
   pack();
   gl.readPixels(
     0,
@@ -210,11 +214,11 @@ export function createYuvReader(
   );
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   done();
-  if (gl.getError() !== gl.NO_ERROR) {
+  if (drainGlErrors(gl) !== gl.NO_ERROR) {
     release();
     return null;
   }
-  const ring = createReadbackRing(gl, frameBytes, READ_AHEAD + 1);
+  const ring = createReadbackRing(gl, frameBytes);
   done();
   return {
     format: layout,
@@ -228,8 +232,8 @@ export function createYuvReader(
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       done();
     },
-    async finish(into) {
-      await ring.finish(into);
+    async finish(into, signal) {
+      await ring.finish(into, signal);
       done();
     },
     dispose() {

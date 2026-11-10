@@ -27,30 +27,6 @@ const AUDIO_WRITE_BYTES = 4 * 1024 * 1024;
 /** The most frames that are on their way to the main process at once. */
 export const MAX_FRAMES_IN_FLIGHT = 3;
 
-/** Draws the canvas onto a 2D canvas of the same size and reads that (any kind of canvas works). */
-function canvasFrameSource(): FrameSource {
-  let reader: OffscreenCanvasRenderingContext2D | null = null;
-  const started: Uint8ClampedArray[] = [];
-  return {
-    format: 'rgba',
-    readAhead: 0,
-    start(canvas, width, height) {
-      if (!reader || reader.canvas.width !== width || reader.canvas.height !== height) {
-        reader = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-        if (!reader) throw new Error('A 2D canvas is not available to read the frames.');
-      }
-      reader.clearRect(0, 0, width, height);
-      reader.drawImage(canvas, 0, 0);
-      started.push(reader.getImageData(0, 0, width, height).data);
-    },
-    async finish(into) {
-      const data = started.shift();
-      if (!data) throw new Error('No frame was read.');
-      into.set(data);
-    },
-  };
-}
-
 /** The mix as 32-bit float little-endian, interleaved, in pieces of at most `AUDIO_WRITE_BYTES`. */
 function* interleavedPieces(pcm: Pcm): Generator<ArrayBuffer> {
   const [left, right] = pcm.channels;
@@ -73,7 +49,7 @@ function* interleavedPieces(pcm: Pcm): Generator<ArrayBuffer> {
 export function createRawFrameEncoder(
   job: ExportJob,
   sink: ExportSink,
-  makeSource: FrameSourceFactory = canvasFrameSource,
+  makeSource: FrameSourceFactory,
   profiler: ExportProfiler = createProfiler(false),
 ): ExportEncoder {
   const { width, height, fps } = job.video;
@@ -84,6 +60,8 @@ export function createRawFrameEncoder(
   let started = false;
   let nextFrame = 0;
   let cancelled = false;
+  /** Aborted by `cancel`, to stop a read that waits for the GPU. */
+  const abort = new AbortController();
   /** The numbers of the frames whose reads are started, oldest first. */
   const reading: number[] = [];
   /** The sends that are not answered yet. */
@@ -133,7 +111,13 @@ export function createRawFrameEncoder(
     const buffer =
       free.pop() ??
       new Uint8Array(rawFrameBytes({ width, height, pixelFormat: frameSource.format }));
-    await profiler.timeAsync('read', () => frameSource.finish(buffer), index);
+    try {
+      await profiler.timeAsync('read', () => frameSource.finish(buffer, abort.signal), index);
+    } catch (error) {
+      // A read that stopped because the export was cancelled is that, not a failure of its own.
+      check();
+      throw error;
+    }
     await profiler.timeAsync(
       'wait',
       async () => {
@@ -172,7 +156,7 @@ export function createRawFrameEncoder(
       }
       nextFrame++;
       const frameSource = source;
-      profiler.time('start', () => frameSource.start(canvas, width, height), index);
+      profiler.time('start', () => frameSource.start(), index);
       reading.push(index);
       while (reading.length > frameSource.readAhead) await sendOldest(frameSource);
     },
@@ -187,6 +171,7 @@ export function createRawFrameEncoder(
 
     cancel() {
       cancelled = true;
+      abort.abort();
     },
   };
 }

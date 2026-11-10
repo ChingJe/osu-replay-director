@@ -109,12 +109,7 @@ class ExportFrameRenderer implements FrameRenderer {
       (testWantsRgbaFrames() ? null : createYuvReader(gl, width, height, layout, forget)) ??
       createRgbaReader(gl, width, height, forget);
     this.reader = reader;
-    return {
-      format: reader.format,
-      readAhead: reader.readAhead,
-      start: () => reader.start(),
-      finish: (into) => reader.finish(into),
-    };
+    return reader;
   }
 
   dispose(): void {

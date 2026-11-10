@@ -15,10 +15,13 @@ export interface FrameSource {
    * `start`, else the GPU's frames in the making.
    */
   readonly readAhead: number;
-  /** Starts reading the canvas as drawn now (top row first). */
-  start(canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number): void;
-  /** Waits for the oldest read to be done and copies its bytes to `into`. */
-  finish(into: Uint8Array): Promise<void>;
+  /** Starts reading the renderer's canvas as drawn now (top row first). */
+  start(): void;
+  /**
+   * Waits for the oldest read to be done and copies its bytes to `into`. Rejects when `signal`
+   * is aborted (the export was cancelled) and, with a message for the user, when the GPU fails.
+   */
+  finish(into: Uint8Array, signal?: AbortSignal): Promise<void>;
 }
 
 /** Makes the source for an encoder that takes YUV frames in `layout` (it may give `rgba` instead). */

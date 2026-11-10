@@ -70,20 +70,14 @@ const canvas = (width = WIDTH, height = HEIGHT) => ({ width, height }) as HTMLCa
 
 /** A source that gives `rgba` frames read by `read` (at the start; the frame is kept for `finish`). */
 const rgbaFrames =
-  (
-    read: (
-      canvas: HTMLCanvasElement | OffscreenCanvas,
-      width: number,
-      height: number,
-    ) => ArrayBuffer,
-  ): FrameSourceFactory =>
+  (read: () => ArrayBuffer): FrameSourceFactory =>
   () => {
     const started: ArrayBuffer[] = [];
     return {
       format: 'rgba',
       readAhead: 0,
-      start: (canvas, width, height) => {
-        started.push(read(canvas, width, height));
+      start: () => {
+        started.push(read());
       },
       finish: async (into) => {
         into.set(new Uint8Array(started.shift() as ArrayBuffer));
@@ -339,10 +333,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const encoder = createRawFrameEncoder(
       ffmpegJob(),
       sink,
-      rgbaFrames((source, width, height) => {
-        expect([source.width, width, height]).toEqual([WIDTH, WIDTH, HEIGHT]);
-        return new Uint8Array(width * height * 4).fill(read++).buffer;
-      }),
+      rgbaFrames(() => new Uint8Array(WIDTH * HEIGHT * 4).fill(read++).buffer),
     );
     await encoder.writeAudio(silence(0.1));
     for (let index = 0; index < 3; index++) await encoder.addFrame(canvas(), index);
@@ -478,6 +469,30 @@ describe('the ffmpeg encoder (raw frames)', () => {
     expect(report?.series.read).toEqual([100, 200, 300, 400, 500, 600]);
   });
 
+  it('aborts the read that waits for the GPU when cancelled, and reports the cancel', async () => {
+    const { sink } = memorySink();
+    let signalSeen: AbortSignal | undefined;
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => ({
+      format: 'rgba',
+      readAhead: 0,
+      start: () => {},
+      finish: (_into, signal) => {
+        signalSeen = signal;
+        return new Promise<void>((_resolve, reject) => {
+          signal?.addEventListener('abort', () =>
+            reject(new Error('The read-back was cancelled.')),
+          );
+        });
+      },
+    }));
+    await encoder.writeAudio(silence(0.1));
+    const adding = encoder.addFrame(canvas(), 0);
+    await sleep(5);
+    encoder.cancel();
+    await expect(adding).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(signalSeen?.aborted).toBe(true);
+  });
+
   it('reports a failed send on the next call', async () => {
     const { sink } = memorySink();
     sink.writeFrames = async () => {
@@ -512,11 +527,22 @@ describe('the ffmpeg encoder (raw frames)', () => {
 });
 
 describe('createExportEncoder', () => {
+  it('needs a source of frames for ffmpeg', async () => {
+    const { sink } = memorySink();
+    await expect(
+      createExportEncoder(
+        job({ encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 } }),
+        sink,
+      ),
+    ).rejects.toThrow('source of frames');
+  });
+
   it('chooses the encoder of the job', async () => {
     const { sink, calls } = memorySink();
     const encoder = await createExportEncoder(
       job({ encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 } }),
       sink,
+      rgbaFrames(() => new ArrayBuffer(0)),
     );
     await encoder.writeAudio(silence(0));
     expect(calls).toEqual([

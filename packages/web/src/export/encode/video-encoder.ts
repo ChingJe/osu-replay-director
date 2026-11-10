@@ -53,7 +53,7 @@ export async function createExportEncoder(
   makeSource?: FrameSourceFactory,
   profiler?: ExportProfiler,
 ): Promise<ExportEncoder> {
-  return job.video.encoder.kind === 'webcodecs'
-    ? createWebCodecsEncoder(job, sink)
-    : createRawFrameEncoder(job, sink, makeSource, profiler);
+  if (job.video.encoder.kind === 'webcodecs') return createWebCodecsEncoder(job, sink);
+  if (!makeSource) throw new Error('The ffmpeg encoder needs a source of frames.');
+  return createRawFrameEncoder(job, sink, makeSource, profiler);
 }

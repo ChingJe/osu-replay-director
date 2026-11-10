@@ -4,6 +4,7 @@
 
 import type { ExportJob, VideoSettings, WebCodecsCodec } from '@ord/core';
 import { createExportEncoder } from '../packages/web/src/export/encode/video-encoder.ts';
+import { canvasFrameSource } from './canvas-frame-source.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 
 /** What the ffmpeg encoder sent for one frame and a short mix. */
@@ -120,32 +121,36 @@ async function readBackSyntheticFrame(): Promise<RawFrameResult> {
       encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
     },
   };
-  const calls: string[] = [];
-  let frame = new Uint8Array(0);
-  let audio = new Float32Array(0);
-  const encoder = await createExportEncoder(job, {
-    writeFile: () => Promise.reject(new Error('not the built-in encoder')),
-    async writeAudio(position, data) {
-      calls.push(`audio ${position} ${data.byteLength}`);
-      if (position === 0) audio = new Float32Array(data.slice(0, 32));
-    },
-    async startFfmpeg(format) {
-      calls.push(`start ${JSON.stringify(format)}`);
-    },
-    async writeFrames(data) {
-      calls.push(`frames ${data.byteLength}`);
-      frame = new Uint8Array(data);
-    },
-  });
-  await encoder.writeAudio({
-    sampleRate: 48_000,
-    channels: [new Float32Array(480).fill(0.5), new Float32Array(480).fill(-0.25)],
-  });
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: false });
   if (!gl) throw new Error('WebGL 2 is not available.');
+  const calls: string[] = [];
+  let frame = new Uint8Array(0);
+  let audio = new Float32Array(0);
+  const encoder = await createExportEncoder(
+    job,
+    {
+      writeFile: () => Promise.reject(new Error('not the built-in encoder')),
+      async writeAudio(position, data) {
+        calls.push(`audio ${position} ${data.byteLength}`);
+        if (position === 0) audio = new Float32Array(data.slice(0, 32));
+      },
+      async startFfmpeg(format) {
+        calls.push(`start ${JSON.stringify(format)}`);
+      },
+      async writeFrames(data) {
+        calls.push(`frames ${data.byteLength}`);
+        frame = new Uint8Array(data);
+      },
+    },
+    () => canvasFrameSource(canvas),
+  );
+  await encoder.writeAudio({
+    sampleRate: 48_000,
+    channels: [new Float32Array(480).fill(0.5), new Float32Array(480).fill(-0.25)],
+  });
   gl.clearColor(0.2, 0.4, 0.6, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
