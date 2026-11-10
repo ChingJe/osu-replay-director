@@ -124,7 +124,12 @@ export class FfmpegEncoder {
     });
   }
 
-  /** Writes whole frames (a multiple of `rawFrameBytes(format)`); resolves when taken. */
+  /**
+   * Writes whole frames (a multiple of `rawFrameBytes(format)`); resolves when taken. Calls may
+   * overlap, and their frames reach ffmpeg in the order of the calls because the first
+   * `stdin.write` happens synchronously, with no `await` before it: keep it so (the render window
+   * has several calls on their way and relies on the order).
+   */
   async write(frames: Uint8Array): Promise<void> {
     if (frames.byteLength % this.#frameBytes !== 0) {
       throw new OrdError('BAD_REQUEST', 'The frames are not whole frames of the video.');

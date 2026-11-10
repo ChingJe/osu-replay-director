@@ -337,6 +337,8 @@ export class ExportQueue {
 
   /** Measuring mode: keeps what the render window recorded, for the profile written at `finish`. */
   setRenderProfile(id: string, render: ProfileSide): void {
+    // Only the measuring mode asks the render window for it (`ExportWork.profile`).
+    if (!this.options.profile) throw new OrdError('BAD_REQUEST', 'The measuring mode is off.');
     this.activeFor(id).renderProfile = render;
   }
 
@@ -452,7 +454,12 @@ export class ExportQueue {
     return this.active;
   }
 
-  /** A write of the worker: a failure fails the job (unless it is being cancelled). */
+  /**
+   * A write of the worker: a failure fails the job (unless it is being cancelled). Writes of
+   * frames overlap and must reach ffmpeg in the order of the calls, so nothing here (nor in
+   * `ActiveJob.writeFrames` and `FfmpegEncoder.write` below it) may `await` before the first
+   * `stdin.write`.
+   */
   private async write(id: string, work: (active: ActiveJob) => Promise<void>): Promise<void> {
     const active = this.activeFor(id);
     try {

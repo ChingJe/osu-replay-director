@@ -109,6 +109,14 @@ const VALID: Record<string, unknown[]> = {
   ],
 };
 
+/** A series with a hole in it: `[1, <empty>, 3]`. */
+const holey = ((): number[] => {
+  const values = new Array<number>(3);
+  values[0] = 1;
+  values[2] = 3;
+  return values;
+})();
+
 /** Requests every channel above must refuse. */
 const INVALID: Record<string, unknown[]> = {
   'export.enqueue': [
@@ -182,6 +190,8 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', render: { series: { draw: [1, -1] }, counters: {} } },
     { id: 'a', render: { series: { draw: [Number.NaN] }, counters: {} } },
     { id: 'a', render: { series: { draw: 'x' }, counters: {} } },
+    // A hole in a series.
+    { id: 'a', render: { series: { draw: holey }, counters: {} } },
     { id: 'a', render: { series: { 'bad name': [1] }, counters: {} } },
     { id: 'a', render: { series: {}, counters: { frames: '3' } } },
     { id: 'a', render: { series: {}, counters: {}, extra: 1 } },

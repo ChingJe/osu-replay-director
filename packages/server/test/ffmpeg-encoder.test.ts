@@ -25,6 +25,8 @@ interface FakeBehaviour {
   crashAfter?: number;
   /** Progress blocks per frame. */
   progressPerFrame?: number;
+  /** Lists the first byte of every frame, in the order they came, in the output file. */
+  recordOrder?: boolean;
 }
 
 /**
@@ -44,12 +46,14 @@ if (at('-progress') !== 'pipe:2' || !args.includes('pipe:0')) process.exit(9);
 fs.writeFileSync(output, 'partial');
 let bytes = 0;
 let frames = 0;
+const chunks = [];
 function progress(end) {
   process.stderr.write('frame=' + frames + '\\nfps=30.0\\nout_time_us=' + frames * 33333 +
     '\\nspeed=   1x\\nprogress=' + (end ? 'end' : 'continue') + '\\n');
 }
 if (!behaviour.stall) {
   process.stdin.on('data', (chunk) => {
+    if (behaviour.recordOrder) chunks.push(chunk);
     bytes += chunk.length;
     while (frames < Math.floor(bytes / frameBytes)) {
       frames++;
@@ -65,7 +69,14 @@ if (!behaviour.stall) {
     }
   });
   process.stdin.on('end', () => {
-    fs.writeFileSync(output, 'video of ' + frames + ' frames, ' + bytes + ' bytes');
+    let order = '';
+    if (behaviour.recordOrder) {
+      const all = Buffer.concat(chunks);
+      const first = [];
+      for (let k = 0; k < frames; k++) first.push(all[k * frameBytes]);
+      order = ', order ' + first.join(',');
+    }
+    fs.writeFileSync(output, 'video of ' + frames + ' frames, ' + bytes + ' bytes' + order);
     progress(true);
   });
 } else {
@@ -119,6 +130,17 @@ describe('FfmpegEncoder', () => {
     for (let k = 1; k < progress.length; k++) {
       expect(progress[k]).toBeGreaterThanOrEqual(progress[k - 1] ?? 0);
     }
+  });
+
+  it('writes the frames of calls made without waiting in the order of the calls', async () => {
+    // The render window has up to three calls on their way; they must reach ffmpeg in order.
+    const encoder = await start({ recordOrder: true });
+    const writes = [1, 2, 3, 4].map((k) => encoder.write(new Uint8Array(FRAME_BYTES * k).fill(k)));
+    await Promise.all(writes);
+    await encoder.finish();
+    expect(await readFile(outputFile, 'utf8')).toBe(
+      `video of 10 frames, ${10 * FRAME_BYTES} bytes, order 1,2,2,3,3,3,4,4,4,4`,
+    );
   });
 
   it('reports progress at most 4 times a second', async () => {

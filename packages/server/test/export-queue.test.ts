@@ -713,6 +713,15 @@ describe('ExportQueue: measuring mode', () => {
     expect(Number(rows[1]!.split(',')[2])).toBeGreaterThanOrEqual(5);
   });
 
+  it('refuses the render window’s profile when the mode is off', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    expect(() => queue.setRenderProfile(item.id, { series: {}, counters: {} })).toThrow(
+      expect.objectContaining({ code: 'BAD_REQUEST' }),
+    );
+  });
+
   it('does not flag the work or write anything without the mode', async () => {
     const queue = await openQueue();
     const item = await queue.enqueue(ffmpegJob());

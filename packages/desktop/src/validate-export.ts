@@ -145,6 +145,8 @@ function isProfileSide(value: unknown): boolean {
         PROFILE_NAME.test(name) &&
         Array.isArray(values) &&
         values.length <= MAX_PROFILE_FRAMES &&
+        // `every` skips the holes of a sparse array, which a structured clone keeps.
+        Object.keys(values).length === values.length &&
         values.every((item) => isNonNegativeNumber(item))
       );
     }) &&
