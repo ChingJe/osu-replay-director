@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
+import type { ProfileSide } from './export/profile.ts';
 import type { LayoutPreset } from './layout-preset/layout-preset.ts';
 
 // ---------------------------------------------------------------------------
@@ -152,6 +153,8 @@ export interface ExportWork {
   id: string;
   job: ExportJob;
   fileName: string;
+  /** Set in the measuring mode (`ORD_EXPORT_PROFILE=1`): the page times its steps and reports them. */
+  profile?: true;
 }
 
 /**
@@ -271,7 +274,20 @@ export interface ExportChannels {
    * Render window, ffmpeg: one or more whole frames (at most 256 MB), in order. Answers once
    * ffmpeg has taken them (this is the back-pressure: send the next call after the answer).
    */
-  'exportWorker.writeFrames': { request: { id: string; data: ArrayBuffer }; response: null };
+  'exportWorker.writeFrames': {
+    request: {
+      id: string;
+      data: ArrayBuffer;
+      /** Only in the measuring mode: when the call was made (`performance.timeOrigin + performance.now()`, ms). */
+      sentAt?: number;
+    };
+    response: null;
+  };
+  /**
+   * Render window, measuring mode only (`ExportWork.profile`): what the page recorded; sent
+   * after the last frame, before `exportWorker.finish`, which writes the profile.
+   */
+  'exportWorker.profile': { request: { id: string; render: ProfileSide }; response: null };
   /**
    * Render window: everything is written; closes the file (or waits for ffmpeg) and names it.
    * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item.
@@ -307,6 +323,7 @@ export const EXPORT_IPC_CHANNELS = [
   'exportWorker.writeAudio',
   'exportWorker.startFfmpeg',
   'exportWorker.writeFrames',
+  'exportWorker.profile',
   'exportWorker.finish',
   'exportWorker.fail',
 ] as const satisfies readonly (keyof ExportChannels)[];

@@ -412,6 +412,10 @@ app
       appVersion: app.getVersion(),
       encryption,
       defaultVideoFolder: defaultVideoFolder(),
+      // The measuring mode of exports: each export's timings go to the application's log folder.
+      ...(process.env.ORD_EXPORT_PROFILE === '1'
+        ? { exportProfileFolder: app.getPath('logs') }
+        : {}),
       // Chromium's network stack, so that the system's proxy settings apply.
       fetch: (url, init) => net.fetch(url, init),
       emit: sendEvent,

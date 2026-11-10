@@ -63,7 +63,20 @@ const VALID: Record<string, unknown[]> = {
     { id: 'a', format },
     { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 } },
   ],
-  'exportWorker.writeFrames': [{ id: 'a', data: bytes }],
+  'exportWorker.writeFrames': [
+    { id: 'a', data: bytes },
+    { id: 'a', data: bytes, sentAt: 1_762_000_000_123.456 },
+  ],
+  'exportWorker.profile': [
+    { id: 'a', render: { series: {}, counters: {} } },
+    {
+      id: 'a',
+      render: {
+        series: { draw: [1.5, 0, 2], frame: [3, 3, 3] },
+        counters: { frames: 3, maxInFlight: 1 },
+      },
+    },
+  ],
   'exportWorker.finish': [
     { id: 'a', warnings: [] },
     {
@@ -154,7 +167,31 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', format: { ...format, fps: 59.94 } },
     { id: 'a', format: { ...format, pixelFormat: 'bgra' } },
   ],
-  'exportWorker.writeFrames': [{ id: 'a', data: 'frames' }, { id: 'a' }],
+  'exportWorker.writeFrames': [
+    { id: 'a', data: 'frames' },
+    { id: 'a' },
+    { id: 'a', data: bytes, sentAt: -1 },
+    { id: 'a', data: bytes, sentAt: Number.NaN },
+    { id: 'a', data: bytes, sentAt: '1' },
+  ],
+  'exportWorker.profile': [
+    { id: 'a' },
+    { id: 'a', render: null },
+    { id: 'a', render: { series: {} } },
+    { id: 'a', render: { series: { draw: [1, -1] }, counters: {} } },
+    { id: 'a', render: { series: { draw: [Number.NaN] }, counters: {} } },
+    { id: 'a', render: { series: { draw: 'x' }, counters: {} } },
+    { id: 'a', render: { series: { 'bad name': [1] }, counters: {} } },
+    { id: 'a', render: { series: {}, counters: { frames: '3' } } },
+    { id: 'a', render: { series: {}, counters: {}, extra: 1 } },
+    {
+      id: 'a',
+      render: {
+        series: Object.fromEntries(Array.from({ length: 33 }, (_, index) => [`s${index}`, [1]])),
+        counters: {},
+      },
+    },
+  ],
   'exportWorker.finish': [
     { id: 'a' },
     { id: 'a', warnings: [''] },

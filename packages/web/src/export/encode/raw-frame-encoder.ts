@@ -10,6 +10,8 @@ import type { ExportJob, RawFrameFormat } from '@ord/core';
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-types.ts';
+import { createProfiler } from '../export-profile.ts';
+import type { ExportProfiler } from '../export-profile.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
 /**
@@ -62,6 +64,7 @@ export function createRawFrameEncoder(
   job: ExportJob,
   sink: ExportSink,
   readPixels: ReadPixels = canvasPixelReader(),
+  profiler: ExportProfiler = createProfiler(false),
 ): ExportEncoder {
   const { width, height, fps } = job.video;
   const format: RawFrameFormat = { width, height, fps, pixelFormat: 'rgba' };
@@ -70,6 +73,19 @@ export function createRawFrameEncoder(
   let cancelled = false;
   /** The frame on its way to the main process. */
   let sending: Promise<void> = Promise.resolve();
+
+  /** Hands frame `index` to the main process; the time it takes to answer is its `rtt`. */
+  function send(pixels: ArrayBuffer, index: number): Promise<void> {
+    if (!profiler.enabled) return sink.writeFrames(pixels);
+    profiler.sendStarted(pixels.byteLength);
+    const started = performance.now();
+    // The synchronous part of the call (copying the bytes across) is its `invoke`.
+    const sending = profiler.time('invoke', () => sink.writeFrames(pixels));
+    return sending.finally(() => {
+      profiler.sendEnded();
+      profiler.record(index, 'rtt', performance.now() - started);
+    });
+  }
 
   function check(): void {
     if (cancelled) throw new IpcCallError('CANCELLED', 'The export was cancelled.');
@@ -99,10 +115,10 @@ export function createRawFrameEncoder(
         throw new Error(`The canvas is ${canvas.width}×${canvas.height}, not the video's size.`);
       }
       nextFrame++;
-      const pixels = readPixels(canvas, width, height);
-      await sending;
+      const pixels = profiler.time('read', () => readPixels(canvas, width, height));
+      await profiler.timeAsync('wait', () => sending);
       check();
-      sending = sink.writeFrames(pixels);
+      sending = send(pixels, index);
       // A failed send is reported by the next call (or `finish`), not as an unhandled rejection.
       sending.catch(() => {});
     },

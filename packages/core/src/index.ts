@@ -48,6 +48,13 @@ export { MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { isFinishedItem } from './export/queue-item.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
+  MAX_PROFILE_ENTRIES,
+  MAX_PROFILE_FRAMES,
+  profileCsv,
+  profileSummaryText,
+} from './export/profile.ts';
+export type { ProfileSide } from './export/profile.ts';
+export {
   LEADERBOARD_SIZE,
   MAX_AVATARS_PER_REQUEST,
   TOP_PLAYS_SIZE,

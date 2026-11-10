@@ -5,7 +5,14 @@
  * absolute on this system.
  */
 import path from 'node:path';
-import { FRAME_RATES, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
+import {
+  FRAME_RATES,
+  MAX_EXPORT_WARNINGS,
+  MAX_PROFILE_ENTRIES,
+  MAX_PROFILE_FRAMES,
+  isPlainObject,
+  parseExportJob,
+} from '@ord/core';
 import type { ExportChannels, ExportJob } from '@ord/core';
 import {
   MAX_TITLE_LENGTH,
@@ -116,6 +123,39 @@ function isRawFrameFormat(value: unknown): boolean {
   );
 }
 
+/** A name in a profile: letters and digits, starting with a letter. */
+const PROFILE_NAME = /^[a-zA-Z][a-zA-Z0-9]{0,31}$/;
+
+/** A `ProfileSide`: a few named series of finite, non-negative numbers, and named counters. */
+function isProfileSide(value: unknown): boolean {
+  if (!hasExactKeys(value, ['series', 'counters'])) return false;
+  const { series, counters } = value;
+  if (!isPlainObject(series) || !isPlainObject(counters)) return false;
+  const seriesNames = Object.keys(series);
+  const counterNames = Object.keys(counters);
+  if (Reflect.ownKeys(series).length !== seriesNames.length) return false;
+  if (Reflect.ownKeys(counters).length !== counterNames.length) return false;
+  if (seriesNames.length > MAX_PROFILE_ENTRIES || counterNames.length > MAX_PROFILE_ENTRIES) {
+    return false;
+  }
+  return (
+    seriesNames.every((name) => {
+      const values = series[name];
+      return (
+        PROFILE_NAME.test(name) &&
+        Array.isArray(values) &&
+        values.length <= MAX_PROFILE_FRAMES &&
+        values.every((item) => isNonNegativeNumber(item))
+      );
+    }) &&
+    counterNames.every((name) => PROFILE_NAME.test(name) && isNonNegativeNumber(counters[name]))
+  );
+}
+
+function isNonNegativeNumber(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 export const EXPORT_VALIDATORS: {
   readonly [C in keyof ExportChannels]: (request: unknown) => boolean;
 } = {
@@ -150,10 +190,23 @@ export const EXPORT_VALIDATORS: {
   'exportWorker.writeAudio': isWriteAtRequest,
   'exportWorker.startFfmpeg': (value) =>
     hasExactKeys(value, ['id', 'format']) && isJobId(value.id) && isRawFrameFormat(value.format),
-  'exportWorker.writeFrames': (value) =>
-    hasExactKeys(value, ['id', 'data']) &&
-    isJobId(value.id) &&
-    isBytes(value.data, MAX_WRITE_BYTES),
+  'exportWorker.writeFrames': (value) => {
+    if (isPlainObject(value) && Object.hasOwn(value, 'sentAt')) {
+      return (
+        hasExactKeys(value, ['id', 'data', 'sentAt']) &&
+        isJobId(value.id) &&
+        isBytes(value.data, MAX_WRITE_BYTES) &&
+        isNonNegativeNumber(value.sentAt)
+      );
+    }
+    return (
+      hasExactKeys(value, ['id', 'data']) &&
+      isJobId(value.id) &&
+      isBytes(value.data, MAX_WRITE_BYTES)
+    );
+  },
+  'exportWorker.profile': (value) =>
+    hasExactKeys(value, ['id', 'render']) && isJobId(value.id) && isProfileSide(value.render),
   'exportWorker.finish': (value) =>
     hasExactKeys(value, ['id', 'warnings']) &&
     isJobId(value.id) &&

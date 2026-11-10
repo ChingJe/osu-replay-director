@@ -657,3 +657,55 @@ describe('ExportQueue: temporary files', () => {
     expect((await queue.finish(item.id)).bytes).toBe(30);
   });
 });
+
+describe('ExportQueue: measuring mode', () => {
+  const format = { width: 1920, height: 1080, fps: 60, pixelFormat: 'rgba' } as const;
+  const frameBytes = 1920 * 1080 * 4;
+
+  it('flags the work and writes the profile with the exact counters when the job finishes', async () => {
+    const infos: string[] = [];
+    const logs = path.join(root, 'logs');
+    const queue = await ExportQueue.open({
+      ...options(),
+      profile: { folder: logs, info: (message) => infos.push(message) },
+    });
+    const item = await queue.enqueue(ffmpegJob());
+    expect(await queue.next()).toMatchObject({ id: item.id, profile: true });
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(item.id, format);
+    const epoch = performance.timeOrigin + performance.now();
+    await queue.writeFrames(item.id, new Uint8Array(frameBytes), epoch - 5);
+    await queue.writeFrames(item.id, new Uint8Array(frameBytes), epoch - 5);
+    await queue.writeFrames(item.id, new Uint8Array(frameBytes), epoch - 5);
+    queue.setRenderProfile(item.id, {
+      series: { draw: [1, 2, 3] },
+      counters: { frames: 3, maxInFlight: 1 },
+    });
+    await queue.finish(item.id);
+
+    const summary = await readFile(path.join(logs, `export-profile-${item.id}.txt`), 'utf8');
+    expect(summary).toContain('frames: 3');
+    expect(summary).toMatch(/bytes: 24883200\b/);
+    expect(summary).toContain('maxInFlight: 1');
+    expect(summary).toMatch(/arrive\s+\d/);
+    expect(infos.join('\n')).toContain(summary);
+    const rows = (await readFile(path.join(logs, `export-profile-${item.id}.csv`), 'utf8'))
+      .trimEnd()
+      .split('\n');
+    expect(rows[0]).toBe('frame,render.draw,main.arrive,main.pipe');
+    expect(rows).toHaveLength(4);
+    // The calls were made 5 ms (at least) before they arrived.
+    expect(Number(rows[1]!.split(',')[2])).toBeGreaterThanOrEqual(5);
+  });
+
+  it('does not flag the work or write anything without the mode', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    expect(await queue.next()).not.toHaveProperty('profile');
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(item.id, format);
+    await queue.writeFrames(item.id, new Uint8Array(frameBytes));
+    await queue.finish(item.id);
+    await expect(readdir(path.join(root, 'logs'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});

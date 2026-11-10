@@ -126,6 +126,7 @@ function rejectingServiceHandlers() {
     'exportWorker.writeAudio': reject,
     'exportWorker.startFfmpeg': reject,
     'exportWorker.writeFrames': reject,
+    'exportWorker.profile': reject,
     'exportWorker.finish': reject,
     'exportWorker.fail': reject,
     'osuApi.status': reject,

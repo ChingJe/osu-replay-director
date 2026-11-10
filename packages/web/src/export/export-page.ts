@@ -35,6 +35,7 @@ import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
+import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { exposeExportHook, recordAudioHash, recordFrameHash } from './test-hook.ts';
@@ -57,7 +58,7 @@ function failureMessage(error: unknown): string {
 }
 
 /** The `exportWorker.*` calls of job `id` an encoder makes. */
-function workerSink(id: string): ExportSink {
+function workerSink(id: string, profiling: boolean): ExportSink {
   return {
     writeFile: async (position, data) => {
       await call('exportWorker.writeFile', { id, position, data });
@@ -69,7 +70,11 @@ function workerSink(id: string): ExportSink {
       await call('exportWorker.startFfmpeg', { id, format });
     },
     writeFrames: async (data) => {
-      await call('exportWorker.writeFrames', { id, data });
+      // Measuring: the main process learns how long the call took to arrive.
+      await call(
+        'exportWorker.writeFrames',
+        profiling ? { id, data, sentAt: performance.timeOrigin + performance.now() } : { id, data },
+      );
     },
   };
 }
@@ -77,6 +82,7 @@ function workerSink(id: string): ExportSink {
 /** Runs one job to its end; never rejects. */
 async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
+  const profiler = createProfiler(work.profile === true);
   let meter = new ProgressMeter(0);
   const abort = new AbortController();
   /** Reports the progress (when due, unless `now`); throws once the job was cancelled. */
@@ -97,10 +103,15 @@ async function runJob(work: ExportWork): Promise<void> {
     exposeExportHook(id, loaded);
     meter = new ProgressMeter(loaded.frameCount);
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
-    encoder = await createExportEncoder(job, workerSink(id), () => {
-      if (!renderer) throw new Error('No frame renderer.');
-      return renderer.readPixels().buffer as ArrayBuffer;
-    });
+    encoder = await createExportEncoder(
+      job,
+      workerSink(id, profiler.enabled),
+      () => {
+        if (!renderer) throw new Error('No frame renderer.');
+        return renderer.readPixels().buffer as ArrayBuffer;
+      },
+      profiler,
+    );
     meter.enter('audio');
     await report(true);
     const pcm = await exportAudio(loaded, {
@@ -111,14 +122,17 @@ async function runJob(work: ExportWork): Promise<void> {
       },
     });
     recordAudioHash(id, pcm.channels);
-    renderer = await createFrameRenderer(loaded);
+    renderer = await createFrameRenderer(loaded, profiler);
     await encoder.writeAudio(pcm);
     meter.enter('video');
     await report(true);
     const started = performance.now();
     // The frames of the job's range (the whole video without one): the encoder counts from 0.
     for (let index = 0; index < loaded.frameCount; index++) {
-      await renderer.render(loaded.firstFrame + index);
+      profiler.beginFrame(index);
+      const drawing = renderer;
+      const frame = loaded.firstFrame + index;
+      await profiler.timeAsync('draw', () => drawing.render(frame));
       recordFrameHash(id, index, renderer.canvas);
       await encoder.addFrame(renderer.canvas, index);
       meter.drawn(index + 1, performance.now());
@@ -132,6 +146,8 @@ async function runJob(work: ExportWork): Promise<void> {
     meter.enter('finishing');
     await report(true);
     await encoder.finish();
+    const rendered = profiler.report();
+    if (rendered) await call('exportWorker.profile', { id, render: rendered });
     const warnings = [...loaded.warnings, ...renderer.warnings].slice(0, MAX_EXPORT_WARNINGS);
     await call('exportWorker.finish', { id, warnings });
   } catch (error) {

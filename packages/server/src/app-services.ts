@@ -68,6 +68,11 @@ export interface AppServicesOptions {
   encryption: Encryption;
   /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
+  /**
+   * The measuring mode of exports (`ORD_EXPORT_PROFILE=1`): the folder each export's profile is
+   * written to. Off when absent.
+   */
+  exportProfileFolder?: string;
   fetch: FetchLike;
   /** Sends an event to the page (and `exportWorker.wake` to the render window). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
@@ -273,6 +278,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
     wake: () => emit('exportWorker.wake', {}),
     warn: (message, error) => log.warn(message, error),
+    ...(options.exportProfileFolder === undefined
+      ? {}
+      : { profile: { folder: options.exportProfileFolder, info: (message) => log.info(message) } }),
   });
   const storage = createStorageService({ paths: roots, apiCache, exports });
   // Profile pictures long unused, but those a job in the queue (waiting or running) draws.

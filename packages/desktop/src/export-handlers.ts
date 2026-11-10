@@ -96,8 +96,12 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       await exports.startFfmpeg(id, format);
       return null;
     },
-    'exportWorker.writeFrames': async ({ id, data }) => {
-      await exports.writeFrames(id, bytesOf(data));
+    'exportWorker.writeFrames': async ({ id, data, sentAt }) => {
+      await exports.writeFrames(id, bytesOf(data), sentAt);
+      return null;
+    },
+    'exportWorker.profile': async ({ id, render }) => {
+      exports.setRenderProfile(id, render);
       return null;
     },
     'exportWorker.finish': ({ id, warnings }) => exports.finish(id, warnings),

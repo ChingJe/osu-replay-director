@@ -11,6 +11,8 @@ import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
+import { createProfiler } from './export-profile.ts';
+import type { ExportProfiler } from './export-profile.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -44,6 +46,7 @@ class ExportFrameRenderer implements FrameRenderer {
   /** The readback's buffers (see `readPixels`): WebGL's rows, and the two frames turn about. */
   private readback: { read: Uint8Array; frames: [Uint8Array, Uint8Array]; next: 0 | 1 } | null =
     null;
+  private readonly profiler: ExportProfiler;
   private disposed = false;
 
   constructor(
@@ -51,7 +54,9 @@ class ExportFrameRenderer implements FrameRenderer {
     host: HTMLElement,
     game: GameRenderer,
     scenes: ReadonlyMap<SceneKind, SceneView>,
+    profiler: ExportProfiler,
   ) {
+    this.profiler = profiler;
     this.host = host;
     this.game = game;
     this.canvas = game.canvas;
@@ -110,14 +115,20 @@ class ExportFrameRenderer implements FrameRenderer {
     };
     const { read, frames, next } = this.readback;
     this.readback.next = next === 0 ? 1 : 0;
+    // Measuring: the wait for the drawing to finish on the GPU is told from the copy that follows.
+    if (this.profiler.enabled) this.profiler.time('gpu', () => gl.finish());
     // The canvas is the last target every frame is drawn to, so it is the one bound.
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, read);
+    this.profiler.time('readback', () =>
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, read),
+    );
     // WebGL reads the bottom row first.
     const pixels = frames[next];
-    for (let y = 0; y < height; y++) {
-      const from = (height - 1 - y) * rowBytes;
-      pixels.set(read.subarray(from, from + rowBytes), y * rowBytes);
-    }
+    this.profiler.time('flip', () => {
+      for (let y = 0; y < height; y++) {
+        const from = (height - 1 - y) * rowBytes;
+        pixels.set(read.subarray(from, from + rowBytes), y * rowBytes);
+      }
+    });
     return pixels;
   }
 
@@ -158,7 +169,10 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
   return views;
 }
 
-export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
+export async function createFrameRenderer(
+  loaded: LoadedExport,
+  profiler: ExportProfiler = createProfiler(false),
+): Promise<FrameRenderer> {
   const { job } = loaded;
   // The canvas needs a place in the page; the window is small and never shown.
   const host = document.createElement('div');
@@ -175,7 +189,7 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       theme: job.look.theme,
     });
     const scenes = await createScenes(loaded);
-    return new ExportFrameRenderer(loaded, host, game, scenes);
+    return new ExportFrameRenderer(loaded, host, game, scenes, profiler);
   } catch (error) {
     game?.destroy();
     host.remove();

@@ -8,10 +8,11 @@ import { mkdir, open, rm } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { rawFrameBytes } from '@ord/core';
-import type { ExportJob, RawFrameFormat } from '@ord/core';
+import type { ExportJob, ProfileSide, RawFrameFormat } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { FfmpegEncoder } from '../ffmpeg/encoder.ts';
 import type { OutputFile } from './output-file.ts';
+import { MainProfile } from './profile.ts';
 
 /** Raw audio of an ffmpeg export: 32-bit float, stereo, 48 kHz. */
 const AUDIO_EXTENSION = '.f32';
@@ -48,6 +49,10 @@ export class ActiveJob {
   private encoder: FfmpegEncoder | null = null;
   private format: RawFrameFormat | null = null;
   private readonly warn: (message: string, error: unknown) => void;
+  /** Only in the measuring mode. */
+  private readonly profile: MainProfile | null;
+  /** What the render window reported of its side (measuring mode). */
+  renderProfile: ProfileSide | null = null;
 
   constructor(
     id: string,
@@ -55,7 +60,9 @@ export class ActiveJob {
     output: OutputFile,
     tempFolder: string,
     warn: (message: string, error: unknown) => void,
+    profile = false,
   ) {
+    this.profile = profile ? new MainProfile() : null;
     this.id = id;
     this.job = job;
     this.output = output;
@@ -117,14 +124,28 @@ export class ActiveJob {
     });
   }
 
-  async writeFrames(data: Uint8Array): Promise<void> {
+  /** `sentAt`: when the render window made the call (measuring mode only). */
+  async writeFrames(data: Uint8Array, sentAt?: number): Promise<void> {
     if (!this.encoder || !this.format) {
       throw new OrdError('BAD_REQUEST', 'ffmpeg has not been started.');
     }
-    if (data.length === 0 || data.length % rawFrameBytes(this.format) !== 0) {
+    const frameBytes = rawFrameBytes(this.format);
+    if (data.length === 0 || data.length % frameBytes !== 0) {
       throw new OrdError('BAD_REQUEST', 'The data is not a whole number of frames.');
     }
-    await this.encoder.write(data);
+    const { encoder } = this;
+    if (!this.profile) {
+      await encoder.write(data);
+      return;
+    }
+    await this.profile.measureWrite(sentAt, data.length / frameBytes, data.length, () =>
+      encoder.write(data),
+    );
+  }
+
+  /** What the main process recorded (measuring mode); null without. Stops the recording. */
+  finishProfile(): ProfileSide | null {
+    return this.profile?.finish() ?? null;
   }
 
   /** Completes the video (ffmpeg's or the muxer's) and names it; resolves to its size. */
@@ -149,6 +170,7 @@ export class ActiveJob {
 
   /** Stops everything and deletes the partial files; never rejects. */
   async abort(): Promise<{ partLeft: boolean; audioLeft: boolean }> {
+    this.profile?.dispose();
     await this.encoder?.cancel().catch(() => {});
     const partLeft = await this.output.abort().then(
       () => false,

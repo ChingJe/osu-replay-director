@@ -8,6 +8,7 @@ import { IpcCallError } from '../src/ipc.ts';
 import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import { createExportEncoder } from '../src/export/encode/video-encoder.ts';
+import { createProfiler } from '../src/export/export-profile.ts';
 import { createWebCodecsEncoder } from '../src/export/encode/webcodecs-encoder.ts';
 import type { FakeAudioData } from './fake-webcodecs.ts';
 import {
@@ -332,6 +333,40 @@ describe('the ffmpeg encoder (raw frames)', () => {
     await finish;
     expect(calls.filter((call) => call.startsWith('frames'))).toEqual([]);
     expect(frames).toEqual([]);
+  });
+
+  it('counts what it sent in the measuring mode, and sends the same without it', async () => {
+    const run = async (profiling: boolean) => {
+      const { sink, frames } = memorySink();
+      const profiler = createProfiler(profiling);
+      let read = 0;
+      const encoder = createRawFrameEncoder(
+        ffmpegJob(),
+        sink,
+        () => new Uint8Array(16).fill(read++).buffer,
+        profiler,
+      );
+      await encoder.writeAudio(silence(0.1));
+      for (let index = 0; index < 5; index++) {
+        profiler.beginFrame(index);
+        await encoder.addFrame(canvas(), index);
+      }
+      await encoder.finish();
+      return { sent: frames.map((data) => [...new Uint8Array(data)]), report: profiler.report() };
+    };
+    const measured = await run(true);
+    const plain = await run(false);
+    expect(measured.sent).toEqual(plain.sent);
+    expect(plain.report).toBeNull();
+    expect(measured.report?.counters).toEqual({ frames: 5, sends: 5, bytes: 80, maxInFlight: 1 });
+    expect(Object.keys(measured.report?.series ?? {}).sort()).toEqual([
+      'frame',
+      'invoke',
+      'read',
+      'rtt',
+      'wait',
+    ]);
+    expect(measured.report?.series.rtt).toHaveLength(5);
   });
 
   it('reports a failed send on the next call', async () => {

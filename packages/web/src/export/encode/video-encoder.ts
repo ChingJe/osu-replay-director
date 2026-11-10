@@ -15,6 +15,7 @@
 
 import type { ExportJob, RawFrameFormat } from '@ord/core';
 import type { Pcm } from '../audio/mix-types.ts';
+import type { ExportProfiler } from '../export-profile.ts';
 import { createRawFrameEncoder } from './raw-frame-encoder.ts';
 import type { ReadPixels } from './raw-frame-encoder.ts';
 import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
@@ -50,8 +51,9 @@ export async function createExportEncoder(
   job: ExportJob,
   sink: ExportSink,
   readPixels?: ReadPixels,
+  profiler?: ExportProfiler,
 ): Promise<ExportEncoder> {
   return job.video.encoder.kind === 'webcodecs'
     ? createWebCodecsEncoder(job, sink)
-    : createRawFrameEncoder(job, sink, readPixels);
+    : createRawFrameEncoder(job, sink, readPixels, profiler);
 }

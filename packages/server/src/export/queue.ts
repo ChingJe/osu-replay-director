@@ -31,11 +31,13 @@ import type {
   ExportWork,
   FfmpegInfo,
   FileNameValues,
+  ProfileSide,
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { OutputFile } from './output-file.ts';
+import { writeProfileFiles } from './profile.ts';
 import { readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry } from './queue-store.ts';
 
@@ -106,6 +108,11 @@ export interface ExportQueueOptions {
   wake(): void;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
+  /**
+   * The measuring mode (`ORD_EXPORT_PROFILE=1`): the folder the profile of each export is written
+   * to when it is done (the summary is also logged with `info`). Off when absent.
+   */
+  profile?: { folder: string; info(message: string): void };
   now?: () => number;
 }
 
@@ -320,9 +327,17 @@ export class ExportQueue {
     );
   }
 
-  /** BAD_REQUEST when `data` is not a whole number of frames of the started format. */
-  writeFrames(id: string, data: Uint8Array): Promise<void> {
-    return this.write(id, (active) => active.writeFrames(data));
+  /**
+   * BAD_REQUEST when `data` is not a whole number of frames of the started format. `sentAt`:
+   * when the render window made the call (measuring mode only).
+   */
+  writeFrames(id: string, data: Uint8Array, sentAt?: number): Promise<void> {
+    return this.write(id, (active) => active.writeFrames(data, sentAt));
+  }
+
+  /** Measuring mode: keeps what the render window recorded, for the profile written at `finish`. */
+  setRenderProfile(id: string, render: ProfileSide): void {
+    this.activeFor(id).renderProfile = render;
   }
 
   /**
@@ -337,6 +352,7 @@ export class ExportQueue {
     } catch (error) {
       throw await this.writeFailed(id, error);
     }
+    await this.writeProfile(id, active);
     return this.change(async () => {
       const entry = this.entry(id);
       if (this.active !== active || !isRunning(entry)) {
@@ -472,8 +488,13 @@ export class ExportQueue {
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;
       const output = await OutputFile.create(folder, name);
-      const active = new ActiveJob(entry.item.id, job, output, this.options.tempFolder, (...args) =>
-        this.options.warn?.(...args),
+      const active = new ActiveJob(
+        entry.item.id,
+        job,
+        output,
+        this.options.tempFolder,
+        (...args) => this.options.warn?.(...args),
+        this.options.profile !== undefined,
       );
       this.active = active;
       entry.folder = folder;
@@ -488,7 +509,27 @@ export class ExportQueue {
       return null;
     }
     await this.changed();
-    return { id: entry.item.id, job, fileName: entry.item.fileName };
+    return {
+      id: entry.item.id,
+      job,
+      fileName: entry.item.fileName,
+      ...(this.options.profile ? { profile: true as const } : {}),
+    };
+  }
+
+  /** Measuring mode: writes the profile of the finished job; a failure only logs. */
+  private async writeProfile(id: string, active: ActiveJob): Promise<void> {
+    const { profile } = this.options;
+    if (!profile) return;
+    try {
+      const summary = await writeProfileFiles(profile.folder, id, {
+        render: active.renderProfile,
+        main: active.finishProfile(),
+      });
+      profile.info(`${summary}Written to ${profile.folder}.`);
+    } catch (error) {
+      this.options.warn?.('The export profile could not be written.', error);
+    }
   }
 
   /**
