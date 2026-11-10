@@ -36,10 +36,11 @@ export async function sourceDigests(
     wanted.map(async (url) => {
       let digest = cache.get(url);
       if (digest === undefined) {
-        digest = read(url).then(
-          (bytes) => crypto.subtle.digest('SHA-256', bytes).then(hex),
-          () => UNREADABLE,
-        );
+        // A file that cannot be read, or whose digest cannot be made, counts as unreadable.
+        digest = read(url)
+          .then((bytes) => crypto.subtle.digest('SHA-256', bytes))
+          .then(hex)
+          .catch(() => UNREADABLE);
         cache.set(url, digest);
       }
       digests.set(url, await digest);

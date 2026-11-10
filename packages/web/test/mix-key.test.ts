@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mixKey, mixSources, sourceDigests } from '../src/export/audio/mix-key.ts';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
 
@@ -49,6 +49,10 @@ function files(entries: Record<string, string>) {
   };
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('the files a mix plays from', () => {
   it('give the key their bytes, so that a changed file under the same URL is another sound', async () => {
     const before = files({ 'ord://skin/hit.wav': 'one' });
@@ -95,5 +99,13 @@ describe('the files a mix plays from', () => {
     const changed = files({ 'ord://song/a': 'other music', 'ord://hit': 'click' });
     const third = await mixSources(sample, 'ord://song/a', new Map(), changed.read);
     expect(await mixKey(sample, third)).not.toBe(await mixKey(sample, first));
+  });
+
+  it('count a file whose digest cannot be made as unreadable, not as a failure', async () => {
+    const store = files({ 'ord://skin/a.wav': 'a' });
+    const failing = vi.spyOn(crypto.subtle, 'digest').mockRejectedValue(new Error('no digest'));
+    const digests = await sourceDigests(['ord://skin/a.wav'], new Map(), store.read);
+    expect(digests.get('ord://skin/a.wav')).toBe('unreadable');
+    failing.mockRestore();
   });
 });

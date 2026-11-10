@@ -127,4 +127,20 @@ describe('the loudness an export may reuse', () => {
     stored.files.set('ord://song', 'other music');
     expect(await reusableLoudness(job, withSample, 'ord://song')).toBeNull();
   });
+
+  it('is nothing, not a failure, when the key cannot be worked out', async () => {
+    const withSample = {
+      ...plan,
+      sounds: [{ at: 0, sample: 'ord://skin/hit.wav', level: { base: 1, curves: [] } }],
+    } as unknown as MixPlan;
+    stored.files.set('ord://skin/hit.wav', 'click');
+    const key = await mixKey(withSample, await mixSources(withSample, null));
+    const job = { output: { range: null }, loudness: { key, lufs: -17.5, peak: 0.8 } };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(crypto.subtle, 'digest').mockRejectedValue(new Error('no digest'));
+    // The digest of the plan fails too: the export measures its own mix.
+    await expect(reusableLoudness(job, withSample, null)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
 });

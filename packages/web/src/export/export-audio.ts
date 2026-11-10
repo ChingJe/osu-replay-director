@@ -50,7 +50,8 @@ export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
 /**
  * The loudness the preview measured for this mix, when the export may use it instead of measuring:
  * the whole video is exported (a range is measured on its own) and the preview's measure is of a
- * mix with the same key as `plan`'s. Null otherwise.
+ * mix with the same key as `plan`'s. Null otherwise, and when the key cannot be worked out: the
+ * export then measures its mix, as it always did, and is never failed by this.
  */
 export async function reusableLoudness(
   job: Pick<ExportJob, 'loudness'> & { readonly output: Pick<ExportJob['output'], 'range'> },
@@ -59,8 +60,13 @@ export async function reusableLoudness(
 ): Promise<LoudnessMeasurement | null> {
   const { loudness } = job;
   if (loudness == null || job.output.range !== null) return null;
-  // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
-  if (loudness.key !== (await mixKey(plan, await mixSources(plan, songUrl)))) return null;
+  try {
+    // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
+    if (loudness.key !== (await mixKey(plan, await mixSources(plan, songUrl)))) return null;
+  } catch (error) {
+    console.warn('The loudness the preview measured could not be checked; measuring it:', error);
+    return null;
+  }
   return {
     integratedLufs: loudness.lufs === null ? Number.NEGATIVE_INFINITY : loudness.lufs,
     samplePeak: loudness.peak,
