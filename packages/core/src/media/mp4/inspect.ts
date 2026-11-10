@@ -9,13 +9,17 @@ import type { MediaFacts, SoundFacts } from '../facts.ts';
 import type { VideoReader } from '../reader.ts';
 import { openMp4 } from './movie.ts';
 import { mp4Sounds } from './movie.ts';
-import { trackTiming } from './timing.ts';
+import { movieTimings } from './timing.ts';
 import { mp4VideoFacts } from './video-facts.ts';
 
 /** The facts about the MP4 family file of `reader`; throws a `VideoProblem` when it cannot be read. */
 export function inspectMp4(reader: VideoReader): MediaFacts {
   const movie = openMp4(reader, true);
-  const video = mp4VideoFacts(reader, movie);
+  const tracks = [...(movie.video === null ? [] : [movie.video]), ...movie.sounds];
+  // One look at the tables and the fragments for every track.
+  const timings = movieTimings(reader, movie, tracks);
+  const video =
+    movie.video === null ? null : mp4VideoFacts(reader, movie, timings.get(movie.video)!);
   const sounds: SoundFacts[] = mp4Sounds(reader, movie).map((sound, index) => ({
     index,
     codec: sound.info.codec,
@@ -29,10 +33,7 @@ export function inspectMp4(reader: VideoReader): MediaFacts {
     language: null,
     encrypted: sound.encrypted,
   }));
-  let seconds = 0;
-  for (const track of [movie.video, ...movie.sounds]) {
-    if (track !== null) seconds = Math.max(seconds, trackTiming(reader, movie, track).seconds);
-  }
+  const seconds = Math.max(0, ...[...timings.values()].map((timing) => timing.seconds));
   return {
     kind: video === null ? 'audio' : 'video',
     container: movie.family,

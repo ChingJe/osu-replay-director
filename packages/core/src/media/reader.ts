@@ -34,7 +34,7 @@ export class VideoReader {
   #parts = 0;
   readonly #maxParts: number;
 
-  constructor(source: Uint8Array | VideoBytes, maxParts = VIDEO_LIMITS.parts) {
+  constructor(source: Uint8Array | VideoBytes, maxParts: number = VIDEO_LIMITS.parts) {
     this.#whole = source instanceof Uint8Array;
     this.#source = source instanceof Uint8Array ? inMemory(source) : source;
     if (source instanceof Uint8Array) this.#show(source, 0);

@@ -13,7 +13,7 @@ import type { VideoReader } from '../reader.ts';
 import { child } from './boxes.ts';
 import type { Box } from './boxes.ts';
 import type { Mp4Movie } from './movie.ts';
-import { trackTiming } from './timing.ts';
+import type { TrackTiming } from './timing.ts';
 
 /** The codec a visual sample entry type names, and the name shown. */
 function codecOfEntry(type: string): { codec: VideoCodecId; name: string } {
@@ -132,8 +132,12 @@ function entryDetails(reader: VideoReader, codec: VideoCodecId, entry: Box): Cod
   }
 }
 
-/** The facts about the video track of `movie`; null when it has none. */
-export function mp4VideoFacts(reader: VideoReader, movie: Mp4Movie): VideoFacts | null {
+/** The facts about the video track of `movie` (`timing` is its timing); null when it has none. */
+export function mp4VideoFacts(
+  reader: VideoReader,
+  movie: Mp4Movie,
+  timing: TrackTiming,
+): VideoFacts | null {
   if (movie.video === null) return null;
   const { head, trak } = movie.video;
   // Reached only with a first sample entry: a track without one is passed over.
@@ -154,7 +158,6 @@ export function mp4VideoFacts(reader: VideoReader, movie: Mp4Movie): VideoFacts 
     child(reader, inner, 'dvvC') !== null;
   const turned = orientationOf(reader, movie, trak);
   const orientation = turned ?? 0;
-  const timing = trackTiming(reader, movie, movie.video);
   const interlacedByBox =
     fiel !== null &&
     fiel.end - fiel.body >= 2 &&

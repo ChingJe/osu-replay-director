@@ -1,14 +1,19 @@
 /**
- * How long a track of an MP4 family file lasts and how fast its frames come, from the decode
+ * How long the tracks of an MP4 family file last and how fast their frames come, from the decode
  * time table (`stts`) and the movie fragments, without building the table of every sample: a
- * table of runs is read as runs, and the fragments are visited one sample at a time and
- * counted.
+ * table of runs is read as runs, a part at a time, and the fragments are visited once for all the
+ * tracks that need them, one sample at a time, and counted.
+ *
+ * A file that has samples in its tables and fragments after them (a hybrid MP4 that was
+ * finalized) is read from its tables: they hold every sample.
  */
 
 import { FrameRateCounter } from '../frame-rate.ts';
 import type { FrameRateFacts } from '../facts.ts';
+import { MEDIA_LIMITS } from '../limits.ts';
 import type { VideoReader } from '../reader.ts';
-import { child, entries, head } from './boxes.ts';
+import { damaged } from '../reader.ts';
+import { child, head } from './boxes.ts';
 import { walkFragments } from './fragments.ts';
 import type { Mp4Movie, Mp4Track } from './movie.ts';
 
@@ -20,30 +25,64 @@ export interface TrackTiming {
   seconds: number;
 }
 
-/** The timing of `track` of `movie`. */
-export function trackTiming(reader: VideoReader, movie: Mp4Movie, track: Mp4Track): TrackTiming {
-  const { head: info } = track;
-  const counter = new FrameRateCounter();
-  const stts = child(reader, info.stbl, 'stts');
-  if (stts !== null) {
-    const runs = head(reader, stts, 8).getUint32(4);
-    const table = entries(reader, stts, stts.body + 8, runs, 8);
-    for (let run = 0; run < runs; run++) {
-      reader.part();
+/** The runs of the decode time table read at once. */
+const RUNS_PER_READ = 65_536;
+
+/** Adds the runs of the `stts` table of `track` to `counter`. */
+function countTable(reader: VideoReader, track: Mp4Track, counter: FrameRateCounter): void {
+  const stts = child(reader, track.head.stbl, 'stts');
+  if (stts === null) return;
+  const runs = head(reader, stts, 8).getUint32(4);
+  if (runs * 8 > stts.end - stts.body - 8) throw damaged('the stts table does not fit its box');
+  if (runs > MEDIA_LIMITS.frames) throw damaged('the stts table is too long');
+  for (let first = 0; first < runs; first += RUNS_PER_READ) {
+    reader.part();
+    const many = Math.min(RUNS_PER_READ, runs - first);
+    const bytes = reader.slice(stts.body + 8 + first * 8, many * 8);
+    const table = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let run = 0; run < many; run++)
       counter.add(table.getUint32(run * 8 + 4), table.getUint32(run * 8));
-    }
+  }
+}
+
+/** The timing of each of `tracks` of `movie`, the fragments walked once for all of them. */
+export function movieTimings(
+  reader: VideoReader,
+  movie: Mp4Movie,
+  tracks: readonly Mp4Track[],
+): Map<Mp4Track, TrackTiming> {
+  const counters = new Map<Mp4Track, FrameRateCounter>();
+  for (const track of tracks) {
+    const counter = new FrameRateCounter();
+    countTable(reader, track, counter);
+    counters.set(track, counter);
   }
   if (movie.fragmented) {
-    walkFragments(reader, movie.moov, movie.top, info.id, Number.POSITIVE_INFINITY, (sample) => {
-      counter.add(sample.duration);
+    const wanted = tracks.filter((track) => counters.get(track)!.frames === 0);
+    const byId = new Map(wanted.map((track) => [track.head.id, counters.get(track)!] as const));
+    if (wanted.length > 0) {
+      walkFragments(
+        reader,
+        movie.moov,
+        movie.top,
+        [...byId.keys()],
+        MEDIA_LIMITS.frames * wanted.length,
+        (id, sample) => byId.get(id)!.add(sample.duration),
+      );
+    }
+  }
+  const timings = new Map<Mp4Track, TrackTiming>();
+  for (const track of tracks) {
+    const { head: info } = track;
+    const counter = counters.get(track)!;
+    // The edit list says how long the track is shown (and the delays it starts with); without one
+    // the track lasts as long as its samples.
+    const samples = Math.max(0, counter.ticks - info.start) / info.timescale;
+    timings.set(track, {
+      frames: counter.frames,
+      frameRate: counter.result(info.timescale),
+      seconds: info.editSeconds ?? info.delay + samples,
     });
   }
-  // The edit list says how long the track is shown (and the delays it starts with); without one
-  // the track lasts as long as its samples.
-  const samples = Math.max(0, counter.ticks - info.start) / info.timescale;
-  return {
-    frames: counter.frames,
-    frameRate: counter.result(info.timescale),
-    seconds: info.editSeconds ?? info.delay + samples,
-  };
+  return timings;
 }

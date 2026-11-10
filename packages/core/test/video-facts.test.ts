@@ -17,6 +17,7 @@ import { FrameRateCounter } from '../src/media/frame-rate.ts';
 import { openMatroska } from '../src/media/matroska/open.ts';
 import { matroskaVideoFacts } from '../src/media/matroska/video-facts.ts';
 import { openMp4 } from '../src/media/mp4/movie.ts';
+import { movieTimings } from '../src/media/mp4/timing.ts';
 import { mp4VideoFacts } from '../src/media/mp4/video-facts.ts';
 import { multiplyMatrices, orientationOfMatrix } from '../src/media/orientation.ts';
 import { VideoReader } from '../src/media/reader.ts';
@@ -26,7 +27,12 @@ const samples = (count: number, duration = 40): Mp4Sample[] =>
 
 function facts(options: Partial<Mp4Options>) {
   const reader = new VideoReader(makeMp4({ samples: samples(6), ...options }));
-  return mp4VideoFacts(reader, openMp4(reader, true))!;
+  const movie = openMp4(reader, true);
+  return mp4VideoFacts(
+    reader,
+    movie,
+    movieTimings(reader, movie, [movie.video!]).get(movie.video!)!,
+  )!;
 }
 
 const avc = (options: SpsOptions) => ({ record: settingsBox('avcC', avcRecord(options)) });
@@ -221,7 +227,12 @@ describe('video facts of MP4: frame rate', () => {
 
   it('counts the frames and the rate of a fragmented file', () => {
     const reader = new VideoReader(makeFragmentedMp4({ samples: samples(11, 33), perFragment: 4 }));
-    const found = mp4VideoFacts(reader, openMp4(reader, true))!;
+    const movie = openMp4(reader, true);
+    const found = mp4VideoFacts(
+      reader,
+      movie,
+      movieTimings(reader, movie, [movie.video!]).get(movie.video!)!,
+    )!;
     expect(found.frames).toBe(11);
     expect(found.frameRate?.average).toBeCloseTo(1000 / 33, 5);
     expect(found.frameRate?.variable).toBe(false);

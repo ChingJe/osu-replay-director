@@ -80,9 +80,9 @@ function withFragments(reader: VideoReader, movie: Mp4Movie, id: number, first: 
     reader,
     movie.moov,
     movie.top,
-    id,
+    [id],
     VIDEO_LIMITS.frames - first.sizes.length,
-    (s) => {
+    (_id, s) => {
       offsets.push(s.offset);
       sizes.push(s.size);
       times.push(s.decode + s.composition);
@@ -125,7 +125,10 @@ export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
 
   const { timescale } = video;
   let samples = tableSamples(reader, video.stbl, movie.fragmented);
-  if (movie.fragmented) samples = withFragments(reader, movie, video.id, samples);
+  // A file whose tables hold samples is read from them (a hybrid file finalized after its fragments).
+  if (movie.fragmented && samples.sizes.length === 0) {
+    samples = withFragments(reader, movie, video.id, samples);
+  }
   const { offsets, sizes, times, durations, keys } = samples;
   const toUs = 1e6 / timescale;
   const delayUs = video.delay * 1e6;

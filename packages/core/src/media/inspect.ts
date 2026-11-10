@@ -26,6 +26,7 @@ import { readOgg } from '../sound/ogg.ts';
 import { readWav } from '../sound/wav.ts';
 import type { ImageFacts, MediaFacts, MediaKind } from './facts.ts';
 import { readHeif } from './heif.ts';
+import { MEDIA_LIMITS } from './limits.ts';
 import { inspectMatroska } from './matroska/inspect.ts';
 import { inspectMp4 } from './mp4/inspect.ts';
 import { isMp4Family, pictureBrandOf } from './mp4/movie.ts';
@@ -149,7 +150,7 @@ function readPicture(type: 'png' | 'jpeg' | 'webp' | 'gif', file: VideoBytes): I
  * Bounded in time and memory by the size of the file, whatever it claims.
  */
 export function inspectMedia(source: Uint8Array | VideoBytes): MediaFacts {
-  const reader = new VideoReader(source);
+  const reader = new VideoReader(source, MEDIA_LIMITS.parts);
   const file: VideoBytes =
     source instanceof Uint8Array
       ? { length: source.length, read: (at, count) => source.subarray(at, at + count) }

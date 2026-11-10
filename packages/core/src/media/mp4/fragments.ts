@@ -96,24 +96,35 @@ function readTfhd(reader: VideoReader, tfhd: Box): TrackFragmentHeader {
   return header;
 }
 
+/** The refusal for a file with more samples than the caller allows. */
+class TooManyFrames extends VideoProblem {}
+
 /**
- * Calls `visit` with every sample of the track `id` in the fragments of the file, and returns
- * where the last one ends (the track's timescale, decode time). `moov` is the movie box; `top`
- * the top-level boxes. Stops at the first sample whose bytes are not all in the file, or after
- * `limit` samples (refusing the file then).
+ * Calls `visit` with every sample of the tracks `wanted` (by track number) in the fragments of
+ * the file, one pass over the file for all of them. `moov` is the movie box; `top` the top-level
+ * boxes. Stops at the first sample whose bytes are not all in the file, and refuses the file
+ * after `limit` samples.
  */
 export function walkFragments(
   reader: VideoReader,
   moov: Box,
   top: readonly Box[],
-  id: number,
+  wanted: readonly number[],
   limit: number,
-  visit: (sample: FragmentSample) => void,
-): { samples: number; end: number } {
-  const defaults = trackDefaults(reader, moov, id);
+  visit: (id: number, sample: FragmentSample) => void,
+): void {
+  const defaults = new Map<number, TrackDefaults>();
+  const defaultsOf = (id: number): TrackDefaults => {
+    let found = defaults.get(id);
+    if (found === undefined) {
+      found = trackDefaults(reader, moov, id);
+      defaults.set(id, found);
+    }
+    return found;
+  };
   let samples = 0;
-  // Where the next sample of the track starts when no `tfdt` says.
-  let next = 0;
+  // Where the next sample of each track starts when no `tfdt` says.
+  const next = new Map<number, number>();
   for (const moof of top) {
     if (moof.type !== 'moof') continue;
     reader.part();
@@ -121,44 +132,57 @@ export function walkFragments(
       let previousEnd = moof.start;
       for (const traf of boxes(reader, moof.body, moof.end, moof.cut === true)) {
         if (traf.type !== 'traf') continue;
-        const tfhd = child(reader, traf, 'tfhd');
-        if (tfhd === null) throw damaged('a traf box has no tfhd');
+        // One look at the children of the traf.
+        const inside = boxes(reader, traf.body, traf.end);
+        const tfhd = inside.find((box) => box.type === 'tfhd');
+        if (tfhd === undefined) throw damaged('a traf box has no tfhd');
         const header = readTfhd(reader, tfhd);
-        const tfdt = child(reader, traf, 'tfdt');
-        const wanted = header.id === id;
-        if (wanted && tfdt !== null) {
-          next = reader.u8(tfdt.body) === 1 ? reader.u64(tfdt.body + 4) : reader.u32(tfdt.body + 4);
+        const tfdt = inside.find((box) => box.type === 'tfdt');
+        const wantsThis = wanted.includes(header.id);
+        if (wantsThis && tfdt !== undefined) {
+          next.set(
+            header.id,
+            reader.u8(tfdt.body) === 1 ? reader.u64(tfdt.body + 4) : reader.u32(tfdt.body + 4),
+          );
         }
         // The first traf's offsets count from the moof, the next from the end of the data before.
         let dataAt = header.base ?? (header.baseIsMoof ? moof.start : previousEnd);
         const base = dataAt;
-        for (const trun of boxes(reader, traf.body, traf.end).filter((b) => b.type === 'trun')) {
-          const result = readTrun(reader, trun, header, defaults, base, dataAt, (sample) => {
-            if (!wanted) return true;
-            if (sample.offset + sample.size > reader.length) return false;
-            if (++samples > limit) {
-              throw new VideoProblem(`The video has more than ${limit} frames.`);
-            }
-            visit({ ...sample, decode: next });
-            next += sample.duration;
-            return true;
-          });
+        for (const trun of inside.filter((box) => box.type === 'trun')) {
+          const result = readTrun(
+            reader,
+            trun,
+            header,
+            defaultsOf(header.id),
+            base,
+            dataAt,
+            wantsThis,
+            (sample) => {
+              if (sample.offset + sample.size > reader.length) return false;
+              if (++samples > limit) {
+                throw new TooManyFrames(`The video has more than ${limit} frames.`);
+              }
+              const decode = next.get(header.id) ?? 0;
+              visit(header.id, { ...sample, decode });
+              next.set(header.id, decode + sample.duration);
+              return true;
+            },
+          );
           dataAt = result.end;
-          if (!result.complete) return { samples, end: next };
+          if (!result.complete) return;
         }
         previousEnd = dataAt;
       }
     } catch (error) {
       // A fragment cut short at the end of the file is dropped; anywhere else it is damage.
-      if (error instanceof VideoProblem && moof.cut) break;
+      if (error instanceof VideoProblem && !(error instanceof TooManyFrames) && moof.cut) break;
       throw error;
     }
   }
-  return { samples, end: next };
 }
 
 /**
- * Reads the `trun` box `trun`, calling `each` with its samples (their decode times are filled in
+ * Reads the `trun` box `trun`, calling `each` with its samples (when `wanted`) (their decode times are filled in
  * by the caller; `each` answers false to stop). Returns where its data ends.
  */
 function readTrun(
@@ -168,6 +192,7 @@ function readTrun(
   defaults: TrackDefaults,
   base: number,
   dataAt: number,
+  wanted: boolean,
   each: (sample: Omit<FragmentSample, 'decode'>) => boolean,
 ): { end: number; complete: boolean } {
   if (trun.end - trun.body < 8) throw damaged('a trun box is too short');
@@ -185,6 +210,11 @@ function readTrun(
   const fields = [0x100, 0x200, 0x400, 0x800].filter((bit) => flags & bit).length;
   if (count * fields * 4 > trun.end - at) throw damaged('a trun table does not fit its box');
   if (count > MAX_TRUN_SAMPLES) throw damaged('a trun table is too long');
+  // The samples of a track nobody wants only move the offset, and without sizes of their own
+  // they do it in one step.
+  if (!wanted && (flags & 0x200) === 0) {
+    return { end: offset + count * (header.size ?? defaults.size), complete: true };
+  }
   const table = fields === 0 ? null : reader.slice(at, count * fields * 4);
   const view =
     table === null ? null : new DataView(table.buffer, table.byteOffset, table.byteLength);
@@ -201,7 +231,10 @@ function readTrun(
     const sampleFlags =
       read(0x400) ?? (i === 0 ? firstFlags : null) ?? header.flags ?? defaults.flags;
     const composition = read(0x800) ?? 0;
-    if (!each({ offset, size, duration, composition, key: (sampleFlags & NOT_SYNC) === 0 })) {
+    if (
+      wanted &&
+      !each({ offset, size, duration, composition, key: (sampleFlags & NOT_SYNC) === 0 })
+    ) {
       return { end: offset, complete: false };
     }
     offset += size;
