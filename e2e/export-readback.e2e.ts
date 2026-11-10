@@ -8,7 +8,12 @@ import { build } from 'vite';
 import type { Rollup } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testCard } from '../test-support/frame-card.ts';
-import { ffmpegRgbaToYuv, frameError, rgbaToYuv } from '../test-support/yuv-reference.ts';
+import {
+  chromaBandErrors,
+  ffmpegRgbaToYuv,
+  frameError,
+  rgbaToYuv,
+} from '../test-support/yuv-reference.ts';
 import type { ReadbackHooks } from './readback-page.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -62,43 +67,56 @@ describe('the frame read-back', () => {
 });
 
 describe.each(['yuv420p', 'nv12'] as const)('the frame packed as %s on the GPU', (layout) => {
-  const size = { width: 1280, height: 720 };
-
-  it('is the conversion ffmpeg makes, to within the thresholds', async () => {
-    const result = await page.evaluate(
-      (options) => (window as unknown as ReadbackHooks).ordYuvTest(options),
-      { ...size, layout },
-    );
-    expect(result.packed).toBe(true);
-    expect(result.differing).toBe(0);
-    const gpu = new Uint8Array(Buffer.from(result.bytes, 'base64'));
-    const card = testCard(size.width, size.height);
-    expect(gpu.length).toBe((size.width * size.height * 3) / 2);
-    // The plain TypeScript twin of the shader.
-    const twin = frameError(
-      gpu,
-      rgbaToYuv(card.rgba, size.width, size.height, layout),
-      size.width,
-      size.height,
-    );
-    // And the conversion of ffmpeg's `scale` filter, which the route used before.
-    const ffmpeg = frameError(
-      gpu,
-      ffmpegRgbaToYuv(card.rgba, size.width, size.height, layout),
-      size.width,
-      size.height,
-    );
-    console.info(
-      `${layout} on the GPU vs ffmpeg: Y max ${ffmpeg.y.max} PSNR ${ffmpeg.y.psnr.toFixed(1)} dB; ` +
-        `chroma max ${ffmpeg.chroma.max} PSNR ${ffmpeg.chroma.psnr.toFixed(1)} dB (vs twin: Y max ${twin.y.max}, chroma max ${twin.chroma.max})`,
-    );
-    expect(twin.y.max).toBeLessThanOrEqual(1);
-    expect(twin.chroma.max).toBeLessThanOrEqual(1);
-    expect(ffmpeg.y.max).toBeLessThanOrEqual(1);
-    expect(ffmpeg.y.psnr).toBeGreaterThan(50);
-    expect(ffmpeg.chroma.psnr).toBeGreaterThan(45);
-    expect(launched.consoleErrors).toEqual([]);
-  });
+  it.each([
+    { width: 1280, height: 720 },
+    { width: 960, height: 544 },
+  ])(
+    'is the conversion ffmpeg makes at $width × $height, to within the thresholds',
+    async (size) => {
+      const result = await page.evaluate(
+        (options) => (window as unknown as ReadbackHooks).ordYuvTest(options),
+        { ...size, layout },
+      );
+      expect(result.packed).toBe(true);
+      expect(result.differing).toBe(0);
+      const gpu = new Uint8Array(Buffer.from(result.bytes, 'base64'));
+      const card = testCard(size.width, size.height);
+      expect(gpu.length).toBe((size.width * size.height * 3) / 2);
+      // The plain TypeScript twin of the shader.
+      const twin = frameError(
+        gpu,
+        rgbaToYuv(card.rgba, size.width, size.height, layout),
+        size.width,
+        size.height,
+      );
+      // And the conversion of ffmpeg's `scale` filter, which the route used before.
+      const ffmpeg = frameError(
+        gpu,
+        ffmpegRgbaToYuv(card.rgba, size.width, size.height, layout),
+        size.width,
+        size.height,
+      );
+      console.info(
+        `${layout} on the GPU vs ffmpeg: Y max ${ffmpeg.y.max} PSNR ${ffmpeg.y.psnr.toFixed(1)} dB; ` +
+          `chroma max ${ffmpeg.chroma.max} PSNR ${ffmpeg.chroma.psnr.toFixed(1)} dB (vs twin: Y max ${twin.y.max}, chroma max ${twin.chroma.max})`,
+      );
+      expect(twin.y.max).toBeLessThanOrEqual(1);
+      expect(twin.chroma.max).toBeLessThanOrEqual(1);
+      expect(ffmpeg.y.max).toBeLessThanOrEqual(1);
+      expect(ffmpeg.y.psnr).toBeGreaterThan(50);
+      expect(ffmpeg.chroma.psnr).toBeGreaterThan(45);
+      expect(ffmpeg.chroma.max).toBeLessThanOrEqual(2);
+      // The flat areas (the grey ramp, the colour blocks) to within a level; every band above 45 dB.
+      const theirs = ffmpegRgbaToYuv(card.rgba, size.width, size.height, layout);
+      for (const { band, errors } of chromaBandErrors(gpu, theirs, card, layout)) {
+        for (const error of errors) {
+          expect(error.psnr, band).toBeGreaterThan(45);
+          if (band === 'ramp' || band === 'blocks') expect(error.max, band).toBeLessThanOrEqual(1);
+        }
+      }
+      expect(launched.consoleErrors).toEqual([]);
+    },
+  );
 
   it('is refused for a size whose rows do not fit', async () => {
     const result = await page.evaluate(
@@ -122,6 +140,51 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
       expect(result.readAhead).toBeGreaterThanOrEqual(2);
       expect(result.maxPending).toBe(result.readAhead + 1);
       expect(launched.consoleErrors).toEqual([]);
+    });
+  },
+);
+
+describe.each(['yuv420p', 'nv12'] as const)('the packing as %s when the GPU fails', (layout) => {
+  const size = { width: 256, height: 128 };
+
+  it.each(['compile', 'link', 'flipBuffer', 'packBuffer', 'glError'] as const)(
+    'is refused after a failure of kind %s, leaving nothing behind',
+    async (fault) => {
+      const result = await page.evaluate(
+        (options) => (window as unknown as ReadbackHooks).ordFaultTest(options),
+        { ...size, layout, fault },
+      );
+      expect(result.packed).toBe(false);
+      // The renderer is told after the attempt that the context's state was used.
+      expect(result.forgot).toBeGreaterThan(0);
+      expect(result.leaked).toEqual([]);
+      // And the same context still reads frames, as rgba and packed.
+      expect(result.readsAfterwards).toBe(true);
+    },
+  );
+
+  it('is not refused for errors of other work that were pending before', async () => {
+    const result = await page.evaluate(
+      (options) => (window as unknown as ReadbackHooks).ordFaultTest(options),
+      { ...size, layout, fault: 'staleError' as const },
+    );
+    expect(result.packed).toBe(true);
+    expect(result.readsAfterwards).toBe(true);
+  });
+});
+
+describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
+  'reading %s with state the renderer ignores',
+  (layout) => {
+    it('leaves the scissor test and the colour mask as it found them', async () => {
+      const result = await page.evaluate(
+        (options) => (window as unknown as ReadbackHooks).ordStateTest(options),
+        { width: 256, height: 128, layout },
+      );
+      expect(result.colourRight).toBe(true);
+      expect(result.scissor).toBe(true);
+      expect(result.scissorBox).toEqual([1, 2, 5, 6]);
+      expect(result.colourMask).toEqual([true, false, true, false]);
     });
   },
 );

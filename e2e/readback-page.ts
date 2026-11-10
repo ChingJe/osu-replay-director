@@ -147,6 +147,13 @@ export interface RingResult {
   maxPending: number;
 }
 
+/** The BT.709 limited-range Y, U and V of a flat colour. */
+function yuvOf(r: number, g: number, b: number): [number, number, number] {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const luma = 0.2126 * rn + 0.7152 * gn + 0.0722 * bn;
+  return [16 + 219 * luma, 128 + (224 * (bn - luma)) / 1.8556, 128 + (224 * (rn - luma)) / 1.5748];
+}
+
 /** The colour frame `k` is drawn in. */
 const colourOf = (k: number): [number, number, number] => [
   (k * 37 + 20) % 256,
@@ -182,9 +189,32 @@ async function ringTest(options: RingOptions): Promise<RingResult> {
       if (!ok) wrong.push(k);
       return;
     }
-    const luma = 16 + 219 * (0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255));
-    const ok = [0, width * height - 1].every((at) => Math.abs((into[at] ?? 0) - luma) <= 1);
-    if (!ok) wrong.push(k);
+    const [luma, u, v] = yuvOf(r, g, b);
+    const planeSize = width * height;
+    // The first and last byte of the luma, and of each chroma plane: the whole frame, not only
+    // the part that is read first, came from this frame's buffer.
+    const chroma =
+      layout === 'yuv420p'
+        ? [
+            [planeSize, u],
+            [planeSize + planeSize / 4 - 1, u],
+            [planeSize + planeSize / 4, v],
+            [into.length - 1, v],
+          ]
+        : [
+            [planeSize, u],
+            [planeSize + 1, v],
+            [into.length - 2, u],
+            [into.length - 1, v],
+          ];
+    const checks: Array<[number, number]> = [
+      [0, luma],
+      [planeSize - 1, luma],
+      ...(chroma as Array<[number, number]>),
+    ];
+    if (!checks.every(([at, expected]) => Math.abs((into[at] ?? 0) - expected) <= 1)) {
+      wrong.push(k);
+    }
   };
   const finishOldest = async (): Promise<void> => {
     const k = pending.shift() as number;
@@ -206,8 +236,146 @@ async function ringTest(options: RingOptions): Promise<RingResult> {
   return { wrong, readAhead, maxPending };
 }
 
+export type Fault = 'compile' | 'link' | 'flipBuffer' | 'packBuffer' | 'glError' | 'staleError';
+
+export interface FaultResult {
+  /** Whether the packing reader was made. */
+  packed: boolean;
+  /** How many times the reader gave the renderer back its state. */
+  forgot: number;
+  /** GL objects made and not deleted, by kind (empty when nothing leaked). */
+  leaked: string[];
+  /** Whether frames could still be read afterwards on the same context (`rgba`, and packed unless faulted). */
+  readsAfterwards: boolean;
+}
+
+/** `gl` with a failure put into the calls of one kind, and a count of what is made and deleted. */
+function withFault(gl: WebGL2RenderingContext, fault: Fault) {
+  const made: Record<string, number> = {};
+  let bufferStatusCalls = 0;
+  let errorOnNextRead = false;
+  const proxy = new Proxy(gl, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target) as unknown;
+      if (typeof value !== 'function') return value;
+      const name = String(property);
+      return (...args: unknown[]) => {
+        const create =
+          /^create(Buffer|Texture|Framebuffer|Renderbuffer|Program|Shader|VertexArray)$/.exec(name);
+        const remove =
+          /^delete(Buffer|Texture|Framebuffer|Renderbuffer|Program|Shader|VertexArray)$/.exec(name);
+        if (create) made[create[1]!] = (made[create[1]!] ?? 0) + 1;
+        if (remove && args[0]) made[remove[1]!] = (made[remove[1]!] ?? 0) - 1;
+        if (fault === 'compile' && name === 'getShaderParameter' && args[1] === gl.COMPILE_STATUS) {
+          return false;
+        }
+        if (fault === 'link' && name === 'getProgramParameter' && args[1] === gl.LINK_STATUS) {
+          return false;
+        }
+        if (name === 'checkFramebufferStatus') {
+          bufferStatusCalls++;
+          const failing = fault === 'flipBuffer' ? 1 : fault === 'packBuffer' ? 2 : 0;
+          if (bufferStatusCalls === failing) return gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT;
+        }
+        if (fault === 'glError' && name === 'drawArrays') errorOnNextRead = true;
+        if (name === 'getError' && errorOnNextRead) {
+          errorOnNextRead = false;
+          return gl.INVALID_OPERATION;
+        }
+        return (value as (...a: unknown[]) => unknown).apply(target, args);
+      };
+    },
+  });
+  return { proxy, made };
+}
+
+/** Makes a packing reader on a context with a failure in it, and checks what is left of that. */
+async function faultTest(options: ReadbackOptions & { layout: YuvLayout; fault: Fault }) {
+  const { width, height, layout, fault } = options;
+  const gl = plainContext(width, height);
+  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  if (fault === 'staleError') {
+    // Errors of other work that is not ours: two kinds of flag are set.
+    gl.activeTexture(0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const { proxy, made } = withFault(gl, fault);
+  let forgot = 0;
+  const reader = createYuvReader(proxy, width, height, layout, () => {
+    forgot++;
+  });
+  const packed = reader !== null;
+  const leaked = Object.entries(made)
+    .filter(([, count]) => count !== 0)
+    .map(([kind]) => kind);
+  reader?.dispose();
+  // The same context goes on: an rgba reader, and (unless the fault is in the shader) a packing one.
+  gl.getError();
+  const rgba = createRgbaReader(gl, width, height, () => {});
+  const into = new Uint8Array(rgba.frameBytes);
+  rgba.start();
+  await rgba.finish(into);
+  rgba.dispose();
+  let readsAfterwards = into[0] === 51 && into[2] === 153;
+  const again = createYuvReader(gl, width, height, layout, () => {});
+  if (!again) readsAfterwards = false;
+  else {
+    const frame = new Uint8Array(again.frameBytes);
+    again.start();
+    await again.finish(frame);
+    again.dispose();
+    readsAfterwards &&= Math.abs((frame[0] ?? 0) - yuvOf(51, 102, 153)[0]) <= 1;
+  }
+  return { packed, forgot, leaked: packed ? [] : leaked, readsAfterwards };
+}
+
+export interface StateResult {
+  scissor: boolean;
+  scissorBox: number[];
+  colourMask: boolean[];
+  /** The first luma byte (or red) read was the frame's colour though the scissor was on. */
+  colourRight: boolean;
+}
+
+/** Reads with the scissor test on and a colour mask set, and says what the context was left with. */
+async function stateTest(
+  options: ReadbackOptions & { layout: 'rgba' | YuvLayout },
+): Promise<StateResult> {
+  const { width, height, layout } = options;
+  const gl = plainContext(width, height);
+  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const reader =
+    layout === 'rgba'
+      ? createRgbaReader(gl, width, height, () => {})
+      : createYuvReader(gl, width, height, layout, () => {});
+  if (!reader) throw new Error('The reader was refused.');
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(1, 2, 5, 6);
+  gl.colorMask(true, false, true, false);
+  const into = new Uint8Array(reader.frameBytes);
+  reader.start();
+  await reader.finish(into);
+  reader.dispose();
+  const colourRight =
+    layout === 'rgba'
+      ? into[0] === 51 && into[1] === 102 && into[2] === 153
+      : Math.abs((into[0] ?? 0) - yuvOf(51, 102, 153)[0]) <= 1;
+  return {
+    scissor: gl.isEnabled(gl.SCISSOR_TEST),
+    scissorBox: [...(gl.getParameter(gl.SCISSOR_BOX) as Int32Array)],
+    colourMask: gl.getParameter(gl.COLOR_WRITEMASK) as boolean[],
+    colourRight,
+  };
+}
+
 /** The entry points the test calls through `page.evaluate`. */
 export interface ReadbackHooks {
+  ordFaultTest(
+    options: ReadbackOptions & { layout: YuvLayout; fault: Fault },
+  ): Promise<FaultResult>;
+  ordStateTest(options: ReadbackOptions & { layout: 'rgba' | YuvLayout }): Promise<StateResult>;
   ordReadbackTest(options: ReadbackOptions): Promise<ReadbackResult>;
   ordYuvTest(options: YuvOptions): Promise<YuvResult>;
   ordRingTest(options: RingOptions): Promise<RingResult>;
@@ -217,5 +385,7 @@ const hooks: ReadbackHooks = {
   ordReadbackTest: readbackTest,
   ordYuvTest: yuvTest,
   ordRingTest: ringTest,
+  ordFaultTest: faultTest,
+  ordStateTest: stateTest,
 };
 Object.assign(window, hooks);

@@ -14,6 +14,7 @@ import {
 } from '@ord/core';
 import type { YuvLayout } from '@ord/core';
 import { FFMPEG } from './ffmpeg.ts';
+import type { Card } from './frame-card.ts';
 
 const clampByte = (value: number): number => Math.min(255, Math.max(0, Math.round(value)));
 
@@ -97,6 +98,36 @@ export function planeError(
     mean: sum / Math.max(1, count),
     psnr: mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse),
   };
+}
+
+/**
+ * The chroma errors of `a` against `b` band by band of `card`: for each band the error of its
+ * chroma rows, in each chroma plane (U and V for `yuv420p`, the one interleaved plane for `nv12`).
+ */
+export function chromaBandErrors(
+  a: Uint8Array,
+  b: Uint8Array,
+  card: Card,
+  layout: YuvLayout,
+): Array<{ band: string; errors: PlaneError[] }> {
+  const { width, height } = card;
+  const chromaRows = height / 2;
+  return card.bands.map(([band, from, to]) => {
+    const start = from / 2;
+    const end = to / 2;
+    const area = (offset: number, columns: number) =>
+      planeError(
+        a,
+        b,
+        width * height + offset + start * columns,
+        width * height + offset + end * columns,
+      );
+    const errors =
+      layout === 'yuv420p'
+        ? [area(0, width / 2), area((width / 2) * chromaRows, width / 2)]
+        : [area(0, width)];
+    return { band, errors };
+  });
 }
 
 /** The errors of the Y plane and of the chroma planes (U and V together) between two frames. */

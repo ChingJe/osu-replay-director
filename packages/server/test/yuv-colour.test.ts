@@ -3,9 +3,9 @@ import type { YuvLayout } from '@ord/core';
 import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { testCard } from '../../../test-support/frame-card.ts';
 import {
+  chromaBandErrors,
   ffmpegRgbaToYuv,
   frameError,
-  planeError,
   rgbaToYuv,
 } from '../../../test-support/yuv-reference.ts';
 
@@ -29,25 +29,10 @@ describeWithFfmpeg('the YUV 4:2:0 conversion against ffmpeg', () => {
     expect(total.y.psnr).toBeGreaterThan(50);
     expect(total.chroma.psnr).toBeGreaterThan(45);
     // Chroma band by band: the flat areas (grey ramp, colour blocks) to within a level.
-    const chromaRows = HEIGHT / 2;
-    for (const [name, from, to] of card.bands) {
-      const rows = (to - from) / 2;
-      const start = from / 2;
-      const area = (offset: number, columns: number) =>
-        planeError(
-          ours,
-          theirs,
-          WIDTH * HEIGHT + offset + start * columns,
-          WIDTH * HEIGHT + offset + (start + rows) * columns,
-        );
-      // `yuv420p` has U then V planes of half the width; `nv12` one plane of the full width.
-      const errors =
-        layout === 'yuv420p'
-          ? [area(0, WIDTH / 2), area((WIDTH / 2) * chromaRows, WIDTH / 2)]
-          : [area(0, WIDTH)];
+    for (const { band, errors } of chromaBandErrors(ours, theirs, card, layout)) {
       for (const error of errors) {
-        expect(error.psnr, name).toBeGreaterThan(45);
-        if (name === 'ramp' || name === 'blocks') expect(error.max, name).toBeLessThanOrEqual(1);
+        expect(error.psnr, band).toBeGreaterThan(45);
+        if (band === 'ramp' || band === 'blocks') expect(error.max, band).toBeLessThanOrEqual(1);
       }
     }
   });
