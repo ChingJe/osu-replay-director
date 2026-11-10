@@ -199,9 +199,37 @@ function videoFact(video: VideoFacts, unsupportedHere: boolean): MediaFact {
   return fact('video', name, 'direct');
 }
 
-function colourFact(video: VideoFacts, tools: FfmpegMediaSupport | null): MediaFact {
-  const depth = video.bitDepth ?? 8;
-  const chroma = video.chroma ?? '4:2:0';
+/**
+ * Whether the codec and profile alone say that the pictures are 8-bit, and 4:2:0, when the file
+ * does not say: Baseline to High of H.264, VP8 and VP9 profile 0 are; a profile that allows
+ * more is not, and then a file that does not say is not read as it is.
+ */
+function impliedPixels(video: VideoFacts): { depth: boolean; chroma: boolean } {
+  const profile = video.profile ?? -1;
+  switch (video.codec) {
+    case 'vp8':
+      return { depth: true, chroma: true };
+    case 'h264': {
+      const plain = profile === 66 || profile === 77 || profile === 88 || profile === 100;
+      return { depth: plain, chroma: plain };
+    }
+    case 'vp9':
+      return { depth: profile === 0, chroma: profile === 0 || profile === 2 };
+    case 'av1':
+      return { depth: false, chroma: profile === 0 };
+    default:
+      return { depth: false, chroma: false };
+  }
+}
+
+/** The fact about the colour, and whether the picture is HDR or wide gamut. */
+function colourFact(
+  video: VideoFacts,
+  tools: FfmpegMediaSupport | null,
+): { fact: MediaFact; hdr: boolean } {
+  const implied = impliedPixels(video);
+  const depth = video.bitDepth ?? (implied.depth ? 8 : null);
+  const chroma = video.chroma ?? (implied.chroma ? '4:2:0' : null);
   const colour = video.colour;
   const hdr =
     video.dolbyVision ||
@@ -216,42 +244,35 @@ function colourFact(video: VideoFacts, tools: FfmpegMediaSupport | null): MediaF
         : colour?.primaries === WIDE_PRIMARIES
           ? 'Wide gamut'
           : 'SDR';
-  const value = `${depth}-bit ${chroma} · ${label}`;
+  const value = `${depth === null ? 'Unknown depth' : `${depth}-bit`} ${chroma ?? 'unknown chroma'} · ${label}`;
   const note = video.alpha ? 'Transparency is not kept.' : null;
+  const converted = (reason: { title: string; detail: string }) => ({
+    fact: fact('color', value, 'convert', reason, note),
+    hdr,
+  });
   if (hdr) {
     const canMap = tools === null || (tools.filters.zscale && tools.filters.tonemap);
-    return fact(
-      'color',
-      value,
-      'convert',
-      {
-        title: 'HDR',
-        detail: canMap
-          ? 'The colors are tone mapped to standard range when it is converted.'
-          : 'This ffmpeg cannot tone map HDR, so the colors will look washed out after the conversion.',
-      },
-      note,
-    );
+    return converted({
+      title: 'HDR',
+      detail: canMap
+        ? 'The colors are tone mapped to standard range when it is converted.'
+        : 'This ffmpeg cannot tone map HDR, so the colors will look washed out after the conversion.',
+    });
+  }
+  // A file that does not say, and a codec that does not say for it: converted to be safe.
+  if (depth === null || chroma === null) {
+    return converted({
+      title: 'Color format',
+      detail: 'The color format of this video could not be read, so it is converted to be safe.',
+    });
   }
   if (depth > 8) {
-    return fact(
-      'color',
-      value,
-      'convert',
-      { title: 'Color depth', detail: `${depth}-bit video is converted to 8-bit.` },
-      note,
-    );
+    return converted({ title: 'Color depth', detail: `${depth}-bit video is converted to 8-bit.` });
   }
   if (chroma !== '4:2:0') {
-    return fact(
-      'color',
-      value,
-      'convert',
-      { title: 'Color format', detail: `${chroma} video is converted to 4:2:0.` },
-      note,
-    );
+    return converted({ title: 'Color format', detail: `${chroma} video is converted to 4:2:0.` });
   }
-  return fact('color', value, 'direct', null, note);
+  return { fact: fact('color', value, 'direct', null, note), hdr };
 }
 
 function frameRateFact(video: VideoFacts): MediaFact | null {
@@ -436,6 +457,9 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
     return refused(facts, 'This is not a video, sound or picture file that can be read.');
   }
   if (facts.video?.encrypted) return refused(facts, 'The video is encrypted.');
+  if (facts.video !== null && (facts.video.width < 1 || facts.video.height < 1)) {
+    return refused(facts, 'The video has no pixels.');
+  }
   if (facts.sounds.some((sound) => sound.encrypted))
     return refused(facts, 'A sound track is encrypted.');
   if (facts.durationMs !== null && facts.durationMs > MEDIA_LIMITS.durationMs) {
@@ -506,8 +530,8 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
     const frameRate = frameRateFact(video);
     if (frameRate !== null) list.push(frameRate);
     const color = colourFact(video, tools);
-    list.push(color);
-    hdr = color.verdict === 'convert' && color.reason?.title === 'HDR';
+    list.push(color.fact);
+    hdr = color.hdr;
   }
   if (facts.durationMs !== null) list.push(fact('length', clock(facts.durationMs), 'direct'));
   for (const sound of facts.sounds) {
@@ -561,9 +585,13 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
   let outcome: MediaJudgement['outcome'] = needsConversion ? 'convert' : 'ready';
   let blockedBy: MediaJudgement['blockedBy'] = null;
   if (needsConversion) {
-    if (env.ffmpeg === null || !canConvert(facts, env.ffmpeg)) {
+    if (env.ffmpeg === null) {
       outcome = 'blocked';
       blockedBy = 'noFfmpeg';
+    } else if (!canConvert(facts, env.ffmpeg)) {
+      // There is an ffmpeg, but it cannot write what a conversion writes.
+      outcome = 'blocked';
+      blockedBy = 'noEncoder';
     } else if (
       image !== null &&
       !['png', 'jpeg', 'webp', 'gif', 'avif'].includes(image.format) &&

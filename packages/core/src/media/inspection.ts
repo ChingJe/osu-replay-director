@@ -59,8 +59,11 @@ export interface MediaInspection {
   }[];
   readonly facts: readonly MediaFact[];
   readonly outcome: 'ready' | 'convert' | 'blocked' | 'refused';
-  /** Why a file that has to be converted cannot be: there is no ffmpeg, or it is too old for HEIC. */
-  readonly blockedBy: 'noFfmpeg' | 'oldFfmpeg' | null;
+  /**
+   * Why a file that has to be converted cannot be: there is no ffmpeg, the ffmpeg is too old for
+   * HEIC, or it has no encoder for H.264 or AAC.
+   */
+  readonly blockedBy: 'noFfmpeg' | 'oldFfmpeg' | 'noEncoder' | null;
   /** Why a file is refused (longer than 12 hours, damaged, encrypted, not media), a sentence for the user. */
   readonly refusal: string | null;
   readonly conversion: {

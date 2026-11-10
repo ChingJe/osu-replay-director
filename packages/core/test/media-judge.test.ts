@@ -371,7 +371,11 @@ describe('judgeMedia: no ffmpeg, a weak one, and files that are refused', () => 
       media: { ...FULL.media, encoders: { libx264: false, libopenh264: false, aac: true } },
       hardwareH264: false,
     };
-    expect(judgeMedia(hevc, env({ ffmpeg: none })).blockedBy).toBe('noFfmpeg');
+    // There is an ffmpeg: it is not said to be missing.
+    expect(judgeMedia(hevc, env({ ffmpeg: none }))).toMatchObject({
+      outcome: 'blocked',
+      blockedBy: 'noEncoder',
+    });
     expect(judgeMedia(hevc, env({ ffmpeg: { ...none, hardwareH264: true } })).outcome).toBe(
       'convert',
     );
@@ -384,7 +388,7 @@ describe('judgeMedia: no ffmpeg, a weak one, and files that are refused', () => 
       ...FULL,
       media: { ...FULL.media, encoders: { ...FULL.media.encoders, aac: false } },
     };
-    expect(judgeMedia(hevc, env({ ffmpeg: noAac })).blockedBy).toBe('noFfmpeg');
+    expect(judgeMedia(hevc, env({ ffmpeg: noAac })).blockedBy).toBe('noEncoder');
   });
 
   it('blocks HEIC with an ffmpeg older than 7.1', () => {
@@ -421,6 +425,53 @@ describe('judgeMedia: no ffmpeg, a weak one, and files that are refused', () => 
     expect(
       refusal(media({ kind: 'unknown', container: '', video: null, sounds: [] })).outcome,
     ).toBe('refused');
+  });
+});
+
+describe('judgeMedia: a file that does not say what it needs', () => {
+  it('converts VP9 profile 1 and 3, which are never 4:2:0 8-bit, when the file does not say the chroma', () => {
+    for (const profile of [1, 3]) {
+      const facts = media({
+        container: 'webm',
+        video: video({ codec: 'vp9', profile, bitDepth: 8, chroma: null }),
+      });
+      expect(judgeMedia(facts, env()).outcome, `profile ${profile}`).toBe('convert');
+      expect(find(facts, 'color').reason?.title).toBe('Color format');
+    }
+    // Profile 0 says it itself.
+    const plain = media({
+      container: 'webm',
+      video: video({ codec: 'vp9', profile: 0, bitDepth: null, chroma: null }),
+    });
+    expect(judgeMedia(plain, env()).outcome).toBe('ready');
+  });
+
+  it('converts H.264 High 10 and High 4:2:2 whose parameter set could not be read, not Baseline to High', () => {
+    for (const profile of [110, 122, 244]) {
+      const facts = media({
+        video: video({ profile, bitDepth: null, chroma: null, progressive: null }),
+      });
+      expect(judgeMedia(facts, env()).outcome, `profile ${profile}`).toBe('convert');
+    }
+    for (const profile of [66, 77, 88, 100]) {
+      const facts = media({ video: video({ profile, bitDepth: null, chroma: null }) });
+      expect(judgeMedia(facts, env()).outcome, `profile ${profile}`).toBe('ready');
+    }
+    // AV1 says its depth in its record; without it, no guess.
+    expect(
+      judgeMedia(
+        media({ container: 'webm', video: video({ codec: 'av1', profile: 0, bitDepth: null }) }),
+        env(),
+      ).outcome,
+    ).toBe('convert');
+  });
+
+  it('refuses a video of no pixels', () => {
+    const facts = media({ video: video({ width: 0, height: 0 }) });
+    expect(judgeMedia(facts, env())).toMatchObject({
+      outcome: 'refused',
+      refusal: 'The video has no pixels.',
+    });
   });
 });
 
