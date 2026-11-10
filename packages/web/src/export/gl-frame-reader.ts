@@ -10,12 +10,13 @@
  *
  * The readers use the context behind the renderer's back; `done` is called after each use so
  * that the renderer can forget what it knew of the context's state. What the renderer does not
- * keep track of (the scissor test and the colour mask) is left as it was found.
+ * keep track of (the scissor test and the colour mask) is put back as it was found.
  */
 
 import type { YuvLayout } from '@ord/core';
 import type { FrameSource } from './frame-source.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
+import { failOnOwnErrors, withPlainState } from './gl-state.ts';
 
 /** What a reader reads: `rgba`, or YUV 4:2:0 in a layout. */
 export type FrameFormat = 'rgba' | YuvLayout;
@@ -32,7 +33,7 @@ export interface FrameReader extends FrameSource {
 export interface FlipTarget {
   readonly framebuffer: WebGLFramebuffer;
   readonly texture: WebGLTexture;
-  /** Copies the canvas's drawing into the texture. */
+  /** Copies the canvas's drawing into the texture; call it inside `withPlainState`. */
   capture(): void;
   dispose(): void;
 }
@@ -66,14 +67,11 @@ export function createFlipTarget(
     framebuffer,
     texture,
     capture() {
-      // A blit is cut by the scissor box; it reads the canvas when nothing else is bound. The
-      // renderer does not keep track of the scissor test, so it is left as it was found.
-      const scissor = gl.isEnabled(gl.SCISSOR_TEST);
-      if (scissor) gl.disable(gl.SCISSOR_TEST);
+      // A blit is cut by the scissor box (the caller has it off, see `withPlainState`); it reads
+      // the canvas when nothing else is bound.
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
       gl.blitFramebuffer(0, 0, width, height, 0, height, width, 0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      if (scissor) gl.enable(gl.SCISSOR_TEST);
     },
     dispose,
   };
@@ -99,11 +97,18 @@ export function createRgbaReader(
     frameBytes,
     readAhead: READ_AHEAD,
     start() {
-      target.capture();
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
-      ring.start(() => gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0));
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      done();
+      try {
+        failOnOwnErrors(gl, () =>
+          withPlainState(gl, () => {
+            target.capture();
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
+            ring.start(() => gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0));
+          }),
+        );
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        done();
+      }
     },
     async finish(into, signal) {
       await ring.finish(into, signal);

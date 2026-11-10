@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ExportFailure } from '../src/export/export-failure.ts';
-import {
-  ERROR_CHECK_EVERY,
-  READ_AHEAD,
-  createReadbackRing,
-  drainGlErrors,
-} from '../src/export/gl-readback-ring.ts';
+import { READ_AHEAD, createReadbackRing } from '../src/export/gl-readback-ring.ts';
 
 const ALREADY_SIGNALED = 1;
 const TIMEOUT_EXPIRED = 2;
 const CONDITION_SATISFIED = 3;
 const WAIT_FAILED = 4;
 const NO_ERROR = 0;
-const INVALID_OPERATION = 0x0502;
 
 /** The few calls of a WebGL 2 context the ring makes, with a fence the test controls. */
 function fakeGl(options: { waits?: number[]; errors?: number[] } = {}) {
@@ -66,6 +60,8 @@ describe('the read-back ring', () => {
     await readOnce(ring, into);
     expect([...into]).toEqual([7, 7, 7, 7]);
     expect(calls.deleteSync).toBe(1);
+    // The ring leaves the error flags to the readers (they tell their own calls' errors).
+    expect(calls.getError).toBe(0);
     ring.dispose();
     expect(calls.deleteBuffer).toBe(READ_AHEAD + 1);
   });
@@ -108,39 +104,5 @@ describe('the read-back ring', () => {
     const ring = createReadbackRing(gl, 4);
     ring.start(() => {});
     await expect(ring.finish(new Uint8Array(4))).rejects.toBeInstanceOf(ExportFailure);
-  });
-
-  it('reads the GL errors now and then, and fails the export on one instead of sending zeros', async () => {
-    const { gl, calls } = fakeGl();
-    const ring = createReadbackRing(gl, 4);
-    const into = new Uint8Array(4);
-    for (let i = 0; i < 3 * ERROR_CHECK_EVERY; i++) await readOnce(ring, into);
-    // A cheap check: once for the first frame and then every so many, not every frame.
-    expect(calls.getError).toBeGreaterThanOrEqual(3);
-    expect(calls.getError).toBeLessThanOrEqual(8);
-
-    const broken = fakeGl({ errors: [INVALID_OPERATION] });
-    const ring2 = createReadbackRing(broken.gl, 4);
-    const failed = await readOnce(ring2, into).then(
-      () => null,
-      (error: unknown) => error,
-    );
-    expect(failed).toBeInstanceOf(ExportFailure);
-    expect((failed as Error).message).toContain('1282');
-  });
-});
-
-describe('draining the GL errors', () => {
-  it('reads every flag, and answers the first', () => {
-    const { gl, calls } = fakeGl({ errors: [INVALID_OPERATION, 0x0501, 0x0505] });
-    expect(drainGlErrors(gl)).toBe(INVALID_OPERATION);
-    // Three flags and the call that found none.
-    expect(calls.getError).toBe(4);
-  });
-
-  it('stops when the context keeps reporting an error', () => {
-    const { gl, calls } = fakeGl({ errors: Array<number>(1000).fill(INVALID_OPERATION) });
-    expect(drainGlErrors(gl)).toBe(INVALID_OPERATION);
-    expect(calls.getError).toBeLessThan(100);
   });
 });

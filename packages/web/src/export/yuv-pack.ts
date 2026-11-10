@@ -23,7 +23,8 @@ import {
 import type { YuvLayout } from '@ord/core';
 import { createFlipTarget } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
-import { READ_AHEAD, createReadbackRing, drainGlErrors } from './gl-readback-ring.ts';
+import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
+import { drainGlErrors, failOnOwnErrors, withPlainState } from './gl-state.ts';
 
 const float = (value: number): string => value.toFixed(8);
 
@@ -173,31 +174,28 @@ export function createYuvReader(
   const frameBytes = (width * height * 3) / 2;
 
   /** Copies the canvas, packs it, and leaves the packed frame as the framebuffer to read from. */
-  const pack = (): void => {
-    flip.capture();
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
-    gl.viewport(0, 0, packedWidth, packedHeight);
-    // What the renderer may have left on: the pass writes every texel as it is.
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.STENCIL_TEST);
-    gl.disable(gl.CULL_FACE);
-    // The renderer does not keep track of the colour mask: it is put back after the pass.
-    const mask = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
-    gl.colorMask(true, true, true, true);
-    gl.useProgram(program);
-    gl.bindVertexArray(vao);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, flip.texture);
-    gl.uniform1i(frame, 0);
-    gl.uniform2i(size, width, height);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindVertexArray(null);
-    gl.useProgram(null);
-    gl.colorMask(mask[0] ?? true, mask[1] ?? true, mask[2] ?? true, mask[3] ?? true);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
-  };
+  const pack = (): void =>
+    withPlainState(gl, () => {
+      flip.capture();
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
+      gl.viewport(0, 0, packedWidth, packedHeight);
+      // What the renderer may have left on: the pass writes every texel as it is.
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.STENCIL_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.useProgram(program);
+      gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, flip.texture);
+      gl.uniform1i(frame, 0);
+      gl.uniform2i(size, width, height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindVertexArray(null);
+      gl.useProgram(null);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+    });
 
   // One pass before the first frame, read at once, so that a GPU that cannot do it is found out
   // here. The errors of earlier work (not ours) are read away first.
@@ -225,12 +223,17 @@ export function createYuvReader(
     frameBytes,
     readAhead: READ_AHEAD,
     start() {
-      pack();
-      ring.start(() =>
-        gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, 0),
-      );
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      done();
+      try {
+        failOnOwnErrors(gl, () => {
+          pack();
+          ring.start(() =>
+            gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, 0),
+          );
+        });
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        done();
+      }
     },
     async finish(into, signal) {
       await ring.finish(into, signal);

@@ -1,0 +1,57 @@
+/**
+ * What the frame readers do around their own GL calls, on a context the renderer shares: keep
+ * the state their calls need (no scissor, a full colour mask) and put back what the renderer does
+ * not keep track of, and tell errors of their own calls from those of other work.
+ */
+
+import { ExportFailure } from './export-failure.ts';
+
+/** The most error flags {@link drainGlErrors} reads (a lost context may report one for ever). */
+const MAX_ERROR_FLAGS = 32;
+
+/** Reads every pending error flag of `gl`; the first error found, or `NO_ERROR`. */
+export function drainGlErrors(gl: WebGL2RenderingContext): number {
+  let first: number = gl.NO_ERROR;
+  for (let flags = 0; flags < MAX_ERROR_FLAGS; flags++) {
+    const error = gl.getError();
+    if (error === gl.NO_ERROR) break;
+    if (first === gl.NO_ERROR) first = error;
+  }
+  return first;
+}
+
+/**
+ * Runs `work`, the reader's own GL calls, with the scissor test off and a full colour mask (the
+ * renderer may have left either as it likes, and neither may cut or mask the frame), and puts
+ * both back as it found them, also when `work` throws.
+ */
+export function withPlainState(gl: WebGL2RenderingContext, work: () => void): void {
+  const scissor = gl.isEnabled(gl.SCISSOR_TEST);
+  const mask = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
+  if (scissor) gl.disable(gl.SCISSOR_TEST);
+  gl.colorMask(true, true, true, true);
+  try {
+    work();
+  } finally {
+    gl.colorMask(mask[0] ?? true, mask[1] ?? true, mask[2] ?? true, mask[3] ?? true);
+    if (scissor) gl.enable(gl.SCISSOR_TEST);
+  }
+}
+
+/**
+ * Runs `work`, the reader's own GL calls, and fails the export when one of them raised a GL
+ * error: a failed read would leave zeros in the frame, and WebGL says nothing of it otherwise.
+ * Errors that were pending before (raised by the renderer's own drawing, say) are read away
+ * first and are not ours, so they never fail a good export. Both reads of the flags wait for the
+ * GPU's command stream, so a reader does this for every frame it starts, no more.
+ */
+export function failOnOwnErrors(gl: WebGL2RenderingContext, work: () => void): void {
+  drainGlErrors(gl);
+  work();
+  const error = drainGlErrors(gl);
+  if (error !== gl.NO_ERROR) {
+    throw new ExportFailure(
+      `The graphics card reported an error (code ${error}) while a frame was read back; the video was not written.`,
+    );
+  }
+}
