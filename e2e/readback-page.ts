@@ -344,13 +344,16 @@ async function stateTest(
 ): Promise<StateResult> {
   const { width, height, layout } = options;
   const gl = plainContext(width, height);
-  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clearColor(0.9, 0.1, 0.5, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   const reader =
     layout === 'rgba'
       ? createRgbaReader(gl, width, height, () => {})
       : createYuvReader(gl, width, height, layout, () => {});
   if (!reader) throw new Error('The reader was refused.');
+  // Another colour than the reader was made with, so that a pass the scissor cut shows.
+  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(1, 2, 5, 6);
   gl.colorMask(true, false, true, false);
@@ -358,10 +361,12 @@ async function stateTest(
   reader.start();
   await reader.finish(into);
   reader.dispose();
+  const [luma] = yuvOf(51, 102, 153);
+  const last = into.length - 4;
   const colourRight =
     layout === 'rgba'
-      ? into[0] === 51 && into[1] === 102 && into[2] === 153
-      : Math.abs((into[0] ?? 0) - yuvOf(51, 102, 153)[0]) <= 1;
+      ? [0, last].every((at) => into[at] === 51 && into[at + 1] === 102 && into[at + 2] === 153)
+      : [0, width * height - 1].every((at) => Math.abs((into[at] ?? 0) - luma) <= 1);
   return {
     scissor: gl.isEnabled(gl.SCISSOR_TEST),
     scissorBox: [...(gl.getParameter(gl.SCISSOR_BOX) as Int32Array)],
@@ -370,12 +375,64 @@ async function stateTest(
   };
 }
 
+export interface ScopeResult {
+  /** The message `start` failed with, or null. */
+  failed: string | null;
+}
+
+/**
+ * Starts a read after work of other code left a GL error pending (`before`), or with an error
+ * raised by the reader's own call (`during`, a call of the proxy that is invalid).
+ */
+async function scopeTest(
+  options: ReadbackOptions & { layout: 'rgba' | YuvLayout; when: 'before' | 'during' },
+): Promise<ScopeResult> {
+  const { width, height, layout, when } = options;
+  const gl = plainContext(width, height);
+  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  let breakRead = false;
+  const proxy = new Proxy(gl, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target) as unknown;
+      if (typeof value !== 'function') return value;
+      return (...args: unknown[]) => {
+        // An invalid call among the reader's own: a read into a buffer that is not there.
+        if (breakRead && property === 'readPixels') {
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+          gl.activeTexture(0);
+        }
+        return (value as (...a: unknown[]) => unknown).apply(target, args);
+      };
+    },
+  });
+  const reader =
+    layout === 'rgba'
+      ? createRgbaReader(proxy, width, height, () => {})
+      : createYuvReader(proxy, width, height, layout, () => {});
+  if (!reader) throw new Error('The reader was refused.');
+  if (when === 'before') gl.activeTexture(0);
+  else breakRead = true;
+  try {
+    reader.start();
+    await reader.finish(new Uint8Array(reader.frameBytes));
+    return { failed: null };
+  } catch (error) {
+    return { failed: (error as Error).message };
+  } finally {
+    reader.dispose();
+  }
+}
+
 /** The entry points the test calls through `page.evaluate`. */
 export interface ReadbackHooks {
   ordFaultTest(
     options: ReadbackOptions & { layout: YuvLayout; fault: Fault },
   ): Promise<FaultResult>;
   ordStateTest(options: ReadbackOptions & { layout: 'rgba' | YuvLayout }): Promise<StateResult>;
+  ordScopeTest(
+    options: ReadbackOptions & { layout: 'rgba' | YuvLayout; when: 'before' | 'during' },
+  ): Promise<ScopeResult>;
   ordReadbackTest(options: ReadbackOptions): Promise<ReadbackResult>;
   ordYuvTest(options: YuvOptions): Promise<YuvResult>;
   ordRingTest(options: RingOptions): Promise<RingResult>;
@@ -387,5 +444,6 @@ const hooks: ReadbackHooks = {
   ordRingTest: ringTest,
   ordFaultTest: faultTest,
   ordStateTest: stateTest,
+  ordScopeTest: scopeTest,
 };
 Object.assign(window, hooks);

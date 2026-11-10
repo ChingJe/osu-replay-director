@@ -188,3 +188,23 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
     });
   },
 );
+
+describe.each(['rgba', 'yuv420p', 'nv12'] as const)('the errors of a %s read', (layout) => {
+  const size = { width: 256, height: 128 };
+
+  it('are not blamed on the reader when other work raised them before', async () => {
+    const result = await page.evaluate(
+      (options) => (window as unknown as ReadbackHooks).ordScopeTest(options),
+      { ...size, layout, when: 'before' as const },
+    );
+    expect(result.failed).toBeNull();
+  });
+
+  it('fail the export when the reader’s own calls raise them', async () => {
+    const result = await page.evaluate(
+      (options) => (window as unknown as ReadbackHooks).ordScopeTest(options),
+      { ...size, layout, when: 'during' as const },
+    );
+    expect(result.failed).toContain('graphics card reported an error');
+  });
+});
