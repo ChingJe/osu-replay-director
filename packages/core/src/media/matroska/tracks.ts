@@ -103,7 +103,20 @@ function readColour(reader: VideoReader, item: Element): NonNullable<Track['colo
   return colour;
 }
 
-export function readTrack(reader: VideoReader, entry: Element): Track {
+/**
+ * The track entry `entry`. What only the inspection of a file needs (names, the sound's numbers,
+ * colour, projection, content encodings, Dolby Vision) is read when `extended` is set, and then
+ * an odd one never fails the file; the reader behind Add file reads what it always did.
+ */
+export function readTrack(reader: VideoReader, entry: Element, extended: boolean): Track {
+  const optional = (read: () => void): void => {
+    if (!extended) return;
+    try {
+      read();
+    } catch (error) {
+      if (!(error instanceof VideoProblem)) throw error;
+    }
+  };
   const track: Track = {
     number: 0,
     type: 0,
@@ -146,52 +159,69 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
         break;
       case ID.contentEncodings:
         track.encoded = true;
-        children(reader, item, (encoding) => {
-          if (encoding.id !== ID.contentEncoding) return;
-          children(reader, encoding, (field) => {
-            if (field.id === ID.contentEncryption) track.encrypted = true;
-            else if (field.id === ID.contentEncodingType && uint(reader, field) === 1) {
-              track.encrypted = true;
-            }
-          });
-        });
+        optional(() =>
+          children(reader, item, (encoding) => {
+            if (encoding.id !== ID.contentEncoding) return;
+            children(reader, encoding, (field) => {
+              if (field.id === ID.contentEncryption) track.encrypted = true;
+              else if (field.id === ID.contentEncodingType && uint(reader, field) === 1) {
+                track.encrypted = true;
+              }
+            });
+          }),
+        );
         break;
       case ID.blockAdditionMapping:
-        children(reader, item, (field) => {
-          // The type is a four-character code: dvcC or dvvC.
-          if (field.id === ID.blockAddIdType) {
-            const type = uint(reader, field);
-            if (type === 0x64766343 || type === 0x64767643) track.dolbyVision = true;
-          }
-        });
+        optional(() =>
+          children(reader, item, (field) => {
+            // The type is a four-character code: dvcC or dvvC.
+            if (field.id === ID.blockAddIdType) {
+              const type = uint(reader, field);
+              if (type === 0x64766343 || type === 0x64767643) track.dolbyVision = true;
+            }
+          }),
+        );
         break;
       case ID.trackName:
-        track.name = name(reader, item) || null;
+        optional(() => {
+          track.name = name(reader, item) || null;
+        });
         break;
       case ID.language:
-        track.language = text(reader, item) || null;
+        optional(() => {
+          track.language = text(reader, item) || null;
+        });
         break;
       case ID.audio:
-        children(reader, item, (field) => {
-          if (field.id === ID.channels) track.channels = uint(reader, field);
-          else if (field.id === ID.bitDepth) track.bitDepth = uint(reader, field);
-          else if (field.id === ID.samplingFrequency && track.sampleRate === 0) {
-            track.sampleRate = float(reader, field);
-          } else if (field.id === ID.outputSamplingFrequency) {
-            track.sampleRate = float(reader, field);
-          }
-        });
+        // Each number on its own: an odd one costs only itself.
+        if (extended) {
+          children(reader, item, (field) => {
+            optional(() => {
+              if (field.id === ID.channels) track.channels = uint(reader, field);
+              else if (field.id === ID.bitDepth) track.bitDepth = uint(reader, field);
+              else if (field.id === ID.samplingFrequency && track.sampleRate === 0) {
+                track.sampleRate = float(reader, field);
+              } else if (field.id === ID.outputSamplingFrequency) {
+                track.sampleRate = float(reader, field);
+              }
+            });
+          });
+        }
         break;
       case ID.video:
         children(reader, item, (field) => {
           if (field.id === ID.pixelWidth) track.width = uint(reader, field);
           else if (field.id === ID.pixelHeight) track.height = uint(reader, field);
-          else if (field.id === ID.flagInterlaced) track.interlaced = uint(reader, field);
-          else if (field.id === ID.alphaMode) track.alpha = uint(reader, field) === 1;
-          else if (field.id === ID.colour) track.colour = readColour(reader, field);
-          else if (field.id === ID.projection) {
-            children(reader, field, (part) => {
-              if (part.id === ID.projectionPoseRoll) track.roll = float(reader, part);
+          else {
+            optional(() => {
+              if (field.id === ID.flagInterlaced) track.interlaced = uint(reader, field);
+              else if (field.id === ID.alphaMode) track.alpha = uint(reader, field) === 1;
+              else if (field.id === ID.colour) track.colour = readColour(reader, field);
+              else if (field.id === ID.projection) {
+                children(reader, field, (part) => {
+                  if (part.id === ID.projectionPoseRoll) track.roll = float(reader, part);
+                });
+              }
             });
           }
         });

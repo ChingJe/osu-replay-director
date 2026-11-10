@@ -127,6 +127,10 @@ export interface Mp4Options {
   /** The video track's matrix `[a, b, c, d]` (the identity by default), and the movie's. */
   matrix?: readonly [number, number, number, number];
   movieMatrix?: readonly [number, number, number, number];
+  /** Raw bytes inside the `udta` box of the video track (none when absent). */
+  videoUdta?: Uint8Array;
+  /** A whole `edts` box for the video track, instead of the one `edit` makes. */
+  rawEdts?: Uint8Array;
   /** Tracks of other kinds (a handler such as `tmcd` or `text`, and a sample entry type). */
   otherTracks?: readonly { handler: string; entry: string }[];
 }
@@ -199,6 +203,8 @@ interface TrackExtras {
   /** The name in `hdlr` (a C string), or in `udta/name` when `udtaName`. */
   name?: string | undefined;
   udtaName?: boolean | undefined;
+  /** Raw contents of a `udta` box. */
+  udtaRaw?: Uint8Array | undefined;
 }
 
 function track(
@@ -230,7 +236,8 @@ function track(
     extras.name !== undefined && extras.udtaName
       ? [box('udta', box('name', ascii(extras.name)))]
       : [];
-  return box('trak', tkhd, ...(edts === null ? [] : [edts]), mdia, ...udta);
+  const raw = extras.udtaRaw === undefined ? [] : [box('udta', extras.udtaRaw)];
+  return box('trak', tkhd, ...(edts === null ? [] : [edts]), mdia, ...udta, ...raw);
 }
 
 /** An `AudioSpecificConfig` of AAC (`objectType` 2 is LC, 5 is HE-AAC with the SBR output rate). */
@@ -419,8 +426,8 @@ function mp4Parts(options: Mp4Options): {
               depth: options.entryDepth,
             }),
             [stts, ctts, stss, sizes, stsc, ...spacer, stco],
-            elst,
-            { id: 1, name: options.videoName, matrix: options.matrix },
+            options.rawEdts ?? elst,
+            { id: 1, name: options.videoName, matrix: options.matrix, udtaRaw: options.videoUdta },
           ),
         ];
     const plain =
@@ -554,6 +561,9 @@ export interface WebmOptions {
   alpha?: boolean;
   /** Maps Dolby Vision's `dvcC` to the video track. */
   dolby?: boolean;
+  /** Raw elements inside the video track's `Video` element, and inside the track entry. */
+  videoRaw?: readonly Uint8Array[];
+  trackRaw?: readonly Uint8Array[];
   /** Leaves the video track and its blocks out (a sound file); `frames` then only place the clusters. */
   videoless?: boolean;
   /** Writes a `SeekHead` that points to `Cues` after the clusters, and the `Cues` (one cue per cluster). */
@@ -585,6 +595,8 @@ export interface WebmSound {
   bitDepth?: number;
   name?: string;
   language?: string;
+  /** Raw elements inside the sound track's `Audio` element, instead of its numbers. */
+  audioRaw?: readonly Uint8Array[];
   /** Encrypts the track's frames (`ContentEncodings`). */
   encrypted?: boolean;
   /** ns between two frames of a laced block. */
@@ -653,7 +665,9 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       ...(options.roll === undefined
         ? []
         : [ebml(0x7670, [ebmlUint(0x7671, 0), ebmlFloat(0x7675, options.roll)])]),
+      ...(options.videoRaw ?? []),
     ]),
+    ...(options.trackRaw ?? []),
     ...(options.dolby ? [ebml(0x41e4, [ebmlUint(0x41e7, 0x64766343)])] : []),
     ...(options.encoded ? [ebml(0x6d80, [ebml(0x6240, [])])] : []),
   ]);
@@ -674,11 +688,14 @@ export function makeWebm(options: WebmOptions): Uint8Array {
         : []),
       ...(sound.name === undefined ? [] : [ebml(0x536e, [new TextEncoder().encode(sound.name)])]),
       ...(sound.language === undefined ? [] : [ebml(0x22b59c, [ascii(sound.language)])]),
-      ebml(0xe1, [
-        ebmlFloat(0xb5, sound.sampleRate ?? 48000),
-        ebmlUint(0x9f, sound.channels ?? 2),
-        ...(sound.bitDepth === undefined ? [] : [ebmlUint(0x6264, sound.bitDepth)]),
-      ]),
+      ebml(
+        0xe1,
+        sound.audioRaw ?? [
+          ebmlFloat(0xb5, sound.sampleRate ?? 48000),
+          ebmlUint(0x9f, sound.channels ?? 2),
+          ...(sound.bitDepth === undefined ? [] : [ebmlUint(0x6264, sound.bitDepth)]),
+        ],
+      ),
     ]),
   );
   const tracks = ebml(0x1654ae6b, [

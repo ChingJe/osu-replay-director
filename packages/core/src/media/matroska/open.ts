@@ -77,7 +77,7 @@ export function openMatroska(reader: VideoReader, extended: boolean): MatroskaFi
     if (item.id === ID.info) readInfo(reader, item, file);
     else if (item.id === ID.tracks && !file.tracksRead) {
       children(reader, item, (entry) => {
-        if (entry.id === ID.trackEntry) file.tracks.push(readTrack(reader, entry));
+        if (entry.id === ID.trackEntry) file.tracks.push(readTrack(reader, entry, extended));
       });
       file.tracksRead = true;
     }

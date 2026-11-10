@@ -17,8 +17,11 @@ export interface OpenedFile {
   close(): void;
 }
 
-/** Opens `file` for reading; NOT_FOUND when it cannot be read. */
-export function openFileBytes(file: string): OpenedFile {
+/**
+ * Opens `file` for reading; NOT_FOUND when it cannot be read. `cutShort` is the sentence for a
+ * file that gets shorter while it is read.
+ */
+export function openFileBytes(file: string, cutShort = 'The video file is cut short.'): OpenedFile {
   let handle: number;
   try {
     handle = openSync(file, 'r');
@@ -36,7 +39,7 @@ export function openFileBytes(file: string): OpenedFile {
           while (done < count) {
             const read = readSync(handle, part, done, count - done, at + done);
             // The file got shorter while it was read.
-            if (read === 0) throw new VideoProblem('The file is cut short.');
+            if (read === 0) throw new VideoProblem(cutShort);
             done += read;
           }
           return part;

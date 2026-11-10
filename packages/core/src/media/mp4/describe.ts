@@ -35,7 +35,17 @@ export interface TrackHead {
   editSeconds: number | null;
 }
 
-export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number): TrackHead {
+/**
+ * The head of the track `trak`. What only the inspection of a file needs (the track's name, how
+ * long its edits last) is read when `extended` is set, so that the reader behind Add file reads
+ * what it always did.
+ */
+export function trackHead(
+  reader: VideoReader,
+  trak: Box,
+  movieTimescale: number,
+  extended: boolean,
+): TrackHead {
   const mdia = required(reader, trak, 'mdia');
   const mdhd = required(reader, mdia, 'mdhd');
   const version = reader.u8(mdhd.body);
@@ -43,7 +53,7 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
   if (timescale === 0) throw damaged('a track has no timescale');
   const hdlr = required(reader, mdia, 'hdlr');
   const handler = reader.fourCC(hdlr.body + 8);
-  const tkhd = child(reader, trak, 'tkhd');
+  const tkhd = extended ? child(reader, trak, 'tkhd') : null;
   const id = tkhd === null ? 0 : reader.u32(tkhd.body + (reader.u8(tkhd.body) === 1 ? 20 : 12));
   const stbl = required(reader, required(reader, mdia, 'minf'), 'stbl');
   const stsd = required(reader, stbl, 'stsd');
@@ -59,15 +69,17 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
     const count = fields.getUint32(4);
     const size = v1 ? 20 : 12;
     const table = entries(reader, elst, elst.body + 8, count, size);
-    // The track is shown for as long as its edits last (an edit of no duration says nothing).
-    let total = 0;
-    let known = movieTimescale > 0 && count > 0;
-    for (let i = 0; i < count; i++) {
-      const duration = v1 ? u64(table, i * size) : table.getUint32(i * size);
-      known &&= duration > 0;
-      total += duration;
+    if (extended) {
+      // The track is shown for as long as its edits last (an edit of no duration says nothing).
+      let total = 0;
+      let known = movieTimescale > 0 && count > 0;
+      for (let i = 0; i < count; i++) {
+        const duration = v1 ? Number(table.getBigUint64(i * size)) : table.getUint32(i * size);
+        known &&= duration > 0;
+        total += duration;
+      }
+      editSeconds = known && Number.isFinite(total) ? total / movieTimescale : null;
     }
-    editSeconds = known ? total / movieTimescale : null;
     for (let i = 0; i < count; i++) {
       reader.part();
       const at = i * size;
@@ -86,7 +98,7 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
     id,
     timescale,
     handler,
-    name: trackName(reader, trak, hdlr),
+    name: extended ? trackName(reader, trak, hdlr) : null,
     stbl,
     entry,
     delay,
@@ -96,7 +108,8 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
 }
 
 /** The names programs give every track of a kind, which say nothing about the track. */
-const DEFAULT_NAMES = /(handler|core media (audio|video)|iso media file produced by .*)$/i;
+const DEFAULT_NAMES =
+  /(?:sound|video|audio|data|text|sub(?:title)?|time ?code|alias data|media) ?(?:media )?handler$|^core media (?:audio|video)$|^iso media file produced by /i;
 
 /** The text of `bytes` up to its first NUL, trimmed. */
 function nameText(bytes: Uint8Array): string {
@@ -109,6 +122,16 @@ function nameText(bytes: Uint8Array): string {
  * of a program.
  */
 function trackName(reader: VideoReader, trak: Box, hdlr: Box): string | null {
+  // A name is only a label: a damaged one never fails the file.
+  try {
+    return readTrackName(reader, trak, hdlr);
+  } catch (error) {
+    if (error instanceof VideoProblem) return null;
+    throw error;
+  }
+}
+
+function readTrackName(reader: VideoReader, trak: Box, hdlr: Box): string | null {
   const udta = child(reader, trak, 'udta');
   const atom = udta === null ? null : child(reader, udta, 'name');
   const candidates: string[] = [];

@@ -117,7 +117,7 @@ export function openMp4(reader: VideoReader, extended: boolean): Mp4Movie {
     const handler = trackHandler(reader, trak);
     // The application's own readers parse every track, as they always did.
     if (!extended || handler === 'vide' || handler === 'soun') {
-      const head = trackHead(reader, trak, timescale);
+      const head = trackHead(reader, trak, timescale, extended);
       if (head.entry === null) continue;
       if (head.handler === 'vide') video ??= { head, trak };
       else if (head.handler === 'soun') sounds.push({ head, trak });
