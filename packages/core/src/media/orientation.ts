@@ -49,3 +49,17 @@ export function multiplyMatrices(
 export function swapsSides(orientation: Orientation): boolean {
   return orientation >= 4;
 }
+
+/**
+ * The value of PixiJS's `groupD8` (the `rotate` of a texture) that draws a picture of the
+ * orientation `orientation` upright, by orientation. Our numbers are those of the orientation tag
+ * of photographs minus one, and are not those of `groupD8` (E=0, S=2, W=4, N=6 for the turns,
+ * 8, 10, 12 and 14 for the mirrors): never give one to `texture.rotate` as it is.
+ */
+const GROUP_D8_OF_ORIENTATION: readonly number[] = Object.freeze([0, 12, 4, 8, 10, 6, 14, 2]);
+
+/** @internal Used by the drawing of videos by their turn tag, which comes next.
+ * The `groupD8` value that draws a picture of `orientation` upright (see the note above). */
+export function groupD8Of(orientation: Orientation): number {
+  return GROUP_D8_OF_ORIENTATION[orientation]!;
+}

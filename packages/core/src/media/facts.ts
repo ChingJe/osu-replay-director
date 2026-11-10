@@ -23,7 +23,8 @@ export interface ColourFacts {
  * one: 0 as stored, 1 mirrored horizontally, 2 turned 180 degrees, 3 mirrored vertically,
  * 4 transposed (mirrored along the main diagonal), 5 turned 90 degrees clockwise, 6 transverse
  * (mirrored along the other diagonal), 7 turned 90 degrees counter-clockwise. The pictures of
- * 4 to 7 are shown with width and height swapped.
+ * 4 to 7 are shown with width and height swapped. These are not the numbers of PixiJS's
+ * `groupD8`: `groupD8Of` (orientation.ts) gives the value to draw with.
  */
 export type Orientation = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
