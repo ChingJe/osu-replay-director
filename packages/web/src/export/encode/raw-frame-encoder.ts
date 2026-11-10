@@ -169,7 +169,13 @@ export function createRawFrameEncoder(
       check();
       // The checks of the GPU's errors are made now and then: one more, so that the export does
       // not end well with a tail of frames the GPU could not read.
-      await frameSource?.verify?.();
+      try {
+        await frameSource?.verify?.(abort.signal);
+      } catch (error) {
+        // A look that stopped because the export was cancelled is that, not a failure of its own.
+        check();
+        throw error;
+      }
       check();
     },
 

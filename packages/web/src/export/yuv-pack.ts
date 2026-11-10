@@ -244,9 +244,9 @@ export function createYuvReader(
     readAhead: READ_AHEAD,
     start: () => begin(false),
     finish,
-    async verify() {
+    async verify(signal) {
       begin(true);
-      await finish(new Uint8Array(frameBytes));
+      await finish(new Uint8Array(frameBytes), signal);
     },
     dispose() {
       guard.dispose();

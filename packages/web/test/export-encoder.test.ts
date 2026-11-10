@@ -529,6 +529,64 @@ describe('the ffmpeg encoder (raw frames)', () => {
     expect(bad.finished).toMatchObject({ message: expect.stringContaining('graphics card') });
   });
 
+  it('does not have the source look at the end after a failed send or a cancel', async () => {
+    const make = (sink: ExportSink) => {
+      const verified: Array<AbortSignal | undefined> = [];
+      const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => ({
+        format: 'rgba',
+        readAhead: 0,
+        start: () => {},
+        finish: async () => {},
+        verify: async (signal) => {
+          verified.push(signal);
+        },
+      }));
+      return { encoder, verified };
+    };
+    const failing = memorySink().sink;
+    failing.writeFrames = async () => {
+      throw new Error('ffmpeg stopped unexpectedly.');
+    };
+    const sent = make(failing);
+    await sent.encoder.writeAudio(silence(0.1));
+    await sent.encoder.addFrame(canvas(), 0);
+    await expect(sent.encoder.finish()).rejects.toThrow('ffmpeg stopped unexpectedly.');
+    expect(sent.verified).toEqual([]);
+
+    const cancelled = make(memorySink().sink);
+    await cancelled.encoder.writeAudio(silence(0.1));
+    await cancelled.encoder.addFrame(canvas(), 0);
+    cancelled.encoder.cancel();
+    await expect(cancelled.encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(cancelled.verified).toEqual([]);
+  });
+
+  it('gives the look at the end the signal of the cancel, and reports a cancel during it as one', async () => {
+    const { sink } = memorySink();
+    let seen: AbortSignal | undefined;
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => ({
+      format: 'rgba',
+      readAhead: 0,
+      start: () => {},
+      finish: async () => {},
+      verify: (signal) => {
+        seen = signal;
+        return new Promise<void>((_resolve, reject) => {
+          signal?.addEventListener('abort', () =>
+            reject(new Error('The read-back was cancelled.')),
+          );
+        });
+      },
+    }));
+    await encoder.writeAudio(silence(0.1));
+    await encoder.addFrame(canvas(), 0);
+    const finishing = encoder.finish();
+    await sleep(5);
+    encoder.cancel();
+    await expect(finishing).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(seen?.aborted).toBe(true);
+  });
+
   it('reports a failed send on the next call', async () => {
     const { sink } = memorySink();
     sink.writeFrames = async () => {

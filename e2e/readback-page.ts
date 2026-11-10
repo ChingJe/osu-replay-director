@@ -427,7 +427,7 @@ async function scopeTest(
 }
 
 export interface LostResult {
-  /** The messages of `start`, `finish` and `verify` after the context was lost (null: did not fail). */
+  /** The messages `start` and `verify` failed with after the context was lost (null: did not fail). */
   start: string | null;
   verify: string | null;
 }

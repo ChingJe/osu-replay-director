@@ -25,9 +25,9 @@ export interface FrameSource {
   /**
    * Looks once more, with the checks a read has now and then, whether the GPU still reads
    * frames, for the end of an export (no read may be on its way). Rejects with a message for the
-   * user when it does not.
+   * user when it does not, or when `signal` is aborted.
    */
-  verify?(): Promise<void>;
+  verify?(signal?: AbortSignal): Promise<void>;
 }
 
 /** Makes the source for an encoder that takes YUV frames in `layout` (it may give `rgba` instead). */
