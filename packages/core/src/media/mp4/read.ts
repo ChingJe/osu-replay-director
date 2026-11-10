@@ -12,13 +12,12 @@
  */
 
 import { avcLengthSize, isIdrSample } from '../h264.ts';
-import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import type { DemuxedVideo } from '../track.ts';
 import { VideoProblem } from '../video-info.ts';
 import type { VideoTrack } from '../video-info.ts';
-import { boxes } from './boxes.ts';
-import { trackHead, videoCodec } from './describe.ts';
+import { videoCodec } from './describe.ts';
+import { openMp4 } from './movie.ts';
 import { addOffsets, decodeTimes, keyFrames, sampleOffsets, sampleSizes } from './sample-table.ts';
 
 /** The most bytes of the first sample read to find its first slice. */
@@ -37,34 +36,14 @@ export function checkMp4Start(reader: VideoReader, track: Readonly<VideoTrack>):
   }
 }
 
-/** The video track of the MP4 file of `reader` (see the module's notes). */
-export function readMp4(reader: VideoReader): DemuxedVideo {
-  const top = boxes(reader, 0, reader.length);
-  if (top[0]?.type !== 'ftyp') throw damaged('it does not start with ftyp');
-  if (top.some((box) => box.type === 'moof')) {
-    throw new VideoProblem(
-      'Fragmented MP4 files are not supported: save the video as a plain MP4.',
-    );
-  }
-  const moovs = top.filter((box) => box.type === 'moov');
-  if (moovs.length !== 1)
-    throw damaged(moovs.length === 0 ? 'it has no moov box' : 'it has two moov boxes');
-  const moov = moovs[0]!;
-  const inMoov = boxes(reader, moov.body, moov.end);
-  if (inMoov.some((box) => box.type === 'mvex')) {
-    throw new VideoProblem(
-      'Fragmented MP4 files are not supported: save the video as a plain MP4.',
-    );
-  }
-  const mvhd = inMoov.find((box) => box.type === 'mvhd');
-  const movieTimescale =
-    mvhd === undefined ? 0 : reader.u32(mvhd.body + (reader.u8(mvhd.body) === 1 ? 20 : 12));
-  const heads = inMoov
-    .filter((box) => box.type === 'trak')
-    .map((trak) => trackHead(reader, trak, movieTimescale));
-  const video = heads.find((head) => head.handler === 'vide' && head.entry !== null);
+/**
+ * The video track of the MP4 file of `reader` (see the module's notes). `extended` also reads
+ * what the application's video elements do not take yet (see `openMp4`).
+ */
+export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
+  const movie = openMp4(reader, extended);
+  const video = movie.video?.head;
   if (video === undefined) throw new VideoProblem('The file has no video track.');
-  const audio = heads.find((head) => head.handler === 'soun' && head.entry !== null);
   const entry = video.entry!;
   reader.need(entry.body, 28);
   const width = reader.u16(entry.body + 24);
@@ -84,12 +63,13 @@ export function readMp4(reader: VideoReader): DemuxedVideo {
     times[i] = Math.round((times[i]! - video.start) * toUs + delayUs);
     endUs = Math.max(endUs, times[i]! + Math.round(durations[i]! * toUs));
   }
+  const audio = movie.sounds[0]?.head.entry;
   return {
     type: 'mp4',
     ...codec,
     width,
     height,
-    audio: audio === undefined ? null : audio.entry!.type.trim(),
+    audio: audio === undefined || audio === null ? null : audio.type.trim(),
     offsets,
     sizes,
     times,

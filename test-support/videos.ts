@@ -79,6 +79,35 @@ export interface Mp4Options {
   spreadTables?: number;
   /** Puts the samples in chunks of this many (1 by default). */
   perChunk?: number;
+  /** The major brand of the `ftyp` box (`isom` by default). */
+  brand?: string;
+  /** Writes no `ftyp` box, as QuickTime files from before 2001 do. */
+  noFtyp?: boolean;
+  /** Boxes written before `ftyp`/`moov` (`wide`, `free`), as {type, size of body}. */
+  leading?: readonly { type: string; size: number }[];
+  /** Sound tracks with a sample entry described in detail (see {@link Mp4Sound}). */
+  sounds?: readonly Mp4Sound[];
+  /** Leaves the video track out (a sound file). */
+  videoless?: boolean;
+  /** The name of the video track, written to its `hdlr`. */
+  videoName?: string;
+  /** Tracks of other kinds (a handler such as `tmcd` or `text`, and a sample entry type). */
+  otherTracks?: readonly { handler: string; entry: string }[];
+}
+
+export interface Mp4Sound {
+  /** The sample entry's type (`mp4a`, `Opus`, `sowt`…). */
+  entry: string;
+  channels?: number;
+  sampleRate?: number;
+  bits?: number;
+  /** Writes an `esds` box with this object type indication and AudioSpecificConfig. */
+  esds?: { objectType: number; config?: Uint8Array };
+  /** The sound description version (0 by default; QuickTime has 1 and 2). */
+  version?: 0 | 1 | 2;
+  /** The name in the track's `hdlr`, or in `udta/name` when `udtaName`. */
+  name?: string;
+  udtaName?: boolean;
 }
 
 /** The codec configuration box of a sample entry type. */
@@ -117,19 +146,98 @@ function visualEntry(codec: string, width: number, height: number): Uint8Array {
   );
 }
 
+/** What a track box says besides its samples. */
+interface TrackExtras {
+  id: number;
+  /** The name in `hdlr` (a C string), or in `udta/name` when `udtaName`. */
+  name?: string | undefined;
+  udtaName?: boolean | undefined;
+}
+
 function track(
   handler: string,
   timescale: number,
   entry: Uint8Array,
   tables: Uint8Array[],
   edts: Uint8Array | null,
+  extras: TrackExtras,
 ): Uint8Array {
+  const tkhd = fullBox('tkhd', 0, u32(0), u32(0), u32(extras.id), new Uint8Array(68));
   const mdhd = fullBox('mdhd', 0, u32(0), u32(0), u32(timescale), u32(0), u32(0));
-  const hdlr = fullBox('hdlr', 0, u32(0), ascii(handler), new Uint8Array(12), u8(0));
+  const label =
+    extras.name === undefined || extras.udtaName ? [u8(0)] : [ascii(extras.name), u8(0)];
+  const hdlr = fullBox('hdlr', 0, u32(0), ascii(handler), new Uint8Array(12), ...label);
   const stsd = fullBox('stsd', 0, u32(1), entry);
   const stbl = box('stbl', stsd, ...tables);
   const mdia = box('mdia', mdhd, hdlr, box('minf', stbl));
-  return box('trak', ...(edts === null ? [] : [edts]), mdia);
+  const udta =
+    extras.name !== undefined && extras.udtaName
+      ? [box('udta', box('name', ascii(extras.name)))]
+      : [];
+  return box('trak', tkhd, ...(edts === null ? [] : [edts]), mdia, ...udta);
+}
+
+/** An `AudioSpecificConfig` of AAC (`objectType` 2 is LC, 5 is HE-AAC with the SBR output rate). */
+export function aacConfig(objectType: number, sampleRate: number, channels: number): Uint8Array {
+  const rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
+  const index = rates.indexOf(sampleRate);
+  if (objectType !== 5) {
+    const bits = (objectType << 11) | (index << 7) | (channels << 3);
+    return u8(bits >> 8, bits & 0xff);
+  }
+  // HE-AAC: the core rate (half), the channels, the output rate, then the core object type.
+  const core = rates.indexOf(sampleRate / 2);
+  const bits = ((5 << 17) | (core << 13) | (channels << 9) | (index << 5) | 2) << 2;
+  return u8((bits >> 16) & 0xff, (bits >> 8) & 0xff, bits & 0xff);
+}
+
+/** The sound sample entry of `sound`. */
+function soundEntry(sound: Mp4Sound): Uint8Array {
+  const version = sound.version ?? 0;
+  const rate = sound.sampleRate ?? 48000;
+  const channels = sound.channels ?? 2;
+  const common = [new Uint8Array(6), u16(1), u16(version), u16(0), u32(0)];
+  let fields: Uint8Array[];
+  if (version === 2) {
+    const float = new Uint8Array(8);
+    new DataView(float.buffer).setFloat64(0, rate);
+    fields = [
+      u16(3),
+      u16(16),
+      u16(0xfffe),
+      u16(0),
+      u32(65536),
+      u32(72),
+      float,
+      u32(channels),
+      u32(0x7f000000),
+      u32(sound.bits ?? 16),
+      new Uint8Array(12),
+    ];
+  } else {
+    fields = [
+      u16(channels),
+      u16(sound.bits ?? 16),
+      u16(0),
+      u16(0),
+      u32(rate < 65536 ? rate * 65536 : 0),
+      ...(version === 1 ? [new Uint8Array(16)] : []),
+    ];
+  }
+  const children: Uint8Array[] = [];
+  if (sound.esds !== undefined) {
+    const config = sound.esds.config;
+    const specific = config === undefined ? [] : [u8(0x05, config.length), config];
+    const decoder = concat([
+      u8(sound.esds.objectType, 0x15, 0, 0, 0),
+      new Uint8Array(8),
+      ...specific,
+    ]);
+    const es = concat([u16(0), u8(0), u8(0x04, decoder.length), decoder]);
+    children.push(fullBox('esds', 0, u8(0x03, es.length), es));
+  }
+  if (sound.entry === 'Opus') children.push(box('dOps', u8(0, channels), new Uint8Array(8)));
+  return box(sound.entry, ...common, ...fields, ...children);
 }
 
 /**
@@ -177,7 +285,13 @@ function mp4Parts(options: Mp4Options): {
   const codec = options.codec ?? 'avc1';
   const timescale = options.timescale ?? 1000;
   const perChunk = options.perChunk ?? 1;
-  const ftyp = box('ftyp', ascii('isom'), u32(512), ascii('isomiso2avc1mp41'));
+  const leading = (options.leading ?? []).map((item) => box(item.type, new Uint8Array(item.size)));
+  const ftyp = concat([
+    ...(options.noFtyp
+      ? []
+      : [box('ftyp', ascii(options.brand ?? 'isom'), u32(512), ascii('isomiso2avc1mp41'))]),
+    ...leading,
+  ]);
   const payloadLength = samples.reduce((sum, sample) => sum + sample.size, 0);
   const build = (mdatAt: number): Uint8Array => {
     const chunks: number[] = [];
@@ -237,20 +351,36 @@ function mp4Parts(options: Mp4Options): {
               u32(0x10000),
             ),
           );
-    const video = track(
-      'vide',
-      timescale,
-      visualEntry(codec, options.width ?? 64, options.height ?? 48),
-      [stts, ctts, stss, sizes, stsc, ...spacer, stco],
-      elst,
-    );
-    const audio =
+    const video = options.videoless
+      ? []
+      : [
+          track(
+            'vide',
+            timescale,
+            visualEntry(codec, options.width ?? 64, options.height ?? 48),
+            [stts, ctts, stss, sizes, stsc, ...spacer, stco],
+            elst,
+            { id: 1, name: options.videoName },
+          ),
+        ];
+    const plain =
       options.audio === undefined
         ? []
-        : [track('soun', 48000, box(options.audio, new Uint8Array(28)), [], null)];
+        : [track('soun', 48000, box(options.audio, new Uint8Array(28)), [], null, { id: 2 })];
+    const detailed = (options.sounds ?? []).map((sound, index) =>
+      track('soun', 48000, soundEntry(sound), [], null, {
+        id: index + 3,
+        name: sound.name,
+        udtaName: sound.udtaName,
+      }),
+    );
+    const other = (options.otherTracks ?? []).map((item, index) =>
+      track(item.handler, 600, box(item.entry, new Uint8Array(8)), [], null, { id: index + 20 }),
+    );
+    const audio = [...plain, ...detailed, ...other];
     const mvhd = fullBox('mvhd', 0, u32(0), u32(0), u32(1000), u32(0), new Uint8Array(80));
     const mvex = options.fragmented ? [box('mvex', fullBox('trex', 0, new Uint8Array(20)))] : [];
-    return box('moov', mvhd, video, ...audio, ...mvex);
+    return box('moov', mvhd, ...video, ...audio, ...mvex);
   };
   return { ftyp, build, payloadLength };
 }

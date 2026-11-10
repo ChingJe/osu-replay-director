@@ -11,6 +11,7 @@ import {
   vpcCodecString,
 } from '../codecs.ts';
 import { damaged } from '../reader.ts';
+import { decodeUtf8 } from '../utf8.ts';
 import type { VideoReader } from '../reader.ts';
 import { VideoProblem } from '../video-info.ts';
 import type { VideoCodec } from '../video-info.ts';
@@ -19,8 +20,12 @@ import type { Box } from './boxes.ts';
 
 /** A track's timescale and the codec of its first sample entry. */
 export interface TrackHead {
+  /** The track's number (`tkhd`'s track_ID), which fragments name it by. */
+  id: number;
   timescale: number;
   handler: string;
+  /** The name the file gives the track; null when it gives none (or only a program's default). */
+  name: string | null;
   stbl: Box;
   entry: Box | null;
   /** Its edit list: the delay of leading empty edits (s) and the media time it starts at (ticks). */
@@ -36,6 +41,8 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
   if (timescale === 0) throw damaged('a track has no timescale');
   const hdlr = required(reader, mdia, 'hdlr');
   const handler = reader.fourCC(hdlr.body + 8);
+  const tkhd = child(reader, trak, 'tkhd');
+  const id = tkhd === null ? 0 : reader.u32(tkhd.body + (reader.u8(tkhd.body) === 1 ? 20 : 12));
   const stbl = required(reader, required(reader, mdia, 'minf'), 'stbl');
   const stsd = required(reader, stbl, 'stsd');
   const entry = boxes(reader, stsd.body + 8, stsd.end)[0] ?? null;
@@ -63,7 +70,41 @@ export function trackHead(reader: VideoReader, trak: Box, movieTimescale: number
       break;
     }
   }
-  return { timescale, handler, stbl, entry, delay, start };
+  return { id, timescale, handler, name: trackName(reader, trak, hdlr), stbl, entry, delay, start };
+}
+
+/** The names programs give every track of a kind, which say nothing about the track. */
+const DEFAULT_NAMES = /(handler|core media (audio|video)|iso media file produced by .*)$/i;
+
+/** The text of `bytes` up to its first NUL, trimmed. */
+function nameText(bytes: Uint8Array): string {
+  return decodeUtf8(bytes).trim();
+}
+
+/**
+ * The name of a track: the `name` atom of its `udta` (QuickTime), else the name in its `hdlr`
+ * (a Pascal string in QuickTime files, a C string in the others), unless that is the default
+ * of a program.
+ */
+function trackName(reader: VideoReader, trak: Box, hdlr: Box): string | null {
+  const udta = child(reader, trak, 'udta');
+  const atom = udta === null ? null : child(reader, udta, 'name');
+  const candidates: string[] = [];
+  if (atom !== null && atom.end - atom.body > 0 && atom.end - atom.body <= 256) {
+    const bytes = reader.slice(atom.body, atom.end - atom.body);
+    candidates.push(
+      nameText(
+        bytes.length > 4 && bytes.subarray(0, 4).every((b) => b === 0) ? bytes.subarray(4) : bytes,
+      ),
+    );
+  }
+  const length = hdlr.end - (hdlr.body + 24);
+  if (length > 0 && length <= 256) {
+    const bytes = reader.slice(hdlr.body + 24, length);
+    // A Pascal string says its own length first.
+    candidates.push(nameText(bytes[0] === length - 1 ? bytes.subarray(1) : bytes));
+  }
+  return candidates.find((name) => name !== '' && !DEFAULT_NAMES.test(name)) ?? null;
 }
 
 /** The most bytes a codec's settings box may hold. */

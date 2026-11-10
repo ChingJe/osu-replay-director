@@ -16,13 +16,19 @@ export interface Box {
   end: number;
 }
 
-/** The boxes from `start` to `end`. */
-export function boxes(reader: VideoReader, start: number, end: number): Box[] {
+/**
+ * The boxes from `start` to `end`. With `clamp`, the last box may run past `end` (a file cut
+ * short) and is taken as far as `end`.
+ */
+export function boxes(reader: VideoReader, start: number, end: number, clamp = false): Box[] {
   const found: Box[] = [];
   let at = start;
   while (at < end) {
     reader.part();
-    if (end - at < 8) throw damaged('a box is cut short');
+    if (end - at < 8) {
+      if (clamp) break;
+      throw damaged('a box is cut short');
+    }
     let size = reader.u32(at);
     const type = reader.fourCC(at + 4);
     let body = at + 8;
@@ -32,8 +38,12 @@ export function boxes(reader: VideoReader, start: number, end: number): Box[] {
     } else if (size === 0) {
       size = end - at;
     }
-    if (size < body - at || at + size > end)
-      throw damaged(`the box ${JSON.stringify(type)} does not fit`);
+    if (size < body - at) throw damaged(`the box ${JSON.stringify(type)} does not fit`);
+    if (at + size > end) {
+      if (!clamp) throw damaged(`the box ${JSON.stringify(type)} does not fit`);
+      size = end - at;
+      if (size < body - at) break;
+    }
     found.push({ type, body, end: at + size });
     at += size;
   }
