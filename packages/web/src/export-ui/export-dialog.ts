@@ -29,6 +29,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { ENCODER_HELP } from '../prefs/export-prefs.ts';
 import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
@@ -201,6 +202,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
           draft.video.encoder.audioBitrate = Number(bits) as (typeof AAC_BITRATES)[number];
         }
       },
+    });
+    const encoderHelp = el('p', {
+      class: 'export-note faint',
+      text: ENCODER_HELP,
+      attrs: { 'data-export-encoder-help': '' },
     });
     const ffmpegNote = el('p', { class: 'export-note faint' });
     const codecRow = row('Codec', codec.element);
@@ -377,6 +383,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     parts.body.append(
       el('div', { class: 'export-form' }, [
         row('Encoder', encoderKind.element),
+        encoderHelp,
         codecRow,
         ffmpegRow,
         ffmpegNote,

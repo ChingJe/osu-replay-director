@@ -6,6 +6,7 @@
  */
 
 import { foldName } from '@ord/core';
+import { ENCODER_HELP } from '../prefs/export-prefs.ts';
 
 /** The categories, in order. */
 export const SETTINGS_CATEGORIES = [
@@ -376,7 +377,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     category: 'video',
     group: 'Encoder',
     label: 'Encoder',
-    description: 'Built-in needs nothing extra. FFmpeg adds hardware encoders and AAC audio.',
+    description: ENCODER_HELP,
     keywords: 'webcodecs ffmpeg hardware nvenc qsv amf gpu',
     help: 'settings-encoder',
   },

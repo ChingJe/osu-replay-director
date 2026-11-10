@@ -426,6 +426,9 @@ describe('the settings screen', () => {
 
   it('shows ffmpeg not found, then found with its encoders', async () => {
     await openSettings('video');
+    expect(await page.textContent('[data-setting="encoder"] .setting__desc')).toBe(
+      'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options.',
+    );
     expect(await page.$('[data-setting="codec"]')).not.toBeNull();
     expect(await page.$('[data-setting="ffmpeg"]')).toBeNull();
     await page.click('[data-segmented="encoder"] [data-value="ffmpeg"]');

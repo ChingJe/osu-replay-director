@@ -61,6 +61,11 @@ describeWithFfmpeg('exporting a part of the video', () => {
       await page.locator('[data-segmented="export-range"] [data-value="marks"]').isDisabled(),
     ).toBe(false);
     expect(await page.textContent('[data-export-summary]')).toContain('frames');
+    // One line under the encoder choice says which is usually the fastest.
+    expect(await page.textContent('[data-export-encoder-help]')).toBe(
+      'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options.',
+    );
+    await shot('export-encoder-help');
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   });
