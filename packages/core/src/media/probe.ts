@@ -11,7 +11,7 @@ import type { VideoBytes } from './reader.ts';
 import { finishTrack } from './track.ts';
 import { VIDEO_LIMITS, VideoProblem } from './video-info.ts';
 import type { VideoTrack } from './video-info.ts';
-import { readWebm } from './matroska/read.ts';
+import { readMatroska } from './matroska/read.ts';
 
 /**
  * Reads the video `file` (its bytes, or a source of them): throws a `VideoProblem` (a sentence for the user) when they are not a
@@ -31,7 +31,7 @@ export function readVideo(file: Uint8Array | VideoBytes): VideoTrack {
       return track;
     }
     case 'webm':
-      return finishTrack(readWebm(reader), reader.length);
+      return finishTrack(readMatroska(reader), reader.length);
     default:
       throw new VideoProblem('The file is not an MP4 or WebM video.');
   }

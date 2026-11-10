@@ -1,90 +1,69 @@
 /**
- * The video track of a WebM file (Matroska, RFC 9559, with WebM's codecs), read from its EBML
- * elements: the header's `DocType` (`webm` or `matroska`), the segment's `Info`
- * (`TimestampScale`, `Duration`), `Tracks` (the first video track and the first sound track) and
- * every `Cluster`'s blocks.
+ * The video track of a Matroska or WebM file (RFC 9559, with WebM's codecs), read from its EBML
+ * elements: the header, `Info` and `Tracks` (see `openMatroska`) and every `Cluster`'s blocks.
+ * The Cues are not needed: the clusters are read in order.
  *
- * Only VP8, VP9 and AV1 are taken. A track whose frames are compressed or encrypted
- * (`ContentEncodings`), and laced video blocks, are refused.
+ * The video elements of the application take VP8, VP9 and AV1 and refuse a track whose frames
+ * are compressed or encrypted (`ContentEncodings`) and laced video blocks; the extended reader
+ * also takes H.264 and a file whose last cluster is cut short.
  */
 
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import type { DemuxedVideo } from '../track.ts';
 import { VideoProblem } from '../video-info.ts';
-import { readCluster } from './clusters.ts';
+import { collectVideo, walkCluster } from './clusters.ts';
 import type { Frames } from './clusters.ts';
-import { ID, children, element, float, text, uint } from './elements.ts';
-import type { Element } from './elements.ts';
-import { readTrack, videoCodec } from './tracks.ts';
+import { ID, element } from './elements.ts';
+import { openMatroska, readInfo } from './open.ts';
+import { videoCodec } from './tracks.ts';
 import type { Track } from './tracks.ts';
 
 /** The bytes of a VP9 frame its header is read from. */
 const FRAME_HEADER_BYTES = 16;
 
-/** The video track of the WebM file of `reader` (see the module's notes). */
-export function readWebm(reader: VideoReader): DemuxedVideo {
-  const length = reader.length;
-  const header = element(reader, 0, length);
-  if (header.id !== ID.ebml || header.end === null) throw damaged('it has no EBML header');
-  let docType = '';
-  children(reader, header, (item) => {
-    if (item.id === ID.docType) docType = text(reader, item);
-  });
-  if (docType !== 'webm' && docType !== 'matroska') {
-    throw new VideoProblem('The file is not a WebM video.');
+/**
+ * The video track of the Matroska or WebM file of `reader` (see the module's notes). `extended`
+ * also reads what the application's video elements do not take yet: H.264, laced sound blocks
+ * and a file cut short.
+ */
+export function readMatroska(reader: VideoReader, extended = false): DemuxedVideo {
+  const file = openMatroska(reader, extended);
+  const video = file.tracks.find((track) => track.type === 1) ?? null;
+  const audio = file.tracks.find((track) => track.type === 2) ?? null;
+  if (file.tracksRead && video === null) throw new VideoProblem('The file has no video track.');
+  if (video?.encoded) {
+    throw new VideoProblem(
+      'The video is compressed or encrypted inside its file, which is not supported.',
+    );
   }
-  let at = header.end;
-  let segment: (Element & { next: number }) | null = null;
-  while (at < length) {
-    const item = element(reader, at, length);
-    if (item.id === ID.segment) {
-      segment = item;
-      break;
-    }
-    if (item.end === null) throw damaged('an element of unknown size is where none may be');
-    at = item.end;
+  if (file.firstCluster !== null && !file.tracksRead) {
+    throw damaged('its frames come before its tracks');
   }
-  if (segment === null) throw damaged('it has no segment');
-  const end = segment.end ?? length;
-
-  let scale = 1_000_000;
-  let declared = 0;
-  let video: Track | null = null;
-  let audio: Track | null = null;
-  let tracksRead = false;
   const frames: Frames = { offsets: [], sizes: [], times: [], keys: [], durations: [] };
-  for (at = segment.data; at < end;) {
-    const item = element(reader, at, end);
+  // The time between the frames of a laced block is the track's default duration.
+  const steps = new Map<number, number>();
+  for (const track of file.tracks) {
+    if (track.type === 2 && track.defaultDuration > 0) {
+      steps.set(track.number, track.defaultDuration / file.scale);
+    }
+  }
+  const { end } = file;
+  for (let at = file.firstCluster ?? end; at < end;) {
+    const item = element(reader, at, end, extended);
     if (item.id === ID.cluster) {
-      if (!tracksRead) throw damaged('its frames come before its tracks');
-      at = readCluster(reader, item, end, video!.number, frames);
+      const options = { tolerant: extended, only: extended ? null : video!.number, steps };
+      at = walkCluster(reader, item, end, options, collectVideo(video!.number, frames));
       continue;
     }
+    if (item.cut) break;
     if (item.end === null) throw damaged('an element of unknown size is where none may be');
-    if (item.id === ID.info) {
-      children(reader, item, (field) => {
-        if (field.id === ID.timestampScale) scale = uint(reader, field);
-        else if (field.id === ID.duration) declared = float(reader, field);
-      });
-    } else if (item.id === ID.tracks && !tracksRead) {
-      children(reader, item, (entry) => {
-        if (entry.id !== ID.trackEntry) return;
-        const track = readTrack(reader, entry);
-        if (track.type === 1) video ??= track;
-        else if (track.type === 2) audio ??= track;
-      });
-      if (video === null) throw new VideoProblem('The file has no video track.');
-      if ((video as Track).encoded) {
-        throw new VideoProblem(
-          'The video is compressed or encrypted inside its file, which is not supported.',
-        );
-      }
-      tracksRead = true;
-    }
+    if (item.id === ID.info) readInfo(reader, item, file);
     at = item.end;
   }
   if (video === null) throw new VideoProblem('The file has no video track.');
+  const scale = file.scale;
+  const declared = file.declared;
   if (scale <= 0) throw damaged('it has no timestamp scale');
   const track: Track = video;
   const count = frames.sizes.length;
@@ -113,10 +92,10 @@ export function readWebm(reader: VideoReader): DemuxedVideo {
   const declaredUs = Number.isFinite(declared) && declared > 0 ? Math.round(declared * toUs) : 0;
   return {
     type: 'webm',
-    ...videoCodec(track, first),
+    ...videoCodec(track, first, extended),
     width: track.width,
     height: track.height,
-    audio: audio === null ? null : (audio as Track).codecId || 'unknown',
+    audio: audio === null ? null : audio.codecId || 'unknown',
     offsets: Float64Array.from(frames.offsets),
     sizes: Uint32Array.from(frames.sizes),
     times,

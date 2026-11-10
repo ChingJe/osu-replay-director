@@ -466,12 +466,68 @@ export interface WebmOptions {
   encoded?: boolean;
   /** Adds a sound track with this codec id (its blocks are left out). */
   audio?: string;
+  /** Sound tracks with their names, formats and blocks (see {@link WebmSound}). */
+  sounds?: readonly WebmSound[];
+  /** Cuts this many bytes off the end of the file, as an interrupted recording is. */
+  cut?: number;
   /** The header's DocType. */
   docType?: string;
   /** Frames per cluster (all in one by default). */
   perCluster?: number;
   /** The first frame's bytes (e.g. a VP9 key frame header); the rest are filled. */
   firstFrame?: Uint8Array;
+}
+
+export interface WebmSound {
+  codecId: string;
+  codecPrivate?: Uint8Array;
+  channels?: number;
+  sampleRate?: number;
+  bitDepth?: number;
+  name?: string;
+  language?: string;
+  /** Encrypts the track's frames (`ContentEncodings`). */
+  encrypted?: boolean;
+  /** ns between two frames of a laced block. */
+  defaultDuration?: number;
+  /** Blocks: when (ms), and the sizes of the frames in it (several when laced). */
+  blocks?: readonly {
+    time: number;
+    sizes: readonly number[];
+    lacing?: 'xiph' | 'ebml' | 'fixed';
+  }[];
+}
+
+/** The lace header of a block of frames of `sizes`, and its lacing bits. */
+function lace(
+  mode: 'xiph' | 'ebml' | 'fixed',
+  sizes: readonly number[],
+): { head: Uint8Array; bits: number } {
+  const count = u8(sizes.length - 1);
+  if (mode === 'fixed') return { head: count, bits: 0x04 };
+  if (mode === 'xiph') {
+    const parts = sizes.slice(0, -1).map((size) => {
+      const bytes = new Array<number>(Math.floor(size / 255)).fill(255);
+      return u8(...bytes, size % 255);
+    });
+    return { head: concat([count, ...parts]), bits: 0x02 };
+  }
+  // EBML: the first size, then differences, as variable-length numbers of the length they need.
+  const vint = (value: number, length: number): Uint8Array => {
+    const out = new Uint8Array(length);
+    let left = value;
+    for (let i = length - 1; i >= 0; i--) {
+      out[i] = left % 256;
+      left = Math.floor(left / 256);
+    }
+    out[0]! |= 0x80 >> (length - 1);
+    return out;
+  };
+  const parts = [vint(sizes[0]!, 2)];
+  for (let i = 1; i < sizes.length - 1; i++) {
+    parts.push(vint(sizes[i]! - sizes[i - 1]! + (2 ** 13 - 1), 2));
+  }
+  return { head: concat([count, ...parts]), bits: 0x06 };
 }
 
 /** A WebM file (see {@link WebmOptions}); the timestamp scale is 1 ms. */
@@ -496,7 +552,27 @@ export function makeWebm(options: WebmOptions): Uint8Array {
     options.audio === undefined
       ? []
       : [ebml(0xae, [ebmlUint(0xd7, 2), ebmlUint(0x83, 2), ebml(0x86, [ascii(options.audio)])])];
-  const tracks = ebml(0x1654ae6b, [videoTrack, ...audioTrack]);
+  const firstSound = options.audio === undefined ? 2 : 3;
+  const soundTracks = (options.sounds ?? []).map((sound, index) =>
+    ebml(0xae, [
+      ebmlUint(0xd7, firstSound + index),
+      ebmlUint(0x83, 2),
+      ebml(0x86, [ascii(sound.codecId)]),
+      ...(sound.codecPrivate === undefined ? [] : [ebml(0x63a2, [sound.codecPrivate])]),
+      ...(sound.defaultDuration === undefined ? [] : [ebmlUint(0x23e383, sound.defaultDuration)]),
+      ...(sound.encrypted
+        ? [ebml(0x6d80, [ebml(0x6240, [ebmlUint(0x5033, 1), ebml(0x5035, [])])])]
+        : []),
+      ...(sound.name === undefined ? [] : [ebml(0x536e, [new TextEncoder().encode(sound.name)])]),
+      ...(sound.language === undefined ? [] : [ebml(0x22b59c, [ascii(sound.language)])]),
+      ebml(0xe1, [
+        ebmlFloat(0xb5, sound.sampleRate ?? 48000),
+        ebmlUint(0x9f, sound.channels ?? 2),
+        ...(sound.bitDepth === undefined ? [] : [ebmlUint(0x6264, sound.bitDepth)]),
+      ]),
+    ]),
+  );
+  const tracks = ebml(0x1654ae6b, [videoTrack, ...audioTrack, ...soundTracks]);
   const perCluster = options.perCluster ?? Math.max(1, options.frames.length);
   const clusters: Uint8Array[] = [];
   const size = options.unknownSizes ? null : 'known';
@@ -513,10 +589,34 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       if (!options.blockGroups) return ebml(0xa3, [head, data]);
       return ebml(0xa0, [ebml(0xa1, [head, data]), ...(frame.key ? [] : [ebml(0xfb, [u8(0xff)])])]);
     });
-    clusters.push(ebml(0x1f43b675, [ebmlUint(0xe7, base), ...blocks], size));
+    const timed = group.map((frame, index) => ({ time: frame.time, block: blocks[index]! }));
+    // The sound blocks that start within this cluster, before the next one's first frame.
+    const until =
+      first + perCluster < options.frames.length
+        ? options.frames[first + perCluster]!.time
+        : Infinity;
+    (options.sounds ?? []).forEach((sound, soundIndex) => {
+      for (const block of sound.blocks ?? []) {
+        if (!(block.time >= (first === 0 ? -Infinity : base) && block.time < until)) continue;
+        const laced = block.lacing === undefined ? null : lace(block.lacing, block.sizes);
+        const data = concat(block.sizes.map((size) => new Uint8Array(size).fill(0x55)));
+        const head = concat([
+          u8(0x80 | (firstSound + soundIndex)),
+          u16((block.time - base) & 0xffff),
+          u8(laced?.bits ?? 0),
+          ...(laced === null ? [] : [laced.head]),
+        ]);
+        timed.push({ time: block.time, block: ebml(0xa3, [head, data]) });
+      }
+    });
+    timed.sort((a, b) => a.time - b.time);
+    clusters.push(
+      ebml(0x1f43b675, [ebmlUint(0xe7, base), ...timed.map((item) => item.block)], size),
+    );
   }
   const segment = ebml(0x18538067, [info, tracks, ...clusters], size);
-  return concat([header, segment]);
+  const file = concat([header, segment]);
+  return options.cut === undefined ? file : file.subarray(0, file.length - options.cut);
 }
 
 export interface FragmentedMp4Options {

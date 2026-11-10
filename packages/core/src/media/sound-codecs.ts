@@ -148,3 +148,34 @@ export function mp4SoundCodec(
 function mp3Info(): SoundCodecInfo {
   return { codec: 'mp3', name: 'MP3', direct: true };
 }
+/** The codec of a Matroska sound track of codec id `id`; `config` is its `CodecPrivate`, if any. */
+export function matroskaSoundCodec(id: string, config: Uint8Array | null): SoundCodecInfo {
+  if (id.startsWith('A_AAC')) {
+    const parsed = config === null ? null : parseAudioConfig(config);
+    if (parsed !== null) return aacInfo(parsed.objectType);
+    // Without a configuration the codec id says what it can: `A_AAC/MPEG4/LC`, `.../SBR`.
+    if (id.endsWith('/LC')) return aacInfo(2);
+    if (id.endsWith('/SBR')) return aacInfo(5);
+    return aacInfo(null);
+  }
+  if (id.startsWith('A_PCM/')) return { codec: 'pcm', name: 'PCM', direct: true };
+  switch (id) {
+    case 'A_OPUS':
+      return { codec: 'opus', name: 'Opus', direct: true };
+    case 'A_VORBIS':
+      return { codec: 'vorbis', name: 'Vorbis', direct: true };
+    case 'A_FLAC':
+      return { codec: 'flac', name: 'FLAC', direct: true };
+    case 'A_MPEG/L3':
+      return mp3Info();
+    case 'A_AC3':
+      return { codec: 'ac3', name: 'AC-3', direct: false };
+    case 'A_EAC3':
+      return { codec: 'eac3', name: 'E-AC-3', direct: false };
+    case 'A_ALAC':
+      return { codec: 'alac', name: 'ALAC', direct: false };
+    default:
+      if (id.startsWith('A_DTS')) return { codec: 'dts', name: 'DTS', direct: false };
+      return { codec: 'other', name: id.replace(/^A_/, '') || 'unknown', direct: false };
+  }
+}

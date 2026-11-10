@@ -6,6 +6,7 @@
  */
 
 import { damaged } from '../reader.ts';
+import { decodeUtf8 } from '../utf8.ts';
 import type { VideoReader } from '../reader.ts';
 
 export const ID = {
@@ -23,6 +24,16 @@ export const ID = {
   codecId: 0x86,
   codecPrivate: 0x63a2,
   defaultDuration: 0x23e383,
+  trackName: 0x536e,
+  language: 0x22b59c,
+  audio: 0xe1,
+  samplingFrequency: 0xb5,
+  outputSamplingFrequency: 0x78b5,
+  channels: 0x9f,
+  bitDepth: 0x6264,
+  contentEncoding: 0x6240,
+  contentEncodingType: 0x5033,
+  contentEncryption: 0x5035,
   video: 0xe0,
   pixelWidth: 0xb0,
   pixelHeight: 0xba,
@@ -60,6 +71,8 @@ export interface Element {
   data: number;
   /** Where it ends; null for an element of unknown size. */
   end: number | null;
+  /** Set when it was cut short by the end of what holds it (only when asked to take that). */
+  cut?: true;
 }
 
 /** A variable-length number at `at`: its length, and its value without the length marker. */
@@ -83,11 +96,15 @@ export function vint(
   return { length, value, allOnes };
 }
 
-/** The element at `at`, which must end by `limit`. */
+/**
+ * The element at `at`, which must end by `limit`; with `clamp`, one that runs past `limit` is
+ * taken as far as it goes and marked `cut`.
+ */
 export function element(
   reader: VideoReader,
   at: number,
   limit: number,
+  clamp = false,
 ): Element & { next: number } {
   reader.part();
   const first = reader.u8(at);
@@ -99,7 +116,10 @@ export function element(
   const data = at + idLength + size.length;
   if (size.allOnes) return { id, data, end: null, next: data };
   const end = data + size.value;
-  if (end > limit) throw damaged('an element does not fit');
+  if (end > limit) {
+    if (!clamp) throw damaged('an element does not fit');
+    return { id, data, end: limit, next: limit, cut: true };
+  }
   return { id, data, end, next: end };
 }
 
@@ -133,6 +153,11 @@ export function float(reader: VideoReader, item: Element): number {
   if (length === 4) return reader.f32(item.data);
   if (length === 8) return reader.f64(item.data);
   throw damaged('a number cannot be read');
+}
+
+/** The UTF-8 text of an element (a name), at most 256 bytes of it. */
+export function name(reader: VideoReader, item: Element): string {
+  return decodeUtf8(reader.slice(item.data, Math.min(item.end! - item.data, 256))).trim();
 }
 
 export function text(reader: VideoReader, item: Element): string {

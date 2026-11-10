@@ -55,7 +55,7 @@ export class VideoReader {
   /** Throws unless `count` bytes from `at` are in the file. */
   need(at: number, count: number): void {
     if (!(at >= 0 && count >= 0 && at + count <= this.#source.length)) {
-      throw new VideoProblem('The video file is cut short.');
+      throw new CutShortProblem();
     }
   }
 
@@ -144,4 +144,11 @@ export class VideoReader {
 /** The damaged-file refusal. */
 export function damaged(detail: string): VideoProblem {
   return new VideoProblem(`The video file is damaged (${detail}).`);
+}
+
+/** The refusal for reading past the end of the file: it ends where a part of it should be. */
+export class CutShortProblem extends VideoProblem {
+  constructor() {
+    super('The video file is cut short.');
+  }
 }

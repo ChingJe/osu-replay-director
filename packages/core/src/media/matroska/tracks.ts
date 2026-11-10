@@ -3,12 +3,20 @@
  * its name, WebCodecs string and description.
  */
 
-import { av1CodecString, vp9FrameProfile, vp9LevelOf, vp9PrivateCodecString } from '../codecs.ts';
+import {
+  av1CodecString,
+  avcCodecString,
+  vp9FrameProfile,
+  vp9LevelOf,
+  vp9PrivateCodecString,
+} from '../codecs.ts';
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { VideoProblem } from '../video-info.ts';
+import { matroskaSoundCodec, parseAudioConfig } from '../sound-codecs.ts';
+import type { SoundCodecInfo } from '../sound-codecs.ts';
 import type { VideoCodec } from '../video-info.ts';
-import { ID, children, text, uint } from './elements.ts';
+import { ID, children, float, name, text, uint } from './elements.ts';
 import type { Element } from './elements.ts';
 
 /** The most bytes a track's codec settings (`CodecPrivate`) may hold. */
@@ -16,13 +24,25 @@ const MAX_PRIVATE_BYTES = 64 * 1024;
 
 export interface Track {
   number: number;
+  /** 1 for video, 2 for sound. */
   type: number;
   codecId: string;
   codecPrivate: Uint8Array | null;
+  /** The time between two frames, ns; 0 when not given. */
   defaultDuration: number;
   width: number;
   height: number;
+  /** Whether its frames are compressed or encrypted (`ContentEncodings`). */
   encoded: boolean;
+  /** Whether `ContentEncodings` encrypts them. */
+  encrypted: boolean;
+  /** The name the file gives the track; null for none. */
+  name: string | null;
+  language: string | null;
+  /** Sound: the channels, the sample rate (the output rate of HE-AAC) and the bit depth; 0 when not given. */
+  channels: number;
+  sampleRate: number;
+  bitDepth: number;
 }
 
 export function readTrack(reader: VideoReader, entry: Element): Track {
@@ -35,6 +55,12 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
     width: 0,
     height: 0,
     encoded: false,
+    encrypted: false,
+    name: null,
+    language: null,
+    channels: 0,
+    sampleRate: 0,
+    bitDepth: 0,
   };
   children(reader, entry, (item) => {
     switch (item.id) {
@@ -57,6 +83,32 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
         break;
       case ID.contentEncodings:
         track.encoded = true;
+        children(reader, item, (encoding) => {
+          if (encoding.id !== ID.contentEncoding) return;
+          children(reader, encoding, (field) => {
+            if (field.id === ID.contentEncryption) track.encrypted = true;
+            else if (field.id === ID.contentEncodingType && uint(reader, field) === 1) {
+              track.encrypted = true;
+            }
+          });
+        });
+        break;
+      case ID.trackName:
+        track.name = name(reader, item) || null;
+        break;
+      case ID.language:
+        track.language = text(reader, item) || null;
+        break;
+      case ID.audio:
+        children(reader, item, (field) => {
+          if (field.id === ID.channels) track.channels = uint(reader, field);
+          else if (field.id === ID.bitDepth) track.bitDepth = uint(reader, field);
+          else if (field.id === ID.samplingFrequency && track.sampleRate === 0) {
+            track.sampleRate = float(reader, field);
+          } else if (field.id === ID.outputSamplingFrequency) {
+            track.sampleRate = float(reader, field);
+          }
+        });
         break;
       case ID.video:
         children(reader, item, (field) => {
@@ -73,8 +125,18 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
 export function videoCodec(
   track: Track,
   firstFrame: Uint8Array | null,
+  extended: boolean,
 ): { codec: VideoCodec; codecString: string; description: Uint8Array | null } {
   switch (track.codecId) {
+    case 'V_MPEG4/ISO/AVC': {
+      if (!extended) break;
+      if (track.codecPrivate === null) throw damaged('its H.264 settings are missing');
+      return {
+        codec: 'h264',
+        codecString: avcCodecString(track.codecPrivate),
+        description: track.codecPrivate,
+      };
+    }
     case 'V_VP8':
       return { codec: 'vp8', codecString: 'vp8', description: null };
     case 'V_VP9': {
@@ -99,8 +161,41 @@ export function videoCodec(
       };
     }
     default:
-      throw new VideoProblem(
-        `The video's codec (${track.codecId || 'unknown'}) is not supported: use VP8, VP9 or AV1 in WebM.`,
-      );
+      break;
   }
+  throw new VideoProblem(
+    `The video's codec (${track.codecId || 'unknown'}) is not supported: use VP8, VP9 or AV1 in WebM.`,
+  );
+}
+
+export interface MatroskaSound {
+  number: number;
+  info: SoundCodecInfo;
+  codecId: string;
+  channels: number | null;
+  sampleRate: number | null;
+  bitDepth: number | null;
+  name: string | null;
+  language: string | null;
+  encrypted: boolean;
+}
+
+/** @internal Read by the tests until the media inspection uses it. */
+export function describeSound(track: Track): MatroskaSound {
+  const info = matroskaSoundCodec(track.codecId, track.codecPrivate);
+  const config =
+    info.codec === 'aac' && track.codecPrivate !== null
+      ? parseAudioConfig(track.codecPrivate)
+      : null;
+  return {
+    number: track.number,
+    info,
+    codecId: track.codecId,
+    channels: track.channels > 0 ? track.channels : (config?.channels ?? null),
+    sampleRate: track.sampleRate > 0 ? track.sampleRate : (config?.sampleRate ?? null),
+    bitDepth: info.codec === 'pcm' && track.bitDepth > 0 ? track.bitDepth : null,
+    name: track.name,
+    language: track.language,
+    encrypted: track.encrypted,
+  };
 }

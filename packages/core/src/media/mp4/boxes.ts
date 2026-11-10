@@ -13,6 +13,8 @@ export interface Box {
   type: string;
   /** Where the box starts (its size field). */
   start: number;
+  /** Set when the box runs past what holds it and was taken as far as that (only when asked to). */
+  cut?: true;
   /** Its contents. */
   body: number;
   end: number;
@@ -45,6 +47,8 @@ export function boxes(reader: VideoReader, start: number, end: number, clamp = f
       if (!clamp) throw damaged(`the box ${JSON.stringify(type)} does not fit`);
       size = end - at;
       if (size < body - at) break;
+      found.push({ type, start: at, body, end: at + size, cut: true });
+      break;
     }
     found.push({ type, start: at, body, end: at + size });
     at += size;

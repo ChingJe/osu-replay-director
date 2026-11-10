@@ -119,7 +119,7 @@ export function walkFragments(
     reader.part();
     try {
       let previousEnd = moof.start;
-      for (const traf of boxes(reader, moof.body, moof.end, moof.end === reader.length)) {
+      for (const traf of boxes(reader, moof.body, moof.end, moof.cut === true)) {
         if (traf.type !== 'traf') continue;
         const tfhd = child(reader, traf, 'tfhd');
         if (tfhd === null) throw damaged('a traf box has no tfhd');
@@ -150,7 +150,7 @@ export function walkFragments(
       }
     } catch (error) {
       // A fragment cut short at the end of the file is dropped; anywhere else it is damage.
-      if (error instanceof VideoProblem && moof.end === reader.length) break;
+      if (error instanceof VideoProblem && moof.cut) break;
       throw error;
     }
   }
