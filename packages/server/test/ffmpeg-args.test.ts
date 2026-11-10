@@ -1,5 +1,5 @@
 import type { FfmpegVideoEncoder, QualityPreset, RawFrameFormat } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS, QUALITY_PRESETS } from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, QUALITY_PRESETS, encoderYuvLayout } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { ffmpegExportArgs, parseFfmpegProgress } from '../src/ffmpeg/args.ts';
 
@@ -125,11 +125,32 @@ describe('ffmpegExportArgs', () => {
     }
   });
 
-  it('takes raw yuv420p frames as BT.709 limited range', () => {
-    const list = args('libx264', 'balanced', { ...FRAME, pixelFormat: 'yuv420p' });
-    expect(option(list, '-pix_fmt')).toBe('yuv420p');
-    expect(option(list, '-vf')).toBe(
+  it('passes frames in the encoder’s own YUV layout through without a filter', () => {
+    for (const encoder of FFMPEG_VIDEO_ENCODERS) {
+      const layout = encoderYuvLayout(encoder);
+      const list = args(encoder, 'balanced', { ...FRAME, pixelFormat: layout });
+      expect(list, encoder).not.toContain('-vf');
+      const input = list.indexOf('rawvideo');
+      expect(list.slice(input, input + 5)).toEqual([
+        'rawvideo',
+        '-pix_fmt',
+        layout,
+        '-s',
+        '1920x1080',
+      ]);
+      // The output tags are the same as for rgba frames.
+      expect(option(list, '-colorspace')).toBe('bt709');
+      expect(option(list, '-color_range')).toBe('tv');
+      expect(option(list, '-pix_fmt', list.indexOf('-c:v'))).toBe(layout);
+    }
+  });
+
+  it('repacks YUV frames of the other layout, keeping BT.709 limited range', () => {
+    expect(option(args('libx264', 'balanced', { ...FRAME, pixelFormat: 'nv12' }), '-vf')).toBe(
       'scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    );
+    expect(option(args('h264_qsv', 'balanced', { ...FRAME, pixelFormat: 'yuv420p' }), '-vf')).toBe(
+      'scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv,format=nv12',
     );
   });
 

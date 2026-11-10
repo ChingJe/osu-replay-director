@@ -106,9 +106,9 @@ async function runJob(work: ExportWork): Promise<void> {
     encoder = await createExportEncoder(
       job,
       workerSink(id, profiler.enabled),
-      () => {
+      (layout) => {
         if (!renderer) throw new Error('No frame renderer.');
-        return renderer.readPixels().buffer as ArrayBuffer;
+        return renderer.frameSource(layout);
       },
       profiler,
     );

@@ -9,6 +9,15 @@ import type { LoadedExport } from './export-load.ts';
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
 const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
 
+/** The storage key a test sets to 1 to have ffmpeg's frames read back as `rgba`, not packed as YUV. */
+const RGBA_FRAMES_KEY = 'ordTestRgbaFrames';
+
+/** Whether a test asked for `rgba` frames (the route before YUV packing). False outside test builds. */
+export function testWantsRgbaFrames(): boolean {
+  if (!__ORD_TEST_HOOKS__) return false;
+  return localStorage.getItem(RGBA_FRAMES_KEY) === '1';
+}
+
 /** Keeps what job `id` loaded. Does nothing outside test builds. */
 export function exposeExportHook(id: string, loaded: LoadedExport): void {
   if (!__ORD_TEST_HOOKS__) return;

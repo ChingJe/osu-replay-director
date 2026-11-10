@@ -158,15 +158,16 @@ export interface ExportWork {
 }
 
 /**
- * The raw frames the render window sends ffmpeg: `rgba` (4 bytes a pixel, top row first) or
- * `yuv420p` (BT.709, limited range, planar: Y, then U and V at half size). Each
- * `exportWorker.writeFrames` call carries whole frames only.
+ * The raw frames the render window sends ffmpeg, top row first: `rgba` (4 bytes a pixel),
+ * `yuv420p` (BT.709, limited range, planar: Y, then U and V at half size) or `nv12` (the same
+ * colours, U and V interleaved in one plane). Each `exportWorker.writeFrames` call carries
+ * whole frames only.
  */
 export interface RawFrameFormat {
   width: number;
   height: number;
   fps: number;
-  pixelFormat: 'rgba' | 'yuv420p';
+  pixelFormat: 'rgba' | 'yuv420p' | 'nv12';
 }
 
 // ---------------------------------------------------------------------------

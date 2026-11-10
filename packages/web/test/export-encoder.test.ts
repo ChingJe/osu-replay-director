@@ -9,6 +9,7 @@ import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import { createExportEncoder } from '../src/export/encode/video-encoder.ts';
 import { createProfiler } from '../src/export/export-profile.ts';
+import type { FrameSourceFactory } from '../src/export/frame-source.ts';
 import { createWebCodecsEncoder } from '../src/export/encode/webcodecs-encoder.ts';
 import type { FakeAudioData } from './fake-webcodecs.ts';
 import {
@@ -65,6 +66,17 @@ function silence(seconds: number): Pcm {
 }
 
 const canvas = (width = WIDTH, height = HEIGHT) => ({ width, height }) as HTMLCanvasElement;
+
+/** A source that gives `rgba` frames read by `read`. */
+const rgbaFrames =
+  (
+    read: (
+      canvas: HTMLCanvasElement | OffscreenCanvas,
+      width: number,
+      height: number,
+    ) => ArrayBuffer,
+  ): FrameSourceFactory =>
+  () => ({ format: 'rgba', read });
 
 describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
   beforeEach(() => {
@@ -274,7 +286,11 @@ describe('the ffmpeg encoder (raw frames)', () => {
 
   it('sends the mix as interleaved little-endian floats, then starts ffmpeg', async () => {
     const { sink, calls, audio } = memorySink();
-    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(0));
+    const encoder = createRawFrameEncoder(
+      ffmpegJob(),
+      sink,
+      rgbaFrames(() => new ArrayBuffer(0)),
+    );
     const pcm = silence(25);
     pcm.channels[0]?.fill(0.5);
     pcm.channels[1]?.fill(-1);
@@ -307,10 +323,14 @@ describe('the ffmpeg encoder (raw frames)', () => {
       });
     };
     let read = 0;
-    const encoder = createRawFrameEncoder(ffmpegJob(), sink, (source, width, height) => {
-      expect([source.width, width, height]).toEqual([WIDTH, WIDTH, HEIGHT]);
-      return new Uint8Array(width * height * 4).fill(read++).buffer;
-    });
+    const encoder = createRawFrameEncoder(
+      ffmpegJob(),
+      sink,
+      rgbaFrames((source, width, height) => {
+        expect([source.width, width, height]).toEqual([WIDTH, WIDTH, HEIGHT]);
+        return new Uint8Array(width * height * 4).fill(read++).buffer;
+      }),
+    );
     await encoder.writeAudio(silence(0.1));
     await encoder.addFrame(canvas(), 0);
     let second = false;
@@ -343,7 +363,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
       const encoder = createRawFrameEncoder(
         ffmpegJob(),
         sink,
-        () => new Uint8Array(16).fill(read++).buffer,
+        rgbaFrames(() => new Uint8Array(16).fill(read++).buffer),
         profiler,
       );
       await encoder.writeAudio(silence(0.1));
@@ -369,12 +389,43 @@ describe('the ffmpeg encoder (raw frames)', () => {
     expect(measured.report?.series.rtt).toHaveLength(5);
   });
 
+  it('starts ffmpeg in the format the source gives, asking it for the layout of the encoder', async () => {
+    const asked: string[] = [];
+    const start = async (
+      encoder: 'h264_nvenc' | 'hevc_qsv',
+      format: 'yuv420p' | 'nv12' | 'rgba',
+    ) => {
+      const { sink, calls } = memorySink();
+      const made = createRawFrameEncoder(
+        job({ encoder: { kind: 'ffmpeg', encoder, audioBitrate: 256_000 } }),
+        sink,
+        (layout) => {
+          asked.push(layout);
+          return { format, read: () => new ArrayBuffer(8) };
+        },
+      );
+      await made.writeAudio(silence(0.01));
+      return calls.find((call) => call.startsWith('start '));
+    };
+    const formatOf = (pixelFormat: string) =>
+      `start ${JSON.stringify({ width: WIDTH, height: HEIGHT, fps: 30, pixelFormat })}`;
+    expect(await start('h264_nvenc', 'yuv420p')).toBe(formatOf('yuv420p'));
+    expect(await start('hevc_qsv', 'nv12')).toBe(formatOf('nv12'));
+    // A source that could not pack the frames gives rgba: ffmpeg is told so.
+    expect(await start('hevc_qsv', 'rgba')).toBe(formatOf('rgba'));
+    expect(asked).toEqual(['yuv420p', 'nv12', 'nv12']);
+  });
+
   it('reports a failed send on the next call', async () => {
     const { sink } = memorySink();
     sink.writeFrames = async () => {
       throw new Error('ffmpeg stopped unexpectedly.');
     };
-    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(4));
+    const encoder = createRawFrameEncoder(
+      ffmpegJob(),
+      sink,
+      rgbaFrames(() => new ArrayBuffer(4)),
+    );
     await encoder.writeAudio(silence(0.1));
     await encoder.addFrame(canvas(), 0);
     await expect(encoder.addFrame(canvas(), 1)).rejects.toThrow('ffmpeg stopped unexpectedly.');
@@ -382,7 +433,11 @@ describe('the ffmpeg encoder (raw frames)', () => {
 
   it('checks the order of the calls and stops when cancelled', async () => {
     const { sink, calls } = memorySink();
-    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(4));
+    const encoder = createRawFrameEncoder(
+      ffmpegJob(),
+      sink,
+      rgbaFrames(() => new ArrayBuffer(4)),
+    );
     await expect(encoder.addFrame(canvas(), 0)).rejects.toThrow('audio');
     await encoder.writeAudio(silence(0.01));
     await expect(encoder.addFrame(canvas(), 2)).rejects.toThrow('frame 0 was due');

@@ -48,6 +48,19 @@ export { MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { isFinishedItem } from './export/queue-item.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
+  BT709_LUMA,
+  CB_SCALE,
+  CHROMA_LEVELS,
+  CHROMA_OFFSET,
+  CHROMA_TAPS,
+  CR_SCALE,
+  LUMA_LEVELS,
+  LUMA_OFFSET,
+  canPackYuv,
+  encoderYuvLayout,
+} from './export/yuv.ts';
+export type { YuvLayout } from './export/yuv.ts';
+export {
   MAX_PROFILE_ENTRIES,
   MAX_PROFILE_FRAMES,
   profileCsv,

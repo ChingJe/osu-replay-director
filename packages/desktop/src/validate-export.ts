@@ -119,7 +119,7 @@ function isRawFrameFormat(value: unknown): boolean {
     width % 2 === 0 &&
     height % 2 === 0 &&
     (FRAME_RATES as readonly unknown[]).includes(fps) &&
-    (pixelFormat === 'rgba' || pixelFormat === 'yuv420p')
+    (pixelFormat === 'rgba' || pixelFormat === 'yuv420p' || pixelFormat === 'nv12')
   );
 }
 

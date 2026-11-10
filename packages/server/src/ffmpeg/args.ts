@@ -3,7 +3,9 @@
  * are tested without ffmpeg.
  *
  * Inputs: the mixed audio as raw 32-bit float stereo at 48 kHz from a temporary file, and the
- * frames as raw video on standard input. Output: MP4 with BT.709 colour (limited range, 4:2:0),
+ * frames as raw video on standard input: `rgba` (converted to the encoder's YUV here), or YUV 4:2:0
+ * in the encoder's own layout (`encoderYuvLayout`; BT.709 limited range, made by the renderer, so
+ * no filter is needed). Output: MP4 with BT.709 colour (limited range, 4:2:0),
  * AAC audio, `+faststart`, written to the temporary path given (renamed when done). Progress goes
  * to standard error as `-progress pipe:2` key=value blocks (see `parseFfmpegProgress`), with the
  * usual statistics off (`-nostats`, `-loglevel error`).
@@ -22,8 +24,13 @@
  * accept it.
  */
 
-import type { FfmpegVideoEncoder, QualityPreset, RawFrameFormat } from '@ord/core';
-import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, videoBitrate } from '@ord/core';
+import type { FfmpegVideoEncoder, QualityPreset, RawFrameFormat, YuvLayout } from '@ord/core';
+import {
+  EXPORT_AUDIO_CHANNELS,
+  EXPORT_SAMPLE_RATE,
+  encoderYuvLayout,
+  videoBitrate,
+} from '@ord/core';
 
 export interface FfmpegExportArguments {
   encoder: FfmpegVideoEncoder;
@@ -76,19 +83,21 @@ function encoderOptions(family: EncoderFamily, quality: QualityPreset): string[]
 }
 
 /**
- * The colour conversion to BT.709 limited range in the encoder's pixel format. Raw `yuv420p`
- * frames are BT.709 limited range already, so they are only repacked (to `nv12` when needed).
+ * The filter that brings the frames to BT.709 limited range in the encoder's pixel format: none
+ * when they come in that format already (frames packed on the GPU are BT.709 limited range),
+ * the colour conversion for `rgba`, and a repacking for the other YUV layout.
  */
-function colourFilter(input: RawFrameFormat['pixelFormat'], output: string): string {
-  const from = input === 'yuv420p' ? 'in_color_matrix=bt709:in_range=tv:' : '';
-  return `scale=${from}out_color_matrix=bt709:out_range=tv,format=${output}`;
+function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): string[] {
+  if (input === output) return [];
+  const from = input === 'rgba' ? '' : 'in_color_matrix=bt709:in_range=tv:';
+  return ['-vf', `scale=${from}out_color_matrix=bt709:out_range=tv,format=${output}`];
 }
 
 /** The arguments (without the program) of an export. */
 export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
   const { encoder, quality, frame } = options;
   const family = encoderFamily(encoder);
-  const pixelFormat = family === 'qsv' || family === 'amf' ? 'nv12' : 'yuv420p';
+  const pixelFormat = encoderYuvLayout(encoder);
   const bitrate = videoBitrate(quality, frame.width, frame.height, frame.fps);
   return [
     ...['-hide_banner', '-nostats', '-loglevel', 'error', '-progress', 'pipe:2', '-y'],
@@ -99,7 +108,7 @@ export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
     ...['-f', 'rawvideo', '-pix_fmt', frame.pixelFormat, '-s', `${frame.width}x${frame.height}`],
     ...['-r', String(frame.fps), '-i', 'pipe:0'],
     ...['-map', '1:v:0', '-map', '0:a:0'],
-    ...['-vf', colourFilter(frame.pixelFormat, pixelFormat)],
+    ...colourFilter(frame.pixelFormat, pixelFormat),
     ...['-c:v', encoder, ...encoderOptions(family, quality)],
     ...[
       '-b:v',

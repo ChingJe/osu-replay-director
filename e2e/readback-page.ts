@@ -2,7 +2,10 @@
 // page): draws a test card on a WebGL canvas, reads it back the way the renderer does, and
 // compares with the earlier row-by-row way.
 
-import { createFlippedReader } from '../packages/web/src/export/gl-frame-reader.ts';
+import { canPackYuv } from '@ord/core';
+import type { YuvLayout } from '@ord/core';
+import { createRgbaReader } from '../packages/web/src/export/gl-frame-reader.ts';
+import { createYuvReader } from '../packages/web/src/export/yuv-pack.ts';
 import { testCard } from '../test-support/frame-card.ts';
 
 export interface ReadbackOptions {
@@ -15,6 +18,15 @@ export interface ReadbackResult {
   differing: number;
   /** Bytes of the new read-back that differ from the card drawn (top row first). */
   differingFromCard: number;
+}
+
+function plainContext(width: number, height: number): WebGL2RenderingContext {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+  if (!gl) throw new Error('WebGL 2 is not available.');
+  return gl;
 }
 
 /** A WebGL 2 canvas that keeps its drawing, with the card drawn on it (card row 0 at the top). */
@@ -65,7 +77,7 @@ async function readbackTest(options: ReadbackOptions): Promise<ReadbackResult> {
   const { width, height } = options;
   const { gl, card } = canvasWithCard(options);
   const before = readRowByRow(gl, width, height);
-  const reader = createFlippedReader(gl, width, height, () => {});
+  const reader = createRgbaReader(gl, width, height, () => {});
   const after = new Uint8Array(width * height * 4);
   reader.read(after);
   // A second read gives the same again (the reader leaves nothing behind).
@@ -78,10 +90,51 @@ async function readbackTest(options: ReadbackOptions): Promise<ReadbackResult> {
   };
 }
 
+export interface YuvOptions extends ReadbackOptions {
+  layout: YuvLayout;
+}
+
+export interface YuvResult {
+  /** Whether the GPU packed the frame (else the reader is null and the fallback is `rgba`). */
+  packed: boolean;
+  /** The packed frame, base64 (twice read, after checking both reads are the same). */
+  bytes: string;
+  /** Bytes in which two reads of the same canvas differ. */
+  differing: number;
+}
+
+function base64(bytes: Uint8Array): string {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  }
+  return btoa(text);
+}
+
+/** Reads the card packed as YUV 4:2:0 on the GPU. */
+async function yuvTest(options: YuvOptions): Promise<YuvResult> {
+  const { width, height, layout } = options;
+  // A size the packing refuses has no card; the reader is asked all the same.
+  const gl = canPackYuv(width, height) ? canvasWithCard(options).gl : plainContext(width, height);
+  const reader = createYuvReader(gl, width, height, layout, () => {});
+  if (!reader) return { packed: false, bytes: '', differing: 0 };
+  const first = new Uint8Array(reader.frameBytes);
+  const second = new Uint8Array(reader.frameBytes);
+  reader.read(first);
+  reader.read(second);
+  reader.dispose();
+  return {
+    packed: reader.format === layout,
+    bytes: base64(first),
+    differing: countDifferences(first, second),
+  };
+}
+
 /** The entry points the test calls through `page.evaluate`. */
 export interface ReadbackHooks {
   ordReadbackTest(options: ReadbackOptions): Promise<ReadbackResult>;
+  ordYuvTest(options: YuvOptions): Promise<YuvResult>;
 }
 
-const hooks: ReadbackHooks = { ordReadbackTest: readbackTest };
+const hooks: ReadbackHooks = { ordReadbackTest: readbackTest, ordYuvTest: yuvTest };
 Object.assign(window, hooks);

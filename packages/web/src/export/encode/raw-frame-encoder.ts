@@ -1,43 +1,38 @@
 /**
  * The ffmpeg encoder's side in the render window: the mix goes to the main process as 32-bit
  * float little-endian interleaved stereo (a temporary file ffmpeg reads), then ffmpeg is started
- * and each frame is read back from the canvas as `rgba` (top row first) and sent on. One frame
+ * and each frame is read back from the canvas (top row first; YUV 4:2:0 made on the GPU in the
+ * layout the encoder takes when that can be done, else `rgba`) and sent on. One frame
  * is on its way to the main process while the next is drawn; `addFrame` waits for the one
  * before, so ffmpeg's pace holds the drawing back.
  */
 
-import type { ExportJob, RawFrameFormat } from '@ord/core';
-import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import type { ExportJob } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, encoderYuvLayout } from '@ord/core';
 import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-types.ts';
 import { createProfiler } from '../export-profile.ts';
 import type { ExportProfiler } from '../export-profile.ts';
+import type { FrameSource, FrameSourceFactory } from '../frame-source.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
-
-/**
- * Reads the canvas as `rgba`, top row first: `width × height × 4` bytes. The buffer may be
- * reused from the call before last (one frame is sent while the next is read).
- */
-export type ReadPixels = (
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  width: number,
-  height: number,
-) => ArrayBuffer;
 
 /** The audio goes to the main process in pieces of this size. */
 const AUDIO_WRITE_BYTES = 4 * 1024 * 1024;
 
 /** Draws the canvas onto a 2D canvas of the same size and reads that (any kind of canvas works). */
-function canvasPixelReader(): ReadPixels {
+function canvasFrameSource(): FrameSource {
   let reader: OffscreenCanvasRenderingContext2D | null = null;
-  return (canvas, width, height) => {
-    if (!reader || reader.canvas.width !== width || reader.canvas.height !== height) {
-      reader = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-      if (!reader) throw new Error('A 2D canvas is not available to read the frames.');
-    }
-    reader.clearRect(0, 0, width, height);
-    reader.drawImage(canvas, 0, 0);
-    return reader.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
+  return {
+    format: 'rgba',
+    read(canvas, width, height) {
+      if (!reader || reader.canvas.width !== width || reader.canvas.height !== height) {
+        reader = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+        if (!reader) throw new Error('A 2D canvas is not available to read the frames.');
+      }
+      reader.clearRect(0, 0, width, height);
+      reader.drawImage(canvas, 0, 0);
+      return reader.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
+    },
   };
 }
 
@@ -63,11 +58,14 @@ function* interleavedPieces(pcm: Pcm): Generator<ArrayBuffer> {
 export function createRawFrameEncoder(
   job: ExportJob,
   sink: ExportSink,
-  readPixels: ReadPixels = canvasPixelReader(),
+  makeSource: FrameSourceFactory = canvasFrameSource,
   profiler: ExportProfiler = createProfiler(false),
 ): ExportEncoder {
   const { width, height, fps } = job.video;
-  const format: RawFrameFormat = { width, height, fps, pixelFormat: 'rgba' };
+  if (job.video.encoder.kind !== 'ffmpeg') throw new Error('The job is not encoded by ffmpeg.');
+  const layout = encoderYuvLayout(job.video.encoder.encoder);
+  /** Made when ffmpeg is started: the frames come in its format (see `FrameSource`). */
+  let source: FrameSource | null = null;
   let started = false;
   let nextFrame = 0;
   let cancelled = false;
@@ -101,13 +99,15 @@ export function createRawFrameEncoder(
         check();
         position += piece.byteLength;
       }
-      await sink.startFfmpeg(format);
+      source = makeSource(layout);
+      await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format });
+      console.info(`Sending frames to ffmpeg as ${source.format}.`);
       started = true;
     },
 
     async addFrame(canvas, index) {
       check();
-      if (!started) throw new Error('The audio must be written before the frames.');
+      if (!started || !source) throw new Error('The audio must be written before the frames.');
       if (index !== nextFrame) {
         throw new Error(`Frame ${index} was given where frame ${nextFrame} was due.`);
       }
@@ -115,7 +115,8 @@ export function createRawFrameEncoder(
         throw new Error(`The canvas is ${canvas.width}×${canvas.height}, not the video's size.`);
       }
       nextFrame++;
-      const pixels = profiler.time('read', () => readPixels(canvas, width, height));
+      const frameSource = source;
+      const pixels = profiler.time('read', () => frameSource.read(canvas, width, height));
       await profiler.timeAsync('wait', () => sending);
       check();
       sending = send(pixels, index);

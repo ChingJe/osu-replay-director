@@ -4,7 +4,7 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import type { SceneKind } from '@ord/core';
+import type { SceneKind, YuvLayout } from '@ord/core';
 import { resultHud } from '../playback/result-hud.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
@@ -13,8 +13,11 @@ import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import type { ExportProfiler } from './export-profile.ts';
-import { createFlippedReader } from './gl-frame-reader.ts';
+import type { FrameSource } from './frame-source.ts';
+import { createRgbaReader } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
+import { testWantsRgbaFrames } from './test-hook.ts';
+import { createYuvReader } from './yuv-pack.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -26,10 +29,11 @@ export interface FrameRenderer {
    */
   render(index: number): Promise<void>;
   /**
-   * Reads the canvas back as `rgba` bytes (for ffmpeg), top row first. The array is reused two
-   * calls later: a frame may still be on its way while the next is read, never two.
+   * Where ffmpeg's frames come from: the canvas read back top row first, as YUV 4:2:0 in
+   * `layout` when the GPU can pack it (and the size suits), else as `rgba`. A frame's array is
+   * reused two reads later: a frame may still be on its way while the next is read, never two.
    */
-  readPixels(): Uint8Array;
+  frameSource(layout: YuvLayout): FrameSource;
   /**
    * What the video draws otherwise than the job says, for the user: elements in styles this
    * version does not draw (`describeStyleWarning`).
@@ -45,12 +49,8 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly renderer: PlanRenderer;
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
-  /** The read-back (see `readPixels`): the GPU's copy of the canvas, and the two frames turn about. */
-  private readback: {
-    reader: FrameReader;
-    frames: [Uint8Array, Uint8Array];
-    next: 0 | 1;
-  } | null = null;
+  /** The read-back of `frameSource`. */
+  private readback: { reader: FrameReader } | null = null;
   private readonly profiler: ExportProfiler;
   private disposed = false;
 
@@ -105,25 +105,35 @@ class ExportFrameRenderer implements FrameRenderer {
     return this.renderer.warnings;
   }
 
-  readPixels(): Uint8Array {
+  frameSource(layout: YuvLayout): FrameSource {
+    this.readback?.reader.dispose();
     // The renderer only starts on WebGL 2.
     const gl = this.game.pixiRenderer.gl as WebGL2RenderingContext;
     const { width, height } = this.size;
-    // Kept between frames: at 1080p a frame is 8 MB, too much to allocate for every frame.
-    // Two frames turn about because the encoder reads the next frame while the one before is
-    // still being sent to the main process.
-    this.readback ??= {
-      reader: createFlippedReader(gl, width, height, () => this.game.pixiRenderer.resetState()),
-      frames: [new Uint8Array(width * height * 4), new Uint8Array(width * height * 4)],
-      next: 0,
+    const forget = (): void => this.game.pixiRenderer.resetState();
+    const reader =
+      (testWantsRgbaFrames() ? null : createYuvReader(gl, width, height, layout, forget)) ??
+      createRgbaReader(gl, width, height, forget);
+    // Kept between frames: at 1080p an `rgba` frame is 8 MB, too much to allocate for every
+    // frame. Two frames turn about because the encoder reads the next frame while the one
+    // before is still being sent to the main process.
+    const frames: [Uint8Array, Uint8Array] = [
+      new Uint8Array(reader.frameBytes),
+      new Uint8Array(reader.frameBytes),
+    ];
+    this.readback = { reader };
+    let next: 0 | 1 = 0;
+    return {
+      format: reader.format,
+      read: () => {
+        const pixels = frames[next];
+        next = next === 0 ? 1 : 0;
+        // Measuring: the wait for the drawing to finish on the GPU is told from the copy that follows.
+        if (this.profiler.enabled) this.profiler.time('gpu', () => gl.finish());
+        this.profiler.time('readback', () => reader.read(pixels));
+        return pixels.buffer as ArrayBuffer;
+      },
     };
-    const { reader, frames, next } = this.readback;
-    this.readback.next = next === 0 ? 1 : 0;
-    // Measuring: the wait for the drawing to finish on the GPU is told from the copy that follows.
-    if (this.profiler.enabled) this.profiler.time('gpu', () => gl.finish());
-    const pixels = frames[next];
-    this.profiler.time('readback', () => reader.read(pixels));
-    return pixels;
   }
 
   dispose(): void {

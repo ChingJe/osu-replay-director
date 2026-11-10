@@ -5,6 +5,7 @@
 // then once more with motion blur. The files are
 // checked with ffprobe, and a few frames are written as PNGs to `test-results/e2e/export-real`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { sampleExportJob } from '../test-support/export-job.ts';
-import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
   drawnFrameHashes,
@@ -148,11 +149,74 @@ describeWithLocalData(
             }),
           );
           await check(item, 'ffmpeg', [6]);
+          // The frames were packed as YUV on the GPU (rgba is only the fallback).
+          expect(render.log).toContain('Sending frames to ffmpeg as yuv420p.');
           // The same job, another encoder: the same pictures, pixel for pixel, in every frame.
           const drawn = await drawnFrameHashes(page, item);
           expect(builtInDrawn.length).toBe(item.progress?.frames);
           expect(drawn).toEqual(builtInDrawn);
           expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
+          expect(render.errors).toEqual([]);
+        },
+        TIMEOUT,
+      );
+
+      it(
+        'draws the same on the rgba route and on the YUV route, after decoding',
+        async () => {
+          const short = (name: string): ExportJob =>
+            variant((copy) => {
+              copy.output.fileNameTemplate = name;
+              copy.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 };
+              copy.timeline = editTimelineOf(
+                {
+                  ...program,
+                  segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
+                  intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
+                  outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
+                },
+                copy,
+                longPlayFacts(copy.timeline.clockRate),
+              );
+            });
+          // The page keeps this where the render window reads it (see `testWantsRgbaFrames`).
+          const forceRgba = (on: boolean) =>
+            page.evaluate(
+              (value) => localStorage.setItem('ordTestRgbaFrames', value),
+              on ? '1' : '0',
+            );
+          render.log.splice(0);
+          await forceRgba(true);
+          const viaRgba = await runExport(page, short('route-rgba'));
+          expect(render.log).toContain('Sending frames to ffmpeg as rgba.');
+          render.log.splice(0);
+          await forceRgba(false);
+          const viaYuv = await runExport(page, short('route-yuv'));
+          expect(render.log).toContain('Sending frames to ffmpeg as yuv420p.');
+          expect(viaRgba.error).toBeNull();
+          expect(viaYuv.error).toBeNull();
+          // Every decoded frame of the one against the other: the same picture to within the
+          // rounding of the colour conversion (a level or so), whichever route it came by.
+          const compared = spawnSync(
+            FFMPEG,
+            [
+              ...[
+                '-hide_banner',
+                '-i',
+                videoFile(videos, viaRgba),
+                '-i',
+                videoFile(videos, viaYuv),
+              ],
+              ...['-lavfi', 'psnr', '-f', 'null', '-'],
+            ],
+            { encoding: 'utf8' },
+          );
+          const average = /average:(\d+(?:\.\d+)?|inf)/.exec(compared.stderr)?.[1];
+          console.info(
+            `rgba route vs YUV route, decoded: PSNR ${compared.stderr.match(/PSNR[^\n]*/)?.[0]}`,
+          );
+          expect(average, compared.stderr).toBeDefined();
+          expect(average === 'inf' || Number(average) > 45).toBe(true);
           expect(render.errors).toEqual([]);
         },
         TIMEOUT,

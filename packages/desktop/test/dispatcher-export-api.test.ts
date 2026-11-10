@@ -62,6 +62,7 @@ const VALID: Record<string, unknown[]> = {
   'exportWorker.startFfmpeg': [
     { id: 'a', format },
     { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 } },
+    { id: 'a', format: { ...format, pixelFormat: 'nv12' } },
   ],
   'exportWorker.writeFrames': [
     { id: 'a', data: bytes },
