@@ -493,6 +493,42 @@ describe('the ffmpeg encoder (raw frames)', () => {
     expect(signalSeen?.aborted).toBe(true);
   });
 
+  it('has the source look once more at the end, and fails the export when it fails', async () => {
+    const run = async (verify: () => Promise<void>) => {
+      const { sink } = memorySink();
+      const order: string[] = [];
+      const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => ({
+        format: 'rgba',
+        readAhead: 0,
+        start: () => {
+          order.push('start');
+        },
+        finish: async () => {
+          order.push('finish');
+        },
+        verify: async () => {
+          order.push('verify');
+          await verify();
+        },
+      }));
+      await encoder.writeAudio(silence(0.1));
+      await encoder.addFrame(canvas(), 0);
+      const finished = await encoder.finish().then(
+        () => null,
+        (error: unknown) => error,
+      );
+      return { order, finished };
+    };
+    const good = await run(async () => {});
+    // After the last frame is read and sent.
+    expect(good.order).toEqual(['start', 'finish', 'verify']);
+    expect(good.finished).toBeNull();
+    const bad = await run(async () => {
+      throw new Error('The graphics card was lost while the frames were read back.');
+    });
+    expect(bad.finished).toMatchObject({ message: expect.stringContaining('graphics card') });
+  });
+
   it('reports a failed send on the next call', async () => {
     const { sink } = memorySink();
     sink.writeFrames = async () => {

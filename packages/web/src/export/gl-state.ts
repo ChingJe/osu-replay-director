@@ -39,11 +39,20 @@ export function withPlainState(gl: WebGL2RenderingContext, work: () => void): vo
 }
 
 /**
+ * The GPU's error flags are checked for the first read and then every this many reads: reading
+ * them waits for the GPU's command stream (about a millisecond a frame on a real GPU), and a
+ * failure that lasts shows again at the next check, within about a second.
+ */
+export const ERROR_CHECK_EVERY = 60;
+
+const LOST_MESSAGE =
+  'The graphics card was lost while the frames were read back; the video was not written.';
+
+/**
  * Runs `work`, the reader's own GL calls, and fails the export when one of them raised a GL
  * error: a failed read would leave zeros in the frame, and WebGL says nothing of it otherwise.
  * Errors that were pending before (raised by the renderer's own drawing, say) are read away
- * first and are not ours, so they never fail a good export. Both reads of the flags wait for the
- * GPU's command stream, so a reader does this for every frame it starts, no more.
+ * first and are not ours, so they never fail a good export.
  */
 export function failOnOwnErrors(gl: WebGL2RenderingContext, work: () => void): void {
   drainGlErrors(gl);
@@ -54,4 +63,43 @@ export function failOnOwnErrors(gl: WebGL2RenderingContext, work: () => void): v
       `The graphics card reported an error (code ${error}) while a frame was read back; the video was not written.`,
     );
   }
+}
+
+/** What a reader keeps to notice that the GPU failed: see {@link createReaderGuard}. */
+export interface ReaderGuard {
+  /**
+   * Runs `work`, a read's own GL calls. It is run under {@link failOnOwnErrors} for the first
+   * read, every {@link ERROR_CHECK_EVERY} reads, and when `force`; otherwise as it is.
+   */
+  run(work: () => void, force?: boolean): void;
+  /** Fails when the context was lost (it costs nothing). */
+  checkContext(): void;
+  dispose(): void;
+}
+
+export function createReaderGuard(
+  gl: WebGL2RenderingContext,
+  every = ERROR_CHECK_EVERY,
+): ReaderGuard {
+  let reads = 0;
+  let lost = false;
+  const onLost = (): void => {
+    lost = true;
+  };
+  const canvas = gl.canvas as HTMLCanvasElement | OffscreenCanvas | undefined;
+  canvas?.addEventListener('webglcontextlost', onLost);
+  const checkContext = (): void => {
+    if (lost || gl.isContextLost()) throw new ExportFailure(LOST_MESSAGE);
+  };
+  return {
+    run(work, force = false) {
+      checkContext();
+      if (force || reads++ % every === 0) failOnOwnErrors(gl, work);
+      else work();
+    },
+    checkContext,
+    dispose() {
+      canvas?.removeEventListener('webglcontextlost', onLost);
+    },
+  };
 }

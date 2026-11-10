@@ -231,6 +231,8 @@ async function ringTest(options: RingOptions): Promise<RingResult> {
     while (pending.length > reader.readAhead) await finishOldest();
   }
   while (pending.length > 0) await finishOldest();
+  // The look at the end of an export, with nothing on its way.
+  await reader.verify?.();
   const { readAhead } = reader;
   reader.dispose();
   return { wrong, readAhead, maxPending };
@@ -424,12 +426,45 @@ async function scopeTest(
   }
 }
 
+export interface LostResult {
+  /** The messages of `start`, `finish` and `verify` after the context was lost (null: did not fail). */
+  start: string | null;
+  verify: string | null;
+}
+
+/** Loses the context under a reader and asks it to read. */
+async function lostTest(
+  options: ReadbackOptions & { layout: 'rgba' | YuvLayout },
+): Promise<LostResult> {
+  const { width, height, layout } = options;
+  const gl = plainContext(width, height);
+  gl.clearColor(0.2, 0.4, 0.6, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const reader =
+    layout === 'rgba'
+      ? createRgbaReader(gl, width, height, () => {})
+      : createYuvReader(gl, width, height, layout, () => {});
+  if (!reader) throw new Error('The reader was refused.');
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  const message = (run: () => unknown): Promise<string | null> =>
+    Promise.resolve()
+      .then(run)
+      .then(
+        () => null,
+        (error: unknown) => (error as Error).message,
+      );
+  const start = await message(() => reader.start());
+  const verify = await message(() => reader.verify?.());
+  return { start, verify };
+}
+
 /** The entry points the test calls through `page.evaluate`. */
 export interface ReadbackHooks {
   ordFaultTest(
     options: ReadbackOptions & { layout: YuvLayout; fault: Fault },
   ): Promise<FaultResult>;
   ordStateTest(options: ReadbackOptions & { layout: 'rgba' | YuvLayout }): Promise<StateResult>;
+  ordLostTest(options: ReadbackOptions & { layout: 'rgba' | YuvLayout }): Promise<LostResult>;
   ordScopeTest(
     options: ReadbackOptions & { layout: 'rgba' | YuvLayout; when: 'before' | 'during' },
   ): Promise<ScopeResult>;
@@ -445,5 +480,6 @@ const hooks: ReadbackHooks = {
   ordFaultTest: faultTest,
   ordStateTest: stateTest,
   ordScopeTest: scopeTest,
+  ordLostTest: lostTest,
 };
 Object.assign(window, hooks);

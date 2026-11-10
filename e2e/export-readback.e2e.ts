@@ -208,3 +208,17 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)('the errors of a %s read', (
     expect(result.failed).toContain('graphics card reported an error');
   });
 });
+
+describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
+  'a %s reader when the context is lost',
+  (layout) => {
+    it('fails at once with a message for the user', async () => {
+      const result = await page.evaluate(
+        (options) => (window as unknown as ReadbackHooks).ordLostTest(options),
+        { width: 256, height: 128, layout },
+      );
+      expect(result.start).toContain('graphics card was lost');
+      expect(result.verify).toContain('graphics card was lost');
+    });
+  },
+);

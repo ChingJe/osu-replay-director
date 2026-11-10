@@ -16,7 +16,7 @@
 import type { YuvLayout } from '@ord/core';
 import type { FrameSource } from './frame-source.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
-import { failOnOwnErrors, withPlainState } from './gl-state.ts';
+import { createReaderGuard, withPlainState } from './gl-state.ts';
 
 /** What a reader reads: `rgba`, or YUV 4:2:0 in a layout. */
 export type FrameFormat = 'rgba' | YuvLayout;
@@ -92,29 +92,41 @@ export function createRgbaReader(
   const frameBytes = width * height * 4;
   const ring = createReadbackRing(gl, frameBytes);
   done();
-  return {
-    format: 'rgba',
-    frameBytes,
-    readAhead: READ_AHEAD,
-    start() {
-      try {
-        failOnOwnErrors(gl, () =>
+  const guard = createReaderGuard(gl);
+  const begin = (force: boolean): void => {
+    try {
+      guard.run(
+        () =>
           withPlainState(gl, () => {
             target.capture();
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
             ring.start(() => gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0));
           }),
-        );
-      } finally {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        done();
-      }
-    },
-    async finish(into, signal) {
-      await ring.finish(into, signal);
+        force,
+      );
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       done();
+    }
+  };
+  const finish = async (into: Uint8Array, signal?: AbortSignal): Promise<void> => {
+    guard.checkContext();
+    await ring.finish(into, signal);
+    guard.checkContext();
+    done();
+  };
+  return {
+    format: 'rgba',
+    frameBytes,
+    readAhead: READ_AHEAD,
+    start: () => begin(false),
+    finish,
+    async verify() {
+      begin(true);
+      await finish(new Uint8Array(frameBytes));
     },
     dispose() {
+      guard.dispose();
       ring.dispose();
       target.dispose();
     },

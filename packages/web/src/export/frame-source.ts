@@ -22,6 +22,12 @@ export interface FrameSource {
    * is aborted (the export was cancelled) and, with a message for the user, when the GPU fails.
    */
   finish(into: Uint8Array, signal?: AbortSignal): Promise<void>;
+  /**
+   * Looks once more, with the checks a read has now and then, whether the GPU still reads
+   * frames, for the end of an export (no read may be on its way). Rejects with a message for the
+   * user when it does not.
+   */
+  verify?(): Promise<void>;
 }
 
 /** Makes the source for an encoder that takes YUV frames in `layout` (it may give `rgba` instead). */

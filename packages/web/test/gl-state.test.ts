@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { ExportFailure } from '../src/export/export-failure.ts';
-import { drainGlErrors, failOnOwnErrors, withPlainState } from '../src/export/gl-state.ts';
+import {
+  ERROR_CHECK_EVERY,
+  createReaderGuard,
+  drainGlErrors,
+  failOnOwnErrors,
+  withPlainState,
+} from '../src/export/gl-state.ts';
 
 const INVALID_OPERATION = 0x0502;
 
 /** A context with error flags pending, a scissor test and a colour mask to keep track of. */
 function fakeGl(options: { errors?: number[]; scissor?: boolean; mask?: boolean[] } = {}) {
   const errors = [...(options.errors ?? [])];
+  const listeners = new Map<string, () => void>();
   const state = {
     getError: 0,
+    contextLost: false,
+    listeners,
     scissor: options.scissor ?? false,
     mask: options.mask ?? [true, true, true, true],
     /** What the work saw. */
@@ -36,6 +45,11 @@ function fakeGl(options: { errors?: number[]; scissor?: boolean; mask?: boolean[
       state.mask = [r, g, b, a];
     },
     raiseNow: (code: number) => errors.push(code),
+    isContextLost: () => state.contextLost,
+    canvas: {
+      addEventListener: (name: string, listener: () => void) => listeners.set(name, listener),
+      removeEventListener: (name: string) => listeners.delete(name),
+    },
   };
   return { gl: gl as unknown as WebGL2RenderingContext & { raiseNow(code: number): void }, state };
 }
@@ -117,5 +131,77 @@ describe('the state around the reader’s own calls', () => {
     const off = fakeGl({ scissor: false });
     withPlainState(off.gl, () => {});
     expect(off.state.scissor).toBe(false);
+  });
+});
+
+describe('the checks of a reader, made now and then', () => {
+  const noop = (): void => {};
+
+  it('look at the error flags for the first read and every 60th, not for every frame', () => {
+    const { gl, state } = fakeGl();
+    const guard = createReaderGuard(gl);
+    for (let read = 0; read < 200; read++) guard.run(noop);
+    // Checks at reads 0, 60, 120 and 180; each reads the flags before and after.
+    expect(state.getError).toBe(4 * 2);
+    expect(ERROR_CHECK_EVERY).toBe(60);
+  });
+
+  it('fail on an error of the reader’s own calls at a read that is checked', () => {
+    const { gl } = fakeGl();
+    const guard = createReaderGuard(gl);
+    expect(() => guard.run(() => gl.raiseNow(INVALID_OPERATION))).toThrow(ExportFailure);
+    for (let read = 1; read < ERROR_CHECK_EVERY; read++) guard.run(noop);
+    // The next checked read, and a failure that lasts is found there.
+    expect(() => guard.run(() => gl.raiseNow(INVALID_OPERATION))).toThrow(ExportFailure);
+  });
+
+  it('do not look at a read that is not checked, and fail on the last one when it is forced', () => {
+    const { gl, state } = fakeGl();
+    const guard = createReaderGuard(gl);
+    guard.run(noop);
+    const before = state.getError;
+    // An unchecked read raises an error and nobody looks.
+    guard.run(() => gl.raiseNow(INVALID_OPERATION));
+    expect(state.getError).toBe(before);
+    // The end of the export checks once more, and the failure that lasts is found.
+    expect(() => guard.run(() => gl.raiseNow(INVALID_OPERATION), true)).toThrow(ExportFailure);
+  });
+
+  it('do not blame the reader for an error pending from other work', () => {
+    const { gl } = fakeGl({ errors: [INVALID_OPERATION] });
+    const guard = createReaderGuard(gl);
+    expect(() => guard.run(noop)).not.toThrow();
+    expect(() => guard.run(noop, true)).not.toThrow();
+  });
+
+  it('fail at once when the context is lost, by its event or by asking', () => {
+    const { gl, state } = fakeGl();
+    const guard = createReaderGuard(gl);
+    guard.run(noop);
+    state.listeners.get('webglcontextlost')?.();
+    const failed = (() => {
+      try {
+        guard.checkContext();
+        return null;
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(failed).toBeInstanceOf(ExportFailure);
+    expect((failed as Error).message).toContain('lost');
+    expect(() => guard.run(noop)).toThrow(ExportFailure);
+
+    const other = fakeGl();
+    const second = createReaderGuard(other.gl);
+    other.state.contextLost = true;
+    expect(() => second.run(noop)).toThrow('lost');
+  });
+
+  it('stop listening when released', () => {
+    const { gl, state } = fakeGl();
+    const guard = createReaderGuard(gl);
+    expect(state.listeners.has('webglcontextlost')).toBe(true);
+    guard.dispose();
+    expect(state.listeners.has('webglcontextlost')).toBe(false);
   });
 });

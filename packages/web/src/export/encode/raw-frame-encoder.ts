@@ -167,6 +167,10 @@ export function createRawFrameEncoder(
       while (frameSource && reading.length > 0) await sendOldest(frameSource);
       while (sends.size > 0) await Promise.all(sends);
       check();
+      // The checks of the GPU's errors are made now and then: one more, so that the export does
+      // not end well with a tail of frames the GPU could not read.
+      await frameSource?.verify?.();
+      check();
     },
 
     cancel() {

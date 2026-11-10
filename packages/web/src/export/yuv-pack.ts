@@ -24,7 +24,7 @@ import type { YuvLayout } from '@ord/core';
 import { createFlipTarget } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
-import { drainGlErrors, failOnOwnErrors, withPlainState } from './gl-state.ts';
+import { createReaderGuard, drainGlErrors, withPlainState } from './gl-state.ts';
 
 const float = (value: number): string => value.toFixed(8);
 
@@ -218,28 +218,38 @@ export function createYuvReader(
   }
   const ring = createReadbackRing(gl, frameBytes);
   done();
+  const guard = createReaderGuard(gl);
+  const begin = (force: boolean): void => {
+    try {
+      guard.run(() => {
+        pack();
+        ring.start(() =>
+          gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, 0),
+        );
+      }, force);
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      done();
+    }
+  };
+  const finish = async (into: Uint8Array, signal?: AbortSignal): Promise<void> => {
+    guard.checkContext();
+    await ring.finish(into, signal);
+    guard.checkContext();
+    done();
+  };
   return {
     format: layout,
     frameBytes,
     readAhead: READ_AHEAD,
-    start() {
-      try {
-        failOnOwnErrors(gl, () => {
-          pack();
-          ring.start(() =>
-            gl.readPixels(0, 0, packedWidth, packedHeight, gl.RGBA, gl.UNSIGNED_BYTE, 0),
-          );
-        });
-      } finally {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        done();
-      }
-    },
-    async finish(into, signal) {
-      await ring.finish(into, signal);
-      done();
+    start: () => begin(false),
+    finish,
+    async verify() {
+      begin(true);
+      await finish(new Uint8Array(frameBytes));
     },
     dispose() {
+      guard.dispose();
       ring.dispose();
       release();
     },
