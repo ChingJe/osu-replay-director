@@ -86,7 +86,8 @@ export interface FfmpegLocatorOptions {
 
 const VERSION_TIMEOUT_MS = 5_000;
 const ENCODERS_TIMEOUT_MS = 5_000;
-const FILTERS_TIMEOUT_MS = 5_000;
+// The first run of ffmpeg on Windows can be held up by a virus scan: the lists get longer.
+const FILTERS_TIMEOUT_MS = 15_000;
 const TEST_TIMEOUT_MS = 10_000;
 
 async function isFileOnDisk(file: string): Promise<boolean> {
@@ -177,9 +178,15 @@ function listedFilters(output: string): Set<string> {
 /** Whether HEIC pictures made of tiles open with the ffmpeg of `version` (7.1 and later; a git build is taken as new). */
 export function supportsHeic(version: string | null): boolean {
   const release = /^(\d+)\.(\d+)/.exec(version ?? '');
-  if (release === null) return version !== null;
-  const [major, minor] = [Number(release[1]), Number(release[2])];
-  return major > 7 || (major === 7 && minor >= 1);
+  if (release !== null) {
+    const [major, minor] = [Number(release[1]), Number(release[2])];
+    return major > 7 || (major === 7 && minor >= 1);
+  }
+  // A build named by its date (`2024-10-21-git-…`) opens them from the end of September 2024.
+  const built = /^(\d{4})-(\d{2})-(\d{2})/.exec(version ?? '');
+  if (built !== null) return `${built[1]}-${built[2]}-${built[3]}` >= '2024-09-30';
+  // A build named by its commit count (`N-118000-g…`) is taken as new.
+  return version !== null;
 }
 
 function notFound(userChosen: boolean): FfmpegInfo {
@@ -250,20 +257,10 @@ async function readCapabilities(
   platform: NodeJS.Platform,
   isFile: (file: string) => Promise<boolean>,
 ): Promise<Pick<FfmpegInfo, 'encoders' | 'aac' | 'media'>> {
-  const encodersListed = await listed(
-    file,
-    run,
-    ['-hide_banner', '-encoders'],
-    ENCODERS_TIMEOUT_MS,
-    listedEncoders,
-  );
-  const filtersListed = await listed(
-    file,
-    run,
-    ['-hide_banner', '-filters'],
-    FILTERS_TIMEOUT_MS,
-    listedFilters,
-  );
+  const [encodersListed, filtersListed] = await Promise.all([
+    listed(file, run, ['-hide_banner', '-encoders'], ENCODERS_TIMEOUT_MS, listedEncoders),
+    listed(file, run, ['-hide_banner', '-filters'], FILTERS_TIMEOUT_MS, listedFilters),
+  ]);
   const encoders = FFMPEG_VIDEO_ENCODERS.map((encoder): FfmpegEncoderSupport => ({
     encoder,
     state: !encodersListed.has(encoder)

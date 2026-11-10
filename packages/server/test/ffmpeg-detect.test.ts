@@ -150,6 +150,9 @@ describe('what ffmpeg can do for media', () => {
     expect(supportsHeic('7.0.2')).toBe(false);
     expect(supportsHeic('6.1.1')).toBe(false);
     expect(supportsHeic('2025-01-10-git-abcdef-full_build')).toBe(true);
+    expect(supportsHeic('2024-09-30-git-abcdef-full_build')).toBe(true);
+    expect(supportsHeic('2024-08-12-git-abcdef-full_build')).toBe(false);
+    expect(supportsHeic('N-118000-g1234567')).toBe(true);
     expect(supportsHeic(null)).toBe(false);
   });
 
@@ -224,7 +227,7 @@ describe('locateFfmpeg', () => {
     expect(calls.map((call) => [call.file, call.args.join(' '), call.timeoutMs])).toEqual([
       ['/opt/bin/ffmpeg', '-version', 5000],
       ['/opt/bin/ffmpeg', '-hide_banner -encoders', 5000],
-      ['/opt/bin/ffmpeg', '-hide_banner -filters', 5000],
+      ['/opt/bin/ffmpeg', '-hide_banner -filters', 15000],
     ]);
   });
 
