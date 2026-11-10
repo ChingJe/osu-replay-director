@@ -47,6 +47,23 @@ function fullBox(type: string, version: number, ...parts: Uint8Array[]): Uint8Ar
   return box(type, u8(version, 0, 0, 0), ...parts);
 }
 
+/** The nine numbers of a movie or track matrix for `[a, b, c, d]` (16.16 fixed point, w = 1.0 as 2.30). */
+function matrixBytes(matrix: readonly [number, number, number, number]): Uint8Array {
+  const [a, b, c, d] = matrix;
+  const fixed = (value: number) => i32(Math.round(value * 65536));
+  return concat([
+    fixed(a),
+    fixed(b),
+    u32(0),
+    fixed(c),
+    fixed(d),
+    u32(0),
+    u32(0),
+    u32(0),
+    u32(0x40000000),
+  ]);
+}
+
 /** A full box with flags. */
 function flaggedBox(
   type: string,
@@ -101,6 +118,15 @@ export interface Mp4Options {
   videoless?: boolean;
   /** The name of the video track, written to its `hdlr`. */
   videoName?: string;
+  /** Replaces the video codec's settings box (a whole box, e.g. an `avcC` made by `avcRecord`). */
+  record?: Uint8Array;
+  /** More boxes in the video sample entry (`colr`, `fiel`, `dvcC`…). */
+  entryBoxes?: readonly Uint8Array[];
+  /** The depth field of the video sample entry (24 by default). */
+  entryDepth?: number;
+  /** The video track's matrix `[a, b, c, d]` (the identity by default), and the movie's. */
+  matrix?: readonly [number, number, number, number];
+  movieMatrix?: readonly [number, number, number, number];
   /** Tracks of other kinds (a handler such as `tmcd` or `text`, and a sample entry type). */
   otherTracks?: readonly { handler: string; entry: string }[];
 }
@@ -137,7 +163,16 @@ function codecBox(codec: string): Uint8Array {
   }
 }
 
-function visualEntry(codec: string, width: number, height: number): Uint8Array {
+function visualEntry(
+  codec: string,
+  width: number,
+  height: number,
+  extra: {
+    record?: Uint8Array | undefined;
+    boxes?: readonly Uint8Array[] | undefined;
+    depth?: number | undefined;
+  } = {},
+): Uint8Array {
   return box(
     codec,
     new Uint8Array(6),
@@ -150,15 +185,17 @@ function visualEntry(codec: string, width: number, height: number): Uint8Array {
     u32(0),
     u16(1),
     new Uint8Array(32),
-    u16(24),
+    u16(extra.depth ?? 24),
     u16(0xffff),
-    codecBox(codec),
+    extra.record ?? codecBox(codec),
+    ...(extra.boxes ?? []),
   );
 }
 
 /** What a track box says besides its samples. */
 interface TrackExtras {
   id: number;
+  matrix?: readonly [number, number, number, number] | undefined;
   /** The name in `hdlr` (a C string), or in `udta/name` when `udtaName`. */
   name?: string | undefined;
   udtaName?: boolean | undefined;
@@ -172,7 +209,16 @@ function track(
   edts: Uint8Array | null,
   extras: TrackExtras,
 ): Uint8Array {
-  const tkhd = fullBox('tkhd', 0, u32(0), u32(0), u32(extras.id), new Uint8Array(68));
+  const tkhd = fullBox(
+    'tkhd',
+    0,
+    u32(0),
+    u32(0),
+    u32(extras.id),
+    new Uint8Array(24),
+    matrixBytes(extras.matrix ?? [1, 0, 0, 1]),
+    new Uint8Array(8),
+  );
   const mdhd = fullBox('mdhd', 0, u32(0), u32(0), u32(timescale), u32(0), u32(0));
   const label =
     extras.name === undefined || extras.udtaName ? [u8(0)] : [ascii(extras.name), u8(0)];
@@ -367,10 +413,14 @@ function mp4Parts(options: Mp4Options): {
           track(
             'vide',
             timescale,
-            visualEntry(codec, options.width ?? 64, options.height ?? 48),
+            visualEntry(codec, options.width ?? 64, options.height ?? 48, {
+              record: options.record,
+              boxes: options.entryBoxes,
+              depth: options.entryDepth,
+            }),
             [stts, ctts, stss, sizes, stsc, ...spacer, stco],
             elst,
-            { id: 1, name: options.videoName },
+            { id: 1, name: options.videoName, matrix: options.matrix },
           ),
         ];
     const plain =
@@ -388,7 +438,17 @@ function mp4Parts(options: Mp4Options): {
       track(item.handler, 600, box(item.entry, new Uint8Array(8)), [], null, { id: index + 20 }),
     );
     const audio = [...plain, ...detailed, ...other];
-    const mvhd = fullBox('mvhd', 0, u32(0), u32(0), u32(1000), u32(0), new Uint8Array(80));
+    const mvhd = fullBox(
+      'mvhd',
+      0,
+      u32(0),
+      u32(0),
+      u32(1000),
+      u32(0),
+      new Uint8Array(16),
+      matrixBytes(options.movieMatrix ?? [1, 0, 0, 1]),
+      new Uint8Array(28),
+    );
     const mvex = options.fragmented ? [box('mvex', fullBox('trex', 0, new Uint8Array(20)))] : [];
     return box('moov', mvhd, ...video, ...audio, ...mvex);
   };
@@ -476,6 +536,41 @@ export interface WebmOptions {
   perCluster?: number;
   /** The first frame's bytes (e.g. a VP9 key frame header); the rest are filled. */
   firstFrame?: Uint8Array;
+  /** The video track's `Colour` element (H.273 numbers; range 1 limited, 2 full). */
+  colour?: {
+    matrix?: number;
+    transfer?: number;
+    primaries?: number;
+    range?: number;
+    bits?: number;
+    horz?: number;
+    vert?: number;
+  };
+  /** `FlagInterlaced`: 1 interlaced, 2 progressive. */
+  interlaced?: number;
+  /** The projection's roll, degrees. */
+  roll?: number;
+  /** Sets `AlphaMode`. */
+  alpha?: boolean;
+  /** Maps Dolby Vision's `dvcC` to the video track. */
+  dolby?: boolean;
+}
+
+/** The `Colour` element of the video track. */
+function colourElement(colour: NonNullable<WebmOptions['colour']>): Uint8Array {
+  const fields: [number, number | undefined][] = [
+    [0x55b1, colour.matrix],
+    [0x55b2, colour.bits],
+    [0x55b3, colour.horz],
+    [0x55b4, colour.vert],
+    [0x55b9, colour.range],
+    [0x55ba, colour.transfer],
+    [0x55bb, colour.primaries],
+  ];
+  return ebml(
+    0x55b0,
+    fields.flatMap(([id, value]) => (value === undefined ? [] : [ebmlUint(id, value)])),
+  );
 }
 
 export interface WebmSound {
@@ -545,7 +640,17 @@ export function makeWebm(options: WebmOptions): Uint8Array {
     ebmlUint(0x83, 1),
     ebml(0x86, [ascii(options.codecId ?? 'V_VP9')]),
     ...(options.codecPrivate === undefined ? [] : [ebml(0x63a2, [options.codecPrivate])]),
-    ebml(0xe0, [ebmlUint(0xb0, options.width ?? 64), ebmlUint(0xba, options.height ?? 48)]),
+    ebml(0xe0, [
+      ebmlUint(0xb0, options.width ?? 64),
+      ebmlUint(0xba, options.height ?? 48),
+      ...(options.interlaced === undefined ? [] : [ebmlUint(0x9a, options.interlaced)]),
+      ...(options.alpha ? [ebmlUint(0x53c0, 1)] : []),
+      ...(options.colour === undefined ? [] : [colourElement(options.colour)]),
+      ...(options.roll === undefined
+        ? []
+        : [ebml(0x7670, [ebmlUint(0x7671, 0), ebmlFloat(0x7675, options.roll)])]),
+    ]),
+    ...(options.dolby ? [ebml(0x41e4, [ebmlUint(0x41e7, 0x64766343)])] : []),
     ...(options.encoded ? [ebml(0x6d80, [ebml(0x6240, [])])] : []),
   ]);
   const audioTrack =

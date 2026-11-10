@@ -39,10 +39,68 @@ export interface Track {
   /** The name the file gives the track; null for none. */
   name: string | null;
   language: string | null;
+  /** Video: 1 when the file says the pictures are interlaced, 2 progressive, 0 nothing. */
+  interlaced: number;
+  /** Video: whether it has transparency (`AlphaMode`). */
+  alpha: boolean;
+  /** Video: the colour element's fields (0 or null for a field not given). */
+  colour: {
+    matrix: number | null;
+    transfer: number | null;
+    primaries: number | null;
+    /** 1 for a limited range, 2 for the full range. */
+    range: number | null;
+    bitsPerChannel: number | null;
+    chromaHorz: number | null;
+    chromaVert: number | null;
+  } | null;
+  /** Video: whether the file maps Dolby Vision's configuration (`dvcC`, `dvvC`) to it. */
+  dolbyVision: boolean;
+  /** Video: the roll of the projection (degrees, counter-clockwise), the way a file turns its picture. */
+  roll: number | null;
   /** Sound: the channels, the sample rate (the output rate of HE-AAC) and the bit depth; 0 when not given. */
   channels: number;
   sampleRate: number;
   bitDepth: number;
+}
+
+/** The `Colour` element of a video track. */
+function readColour(reader: VideoReader, item: Element): NonNullable<Track['colour']> {
+  const colour: NonNullable<Track['colour']> = {
+    matrix: null,
+    transfer: null,
+    primaries: null,
+    range: null,
+    bitsPerChannel: null,
+    chromaHorz: null,
+    chromaVert: null,
+  };
+  children(reader, item, (field) => {
+    switch (field.id) {
+      case ID.matrixCoefficients:
+        colour.matrix = uint(reader, field);
+        break;
+      case ID.transferCharacteristics:
+        colour.transfer = uint(reader, field);
+        break;
+      case ID.primaries:
+        colour.primaries = uint(reader, field);
+        break;
+      case ID.range:
+        colour.range = uint(reader, field);
+        break;
+      case ID.bitsPerChannel:
+        colour.bitsPerChannel = uint(reader, field);
+        break;
+      case ID.chromaSubsamplingHorz:
+        colour.chromaHorz = uint(reader, field);
+        break;
+      case ID.chromaSubsamplingVert:
+        colour.chromaVert = uint(reader, field);
+        break;
+    }
+  });
+  return colour;
 }
 
 export function readTrack(reader: VideoReader, entry: Element): Track {
@@ -56,6 +114,11 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
     height: 0,
     encoded: false,
     encrypted: false,
+    interlaced: 0,
+    alpha: false,
+    colour: null,
+    roll: null,
+    dolbyVision: false,
     name: null,
     language: null,
     channels: 0,
@@ -93,6 +156,15 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
           });
         });
         break;
+      case ID.blockAdditionMapping:
+        children(reader, item, (field) => {
+          // The type is a four-character code: dvcC or dvvC.
+          if (field.id === ID.blockAddIdType) {
+            const type = uint(reader, field);
+            if (type === 0x64766343 || type === 0x64767643) track.dolbyVision = true;
+          }
+        });
+        break;
       case ID.trackName:
         track.name = name(reader, item) || null;
         break;
@@ -114,6 +186,14 @@ export function readTrack(reader: VideoReader, entry: Element): Track {
         children(reader, item, (field) => {
           if (field.id === ID.pixelWidth) track.width = uint(reader, field);
           else if (field.id === ID.pixelHeight) track.height = uint(reader, field);
+          else if (field.id === ID.flagInterlaced) track.interlaced = uint(reader, field);
+          else if (field.id === ID.alphaMode) track.alpha = uint(reader, field) === 1;
+          else if (field.id === ID.colour) track.colour = readColour(reader, field);
+          else if (field.id === ID.projection) {
+            children(reader, field, (part) => {
+              if (part.id === ID.projectionPoseRoll) track.roll = float(reader, part);
+            });
+          }
         });
         break;
     }
