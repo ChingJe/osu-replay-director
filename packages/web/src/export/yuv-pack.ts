@@ -24,7 +24,8 @@ import type { YuvLayout } from '@ord/core';
 import { createFlipTarget } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
-import { createReaderGuard, drainGlErrors, withPlainState } from './gl-state.ts';
+import { createReaderGuard, drainGlErrors } from './gl-state.ts';
+import type { ReaderGuard } from './gl-state.ts';
 
 const float = (value: number): string => value.toFixed(8);
 
@@ -143,6 +144,7 @@ export function createYuvReader(
   done: () => void,
 ): FrameReader | null {
   if (!canPackYuv(width, height)) return null;
+  const guard: ReaderGuard = createReaderGuard(gl);
   const packedWidth = width / 4;
   const packedHeight = (height * 3) / 2;
   const flip = createFlipTarget(gl, width, height);
@@ -158,6 +160,7 @@ export function createYuvReader(
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
   const release = (): void => {
+    guard.dispose();
     flip?.dispose();
     if (program) gl.deleteProgram(program);
     gl.deleteTexture(texture);
@@ -175,7 +178,7 @@ export function createYuvReader(
 
   /** Copies the canvas, packs it, and leaves the packed frame as the framebuffer to read from. */
   const pack = (): void =>
-    withPlainState(gl, () => {
+    guard.plain(() => {
       flip.capture();
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
       gl.viewport(0, 0, packedWidth, packedHeight);
@@ -218,7 +221,6 @@ export function createYuvReader(
   }
   const ring = createReadbackRing(gl, frameBytes);
   done();
-  const guard = createReaderGuard(gl);
   const begin = (force: boolean): void => {
     try {
       guard.run(() => {
@@ -233,9 +235,13 @@ export function createYuvReader(
     }
   };
   const finish = async (into: Uint8Array, signal?: AbortSignal): Promise<void> => {
-    guard.checkContext();
-    await ring.finish(into, signal);
-    guard.checkContext();
+    try {
+      await ring.finish(into, signal);
+    } catch (error) {
+      // A lost context is the likelier reason for a read that does not finish: say so.
+      guard.checkContext();
+      throw error;
+    }
     done();
   };
   return {
@@ -249,7 +255,6 @@ export function createYuvReader(
       await finish(new Uint8Array(frameBytes), signal);
     },
     dispose() {
-      guard.dispose();
       ring.dispose();
       release();
     },

@@ -184,7 +184,7 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
       expect(result.colourRight).toBe(true);
       expect(result.scissor).toBe(true);
       expect(result.scissorBox).toEqual([1, 2, 5, 6]);
-      expect(result.colourMask).toEqual([true, false, true, false]);
+      expect(result.colourMask).toEqual([true, true, true, false]);
     });
   },
 );

@@ -16,6 +16,8 @@ function fakeGl(options: { errors?: number[]; scissor?: boolean; mask?: boolean[
   const listeners = new Map<string, () => void>();
   const state = {
     getError: 0,
+    getParameter: 0,
+    lostChecks: 0,
     contextLost: false,
     listeners,
     scissor: options.scissor ?? false,
@@ -40,12 +42,18 @@ function fakeGl(options: { errors?: number[]; scissor?: boolean; mask?: boolean[
     disable: () => {
       state.scissor = false;
     },
-    getParameter: () => [...state.mask],
+    getParameter: () => {
+      state.getParameter++;
+      return [...state.mask];
+    },
     colorMask: (r: boolean, g: boolean, b: boolean, a: boolean) => {
       state.mask = [r, g, b, a];
     },
     raiseNow: (code: number) => errors.push(code),
-    isContextLost: () => state.contextLost,
+    isContextLost: () => {
+      state.lostChecks++;
+      return state.contextLost;
+    },
     canvas: {
       addEventListener: (name: string, listener: () => void) => listeners.set(name, listener),
       removeEventListener: (name: string) => listeners.delete(name),
@@ -110,7 +118,7 @@ describe('failing on the reader’s own errors', () => {
 describe('the state around the reader’s own calls', () => {
   it('has the scissor test off and the mask full inside, and puts both back', () => {
     const { gl, state } = fakeGl({ scissor: true, mask: [true, false, true, false] });
-    withPlainState(gl, () => {
+    withPlainState(gl, [true, false, true, false], () => {
       state.seen = { scissor: state.scissor, mask: [...state.mask] };
     });
     expect(state.seen).toEqual({ scissor: false, mask: [true, true, true, true] });
@@ -121,7 +129,7 @@ describe('the state around the reader’s own calls', () => {
   it('puts them back when the work throws, and does not turn on a scissor test that was off', () => {
     const { gl, state } = fakeGl({ scissor: true, mask: [false, false, false, false] });
     expect(() =>
-      withPlainState(gl, () => {
+      withPlainState(gl, [false, false, false, false], () => {
         throw new Error('a GL call threw');
       }),
     ).toThrow('a GL call threw');
@@ -129,8 +137,38 @@ describe('the state around the reader’s own calls', () => {
     expect(state.mask).toEqual([false, false, false, false]);
 
     const off = fakeGl({ scissor: false });
-    withPlainState(off.gl, () => {});
+    withPlainState(off.gl, [true, true, true, true], () => {});
     expect(off.state.scissor).toBe(false);
+  });
+});
+
+describe('what a reader asks the GPU process for, once', () => {
+  it('asks for the colour mask once when it is made, not for every frame', () => {
+    const { gl, state } = fakeGl({ mask: [true, true, true, false] });
+    const guard = createReaderGuard(gl);
+    expect(state.getParameter).toBe(1);
+    for (let frame = 0; frame < 100; frame++) guard.plain(() => guard.run(() => {}));
+    expect(state.getParameter).toBe(1);
+  });
+
+  it('gives back the mask the context had when it was made', () => {
+    const { gl, state } = fakeGl({ mask: [true, true, true, false] });
+    const guard = createReaderGuard(gl);
+    // Inside the work the mask is full; afterwards it is as it was at the start.
+    let inside: boolean[] = [];
+    state.mask = [true, false, false, true];
+    guard.plain(() => {
+      inside = [...state.mask];
+    });
+    expect(inside).toEqual([true, true, true, true]);
+    expect(state.mask).toEqual([true, true, true, false]);
+  });
+
+  it('asks whether the context is lost once for a frame', () => {
+    const { gl, state } = fakeGl();
+    const guard = createReaderGuard(gl);
+    for (let frame = 0; frame < 50; frame++) guard.run(() => {});
+    expect(state.lostChecks).toBe(50);
   });
 });
 

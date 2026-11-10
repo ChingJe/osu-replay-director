@@ -23,11 +23,17 @@ export function drainGlErrors(gl: WebGL2RenderingContext): number {
 /**
  * Runs `work`, the reader's own GL calls, with the scissor test off and a full colour mask (the
  * renderer may have left either as it likes, and neither may cut or mask the frame), and puts
- * both back as it found them, also when `work` throws.
+ * both back, also when `work` throws: the scissor test as it is found (the client keeps track of
+ * it, so asking is free), the colour mask as `mask` says. The mask is not asked for here: that
+ * is a round trip to the GPU process that waits for all the frame's drawing to be decoded, so a
+ * reader asks once when it is made (`createReaderGuard`).
  */
-export function withPlainState(gl: WebGL2RenderingContext, work: () => void): void {
+export function withPlainState(
+  gl: WebGL2RenderingContext,
+  mask: readonly boolean[],
+  work: () => void,
+): void {
   const scissor = gl.isEnabled(gl.SCISSOR_TEST);
-  const mask = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
   if (scissor) gl.disable(gl.SCISSOR_TEST);
   gl.colorMask(true, true, true, true);
   try {
@@ -72,6 +78,11 @@ export interface ReaderGuard {
    * read, every {@link ERROR_CHECK_EVERY} reads, and when `force`; otherwise as it is.
    */
   run(work: () => void, force?: boolean): void;
+  /**
+   * Runs `work` under {@link withPlainState}, with the colour mask the context had when the
+   * guard was made (the renderer keeps it full between frames).
+   */
+  plain(work: () => void): void;
   /** Fails when the context was lost (it costs nothing). */
   checkContext(): void;
   dispose(): void;
@@ -81,6 +92,8 @@ export function createReaderGuard(
   gl: WebGL2RenderingContext,
   every = ERROR_CHECK_EVERY,
 ): ReaderGuard {
+  // Asked once: it is a round trip that waits for the GPU process to decode what is queued.
+  const mask = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
   let reads = 0;
   let lost = false;
   const onLost = (): void => {
@@ -97,6 +110,7 @@ export function createReaderGuard(
       if (force || reads++ % every === 0) failOnOwnErrors(gl, work);
       else work();
     },
+    plain: (work) => withPlainState(gl, mask, work),
     checkContext,
     dispose() {
       canvas?.removeEventListener('webglcontextlost', onLost);

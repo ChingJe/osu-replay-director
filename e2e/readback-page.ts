@@ -348,6 +348,9 @@ async function stateTest(
   const gl = plainContext(width, height);
   gl.clearColor(0.9, 0.1, 0.5, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
+  // The colour mask the context has when the reader is made is the one it is given back (it is
+  // asked for once): alpha is masked, which a pass that did not set a full mask would show.
+  gl.colorMask(true, true, true, false);
   const reader =
     layout === 'rgba'
       ? createRgbaReader(gl, width, height, () => {})
@@ -358,7 +361,6 @@ async function stateTest(
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(1, 2, 5, 6);
-  gl.colorMask(true, false, true, false);
   const into = new Uint8Array(reader.frameBytes);
   reader.start();
   await reader.finish(into);

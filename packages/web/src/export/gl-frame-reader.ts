@@ -16,7 +16,7 @@
 import type { YuvLayout } from '@ord/core';
 import type { FrameSource } from './frame-source.ts';
 import { READ_AHEAD, createReadbackRing } from './gl-readback-ring.ts';
-import { createReaderGuard, withPlainState } from './gl-state.ts';
+import { createReaderGuard } from './gl-state.ts';
 
 /** What a reader reads: `rgba`, or YUV 4:2:0 in a layout. */
 export type FrameFormat = 'rgba' | YuvLayout;
@@ -33,7 +33,7 @@ export interface FrameReader extends FrameSource {
 export interface FlipTarget {
   readonly framebuffer: WebGLFramebuffer;
   readonly texture: WebGLTexture;
-  /** Copies the canvas's drawing into the texture; call it inside `withPlainState`. */
+  /** Copies the canvas's drawing into the texture; call it inside `ReaderGuard.plain`. */
   capture(): void;
   dispose(): void;
 }
@@ -67,7 +67,7 @@ export function createFlipTarget(
     framebuffer,
     texture,
     capture() {
-      // A blit is cut by the scissor box (the caller has it off, see `withPlainState`); it reads
+      // A blit is cut by the scissor box (the caller has it off, see `ReaderGuard.plain`); it reads
       // the canvas when nothing else is bound.
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
@@ -97,7 +97,7 @@ export function createRgbaReader(
     try {
       guard.run(
         () =>
-          withPlainState(gl, () => {
+          guard.plain(() => {
             target.capture();
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.framebuffer);
             ring.start(() => gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0));
@@ -110,9 +110,13 @@ export function createRgbaReader(
     }
   };
   const finish = async (into: Uint8Array, signal?: AbortSignal): Promise<void> => {
-    guard.checkContext();
-    await ring.finish(into, signal);
-    guard.checkContext();
+    try {
+      await ring.finish(into, signal);
+    } catch (error) {
+      // A lost context is the likelier reason for a read that does not finish: say so.
+      guard.checkContext();
+      throw error;
+    }
     done();
   };
   return {
