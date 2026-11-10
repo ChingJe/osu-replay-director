@@ -20,7 +20,12 @@ export class FrameRateCounter {
 
   /** Adds `many` frames of `delta` ticks each. */
   add(delta: number, many = 1): void {
-    if (many <= 0 || !(delta > 0)) return;
+    if (many <= 0 || !(delta >= 0)) return;
+    if (delta === 0) {
+      // A frame of no duration still is a frame (a count of packets includes it).
+      this.#count += many;
+      return;
+    }
     if (this.#last !== null) this.#extreme(this.#last);
     if (many > 1) this.#extreme(delta);
     this.#last = delta;

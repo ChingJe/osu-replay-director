@@ -246,6 +246,11 @@ describe('video facts of MP4: frame rate', () => {
     for (const delta of [33, 34, 70, 33, 34, 33]) jumpy.add(delta);
     expect(jumpy.result(1000, 2)?.variable).toBe(true);
     expect(new FrameRateCounter().result(1000)).toBeNull();
+    // A frame of no length is a frame, but says nothing of the rate.
+    const zero = new FrameRateCounter();
+    for (const delta of [40, 40, 40, 0]) zero.add(delta);
+    expect(zero.frames).toBe(4);
+    expect(zero.result(1000)).toMatchObject({ variable: false });
   });
 });
 

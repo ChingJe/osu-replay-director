@@ -256,6 +256,12 @@ describe('inspectMedia: sounds, pictures and the rest', () => {
     const ts = new Uint8Array(400);
     for (const at of [0, 188, 376]) ts[at] = 0x47;
     expect(inspectMedia(ts).container).toBe('mpegts');
+    // A head that is too short to hold the third packet start does not read another place for it.
+    const short = new Uint8Array(385);
+    short.set([0x47], 3);
+    short.set([0x47], 4);
+    short.set([0x47], 196);
+    expect(inspectMedia(short).container).not.toBe('mpegts');
     expect(inspectMedia(Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))).toMatchObject({
       kind: 'unknown',
       problem: expect.any(String),

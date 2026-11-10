@@ -52,15 +52,13 @@ export interface MediaInspector {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-/** The ffmpeg as `judgeMedia` takes it: what it can do, and whether a hardware encoder may write H.264. */
+/** The ffmpeg as `judgeMedia` takes it: what it can do, and whether a hardware encoder was found to write H.264. */
 export function judgingFfmpeg(info: FfmpegInfo): JudgeEnv['ffmpeg'] {
   if (!info.found) return null;
+  // A hardware encoder is listed by builds on computers that have no such hardware: only one that
+  // was tried (`testEncoders`) counts. Whoever judges a file with no software encoder tests them first.
   const hardwareH264 = info.encoders.some(
-    (support) =>
-      support.encoder !== 'libx264' &&
-      support.encoder.startsWith('h264_') &&
-      support.state !== 'missing' &&
-      support.state !== 'failed',
+    (support) => support.encoder.startsWith('h264_') && support.state === 'available',
   );
   return { media: info.media, hardwareH264 };
 }

@@ -54,12 +54,7 @@ function otherFormat(head: Uint8Array): string | null {
   if (startsWith(head, 0, [0x00, 0x00, 0x01, 0xba])) return 'mpegps';
   if (head.length >= 377 && head[0] === 0x47 && head[188] === 0x47 && head[376] === 0x47)
     return 'mpegts';
-  if (
-    head.length >= 381 &&
-    head[4] === 0x47 &&
-    head[196] === 0x47 &&
-    head[388 % head.length] === 0x47
-  ) {
+  if (head.length >= 389 && head[4] === 0x47 && head[196] === 0x47 && head[388] === 0x47) {
     return 'mpegts';
   }
   return null;
@@ -85,9 +80,10 @@ function soundFile(type: AudioInfo['type'], info: AudioInfo): MediaFacts {
     sounds: [
       {
         index: 0,
-        codec: type === 'wav' ? 'pcm' : type === 'ogg' ? 'vorbis' : type,
+        // An Ogg file holds Vorbis or Opus, which its reader does not tell.
+        codec: type === 'wav' ? 'pcm' : type === 'ogg' ? 'other' : type,
         codecId: type,
-        codecName: type.toUpperCase(),
+        codecName: type === 'ogg' ? 'Ogg' : type.toUpperCase(),
         direct: true,
         channels: info.channels,
         sampleRate: info.sampleRate,

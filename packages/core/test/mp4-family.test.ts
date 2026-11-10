@@ -129,6 +129,26 @@ describe('MP4 family: tracks', () => {
     expect(sounds[1]?.name).toBe('Game');
   });
 
+  it('keeps a name that only ends like a default one, and drops the defaults of programs', () => {
+    const names = [
+      'SoundHandler',
+      'Core Media Audio',
+      'Apple Sound Media Handler',
+      'GPAC ISO Audio Handler',
+      'Chandler',
+      'Desktop Audio',
+    ];
+    const { reader, movie } = open({ sounds: names.map((name) => ({ entry: 'Opus', name })) });
+    expect(mp4Sounds(reader, movie).map((sound) => sound.name)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      'Chandler',
+      'Desktop Audio',
+    ]);
+  });
+
   it('tells the audio object type of AAC: LC, HE-AAC, HE-AAC v2 and others', () => {
     const entry = (objectType: number, config: Uint8Array) => ({
       entry: 'mp4a',

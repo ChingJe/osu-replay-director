@@ -142,7 +142,7 @@ describe('media inspector', () => {
 });
 
 describe('judgingFfmpeg', () => {
-  it('is nothing without ffmpeg, and counts a hardware H.264 encoder that is not known to fail', () => {
+  it('is nothing without ffmpeg, and counts a hardware H.264 encoder only once it was found to work', () => {
     expect(judgingFfmpeg({ ...FFMPEG, found: false })).toBeNull();
     expect(judgingFfmpeg(FFMPEG)?.hardwareH264).toBe(false);
     const withEncoder = (
@@ -150,7 +150,8 @@ describe('judgingFfmpeg', () => {
       encoder: 'h264_nvenc' | 'hevc_nvenc' = 'h264_nvenc',
     ) => judgingFfmpeg({ ...FFMPEG, encoders: [{ encoder, state }] })?.hardwareH264;
     expect(withEncoder('available')).toBe(true);
-    expect(withEncoder('untested')).toBe(true);
+    // Listed by the build, not tried: it does not count.
+    expect(withEncoder('untested')).toBe(false);
     expect(withEncoder('failed')).toBe(false);
     expect(withEncoder('missing')).toBe(false);
     expect(withEncoder('available', 'hevc_nvenc')).toBe(false);
