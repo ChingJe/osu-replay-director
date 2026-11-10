@@ -130,6 +130,35 @@ describe('a project that is claimed again', () => {
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
   });
 
+  it('does not let the plan of an edit that was undone replace the measure of the mix that came back', () => {
+    const t = setUp();
+    measure(t, 'K0', 1);
+    // An edit changes the sound: K1 is being got ready when it is undone, and K0 is the mix again.
+    const edit = t.tracker.claim(project())!;
+    expect(t.tracker.keyed(edit, 'K1')).toBe('send');
+    const undo = t.tracker.claim(project())!;
+    expect(t.tracker.keyed(undo, 'K0')).toBe('going');
+    // K1 is no longer wanted: its plan is not sent, so K0's measure is not replaced in the worker.
+    expect(t.tracker.wanted('K1')).toBe(false);
+    t.tracker.answer(M20, 1);
+    expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
+    expect(t.kept).toEqual([{ key: 'K0', measure: M20 }]);
+  });
+
+  it('lets go of the mix a claim was getting ready when its work fails after another claim took over', () => {
+    const t = setUp();
+    const first = t.tracker.claim(project())!;
+    expect(t.tracker.keyed(first, 'K')).toBe('send');
+    const second = t.tracker.claim(project())!;
+    expect(t.tracker.keyed(second, 'K')).toBe('going');
+    // The first one's files could not be decoded: nobody will send K.
+    t.tracker.failed(first);
+    expect(t.tracker.wanted('K')).toBe(false);
+    expect(t.last()).toEqual({ state: 'failed' });
+    // And the project is measured again by the next claim, not stuck.
+    expect(t.tracker.claim(project())).not.toBeNull();
+  });
+
   it('can be measured again at once by Analyze now, though a measure that was never sent was waited for', () => {
     const t = setUp();
     const first = t.tracker.claim(project())!;

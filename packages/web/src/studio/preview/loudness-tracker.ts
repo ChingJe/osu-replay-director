@@ -54,6 +54,8 @@ export class LoudnessTracker {
   /** The key of the mix as it is now (once worked out), and of the one whose plan is being got ready. */
   private current: string | null = null;
   private preparing: string | null = null;
+  /** The claim that got each mix ready: if it fails, the one that waits for it is let go. */
+  private readonly preparedBy = new WeakMap<Claim, string>();
   /** The measure the worker was given: its id, and the key of the mix it was made for. */
   private inFlight: { readonly id: number; readonly key: string } | null = null;
   private progressNow: number | null = null;
@@ -198,12 +200,16 @@ export class LoudnessTracker {
       return 'known';
     }
     if (this.preparing === key || this.inFlight?.key === key) {
+      // The mix wanted is on its way: another that was being got ready (an edit that was undone
+      // before its plan was sent) is no longer wanted, and must not replace it in the worker.
+      if (this.inFlight?.key === key) this.preparing = null;
       this.targetChanged();
       return 'going';
     }
     // The measure of another mix that is under way goes on until this one's plan is given to the
     // worker (which takes its place): it may still finish, and what it finds is kept for its mix.
     this.preparing = key;
+    this.preparedBy.set(claim, key);
     this.progressNow = null;
     this.targetChanged();
     return 'send';
@@ -222,7 +228,16 @@ export class LoudnessTracker {
 
   /** The work for `claim` failed: the same project is measured again by the next claim. */
   failed(claim: Claim): void {
-    if (this.latest !== claim) return;
+    // A claim that was taken over still prepared its mix, and nothing else will now send it.
+    if (this.latest !== claim) {
+      if (this.preparing !== null && this.preparing === this.preparedBy.get(claim)) {
+        this.preparing = null;
+        this.busy = false;
+        this.effects.show({ state: 'failed' });
+        this.latest = null;
+      }
+      return;
+    }
     this.latest = null;
     this.preparing = null;
     this.busy = false;
