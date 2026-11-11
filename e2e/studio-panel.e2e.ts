@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { dragField, largestPerPixel } from './field-drag.ts';
+import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
@@ -113,7 +114,7 @@ describe('the property panel', () => {
   it('has no Layers tab, and a Media tab', async () => {
     expect(await page.locator('[data-tab="layers"]').count()).toBe(0);
     await page.click('[data-tab="media"]');
-    await page.waitForSelector('[data-media-add="audio"]');
+    await page.waitForSelector('[data-media-add="file"]');
   });
 
   it('shows a clip with its transform, and drags a field without a jump, as one step', async () => {
@@ -226,9 +227,9 @@ describe('the library', () => {
   it('adds a sound file as a clip on a new track, and lists it in the Media tab', async () => {
     const sound = path.join(launched.tempDir, 'tone.wav');
     await writeFile(sound, toneWav(1500, { frequency: 700 }));
-    await answerImportDialog(launched.app, [sound]);
     await page.click('[data-tab="media"]');
-    await page.click('[data-media-add="audio"]');
+    await addFileThroughPanel(launched, sound);
+    await putRowOnTimeline(page, 'tone.wav');
     const timeline = await savedWhen(page, (t) =>
       t.audio.some((track) => track.clips.some((clip) => clip.kind === 'media')),
     );
@@ -251,9 +252,9 @@ describe('the library', () => {
   it('adds a picture as an element and replaces its file without changing the clip', async () => {
     const png = path.join(launched.tempDir, 'banner.png');
     await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
-    await answerImportDialog(launched.app, [png]);
     await page.click('[data-tab="media"]');
-    await page.click('[data-media-add="visual"]');
+    await addFileThroughPanel(launched, png);
+    await putRowOnTimeline(page, 'banner.png');
     const timeline = await savedWhen(page, (t) =>
       t.video.some((track) =>
         track.clips.some((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-')),
@@ -371,9 +372,9 @@ describe('putting things on tracks', () => {
         null,
       ),
     );
-    await answerImportDialog(launched.app, [gif]);
     await page.click('[data-tab="media"]');
-    await page.click('[data-media-add="visual"]');
+    await addFileThroughPanel(launched, gif);
+    await putRowOnTimeline(page, 'short.gif');
     await page.waitForSelector('.tl-spent[data-spent="true"]');
     // The files the project listed before stay in the list (unused now): the row is the gif's.
     const media = await page

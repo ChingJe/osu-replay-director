@@ -137,6 +137,7 @@ export class MediaService {
       ...judged,
       token,
       name: path.basename(file),
+      displayPath: file,
       bytes: found.bytes,
       ...(library === null
         ? {}

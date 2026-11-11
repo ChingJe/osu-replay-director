@@ -273,6 +273,7 @@ export type {
   ImportStage,
   LinkState,
   MediaChannels,
+  MediaImportItem,
   MediaJudgePrefs,
   MediaStatus,
   RelinkCandidate,
@@ -316,9 +317,11 @@ export type { FfmpegMediaSupport } from './media/capabilities.ts';
 export type { MediaFacts, Orientation, VideoFacts } from './media/facts.ts';
 export type {
   ConvertQuality,
+  MediaFact,
   MediaInspection,
   MediaJudgement,
   SoundChoice,
+  Verdict,
 } from './media/inspection.ts';
 export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';

@@ -27,6 +27,8 @@ import {
 } from './export-prefs.ts';
 import type { ExportPrefs, PlaybackPrefs } from './export-prefs.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
+import { DEFAULT_MEDIA_PREFS, parseMediaPrefs } from './media-prefs.ts';
+import type { MediaPrefs } from './media-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
 import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from './song-select-prefs.ts';
 import type { SongSelectPrefs } from './song-select-prefs.ts';
@@ -75,6 +77,8 @@ export interface Prefs {
   shortcuts: ShortcutPrefs;
   /** The timeline's key preset the rebound keys sit on (Keyboard shortcuts category). */
   keymap: KeymapPreset;
+  /** How media files are brought in: linking, sound tracks, conversion (the settings' Media category). */
+  media: MediaPrefs;
   /** How the user sized the studio's panels. */
   studio: StudioLayoutPrefs;
 }
@@ -142,6 +146,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   export: DEFAULT_EXPORT_PREFS,
   shortcuts: DEFAULT_SHORTCUT_PREFS,
   keymap: DEFAULT_KEYMAP,
+  media: DEFAULT_MEDIA_PREFS,
   studio: DEFAULT_STUDIO_LAYOUT,
 });
 
@@ -201,6 +206,7 @@ export function parsePrefs(raw: unknown): Prefs {
     export: parseExportPrefs(source.export),
     shortcuts: parseShortcutPrefs(source.shortcuts),
     keymap: parseKeymap(source.keymap),
+    media: parseMediaPrefs(source.media),
     studio: parseStudioLayout(source.studio),
   };
 }

@@ -42,6 +42,8 @@ export interface MediaInspection {
   /** The token of the file (the program that holds the file gives it). */
   readonly token: string;
   readonly name: string;
+  /** Where the file is, for showing; it is never sent back (the token names the file). */
+  readonly displayPath: string;
   readonly bytes: number;
   readonly kind: 'video' | 'audio' | 'image' | 'library' | 'other';
   /** Which kind of library file it is when `kind` is `library`. */
@@ -93,5 +95,5 @@ export interface MediaInspection {
 /** The parts of a {@link MediaInspection} that the file and the settings decide: what `judgeMedia` makes. */
 export type MediaJudgement = Omit<
   MediaInspection,
-  'token' | 'name' | 'bytes' | 'freeBytes' | 'existing' | 'stillWriting'
+  'token' | 'name' | 'displayPath' | 'bytes' | 'freeBytes' | 'existing' | 'stillWriting'
 >;

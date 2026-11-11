@@ -487,7 +487,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
     const turn = [
       video.orientation === 0
         ? null
-        : `stored as ${video.storedWidth} × ${video.storedHeight} with a turn tag`,
+        : `stored as ${video.storedWidth} × ${video.storedHeight} with a rotation tag`,
       video.unsupportedTurn ? 'its turn is not a multiple of 90°, so it is shown as stored' : null,
     ].filter((part) => part !== null);
     const big = Math.max(video.width, video.height) > MEDIA_LIMITS.side;

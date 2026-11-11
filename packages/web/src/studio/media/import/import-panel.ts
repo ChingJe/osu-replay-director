@@ -1,0 +1,184 @@
+/**
+ * The import panel: what Add file shows for the files the user chose, before anything is copied,
+ * linked or converted. One file gets the full panel (what is in it, what it needs, how to keep
+ * it); several get a row each. It resolves to the files to import with the choices made, or null
+ * when the user cancelled.
+ */
+
+import type { FfmpegInfo, MediaImportItem, MediaInspection } from '@ord/core';
+import { el } from '../../../dom.ts';
+import { icon } from '../../../ui/icons.ts';
+import type { IconName } from '../../../ui/icons.ts';
+import { openDialog } from '../../../ui/dialog.ts';
+import { manyBody } from './import-many.ts';
+import {
+  importItems,
+  importable,
+  initialChoice,
+  isLibraryFile,
+  primaryLabel,
+  summaryOf,
+} from './import-model.ts';
+import type { ImportChoice } from './import-model.ts';
+import { soundsBlock, storageOptions, verdictCard, whatIsInTheFile } from './import-parts.ts';
+import type { PartsHost } from './import-parts.ts';
+
+/** What the panel needs of the rest of the page. */
+export interface ImportPanelHost {
+  /** The user's ffmpeg now (shown as the converter); null when it cannot be asked. */
+  ffmpeg(): Promise<FfmpegInfo | null>;
+  /** The settings' ffmpeg row. */
+  openSettings(): void;
+  /** What importing the files would do now (the user installed ffmpeg). */
+  recheck(tokens: readonly string[]): Promise<MediaInspection[]>;
+}
+
+const KIND_ICONS: Readonly<Record<MediaInspection['kind'], IconName>> = {
+  video: 'film',
+  audio: 'music',
+  image: 'image',
+  library: 'folder',
+  other: 'film',
+};
+
+/** The picture at the top of the one-file panel: the file's kind, its name and where it is. */
+function fileHead(inspection: MediaInspection): HTMLElement {
+  return el('div', { class: 'ip-head' }, [
+    el('div', { class: 'ip-head__icon' }, [icon(KIND_ICONS[inspection.kind], 'lg')]),
+    el('div', {}, [
+      el('div', { class: 'ip-head__name', text: inspection.name }),
+      el('div', { class: 'ip-head__path', text: inspection.displayPath }),
+    ]),
+  ]);
+}
+
+/** The body of the panel of one file. */
+function oneBody(
+  inspection: MediaInspection,
+  choice: ImportChoice,
+  parts: PartsHost,
+  change: () => void,
+): HTMLElement[] {
+  const left = el('div', { class: 'ip-left' }, [
+    whatIsInTheFile(inspection),
+    soundsBlock(inspection, choice, change),
+  ]);
+  const grid = el('div', { class: 'ip-grid' }, [
+    left,
+    verdictCard(inspection, choice, parts, change),
+  ]);
+  return [
+    fileHead(inspection),
+    ...(isLibraryFile(inspection) || inspection.outcome === 'refused'
+      ? [verdictCard(inspection, choice, parts, change)]
+      : [grid, ...(importable(inspection) ? [storageOptions(inspection, choice, change)] : [])]),
+  ];
+}
+
+/**
+ * Shows the panel for `first`. Resolves to the items `media.import` takes (the files that can be
+ * imported, with the choices made), or null when the user cancels or there is nothing to import.
+ */
+export function openImportPanel(
+  first: readonly MediaInspection[],
+  host: ImportPanelHost,
+): Promise<MediaImportItem[] | null> {
+  return new Promise((resolve) => {
+    let inspections = [...first];
+    let ffmpeg: FfmpegInfo | null = null;
+    const choices = new Map<string, ImportChoice>();
+    const expanded = new Set<string>();
+    let result: MediaImportItem[] | null = null;
+    const several = (): boolean => inspections.length > 1;
+    const { body, footer, close } = openDialog({
+      title: several() ? `Import ${inspections.length} files` : 'Import file',
+      name: 'import-panel',
+      size: 'lg',
+      onClose: () => resolve(result),
+    });
+    const note = el('span', {
+      class: 'ip-foot__note',
+      text: 'You can keep editing while it runs, and cancel at any time. The original file is never modified.',
+    });
+    const cancel = el('button', {
+      class: 'btn',
+      text: 'Cancel',
+      attrs: { type: 'button', 'data-action': 'cancel' },
+    });
+    cancel.addEventListener('click', close);
+    const confirm = el('button', {
+      class: 'btn btn--primary',
+      attrs: { type: 'button', 'data-action': 'confirm' },
+    });
+    confirm.addEventListener('click', () => {
+      result = importItems(inspections, choices);
+      close();
+    });
+    const summary = el('span', { class: 'ip-foot__summary', attrs: { 'data-part': 'summary' } });
+    footer.append(note, summary, cancel, confirm);
+    const parts: PartsHost = {
+      get ffmpeg() {
+        return ffmpeg;
+      },
+      openSettings: () => host.openSettings(),
+      recheck: () => {
+        void host.recheck(inspections.map((inspection) => inspection.token)).then((next) => {
+          inspections = next;
+          draw();
+        });
+      },
+    };
+
+    function draw(): void {
+      for (const inspection of inspections) {
+        if (!choices.has(inspection.token))
+          choices.set(inspection.token, initialChoice(inspection));
+      }
+      const focus =
+        document.activeElement instanceof HTMLElement
+          ? focusSelector(document.activeElement)
+          : null;
+      const change = (): void => draw();
+      body.replaceChildren(
+        ...(several()
+          ? manyBody(inspections, choices, parts, expanded, change, draw)
+          : oneBody(inspections[0]!, choices.get(inspections[0]!.token)!, parts, change)),
+      );
+      const items = importItems(inspections, choices);
+      confirm.disabled = items.length === 0;
+      if (several()) {
+        confirm.textContent = items.length === 0 ? 'Import all' : `Import all (${items.length})`;
+        summary.textContent = summaryOf(inspections, choices);
+        note.hidden = true;
+      } else {
+        const one = inspections[0]!;
+        confirm.textContent = importable(one)
+          ? primaryLabel(one, choices.get(one.token)!)
+          : 'Import';
+        summary.textContent = '';
+        note.hidden = false;
+        cancel.textContent = importable(one) ? 'Cancel' : 'Close';
+      }
+      if (focus !== null) body.querySelector<HTMLElement>(focus)?.focus();
+    }
+    void host.ffmpeg().then((info) => {
+      ffmpeg = info;
+      draw();
+    });
+    draw();
+  });
+}
+
+/** A selector that finds the control that has the focus again once the panel is drawn anew; null for any other element. */
+function focusSelector(element: HTMLElement): string | null {
+  const group = element.closest('[data-segmented]')?.getAttribute('data-segmented');
+  const value = element.getAttribute('data-value');
+  if (group !== null && group !== undefined && value !== null) {
+    return `[data-segmented="${group}"] [data-value="${value}"]`;
+  }
+  for (const name of ['data-sound', 'data-store']) {
+    const own = element.getAttribute(name);
+    if (own !== null) return `[${name}="${own}"]`;
+  }
+  return null;
+}

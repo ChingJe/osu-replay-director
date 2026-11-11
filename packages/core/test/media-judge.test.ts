@@ -143,7 +143,7 @@ describe('judgeMedia: what is read as it is', () => {
     expect(verdicts(media({ video: video({ profile: 118 }) })).video).toBe('convert');
   });
 
-  it('reads a turn tag and a variable frame rate, and says so', () => {
+  it('reads a rotation tag and a variable frame rate, and says so', () => {
     const turned = media({
       video: video({
         orientation: 5,
@@ -156,7 +156,7 @@ describe('judgeMedia: what is read as it is', () => {
     });
     expect(judgeMedia(turned, env()).outcome).toBe('ready');
     expect(find(turned, 'size').value).toBe('1080 × 1920');
-    expect(find(turned, 'size').note).toBe('stored as 1920 × 1080 with a turn tag');
+    expect(find(turned, 'size').note).toBe('stored as 1920 × 1080 with a rotation tag');
     expect(find(turned, 'frameRate').value).toBe('29.98 fps average · variable (12–60)');
   });
 

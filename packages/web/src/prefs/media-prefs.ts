@@ -1,0 +1,62 @@
+/**
+ * What the user chose for the media files they bring in (part of the prefs, see `prefs.ts`): from
+ * what size a file is linked instead of copied, which sound tracks of a video come with it, the
+ * quality of a conversion, and how fast this computer converted last time (kept to make the next
+ * estimate; a setting of this computer, never shown). Anything missing or malformed in what is
+ * read back falls back to the default.
+ */
+
+import type { ConvertQuality, MediaJudgePrefs } from '@ord/core';
+
+export const MEDIA_SOUND_CHOICES = ['each', 'first', 'mixed', 'none'] as const;
+export type MediaSoundChoice = (typeof MEDIA_SOUND_CHOICES)[number];
+
+export const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
+
+export interface MediaPrefs {
+  /** Files larger than this many bytes are linked by default; 0 for never (they are copied). */
+  readonly linkAboveBytes: number;
+  /** The sound tracks of a video that come with it. */
+  readonly sounds: MediaSoundChoice;
+  /** The quality of a conversion. */
+  readonly quality: ConvertQuality;
+  /** Pixels a second this computer converted at the balanced quality; null before it converted. */
+  readonly convertSpeed: number | null;
+}
+
+export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
+  linkAboveBytes: 1024 ** 3,
+  sounds: 'each',
+  quality: 'balanced',
+  convertSpeed: null,
+});
+
+/** The media prefs from their stored form. */
+export function parseMediaPrefs(value: unknown): MediaPrefs {
+  const source =
+    typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const { linkAboveBytes, sounds, quality, convertSpeed } = source;
+  return {
+    linkAboveBytes:
+      typeof linkAboveBytes === 'number' &&
+      Number.isSafeInteger(linkAboveBytes) &&
+      linkAboveBytes >= 0
+        ? linkAboveBytes
+        : DEFAULT_MEDIA_PREFS.linkAboveBytes,
+    sounds: MEDIA_SOUND_CHOICES.includes(sounds as MediaSoundChoice)
+      ? (sounds as MediaSoundChoice)
+      : DEFAULT_MEDIA_PREFS.sounds,
+    quality: CONVERT_QUALITIES.includes(quality as ConvertQuality)
+      ? (quality as ConvertQuality)
+      : DEFAULT_MEDIA_PREFS.quality,
+    convertSpeed:
+      typeof convertSpeed === 'number' && Number.isFinite(convertSpeed) && convertSpeed > 0
+        ? convertSpeed
+        : null,
+  };
+}
+
+/** What the main process is told to judge a file with. */
+export function judgePrefsOf(prefs: MediaPrefs): MediaJudgePrefs {
+  return { ...prefs };
+}

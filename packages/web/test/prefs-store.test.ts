@@ -26,6 +26,7 @@ describe('the two halves of the prefs', () => {
         'auto',
         'export',
         'keymap',
+        'media',
         'playback',
         'shortcuts',
         'showHit300',
@@ -35,6 +36,7 @@ describe('the two halves of the prefs', () => {
     expect(keys(machine)).toEqual([
       'export',
       'library',
+      'media',
       'playback',
       'songSelect',
       'studio',

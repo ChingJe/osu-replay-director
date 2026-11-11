@@ -13,6 +13,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exportEnd, probe, videoFile, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -133,9 +134,9 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
   it('lists it in a warning, and Export anyway finishes with the warning on the item', async () => {
     const png = path.join(launched.tempDir, 'banner.png');
     await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
-    await answerImportDialog(launched.app, [png]);
     await page.click('[data-tab="media"]');
-    await page.click('[data-media-add="visual"]');
+    await addFileThroughPanel(launched, png);
+    await putRowOnTimeline(page, 'banner.png');
     await page.waitForSelector('[data-media][data-kind="picture"]');
     // Taken out of the library, as when the folder is cleaned outside the application.
     const assets = path.join(launched.dataDir, 'assets');

@@ -6,6 +6,7 @@ import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/prefs/expor
 import { DEFAULT_PREFS, parsePrefs, withNaturalPart } from '../src/prefs/prefs.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
+import { DEFAULT_MEDIA_PREFS } from '../src/prefs/media-prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/prefs/appearance-prefs.ts';
@@ -140,6 +141,7 @@ describe('remembered choices', () => {
       export: DEFAULT_EXPORT_PREFS,
       shortcuts: {},
       keymap: 'premiere',
+      media: DEFAULT_MEDIA_PREFS,
       studio: DEFAULT_STUDIO_LAYOUT,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
@@ -291,6 +293,12 @@ describe('remembered choices', () => {
       },
       shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
       keymap: 'resolve',
+      media: {
+        linkAboveBytes: 2 * 1024 ** 3,
+        sounds: 'mixed',
+        quality: 'high',
+        convertSpeed: 3_000_000,
+      },
       studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true, mixer: false },
     };
     const { portable, machine } = splitPrefs(prefs);

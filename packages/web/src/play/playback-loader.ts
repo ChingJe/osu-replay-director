@@ -19,6 +19,7 @@ import { markersOf } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
+import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import type { FailPlan } from './playback-controller.ts';
@@ -171,6 +172,8 @@ export async function loadPlayback(
         options.onVolumeChange(ctx.volume);
       },
       applyPrefs: (next) => ctx.applyPrefs(next, ctx.here),
+      setMediaPrefs: (media) => options.onMediaPrefsChange(media),
+      openSettings: (page) => openSettings(page),
       layout: {
         prefs: loadPrefs().studio,
         save: (layout) => options.onStudioLayoutChange(layout),

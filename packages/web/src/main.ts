@@ -29,6 +29,7 @@ import './studio/studio.css';
 import './studio/studio-library.css';
 import './studio/studio-inspector.css';
 import './studio/studio-media.css';
+import './studio/media/import/import-panel.css';
 import './studio/studio-panel.css';
 import './studio/studio-monitor.css';
 import './studio/studio-project.css';
@@ -66,12 +67,15 @@ import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-types.ts';
 import { applyAppearance } from './ui/appearance.ts';
 import { answerCloseRequest } from './close-request.ts';
+import { listenToImports, runningImports } from './studio/media/import/import-jobs.ts';
 import type { CloseRequestDeps } from './close-request.ts';
 import { settleSaves } from './project/save-guard.ts';
 import { installMediaHook } from './render/media/test-hook.ts';
 import { installPeaksHook } from './studio/timeline/wave/test-hook.ts';
 import { mountSaveIndicator } from './shell/save-indicator.ts';
 import { askUnsaved } from './shell/unsaved-dialog.ts';
+import { el } from './dom.ts';
+import { confirmDialog } from './ui/confirm-dialog.ts';
 import { showToast } from './ui/toast.ts';
 import { installTooltips } from './ui/tooltip.ts';
 import { mountVolumeOverlay } from './ui/volume-overlay.ts';
@@ -124,14 +128,29 @@ function dispose(): void {
 }
 
 const closeRequestDeps: CloseRequestDeps = {
-  settle: () => settleSaves(),
-  ask: () =>
-    askUnsaved({
-      title: 'Quit with changes not saved?',
-      consequence: 'Closing now loses them.',
-      stay: 'Cancel',
-      goOn: 'Quit anyway',
-    }),
+  // Imports under way are ended by closing: the user is asked first.
+  settle: async () => (await settleSaves()) && runningImports().length === 0,
+  ask: async () => {
+    if (!(await settleSaves())) {
+      return askUnsaved({
+        title: 'Quit with changes not saved?',
+        consequence: 'Closing now loses them.',
+        stay: 'Cancel',
+        goOn: 'Quit anyway',
+      });
+    }
+    const count = runningImports().length;
+    return confirmDialog({
+      title: count === 1 ? '1 import will be cancelled' : `${count} imports will be cancelled`,
+      name: 'quit-imports',
+      body: [
+        el('p', {
+          text: 'Files are still being copied, linked or converted. Closing now stops them, and nothing of them is added to the library.',
+        }),
+      ],
+      confirmLabel: 'Quit anyway',
+    });
+  },
   answer: (answer) => call('window.closeAnswer', { answer }),
 };
 
@@ -251,6 +270,10 @@ function showPlayback(
       prefs = { ...prefs, studio };
       savePrefs(prefs);
     },
+    onMediaPrefsChange(media) {
+      prefs = { ...prefs, media };
+      savePrefs(prefs);
+    },
     onPrefsChange(next) {
       prefs = next;
       playerAuto = next.auto;
@@ -316,6 +339,7 @@ async function start(): Promise<void> {
   mountVolumeOverlay();
   mountSaveIndicator();
   onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));
+  listenToImports(window.ord);
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   showLibrary();

@@ -92,6 +92,10 @@ export interface StudioConfig {
   setListenVolume(percent: number): void;
   /** Applies settings a layout preset gives (the skin, the gameplay look, Auto, the export). */
   applyPrefs(next: Prefs): void;
+  /** Keeps how media files are brought in (the studio notes how fast this computer converts). */
+  setMediaPrefs(media: Prefs['media']): void;
+  /** Opens the settings at the page that has `page`: ffmpeg's row (`video`). */
+  openSettings(page: 'video'): void;
   /** Where the thumbnail's data comes from. */
   readonly thumbnail: ThumbnailHost;
   /** How the user sized the panels, and the place to keep a new size. */

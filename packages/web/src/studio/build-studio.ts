@@ -296,6 +296,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     playhead: () => playhead.time,
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
     projectId: () => config.file.id(),
+    media: {
+      prefs: () => config.prefs().media,
+      setPrefs: (media) => config.setMediaPrefs(media),
+      openSettings: (page) => config.openSettings(page),
+    },
     layoutPresets: config.layoutPresets,
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),

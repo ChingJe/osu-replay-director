@@ -19,6 +19,7 @@ import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-ed
 import { MediaTab } from './media/media-tab.ts';
 import { LayoutsTab } from './layouts-tab.ts';
 import type { LayoutsTabConfig } from './layouts-tab.ts';
+import type { MediaPrefs } from '../prefs/media-prefs.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { styleThumb } from './thumbs.ts';
@@ -44,6 +45,12 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   readonly files: FileChooser;
   /** The id of the project's file; null while it is a draft with none. */
   projectId(): string | null;
+  /** How media files are brought in, and where the studio keeps what it learns of this computer. */
+  readonly media: {
+    prefs(): MediaPrefs;
+    setPrefs(media: MediaPrefs): void;
+    openSettings(page: 'video'): void;
+  };
 }
 
 export class LibraryPanel {
@@ -66,6 +73,8 @@ export class LibraryPanel {
       state: config.state,
       files: config.files,
       projectId: () => config.projectId(),
+      toast: (message, kind) => config.toast(message, kind),
+      ...config.media,
       add: (item) => this.add(item),
       draggable: (node, item) => this.draggable(node, item),
     });
