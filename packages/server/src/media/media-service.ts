@@ -287,10 +287,12 @@ export class MediaService {
         continue;
       }
       const look = await this.#options.assets.links.look(key);
+      // A file the library holds a copy of is read from the copy: it does not need its original.
+      const readable = look.state === 'ok' || (await this.#options.assets.resolveLinked(key)).ok;
       result.push({
         key,
-        state: look.state,
-        note: look.note,
+        state: readable ? 'ok' : look.state,
+        note: readable ? null : look.note,
         displayPath: look.displayPath === '' ? null : look.displayPath,
         indexed: await this.#options.indexed(key),
       });

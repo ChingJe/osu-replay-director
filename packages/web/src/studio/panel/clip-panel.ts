@@ -17,6 +17,7 @@ import {
   assetType,
   hasAsset,
   knownAssets,
+  linkStatus,
   mediaLengths,
 } from '../../assets/asset-catalogue.ts';
 import { Select } from '../../ui/select.ts';
@@ -53,7 +54,12 @@ function mediaOf(ctx: PanelContext, clip: ClipPlace['clip']): ClipMedia | null {
   return clipMedia(
     clip,
     ctx.elements,
-    { has: hasAsset, name: assetName, lengths: mediaLengths() },
+    {
+      has: hasAsset,
+      changed: (sha256) => linkStatus(sha256)?.state === 'changed',
+      name: assetName,
+      lengths: mediaLengths(),
+    },
     ctx.state.timeline.clockRate,
   );
 }

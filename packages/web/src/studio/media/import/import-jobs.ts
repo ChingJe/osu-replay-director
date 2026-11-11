@@ -16,7 +16,7 @@ import type {
   IpcError,
   OrdBridge,
 } from '@ord/core';
-import { onEvent } from '../../../ipc.ts';
+import { call, onEvent } from '../../../ipc.ts';
 
 /** A job under way. */
 export interface ImportJob {
@@ -42,15 +42,33 @@ export interface ImportEnd {
 }
 
 const jobs = new Map<string, ImportJob>();
+/** What changed in the jobs: `list` when one started or ended, `progress` when one moved on. */
+type Change = 'list' | 'progress';
+const listeners = new Set<(change: Change) => void>();
 const waiting = new Map<string, (end: ImportEnd) => void>();
 /** Ends that came before anybody asked for the job, with when. */
 const early = new Map<string, { done: ImportDone; at: number }>();
 /** How long an end that nobody asked for is kept, ms. */
 const EARLY_MS = 30_000;
 
+function changed(change: Change): void {
+  for (const listener of listeners) listener(change);
+}
+
+/** Calls `listener` whenever a job starts or ends (`list`) or moves on (`progress`); returns the function that stops it. */
+export function onImportsChanged(listener: (change: Change) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** The jobs under way, in the order they were started. */
 export function runningImports(): readonly ImportJob[] {
   return [...jobs.values()];
+}
+
+/** Cancels the job `jobId`; the end comes as an event. */
+export async function cancelImport(jobId: string): Promise<void> {
+  await call('media.cancelImport', { jobId });
 }
 
 function finish(done: ImportDone): void {
@@ -64,6 +82,7 @@ function finish(done: ImportDone): void {
   jobs.delete(done.jobId);
   waiting.delete(done.jobId);
   callback({ job, asset: done.asset, error: done.error, speed: done.speed });
+  changed('list');
 }
 
 /**
@@ -82,6 +101,7 @@ export function trackImport(
     finish(ended.done);
     return;
   }
+  changed('list');
 }
 
 /** Starts listening to the main process's import events; returns the function that stops. */
@@ -92,6 +112,7 @@ export function listenToImports(ord: Pick<OrdBridge, 'on'> | undefined): () => v
     job.stage = progress.stage;
     job.ratio = progress.ratio;
     job.remainingMs = progress.remainingMs;
+    changed('progress');
   });
   const stopDone = onEvent(ord, 'media.importDone', finish);
   return () => {

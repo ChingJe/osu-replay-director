@@ -1,0 +1,191 @@
+// End-to-end check of linked files in the Media tab, with the real files of a temporary folder:
+// a file linked in place (the Linked mark, nothing copied), taken away (Media offline, with where
+// it was and Relink…, the clip red), found again by choosing it (the same key, so the clip is
+// back), changed (amber, nothing is used until the user decides; Use the changed file), copied
+// into the library (the Copied mark: the original is not needed any more) and its link removed.
+// The original is read-only: its bytes and time are checked after all of it.
+// Screenshots go to test-results/e2e.
+import { copyFile, mkdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { PANEL, confirmImportPanel, openImportPanel, putRowOnTimeline } from './media-panel.ts';
+import { saveShot } from './shots.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let original: string;
+let moved: string;
+/** The key of the linked file. */
+let key: string;
+
+const NAME = 'recording.mp4';
+const row = (): string => `[data-media="${key}"]`;
+/** A screenshot once what was just drawn has settled. */
+async function shot(name: string): Promise<unknown> {
+  await sleep(300);
+  return saveShot(page, `media-links-${name}`);
+}
+
+/** Has the page ask for the state of the linked files (as it does when the window gets the focus). */
+async function lookAgain(): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+}
+
+/** Makes `file` look like a recording that ended a minute ago. */
+async function aged(file: string): Promise<void> {
+  const then = new Date(Date.now() - 60_000);
+  await utimes(file, then, then);
+}
+
+/** Waits for the row of the linked file to be in `state`. */
+async function inState(state: 'ok' | 'offline' | 'changed'): Promise<void> {
+  await until(
+    async () => {
+      await lookAgain();
+      return page.locator(`${row()}[data-state="${state}"]`).count();
+    },
+    (count) => count === 1,
+    { timeoutMs: 20_000, intervalMs: 300 },
+  );
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.click('[data-tab="media"]');
+  const folder = path.join(launched.tempDir, 'captures');
+  await mkdir(path.join(folder, 'moved'), { recursive: true });
+  original = path.join(folder, NAME);
+  moved = path.join(folder, 'moved', NAME);
+  await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'), original);
+  await aged(original);
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => {
+  it('is linked in place: marked Linked, nothing of it in the library folder', async () => {
+    await openImportPanel(launched, [original]);
+    await page.locator(`${PANEL} [data-store="link"]`).check();
+    await confirmImportPanel(page);
+    const info = await until(
+      async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === NAME),
+      (found) => found !== undefined,
+      { timeoutMs: 20_000 },
+    );
+    key = info!.sha256;
+    expect(key).toMatch(/^link-/);
+    await page.waitForSelector(`${row()} [data-mark="linked"]`);
+    expect(await page.locator(`${row()} [data-mark="copied"]`).count()).toBe(0);
+    expect(await page.textContent(`${row()} .studio-media__detail`)).toContain('Video');
+    await putRowOnTimeline(page, NAME);
+    await page.waitForSelector('[data-clip][data-element]:not([data-offline])');
+    await shot('linked');
+  });
+
+  it('shows Media offline when the file is gone: where it was, Relink…, the clip in red', async () => {
+    await rename(original, moved);
+    await inState('offline');
+    const trouble = (await page.textContent(`${row()} [data-trouble="offline"]`)) ?? '';
+    expect(trouble).toContain('The original was at');
+    expect(trouble).toContain(NAME);
+    expect(await page.locator(`${row()} [data-mark="offline"]`).count()).toBe(1);
+    await page.waitForSelector('[data-clip][data-offline="true"]');
+    expect((await invoke(page, 'media.status', { keys: [key] }))[0]).toMatchObject({
+      state: 'offline',
+    });
+    await shot('offline');
+  });
+
+  it('is found again by choosing the file, under the same key, and the clip comes back', async () => {
+    await page.click(`${row()} [data-media-relink]`);
+    await page.waitForSelector('dialog[data-dialog="relink"]');
+    await answerImportDialog(launched.app, [moved]);
+    await page.click('dialog[data-dialog="relink"] [data-action="choose-file"]');
+    const candidate = page.locator('dialog[data-dialog="relink"] [data-candidate="same"]');
+    await candidate.waitFor();
+    expect(await candidate.textContent()).toContain('This is the same file.');
+    await shot('relink');
+    await candidate.locator('[data-action="relink-to"]').click();
+    await page.waitForSelector('dialog[data-dialog="relink"]', { state: 'detached' });
+    await inState('ok');
+    await page.waitForSelector('[data-clip][data-element]:not([data-offline])');
+    const info = (await invoke(page, 'assets.list', {})).find((asset) => asset.name === NAME);
+    expect(info?.sha256).toBe(key);
+  });
+
+  it('is amber when it changed, used only after the user says so', async () => {
+    const bytes = await readFile(moved);
+    bytes[bytes.length - 40] = ~bytes[bytes.length - 40]! & 0xff;
+    await writeFile(moved, bytes);
+    await aged(moved);
+    await inState('changed');
+    const trouble = (await page.textContent(`${row()} [data-trouble="changed"]`)) ?? '';
+    expect(trouble).toMatch(/Was .* when linked, is .* now/);
+    await page.waitForSelector('[data-clip][data-offline="changed"]');
+    await shot('changed');
+    await page.click(`${row()} [data-media-accept]`);
+    await inState('ok');
+    await page.waitForSelector('[data-clip][data-element]:not([data-offline])');
+  });
+
+  it('is copied into the library: it is marked Copied and its original is not needed any more', async () => {
+    await page.click(`${row()} [data-media-menu]`);
+    await page.click('.menu [data-item="copy"]');
+    await page.waitForSelector(`${row()} [data-mark="copied"]`, { timeout: 30_000 });
+    expect(await page.locator(`${row()} [data-mark="linked"]`).count()).toBe(0);
+    await rm(moved);
+    await lookAgain();
+    await sleep(500);
+    expect((await invoke(page, 'media.status', { keys: [key] }))[0]).toMatchObject({ state: 'ok' });
+    expect(await page.locator(`${row()}[data-state="ok"]`).count()).toBe(1);
+  });
+
+  it('is forgotten when its link is removed', async () => {
+    await page.click(`${row()} [data-media-menu]`);
+    await page.click('.menu [data-item="remove-link"]');
+    await page.click('dialog[data-dialog="remove-link"] [data-action="confirm"]');
+    await until(
+      async () => (await invoke(page, 'assets.list', {})).some((asset) => asset.sha256 === key),
+      (present) => !present,
+      { timeoutMs: 10_000 },
+    );
+    await page.waitForSelector(`${row()}[data-missing="true"]`);
+  });
+
+  it('is never written to: a file linked, used, taken out and unlinked is as it was to the byte and the time', async () => {
+    const kept = path.join(launched.tempDir, 'captures', 'kept.mp4');
+    await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-44k.mp4'), kept);
+    await aged(kept);
+    const before = { bytes: await readFile(kept), mtimeMs: (await stat(kept)).mtimeMs };
+    await openImportPanel(launched, [kept]);
+    await page.locator(`${PANEL} [data-store="link"]`).check();
+    await confirmImportPanel(page);
+    await page.waitForSelector('[data-media] [data-mark="linked"]');
+    await putRowOnTimeline(page, 'kept.mp4');
+    const info = (await invoke(page, 'assets.list', {})).find(
+      (asset) => asset.name === 'kept.mp4',
+    )!;
+    await page.click(`[data-media="${info.sha256}"] [data-media-menu]`);
+    await page.click('.menu [data-item="remove-link"]');
+    await page.click('dialog[data-dialog="remove-link"] [data-action="confirm"]');
+    await until(
+      async () =>
+        (await invoke(page, 'assets.list', {})).some((asset) => asset.name === 'kept.mp4'),
+      (present) => !present,
+      { timeoutMs: 10_000 },
+    );
+    const after = { bytes: await readFile(kept), mtimeMs: (await stat(kept)).mtimeMs };
+    expect(after.bytes.equals(before.bytes)).toBe(true);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+  });
+});

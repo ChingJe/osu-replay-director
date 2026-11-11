@@ -136,13 +136,20 @@ function clipNode(
     el('b', { class: 'tl-clip__tag', text: clipTag(clip, model.elements) }),
     el('span', {
       class: 'tl-clip__name',
-      text: file?.offline === true ? `Missing: ${file.name}` : name,
+      text:
+        file?.changed === true
+          ? `Changed: ${file.name}`
+          : file?.offline === true
+            ? `Missing: ${file.name}`
+            : name,
     }),
   ]);
   if (clip.kind === 'element') node.dataset.element = clip.elementId;
   if (file?.offline === true) {
-    node.dataset.offline = 'true';
-    node.dataset.tip = `Media offline: ${file.name} is not in the library. Replace file… in the panel.`;
+    node.dataset.offline = file.changed ? 'changed' : 'true';
+    node.dataset.tip = file.changed
+      ? `${file.name} has changed since it was linked: Use the changed file, or Relink, in the Media tab.`
+      : `Media offline: ${file.name} is not in the library. Replace file… in the panel.`;
   }
   if (file?.spentFrom != null) {
     // The file has played out: the clip goes on (the last frame stays, or there is silence).

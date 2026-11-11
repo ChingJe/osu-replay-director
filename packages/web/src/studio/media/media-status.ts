@@ -10,8 +10,10 @@ import type { ElementNames } from '../timeline/labels.ts';
 
 /** What the status needs of the library. */
 export interface MediaSource {
-  /** Whether the library has the file. */
+  /** Whether the library has the file to use (a linked file whose original is not there as linked is not). */
   has(sha256: string): boolean;
+  /** Whether the file is a linked file whose original is not the file that was linked (it is not used until the user decides). */
+  changed(sha256: string): boolean;
   /** The name of the file (also one that is gone). */
   name(sha256: string): string;
   /** How long each file plays, ms, by hash (files that play for ever are not listed). */
@@ -22,8 +24,10 @@ export interface MediaSource {
 export interface ClipMedia {
   readonly sha256: string;
   readonly name: string;
-  /** The library does not have the file. */
+  /** The library does not have the file to use: it is gone, or a linked file is not there as linked. */
   readonly offline: boolean;
+  /** Offline because the linked file's original is another file than the one linked (shown in amber). */
+  readonly changed: boolean;
   /**
    * Video ms from the clip's start at which the file has played out (the clip goes on past it
    * and the last frame stays, or there is silence); null when the clip does not outlast it, the
@@ -72,5 +76,11 @@ export function clipMedia(
     const left = Math.max(0, length - inPoint);
     if (left < clipDuration(clip, clockRate) - 1e-6) spentFrom = left;
   }
-  return { sha256: file.sha256, name: media.name(file.sha256), offline, spentFrom };
+  return {
+    sha256: file.sha256,
+    name: media.name(file.sha256),
+    offline,
+    changed: offline && media.changed(file.sha256),
+    spentFrom,
+  };
 }

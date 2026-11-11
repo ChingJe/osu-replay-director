@@ -109,10 +109,21 @@ interface LoadedPictures {
   absent: Set<string>;
 }
 
-/** The hashes of the library's files; null when it cannot be asked. */
+/**
+ * The hashes of the library's files to use; null when it cannot be asked. A file the library only
+ * points to counts when its original is there as it was linked (looked at now, when the export starts).
+ */
 async function libraryHashes(): Promise<Set<string> | null> {
   try {
-    return new Set((await call('assets.list', {})).map((asset) => asset.sha256));
+    const assets = await call('assets.list', {});
+    const linked = assets.filter((asset) => asset.linked === true).map((asset) => asset.sha256);
+    const states = linked.length === 0 ? [] : await call('media.status', { keys: linked });
+    const unusable = new Set(
+      states.filter((status) => status.state !== 'ok').map((status) => status.key),
+    );
+    return new Set(
+      assets.filter((asset) => !unusable.has(asset.sha256)).map((asset) => asset.sha256),
+    );
   } catch (error) {
     console.warn('The files of the library could not be listed.', error);
     return null;

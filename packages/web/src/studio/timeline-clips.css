@@ -127,6 +127,18 @@
   background: color-mix(in srgb, var(--color-surface-1, #14161a) 62%, transparent);
   pointer-events: none;
 }
+/* A clip whose linked file is not the file that was linked: amber stripes, until the user decides. */
+.tl-clip[data-offline='changed'] {
+  --clip: var(--color-warning, #f2b84b);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(242, 184, 75, 0.28) 0 6px,
+    rgba(242, 184, 75, 0.1) 6px 12px
+  );
+}
+.tl-clip[data-offline='changed'] .tl-clip__name {
+  color: var(--color-warning, #f2b84b);
+}
 /* A clip whose file is missing: red, with red stripes over the whole clip. */
 .tl-clip[data-offline='true'] {
   --clip: var(--color-danger, #e5484d);

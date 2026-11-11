@@ -63,7 +63,14 @@ export function fileRows(
           }),
         ];
   const rows: HTMLElement[] = [];
-  if (media.offline) {
+  if (media.changed) {
+    rows.push(
+      problem(
+        `Changed: ${media.name} is not the file that was linked. Use the changed file, or Relink, in the Media tab.`,
+        ...replace,
+      ),
+    );
+  } else if (media.offline) {
     rows.push(problem(`Media offline: ${media.name}`, ...replace));
   } else {
     rows.push(

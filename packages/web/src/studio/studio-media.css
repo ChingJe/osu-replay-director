@@ -244,3 +244,138 @@
 .studio-media[data-missing='true'] .studio-media__add {
   display: none;
 }
+
+/* Marks: how a file is kept (Linked, Copied), what was done to it (Converted) and what is wrong (Media offline, Changed). */
+.studio-media__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.studio-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  color: var(--color-text-3);
+  font: var(--weight-semibold) 9px/1 var(--font-mono);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.studio-mark svg {
+  width: 10px;
+  height: 10px;
+}
+.studio-mark--linked {
+  border-color: var(--color-accent-border, var(--color-accent));
+  color: var(--color-accent);
+}
+.studio-mark--converted {
+  border-color: var(--color-accent-border, var(--color-accent));
+  color: var(--color-accent);
+}
+.studio-mark--offline {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.studio-mark--changed {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+/* A linked file that is not there as it was linked: what is wrong and what to do about it. */
+.studio-media__trouble {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.studio-media__trouble--offline .studio-media__note {
+  color: var(--color-danger);
+}
+.studio-media__trouble--changed .studio-media__note {
+  color: var(--color-warning);
+}
+.studio-media__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.studio-media[data-state='offline'] .studio-file__thumb {
+  border-color: var(--color-danger);
+}
+.studio-media[data-state='changed'] .studio-file__thumb {
+  border-color: var(--color-warning);
+}
+.studio-media[data-state='changed'] .studio-media__name {
+  color: var(--color-warning);
+}
+.studio-media[data-state='offline'] .studio-media__name {
+  color: var(--color-danger);
+}
+/* An import under way: a bar and Cancel. */
+.studio-media--job {
+  cursor: default;
+  background: var(--color-accent-soft);
+}
+.studio-media__bar {
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-surface-4);
+}
+.studio-media__bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transition: width 0.12s linear;
+}
+.studio-media--job .btn {
+  grid-column: 3;
+}
+/* The Relink dialog. */
+.studio-relink {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.studio-relink__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.studio-relink__row--other {
+  border-color: var(--color-warning);
+}
+.studio-relink__path {
+  font: 11.5px/1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.studio-relink__note {
+  color: var(--color-text-3);
+  font-size: 11.5px;
+}
+/* A row with something to say takes its height from it: its thumbnail and menu sit at the top. */
+.studio-media[data-state='offline'],
+.studio-media[data-state='changed'],
+.studio-media--job {
+  align-items: start;
+}
+.studio-media[data-state='offline'] .studio-media__add,
+.studio-media[data-state='changed'] .studio-media__add {
+  top: 4px;
+  transform: none;
+}

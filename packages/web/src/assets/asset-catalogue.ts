@@ -12,6 +12,7 @@ import type {
   AssetType,
   LayoutPresetAsset,
   LayoutPresetParts,
+  MediaStatus,
   VideoLayout,
 } from '@ord/core';
 import { timelineAssets } from '@ord/core/edit';
@@ -19,6 +20,8 @@ import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
+/** How the files the library points to are now (`media.status`), by key. A file not listed is taken as there. */
+let statuses = new Map<string, MediaStatus>();
 /** The names files had, by hash, in this session: a file taken out of the library is still named. */
 const names = new Map<string, string>();
 /** The kinds files had, by hash, in this session (see {@link names}). */
@@ -63,6 +66,7 @@ export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
   loading ??= call('assets.list', {})
     .then(
       (assets) => {
+        const before = JSON.stringify([...known.values()]);
         known = new Map(
           assets
             .filter((asset) => !trashedWhileLoading.has(asset.sha256))
@@ -70,13 +74,54 @@ export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
         );
         version++;
         rememberNames(assets);
+        // What shows the files (the Media tab, the timeline) is told when the list is another.
+        if (JSON.stringify([...known.values()]) !== before) changed();
       },
       (error: unknown) => console.warn('The files of the library could not be listed.', error),
     )
+    // The files that are only pointed to are looked at too, so that none is taken for there when it is not.
+    .then(async () => {
+      await refreshLinkStatus();
+    })
     .finally(() => {
       loading = null;
     });
   return loading.then(() => known);
+}
+
+/** The keys of the files the library only points to (as last read). */
+function linkedKeys(): string[] {
+  return [...known.values()].filter((asset) => asset.linked === true).map((asset) => asset.sha256);
+}
+
+/**
+ * Asks how the files the library points to are now, and tells the listeners when one differs
+ * from what was known (`assetsVersion` moves on); resolves to whether one did. Never rejects.
+ */
+export async function refreshLinkStatus(): Promise<boolean> {
+  const keys = linkedKeys();
+  const before = statuses;
+  let found: MediaStatus[];
+  try {
+    found = keys.length === 0 ? [] : await call('media.status', { keys });
+  } catch (error) {
+    console.warn('The state of the linked files could not be read.', error);
+    return false;
+  }
+  statuses = new Map(found.map((status) => [status.key, status]));
+  const differs =
+    statuses.size !== before.size ||
+    [...statuses].some(([key, status]) => {
+      const was = before.get(key);
+      return was === undefined || was.state !== status.state || was.indexed !== status.indexed;
+    });
+  if (differs) changed();
+  return differs;
+}
+
+/** How the linked file `key` is as last read; null for a file the library holds or one not asked about yet. */
+export function linkStatus(key: string): MediaStatus | null {
+  return statuses.get(key) ?? null;
 }
 
 /** The files of the library as last read (before the first read: none). */
@@ -100,9 +145,13 @@ export function forgetAsset(sha256: string): void {
   changed();
 }
 
-/** Whether the library has the file `sha256` (as last read). */
+/**
+ * Whether the library has the file `sha256` to use (as last read): a file it only points to is
+ * not to use while its original is not there as it was linked (offline, or changed and not yet
+ * accepted): the clips that use it are Media offline, as for a file the library lost.
+ */
 export function hasAsset(sha256: string): boolean {
-  return known.has(sha256);
+  return known.has(sha256) && (statuses.get(sha256)?.state ?? 'ok') === 'ok';
 }
 
 /** Remembers that the sound file `sha256` plays for `durationMs` (measured by decoding it). */

@@ -31,7 +31,7 @@ function withVideo(loop: boolean) {
 }
 
 function media(has: boolean, lengths: [string, number][] = []): MediaSource {
-  return { has: () => has, name: () => 'cam.mp4', lengths: new Map(lengths) };
+  return { has: () => has, changed: () => false, name: () => 'cam.mp4', lengths: new Map(lengths) };
 }
 
 describe('the status of the file a clip plays', () => {

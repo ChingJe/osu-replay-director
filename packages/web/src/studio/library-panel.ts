@@ -74,10 +74,12 @@ export class LibraryPanel {
       files: config.files,
       projectId: () => config.projectId(),
       toast: (message, kind) => config.toast(message, kind),
+      refresh: () => this.update(),
       ...config.media,
       add: (item) => this.add(item),
       draggable: (node, item) => this.draggable(node, item),
     });
+    this.media.start();
     // A layout preset's file dropped on the library is imported (with its preview first).
     this.element.addEventListener('dragover', (event) => {
       if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
@@ -101,6 +103,7 @@ export class LibraryPanel {
 
   /** Stops what the panel listens to. */
   destroy(): void {
+    this.media.destroy();
     this.layouts.dispose();
   }
 

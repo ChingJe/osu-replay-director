@@ -136,6 +136,8 @@ describeWithFfmpeg('Add file and the import panel', () => {
       const info = (await library()).get('aac-48k.mp4')!;
       expect(info).toMatchObject({ type: 'mp4', linked: true });
       expect(info.sha256).toMatch(/^link-[0-9a-f]{32}$/);
+      // The row says how the file is kept.
+      await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="linked"]`);
       expect(await untouched(file)).toEqual(before);
       // Nothing of the file is in the library folder.
       const state = await invoke(page, 'media.status', { keys: [info.sha256] });
@@ -150,6 +152,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect(info.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(info.linked).toBeUndefined();
       expect(info.sounds).toEqual({ mode: 'each' });
+      await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="copied"]`);
     });
 
     it("explains why a phone's HDR movie is converted, and converts it with the choices made", async () => {
@@ -178,6 +181,8 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect(info).toMatchObject({ type: 'mp4' });
       expect(info.converted).toContain('HEVC');
       expect(info.converted).toContain('H.264');
+      await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="converted"]`);
+      await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="copied"]`);
     });
 
     it('says what stops a file that has to be converted when there is no ffmpeg, and checks again', async () => {
@@ -252,18 +257,24 @@ describeWithFfmpeg('Add file and the import panel', () => {
         'Convert & import',
       );
       await confirmImportPanel(page);
-      const [jobId] = await until(
-        async () => watched(),
-        (started) => started.jobs.length > 0,
+      // The job has its row, with its bar and a Cancel.
+      const job = page.locator('[data-job]');
+      await job.waitFor({ timeout: 20_000 });
+      await until(
+        async () => (await job.locator('[data-job-text]').textContent()) ?? '',
+        (text) => text.startsWith('Converting…'),
         { timeoutMs: 20_000 },
-      ).then((started) => started.jobs);
-      await invoke(page, 'media.cancelImport', { jobId: jobId! });
+      );
+      await shot('progress');
+      const jobId = await job.getAttribute('data-job');
+      await job.locator('[data-media-cancel]').click();
       const ended = await until(
         async () => watched(),
         (started) => started.ended.length > 0,
         { timeoutMs: 30_000 },
       );
       expect(ended.ended).toEqual([{ jobId, error: 'CANCELLED' }]);
+      await page.waitForSelector('[data-job]', { state: 'detached' });
       expect(await projectMedia()).not.toContain('long-90min.m4a');
     });
   });
