@@ -5,7 +5,7 @@
  * cancelled while it waits for its turn leaves the line at once.
  */
 
-import { OrdError } from '../errors.ts';
+import { cancelled } from '../assets/file-io.ts';
 
 export class Lane {
   #busy = false;
@@ -25,8 +25,7 @@ export class Lane {
   }
 
   #enter(signal: AbortSignal | undefined): Promise<void> {
-    if (signal?.aborted)
-      return Promise.reject(new OrdError('CANCELLED', 'The import was cancelled.'));
+    if (signal?.aborted) return Promise.reject(cancelled());
     if (!this.#busy) {
       this.#busy = true;
       return Promise.resolve();
@@ -39,7 +38,7 @@ export class Lane {
       const leaveLine = () => {
         const at = this.#waiting.indexOf(turn);
         if (at >= 0) this.#waiting.splice(at, 1);
-        reject(new OrdError('CANCELLED', 'The import was cancelled.'));
+        reject(cancelled());
       };
       this.#waiting.push(turn);
       signal?.addEventListener('abort', leaveLine, { once: true });

@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { OrdError } from '../errors.ts';
+import { cancelled } from '../assets/file-io.ts';
 import { withoutPaths } from '../ffmpeg/encoder.ts';
 import { killProcessTree } from '../ffmpeg/kill.ts';
 
@@ -30,7 +31,7 @@ export interface ConvertRun {
   progress(ratio: number | null): void;
 }
 
-const PROGRESS_INTERVAL_MS = 250;
+export const PROGRESS_INTERVAL_MS = 250;
 /** How many of ffmpeg's last lines a failure's message carries, and at most how long it is. */
 const ERROR_LINES = 4;
 const ERROR_LENGTH = 500;
@@ -55,7 +56,7 @@ export function runConversion(run: ConvertRun): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const removeOutput = () => rm(run.output, { force: true }).catch(() => undefined);
     if (run.signal.aborted) {
-      reject(new OrdError('CANCELLED', 'The import was cancelled.'));
+      reject(cancelled());
       return;
     }
     const child = spawn(run.executable, [...(run.executableArgs ?? []), ...run.args], {
@@ -120,9 +121,7 @@ export function runConversion(run: ConvertRun): Promise<void> {
     child.once('close', (code) => {
       if (errRest.trim() !== '') messages.push(errRest.trim());
       if (run.signal.aborted) {
-        void removeOutput().then(() =>
-          settle(() => reject(new OrdError('CANCELLED', 'The import was cancelled.'))),
-        );
+        void removeOutput().then(() => settle(() => reject(cancelled())));
         return;
       }
       if (code === 0) {

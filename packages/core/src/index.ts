@@ -291,7 +291,7 @@ export {
 } from './media/index-file/peaks-file.ts';
 export type { PeaksFile } from './media/index-file/peaks-file.ts';
 export { buildMediaIndex } from './media/index-file/build.ts';
-export { MEDIA_LIMITS } from './media/limits.ts';
+export { MEDIA_LIMITS, spaceMargin } from './media/limits.ts';
 export {
   SOUND_WINDOW_FRAMES,
   soundEndFrame,

@@ -10,7 +10,7 @@ import { OrdError } from '../errors.ts';
 import { freeSpace, spaceMargin } from '../fs/free-space.ts';
 
 /** `1.5 GB`, `320 KB`: a size for people, in powers of 1,024. */
-export function sizeText(bytes: number): string {
+export function sizeText(bytes: number, digits = 1): string {
   if (!Number.isFinite(bytes) || bytes < 1024)
     return `${Math.max(0, Math.round(bytes || 0))} bytes`;
   const units = ['KB', 'MB', 'GB', 'TB'];
@@ -20,7 +20,7 @@ export function sizeText(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+  return `${value >= 10 && digits === 1 ? Math.round(value) : value.toFixed(digits)} ${units[unit]}`;
 }
 
 /** How the disk of `folder` is called for the user: its drive letter on Windows, else "the disk of the library". */

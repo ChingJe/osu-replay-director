@@ -5,15 +5,9 @@
 
 import { stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
+import { spaceMargin } from '@ord/core';
 
-/**
- * The free space a write leaves on the target's drive, beyond the bytes written: 5% of them, at
- * least 100 MB. The drive is shared (with the settings, the cache and other programs), and the
- * file system needs room of its own for the folders and files written.
- */
-export function spaceMargin(bytes: number): number {
-  return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
-}
+export { spaceMargin };
 
 async function isFolder(dir: string): Promise<boolean> {
   try {

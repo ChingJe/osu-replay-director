@@ -5,6 +5,15 @@
  * is no limit on the bytes of a file: it is read a part at a time.
  */
 
+/**
+ * The free space a write leaves on the disk beyond the bytes written: 5 % of them, at least
+ * 100 MB. The disk is shared (with the settings, the cache and other programs), and the file
+ * system needs room of its own for the folders and files written.
+ */
+export function spaceMargin(bytes: number): number {
+  return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
+}
+
 export const MEDIA_LIMITS = Object.freeze({
   /** The longest file taken, ms (a guard against corrupt lengths, not a working limit). */
   durationMs: 12 * 60 * 60 * 1000,

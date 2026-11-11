@@ -14,6 +14,8 @@ export interface AddOptions {
   signal?: AbortSignal;
   /** Called as the file is copied (`ratio` from 0 to 1) and when its structure is read and indexed (`ratio` null). */
   progress?: (stage: 'copying' | 'indexing', ratio: number | null) => void;
+  /** Called when the file turned out to be in the folder already (the same content): nothing new was written. */
+  existed?: () => void;
 }
 
 /** How many leading bytes tell a file's kind. */
@@ -43,7 +45,7 @@ function tooLarge(limit: number): OrdError {
 }
 
 /** The error of a cancelled import. */
-function cancelled(): OrdError {
+export function cancelled(): OrdError {
   return new OrdError('CANCELLED', 'The import was cancelled.');
 }
 
