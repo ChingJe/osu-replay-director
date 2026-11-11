@@ -8,7 +8,7 @@
  */
 
 import type { AssetInfo } from './api-assets.ts';
-import type { IpcError } from './api.ts';
+import type { EmptyRequest, IpcError } from './api.ts';
 import type { ConvertQuality, MediaInspection, SoundChoice } from './media/inspection.ts';
 
 /** Where an import job is: waiting for its turn, copying, converting with ffmpeg, or building the index of the file. */
@@ -88,6 +88,12 @@ export interface MediaStatus {
   displayPath: string | null;
   /** Whether the media index of the file is made (a linked file's is made while it is linked). */
   indexed: boolean;
+  /**
+   * What the file holds, as the library knows it: it changes when a linked file is relinked or its
+   * change is accepted, so that what was worked out from the old content (a mix's loudness) is not
+   * taken for the new one. Null for a file the library holds, whose key is its content.
+   */
+  version: string | null;
 }
 
 /** A file a linked file that is not where it was linked may now be (see `media.relinkCandidates`). */
@@ -123,8 +129,9 @@ export interface MediaChannels {
   /**
    * Starts importing the files the tokens name, one job each, and answers at once; progress and
    * the end come as `media.importProgress` and `media.importDone` events. NOT_FOUND for a token
-   * not known, BAD_REQUEST for a link to a file that has to be converted or is still being
-   * written, LIBRARY_MOVING while the library moves.
+   * not known, LIBRARY_MOVING while the library moves. A link to a file that has to be converted
+   * or is on a network share (BAD_REQUEST) or is still being written (IN_USE) ends its job with
+   * that error.
    */
   'media.import': {
     request: { items: MediaImportItem[] };
@@ -132,6 +139,8 @@ export interface MediaChannels {
   };
   /** Cancels the import job `jobId`; nothing when it has ended. */
   'media.cancelImport': { request: { jobId: string }; response: null };
+  /** How many import jobs the main process is running now (waiting or under way): what closing the application would cancel. */
+  'media.importCount': { request: EmptyRequest; response: { count: number } };
   /** The state of the files `keys` (a library key: a SHA-256 or a link key). */
   'media.status': { request: { keys: string[] }; response: MediaStatus[] };
   /**
@@ -182,6 +191,7 @@ export const MEDIA_IPC_CHANNELS = [
   'media.import',
   'media.cancelImport',
   'media.status',
+  'media.importCount',
   'media.relinkCandidates',
   'dialog.pickRelink',
   'media.relink',

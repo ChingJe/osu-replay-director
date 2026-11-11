@@ -44,7 +44,7 @@ import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
-import { LinkRegistry } from '../media/link-registry.ts';
+import { LinkRegistry, MEDIA_FILE } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
 import type { MediaChecks } from './media-check.ts';
 
@@ -168,6 +168,26 @@ export class AssetLibrary {
     });
   }
 
+  /**
+   * Forgets the link `key`, and removes the copy "Copy into library" made of it when that copy
+   * was the link's own (a copy the library held already, which something else may use, stays).
+   * The original is not touched.
+   */
+  removeLink(key: string): Promise<void> {
+    return this.exclusive(async () => {
+      const record = await this.links.link(key);
+      if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
+      await this.links.remove(key);
+      if (record.copy !== null && record.copyShared !== true) {
+        await rm(this.files.file({ sha256: record.copy, type: record.type }), { force: true });
+        await this.#changeNames((names) => {
+          delete names[record.copy!];
+        });
+        await this.links.forgetFiles([record.copy]);
+      }
+    });
+  }
+
   /** The file `key` (a SHA-256 or a link key) as `list` gives it; NOT_FOUND when the library has no such file. */
   async info(key: string): Promise<AssetInfo> {
     const found = (await this.list()).find((asset) => asset.sha256 === key);
@@ -189,7 +209,9 @@ export class AssetLibrary {
     const links = await this.links.links();
     // The copy of a linked file is listed as the link (which reads it).
     const copies = new Set(
-      [...links.values()].flatMap((link) => (link.copy === null ? [] : [link.copy])),
+      [...links.values()].flatMap((link) =>
+        link.copy === null || link.copyShared === true ? [] : [link.copy],
+      ),
     );
     const assets: AssetInfo[] = [];
     for (const entry of entries) {
@@ -302,10 +324,15 @@ export class AssetLibrary {
       options.progress?.('indexing', null);
       let type: AssetType;
       if (kind !== null && isVideoType(kind)) {
-        type = await untilAborted(
-          checkMediaFile(temporary, sha256, this.media).then((checked) => checked.type),
+        const checked = await untilAborted(
+          checkMediaFile(temporary, sha256, this.media),
           options.signal,
         );
+        // A conversion turns the picture upright (a rotation tag is applied while converting).
+        if (checked.rotated) {
+          throw new OrdError('UNSUPPORTED_TYPE', 'The converted file is still rotated.');
+        }
+        type = checked.type;
       } else if (kind === 'png') {
         type = (await checkImage(await readLimited(temporary, IMAGE_LIMITS.bytes))).type;
       } else {
@@ -354,6 +381,8 @@ export class AssetLibrary {
       return await this.exclusive(async () => {
         if (!(await this.files.claim(asset, bytes))) {
           await rename(temporary, this.files.file(asset));
+        } else {
+          options.existed?.();
         }
         return this.#named(asset, file, bytes);
       });
@@ -517,6 +546,10 @@ export class AssetLibrary {
    */
   async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {
     const used = new Set([...keep, ...(await this.#options.inUse())]);
+    // The copy a link reads is in use as long as the link is.
+    for (const link of (await this.links.links()).values()) {
+      if (link.copy !== null) used.add(link.copy);
+    }
     const unused: AssetInfo[] = [];
     for (const asset of await this.list()) {
       if (used.has(asset.sha256)) continue;
@@ -557,7 +590,8 @@ export class AssetLibrary {
       const target = atomicTemporaryTarget(entry);
       const temporary =
         entry.startsWith(TEMPORARY_PREFIX) ||
-        (target !== null && (target === NAMES_FILE || assetOfName(target) !== null));
+        (target !== null &&
+          (target === NAMES_FILE || target === MEDIA_FILE || assetOfName(target) !== null));
       if (!temporary) continue;
       const file = path.join(folder, entry);
       try {

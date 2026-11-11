@@ -7,7 +7,8 @@
  * conversion (it takes the processor), so that several files brought together do not fight over
  * either. Each job reports how far it is (at most four times a second) and ends with the file
  * added or an error; the user can cancel a job, and then what was written is removed and the
- * library is as it was. Before anything is written the disk of the library is checked for room.
+ * library is as it was (a job cancelled after its last stage began ends as it was going to: it
+ * is only noticed between stages, so a job that is already finishing finishes). Before anything is written the disk of the library is checked for room.
  *
  * The page never names a path: the handlers give the jobs the paths they know from their tokens.
  */
@@ -29,10 +30,12 @@ import type {
 import { OrdError, toIpcError } from '../errors.ts';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { TEMPORARY_PREFIX } from '../assets/asset-files.ts';
+import { untilAborted } from '../assets/file-io.ts';
+import { isNetworkPath } from '../fs/local-path.ts';
 import { requireSpace } from './disk-space.ts';
 import { convertArguments, convertedKind } from './convert-args.ts';
 import type { ConversionEncoder } from './convert-args.ts';
-import { runConversion } from './convert.ts';
+import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
@@ -73,8 +76,6 @@ export interface ImportJobsOptions {
   runner?: { executable: string; args: readonly string[] };
 }
 
-/** The least time between two progress messages of a job, ms (four a second). */
-const PROGRESS_INTERVAL_MS = 250;
 /** How much more room than its estimated size a conversion asks for, since the estimate is rough. */
 const CONVERTED_ROOM = 1.5;
 
@@ -237,13 +238,21 @@ export class ImportJobs {
     const judgement = judgeMedia(inspected.facts, {
       ffmpeg: judgingFfmpeg(info),
       bytes: size,
-      local: true,
+      local: !isNetworkPath(request.file),
       prefs: { linkAboveBytes: 0, sounds: 'each', quality: request.quality },
       pageUnsupported: { video: false, sounds: [] },
       convertPixelsPerSecond: null,
     });
     if (judgement.outcome === 'refused') {
       throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
+    }
+    // The page chooses a track from what it was shown; the file is read again here.
+    if (
+      request.sounds.mode === 'one' &&
+      inspected.facts.kind !== 'other' &&
+      request.sounds.index >= inspected.facts.sounds.length
+    ) {
+      throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
     }
     if (judgement.outcome === 'blocked') {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));
@@ -271,8 +280,12 @@ export class ImportJobs {
     const report = this.#stageReporter(job.id, 'copying');
     let stage: ImportStage = 'copying';
     const { assets } = this.#options;
+    let existed = false;
     const copy = await assets.addFile(request.file, ASSET_TYPES, {
       signal,
+      existed: () => {
+        existed = true;
+      },
       progress: (next, ratio) => {
         if (next !== stage) {
           stage = next;
@@ -287,7 +300,7 @@ export class ImportJobs {
       source: null,
     });
     if (request.copyOf !== undefined) {
-      await assets.links.setCopy(request.copyOf, copy.sha256);
+      await assets.links.setCopy(request.copyOf, copy.sha256, existed);
       return { asset: await assets.info(request.copyOf), convert: null };
     }
     return { asset: await assets.info(copy.sha256), convert: null };
@@ -300,10 +313,17 @@ export class ImportJobs {
     if (type === null) {
       throw new OrdError('BAD_REQUEST', 'This file has to be converted, so it cannot be linked.');
     }
+    if (isNetworkPath(request.file)) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'Files on a network share cannot be linked; copy the file instead.',
+      );
+    }
     const { key, existing } = await assets.links.add(request.file, {
       type,
       durationMs: facts.durationMs,
       sounds: request.sounds,
+      video: facts.video !== null,
     });
     // The page reads containers a part at a time through their index.
     if (hasIndex(type)) {
@@ -368,10 +388,13 @@ export class ImportJobs {
       options: { quality: request.quality, size: request.size, sounds: request.sounds },
       tools: info.media,
       encoder,
+      version: info.version,
     });
     const executable = this.#options.runner?.executable ?? info.path;
-    const started = Date.now();
+    // The time it takes counts from when the conversion starts, not from when it was asked for (it may wait for another).
+    let started = Date.now();
     await this.#processor.run(async () => {
+      started = Date.now();
       const report = this.#stageReporter(job.id, 'converting');
       await runConversion({
         executable,
@@ -407,19 +430,6 @@ export class ImportJobs {
       speed: measuredPixelsPerSecond(facts, request.quality, request.size === 'half', elapsed),
     };
   }
-}
-
-/** `task`'s result, or CANCELLED as soon as `signal` is aborted (the task goes on in its worker; its result is dropped). */
-function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) {
-    task.catch(() => undefined);
-    return Promise.reject(new OrdError('CANCELLED', 'The import was cancelled.'));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(new OrdError('CANCELLED', 'The import was cancelled.'));
-    signal.addEventListener('abort', onAbort, { once: true });
-    task.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
-  });
 }
 
 /** What is said when a file has to be converted and cannot be. */

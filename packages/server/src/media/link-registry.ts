@@ -18,12 +18,13 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { realpath as realpathCallback } from 'node:fs';
-import { mkdir, open, readFile, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { LINK_KEY, SHA256_HEX } from '@ord/core';
 import type { AssetType, LinkState, SoundChoice } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { OrdError } from '../errors.ts';
 
@@ -35,6 +36,8 @@ export const MEDIA_FILE = 'media.json';
 const FINGERPRINT_BYTES = 4 * 1024 * 1024;
 /** A file changed this recently is taken as still being written, ms. */
 const STILL_WRITING_MS = 5000;
+/** How far ahead of the clock a modification time may be and still be taken for a file being written, ms. */
+const CLOCK_SKEW_MS = 60_000;
 /** How long a state is kept before the file is looked at again, ms. */
 const STATE_TTL_MS = 2000;
 
@@ -73,6 +76,10 @@ export interface LinkRecord extends Fingerprint {
   sounds: SoundChoice;
   /** The SHA-256 of the copy "Copy into library" made; null while there is none. */
   copy: string | null;
+  /** The copy was in the library already (the same file copied before, perhaps used on its own): it is not the link's to hide or remove. */
+  copyShared?: boolean;
+  /** Whether the file has a picture (a Matroska file may be either); absent in a record made before it was kept. */
+  video?: boolean;
 }
 
 interface RegistryData {
@@ -151,7 +158,10 @@ export function sameFingerprint(a: Fingerprint, b: Fingerprint): boolean {
 
 /** Whether a file modified at `mtimeMs` is taken as still being written at `now`. */
 export function isStillWriting(mtimeMs: number, now: number): boolean {
-  return now - mtimeMs < STILL_WRITING_MS;
+  // A time a little ahead of the clock (the two read at once, a file system that rounds) is a file being
+  // written; one far ahead (a wrong clock, a time zone) is not: it would be "still being written" for ever.
+  const age = now - mtimeMs;
+  return age > -CLOCK_SKEW_MS && age < STILL_WRITING_MS;
 }
 
 /** `2026-11-08 21:40`, in this computer's time. */
@@ -159,19 +169,6 @@ function timeText(ms: number): string {
   const date = new Date(ms);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** `5.31 GB`: a size for people in powers of 1,024, with a second digit for the note of a changed file. */
-function sizeNote(bytes: number): string {
-  if (bytes < 1024) return `${bytes} bytes`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(2)} ${units[unit]}`;
 }
 
 /** The drive letter a Windows path is on, as `E:`; null for any other path. */
@@ -198,33 +195,62 @@ function isLinkRecord(value: unknown): value is LinkRecord {
   );
 }
 
-function parseRecords(text: string): RegistryData {
-  const empty: RegistryData = { files: {}, links: {} };
+/** What was read of `media.json`: the records this version understands, and the entries it does not (kept as they are when the file is written again). */
+interface Loaded {
+  data: RegistryData;
+  other: { files: Record<string, unknown>; links: Record<string, unknown> };
+  /** The file is there but is not JSON of a registry: what is held here is empty, and a change sets the file aside. */
+  damaged: boolean;
+}
+
+/** The file is not a registry of this version: it is neither read as an empty one nor written over. */
+function unusable(why: string, cause?: unknown): OrdError {
+  return new OrdError('INTERNAL', `The record of linked files cannot be used: ${why}.`, cause);
+}
+
+/** Thrown for a file that is not JSON at all (a write cut short, a damaged disk): it is set aside and started over. */
+class Damaged extends Error {}
+
+function emptyLoaded(damaged = false): Loaded {
+  return { data: { files: {}, links: {} }, other: { files: {}, links: {} }, damaged };
+}
+
+function parseRecords(text: string): Loaded {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return empty;
+    throw new Damaged('not JSON');
   }
-  if (!isRecord(parsed) || parsed.format !== FORMAT || parsed.version !== VERSION) return empty;
-  const data: RegistryData = { files: {}, links: {} };
+  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new Damaged('not a registry');
+  // Another version's file is never read as if it were this one's, and so never written over.
+  if (parsed.version !== VERSION) throw unusable(`it is of version ${String(parsed.version)}`);
+  const loaded: Loaded = {
+    data: { files: {}, links: {} },
+    other: { files: {}, links: {} },
+    damaged: false,
+  };
   if (isRecord(parsed.files)) {
     for (const [key, value] of Object.entries(parsed.files)) {
-      if (SHA256_HEX.test(key) && isFileRecord(value)) data.files[key] = value;
+      if (SHA256_HEX.test(key) && isFileRecord(value)) loaded.data.files[key] = value;
+      else loaded.other.files[key] = value;
     }
   }
   if (isRecord(parsed.links)) {
     for (const [key, value] of Object.entries(parsed.links)) {
-      if (LINK_KEY.test(key) && isLinkRecord(value)) data.links[key] = value;
+      if (LINK_KEY.test(key) && isLinkRecord(value)) loaded.data.links[key] = value;
+      else loaded.other.links[key] = value;
     }
   }
-  return data;
+  return loaded;
 }
 
 export class LinkRegistry {
   readonly #options: LinkRegistryOptions;
   /** Changes of the file, one after another. */
   #writes: Promise<unknown> = Promise.resolve();
+  #reads = 0;
+  #cache: { mtimeMs: number; size: number; loaded: Loaded } | null = null;
   /** The states looked up lately, by key. */
   readonly #looks = new Map<string, { at: number; look: LinkLook }>();
 
@@ -240,28 +266,87 @@ export class LinkRegistry {
     return path.join(this.#options.folder(), MEDIA_FILE);
   }
 
-  async #read(): Promise<RegistryData> {
+  /** How many times the file was read from the disk (the registry keeps what it read while the file stays as it is). */
+  get reads(): number {
+    return this.#reads;
+  }
+
+  /**
+   * What `media.json` holds. A file that is not there is an empty registry; any other failure
+   * (the file is held by another program, the disk fails) or a file of another version throws:
+   * an unreadable registry is never taken for an empty one, which a change would write over.
+   * A file that is not JSON is taken for empty (and set aside by the next change).
+   */
+  async #load(): Promise<Loaded> {
+    const file = this.#file();
+    let info: Awaited<ReturnType<typeof stat>>;
     try {
-      return parseRecords(await readFile(this.#file(), 'utf8'));
-    } catch {
-      return { files: {}, links: {} };
+      info = await stat(file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyLoaded();
+      throw unusable('it cannot be read', error);
     }
+    if (this.#cache?.mtimeMs === info.mtimeMs && this.#cache.size === info.size) {
+      return this.#cache.loaded;
+    }
+    let text: string;
+    try {
+      text = await readFile(file, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyLoaded();
+      throw unusable('it cannot be read', error);
+    }
+    this.#reads++;
+    let loaded: Loaded;
+    try {
+      loaded = parseRecords(text);
+    } catch (error) {
+      if (error instanceof Damaged) return emptyLoaded(true);
+      throw error;
+    }
+    this.#cache = { mtimeMs: info.mtimeMs, size: info.size, loaded };
+    return loaded;
+  }
+
+  async #read(): Promise<RegistryData> {
+    return (await this.#load()).data;
   }
 
   /** Changes the registry as `change` says, one change at a time, and writes it. */
   #change<T>(change: (data: RegistryData) => T): Promise<T> {
     const next = this.#writes.then(async () => {
-      const data = await this.#read();
+      const loaded = await this.#load();
+      // A file that is not JSON is kept beside the registry made anew (never silently lost).
+      if (loaded.damaged) await this.#setAside();
+      const { data, other } = loaded;
       const result = change(data);
       await mkdir(this.#options.folder(), { recursive: true });
-      await writeFileAtomic(
-        this.#file(),
-        `${JSON.stringify({ format: FORMAT, version: VERSION, files: data.files, links: data.links }, null, 2)}\n`,
-      );
+      const text = `${JSON.stringify(
+        {
+          format: FORMAT,
+          version: VERSION,
+          files: { ...other.files, ...data.files },
+          links: { ...other.links, ...data.links },
+        },
+        null,
+        2,
+      )}\n`;
+      await writeFileAtomic(this.#file(), text);
+      const info = await stat(this.#file());
+      this.#cache = {
+        mtimeMs: info.mtimeMs,
+        size: info.size,
+        loaded: { data, other, damaged: false },
+      };
       return result;
     });
     this.#writes = next.catch(() => undefined);
     return next;
+  }
+
+  async #setAside(): Promise<void> {
+    await rename(this.#file(), `${this.#file()}.damaged-${this.#now()}`).catch(() => undefined);
+    this.#cache = null;
   }
 
   /** The record of the file held in the library `sha256`; null when there is none. */
@@ -274,10 +359,19 @@ export class LinkRegistry {
     return new Map(Object.entries((await this.#read()).files));
   }
 
-  /** Records where the file held in the library `sha256` came from (the first record is kept). */
+  /** Records where the file held in the library `sha256` came from (the first record is kept, and completed). */
   async recordFile(sha256: string, record: FileRecord): Promise<void> {
     await this.#change((data) => {
-      data.files[sha256] ??= record;
+      const before = data.files[sha256];
+      // What the first record says stays; what it lacks (a file kept as it was, converted from the same source later) is filled in.
+      data.files[sha256] =
+        before === undefined
+          ? record
+          : {
+              ...before,
+              converted: before.converted ?? record.converted,
+              source: before.source ?? record.source,
+            };
     });
   }
 
@@ -322,7 +416,7 @@ export class LinkRegistry {
    */
   async add(
     file: string,
-    details: { type: AssetType; durationMs: number | null; sounds: SoundChoice },
+    details: { type: AssetType; durationMs: number | null; sounds: SoundChoice; video: boolean },
   ): Promise<{ key: string; existing: boolean }> {
     let real: string;
     try {
@@ -349,6 +443,7 @@ export class LinkRegistry {
       linkedAt: new Date(this.#now()).toISOString(),
       sounds: details.sounds,
       copy: null,
+      video: details.video,
     };
     await this.#change((data) => {
       data.links[key] = record;
@@ -366,10 +461,12 @@ export class LinkRegistry {
   }
 
   /** Notes that `copy` (the SHA-256 of a file the library holds) is a copy of the linked file `key`. */
-  async setCopy(key: string, copy: string): Promise<void> {
+  async setCopy(key: string, copy: string, shared = false): Promise<void> {
     await this.#change((data) => {
       const record = data.links[key];
-      if (record !== undefined) record.copy = copy;
+      if (record === undefined) return;
+      record.copy = copy;
+      record.copyShared = shared;
     });
     this.#looks.delete(key);
   }
@@ -380,7 +477,7 @@ export class LinkRegistry {
    */
   async acceptChange(
     key: string,
-    details: { type: AssetType; durationMs: number | null },
+    details: { type: AssetType; durationMs: number | null; video: boolean },
   ): Promise<void> {
     const record = await this.link(key);
     if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
@@ -395,7 +492,9 @@ export class LinkRegistry {
         tail: print.tail,
         type: details.type,
         durationMs: details.durationMs,
+        video: details.video,
         copy: null,
+        copyShared: false,
       });
     });
     this.#looks.delete(key);
@@ -406,7 +505,7 @@ export class LinkRegistry {
   async relink(
     key: string,
     file: string,
-    details: { type: AssetType; durationMs: number | null },
+    details: { type: AssetType; durationMs: number | null; video: boolean },
   ): Promise<void> {
     if ((await this.link(key)) === null)
       throw new OrdError('NOT_FOUND', 'That file is not linked.');
@@ -429,7 +528,9 @@ export class LinkRegistry {
         tail: print.tail,
         type: details.type,
         durationMs: details.durationMs,
+        video: details.video,
         copy: null,
+        copyShared: false,
       });
     });
     this.#looks.delete(key);
@@ -507,7 +608,7 @@ export class LinkRegistry {
     }
     return {
       state: 'changed',
-      note: `Was ${sizeNote(record.bytes)} when linked, is ${sizeNote(info.size)} now (modified ${timeText(info.mtimeMs)}). Clips may now show other frames.`,
+      note: `Was ${sizeText(record.bytes, 2)} when linked, is ${sizeText(info.size, 2)} now (modified ${timeText(info.mtimeMs)}). Clips may now show other frames.`,
       displayPath: where,
     };
   }

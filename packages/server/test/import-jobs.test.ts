@@ -231,6 +231,15 @@ describe('import jobs', () => {
     expect(await folderEntries()).toEqual([]);
   });
 
+  it('refuses a sound track the file does not have', async () => {
+    const { jobs } = setup();
+    const { file } = await video('clip.mp4');
+    jobs.start({ file, ...COPY, sounds: { mode: 'one', index: 0 } });
+    await jobs.idle();
+    expect(done[0]).toMatchObject({ asset: null, error: { code: 'BAD_REQUEST' } });
+    expect(await folderEntries()).toEqual([]);
+  });
+
   it('cancels every job when it closes, and takes no more', async () => {
     const { jobs } = setup();
     const first = await video('a.mp4');

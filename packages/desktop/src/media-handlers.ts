@@ -29,8 +29,8 @@ const MAX_OFFERED_RELINKS = 1024;
 /** The extensions of the files "Add file…" lists: what the application reads or converts. */
 export const MEDIA_EXTENSIONS: readonly string[] = [
   ...['mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'ts', 'm2ts', 'mts', 'flv', 'wmv', 'mxf'],
-  ...['mpg', 'mpeg', 'vob', 'mka', 'm4a', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'flac', 'aac'],
-  ...['ac3', 'wma', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'heic', 'heif', 'avif'],
+  ...['mpg', 'mpeg', 'vob', 'mka', 'm4a', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'flac'],
+  ...['png', 'jpg', 'jpeg', 'webp', 'gif', 'heic', 'heif', 'avif'],
 ];
 
 /** The open dialog of "Add file…": every kind of file the panel takes, several at once when asked. */
@@ -95,6 +95,7 @@ export function createMediaHandlers(
       return null;
     },
     'media.status': ({ keys }) => context.mediaFiles.status(keys),
+    'media.importCount': async () => ({ count: context.imports.running }),
     'media.relinkCandidates': async ({ key }) =>
       (await context.mediaFiles.relinkCandidates(key)).map(({ file, candidate }) =>
         offerRelink(key, file, candidate),
@@ -104,12 +105,15 @@ export function createMediaHandlers(
       if (file === undefined) return null;
       return offerRelink(key, file, await context.mediaFiles.compareChosen(key, file));
     },
-    'media.relink': ({ key, token }) => {
+    'media.relink': async ({ key, token }) => {
       const offered = relinks.get(token);
       if (offered === undefined || offered.key !== key) {
         throw new OrdError('NOT_FOUND', 'That file is no longer at hand; choose it again.');
       }
-      return context.mediaFiles.relink(key, offered.file);
+      const status = await context.mediaFiles.relink(key, offered.file);
+      // A token serves one relink; after a failure it stays, so that the user can try again.
+      relinks.delete(token);
+      return status;
     },
     'media.acceptChange': ({ key }) => context.mediaFiles.acceptChange(key),
     'media.removeLink': async ({ key }) => {

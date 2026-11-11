@@ -28,10 +28,11 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
         note: null,
         displayPath: null,
         indexed: true,
+        version: null,
       })),
     ),
   };
-  const imports = { start: vi.fn(() => 'c'.repeat(32)), cancel: vi.fn(() => true) };
+  const imports = { start: vi.fn(() => 'c'.repeat(32)), cancel: vi.fn(() => true), running: 2 };
   const handlers = createMediaHandlers({
     peaks: {} as PeaksStore,
     imports: imports as unknown as ImportJobs,
@@ -113,8 +114,10 @@ describe('media handlers', () => {
     const { handlers, imports } = setup();
     expect(await handlers['media.cancelImport']({ jobId: 'c'.repeat(32) })).toBeNull();
     expect(imports.cancel).toHaveBeenCalledWith('c'.repeat(32));
+    // What the main process runs, not what any page knows of.
+    expect(await handlers['media.importCount']({})).toEqual({ count: 2 });
     expect(await handlers['media.status']({ keys: [KEY] })).toEqual([
-      { key: KEY, state: 'ok', note: null, displayPath: null, indexed: true },
+      { key: KEY, state: 'ok', note: null, displayPath: null, indexed: true, version: null },
     ]);
   });
 });
@@ -165,6 +168,8 @@ describe('the checks of the media requests', () => {
     );
     expect(isValidRequest('media.cancelImport', { jobId: 'c'.repeat(32) })).toBe(true);
     expect(isValidRequest('media.cancelImport', { jobId: 'nope' })).toBe(false);
+    expect(isValidRequest('media.importCount', {})).toBe(true);
+    expect(isValidRequest('media.importCount', { extra: 1 })).toBe(false);
     expect(isValidRequest('media.status', { keys: [KEY, 'f'.repeat(64)] })).toBe(true);
     expect(isValidRequest('media.status', { keys: ['link-../../x'] })).toBe(false);
     expect(isValidRequest('media.status', { keys: Array(501).fill(KEY) })).toBe(false);

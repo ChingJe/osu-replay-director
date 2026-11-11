@@ -15,6 +15,7 @@ import type { AssetType, MediaFacts } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { openFileBytes } from '../fs/file-bytes.ts';
 import type { InspectedFile } from '../media/inspector.ts';
+import { hasIndex, linkTypeOf } from '../media/link-type.ts';
 
 /** What reads a media file for the checks: the application's workers, or {@link inProcessChecks}. */
 export interface MediaChecks {
@@ -60,26 +61,8 @@ export interface CheckedMedia {
   type: AssetType;
   /** How long it plays, ms; null when the file does not say. */
   durationMs: number | null;
-}
-
-/** The kind of file a container is in the library; null for a container that is not a movie or sound file. */
-function typeOfContainer(container: string): AssetType | null {
-  switch (container) {
-    case 'mp4':
-    case 'm4v':
-      return 'mp4';
-    case 'mov':
-      return 'mov';
-    case 'm4a':
-      return 'm4a';
-    case 'webm':
-      return 'webm';
-    case 'matroska':
-    case 'mka':
-      return 'mkv';
-    default:
-      return null;
-  }
+  /** The picture still carries a rotation tag (a conversion is meant to leave it upright). */
+  rotated: boolean;
 }
 
 /** Why `facts` are not read as they are, as a sentence; null when they are. */
@@ -121,7 +104,9 @@ export async function checkMediaFile(
 ): Promise<CheckedMedia> {
   const { facts, bytes } = await checks.inspect(file);
   if (facts.problem !== null) throw new OrdError('UNSUPPORTED_TYPE', facts.problem);
-  const type = typeOfContainer(facts.container);
+  const kind = linkTypeOf(facts);
+  // Only the containers read a part at a time through an index.
+  const type = kind !== null && hasIndex(kind) ? kind : null;
   if (type === null || (facts.kind !== 'video' && facts.kind !== 'audio')) {
     throw new OrdError(
       'UNSUPPORTED_TYPE',
@@ -131,5 +116,9 @@ export async function checkMediaFile(
   const problem = problemOf(facts, bytes);
   if (problem !== null) throw new OrdError('UNSUPPORTED_TYPE', problem);
   await checks.index(file, key, keep);
-  return { type, durationMs: facts.durationMs };
+  return {
+    type,
+    durationMs: facts.durationMs,
+    rotated: facts.video !== null && facts.video.orientation !== 0,
+  };
 }

@@ -4,12 +4,13 @@
  * thing against real files in a temporary folder.
  */
 
-import { mkdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo, ImportDone } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeMp4 } from '../../../test-support/videos.ts';
+import { aacConfig, makeMp4 } from '../../../test-support/videos.ts';
+import { OrdError } from '../src/errors.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { inProcessChecks } from '../src/assets/media-check.ts';
 import { ImportJobs } from '../src/media/import-jobs.ts';
@@ -216,6 +217,7 @@ describe('accepting a changed file', () => {
     const file = await original('a.mp4');
     const key = await link(file);
     await writeFile(file, makeMp4({ samples: [{ size: 6000, duration: 80, key: true }] }));
+    await utimes(file, new Date(now - 60_000), new Date(now - 60_000));
     now += 3000;
     expect((await service.status([key]))[0]!.state).toBe('changed');
     const after = await service.acceptChange(key);
@@ -228,6 +230,7 @@ describe('accepting a changed file', () => {
     const file = await original('a.mp4');
     const key = await link(file);
     await writeFile(file, 'it is not a video any more');
+    await utimes(file, new Date(now - 60_000), new Date(now - 60_000));
     now += 3000;
     await expect(service.acceptChange(key)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
   });
@@ -280,3 +283,157 @@ async function realpathOf(file: string): Promise<string> {
   const { realpath } = await import('node:fs/promises');
   return realpath(file);
 }
+
+describe('what a relink or an accepted change must be', () => {
+  it('refuses a file on a network share', async () => {
+    const { service, link } = setup();
+    const key = await link(await original('a.mp4'));
+    await expect(service.relink(key, '\\\\host\\share\\a.mp4')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await expect(service.relink(key, '//host/share/a.mp4')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+
+  it('refuses a sound for a video, and leaves the link as it was', async () => {
+    const { assets, service, link } = setup();
+    const key = await link(await original('a.mp4'));
+    const before = JSON.stringify(await assets.links.link(key));
+    const sound = path.join(originals, 'song.m4a');
+    await writeFile(
+      sound,
+      makeMp4({
+        samples: [{ size: 20, duration: 40, key: true }],
+        videoless: true,
+        sounds: [
+          {
+            entry: 'mp4a',
+            channels: 2,
+            sampleRate: 48_000,
+            esds: { objectType: 0x40, config: aacConfig(2, 48_000, 2) },
+            packets: 8,
+          },
+        ],
+      }),
+    );
+    const aged = new Date(now - 60_000);
+    await utimes(sound, aged, aged);
+    await expect(service.relink(key, sound)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(JSON.stringify(await assets.links.link(key))).toBe(before);
+  });
+
+  it('leaves the link as it was when the new file cannot be indexed', async () => {
+    const forgotten: string[] = [];
+    const failing = { on: false };
+    const assets = new AssetLibrary({
+      folder: () => folder,
+      inUse: async () => [],
+      now: () => now,
+      media: {
+        inspect: (file) => inProcessChecks.inspect(file),
+        index: async (file, key, keep) => {
+          if (failing.on) throw new OrdError('UNSUPPORTED_TYPE', 'The video is cut short.');
+          return inProcessChecks.index(file, key, keep);
+        },
+      },
+      forgetCaches: async (key) => {
+        forgotten.push(key);
+      },
+    });
+    const jobs = new ImportJobs({
+      assets,
+      folder: () => folder,
+      inspector: inProcessChecks,
+      ffmpeg: { status: async () => NO_FFMPEG, testEncoders: async () => NO_FFMPEG },
+      progress: () => {},
+      done: (entry) => done.push(entry),
+    });
+    const service = new MediaService({
+      assets,
+      inspector: inProcessChecks,
+      ffmpeg: { status: async () => NO_FFMPEG },
+      folder: () => folder,
+      indexed: async () => true,
+      now: () => now,
+    });
+    const file = await original('a.mp4');
+    jobs.start({
+      file,
+      store: 'link',
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    const key = done.at(-1)!.asset!.sha256;
+    const other = await original('b.mp4', 4000);
+    const before = JSON.stringify(await assets.links.link(key));
+    failing.on = true;
+    await expect(service.relink(key, other)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    expect(JSON.stringify(await assets.links.link(key))).toBe(before);
+    expect(forgotten).toEqual([]);
+    // A changed file that fails the same way is not accepted either.
+    await writeFile(file, makeMp4({ samples: [{ size: 5000, duration: 40, key: true }] }));
+    const aged = new Date(now - 60_000);
+    await utimes(file, aged, aged);
+    now += 3000;
+    await expect(service.acceptChange(key)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    expect(JSON.stringify(await assets.links.link(key))).toBe(before);
+  });
+
+  it('does not take a file that is still being written as the changed file', async () => {
+    const { service, link } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await writeFile(file, makeMp4({ samples: [{ size: 5000, duration: 40, key: true }] }));
+    // Written just now.
+    await expect(service.acceptChange(key)).rejects.toMatchObject({ code: 'IN_USE' });
+  });
+});
+
+describe('a copy of a linked file', () => {
+  it('that the library held already stays listed as itself, and is kept when the link is removed', async () => {
+    const { assets, jobs, link, service } = setup();
+    const file = await original('a.mp4');
+    const held = await assets.addFile(file, ['mp4']);
+    const key = await link(file);
+    jobs.start({
+      file,
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    const listed = (await assets.list()).map((asset) => asset.sha256).sort();
+    expect(listed).toEqual([held.sha256, key].sort());
+    expect((await assets.resolveLinked(key)).ok).toBe(true);
+    await service.removeLink(key);
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([held.sha256]);
+  });
+
+  it('that the link made itself goes with the link', async () => {
+    const { assets, jobs, link, service } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    jobs.start({
+      file,
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(1);
+    // Not removed as unused while the link stands.
+    now += 60 * 60 * 1000;
+    expect(await assets.removeUnused([key])).toBe(0);
+    await service.removeLink(key);
+    expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(0);
+    expect(await assets.list()).toEqual([]);
+    expect((await stat(file)).isFile()).toBe(true);
+  });
+});

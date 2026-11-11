@@ -9,7 +9,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectMedia, judgeMedia, NO_FFMPEG_MEDIA } from '@ord/core';
 import type { ImportDone, MediaFacts } from '@ord/core';
@@ -224,6 +224,102 @@ describeWithFfmpeg('converting files with ffmpeg', () => {
       expect(await readdir(folder)).toEqual([]);
     }, 60_000);
   });
+
+  describeWithLocalData(
+    'with a program in place of ffmpeg',
+    [LOCAL_FILES.mediaSampleManifest],
+    () => {
+      /** A runner that takes `delayMs` and then "converts" by writing a ready file, noting each run in `log`. */
+      async function fakeRunner(delayMs: number) {
+        const script = path.join(root, 'fake-ffmpeg.mjs');
+        const log = path.join(root, 'runs.log');
+        await writeFile(
+          script,
+          `import { appendFileSync, copyFileSync } from 'node:fs';
+const [, , fixture, log, delay, ...args] = process.argv;
+appendFileSync(log, 'run\\n');
+setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, Number(delay));
+`,
+        );
+        return {
+          log,
+          runner: {
+            executable: process.execPath,
+            args: [script, path.join(SAMPLES, 'aac-48k.mp4'), log, String(delayMs)],
+          },
+        };
+      }
+
+      async function jobsWith(runner: { executable: string; args: readonly string[] }) {
+        const settingsFile = path.join(root, 'ffmpeg.json');
+        await writeFile(settingsFile, JSON.stringify({ path: FFMPEG }));
+        const assets = new AssetLibrary({
+          folder: () => folder,
+          inUse: async () => [],
+          media: inProcessChecks,
+        });
+        const jobs = new ImportJobs({
+          assets,
+          folder: () => folder,
+          inspector: inProcessChecks,
+          ffmpeg: createFfmpegService({ settingsFile }),
+          progress: () => {},
+          done: (entry) => done.push(entry),
+          runner,
+        });
+        return { assets, jobs };
+      }
+
+      it('does not count the wait for another conversion in how fast the computer converts', async () => {
+        const { runner } = await fakeRunner(3000);
+        const { jobs } = await jobsWith(runner);
+        // The same file twice, the second at the high quality (so it is not a reuse): the high
+        // quality is about half as fast, so its speed is measured as twice a balanced one's. With
+        // the wait of the first counted in, the second would measure the same speed as the first.
+        const file = path.join(SAMPLES, 'prores-pcm.mov');
+        jobs.start({ file, ...CHOICES });
+        jobs.start({ file, ...CHOICES, quality: 'high' });
+        await jobs.idle();
+        const [first, second] = done;
+        expect(first!.error).toBeNull();
+        expect(second!.error).toBeNull();
+        expect(first!.speed).not.toBeNull();
+        expect(second!.speed).not.toBeNull();
+        const ratio = (second!.speed as number) / (first!.speed as number);
+        expect(ratio).toBeGreaterThan(1.5);
+        expect(ratio).toBeLessThan(2.8);
+      }, 60_000);
+
+      it('does not convert the same file the same way again, and does when anything differs or the result is gone', async () => {
+        const { runner, log } = await fakeRunner(0);
+        const { assets, jobs } = await jobsWith(runner);
+        const file = path.join(SAMPLES, 'prores-pcm.mov');
+        const runs = async (): Promise<number> =>
+          (await readFile(log, 'utf8').catch(() => '')).split('\n').filter((line) => line === 'run')
+            .length;
+        const convert = async (choices: Partial<Omit<ImportRequest, 'file'>> = {}) => {
+          jobs.start({ file, ...CHOICES, ...choices });
+          await jobs.idle();
+          return done.at(-1)!;
+        };
+        const first = await convert();
+        expect(first.error).toBeNull();
+        expect(await runs()).toBe(1);
+        const again = await convert();
+        expect(again.asset?.sha256).toBe(first.asset?.sha256);
+        expect(await runs()).toBe(1);
+        // Another quality is another conversion.
+        await convert({ quality: 'high' });
+        expect(await runs()).toBe(2);
+        // And so is a result that is no longer in the library.
+        await rm(path.join(folder, `${first.asset!.sha256}.mp4`));
+        const third = await convert();
+        expect(third.error).toBeNull();
+        expect(await runs()).toBe(3);
+        expect((await assets.list()).length).toBe(1);
+      }, 60_000);
+    },
+  );
 
   it('mixes the sound tracks of a movie down to stereo and mixes them into one on request', async () => {
     const source = make('five-one.mov', [

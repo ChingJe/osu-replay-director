@@ -2,7 +2,7 @@
 import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW, isLinkKey } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isAssetKey, isIntegerIn } from './request-shapes.ts';
+import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn } from './request-shapes.ts';
 
 /** The key of a linked file. */
 const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
@@ -75,6 +75,7 @@ export const MEDIA_VALIDATORS: {
     hasExactKeys(value, ['jobId']) &&
     typeof value.jobId === 'string' &&
     /^[0-9a-f]{32}$/.test(value.jobId),
+  'media.importCount': isEmptyRequest,
   'media.status': (value) =>
     hasExactKeys(value, ['keys']) &&
     Array.isArray(value.keys) &&

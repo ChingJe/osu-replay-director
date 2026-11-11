@@ -176,6 +176,7 @@ function rejectingServiceHandlers() {
     'media.import': reject,
     'media.cancelImport': reject,
     'media.status': reject,
+    'media.importCount': reject,
     'media.relinkCandidates': reject,
     'dialog.pickRelink': reject,
     'media.relink': reject,

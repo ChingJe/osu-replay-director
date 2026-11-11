@@ -26,6 +26,7 @@ import type { AssetLibrary } from '../assets/asset-library.ts';
 import type { FfmpegService } from '../ffmpeg/detect.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace } from '../fs/free-space.ts';
+import { isNetworkPath } from '../fs/local-path.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { MediaInspector } from './inspector.ts';
 import { fingerprintOf, isStillWriting, realpathNative, sameFingerprint } from './link-registry.ts';
@@ -52,11 +53,17 @@ export interface MediaServiceOptions {
 /** The computer as the search for a moved file sees it. */
 const SYSTEM_HOST: CandidateHost = {
   platform: process.platform,
+  // A drive that does not answer (a mapped network drive that is gone) is waited for a moment, not for ever.
   exists: (file) =>
-    stat(file).then(
-      (info) => info.isFile(),
-      () => false,
-    ),
+    Promise.race([
+      stat(file).then(
+        (info) => info.isFile(),
+        () => false,
+      ),
+      new Promise<boolean>((resolve) => {
+        setTimeout(() => resolve(false), 1500).unref();
+      }),
+    ]),
   folders: async (folder) => {
     try {
       return (await readdir(folder, { withFileTypes: true }))
@@ -109,7 +116,7 @@ export class MediaService {
     const judged = judgeMedia(found.facts, {
       ffmpeg: judgingFfmpeg(tools),
       bytes: found.bytes,
-      local: true,
+      local: !isNetworkPath(file),
       prefs: {
         linkAboveBytes: prefs.linkAboveBytes,
         sounds: prefs.sounds,
@@ -207,6 +214,12 @@ export class MediaService {
   async relink(key: string, file: string): Promise<MediaStatus> {
     const record = await this.#record(key);
     const { inspector, assets } = this.#options;
+    if (isNetworkPath(file)) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'Files on a network share cannot be linked; copy the file instead.',
+      );
+    }
     const { facts, bytes } = await inspector.inspect(file);
     const type = linkTypeOf(facts);
     if (type === null || !readAsItIs(facts, bytes)) {
@@ -215,11 +228,21 @@ export class MediaService {
         'That file has to be converted, so it cannot be linked.',
       );
     }
-    // A video stays a video and a sound a sound (a Matroska file may be either).
-    if (record.type !== 'mkv' && (facts.video === null) !== isSoundOnly(record.type)) {
+    // A video stays a video and a sound a sound (records made before this was kept are told by their kind of file).
+    const wasVideo = record.video ?? !isSoundOnly(record.type);
+    if (
+      (record.video !== undefined || record.type !== 'mkv') &&
+      (facts.video !== null) !== wasVideo
+    ) {
       throw new OrdError('BAD_REQUEST', 'That is not the same kind of file.');
     }
-    await assets.links.relink(key, file, { type, durationMs: facts.durationMs });
+    // The file must be one that can be indexed before the link is changed: a failure leaves the link as it was.
+    if (hasIndex(type)) await assets.media.index(file, key, false);
+    await assets.links.relink(key, file, {
+      type,
+      durationMs: facts.durationMs,
+      video: facts.video !== null,
+    });
     if (hasIndex(type)) await assets.media.index(file, key, true);
     const folder = path.dirname(file);
     if (!this.#relinkedFolders.includes(folder)) this.#relinkedFolders.push(folder);
@@ -230,6 +253,10 @@ export class MediaService {
   async acceptChange(key: string): Promise<MediaStatus> {
     const record = await this.#record(key);
     const { inspector, assets } = this.#options;
+    const print = await fingerprintOf(record.path);
+    if (isStillWriting(print.mtimeMs, this.#now())) {
+      throw new OrdError('IN_USE', 'This file is still being written.');
+    }
     const { facts, bytes } = await inspector.inspect(record.path);
     const type = linkTypeOf(facts);
     if (type === null || !readAsItIs(facts, bytes)) {
@@ -238,7 +265,12 @@ export class MediaService {
         'The changed file has to be converted, so it cannot be linked. Relink another file, or import it again.',
       );
     }
-    await assets.links.acceptChange(key, { type, durationMs: facts.durationMs });
+    if (hasIndex(type)) await assets.media.index(record.path, key, false);
+    await assets.links.acceptChange(key, {
+      type,
+      durationMs: facts.durationMs,
+      video: facts.video !== null,
+    });
     if (hasIndex(type)) await assets.media.index(record.path, key, true);
     return (await this.status([key]))[0]!;
   }
@@ -246,7 +278,7 @@ export class MediaService {
   /** Forgets the registration of the linked file `key` (the original is not touched). */
   async removeLink(key: string): Promise<void> {
     await this.#record(key);
-    await this.#options.assets.links.remove(key);
+    await this.#options.assets.removeLink(key);
   }
 
   /**
@@ -278,12 +310,27 @@ export class MediaService {
     return assets.files.file(await assets.info(key));
   }
 
+  /** What the linked file `key` holds, as registered (its size and the two ends' hashes); null when it is not registered. */
+  async #versionOf(key: string): Promise<string | null> {
+    const record = await this.#options.assets.links.link(key);
+    return record === null
+      ? null
+      : `${record.bytes}:${record.head.slice(0, 16)}:${record.tail.slice(0, 16)}`;
+  }
+
   /** The state of the files `keys`; a file the library holds is always `ok`. */
   async status(keys: readonly string[]): Promise<MediaStatus[]> {
     const result: MediaStatus[] = [];
     for (const key of keys) {
       if (!isLinkKey(key)) {
-        result.push({ key, state: 'ok', note: null, displayPath: null, indexed: true });
+        result.push({
+          key,
+          state: 'ok',
+          note: null,
+          displayPath: null,
+          indexed: true,
+          version: null,
+        });
         continue;
       }
       const look = await this.#options.assets.links.look(key);
@@ -295,6 +342,7 @@ export class MediaService {
         note: readable ? null : look.note,
         displayPath: look.displayPath === '' ? null : look.displayPath,
         indexed: await this.#options.indexed(key),
+        version: await this.#versionOf(key),
       });
     }
     return result;
