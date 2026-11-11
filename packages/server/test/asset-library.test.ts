@@ -194,7 +194,7 @@ describe('the asset library', () => {
     big.set(solidPng(1, 1, [0, 0, 0, 255]));
     await expect(library().addFile(await file('big.png', big), PICTURES)).rejects.toMatchObject({
       code: 'UNSUPPORTED_TYPE',
-      message: expect.stringMatching(/larger than 20 MB/),
+      message: expect.stringMatching(/larger than 128 MB/),
     });
     await expect(library().addFile(path.join(root, 'missing.png'), PICTURES)).rejects.toMatchObject(
       { code: 'NOT_FOUND' },

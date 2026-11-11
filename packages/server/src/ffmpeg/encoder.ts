@@ -37,7 +37,7 @@ const ERROR_LENGTH = 600;
 type FfmpegProcess = ChildProcessByStdio<Writable, null, Readable>;
 
 /** Replaces the paths in a line of ffmpeg's output by `<path>` (messages are shown to the user). */
-function withoutPaths(line: string, known: readonly string[]): string {
+export function withoutPaths(line: string, known: readonly string[]): string {
   let text = line;
   for (const file of [...known].sort((a, b) => b.length - a.length)) {
     if (file !== '') text = text.split(file).join('<path>');

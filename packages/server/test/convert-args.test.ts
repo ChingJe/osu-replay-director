@@ -1,0 +1,465 @@
+import type { FfmpegMediaSupport, MediaFacts, VideoFacts } from '@ord/core';
+import { describe, expect, it } from 'vitest';
+import {
+  constantFrameRate,
+  convertArguments,
+  convertedKind,
+  hasFpsMode,
+  convertedSize,
+  pictureFit,
+} from '../src/media/convert-args.ts';
+import type { ConvertRequest } from '../src/media/convert-args.ts';
+
+const ALL_TOOLS: FfmpegMediaSupport = {
+  filters: { zscale: true, tonemap: true, bwdif: true, amix: true },
+  encoders: { libx264: true, libopenh264: false, aac: true },
+  heic: true,
+  ffprobe: null,
+};
+
+function video(over: Partial<VideoFacts> = {}): VideoFacts {
+  return {
+    codec: 'h264',
+    codecId: 'avc1',
+    codecName: 'H.264',
+    profile: 100,
+    profileName: 'High',
+    level: '4.0',
+    storedWidth: 1920,
+    storedHeight: 1080,
+    width: 1920,
+    height: 1080,
+    orientation: 0,
+    unsupportedTurn: false,
+    bitDepth: 8,
+    chroma: '4:2:0',
+    progressive: true,
+    colour: null,
+    dolbyVision: false,
+    alpha: false,
+    frameRate: { average: 30, min: 30, max: 30, variable: false },
+    frames: 300,
+    encrypted: false,
+    packed: false,
+    ...over,
+  };
+}
+
+type SoundFacts = MediaFacts['sounds'][number];
+
+function sound(index: number, over: Partial<SoundFacts> = {}): SoundFacts {
+  return {
+    index,
+    codec: 'aac',
+    codecId: 'mp4a',
+    codecName: 'AAC LC',
+    direct: true,
+    channels: 2,
+    sampleRate: 48_000,
+    bitDepth: null,
+    name: null,
+    language: null,
+    encrypted: false,
+    ...over,
+  };
+}
+
+function facts(over: Partial<MediaFacts> = {}): MediaFacts {
+  return {
+    kind: 'video',
+    container: 'mov',
+    fragmented: false,
+    durationMs: 10_000,
+    video: video(),
+    sounds: [sound(0)],
+    image: null,
+    problem: null,
+    ...over,
+  };
+}
+
+function request(over: Partial<ConvertRequest> & { facts?: MediaFacts } = {}): ConvertRequest {
+  return {
+    facts: facts(),
+    input: 'in.mov',
+    output: 'out.mp4',
+    options: { quality: 'balanced', size: 'full', sounds: { mode: 'each' } },
+    tools: ALL_TOOLS,
+    encoder: 'libx264',
+    ...over,
+  };
+}
+
+/** The value after the option `name` in `args`. */
+function after(args: readonly string[], name: string): string | undefined {
+  const at = args.indexOf(name);
+  return at < 0 ? undefined : args[at + 1];
+}
+
+const filterOf = (args: readonly string[]): string[] => (after(args, '-vf') ?? '').split(',');
+
+describe('video conversion arguments', () => {
+  it('makes an H.264 MP4 at the balanced quality with a key frame every second', () => {
+    const args = convertArguments(request());
+    expect(args.slice(0, 7)).toEqual([
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-nostats',
+      '-progress',
+      'pipe:1',
+      '-y',
+    ]);
+    expect(after(args, '-i')).toBe('in.mov');
+    expect(args.at(-1)).toBe('out.mp4');
+    expect(after(args, '-c:v')).toBe('libx264');
+    expect(after(args, '-preset')).toBe('medium');
+    expect(after(args, '-crf')).toBe('20');
+    expect(after(args, '-profile:v')).toBe('high');
+    expect(after(args, '-bf')).toBe('2');
+    expect(after(args, '-pix_fmt')).toBe('yuv420p');
+    expect(after(args, '-g')).toBe('30');
+    expect(after(args, '-keyint_min')).toBe('30');
+    expect(after(args, '-sc_threshold')).toBe('0');
+    expect(after(args, '-fps_mode')).toBe('passthrough');
+    expect(after(args, '-movflags')).toBe('+faststart');
+    expect(after(args, '-map_metadata')).toBe('-1');
+    // The picture needs no scaling, tone mapping or deinterlacing.
+    expect(filterOf(args)).toEqual(['format=yuv420p']);
+    expect(args).not.toContain('-colorspace');
+  });
+
+  it('takes the quality: efficient is faster and smaller, high is slower and larger', () => {
+    const quality = (name: 'efficient' | 'balanced' | 'high') =>
+      convertArguments(
+        request({ options: { quality: name, size: 'full', sounds: { mode: 'each' } } }),
+      );
+    expect([after(quality('efficient'), '-preset'), after(quality('efficient'), '-crf')]).toEqual([
+      'faster',
+      '23',
+    ]);
+    expect([after(quality('high'), '-preset'), after(quality('high'), '-crf')]).toEqual([
+      'slow',
+      '17',
+    ]);
+  });
+
+  it('maps HDR to standard range with zscale and tonemap, and tags the result as BT.709', () => {
+    const hlg = facts({
+      video: video({
+        codec: 'hevc',
+        colour: { primaries: 9, transfer: 18, matrix: 9, fullRange: false },
+      }),
+    });
+    const args = convertArguments(request({ facts: hlg }));
+    expect(filterOf(args).join(',')).toBe(
+      'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,' +
+        'zscale=t=bt709:m=bt709:r=tv,format=yuv420p',
+    );
+    expect(after(args, '-colorspace')).toBe('bt709');
+    expect(after(args, '-color_primaries')).toBe('bt709');
+    expect(after(args, '-color_trc')).toBe('bt709');
+  });
+
+  it('still converts HDR with a build that has no zscale, tagged as standard range', () => {
+    const pq = facts({
+      video: video({ colour: { primaries: 9, transfer: 16, matrix: 9, fullRange: false } }),
+    });
+    const tools = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, zscale: false } };
+    const args = convertArguments(request({ facts: pq, tools }));
+    expect(filterOf(args)).toEqual(['scale=out_color_matrix=bt709:out_range=tv', 'format=yuv420p']);
+    expect(after(args, '-color_trc')).toBe('bt709');
+  });
+
+  it("applies the rotation tag by ffmpeg's own autorotate and scales by the size shown", () => {
+    // 1080 x 1920 shown, stored as 1920 x 1080 with a tag: no filter of ours, no -noautorotate.
+    const phone = facts({
+      video: video({
+        width: 1080,
+        height: 1920,
+        storedWidth: 1920,
+        storedHeight: 1080,
+        orientation: 5,
+      }),
+    });
+    const args = convertArguments(request({ facts: phone }));
+    expect(args).not.toContain('-noautorotate');
+    expect(filterOf(args)).toEqual(['format=yuv420p']);
+  });
+
+  it('makes a variable frame rate constant at a usual rate, or at the average', () => {
+    const vfr = (average: number) =>
+      convertArguments(
+        request({
+          facts: facts({
+            video: video({ frameRate: { average, min: 12, max: 60, variable: true } }),
+          }),
+        }),
+      );
+    const a = vfr(29.98);
+    expect([after(a, '-fps_mode'), after(a, '-r'), after(a, '-g')]).toEqual([
+      'cfr',
+      '30000/1001',
+      '30',
+    ]);
+    const b = vfr(47.3);
+    expect([after(b, '-fps_mode'), after(b, '-r'), after(b, '-g')]).toEqual(['cfr', '47.3', '47']);
+    const c = vfr(59.9);
+    expect(after(c, '-r')).toBe('60000/1001');
+    expect(constantFrameRate(24).fraction).toBe('24');
+    expect(constantFrameRate(23.98).fraction).toBe('24000/1001');
+  });
+
+  it('converts a video faster than 240 fps to 240 fps even when the rate is constant', () => {
+    const fast = facts({
+      video: video({ frameRate: { average: 480, min: 480, max: 480, variable: false } }),
+    });
+    const args = convertArguments(request({ facts: fast }));
+    expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
+      'cfr',
+      '240',
+      '240',
+    ]);
+  });
+
+  it('deinterlaces first, with bwdif when the build has it and yadif otherwise', () => {
+    const interlaced = facts({ video: video({ progressive: false }) });
+    expect(filterOf(convertArguments(request({ facts: interlaced })))[0]).toBe(
+      'bwdif=mode=send_frame',
+    );
+    const tools = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, bwdif: false } };
+    expect(filterOf(convertArguments(request({ facts: interlaced, tools })))[0]).toBe(
+      'yadif=mode=0',
+    );
+  });
+
+  it('scales a video larger than 3,840 pixels down, and halves on request, always to even sides', () => {
+    const big = facts({ video: video({ width: 7680, height: 4320 }) });
+    expect(filterOf(convertArguments(request({ facts: big })))[0]).toBe(
+      'scale=3840:2160:flags=lanczos',
+    );
+    const half = convertArguments(
+      request({ options: { quality: 'balanced', size: 'half', sounds: { mode: 'each' } } }),
+    );
+    expect(filterOf(half)[0]).toBe('scale=960:540:flags=lanczos');
+    // Odd sides are made even even when nothing else changes.
+    const odd = facts({ video: video({ width: 1281, height: 721 }) });
+    expect(filterOf(convertArguments(request({ facts: odd })))[0]).toBe(
+      'scale=1282:722:flags=lanczos',
+    );
+    expect(convertedSize({ width: 3840, height: 2160 }, false)).toEqual({
+      width: 3840,
+      height: 2160,
+    });
+    // Past the limit it is scaled into it first, and then halved.
+    expect(convertedSize({ width: 2160, height: 7680 }, true)).toEqual({
+      width: 540,
+      height: 1920,
+    });
+    expect(convertedSize({ width: 2160, height: 7680 }, false)).toEqual({
+      width: 1080,
+      height: 3840,
+    });
+  });
+
+  it('writes sound as AAC at 192 kb/s and 48 kHz, each track on its own, and mixes 5.1 down to stereo', () => {
+    const args = convertArguments(request());
+    expect(
+      args.filter((arg, index) => arg === '-map' && args[index + 1]?.startsWith('0:')),
+    ).toHaveLength(2);
+    expect(after(args, '-c:a')).toBe('aac');
+    expect(after(args, '-b:a')).toBe('192k');
+    expect(after(args, '-ar')).toBe('48000');
+    expect(args).not.toContain('-ac');
+    const surround = facts({ sounds: [sound(0, { channels: 6 })] });
+    expect(after(convertArguments(request({ facts: surround })), '-ac')).toBe('2');
+  });
+
+  it('chooses the sound tracks: each, one, all mixed into one, or none', () => {
+    const two = facts({ sounds: [sound(0), sound(1, { channels: 1 })] });
+    const maps = (sounds: ConvertRequest['options']['sounds'], tools = ALL_TOOLS) => {
+      const args = convertArguments(
+        request({ facts: two, options: { quality: 'balanced', size: 'full', sounds }, tools }),
+      );
+      return args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []));
+    };
+    expect(maps({ mode: 'each' })).toEqual(['0:v:0', '0:a:0', '0:a:1']);
+    expect(maps({ mode: 'one', index: 1 })).toEqual(['0:v:0', '0:a:1']);
+    expect(maps({ mode: 'none' })).toEqual(['0:v:0']);
+    const mixed = convertArguments(
+      request({
+        facts: two,
+        options: { quality: 'balanced', size: 'full', sounds: { mode: 'mixed' } },
+      }),
+    );
+    expect(after(mixed, '-filter_complex')).toBe(
+      '[0:a:0]aresample=48000,aformat=channel_layouts=stereo[s0];' +
+        '[0:a:1]aresample=48000,aformat=channel_layouts=stereo[s1];[s0][s1]amix=inputs=2:normalize=0[mixed]',
+    );
+    expect(maps({ mode: 'mixed' })).toEqual(['0:v:0', '[mixed]']);
+    // A build without amix keeps the tracks apart.
+    const noMix = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, amix: false } };
+    expect(maps({ mode: 'mixed' }, noMix)).toEqual(['0:v:0', '0:a:0', '0:a:1']);
+    const none = convertArguments(
+      request({
+        facts: two,
+        options: { quality: 'balanced', size: 'full', sounds: { mode: 'none' } },
+      }),
+    );
+    expect(none).toContain('-an');
+  });
+
+  it('uses the encoders the build has: hardware ones by their own quality settings', () => {
+    const nvenc = convertArguments(request({ encoder: 'h264_nvenc' }));
+    expect([after(nvenc, '-c:v'), after(nvenc, '-cq'), after(nvenc, '-rc')]).toEqual([
+      'h264_nvenc',
+      '20',
+      'vbr',
+    ]);
+    const openh264 = convertArguments(request({ encoder: 'libopenh264' }));
+    expect(after(openh264, '-c:v')).toBe('libopenh264');
+    // 1920 x 1080 x 30 fps x 0.08 bits.
+    expect(after(openh264, '-b:v')).toBe(String(Math.round(1920 * 1080 * 30 * 0.08)));
+    expect(openh264).not.toContain('-crf');
+  });
+
+  it('knows nothing of a file only ffmpeg reads, and lets ffmpeg size and time its frames', () => {
+    const avi = facts({ kind: 'other', container: 'avi', video: null, sounds: [] });
+    const args = convertArguments(request({ facts: avi }));
+    expect(after(args, '-vf')?.split(',format=')[0]).toBe(
+      "scale=w='trunc(min(1,3840/max(iw,ih))*iw/2)*2':h='trunc(min(1,3840/max(iw,ih))*ih/2)*2'",
+    );
+    expect(after(args, '-force_key_frames')).toBe('expr:gte(t,n_forced*1)');
+    expect(args).not.toContain('-g');
+    expect(args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []))).toEqual([
+      '0:v:0',
+      '0:a?',
+    ]);
+  });
+});
+
+describe('sound and picture conversion arguments', () => {
+  it('turns a long WAV into an M4A with no picture', () => {
+    const wav = facts({
+      kind: 'audio',
+      container: 'wav',
+      video: null,
+      sounds: [sound(0, { codec: 'pcm', codecName: 'PCM', channels: 1, sampleRate: 8000 })],
+    });
+    expect(convertedKind(wav)).toBe('m4a');
+    const args = convertArguments(request({ facts: wav, input: 'in.wav', output: 'out.m4a' }));
+    expect(args).toContain('-vn');
+    expect(after(args, '-map')).toBe('0:a:0');
+    expect(after(args, '-c:a')).toBe('aac');
+    expect(args.at(-1)).toBe('out.m4a');
+    expect(args).not.toContain('-c:v');
+  });
+
+  it('turns a HEIC photo into one PNG frame, scaled into the limits of pictures', () => {
+    const photo = facts({
+      kind: 'image',
+      container: 'heif',
+      video: null,
+      sounds: [],
+      image: {
+        format: 'heif',
+        width: 8064,
+        height: 6048,
+        frames: 1,
+        sequence: false,
+        colour: null,
+      },
+    });
+    expect(convertedKind(photo)).toBe('png');
+    const args = convertArguments(request({ facts: photo, input: 'in.heic', output: 'out.png' }));
+    expect(after(args, '-frames:v')).toBe('1');
+    expect(after(args, '-c:v')).toBe('png');
+    // 8,064 x 6,048 is 48.8 million pixels: past the 40 million pixels of a picture.
+    const fit = pictureFit(8064, 6048);
+    expect(fit).toBeCloseTo(Math.sqrt(40_000_000 / (8064 * 6048)), 6);
+    expect(filterOf(args)).toEqual([
+      `scale=${Math.floor(8064 * fit)}:${Math.floor(6048 * fit)}:flags=lanczos`,
+      'format=rgb24',
+    ]);
+    expect(pictureFit(4000, 3000)).toBe(1);
+    expect(pictureFit(20000, 100)).toBeCloseTo(8192 / 20000, 6);
+  });
+
+  it('converts the colors of a wide-gamut picture to sRGB when the build can', () => {
+    const p3 = facts({
+      kind: 'image',
+      container: 'heif',
+      video: null,
+      sounds: [],
+      image: {
+        format: 'heif',
+        width: 4000,
+        height: 3000,
+        frames: 1,
+        sequence: false,
+        colour: { primaries: 12, transfer: 13, matrix: 0, fullRange: true },
+      },
+    });
+    const args = convertArguments(request({ facts: p3 }));
+    expect(filterOf(args).join(',')).toBe(
+      'zscale=t=linear:npl=100,zscale=p=bt709,zscale=t=iec61966-2-1:m=bt709:r=full,format=rgb24',
+    );
+  });
+
+  it('turns an animated picture into a video without sound', () => {
+    const animated = facts({
+      kind: 'image',
+      container: 'avif',
+      video: null,
+      sounds: [],
+      image: { format: 'avif', width: 100, height: 100, frames: 10, sequence: true, colour: null },
+    });
+    expect(convertedKind(animated)).toBe('mp4');
+    expect(convertArguments(request({ facts: animated }))).toContain('-an');
+  });
+});
+
+describe('the sound bitrate and the frame rate option', () => {
+  it('gives a mono track half the bitrate of a stereo one, each by its own place in the output', () => {
+    const mixedKinds = facts({ sounds: [sound(0), sound(1, { channels: 1 })] });
+    const args = convertArguments(request({ facts: mixedKinds }));
+    expect(after(args, '-b:a')).toBe('192k');
+    expect(after(args, '-b:a:1')).toBe('96k');
+    expect(args).not.toContain('-b:a:0');
+    // One mono track chosen alone, and a mixed track, which is stereo.
+    const one = convertArguments(
+      request({
+        facts: mixedKinds,
+        options: { quality: 'balanced', size: 'full', sounds: { mode: 'one', index: 1 } },
+      }),
+    );
+    expect(after(one, '-b:a:0')).toBe('96k');
+    const mixed = convertArguments(
+      request({
+        facts: mixedKinds,
+        options: { quality: 'balanced', size: 'full', sounds: { mode: 'mixed' } },
+      }),
+    );
+    expect(mixed).not.toContain('-b:a:0');
+    const wav = facts({
+      kind: 'audio',
+      container: 'wav',
+      video: null,
+      sounds: [sound(0, { codec: 'pcm', codecName: 'PCM', channels: 1, sampleRate: 8000 })],
+    });
+    expect(after(convertArguments(request({ facts: wav })), '-b:a:0')).toBe('96k');
+  });
+
+  it('says -vsync to an ffmpeg that is older than 5.1, which does not know -fps_mode', () => {
+    expect(hasFpsMode('6.1.1')).toBe(true);
+    expect(hasFpsMode('5.1')).toBe(true);
+    expect(hasFpsMode('5.0.3')).toBe(false);
+    expect(hasFpsMode('4.4.2')).toBe(false);
+    expect(hasFpsMode('N-118000-g1234567')).toBe(true);
+    expect(hasFpsMode(null)).toBe(true);
+    const old = convertArguments(request({ version: '4.4.2' }));
+    expect(after(old, '-vsync')).toBe('passthrough');
+    expect(old).not.toContain('-fps_mode');
+    expect(after(convertArguments(request()), '-fps_mode')).toBe('passthrough');
+  });
+});

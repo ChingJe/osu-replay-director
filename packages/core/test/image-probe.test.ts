@@ -256,7 +256,7 @@ describe('probeImage', () => {
     expect(problem(makeGif(1, 1, PALETTE, frames))).toMatch(/1000 frames/);
     const big = new Uint8Array(IMAGE_LIMITS.bytes + 1);
     big.set(solidPng(1, 1, RED));
-    expect(problem(big)).toMatch(/larger than 20 MB/);
+    expect(problem(big)).toMatch(/larger than 128 MB/);
   });
 
   it('answers every cut-short or garbled file with a refusal, never an exception', () => {

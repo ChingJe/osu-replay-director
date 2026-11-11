@@ -10,13 +10,13 @@ export const IMAGE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
 
 /**
- * The largest picture taken: a file of 20 MB, 8,192 pixels a side and 40 million pixels in all
+ * The largest picture taken: a file of 128 MB (a 12-megapixel photo converted to PNG is 15 to 25 MB), 8,192 pixels a side and 40 million pixels in all
  * (a full frame of a 4K video still fits), and an animation of 1,000 frames of 1,000 million
  * pixels in all (480 frames of 1080p, or 1,000 of 1,000×1,000), which bounds the work of
  * decoding every frame of it.
  */
 export const IMAGE_LIMITS = Object.freeze({
-  bytes: 20 * 1024 * 1024,
+  bytes: 128 * 1024 * 1024,
   side: 8192,
   pixels: 40_000_000,
   frames: 1000,

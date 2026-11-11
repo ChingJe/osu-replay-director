@@ -26,6 +26,7 @@ import type {
   SoundChoice,
   Verdict,
 } from './inspection.ts';
+import { estimatesFor } from './estimate.ts';
 import { MEDIA_LIMITS } from './limits.ts';
 
 export interface JudgeEnv {
@@ -222,6 +223,16 @@ function impliedPixels(video: VideoFacts): { depth: boolean; chroma: boolean } {
   }
 }
 
+/** Whether the picture is HDR (PQ, HLG, Dolby Vision) or wide gamut (BT.2020 primaries): converting maps it to standard range. */
+export function isHdrVideo(video: VideoFacts): boolean {
+  const colour = video.colour;
+  return (
+    video.dolbyVision ||
+    (colour?.transfer != null && HDR_TRANSFERS.has(colour.transfer)) ||
+    colour?.primaries === WIDE_PRIMARIES
+  );
+}
+
 /** The fact about the colour, and whether the picture is HDR or wide gamut. */
 function colourFact(
   video: VideoFacts,
@@ -231,10 +242,7 @@ function colourFact(
   const depth = video.bitDepth ?? (implied.depth ? 8 : null);
   const chroma = video.chroma ?? (implied.chroma ? '4:2:0' : null);
   const colour = video.colour;
-  const hdr =
-    video.dolbyVision ||
-    (colour?.transfer != null && HDR_TRANSFERS.has(colour.transfer)) ||
-    colour?.primaries === WIDE_PRIMARIES;
+  const hdr = isHdrVideo(video);
   const label = video.dolbyVision
     ? 'Dolby Vision'
     : colour?.transfer === 16
@@ -351,49 +359,6 @@ function alsoFor(video: VideoFacts): string[] {
   }
   if (video.alpha) also.push('Transparency dropped');
   return also;
-}
-
-/** The bits a pixel takes in the converted file at each quality (an average over usual footage). */
-const BITS_PER_PIXEL: Readonly<Record<ConvertQuality, number>> = {
-  efficient: 0.05,
-  balanced: 0.08,
-  high: 0.14,
-};
-/** How much faster or slower than the balanced quality each one converts. */
-const SPEED_FACTOR: Readonly<Record<ConvertQuality, number>> = {
-  efficient: 1.6,
-  balanced: 1,
-  high: 0.5,
-};
-/** Pixels a second a computer converts at the balanced quality, before this one has been measured (a cautious guess). */
-const DEFAULT_PIXELS_PER_SECOND = 4_000_000;
-const SOUND_BITS_PER_SECOND = 192_000;
-
-function estimatesFor(facts: MediaFacts, env: JudgeEnv) {
-  const seconds = (facts.durationMs ?? 0) / 1000;
-  const video = facts.video;
-  const fit =
-    video === null ? 1 : Math.min(1, MEDIA_LIMITS.side / Math.max(video.width, video.height));
-  const pixels = video === null ? 0 : video.width * fit * (video.height * fit);
-  const fps = Math.min(video?.frameRate?.average ?? 30, MEDIA_LIMITS.fps);
-  const speed = env.convertPixelsPerSecond ?? DEFAULT_PIXELS_PER_SECOND;
-  const make = (quality: ConvertQuality, half: boolean) => {
-    const size = half ? pixels / 4 : pixels;
-    const pixelRate = Math.max(size * fps, 1);
-    return {
-      seconds: Math.ceil((seconds * pixelRate) / (speed * SPEED_FACTOR[quality]) + 1),
-      bytes: Math.round(
-        (size * fps * BITS_PER_PIXEL[quality] * seconds +
-          facts.sounds.length * SOUND_BITS_PER_SECOND * seconds) /
-          8,
-      ),
-    };
-  };
-  const both = (quality: ConvertQuality) => ({
-    full: make(quality, false),
-    half: make(quality, true),
-  });
-  return { efficient: both('efficient'), balanced: both('balanced'), high: both('high') };
 }
 
 /** The name of what a conversion makes of a file, e.g. `HEVC HDR MOV → H.264 SDR MP4`. */
@@ -643,7 +608,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
       ? {
           label: labelFor(facts, hdr),
           also: video === null ? [] : alsoFor(video),
-          estimates: estimatesFor(facts, env),
+          estimates: estimatesFor(facts, env.convertPixelsPerSecond),
         }
       : null,
     linkable,

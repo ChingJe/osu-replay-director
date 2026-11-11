@@ -24,10 +24,15 @@ export interface ImportProgress {
   remainingMs: number | null;
 }
 
-/** How an import job ended: the file it added to the library, or why it did not (`CANCELLED` for a job the user cancelled). */
+/**
+ * How an import job ended: the file it added to the library, or why it did not (`CANCELLED` for
+ * a job the user cancelled). `speed` is how many pixels a second this computer converted at the
+ * balanced quality, when the job converted the file and ran long enough to tell (the page keeps it
+ * for the next estimate); null otherwise.
+ */
 export type ImportDone =
-  | { jobId: string; asset: AssetInfo; error: null }
-  | { jobId: string; asset: null; error: IpcError };
+  | { jobId: string; asset: AssetInfo; error: null; speed: number | null }
+  | { jobId: string; asset: null; error: IpcError; speed: null };
 
 export interface MediaEvents {
   /** An import job moved on. */

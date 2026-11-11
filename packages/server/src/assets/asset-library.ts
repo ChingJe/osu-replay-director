@@ -35,6 +35,7 @@ import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
+import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
@@ -226,6 +227,50 @@ export class AssetLibrary {
       }
       return this.#named(asset, file, bytes.length);
     });
+  }
+
+  /**
+   * Adds `temporary`, a file the application made in the folder (the output of a conversion):
+   * hashed, checked like any file of its kind (so that what a conversion made is read as it is,
+   * or the conversion failed) and renamed to its place, or removed when the folder already has the
+   * same file. `name` is the name shown for it. CANCELLED when `options.signal` is aborted.
+   */
+  async addConverted(
+    temporary: string,
+    name: string,
+    types: readonly AssetType[],
+    options: AddOptions = {},
+  ): Promise<AssetInfo> {
+    try {
+      const kind = assetTypeOfBytes(await readHead(temporary));
+      const { sha256, bytes } = await hashFile(temporary);
+      options.progress?.('indexing', null);
+      let type: AssetType;
+      if (kind !== null && isVideoType(kind)) {
+        type = await untilAborted(
+          checkMediaFile(temporary, sha256, this.media).then((checked) => checked.type),
+          options.signal,
+        );
+      } else if (kind === 'png') {
+        type = (await checkImage(await readLimited(temporary, IMAGE_LIMITS.bytes))).type;
+      } else {
+        throw new OrdError(
+          'UNSUPPORTED_TYPE',
+          'The conversion made a file of a kind not used here.',
+        );
+      }
+      refuseOther(type, types);
+      throwIfAborted(options.signal);
+      const asset = { sha256, type };
+      return await this.exclusive(async () => {
+        if (!(await this.files.claim(asset, bytes))) {
+          await rename(temporary, this.files.file(asset));
+        }
+        return this.#named(asset, name, bytes);
+      });
+    } finally {
+      await rm(temporary, { force: true });
+    }
   }
 
   /**

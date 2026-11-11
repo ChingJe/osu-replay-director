@@ -365,6 +365,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const imports = new ImportJobs({
     assets,
     folder: () => roots.assets,
+    inspector: media,
+    ffmpeg,
     progress: (progress) => emit('media.importProgress', progress),
     done: (done) => emit('media.importDone', done),
   });

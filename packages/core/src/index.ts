@@ -291,12 +291,13 @@ export type {
 export { parseRecords, videoPageOf } from './media/index-file/pages.ts';
 export type { RecordPage, VideoPage } from './media/index-file/pages.ts';
 export { fromBase64, toBase64 } from './media/index-file/base64.ts';
-export { judgeMedia } from './media/judge.ts';
+export { isHdrVideo, judgeMedia } from './media/judge.ts';
 export type { JudgeEnv } from './media/judge.ts';
+export { BITS_PER_PIXEL, measuredPixelsPerSecond } from './media/estimate.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
 export type { FfmpegMediaSupport } from './media/capabilities.ts';
-export type { MediaFacts, Orientation } from './media/facts.ts';
-export type { MediaJudgement } from './media/inspection.ts';
+export type { MediaFacts, Orientation, VideoFacts } from './media/facts.ts';
+export type { ConvertQuality, MediaJudgement, SoundChoice } from './media/inspection.ts';
 export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
 export { readAudio } from './sound/probe.ts';

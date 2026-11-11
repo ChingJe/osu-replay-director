@@ -1,25 +1,48 @@
 import { appendFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ImportDone, ImportProgress } from '@ord/core';
+import { NO_FFMPEG_MEDIA } from '@ord/core';
+import type { FfmpegInfo, ImportDone, ImportProgress } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { diskName, requireSpace, sizeText } from '../src/media/disk-space.ts';
 import { ImportJobs, remainingFor } from '../src/media/import-jobs.ts';
+import type { ImportRequest } from '../src/media/import-jobs.ts';
+import { inProcessChecks } from '../src/assets/media-check.ts';
 import { Lane } from '../src/media/lane.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const NO_FFMPEG: FfmpegInfo = {
+  found: false,
+  path: null,
+  userChosen: false,
+  version: null,
+  encoders: [],
+  aac: false,
+  media: NO_FFMPEG_MEDIA,
+};
 
 let root: string;
 let folder: string;
 let progress: ImportProgress[];
 let done: ImportDone[];
 
+/** What a job takes besides the file: the choices of a conversion, with their defaults. */
+const COPY: Omit<ImportRequest, 'file'> = {
+  store: 'copy',
+  quality: 'balanced',
+  size: 'full',
+  sounds: { mode: 'each' },
+};
+
 function setup(freeSpace?: (folder: string) => Promise<number | null>) {
   const assets = new AssetLibrary({ folder: () => folder, inUse: async () => [] });
   const jobs = new ImportJobs({
     assets,
     folder: () => folder,
+    inspector: inProcessChecks,
+    ffmpeg: { status: async () => NO_FFMPEG, testEncoders: async () => NO_FFMPEG },
     progress: (entry) => progress.push(entry),
     done: (entry) => done.push(entry),
     ...(freeSpace === undefined ? {} : { freeSpace }),
@@ -53,7 +76,7 @@ describe('import jobs', () => {
   it('copies a video into the library and reports each stage and the end', async () => {
     const { jobs } = setup();
     const { file, bytes } = await video('clip.mp4');
-    const id = jobs.start({ file, store: 'copy' });
+    const id = jobs.start({ file, ...COPY });
     expect(jobs.running).toBe(1);
     await jobs.idle();
     expect(jobs.running).toBe(0);
@@ -61,6 +84,7 @@ describe('import jobs', () => {
       {
         jobId: id,
         error: null,
+        speed: null,
         asset: {
           sha256: sha256Hex(bytes),
           type: 'mp4',
@@ -81,8 +105,8 @@ describe('import jobs', () => {
   it('keeps the file once when the same one is imported twice', async () => {
     const { jobs } = setup();
     const { file, bytes } = await video('clip.mp4');
-    jobs.start({ file, store: 'copy' });
-    jobs.start({ file, store: 'copy' });
+    jobs.start({ file, ...COPY });
+    jobs.start({ file, ...COPY });
     await jobs.idle();
     expect(done.map((entry) => entry.asset?.sha256)).toEqual([sha256Hex(bytes), sha256Hex(bytes)]);
     expect(await folderEntries()).toEqual([`${sha256Hex(bytes)}.mp4`]);
@@ -92,7 +116,7 @@ describe('import jobs', () => {
     const { jobs } = setup();
     const file = path.join(root, 'notes.mp4');
     await writeFile(file, 'not a movie at all');
-    jobs.start({ file, store: 'copy' });
+    jobs.start({ file, ...COPY });
     await jobs.idle();
     expect(done[0]).toMatchObject({ asset: null, error: { code: 'UNSUPPORTED_TYPE' } });
     expect(await folderEntries()).toEqual([]);
@@ -100,7 +124,7 @@ describe('import jobs', () => {
 
   it('fails a file that is not there', async () => {
     const { jobs } = setup();
-    jobs.start({ file: path.join(root, 'missing.mp4'), store: 'copy' });
+    jobs.start({ file: path.join(root, 'missing.mp4'), ...COPY });
     await jobs.idle();
     expect(done[0]).toMatchObject({ asset: null, error: { code: 'NOT_FOUND' } });
   });
@@ -109,8 +133,8 @@ describe('import jobs', () => {
     const { jobs } = setup();
     const first = await video('a.mp4', 20);
     const second = await video('b.mp4', 30);
-    const a = jobs.start({ file: first.file, store: 'copy' });
-    const b = jobs.start({ file: second.file, store: 'copy' });
+    const a = jobs.start({ file: first.file, ...COPY });
+    const b = jobs.start({ file: second.file, ...COPY });
     await jobs.idle();
     expect(done.map((entry) => entry.jobId)).toEqual([a, b]);
     // While the first is copied the second only waits.
@@ -129,7 +153,7 @@ describe('import jobs', () => {
       file,
       makeMp4({ samples: [{ size: 4 * 1024 * 1024, duration: 40, key: true }] }),
     );
-    const id = jobs.start({ file, store: 'copy' });
+    const id = jobs.start({ file, ...COPY });
     // The first report of the copy comes after the first megabyte.
     const copying = new Promise<void>((resolve) => {
       const timer = setInterval(() => {
@@ -146,6 +170,7 @@ describe('import jobs', () => {
       {
         jobId: id,
         asset: null,
+        speed: null,
         error: { code: 'CANCELLED', message: 'The import was cancelled.' },
       },
     ]);
@@ -157,8 +182,8 @@ describe('import jobs', () => {
     const { jobs } = setup();
     const first = await video('a.mp4');
     const second = await video('b.mp4', 30);
-    const a = jobs.start({ file: first.file, store: 'copy' });
-    const b = jobs.start({ file: second.file, store: 'copy' });
+    const a = jobs.start({ file: first.file, ...COPY });
+    const b = jobs.start({ file: second.file, ...COPY });
     jobs.cancel(b);
     await jobs.idle();
     expect(done.find((entry) => entry.jobId === a)?.asset).not.toBeNull();
@@ -176,7 +201,7 @@ describe('import jobs', () => {
       file,
       makeMp4({ samples: [{ size: 3 * 1024 * 1024, duration: 40, key: true }] }),
     );
-    jobs.start({ file, store: 'copy' });
+    jobs.start({ file, ...COPY });
     const grew = new Promise<void>((resolve) => {
       const timer = setInterval(() => {
         if (progress.some((entry) => entry.stage === 'copying')) {
@@ -194,7 +219,7 @@ describe('import jobs', () => {
   it('says which disk is short of room and by how much before copying anything', async () => {
     const { jobs } = setup(async () => 1024 * 1024);
     const { file } = await video('clip.mp4');
-    jobs.start({ file, store: 'copy' });
+    jobs.start({ file, ...COPY });
     await jobs.idle();
     expect(done[0]).toMatchObject({ asset: null, error: { code: 'NO_SPACE' } });
     expect(done[0]?.error?.message).toMatch(
@@ -206,11 +231,11 @@ describe('import jobs', () => {
   it('cancels every job when it closes, and takes no more', async () => {
     const { jobs } = setup();
     const first = await video('a.mp4');
-    const a = jobs.start({ file: first.file, store: 'copy' });
+    const a = jobs.start({ file: first.file, ...COPY });
     await jobs.close();
     expect(jobs.running).toBe(0);
     expect(done.find((entry) => entry.jobId === a)).toBeDefined();
-    const b = jobs.start({ file: first.file, store: 'copy' });
+    const b = jobs.start({ file: first.file, ...COPY });
     await jobs.idle();
     expect(done.find((entry) => entry.jobId === b)).toMatchObject({
       error: { code: 'CANCELLED' },

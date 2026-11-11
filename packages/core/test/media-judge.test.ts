@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaFacts, SoundFacts, VideoFacts } from '../src/media/facts.ts';
+import { measuredPixelsPerSecond } from '../src/media/estimate.ts';
 import { judgeMedia } from '../src/media/judge.ts';
 import type { JudgeEnv } from '../src/media/judge.ts';
 import type { MediaFact } from '../src/media/inspection.ts';
@@ -521,5 +522,45 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(fast.conversion!.estimates.balanced.full.seconds).toBeLessThan(
       estimates.balanced.full.seconds,
     );
+  });
+});
+
+describe('measuredPixelsPerSecond', () => {
+  const facts = (over: Partial<MediaFacts> = {}): MediaFacts => ({
+    kind: 'video',
+    container: 'mov',
+    fragmented: false,
+    durationMs: 60_000,
+    video: video(),
+    sounds: [],
+    image: null,
+    problem: null,
+    ...over,
+  });
+
+  it('tells how fast a conversion ran, so that the next estimate takes the same time', () => {
+    // A minute of 1080p at 30 fps (3.7 billion pixels) in 31 seconds (one is the fixed part).
+    const speed = measuredPixelsPerSecond(facts(), 'balanced', false, 31_000)!;
+    expect(speed).toBe(Math.round((60 * 1920 * 1080 * 30) / 30));
+    const estimated = judgeMedia(
+      facts({ container: 'avi' }),
+      env({ convertPixelsPerSecond: speed }),
+    );
+    expect(estimated.conversion!.estimates.balanced.full.seconds).toBe(31);
+  });
+
+  it('counts the quality and the size, and says nothing when there is little to measure from', () => {
+    const balanced = measuredPixelsPerSecond(facts(), 'balanced', false, 61_000)!;
+    // The high quality takes twice the time at the same speed: the same run means a faster computer.
+    expect(measuredPixelsPerSecond(facts(), 'high', false, 61_000)).toBe(balanced * 2);
+    // Half the size is a quarter of the pixels.
+    expect(measuredPixelsPerSecond(facts(), 'balanced', true, 61_000)).toBe(
+      Math.round(balanced / 4),
+    );
+    expect(measuredPixelsPerSecond(facts(), 'balanced', false, 1500)).toBeNull();
+    expect(measuredPixelsPerSecond(facts({ video: null }), 'balanced', false, 31_000)).toBeNull();
+    expect(
+      measuredPixelsPerSecond(facts({ durationMs: null }), 'balanced', false, 31_000),
+    ).toBeNull();
   });
 });
