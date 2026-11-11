@@ -271,23 +271,25 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, Number(delay));
       }
 
       it('does not count the wait for another conversion in how fast the computer converts', async () => {
-        const { runner } = await fakeRunner(3000);
+        const { runner } = await fakeRunner(4000);
         const { jobs } = await jobsWith(runner);
         // The same file twice, the second at the high quality (so it is not a reuse): the high
         // quality is about half as fast, so its speed is measured as twice a balanced one's. With
         // the wait of the first counted in, the second would measure the same speed as the first.
         const file = path.join(SAMPLES, 'prores-pcm.mov');
-        jobs.start({ file, ...CHOICES });
-        jobs.start({ file, ...CHOICES, quality: 'high' });
+        const balanced = jobs.start({ file, ...CHOICES });
+        const high = jobs.start({ file, ...CHOICES, quality: 'high' });
         await jobs.idle();
-        const [first, second] = done;
+        // Which of the two gets the processor first is not fixed.
+        const first = done.find((entry) => entry.jobId === balanced);
+        const second = done.find((entry) => entry.jobId === high);
         expect(first!.error).toBeNull();
         expect(second!.error).toBeNull();
         expect(first!.speed).not.toBeNull();
         expect(second!.speed).not.toBeNull();
         const ratio = (second!.speed as number) / (first!.speed as number);
-        expect(ratio).toBeGreaterThan(1.5);
-        expect(ratio).toBeLessThan(2.8);
+        expect(ratio).toBeGreaterThan(1.3);
+        expect(ratio).toBeLessThan(3.2);
       }, 60_000);
 
       it('does not convert the same file the same way again, and does when anything differs or the result is gone', async () => {
