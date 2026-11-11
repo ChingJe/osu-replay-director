@@ -116,7 +116,7 @@ export interface MediaIndexHeader {
   /** The library key of the file the index is of. */
   key: string;
   fileBytes: number;
-  /** What tells the file apart from another of the same size (a hash of its start, end and size). */
+  /** What tells the file apart from another of the same size (a hash of its size and of its start, middle and end). */
   fingerprint: string;
   video: VideoIndexTrack | null;
   sounds: SoundIndexTrack[];

@@ -63,6 +63,7 @@ export function reorderDepthOf(order: Uint32Array): number {
  * `track`'s configuration with its reordering declared, or null when there is nothing to declare:
  * not H.264, no B-frames, an SPS that already says (it is trusted), or one that cannot be read.
  * The same answer for the same track.
+ * @internal Read only by the tests: the reference the media index is compared with.
  */
 export function declareReorder(track: Readonly<VideoTrack>): DeclaredReorder | null {
   const known = declared.get(track);

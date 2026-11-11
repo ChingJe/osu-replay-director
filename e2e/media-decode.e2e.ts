@@ -1,9 +1,11 @@
 // End-to-end check that the frames of a video decode to the same pixels however the decoder is
-// fed: from the whole file in memory (how videos were read before the media index) and from the
-// index and byte ranges of `ord://asset/` (how the studio reads them), every frame in order and
-// in a shuffled order that restarts the decoder at key frames again and again. The videos are
-// made by a real encoder (the local data folder's media samples, and an H.264 file made here
-// whose later I-frames are not IDR pictures). Frames are hashed in the page.
+// fed, through the file's index and the byte ranges of `ord://asset/` (how the studio reads
+// videos): every frame in order, in a shuffled order that restarts the decoder at key frames
+// again and again, and backwards. The three decodes must give the same pixels; another decoder's
+// pixels are not available here (the fingerprints of the exports, compared with
+// `scripts/compare-fingerprints.mjs`, show that a change leaves the drawn frames alone). The
+// videos are made by a real encoder (the local data folder's media samples, and an H.264 file
+// made here whose later I-frames are not IDR pictures). Frames are hashed in the page.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -37,11 +39,12 @@ async function add(file: string): Promise<string> {
   return info.sha256;
 }
 
-/** The pixels of every frame of the library video `sha256`, decoded the two ways, in order and shuffled. */
-async function decodeBothWays(sha256: string): Promise<Record<string, string[]>> {
+/** The pixels of every frame of the library video `sha256`, decoded in order, shuffled and backwards. */
+async function decodeEveryWay(sha256: string): Promise<Record<string, string[]>> {
   return page.evaluate(async (hash) => {
     const media = window.__ordTestMedia!;
-    const count = (await media.frameHashes(hash, 'index', [0])).length;
+    const inOrder = await media.frameHashes(hash, null);
+    const count = inOrder.length;
     const shuffle = (n: number): number[] => {
       const order = Array.from({ length: n }, (_, i) => i);
       let state = 12345;
@@ -53,34 +56,40 @@ async function decodeBothWays(sha256: string): Promise<Record<string, string[]>>
       return order;
     };
     return {
-      wholeInOrder: await media.frameHashes(hash, 'whole', null),
-      indexInOrder: await media.frameHashes(hash, 'index', null),
-      wholeShuffled: await media.frameHashes(hash, 'whole', shuffle(count)),
-      indexShuffled: await media.frameHashes(hash, 'index', shuffle(count)),
+      inOrder,
+      shuffled: await media.frameHashes(hash, shuffle(count)),
+      backwards: await media.frameHashes(
+        hash,
+        Array.from({ length: count }, (_, i) => count - 1 - i),
+      ),
+      again: await media.frameHashes(hash, null),
     };
   }, sha256);
 }
 
+/** Every way of reaching a frame gives the pixels it gave in order. */
 function expectSame(name: string, hashes: Record<string, string[]>): void {
-  const reference = hashes.wholeInOrder!;
+  const reference = hashes.inOrder!;
   expect(reference.length, name).toBeGreaterThan(10);
   expect(
     reference.every((hash) => hash !== ''),
     `${name}: every frame decoded`,
   ).toBe(true);
-  expect(hashes.indexInOrder, `${name}: through the index, in order`).toEqual(reference);
-  expect(hashes.wholeShuffled, `${name}: from the whole file, shuffled`).toEqual(reference);
-  expect(hashes.indexShuffled, `${name}: through the index, shuffled`).toEqual(reference);
+  // The frames are not all one picture.
+  expect(new Set(reference).size, name).toBeGreaterThan(5);
+  expect(hashes.shuffled, `${name}: shuffled`).toEqual(reference);
+  expect(hashes.backwards, `${name}: backwards`).toEqual(reference);
+  expect(hashes.again, `${name}: again`).toEqual(reference);
 }
 
 describeWithLocalData(
-  'the frames of videos decode the same through the index',
+  'the frames of videos decode the same however they are reached',
   [LOCAL_FILES.mediaSampleManifest],
   () => {
     for (const name of ['aac-48k.mp4', 'vp9-opus.webm', 'av1-opus.webm']) {
       it(`${name}`, async () => {
         const sha256 = await add(path.join(LOCAL_DIR, 'media-samples', name));
-        expectSame(name, await decodeBothWays(sha256));
+        expectSame(name, await decodeEveryWay(sha256));
         expect(launched.consoleErrors).toEqual([]);
       }, 180_000);
     }
@@ -110,7 +119,7 @@ describeWithFfmpeg('the frames of an H.264 video with open groups of pictures', 
       file,
     ]);
     const sha256 = await add(file);
-    expectSame('open groups', await decodeBothWays(sha256));
+    expectSame('open groups', await decodeEveryWay(sha256));
   }, 180_000);
 
   it('decode the same when a long group makes the decoder go back across pages of the index', async () => {
@@ -135,18 +144,20 @@ describeWithFfmpeg('the frames of an H.264 video with open groups of pictures', 
       file,
     ]);
     const sha256 = await add(file);
-    const hashes = await page.evaluate(async (hash) => {
-      const media = window.__ordTestMedia!;
-      const order = [4999, 10, 3000, 2600, 2499, 4500, 0, 2500, 4096, 4095];
-      return {
-        whole: await media.frameHashes(hash, 'whole', order),
-        index: await media.frameHashes(hash, 'index', order),
-      };
-    }, sha256);
     const picked = [4999, 10, 3000, 2600, 2499, 4500, 0, 2500, 4096, 4095];
+    const hashes = await page.evaluate(
+      async ([hash, order]) => {
+        const media = window.__ordTestMedia!;
+        return {
+          all: await media.frameHashes(hash as string, null),
+          some: await media.frameHashes(hash as string, order as number[]),
+        };
+      },
+      [sha256, picked] as const,
+    );
     for (const index of picked) {
-      expect(hashes.index[index], `frame ${index}`).toBe(hashes.whole[index]);
-      expect(hashes.whole[index]).not.toBe('');
+      expect(hashes.some[index], `frame ${index}`).toBe(hashes.all[index]);
+      expect(hashes.all[index]).not.toBe('');
     }
   }, 300_000);
 });

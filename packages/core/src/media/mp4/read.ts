@@ -112,6 +112,7 @@ function withFragments(reader: VideoReader, movie: Mp4Movie, id: number, first: 
 /**
  * The video track of the MP4 file of `reader` (see the module's notes). `extended` also reads
  * what the application's video elements do not take yet (see `openMp4`).
+ * @internal Read only by the tests: the reference the media index is compared with.
  */
 export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
   return readMp4Video(reader, openMp4(reader, extended));

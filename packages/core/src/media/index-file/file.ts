@@ -4,7 +4,7 @@
  */
 
 import { decodeUtf8, encodeUtf8 } from '../utf8.ts';
-import { TIME_SLACK_US } from '../video-info.ts';
+import { TIME_SLACK_US, VideoProblem } from '../video-info.ts';
 import { MAX_HEADER_BYTES, MEDIA_INDEX_FORMAT, MEDIA_INDEX_VERSION } from './format.ts';
 import type { MediaIndexHeader, PageEntry, SoundIndexTrack, VideoIndexTrack } from './format.ts';
 import { pageRecords } from './pages.ts';
@@ -55,7 +55,9 @@ export function writeMediaIndex(source: IndexSource): Uint8Array[] {
     sounds,
   };
   const json = encodeUtf8(JSON.stringify(header));
-  if (json.length > MAX_HEADER_BYTES) throw new Error('The media index header is too large.');
+  if (json.length > MAX_HEADER_BYTES) {
+    throw new VideoProblem('The file has too many frames and sound packets to be indexed.');
+  }
   const length = new Uint8Array(4);
   new DataView(length.buffer).setUint32(0, json.length, true);
   return [length, json, ...all.flatMap((paged) => paged.data)];

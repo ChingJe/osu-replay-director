@@ -372,10 +372,12 @@ None of these are needed for normal use.
 | `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps` | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                   |
 | `ORD_REAL_TRASH`               | `npm run test:e2e`   | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                   |
 | `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`   | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs` |
+| `ORD_MEDIA_REPORT`             | `npm run test:e2e`   | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                 |
 | `VITEST_MAX_WORKERS`           | `npm test`           | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                  |
 
 The end-to-end tests also read a few variables that the scripts set for
-themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`),
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
+`ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves),
 and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
 save (they always save them to `test-results/e2e`). None of them is needed to
 run the tests.

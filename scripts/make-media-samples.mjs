@@ -362,7 +362,9 @@ const SAMPLES = [
       ]),
   },
   {
-    // Two hours of 64×36 at 60 frames a second with mono sound.
+    // Two hours of 64×36 at 60 frames a second with mono sound, at a constant 750 kb/s of video
+    // (padded with filler data): about 730 MB, as large as a recording of that length can be, so that
+    // a reader that holds the file whole cannot hide in the memory of a small file.
     name: 'long-2h.mkv',
     long: true,
     make: (file) =>
@@ -375,8 +377,16 @@ const SAMPLES = [
         'libx264',
         '-preset',
         'ultrafast',
-        '-crf',
-        '28',
+        '-b:v',
+        '750k',
+        '-minrate',
+        '750k',
+        '-maxrate',
+        '750k',
+        '-bufsize',
+        '1500k',
+        '-x264-params',
+        'nal-hrd=cbr',
         '-pix_fmt',
         'yuv420p',
         ...AAC,

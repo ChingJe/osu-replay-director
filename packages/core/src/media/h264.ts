@@ -37,6 +37,7 @@ export function isIdrSample(sample: Uint8Array, lengthSize: number): boolean {
 /**
  * The samples of `track` (of the file `bytes`) a decoder can start from: its key frames, but for
  * H.264 only those that are IDR pictures (see the module's notes).
+ * @internal Read only by the tests: the reference the media index is compared with.
  */
 export function decodeStarts(track: Readonly<VideoTrack>, bytes: Uint8Array): Uint8Array {
   return decodeStartsFrom(track, (at, count) => bytes.subarray(at, at + count));

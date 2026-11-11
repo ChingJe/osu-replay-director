@@ -157,14 +157,9 @@ declare global {
     __ordTestMedia?: {
       /**
        * The hash of the pixels of each frame of the library video `sha256` (by its place in
-       * presentation order), decoded in `order` (every frame in order when null), through the
-       * media index or from the whole file in memory.
+       * presentation order), decoded in `order` (every frame in order when null).
        */
-      frameHashes(
-        sha256: string,
-        way: 'index' | 'whole',
-        order: readonly number[] | null,
-      ): Promise<string[]>;
+      frameHashes(sha256: string, order: readonly number[] | null): Promise<string[]>;
       /** Window `window` of sound track `track` of the file `sha256`: null when it holds no sound. */
       soundWindow(
         sha256: string,
