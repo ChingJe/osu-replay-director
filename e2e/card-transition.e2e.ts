@@ -22,6 +22,7 @@ import type { Locator, Page } from 'playwright';
 import { framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, GameplayClip, PlayFacts, SceneClip, Transition } from '@ord/core/edit';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { onHostGpu } from '../test-support/e2e-display.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -247,7 +248,7 @@ describeWithFfmpeg('the transitions at the cards', () => {
     // frames with the results card are allowed that much, the play's own frame is not.
     const { unequal, differing } = await comparePreviewWithExport(page, from, {
       span,
-      tolerance: { pixels: process.platform === 'win32' ? 100 : 4, worst: 1 },
+      tolerance: { pixels: process.platform === 'win32' || onHostGpu() ? 100 : 4, worst: 1 },
       scenarios: [
         { name: 'ending play last frame', at: cut - FRAME_MS - from },
         { name: 'ending window middle', at: middle - from },

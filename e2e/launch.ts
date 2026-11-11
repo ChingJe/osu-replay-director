@@ -8,7 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
-import { assertSafeDisplay, displaySwitches, x11Environment } from '../test-support/e2e-display.ts';
+import {
+  assertSafeDisplay,
+  displaySwitches,
+  hostGpuEnvironment,
+  x11Environment,
+} from '../test-support/e2e-display.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
@@ -188,7 +193,7 @@ export function appEnvironment(
   appEnv.ORD_VIDEO_DIR = path.join(tempDir, 'videos');
   // Deleted items go to a folder of the test, never the machine's trash.
   appEnv.ORD_TEST_TRASH_DIR = path.join(tempDir, 'trash');
-  Object.assign(appEnv, extra);
+  Object.assign(appEnv, hostGpuEnvironment(), extra);
   // Tests must stay silent; the audio still runs, only its output is muted.
   appEnv.ORD_MUTE_AUDIO = '1';
   return x11Environment(appEnv);

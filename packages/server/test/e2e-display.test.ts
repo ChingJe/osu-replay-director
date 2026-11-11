@@ -6,8 +6,13 @@ import {
   X11_SWITCH,
   assertSafeDisplay,
   displayProblem,
+  GPU_SWITCHES,
   displaySwitches,
+  gpuEnvironment,
+  gpuProblem,
+  hostGpuEnvironment,
   isWsl,
+  onHostGpu,
   x11Environment,
 } from '../../../test-support/e2e-display.ts';
 
@@ -73,5 +78,52 @@ describe('the environment and switches of the app', () => {
     const env = { WAYLAND_DISPLAY: 'x' };
     expect(x11Environment(env, 'win32')).toBe(env);
     expect(displaySwitches({ DISPLAY: ':0' }, 'win32')).toEqual([]);
+  });
+});
+
+describe('the host GPU (ORD_E2E_GPU, WSL only)', () => {
+  const wsl = { WSL_DISTRO_NAME: 'Ubuntu' };
+  const everything = () => true;
+
+  it('is available on WSL with the device and the d3d12 driver', () => {
+    expect(gpuProblem('linux', wsl, everything)).toBeNull();
+  });
+
+  it('says what is missing, so that the run can fall back with a reason', () => {
+    expect(gpuProblem('linux', wsl, (file) => file !== '/dev/dxg')).toContain('/dev/dxg');
+    expect(gpuProblem('linux', wsl, (file) => !file.endsWith('d3d12_dri.so'))).toContain('d3d12');
+    expect(gpuProblem('linux', wsl, (file) => !file.endsWith('libd3d12.so'))).toContain(
+      'libd3d12.so',
+    );
+    expect(gpuProblem('linux', {}, everything, PLAIN_KERNEL)).toContain('only applies under WSL');
+    expect(gpuProblem('win32', wsl, everything)).toContain('only applies under WSL');
+  });
+
+  it('is used only when asked for and available', () => {
+    expect(onHostGpu({ ...wsl }, 'linux', everything)).toBe(false);
+    expect(onHostGpu({ ...wsl, ORD_E2E_GPU: '1' }, 'linux', everything)).toBe(true);
+    expect(onHostGpu({ ...wsl, ORD_E2E_GPU: '1' }, 'linux', () => false)).toBe(false);
+    expect(onHostGpu({ ORD_E2E_GPU: '1' }, 'win32', everything)).toBe(false);
+  });
+
+  it('adds its switches and environment only when used', () => {
+    const asked = { ...wsl, ORD_E2E_GPU: '1', DISPLAY: ':99' };
+    // The file checks are real here, so only the not-used side is asserted on any machine.
+    expect(displaySwitches({ DISPLAY: ':99' }, 'linux')).toEqual([X11_SWITCH]);
+    expect(hostGpuEnvironment(wsl, 'linux')).toEqual({});
+    if (onHostGpu(asked, 'linux')) {
+      expect(displaySwitches(asked, 'linux')).toEqual([X11_SWITCH, ...GPU_SWITCHES]);
+    }
+  });
+
+  it('puts the WSL libraries first on the library path and lets the adapter be chosen', () => {
+    const base = gpuEnvironment({ LD_LIBRARY_PATH: '/opt/lib' });
+    expect(base.LD_LIBRARY_PATH).toBe('/usr/lib/wsl/lib:/opt/lib');
+    expect(base.GALLIUM_DRIVER).toBe('d3d12');
+    expect(base.MESA_D3D12_DEFAULT_ADAPTER_NAME).toBe('NVIDIA');
+    expect(gpuEnvironment({}).LD_LIBRARY_PATH).toBe('/usr/lib/wsl/lib');
+    expect(gpuEnvironment({ ORD_E2E_GPU_ADAPTER: 'Intel' }).MESA_D3D12_DEFAULT_ADAPTER_NAME).toBe(
+      'Intel',
+    );
   });
 });

@@ -15,7 +15,12 @@ import type { ElectronApplication, Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FailureShot, SceneShot } from '../packages/web/test/scene-harness/main.ts';
-import { assertSafeDisplay, displaySwitches, x11Environment } from '../test-support/e2e-display.ts';
+import {
+  assertSafeDisplay,
+  displaySwitches,
+  GPU_REQUEST,
+  x11Environment,
+} from '../test-support/e2e-display.ts';
 import { screenshotDir } from './launch.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,7 +69,8 @@ beforeAll(async () => {
   assertSafeDisplay();
   app = await electron.launch({
     executablePath,
-    args: [...displaySwitches(), ...GPU_ARGS, mainScript],
+    // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
+    args: [...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }), ...GPU_ARGS, mainScript],
     env: x11Environment(env),
     cwd: root,
   });

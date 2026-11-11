@@ -331,49 +331,54 @@ machines without one (virtual machines, WSL, CI) rendering falls back to the
 CPU, which is much slower. On Linux without an X display (`DISPLAY`) and on WSL,
 `npm run test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package),
 so that no window opens on your desktop; set `ORD_E2E_XVFB=1` to use it even when
-a display is available.
+a display is available. On WSL, `ORD_E2E_GPU=1` (needs the `libgl1-mesa-dri` package,
+which has the d3d12 driver) draws on the Windows GPU instead and prints the renderer at the
+start; a few tests keep SwiftShader on purpose, and a few allow slightly different pixels on a
+GPU.
 
 ### Environment variables
 
 None of these are needed for normal use.
 
-| Variable                       | Used by              | Effect                                                                                                                                                             |
-| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ORD_DATA_DIR`                 | the app              | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                            |
-| `ORD_USER_DATA_DIR`            | the app              | Electron's own settings folder instead of the platform default                                                                                                     |
-| `ORD_CACHE_DIR`                | the app              | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                         |
-| `ORD_STABLE_PATH`              | the app              | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                      |
-| `ORD_LAZER_PATH`               | the app              | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                   |
-| `ORD_HELPER_PATH`              | the app              | Another helper executable (only when run from the repository, never in a packaged app)                                                                             |
-| `ORD_VIDEO_DIR`                | the app              | Default folder of exported videos instead of `<Videos>/osu-replay-director` (for tests)                                                                            |
-| `ORD_TEST_TRASH_DIR`           | the app              | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                                                               |
-| `ORD_TEST_EXPORT_WORKER`       | the app              | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                             |
-| `ORD_MUTE_AUDIO`               | the app              | `1` mutes all sound (the end-to-end tests set it)                                                                                                                  |
-| `ORD_DEV_SERVER_URL`           | the app              | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine)                                                     |
-| `ORD_WEB_PORT`                 | `npm run dev`        | Port of the Vite dev server (default 5173)                                                                                                                         |
-| `ORD_TEST_HOOKS`               | `npm run build`      | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)                                                       |
-| `ORD_E2E_XVFB`                 | `npm run test:e2e`   | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                        |
-| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`   | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                     |
-| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`   | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                           |
-| `ORD_LOCAL_DATA`               | `npm test`           | Folder with the real-world test data (default: `local` next to the repository folder)                                                                              |
-| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`           | `1` makes a missing real-data file a failure instead of a skip                                                                                                     |
-| `ORD_REQUIRE_HELPER`           | `npm test`           | `1` makes a missing helper build a failure instead of a skip                                                                                                       |
-| `ORD_ALLOW_MISSING_HELPER`     | `npm test`           | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                                                                |
-| `ORD_FFMPEG_PATH`              | `npm test`           | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                                                                |
-| `ORD_FFPROBE_PATH`             | `npm test`           | The `ffprobe` those tests run (default: the one on `PATH`)                                                                                                         |
-| `ORD_REQUIRE_FFMPEG`           | `npm test`           | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip                                                                                                  |
-| `ORD_MODEL_SCHEDULES`          | `npm test`           | How many random schedules the model test of the local sources runs (default 300)                                                                                   |
-| `ORD_MODEL_FIRST_SEED`         | `npm test`           | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                         |
-| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`           | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                 |
-| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`           | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                    |
-| `ORD_AUTO_REAL_STRIDE`         | `npm test`           | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                           |
-| `ORD_PROPERTY_SEEDS`           | `npm test`           | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                             |
-| `ORD_PRINT_GAPS`               | `npm test`           | A file the bake-plan test writes its worst measured gaps to                                                                                                        |
-| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps` | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                   |
-| `ORD_REAL_TRASH`               | `npm run test:e2e`   | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                   |
-| `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`   | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs` |
-| `ORD_MEDIA_REPORT`             | `npm run test:e2e`   | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                 |
-| `VITEST_MAX_WORKERS`           | `npm test`           | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                  |
+| Variable                       | Used by              | Effect                                                                                                                                                                            |
+| ------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORD_DATA_DIR`                 | the app              | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                                           |
+| `ORD_USER_DATA_DIR`            | the app              | Electron's own settings folder instead of the platform default                                                                                                                    |
+| `ORD_CACHE_DIR`                | the app              | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                                        |
+| `ORD_STABLE_PATH`              | the app              | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                                     |
+| `ORD_LAZER_PATH`               | the app              | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                                  |
+| `ORD_HELPER_PATH`              | the app              | Another helper executable (only when run from the repository, never in a packaged app)                                                                                            |
+| `ORD_VIDEO_DIR`                | the app              | Default folder of exported videos instead of `<Videos>/osu-replay-director` (for tests)                                                                                           |
+| `ORD_TEST_TRASH_DIR`           | the app              | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                                                                              |
+| `ORD_TEST_EXPORT_WORKER`       | the app              | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                                            |
+| `ORD_MUTE_AUDIO`               | the app              | `1` mutes all sound (the end-to-end tests set it)                                                                                                                                 |
+| `ORD_DEV_SERVER_URL`           | the app              | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine)                                                                    |
+| `ORD_WEB_PORT`                 | `npm run dev`        | Port of the Vite dev server (default 5173)                                                                                                                                        |
+| `ORD_TEST_HOOKS`               | `npm run build`      | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)                                                                      |
+| `ORD_E2E_XVFB`                 | `npm run test:e2e`   | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                       |
+| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`   | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                                    |
+| `ORD_E2E_GPU`                  | `npm run test:e2e`   | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing |
+| `ORD_E2E_GPU_ADAPTER`          | `npm run test:e2e`   | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                 |
+| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`   | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                                          |
+| `ORD_LOCAL_DATA`               | `npm test`           | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                             |
+| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`           | `1` makes a missing real-data file a failure instead of a skip                                                                                                                    |
+| `ORD_REQUIRE_HELPER`           | `npm test`           | `1` makes a missing helper build a failure instead of a skip                                                                                                                      |
+| `ORD_ALLOW_MISSING_HELPER`     | `npm test`           | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                                                                               |
+| `ORD_FFMPEG_PATH`              | `npm test`           | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                                                                               |
+| `ORD_FFPROBE_PATH`             | `npm test`           | The `ffprobe` those tests run (default: the one on `PATH`)                                                                                                                        |
+| `ORD_REQUIRE_FFMPEG`           | `npm test`           | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip                                                                                                                 |
+| `ORD_MODEL_SCHEDULES`          | `npm test`           | How many random schedules the model test of the local sources runs (default 300)                                                                                                  |
+| `ORD_MODEL_FIRST_SEED`         | `npm test`           | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                                        |
+| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`           | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                                |
+| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`           | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                                   |
+| `ORD_AUTO_REAL_STRIDE`         | `npm test`           | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                                          |
+| `ORD_PROPERTY_SEEDS`           | `npm test`           | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                            |
+| `ORD_PRINT_GAPS`               | `npm test`           | A file the bake-plan test writes its worst measured gaps to                                                                                                                       |
+| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps` | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                                  |
+| `ORD_REAL_TRASH`               | `npm run test:e2e`   | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                  |
+| `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`   | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                |
+| `ORD_MEDIA_REPORT`             | `npm run test:e2e`   | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                |
+| `VITEST_MAX_WORKERS`           | `npm test`           | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                                 |
 
 The end-to-end tests also read a few variables that the scripts set for
 themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,

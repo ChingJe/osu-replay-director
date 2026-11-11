@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
+import { onHostGpu } from '../test-support/e2e-display.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -113,7 +114,7 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
     // time on both.
     await expectSame(onFrameGrid(results.start), {
       span: 4000,
-      tolerance: { pixels: process.platform === 'win32' ? 100 : 4, worst: 1 },
+      tolerance: { pixels: process.platform === 'win32' || onHostGpu() ? 100 : 4, worst: 1 },
       scenarios: [
         { name: 'results card start', at: 500 },
         { name: 'results card', at: 3000 },
