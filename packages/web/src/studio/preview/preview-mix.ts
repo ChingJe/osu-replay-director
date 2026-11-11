@@ -85,6 +85,13 @@ export interface MixLoop {
 /** The shortest loop the sound loops: under this the turns would be most of it. */
 export const MIN_LOOP_MS = 100;
 
+/** Whether the time line has a sound of a media file that is heard (on a track that is not muted, in a clip that is not off). */
+function hasMediaSounds(timeline: Readonly<EditTimeline>): boolean {
+  return timeline.audio.some(
+    (track) => !track.muted && track.clips.some((clip) => clip.kind === 'media' && !clip.disabled),
+  );
+}
+
 export class PreviewMix {
   private readonly sound: PreviewSound;
   private readonly play: MixPlay;
@@ -150,6 +157,15 @@ export class PreviewMix {
       },
       memory,
       () => this.project().normalize,
+      () => {
+        const project = this.project();
+        return {
+          timeline: project.timeline,
+          layout: project.layout,
+          offline: project.offline,
+          media: hasMediaSounds(project.timeline),
+        };
+      },
     );
     sound.onLoudness((result, id) => {
       if (id === this.measuring) this.measuring = null;

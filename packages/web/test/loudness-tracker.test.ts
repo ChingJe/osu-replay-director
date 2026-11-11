@@ -21,7 +21,19 @@ function project(offline: string[] = []) {
   return { timeline: {}, layout: {}, offline: new Set(offline) };
 }
 
-function setUp(options: { target?: number | null; provisional?: LoudnessMeasurement | null } = {}) {
+function setUp(
+  options: {
+    target?: number | null;
+    provisional?: LoudnessMeasurement | null;
+    /** The project as it is now, when the test says whether it has sounds of media files. */
+    now?: () => {
+      timeline: unknown;
+      layout: unknown;
+      offline: ReadonlySet<string>;
+      media: boolean;
+    };
+  } = {},
+) {
   const gains: number[] = [];
   const readings: LoudnessReading[] = [];
   let cancelled = 0;
@@ -41,6 +53,7 @@ function setUp(options: { target?: number | null; provisional?: LoudnessMeasurem
     },
     memory,
     () => state.target,
+    options.now,
   );
   return {
     tracker,
@@ -319,6 +332,40 @@ describe('the gain', () => {
     // Switched on from off, with nothing to take it from, it is waited for.
     off.state.target = -14;
     expect(off.tracker.gainKnown).toBe(false);
+  });
+
+  it('is waited for until the mix is measured as it is when it has sounds of media files, whatever the guess or the file says', () => {
+    let edit = project();
+    let media = true;
+    const t = setUp({ provisional: M20, now: () => ({ ...edit, media }) });
+    // Nothing is claimed yet: the file's measure is of the mix as it was.
+    expect(t.tracker.gainKnown).toBe(false);
+    const claim = t.tracker.claim(edit)!;
+    t.tracker.estimate({ integratedLufs: -18, samplePeak: 0.1 });
+    expect(t.tracker.gainKnown).toBe(false);
+    expect(t.tracker.keyed(claim, 'K')).toBe('send');
+    t.tracker.sent('K', 1);
+    expect(t.tracker.gainKnown).toBe(false);
+    t.tracker.answer(M30, 1);
+    expect(t.tracker.gainKnown).toBe(true);
+    // An edit is another mix until it is measured; one that leaves the sound alone is not.
+    edit = { ...edit, timeline: {} };
+    expect(t.tracker.gainKnown).toBe(false);
+    const again = t.tracker.claim(edit)!;
+    expect(t.tracker.keyed(again, 'K2')).toBe('send');
+    expect(t.tracker.gainKnown).toBe(false);
+    t.tracker.sent('K2', 2);
+    t.tracker.answer(M20, 2);
+    expect(t.tracker.gainKnown).toBe(true);
+    // Back to a mix measured before: known at once from the cache.
+    edit = { ...edit, timeline: {} };
+    t.cache.set('K3', M30);
+    expect(t.tracker.keyed(t.tracker.claim(edit)!, 'K3')).toBe('known');
+    expect(t.tracker.gainKnown).toBe(true);
+    // Without sounds of media files the guess and the file stand for the mix again.
+    edit = { ...edit, timeline: {} };
+    media = false;
+    expect(t.tracker.gainKnown).toBe(true);
   });
 
   it('is never taken from the guess once a measure is known', () => {

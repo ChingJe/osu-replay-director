@@ -39,13 +39,32 @@ export interface Claim {
   readonly offline: string;
 }
 
+/** The project as it is now, for `gainKnown`: a claim's fields, and whether the mix has sounds of media files. */
+export interface ProjectNow extends Pick<Claim, 'timeline' | 'layout'> {
+  readonly offline: ReadonlySet<string>;
+  readonly media: boolean;
+}
+
 /** What to do for a mix whose key is known (`keyed`). */
 export type Keyed = 'known' | 'going' | 'send';
+
+/** Whether `claim` was made for `project`. */
+function sameProject(
+  claim: Claim,
+  project: { timeline: unknown; layout: unknown; offline: ReadonlySet<string> },
+): boolean {
+  return (
+    claim.timeline === project.timeline &&
+    claim.layout === project.layout &&
+    claim.offline === JSON.stringify([...project.offline])
+  );
+}
 
 export class LoudnessTracker {
   private readonly effects: TrackerEffects;
   private readonly memory: LoudnessMemory;
   private readonly target: () => number | null;
+  private readonly now: (() => ProjectNow) | undefined;
   /** The last claim, to tell when a project is the same as it. */
   private latest: Claim | null = null;
   /** The measure of the mix as it is (or the project file's, until that is known), and the guess from the song. */
@@ -65,14 +84,27 @@ export class LoudnessTracker {
   private fresh = false;
   /** The loudness of the project could not be found, and nothing better than not normalising is to be had. */
   private gaveUp = false;
+  /** The claim whose mix `keyed` last named, and the claim whose mix is measured (the cache's, or the worker's answer). */
+  private currentClaim: Claim | null = null;
+  private measuredFor: Claim | null = null;
   /** The gain the sound was last told. */
   private told = 1;
   private disposed = false;
 
-  constructor(effects: TrackerEffects, memory: LoudnessMemory, target: () => number | null) {
+  /**
+   * `now` tells the project as it is, so that a mix with sounds of media files is waited for until
+   * it is measured (see `gainKnown`); without it no mix has any.
+   */
+  constructor(
+    effects: TrackerEffects,
+    memory: LoudnessMemory,
+    target: () => number | null,
+    now?: () => ProjectNow,
+  ) {
     this.effects = effects;
     this.memory = memory;
     this.target = target;
+    this.now = now;
     this.known = memory.provisional;
   }
 
@@ -87,13 +119,21 @@ export class LoudnessTracker {
   }
 
   /**
-   * Whether the gain the sound is played with is known: the mix is not normalised, or there is a
-   * measure to take it from (the project file's, a measure of the mix or the guess made of the
-   * song), or the loudness could not be found at all. Before that the sound would play as it is,
-   * and be brought down when the guess arrives.
+   * Whether the gain the sound is played with is known: the mix is not normalised, or the loudness
+   * could not be found at all, or there is a measure to take it from (the project file's, a
+   * measure of the mix or the guess made of the song). Before that the sound would play as it is,
+   * and be brought down when the guess arrives. The guess and the file's measure are of the song
+   * and of the mix as it was: they stand for a mix whose sounds are the song and the play's, but
+   * not for one with sounds of media files, which is waited for until it is measured as it is.
    */
   get gainKnown(): boolean {
-    return this.target() === null || this.known !== null || this.estimated !== null || this.gaveUp;
+    if (this.target() === null || this.gaveUp) return true;
+    const now = this.now?.();
+    if (now?.media === true) {
+      const last = this.latest;
+      return last !== null && this.measuredFor === last && sameProject(last, now);
+    }
+    return this.known !== null || this.estimated !== null;
   }
 
   /** Whether a measure of the mix as it is now is being got ready or made. */
@@ -169,12 +209,7 @@ export class LoudnessTracker {
   }): Claim | null {
     const offline = JSON.stringify([...project.offline]);
     const last = this.latest;
-    if (
-      last !== null &&
-      last.timeline === project.timeline &&
-      last.layout === project.layout &&
-      last.offline === offline
-    ) {
+    if (last !== null && sameProject(last, project)) {
       this.targetChanged();
       return null;
     }
@@ -199,6 +234,7 @@ export class LoudnessTracker {
   keyed(claim: Claim, key: string): Keyed | null {
     if (!this.isLatest(claim)) return null;
     this.current = key;
+    this.currentClaim = claim;
     const fresh = this.fresh;
     this.fresh = false;
     const cached = fresh ? undefined : this.memory.cache.get(key);
@@ -208,6 +244,7 @@ export class LoudnessTracker {
       this.giveUp();
       this.busy = false;
       this.known = cached;
+      this.measuredFor = claim;
       this.memory.keep(key, cached);
       this.targetChanged();
       return 'known';
@@ -279,6 +316,7 @@ export class LoudnessTracker {
       return;
     }
     this.known = result;
+    this.measuredFor = this.currentClaim;
     this.targetChanged();
   }
 
