@@ -351,11 +351,11 @@ describe('the asset library', () => {
           samples: [{ size: 40, duration: 40, key: true, idr: false }, ...samples.slice(1)],
         }),
       ),
-    ).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    ).rejects.toThrow(/does not start with a picture/);
     // A video with no frame.
-    await expect(refusal('empty.mp4', makeMp4({ samples: [] }))).rejects.toMatchObject({
-      code: 'UNSUPPORTED_TYPE',
-    });
+    await expect(refusal('empty.mp4', makeMp4({ samples: [] }))).rejects.toThrow(
+      /video has no frames/,
+    );
     // The picture is fine, a sound track would have to be converted: the whole file is refused.
     const ac3 = makeMp4({
       samples,
