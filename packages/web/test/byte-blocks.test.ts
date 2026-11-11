@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BLOCK_BYTES,
+  ByteBlocks,
+  FILE_BUDGET_BYTES,
+  MAX_REQUEST_BYTES,
+  WINDOW_BUDGET_BYTES,
+  heldBytes,
+} from '../src/render/media/byte-blocks.ts';
+
+const MIB = 1024 * 1024;
+
+/** A file of `length` bytes (each byte its place mod 251) and the requests made for it. */
+function file(length: number) {
+  const requests: [number, number][] = [];
+  const reader = async (at: number, count: number) => {
+    requests.push([at, count]);
+    return Uint8Array.from({ length: Math.min(count, length - at) }, (_, i) => (at + i) % 251);
+  };
+  return { blocks: new ByteBlocks(length, reader), requests };
+}
+
+describe('byte blocks', () => {
+  it('read bytes inside a block, across blocks and up to the end of the file', async () => {
+    const { blocks, requests } = file(2 * BLOCK_BYTES + 100);
+    expect([...(await blocks.read(5, 3))]).toEqual([5, 6, 7]);
+    // Across the first and second block.
+    const across = await blocks.read(BLOCK_BYTES - 2, 5);
+    expect([...across]).toEqual([...Array(5).keys()].map((i) => (BLOCK_BYTES - 2 + i) % 251));
+    // The last bytes, ending exactly at the end of the file.
+    const end = await blocks.read(2 * BLOCK_BYTES + 90, 10);
+    expect(end.length).toBe(10);
+    expect(end[9]).toBe((2 * BLOCK_BYTES + 99) % 251);
+    expect((await blocks.read(7, 0)).length).toBe(0);
+    // Every block was asked for once, as a run: the first for the first read, the others after.
+    expect(requests.every(([at]) => at % BLOCK_BYTES === 0)).toBe(true);
+    const asked = requests.reduce((sum, [, count]) => sum + count, 0);
+    expect(asked).toBe(2 * BLOCK_BYTES + 100);
+    await expect(blocks.read(2 * BLOCK_BYTES + 95, 10)).rejects.toThrow(RangeError);
+    await expect(blocks.read(-1, 2)).rejects.toThrow(RangeError);
+  });
+
+  it('ask for a run of blocks that are not there in as few requests as the limit allows, and each block once', async () => {
+    const { blocks, requests } = file(40 * MIB);
+    await blocks.prepare(0, 40 * MIB);
+    expect(requests.map(([, count]) => count)).toEqual([
+      MAX_REQUEST_BYTES,
+      MAX_REQUEST_BYTES,
+      8 * MIB,
+    ]);
+    // Blocks that are there are not asked for again, and a gap is asked for alone.
+    await blocks.read(0, 10);
+    await blocks.prepare(0, 40 * MIB);
+    expect(requests.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('share one request between readers that want the same block', async () => {
+    const { blocks, requests } = file(4 * MIB);
+    await Promise.all([blocks.read(0, 10), blocks.read(5, 10), blocks.prepare(0, MIB)]);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('keep at most the budget of one file, letting go of its own oldest blocks even when another file has older ones', async () => {
+    const other = file(4 * MIB);
+    await other.blocks.read(0, 10);
+    const long = file(2 * FILE_BUDGET_BYTES);
+    // Read it block after block.
+    for (let block = 0; block < (2 * FILE_BUDGET_BYTES) / BLOCK_BYTES; block++) {
+      await long.blocks.read(block * BLOCK_BYTES, 10);
+    }
+    long.requests.length = 0;
+    // The oldest blocks of the long file are gone, the newest are there.
+    await long.blocks.read(0, 10);
+    expect(long.requests).toHaveLength(1);
+    long.requests.length = 0;
+    await long.blocks.read(2 * FILE_BUDGET_BYTES - 10, 10);
+    expect(long.requests).toHaveLength(0);
+    // The other file's older block was not touched: the file was over its own budget, not the window.
+    other.requests.length = 0;
+    await other.blocks.read(0, 10);
+    expect(other.requests).toHaveLength(0);
+  });
+
+  it('keep at most the budget of the window across files', async () => {
+    const files = Array.from({ length: 7 }, () => file(FILE_BUDGET_BYTES));
+    for (const { blocks } of files) await blocks.prepare(0, FILE_BUDGET_BYTES);
+    expect(7 * FILE_BUDGET_BYTES).toBeGreaterThan(WINDOW_BUDGET_BYTES);
+    // The first file lost its oldest blocks to make room; the last is whole.
+    files[0]!.requests.length = 0;
+    await files[0]!.blocks.read(0, 10);
+    expect(files[0]!.requests).toHaveLength(1);
+    files[6]!.requests.length = 0;
+    await files[6]!.blocks.read(FILE_BUDGET_BYTES - 10, 10);
+    expect(files[6]!.requests).toHaveLength(0);
+    for (const { blocks } of files) blocks.close();
+  });
+
+  it('forget a file that is closed, also what was on its way', async () => {
+    let release: (() => void) | undefined;
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const held = heldBytes();
+    const blocks = new ByteBlocks(2 * MIB, async (at, count) => {
+      await waiting;
+      return new Uint8Array(Math.min(count, 2 * MIB - at));
+    });
+    const reading = blocks.read(0, 10).then(
+      () => 'read',
+      () => 'failed',
+    );
+    blocks.close();
+    release?.();
+    expect(await reading).toBe('failed');
+    // Nothing of it stays behind for another reader to find, not even what arrived late.
+    await expect(blocks.read(0, 10)).rejects.toThrow();
+    expect(heldBytes()).toBe(held);
+  });
+});

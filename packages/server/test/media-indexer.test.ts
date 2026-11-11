@@ -51,6 +51,78 @@ describe('media indexer', () => {
     expect(before).toEqual([`${KEY}.ordidx`]);
   });
 
+  it('makes the index again when the one there is cut, of another version or of another file', async () => {
+    await addVideo(KEY);
+    await indexer.ensure(KEY);
+    const out = indexer.fileOf(KEY);
+    const good = new Uint8Array(await readFile(out));
+    // A disk that filled up: the pages are missing.
+    await writeFile(out, good.subarray(0, good.length - 30));
+    await indexer.ensure(KEY);
+    expect(new Uint8Array(await readFile(out))).toEqual(good);
+    // Nothing a header can be read from.
+    await writeFile(out, 'junk');
+    await indexer.ensure(KEY);
+    expect(new Uint8Array(await readFile(out))).toEqual(good);
+    // Another version of the format.
+    const length = new DataView(good.buffer, good.byteOffset).getUint32(0, true);
+    const header = Buffer.from(good.subarray(4, 4 + length))
+      .toString()
+      .replace('"version":1', '"version":0');
+    const old = Buffer.from(header);
+    const bytes = new Uint8Array(4 + old.length + (good.length - 4 - length));
+    new DataView(bytes.buffer).setUint32(0, old.length, true);
+    bytes.set(old, 4);
+    bytes.set(good.subarray(4 + length), 4 + old.length);
+    await writeFile(out, bytes);
+    await indexer.ensure(KEY);
+    expect(new Uint8Array(await readFile(out))).toEqual(good);
+    // The file changed under its key (another size).
+    await writeFile(files.get(KEY)!, makeMp4({ samples: samples(13), width: 64, height: 36 }));
+    await indexer.ensure(KEY);
+    const changed = new Uint8Array(await readFile(out));
+    const changedLength = new DataView(changed.buffer, changed.byteOffset).getUint32(0, true);
+    const changedHeader = JSON.parse(
+      Buffer.from(changed.subarray(4, 4 + changedLength)).toString(),
+    );
+    expect(changedHeader.video.frames).toBe(13);
+  });
+
+  it('removes the half-written files a crash left, and makes the index of a file given by its path', async () => {
+    const folder = path.join(root, 'media-index');
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, `${KEY}.ordidx.99.tmp`), 'half');
+    const added = path.join(root, 'added.mp4');
+    await writeFile(added, makeMp4({ samples: samples(5), width: 64, height: 36 }));
+    // The library does not have it yet (it is being added): the path is given.
+    await indexer.ensure(KEY, added);
+    expect(await readdir(folder)).toEqual([`${KEY}.ordidx`]);
+    // Only checking: nothing is kept, and what cannot be indexed says why.
+    await indexer.verify(added);
+    const text = path.join(root, 'text.mp4');
+    await writeFile(text, 'not a movie');
+    await expect(indexer.verify(text)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    expect(await readdir(folder)).toEqual([`${KEY}.ordidx`]);
+  });
+
+  it('leaves no temporary file when an index takes too long', async () => {
+    const slow = createMediaIndexer({
+      folder: path.join(root, 'slow-index'),
+      resolveFile: async (key) => files.get(key) ?? null,
+      timeoutMs: 1,
+    });
+    // A file big enough that the worker cannot be done in a millisecond.
+    const file = path.join(root, 'big.mp4');
+    await writeFile(file, makeMp4({ samples: samples(20_000), width: 64, height: 36 }));
+    files.set(KEY, file);
+    await expect(slow.ensure(KEY)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(
+      (await readdir(path.join(root, 'slow-index'))).filter((name) => name.endsWith('.tmp')),
+    ).toEqual([]);
+    await slow.close();
+  });
+
   it('refuses what is not in the library, not a key, or not media', async () => {
     await expect(indexer.ensure(KEY)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(indexer.ensure('../x')).rejects.toMatchObject({ code: 'BAD_REQUEST' });

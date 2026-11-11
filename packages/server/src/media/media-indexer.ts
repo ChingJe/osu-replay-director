@@ -5,10 +5,11 @@
  * the next window. An index is a cache: deleting it only means it is made again.
  */
 
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { SHA256_HEX } from '@ord/core';
+import { RECORD_BYTES, SHA256_HEX, headerLength, parseHeader } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { OrdError } from '../errors.ts';
 
@@ -17,8 +18,8 @@ export interface IndexRequest {
   /** The media file and the library key it is named by. */
   file: string;
   key: string;
-  /** Where the index is written. */
-  out: string;
+  /** Where the index is written; null to only build it (to find out whether the file can be indexed). */
+  out: string | null;
 }
 
 export type IndexReply =
@@ -49,8 +50,15 @@ export interface MediaIndexerOptions {
 }
 
 export interface MediaIndexer {
-  /** Makes the index of `key` when there is none; resolves when it is in the folder. NOT_FOUND when the library has no such file. */
-  ensure(key: string): Promise<void>;
+  /**
+   * Makes the index of `key` when there is none (or the one there is of another version, or of
+   * another file, or damaged); resolves when it is in the folder. `file` is the file when the
+   * library does not have it yet (while it is added); otherwise the library's file is read.
+   * NOT_FOUND when there is no such file, UNSUPPORTED_TYPE when it cannot be indexed.
+   */
+  ensure(key: string, file?: string): Promise<void>;
+  /** Builds the index of `file` and throws it away: UNSUPPORTED_TYPE, with what is wrong, when the file cannot be indexed. */
+  verify(file: string): Promise<void>;
   /** Where the index of `key` is, or will be. */
   fileOf(key: string): string;
   /** Ends the worker; later calls start a new one. */
@@ -74,6 +82,24 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let nextId = 1;
 
+  /** Where the worker writes an index before it renames it (see `index-worker.ts`). */
+  const temporaryOf = (out: string): string => `${out}.${process.pid}.tmp`;
+  let tidied: Promise<void> | null = null;
+
+  /** Removes the half-written indexes a crash or an exit left; once, before the first one is made. */
+  function tidy(): Promise<void> {
+    tidied ??= readdir(options.folder).then(
+      (names) =>
+        void Promise.all(
+          names
+            .filter((name) => name.endsWith('.tmp'))
+            .map((name) => rm(path.join(options.folder, name), { force: true })),
+        ),
+      () => undefined,
+    );
+    return tidied;
+  }
+
   const fileOf = (key: string): string => path.join(options.folder, `${key}.ordidx`);
 
   function finish(job: Job, outcome: { error: unknown } | null): void {
@@ -86,12 +112,17 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     pump();
   }
 
-  function discard(): void {
+  /** Throws the worker away; the temporary file it may have been writing (`job`'s) goes once it has ended. */
+  function discard(job?: Job | null): void {
     const old = worker;
     worker = null;
     old?.removeAllListeners();
     old?.on('error', () => {});
-    void old?.terminate();
+    const ended = old?.terminate() ?? Promise.resolve(0);
+    if (job?.request.out) {
+      const { out } = job.request;
+      void ended.then(() => rm(temporaryOf(out), { force: true })).catch(() => undefined);
+    }
   }
 
   function start(): Worker {
@@ -103,7 +134,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     });
     const failed = (error: unknown) => {
       const job = running;
-      discard();
+      discard(job);
       if (job !== null) {
         finish(job, { error: new OrdError('INTERNAL', 'The file could not be indexed.', error) });
       }
@@ -120,21 +151,46 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     running = job;
     worker ??= start();
     timer = setTimeout(() => {
-      discard();
+      discard(job);
       finish(job, { error: new OrdError('INTERNAL', 'The file took too long to index.') });
     }, job.timeoutMs);
     worker.postMessage(job.request);
   }
 
-  async function make(key: string): Promise<void> {
-    const out = fileOf(key);
+  /** Whether the index file `out` is whole, of this version and of a file of `bytes` bytes named `key`. */
+  async function current(out: string, key: string, bytes: number): Promise<boolean> {
+    let handle: FileHandle;
     try {
-      await stat(out);
-      return;
+      handle = await open(out, 'r');
     } catch {
-      // Not made yet.
+      return false;
     }
-    const file = await options.resolveFile(key);
+    try {
+      const first = Buffer.alloc(4);
+      if ((await handle.read(first, 0, 4, 0)).bytesRead !== 4) return false;
+      const length = headerLength(first);
+      const json = Buffer.alloc(length);
+      if ((await handle.read(json, 0, length, 4)).bytesRead !== length) return false;
+      const header = parseHeader(json);
+      if (header.key !== key || header.fileBytes !== bytes) return false;
+      // Every page the header lists is in the file (a disk that filled up leaves it cut).
+      const tracks = [...(header.video === null ? [] : [header.video]), ...header.sounds];
+      let end = 4 + length;
+      for (const track of tracks) {
+        for (const page of track.pages)
+          end = Math.max(end, 4 + length + page.at + page.count * RECORD_BYTES);
+      }
+      return (await handle.stat()).size >= end;
+    } catch {
+      return false;
+    } finally {
+      await handle.close();
+    }
+  }
+
+  async function make(key: string, given?: string): Promise<void> {
+    const out = fileOf(key);
+    const file = given ?? (await options.resolveFile(key));
     if (file === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
     let bytes: number;
     try {
@@ -143,6 +199,8 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
       throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
     }
     await mkdir(options.folder, { recursive: true });
+    await tidy();
+    if (await current(out, key, bytes)) return;
     return new Promise<void>((resolve, reject) => {
       if (closed) {
         reject(new OrdError('CANCELLED', 'The application is closing.'));
@@ -158,15 +216,38 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     });
   }
 
+  async function verify(file: string): Promise<void> {
+    let bytes: number;
+    try {
+      bytes = (await stat(file)).size;
+    } catch (error) {
+      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    }
+    return new Promise<void>((resolve, reject) => {
+      if (closed) {
+        reject(new OrdError('CANCELLED', 'The application is closing.'));
+        return;
+      }
+      queue.push({
+        request: { id: nextId++, file, key: '0'.repeat(64), out: null },
+        timeoutMs: options.timeoutMs ?? indexTimeoutMs(bytes),
+        resolve,
+        reject,
+      });
+      pump();
+    });
+  }
+
   return {
     fileOf,
-    ensure(key) {
+    verify,
+    ensure(key, file) {
       if (!SHA256_HEX.test(key)) {
         return Promise.reject(new OrdError('BAD_REQUEST', 'That is not a library file.'));
       }
       let made = pending.get(key);
       if (made === undefined) {
-        made = make(key).finally(() => pending.delete(key));
+        made = make(key, file).finally(() => pending.delete(key));
         pending.set(key, made);
       }
       return made;
@@ -177,7 +258,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
         job.reject(new OrdError('CANCELLED', 'The application is closing.'));
       }
       const job = running;
-      discard();
+      discard(job);
       if (job !== null) {
         finish(job, { error: new OrdError('CANCELLED', 'The application is closing.') });
       }

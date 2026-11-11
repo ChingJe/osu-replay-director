@@ -19,6 +19,7 @@ function answer(request: IndexRequest): IndexReply {
     const opened = openFileBytes(request.file);
     try {
       const parts = buildMediaIndex(opened.bytes, request.key);
+      if (request.out === null) return { id: request.id, ok: true };
       const handle = openSync(temporary, 'w');
       try {
         for (const part of parts) {

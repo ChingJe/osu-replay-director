@@ -4,13 +4,15 @@
  * without one as it is).
  */
 import { describe, expect, it } from 'vitest';
-import { declareReorder } from '@ord/core';
-import type { VideoTrack } from '@ord/core';
+import type { VideoIndexTrack, VideoTrack } from '@ord/core';
 import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
+import { wholeFileSource } from '../src/render/media/test-hook.ts';
 import { TrackDecoder } from '../src/render/media/track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decoder.ts';
-import { videoDecoderConfig } from '../src/render/media/video-clip.ts';
+import { videoDecoderConfig, videoReorder } from '../src/render/media/video-clip.ts';
 import { sleep } from '../../../test-support/timing.ts';
+
+const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 
 const SPS = buildSps();
 const IDR = Uint8Array.of(0x65, 1, 2, 3);
@@ -25,7 +27,11 @@ function sampleOf(...nals: Uint8Array[]): Uint8Array {
  * holds the SPS and PPS, its third sample repeats the SPS before a slice that is not an IDR
  * picture, the second group's key frame has no parameter sets.
  */
-function trackAndBytes(h264 = true): { track: VideoTrack; bytes: Uint8Array } {
+function trackAndBytes(h264 = true): {
+  track: VideoTrack;
+  video: VideoIndexTrack;
+  bytes: Uint8Array;
+} {
   const samples = [
     sampleOf(SPS, PPS, IDR),
     sampleOf(SLICE),
@@ -71,30 +77,45 @@ function trackAndBytes(h264 = true): { track: VideoTrack; bytes: Uint8Array } {
   };
   const bytes = new Uint8Array(at);
   for (const [i, sample] of samples.entries()) bytes.set(sample, offsets[i]!);
-  return { track, bytes };
+  // Two frames are shown before the frame decoded before them.
+  const video: VideoIndexTrack = {
+    codec: h264 ? 'h264' : 'vp9',
+    codecString: 'avc1.64002a',
+    description: toBase64(buildAvcC([SPS])),
+    reorderDepth: 2,
+    codedWidth: 1920,
+    codedHeight: 1080,
+    width: 1920,
+    height: 1080,
+    orientation: 0,
+    durationUs: 800_000,
+    frames: count,
+    pages: [],
+  };
+  return { track, video, bytes };
 }
 
 describe('videoDecoderConfig', () => {
   it('gives the decoder the record with the reordering declared', () => {
-    const { track } = trackAndBytes();
-    const config = videoDecoderConfig(track);
-    const declared = declareReorder(track)!;
+    const { track, video } = trackAndBytes();
+    const config = videoDecoderConfig(video);
+    const declared = videoReorder(video)!;
     expect(declared).not.toBeNull();
-    expect(config.description).toBe(declared.description);
+    expect(config.description).toEqual(declared.description);
     expect(config.description).not.toEqual(track.description);
     expect(config.hardwareAcceleration).toBe('prefer-software');
   });
 
   it('gives the record as it is when there is nothing to declare', () => {
-    const { track } = trackAndBytes(false);
-    expect(videoDecoderConfig(track).description).toBe(track.description);
+    const { track, video } = trackAndBytes(false);
+    expect(videoDecoderConfig(video).description).toEqual(track.description);
   });
 });
 
 describe('TrackDecoder feeding', () => {
   it('declares the reordering in every sample that holds an SPS, and only there', async () => {
-    const { track, bytes } = trackAndBytes();
-    const declared = declareReorder(track)!;
+    const { track, video, bytes } = trackAndBytes();
+    const declared = videoReorder(video)!;
     const fed: { type: string; timestamp: number; data: Uint8Array }[] = [];
     const factory: CodecFactory = ({ output }) => ({
       decodeQueueSize: 0,
@@ -109,7 +130,9 @@ describe('TrackDecoder feeding', () => {
       reset: () => undefined,
       close: () => undefined,
     });
-    const decoder = new TrackDecoder(track, bytes, factory, (_, frame) => frame.close());
+    const decoder = new TrackDecoder(wholeFileSource(track, bytes), declared, factory, (_, frame) =>
+      frame.close(),
+    );
     // Frame 1 is the fourth sample: the first group is fed up to it.
     await decoder.decode(1, 1);
     const raw = (sample: number): Uint8Array => {
@@ -128,7 +151,7 @@ describe('TrackDecoder feeding', () => {
   });
 
   it('feeds the file’s bytes when there is nothing to declare', async () => {
-    const { track, bytes } = trackAndBytes(false);
+    const { track, video, bytes } = trackAndBytes(false);
     const fed: Uint8Array[] = [];
     const factory: CodecFactory = ({ output }) => ({
       decodeQueueSize: 0,
@@ -141,7 +164,12 @@ describe('TrackDecoder feeding', () => {
       reset: () => undefined,
       close: () => undefined,
     });
-    const decoder = new TrackDecoder(track, bytes, factory, (_, frame) => frame.close());
+    const decoder = new TrackDecoder(
+      wholeFileSource(track, bytes),
+      videoReorder(video),
+      factory,
+      (_, frame) => frame.close(),
+    );
     await decoder.decode(1, 1);
     expect(fed[0]).toEqual(bytes.slice(track.offsets[0]!, track.offsets[0]! + track.sizes[0]!));
     decoder.close();

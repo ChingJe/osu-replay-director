@@ -27,8 +27,31 @@
  * owns them); every other frame is closed at once.
  */
 
-import { declareReorder, decodeStarts } from '@ord/core';
-import type { DeclaredReorder, VideoTrack } from '@ord/core';
+import type { DeclaredReorder } from '@ord/core';
+
+/** One sample of the video as the decoder is fed it. */
+export interface FedSample {
+  /** Whether a decoder can start from it (a key frame; for H.264 an IDR picture). */
+  start: boolean;
+  /** Its place in presentation order: the timestamp its frame comes out with. */
+  presentation: number;
+  data: Uint8Array;
+}
+
+/**
+ * Where the samples of a video are: what the decoder asks for, a part at a time (the table of a
+ * long video is read by pages and its bytes by blocks, so each answer may take a wait).
+ */
+export interface FrameSource {
+  /** The number of frames. */
+  readonly frames: number;
+  /** The sample (place in decode order) of the frame at place `presentation` in presentation order. */
+  decodeIndexOf(presentation: number): Promise<number>;
+  /** The last sample at or before `sample` a decoder can start from, and the first after it (`frames` when none). */
+  startsAround(sample: number): Promise<{ before: number; after: number }>;
+  /** The samples from `from` to `to` (excluded), in decode order. */
+  samples(from: number, to: number): Promise<FedSample[]>;
+}
 
 /** A decoded frame (WebCodecs' `VideoFrame`, or a fake in tests). */
 export interface DecodedFrame {
@@ -57,20 +80,15 @@ export type CodecFactory = (callbacks: {
 /** How many frames past the one asked for are fed at a time. */
 const LOOKAHEAD = 4;
 
+/** The most samples fed to the decoder at once (a group of pictures may be thousands long). */
+const FEED_SAMPLES = 64;
+
 export class TrackDecoder {
-  private readonly track: VideoTrack;
-  private readonly bytes: Uint8Array;
+  private readonly source: FrameSource;
   /** An H.264 stream's reordering as the decoder is told it (`videoDecoderConfig`); null for others. */
   private readonly reorder: DeclaredReorder | null;
   private readonly codec: FrameCodec;
   private readonly onFrame: (index: number, frame: DecodedFrame) => void;
-  /** Presentation index of each sample (decode order). */
-  private readonly presentationOf: Uint32Array;
-  /** The samples a run can start from: key frames, for H.264 only IDR pictures (`decodeStarts`). */
-  private readonly starts: Uint8Array;
-  /** By sample (decode order): the key frame its group starts at, and the next group's. */
-  private readonly groupStart: Uint32Array;
-  private readonly groupEnd: Uint32Array;
   /** Where the run started (a key frame) and the next sample to feed; -1 before the first run. */
   private runStart = -1;
   private next = -1;
@@ -84,32 +102,14 @@ export class TrackDecoder {
   private closed = false;
 
   constructor(
-    track: VideoTrack,
-    bytes: Uint8Array,
+    source: FrameSource,
+    reorder: DeclaredReorder | null,
     factory: CodecFactory,
     onFrame: (index: number, frame: DecodedFrame) => void,
   ) {
-    this.track = track;
-    this.bytes = bytes;
-    this.reorder = declareReorder(track);
+    this.source = source;
+    this.reorder = reorder;
     this.onFrame = onFrame;
-    this.presentationOf = new Uint32Array(track.order.length);
-    track.order.forEach((sample, index) => {
-      this.presentationOf[sample] = index;
-    });
-    const keys = decodeStarts(track, bytes);
-    this.starts = keys;
-    const count = keys.length;
-    this.groupStart = new Uint32Array(count);
-    this.groupEnd = new Uint32Array(count);
-    for (let sample = 0, start = 0; sample < count; sample++) {
-      if (keys[sample] === 1) start = sample;
-      this.groupStart[sample] = start;
-    }
-    for (let sample = count - 1, end = count; sample >= 0; sample--) {
-      this.groupEnd[sample] = end;
-      if (keys[sample] === 1) end = sample;
-    }
     this.codec = factory({
       output: (frame) => this.output(frame),
       error: (error) => {
@@ -139,27 +139,13 @@ export class TrackDecoder {
     this.wake();
   }
 
-  /** The key frame at or before sample `sample` (decode order). */
-  private keyBefore(sample: number): number {
-    return this.groupStart[sample]!;
-  }
-
-  /** The first key frame after sample `sample`, or the number of samples. */
-  private keyAfter(sample: number): number {
-    return this.groupEnd[sample]!;
-  }
-
-  private feed(sample: number): void {
-    const { offsets, sizes } = this.track;
-    const at = offsets[sample]!;
-    const key = this.starts[sample] === 1;
-    const data = this.bytes.subarray(at, at + sizes[sample]!);
+  private feed(item: FedSample): void {
     this.codec.decode({
-      type: key ? 'key' : 'delta',
-      timestamp: this.presentationOf[sample]!,
+      type: item.start ? 'key' : 'delta',
+      timestamp: item.presentation,
       // A parameter set repeated in a sample overrides the configuration's, so it says the same
       // as it (only a sample that has one is copied).
-      data: this.reorder === null ? data : this.reorder.sample(data),
+      data: this.reorder === null ? item.data : this.reorder.sample(item.data),
     });
   }
 
@@ -170,12 +156,15 @@ export class TrackDecoder {
    */
   async decode(index: number, keep: number): Promise<void> {
     if (this.closed) throw new Error('The video was closed.');
-    const count = this.track.order.length;
+    const count = this.source.frames;
     if (!(index >= 0 && index < count)) throw new RangeError(`No frame ${index} in the video.`);
+    const sample = await this.source.decodeIndexOf(index);
+    const { before: key, after: end } = await this.source.startsAround(sample);
+    if (this.closed) throw new Error('The video was closed.');
+    // The frames to hand over, set only now: frames of an earlier call that come out while the
+    // places above are looked up are not this call's.
     this.windowStart = index;
     this.windowLength = Math.max(1, keep);
-    const sample = this.track.order[index]!;
-    const key = this.keyBefore(sample);
     // Go on with this run when its group is in it (fed already, or starting where the run is),
     // unless the frame came out already.
     const goOn =
@@ -187,7 +176,6 @@ export class TrackDecoder {
       this.runStart = key;
       this.next = key;
     }
-    const end = this.keyAfter(sample);
     while (!this.emitted.has(index)) {
       if (this.failure !== null) throw this.failure;
       if (this.codec.decodeQueueSize > 0) {
@@ -195,8 +183,16 @@ export class TrackDecoder {
         continue;
       }
       if (this.next < end) {
-        const stop = Math.min(end, Math.max(this.next, sample + 1) + LOOKAHEAD);
-        while (this.next < stop) this.feed(this.next++);
+        // A long group is fed in parts, so that the bytes held are those of the part and the decoder's queue stays short.
+        const stop = Math.min(
+          end,
+          Math.max(this.next, sample + 1) + LOOKAHEAD,
+          this.next + FEED_SAMPLES,
+        );
+        const batch = await this.source.samples(this.next, stop);
+        if (this.closed) throw new Error('The video was closed.');
+        for (const item of batch) this.feed(item);
+        this.next = stop;
         await this.progress();
         continue;
       }

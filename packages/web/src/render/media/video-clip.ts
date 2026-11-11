@@ -1,9 +1,9 @@
 /**
  * The videos of the library's asset folder as the renderer draws them (the video element): each
- * loaded once per window from `ord://asset/<sha256>`, read again by core's `readVideo` (its
- * codec, size and every frame's place and time) and decoded frame by frame by WebCodecs from
- * those places (`track-decoder.ts`), in software, so that a frame's pixels do not depend on the
- * computer's video hardware.
+ * opened once per window as a `MediaFile` (its index, which says the codec, the size and where
+ * and when every frame is, and its bytes, both read by range as far as they are used) and
+ * decoded frame by frame by WebCodecs from those places (`track-decoder.ts`), in software, so
+ * that a frame's pixels do not depend on the computer's video hardware.
  *
  * The frame shown is a pure function of the element's time (`videoFrameAt`: the last frame whose
  * presentation time is at or before it), so that an export draws the same frame whatever it drew
@@ -15,62 +15,70 @@
  */
 
 import { ImageSource, Texture } from 'pixi.js';
-import { VideoProblem, declareReorder, readVideo, videoFrameAt } from '@ord/core';
-import type { VideoTrack } from '@ord/core';
+import { declareReorderFor, fromBase64 } from '@ord/core';
+import type { VideoIndexTrack } from '@ord/core';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
-import { assetBytes } from './asset-bytes.ts';
+import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
 
 /** How the videos of the asset folder are decoded (the browser's by default; tests pass fakes). */
 export interface VideoBackend {
-  /** The bytes of the file `sha256`; null when the asset folder does not have it. */
-  fetch(sha256: string): Promise<Uint8Array | null>;
-  /** Why this computer cannot decode `track`; null when it can. */
-  unsupported(track: VideoTrack): Promise<string | null>;
-  /** The decoder of `track`. */
-  codec(track: VideoTrack): CodecFactory;
+  /** The file `sha256` as a window reads it; null when the library does not have it. */
+  open(sha256: string): Promise<MediaFile | null>;
+  /** Why this computer cannot decode `video`; null when it can. */
+  unsupported(video: VideoIndexTrack): Promise<string | null>;
+  /** The decoder of `video`. */
+  codec(video: VideoIndexTrack): CodecFactory;
   /** A frame as a texture (the frame is closed). */
   texture(frame: DecodedFrame): Promise<Texture>;
 }
 
+/** The reordering an H.264 `video` needs declared, with its configuration record; null for another stream. */
+export function videoReorder(video: VideoIndexTrack): ReturnType<typeof declareReorderFor> {
+  if (video.codec !== 'h264' || video.description === null) return null;
+  return declareReorderFor(fromBase64(video.description), video.reorderDepth);
+}
+
 /**
- * WebCodecs' decoder settings for `track`: in software, so that every computer decodes alike; an
+ * WebCodecs' decoder settings for `video`: in software, so that every computer decodes alike; an
  * H.264 stream's reordering declared, which the software decoder needs to give every frame.
  */
-export function videoDecoderConfig(track: VideoTrack): VideoDecoderConfig {
-  const description = declareReorder(track)?.description ?? track.description;
+export function videoDecoderConfig(video: VideoIndexTrack): VideoDecoderConfig {
+  const description =
+    videoReorder(video)?.description ??
+    (video.description === null ? null : fromBase64(video.description));
   return {
-    codec: track.info.codecString,
-    codedWidth: track.info.width,
-    codedHeight: track.info.height,
+    codec: video.codecString,
+    codedWidth: video.codedWidth,
+    codedHeight: video.codedHeight,
     hardwareAcceleration: 'prefer-software',
     ...(description === null ? {} : { description: description as Uint8Array<ArrayBuffer> }),
   };
 }
 
-const CODEC_NAMES: Readonly<Record<VideoTrack['info']['codec'], string>> = {
+const CODEC_NAMES: Readonly<Record<VideoIndexTrack['codec'], string>> = {
   h264: 'H.264',
   vp8: 'VP8',
   vp9: 'VP9',
   av1: 'AV1',
 };
 
-/** The browser's WebCodecs, reading the asset folder through `ord://asset/`. */
+/** The browser's WebCodecs, reading the library through `ord://media-index/` and `ord://asset/`. */
 export const BROWSER_VIDEO_BACKEND: VideoBackend = {
-  fetch: assetBytes,
-  async unsupported(track) {
-    const name = `${CODEC_NAMES[track.info.codec]} (${track.info.codecString})`;
+  open: (sha256) => MediaFile.open(sha256, BROWSER_MEDIA_SOURCE),
+  async unsupported(video) {
+    const name = `${CODEC_NAMES[video.codec]} (${video.codecString})`;
     if (typeof VideoDecoder === 'undefined') return 'Videos cannot be decoded here.';
     try {
-      const { supported } = await VideoDecoder.isConfigSupported(videoDecoderConfig(track));
+      const { supported } = await VideoDecoder.isConfigSupported(videoDecoderConfig(video));
       return supported === true ? null : `This computer cannot decode the video's codec, ${name}.`;
     } catch {
       return `This computer cannot decode the video's codec, ${name}.`;
     }
   },
-  codec(track) {
-    const config = videoDecoderConfig(track);
+  codec(video) {
+    const config = videoDecoderConfig(video);
     return ({ output, error, dequeue }) => {
       const decoder = new VideoDecoder({ output, error });
       decoder.addEventListener('dequeue', dequeue);
@@ -123,7 +131,9 @@ export class VideoClip implements FrameOwner {
   status: VideoStatus = 'loading';
   /** Why it could not be loaded or a frame decoded; null unless `failed`. */
   problem: string | null = null;
-  track: VideoTrack | null = null;
+  /** The video track of the file's index; null until it is loaded. */
+  info: VideoIndexTrack | null = null;
+  private file: MediaFile | null = null;
   /** Settles when the video is loaded (or could not be). */
   readonly loaded: Promise<void>;
   /** The elements using it, by whether they loop (an export draws the frames of each kind). */
@@ -172,24 +182,32 @@ export class VideoClip implements FrameOwner {
 
   private async load(): Promise<void> {
     try {
-      const bytes = await this.backend.fetch(this.sha256);
-      if (bytes === null) {
+      const file = await this.backend.open(this.sha256);
+      if (file === null) {
         this.status = 'missing';
         return;
       }
-      let track: VideoTrack;
-      try {
-        track = readVideo(bytes);
-      } catch (error) {
-        if (error instanceof VideoProblem) throw new Error(error.message);
-        throw error;
+      const video = file.header.video;
+      if (video === null) {
+        file.close();
+        throw new Error('The file has no video.');
       }
-      const unsupported = await this.backend.unsupported(track);
-      if (unsupported !== null) throw new Error(unsupported);
-      if (this.closed) return;
-      this.track = track;
-      this.decoder = new TrackDecoder(track, bytes, this.backend.codec(track), (index, frame) =>
-        this.keep(index, frame),
+      const unsupported = await this.backend.unsupported(video);
+      if (unsupported !== null) {
+        file.close();
+        throw new Error(unsupported);
+      }
+      if (this.closed) {
+        file.close();
+        return;
+      }
+      this.file = file;
+      this.info = video;
+      this.decoder = new TrackDecoder(
+        file.frameSource(),
+        videoReorder(video),
+        this.backend.codec(video),
+        (index, frame) => this.keep(index, frame),
       );
       this.status = 'ready';
     } catch (error) {
@@ -204,17 +222,25 @@ export class VideoClip implements FrameOwner {
     this.problem = error instanceof Error ? error.message : String(error);
   }
 
-  /** The frame (presentation index) shown `time` ms after the element began. */
+  /**
+   * The frame (presentation index) shown `time` ms after the element began; -1 when the page of
+   * the index that tells is not kept yet (`warm` fetches it).
+   */
   frameAt(time: number, loop: boolean): number {
-    const track = this.track;
-    if (track === null) return 0;
-    return videoFrameAt(track.presented, track.durationUs, loop, time);
+    return this.file === null ? 0 : this.file.frameAt(time, loop);
+  }
+
+  /** Fetches what `frameAt` needs for each of `times`; resolves when it can answer them. */
+  async warm(times: readonly number[], loop: boolean): Promise<void> {
+    const file = this.file;
+    if (file === null) return;
+    for (const time of times) await file.warm(time, loop);
   }
 
   /** The bytes of one decoded frame. */
   private get frameBytes(): number {
-    const info = this.track?.info;
-    return info === undefined ? 0 : info.width * info.height * 4;
+    const info = this.info;
+    return info === null ? 0 : info.codedWidth * info.codedHeight * 4;
   }
 
   /** Frames to keep from the one asked for: what a quarter of the budget holds, up to 8. */
@@ -279,8 +305,13 @@ export class VideoClip implements FrameOwner {
    * on the frame it was on. Null while nothing can be drawn.
    */
   textureAt(time: number, loop: boolean): Texture | null {
-    if (this.track === null) return null;
+    if (this.info === null) return null;
     const index = this.frameAt(time, loop);
+    if (index < 0) {
+      // Its page of the index is on its way: the frame shown stays until it is there.
+      if (this.status === 'ready') void this.file!.warm(time, loop).then(this.changed, () => {});
+      return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
+    }
     const frame = this.frames.get(index);
     if (frame !== undefined) {
       this.cache.touch(this, index);
@@ -320,11 +351,11 @@ export class VideoClip implements FrameOwner {
    * would only compete with those decodes.
    */
   private prefetch(index: number): void {
-    if (this.holds > 0 || this.status !== 'ready' || this.wanted !== null || this.track === null)
+    if (this.holds > 0 || this.status !== 'ready' || this.wanted !== null || this.info === null)
       return;
     let last = index;
     while (this.frames.has(last + 1)) last++;
-    if (last - index >= this.ahead / 2 || last + 1 >= this.track.order.length) return;
+    if (last - index >= this.ahead / 2 || last + 1 >= this.info.frames) return;
     this.want(last + 1);
   }
 
@@ -342,11 +373,9 @@ export class VideoClip implements FrameOwner {
     let keep = this.ahead;
     // Only while the player keeps asking: a frame asked for after a pause is a jump.
     const playing = performance.now() - this.headAt < CATCH_UP_IDLE_MS;
-    if (head !== null && playing && head < target && this.track !== null) {
+    if (head !== null && playing && head < target && this.info !== null) {
       const behind = target - head;
-      const range = Math.ceil(
-        (this.track.order.length * CATCH_UP_MS) / (this.track.durationUs / 1000),
-      );
+      const range = Math.ceil((this.info.frames * CATCH_UP_MS) / (this.info.durationUs / 1000));
       if (behind > CATCH_UP_STEP && behind <= range) {
         index = head + CATCH_UP_STEP;
         keep = 1;
@@ -390,8 +419,15 @@ export class VideoClip implements FrameOwner {
    */
   async prepare(time: number, loop: boolean): Promise<void> {
     if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
-    if (this.track === null) return;
-    await this.ensure(this.frameAt(time, loop));
+    if (this.file === null) return;
+    // The page of the frame can be let go between warming it and asking for the frame: ask again.
+    let index = -1;
+    for (let tries = 0; index < 0 && tries < 4; tries++) {
+      await this.file.warm(time, loop);
+      index = this.frameAt(time, loop);
+    }
+    if (index < 0) throw new Error('The video could not be read.');
+    await this.ensure(index);
     // The decoder is where the exact frame is, not where the player's steps were.
     this.head = null;
   }
@@ -413,6 +449,7 @@ export class VideoClip implements FrameOwner {
     this.closed = true;
     this.decoder?.close();
     this.decoder = null;
+    this.file?.close();
     for (const texture of this.frames.values()) texture.destroy(true);
     this.frames.clear();
     this.handedAt.clear();

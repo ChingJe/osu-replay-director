@@ -154,6 +154,18 @@ declare global {
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */
+    __ordTestMedia?: {
+      /**
+       * The hash of the pixels of each frame of the library video `sha256` (by its place in
+       * presentation order), decoded in `order` (every frame in order when null), through the
+       * media index or from the whole file in memory.
+       */
+      frameHashes(
+        sha256: string,
+        way: 'index' | 'whole',
+        order: readonly number[] | null,
+      ): Promise<string[]>;
+    };
     __ordTestPreview?: {
       snapshot(): OrdPreviewSnapshot;
       /** Where the preview is, video ms (cheap, unlike `snapshot`, which reads the canvas). */

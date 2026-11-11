@@ -1,17 +1,18 @@
 /**
  * The size of a picture or video of the library, and what a video holds (its length, whether it
- * has sound), read from the file once through `ord://asset/` by the same readers that draw it.
- * The studio asks when a file is put on the time line, to give its element a box of the file's
- * proportions and a video's clip the video's length.
+ * has sound): a picture is read once through `ord://asset/` by the reader that draws it, a video
+ * from its media index. The studio asks when a file is put on the time line, to give its element a
+ * box of the file's proportions and a video's clip the video's length.
  */
 
-import { VIDEO_TYPES, probeImage, readVideo } from '@ord/core';
+import { VIDEO_TYPES, probeImage } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { assetBytes } from '../render/media/asset-bytes.ts';
+import { MediaFile } from '../render/media/media-file.ts';
 
 /** What the file is made of. */
 export interface MediaShape {
-  /** Its size, pixels (a picture, or the frames of a video). */
+  /** Its size, pixels (a picture, or the frames of a video, turned upright). */
   readonly width: number;
   readonly height: number;
   /** How long a video plays, ms; null for a picture. */
@@ -24,17 +25,24 @@ const shapes = new Map<string, Promise<MediaShape | null>>();
 
 /** Reads the picture or video `sha256` of kind `type`; null when it cannot be read. */
 async function read(sha256: string, type: AssetType): Promise<MediaShape | null> {
+  if ((VIDEO_TYPES as readonly string[]).includes(type)) {
+    const file = await MediaFile.open(sha256);
+    if (file === null) return null;
+    try {
+      const { video, sounds } = file.header;
+      if (video === null) return null;
+      return {
+        width: video.width,
+        height: video.height,
+        durationMs: video.durationUs / 1000,
+        hasAudio: sounds.length > 0,
+      };
+    } finally {
+      file.close();
+    }
+  }
   const bytes = await assetBytes(sha256);
   if (bytes === null) return null;
-  if ((VIDEO_TYPES as readonly string[]).includes(type)) {
-    const { info } = readVideo(bytes);
-    return {
-      width: info.width,
-      height: info.height,
-      durationMs: info.durationMs,
-      hasAudio: info.audio !== null,
-    };
-  }
   const probe = probeImage(bytes);
   if (!probe.ok) return null;
   return { width: probe.info.width, height: probe.info.height, durationMs: null, hasAudio: false };

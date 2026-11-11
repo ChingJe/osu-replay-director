@@ -92,6 +92,7 @@ export const TIME_SLACK_US = 0.5;
  * video's duration; not looping, the last frame stays after the end. Before the start, the frame
  * of the start; before the first frame's time, the first frame. A pure function of the time, so that an export shows
  * the same frame however it got there.
+ * @internal The reference the media index's lookup of a frame must equal (tests compare them); the page uses the index.
  */
 export function videoFrameAt(
   presented: ArrayLike<number>,

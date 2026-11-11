@@ -1,9 +1,11 @@
 /**
- * The bytes of the files of the asset folder (`ord://asset/<sha256>`), shared within a window: a
- * video is up to 300 MB, and the video element, its thumbnail and its sound in an export each need
- * the whole file. One fetch serves those asking at once, and the bytes are kept for whoever asks
- * next for as long as something still holds them (weakly referred to, so never kept for nothing).
- * Files of the folder never change: their name is the hash of their content.
+ * The bytes of the files of the asset folder (`ord://asset/<sha256>`) that are read whole,
+ * shared within a window: the sound files (WAV, MP3, Ogg, FLAC), which are decoded as a whole,
+ * and pictures. Videos are not read here: they are read by byte range through their index
+ * (`media-file.ts`), so that a file of hours is never held. One fetch serves those asking at
+ * once, and the bytes are kept for whoever asks next for as long as something still holds them
+ * (weakly referred to, so never kept for nothing). Files of the folder never change: their name
+ * is the hash of their content.
  */
 
 const kept = new Map<string, WeakRef<Uint8Array>>();

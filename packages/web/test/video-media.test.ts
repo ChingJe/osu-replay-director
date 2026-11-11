@@ -8,8 +8,8 @@
 import { Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, defaultLayout, defaultSkinIni, readVideo } from '@ord/core';
-import type { PlacedElement, VideoTrack } from '@ord/core';
+import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
+import type { PlacedElement } from '@ord/core';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import type { Mp4Sample } from '../../../test-support/videos.ts';
 import { Hud } from '../src/render/hud/hud.ts';
@@ -17,11 +17,13 @@ import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { TrackDecoder } from '../src/render/media/track-decoder.ts';
-import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decoder.ts';
+import type { CodecFactory, DecodedFrame, FrameSource } from '../src/render/media/track-decoder.ts';
+import { videoReorder } from '../src/render/media/video-clip.ts';
 import type { VideoBackend } from '../src/render/media/video-clip.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
+import { openMemoryFile } from './media-memory.ts';
 
 /**
  * Twelve frames of 40 ms in groups of four, each group coded I P B B (so that frames 1 and 2 are
@@ -40,11 +42,10 @@ function reorderedSamples(groups: number): Mp4Sample[] {
 }
 
 const FILE = makeMp4({ samples: reorderedSamples(3), edit: { start: 40 }, width: 16, height: 8 });
-const TRACK = readVideo(FILE);
 const HASH = 'e'.repeat(64);
 
 /** A fake decoder: see the file's notes. Frames come out `delay` decodes late. */
-function fakeCodec(track: VideoTrack, delay = 2) {
+function fakeCodec(delay = 2) {
   const fed: number[] = [];
   let open = 0;
   let failAt: number | null = null;
@@ -123,14 +124,13 @@ function fakeCodec(track: VideoTrack, delay = 2) {
     failOn(index: number) {
       failAt = index;
     },
-    track,
   };
 }
 
 /** A backend of the fake decoder whose textures are labelled with their frame. */
-function fakeBackend(codec = fakeCodec(TRACK), unsupported: string | null = null) {
+function fakeBackend(codec = fakeCodec(), unsupported: string | null = null) {
   const backend: VideoBackend = {
-    fetch: async (sha256) => (sha256 === HASH ? FILE : null),
+    open: async (sha256) => (sha256 === HASH ? await openMemoryFile(FILE) : null),
     unsupported: async () => unsupported,
     codec: () => codec.factory,
     texture: async (frame) => {
@@ -153,18 +153,68 @@ const label = (texture: Texture | null): string =>
   texture === null ? 'none' : (new Sprite(texture).texture as Texture & { label: string }).label;
 
 describe('TrackDecoder', () => {
-  function decoder(delay = 2) {
-    const codec = fakeCodec(TRACK, delay);
-    const got = new Map<number, DecodedFrame>();
-    const track = new TrackDecoder(TRACK, FILE, codec.factory, (index, frame) => {
-      got.get(index)?.close();
-      got.set(index, frame);
+  it('feeds a group of thousands of frames a part at a time, not all it holds back at once', async () => {
+    // One key frame and 2999 delta frames, as a screen recording has.
+    const frames = 3000;
+    const ranges: [number, number][] = [];
+    let handed = 0;
+    const source: FrameSource = {
+      frames,
+      decodeIndexOf: async (presentation) => presentation,
+      startsAround: async () => ({ before: 0, after: frames }),
+      samples: async (from, to) => {
+        ranges.push([from, to]);
+        return Array.from({ length: to - from }, (_, i) => ({
+          start: from + i === 0,
+          presentation: from + i,
+          data: new Uint8Array(1),
+        }));
+      },
+    };
+    const factory: CodecFactory = ({ output, dequeue }) => ({
+      decodeQueueSize: 0,
+      configure: () => {},
+      decode: (chunk) => {
+        // Every frame comes out at once.
+        setTimeout(() => {
+          output({ timestamp: chunk.timestamp, close: () => {} });
+          dequeue();
+        }, 0);
+      },
+      flush: () => sleep(5),
+      reset: () => {},
+      close: () => {},
     });
+    const track = new TrackDecoder(source, null, factory, () => {
+      handed++;
+    });
+    await track.decode(2500, 1);
+    expect(handed).toBe(1);
+    // Every sample up to the frame was fed, in parts of at most 64.
+    expect(ranges[0]![0]).toBe(0);
+    expect(Math.max(...ranges.map(([from, to]) => to - from))).toBeLessThanOrEqual(64);
+    expect(ranges.at(-1)![1]).toBeGreaterThan(2500);
+    track.close();
+  });
+
+  async function decoder(delay = 2) {
+    const codec = fakeCodec(delay);
+    const got = new Map<number, DecodedFrame>();
+    const file = await openMemoryFile(FILE);
+    const track = new TrackDecoder(
+      file.frameSource(),
+      videoReorder(file.header.video!),
+      codec.factory,
+      (index, frame) => {
+        got.get(index)?.close();
+        got.set(index, frame);
+      },
+    );
     return { codec, got, track };
   }
 
   it('decodes from the key frame, puts B-frames in order and keeps only the window', async () => {
-    const { codec, got, track } = decoder();
+    const { codec, got, track } = await decoder();
     await track.decode(1, 1);
     expect([...got.keys()]).toEqual([1]);
     // The key frame, then on as the decoder needed; frame 1 is the third sample.
@@ -174,7 +224,7 @@ describe('TrackDecoder', () => {
   });
 
   it('goes on where it was for later frames of the run, and decodes each sample once', async () => {
-    const { codec, got, track } = decoder();
+    const { codec, got, track } = await decoder();
     for (let index = 0; index < 12; index++) {
       if (!got.has(index)) await track.decode(index, 3);
       expect(got.has(index)).toBe(true);
@@ -183,7 +233,7 @@ describe('TrackDecoder', () => {
   });
 
   it('starts again from the key frame for an earlier frame, or one of a later group', async () => {
-    const { codec, got, track } = decoder();
+    const { codec, got, track } = await decoder();
     await track.decode(6, 1);
     codec.fed.length = 0;
     await track.decode(2, 1);
@@ -197,7 +247,7 @@ describe('TrackDecoder', () => {
 
   it('flushes at the end of a group when a frame is held back, whatever the delay', async () => {
     for (const delay of [0, 1, 3, 10]) {
-      const { got, track } = decoder(delay);
+      const { got, track } = await decoder(delay);
       await track.decode(3, 1);
       await track.decode(11, 1);
       expect([...got.keys()].sort()).toEqual([11, 3].sort());
@@ -210,13 +260,18 @@ describe('TrackDecoder', () => {
       index >= 4 && sample.key ? { ...sample, idr: false } : sample,
     );
     const file = makeMp4({ samples: open, edit: { start: 40 }, width: 16, height: 8 });
-    const track = readVideo(file);
-    const codec = fakeCodec(track);
+    const opened = await openMemoryFile(file);
+    const codec = fakeCodec();
     const got = new Map<number, DecodedFrame>();
-    const decoder = new TrackDecoder(track, file, codec.factory, (index, frame) => {
-      got.get(index)?.close();
-      got.set(index, frame);
-    });
+    const decoder = new TrackDecoder(
+      opened.frameSource(),
+      videoReorder(opened.header.video!),
+      codec.factory,
+      (index, frame) => {
+        got.get(index)?.close();
+        got.set(index, frame);
+      },
+    );
     await decoder.decode(10, 1);
     // From the IDR picture at the start, through the open groups' I-frames as delta frames.
     expect(codec.fed[0]).toBe(0);
@@ -225,7 +280,7 @@ describe('TrackDecoder', () => {
   });
 
   it('rejects when the decoder fails', async () => {
-    const { codec, track } = decoder();
+    const { codec, track } = await decoder();
     codec.failOn(2);
     await expect(track.decode(3, 1)).rejects.toThrow(/damaged/);
   });
@@ -237,6 +292,9 @@ describe('videos in the asset media', () => {
     const video = media.useVideo(HASH, true);
     await video.loaded;
     expect(video.status).toBe('ready');
+    // Until the page of the index that tells is fetched, the frame is not known.
+    expect(video.frameAt(0, true)).toBe(-1);
+    await video.warm([0], true);
     // 12 frames of 40 ms: 480 ms long.
     expect(video.frameAt(0, true)).toBe(0);
     expect(video.frameAt(85, true)).toBe(2);
@@ -385,12 +443,12 @@ describe('videos in the asset media', () => {
     const refused = new AssetMedia(
       NO_PICTURES,
       1024,
-      fakeBackend(fakeCodec(TRACK), 'This computer cannot decode the video codec.').backend,
+      fakeBackend(fakeCodec(), 'This computer cannot decode the video codec.').backend,
     );
     await expect(refused.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }])).rejects.toThrow(
       /"clip\.mp4" cannot be shown: This computer cannot decode/,
     );
-    const codec = fakeCodec(TRACK);
+    const codec = fakeCodec();
     codec.failOn(5);
     const broken = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend(codec).backend);
     await broken.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);

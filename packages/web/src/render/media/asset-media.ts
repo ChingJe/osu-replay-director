@@ -474,6 +474,8 @@ export class AssetMedia {
         ? [...video.users.keys()].map((loop) => ({ video, loop }))
         : [],
     );
+    // The pages of the videos' indexes that tell which frames the times show.
+    for (const { video, loop } of videos) await video.warm(times, loop);
     this.cache.pin([
       ...pictures.flatMap((owner) => times.map((time) => ({ owner, index: owner.frameAt(time) }))),
       ...videos.flatMap(({ video, loop }) =>
