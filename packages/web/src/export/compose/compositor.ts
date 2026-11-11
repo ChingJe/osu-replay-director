@@ -582,7 +582,7 @@ export class Compositor {
       if (!this.elementsBefore.has(elementId)) elements.reset(elementId);
     }
     const box = elements.box(elementId, rect);
-    const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock);
+    const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock, dry);
     if (dry) return;
     this.ensureBase(target, canvas);
     const map = placementMap(placement, centreOf(box), this.perReference);

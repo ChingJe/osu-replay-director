@@ -178,7 +178,9 @@ export class ElementLayers {
   /**
    * Brings element `id` to `state` at beatmap time `time` (`clock`: the file time of a picture
    * or video, ms) and puts it where a clip with box `rect` has it (before the clip's transform).
-   * Returns the holders to draw, underlay first.
+   * Returns the holders to draw, underlay first. A `dry` frame is not drawn: a picture or video
+   * (which has a `clock`) shows a pure function of its time, so it is left alone then, which keeps
+   * the frames a warm-up goes through from asking the media for frames nobody sees.
    */
   show(
     id: string,
@@ -186,6 +188,7 @@ export class ElementLayers {
     state: Readonly<HudState>,
     time: number,
     clock: number | null,
+    dry = false,
   ): ShownElement {
     const placed = this.placed(id);
     const { part, style } = placed;
@@ -207,6 +210,7 @@ export class ElementLayers {
       holder.rotation = 0;
       holder.alpha = 1;
     }
+    if (dry && clock !== null) return { under: placed.under, front: placed.front };
     part.update(clock === null ? state : { ...state, videoTime: clock }, time);
     return { under: placed.under, front: placed.front };
   }

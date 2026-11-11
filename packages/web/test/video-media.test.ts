@@ -12,6 +12,7 @@ import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
 import type { PlacedElement } from '@ord/core';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import type { Mp4Sample } from '../../../test-support/videos.ts';
+import { ElementLayers } from '../src/render/hud/element-layers.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
@@ -537,5 +538,48 @@ describe('the video element', () => {
     hud.destroy();
     release();
     expect(media.frameBytes).toBe(0);
+  });
+
+  it('asks the media for no frame while a frame is only gone through, not drawn', async () => {
+    const { backend, codec } = fakeBackend();
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);
+    const element: PlacedElement = {
+      id: 'custom-1',
+      type: 'video',
+      styleId: 'builtin:video.plain',
+      options: { file: HASH, fit: 'stretch', loop: false, audio: 'muted', volume: 100 },
+      rect: { x: 100, y: 200, width: 320, height: 160 },
+      anchor: 'auto',
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      name: null,
+      visible: true,
+      scenes: ['gameplay'],
+    };
+    const layout = defaultLayout();
+    layout.elements.push(element);
+    const layers = new ElementLayers(
+      NO_TEXTURES,
+      defaultSkinIni(),
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 },
+      { layout, theme: CLASSIC_THEME, media },
+      new Set([element.id]),
+    );
+    layers.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+    const video = media.useVideo(HASH, false);
+    await video.loaded;
+    await video.warm([0], false);
+    // A dry frame (a warm-up's) shows nothing, so it decodes nothing.
+    for (let time = 0; time < 400; time += 40) {
+      layers.show(element.id, element.rect, STATE, 0, time, true);
+    }
+    await sleep(50);
+    expect(codec.fed).toEqual([]);
+    // A drawn frame asks for its frame.
+    layers.show(element.id, element.rect, STATE, 0, 130, false);
+    await expect.poll(() => codec.fed.length).toBeGreaterThan(0);
+    media.releaseVideo(video, false);
+    layers.destroy();
   });
 });
