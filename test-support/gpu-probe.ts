@@ -15,17 +15,15 @@ import {
 /** The WebGL renderer string of a hidden page: what the app's pictures are drawn with. */
 const PROBE_MAIN = `
 const { app, BrowserWindow } = require('electron');
-app.whenReady().then(async () => {
+globalThis.ordRenderer = app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false });
   await win.loadURL('about:blank');
-  const renderer = await win.webContents.executeJavaScript(\`(() => {
+  return win.webContents.executeJavaScript(\`(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) return 'no WebGL 2';
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   })()\`);
-  console.log('ORD_RENDERER=' + renderer);
-  app.quit();
 });
 `;
 
@@ -46,26 +44,23 @@ async function probeRenderer(): Promise<string> {
       args: [...displaySwitches(), '--mute-audio', '--enable-unsafe-swiftshader', main],
       env: x11Environment({ ...env, ...hostGpuEnvironment() }),
     });
-    const proc = app.process();
-    let out = '';
-    proc.stdout?.on('data', (chunk: Buffer) => (out += chunk.toString()));
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 30_000);
-      proc.once('exit', () => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
-    await app.close().catch(() => {});
-    return /ORD_RENDERER=(.*)/.exec(out)?.[1]?.trim() ?? 'unknown (the probe printed nothing)';
+    try {
+      const renderer = app.evaluate(() => (globalThis as { ordRenderer?: unknown }).ordRenderer);
+      const limit = new Promise<string>((resolve) =>
+        setTimeout(() => resolve('unknown (the probe timed out)'), 30_000).unref(),
+      );
+      return await Promise.race([renderer.then(String), limit]);
+    } finally {
+      await app.close().catch(() => {});
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
 /**
- * Vitest global setup of the end-to-end tests: with `ORD_E2E_GPU=1`, says which renderer the tests will draw with, so that a silent fallback
- * to the software renderer shows. Never fails the run.
+ * Vitest global setup of the end-to-end tests: with `ORD_E2E_GPU=1`, says which renderer the tests will draw with, so that a silent
+ * fallback to the software renderer shows. Never fails the run.
  */
 export default async function reportRenderer(): Promise<void> {
   if (process.env[GPU_REQUEST] !== '1') return;
