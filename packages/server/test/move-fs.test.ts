@@ -2,13 +2,8 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  existingAncestor,
-  freeSpace,
-  isWritable,
-  readTree,
-  underFile,
-} from '../src/library/move-fs.ts';
+import { existingAncestor, freeSpace } from '../src/fs/free-space.ts';
+import { isWritable, readTree, underFile } from '../src/library/move-fs.ts';
 
 let root: string;
 

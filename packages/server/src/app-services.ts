@@ -16,6 +16,7 @@ import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';
+import { ImportJobs } from './media/import-jobs.ts';
 import { createMediaInspector } from './media/inspector.ts';
 import type { MediaInspector } from './media/inspector.ts';
 import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
@@ -114,6 +115,8 @@ export interface AppServices {
   mediaIndexer: MediaIndexer;
   /** Keeps the waveform peaks of media files (`ord://media-peaks/`). */
   peaks: PeaksStore;
+  /** The files being brought into the library (copied, and later converted or linked). */
+  imports: ImportJobs;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
@@ -244,6 +247,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     fixed,
     cacheDir,
     osuFolders: () => local.folders(),
+    importRunning: () => imports.running > 0,
     onSwitch: (moved) => {
       Object.assign(roots, {
         songs: moved.songs,
@@ -358,6 +362,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         .items.filter(isRunningItem)
         .flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
   });
+  const imports = new ImportJobs({
+    assets,
+    folder: () => roots.assets,
+    progress: (progress) => emit('media.importProgress', progress),
+    done: (done) => emit('media.importDone', done),
+  });
   // Temporary files a crash left in the asset folder.
   void assets
     .removeStaleTemporaries()
@@ -397,6 +407,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     media,
     mediaIndexer,
     peaks,
+    imports,
     exports,
     apiCache,
     storage,
@@ -444,6 +455,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       );
       // Writes of projects and settings that were asked for end first.
       await Promise.allSettled([
+        imports.close(),
         exports.close(),
         media.close(),
         mediaIndexer.close(),

@@ -17,11 +17,8 @@ import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
-import {
-  LIBRARY_SUBFOLDER,
-  LibraryLocationService,
-  spaceMargin,
-} from '../src/library/library-location.ts';
+import { spaceMargin } from '../src/fs/free-space.ts';
+import { LIBRARY_SUBFOLDER, LibraryLocationService } from '../src/library/library-location.ts';
 import {
   isAsideOf,
   readLibrarySetting,
@@ -383,6 +380,15 @@ describe('library.move', () => {
     release();
     await first;
     expect(moving.moving).toBe(false);
+  });
+
+  it('does not move or switch the library while files are being imported', async () => {
+    const importing = service({ importRunning: () => true });
+    expect(await errorCode(importing.move(path.join(root, 'target')))).toBe('IMPORT_RUNNING');
+    expect(await errorCode(importing.use(path.join(root, 'target')))).toBe('IMPORT_RUNNING');
+    expect(importing.moving).toBe(false);
+    expect(existsSync(path.join(root, 'target'))).toBe(false);
+    expect(switched).toEqual([]);
   });
 
   const steps: [MoveStep, string | undefined][] = [

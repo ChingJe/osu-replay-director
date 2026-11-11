@@ -87,6 +87,14 @@ function keptName(name: string): string {
   return [...plain].slice(0, MAX_NAME).join('') || 'file';
 }
 
+/** What watches and can stop the adding of a file that takes a while (a copy of a recording of hours). */
+export interface AddOptions {
+  /** Aborted to cancel: the file is not added and what was written is removed (CANCELLED). */
+  signal?: AbortSignal;
+  /** Called as the file is copied (`ratio` from 0 to 1) and when its structure is read and indexed (`ratio` null). */
+  progress?: (stage: 'copying' | 'indexing', ratio: number | null) => void;
+}
+
 export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
@@ -173,7 +181,11 @@ export class AssetLibrary {
    * file the folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not
    * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read.
    */
-  async addFile(file: string, types: readonly AssetType[]): Promise<AssetInfo> {
+  async addFile(
+    file: string,
+    types: readonly AssetType[],
+    options: AddOptions = {},
+  ): Promise<AssetInfo> {
     // The kind by the first bytes decides which check reads it (and the limits of that kind).
     const kind = assetTypeOfBytes(await readHead(file));
     if (kind !== null && isVideoType(kind)) {
@@ -183,6 +195,7 @@ export class AssetLibrary {
         FAMILY[kind] ?? [kind],
         types,
         async (temporary, sha256) => (await checkMediaFile(temporary, sha256, this.media)).type,
+        options,
       );
     }
     if (kind !== null && isAudioType(kind)) {
@@ -191,6 +204,7 @@ export class AssetLibrary {
         [kind],
         types,
         async (temporary) => checkAudioFile(temporary).type,
+        options,
       );
     }
     if (
@@ -224,16 +238,19 @@ export class AssetLibrary {
     kinds: readonly AssetType[],
     types: readonly AssetType[],
     check: (temporary: string, sha256: string) => Promise<AssetType>,
+    options: AddOptions,
   ): Promise<AssetInfo> {
     if (!kinds.some((kind) => types.includes(kind))) refuseOther(kinds[0]!, types);
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
     try {
-      const { sha256, bytes } = await copyLimited(file, temporary, Number.POSITIVE_INFINITY);
-      const type = await check(temporary, sha256);
+      const { sha256, bytes } = await copyHashed(file, temporary, options);
+      options.progress?.('indexing', null);
+      const type = await untilAborted(check(temporary, sha256), options.signal);
       refuseOther(type, types);
       const asset = { sha256, type };
+      throwIfAborted(options.signal);
       return await this.exclusive(async () => {
         if (!(await this.files.claim(asset, bytes))) {
           await rename(temporary, this.files.file(asset));
@@ -542,14 +559,46 @@ function tooLarge(limit: number): OrdError {
   return new OrdError('UNSUPPORTED_TYPE', `The file is larger than ${limit / 1024 / 1024} MB.`);
 }
 
+/** The error of a cancelled import. */
+function cancelled(): OrdError {
+  return new OrdError('CANCELLED', 'The import was cancelled.');
+}
+
+/** Throws CANCELLED when `signal` was aborted. */
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw cancelled();
+}
+
 /**
- * Copies `file` (of at most `limit` bytes) to `target` (a new file), hashing it on the way: its
- * SHA-256 and size.
+ * `task`'s result, or CANCELLED as soon as `signal` is aborted (`task` goes on in its worker and
+ * its result is dropped: the workers cannot be interrupted).
  */
-async function copyLimited(
+function untilAborted<T>(task: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (signal === undefined) return task;
+  if (signal.aborted) {
+    task.catch(() => undefined);
+    return Promise.reject(cancelled());
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(cancelled());
+    signal.addEventListener('abort', onAbort, { once: true });
+    task.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+/** How often the copy tells how far it is, ms. */
+const COPY_PROGRESS_MS = 250;
+
+/**
+ * Copies `file` to `target` (a new file), hashing it on the way: its SHA-256 and size. The copy
+ * stops with CANCELLED when `options.signal` is aborted; one whose source changed meanwhile (its
+ * size or modification time is not what it was when the copy began: another program is writing
+ * to it) fails with IN_USE, since what was copied is not one state of the file.
+ */
+async function copyHashed(
   file: string,
   target: string,
-  limit: number,
+  options: AddOptions,
 ): Promise<{ sha256: string; bytes: number }> {
   let source: Awaited<ReturnType<typeof open>>;
   try {
@@ -560,22 +609,34 @@ async function copyLimited(
   try {
     const info = await source.stat();
     if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
-    if (info.size > limit) throw tooLarge(limit);
     const sink = await open(target, 'wx');
     try {
       const hash = createHash('sha256');
       const buffer = new Uint8Array(1024 * 1024);
       let bytes = 0;
+      let reported = 0;
       for (;;) {
+        throwIfAborted(options.signal);
         const { bytesRead } = await source.read(buffer, 0, buffer.length, null);
         if (bytesRead === 0) break;
         bytes += bytesRead;
-        // A file that grew since is refused, not cut.
-        if (bytes > limit) throw tooLarge(limit);
         const part = buffer.subarray(0, bytesRead);
         hash.update(part);
         await sink.write(part);
+        const now = Date.now();
+        if (options.progress !== undefined && now - reported >= COPY_PROGRESS_MS) {
+          reported = now;
+          options.progress('copying', info.size === 0 ? 1 : Math.min(1, bytes / info.size));
+        }
       }
+      const after = await source.stat();
+      if (bytes !== info.size || after.size !== info.size || after.mtimeMs !== info.mtimeMs) {
+        throw new OrdError(
+          'IN_USE',
+          'The file changed while it was being copied. Is another program still writing it?',
+        );
+      }
+      options.progress?.('copying', 1);
       return { sha256: hash.digest('hex'), bytes };
     } finally {
       await sink.close();

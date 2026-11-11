@@ -5,9 +5,9 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { readdir, stat, statfs, unlink, writeFile } from 'node:fs/promises';
+import { readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isFolder } from './library-setting.ts';
+import { existingAncestor } from '../fs/free-space.ts';
 
 /** The files of a folder, relative to it, and their sizes. */
 export interface Tree {
@@ -50,17 +50,6 @@ export async function readTree(root: string): Promise<Tree> {
   return tree;
 }
 
-/** The deepest folder of `target` and its parents that exists; null when none does. */
-export async function existingAncestor(target: string): Promise<string | null> {
-  let current = target;
-  for (;;) {
-    if (await isFolder(current)) return current;
-    const parent = path.dirname(current);
-    if (parent === current) return null;
-    current = parent;
-  }
-}
-
 /**
  * Whether a file stands where one of the folders above `target` should be. POSIX systems
  * report such a path as ENOTDIR; Windows reports it as missing (ENOENT), as if the folders
@@ -74,18 +63,6 @@ export async function underFile(target: string): Promise<boolean> {
     current = parent;
     const info = await stat(current).catch(() => null);
     if (info !== null) return !info.isDirectory();
-  }
-}
-
-/** Free space on the drive of `target` (or of the folder that would hold it), bytes. */
-export async function freeSpace(target: string): Promise<number | null> {
-  const dir = await existingAncestor(target);
-  if (dir === null) return null;
-  try {
-    const info = await statfs(dir);
-    return info.bavail * info.bsize;
-  } catch {
-    return null;
   }
 }
 

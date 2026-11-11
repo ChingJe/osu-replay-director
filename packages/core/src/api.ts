@@ -43,8 +43,8 @@ import type { ExportChannels, ExportEvents } from './api-export.ts';
 import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
 import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
 import { ASSET_IPC_CHANNELS } from './api-assets.ts';
-import { MEDIA_IPC_CHANNELS } from './api-media.ts';
-import type { MediaChannels } from './api-media.ts';
+import { MEDIA_IPC_CHANNELS, MEDIA_IPC_EVENTS } from './api-media.ts';
+import type { MediaChannels, MediaEvents } from './api-media.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { LAYOUT_PRESET_IPC_CHANNELS } from './api-layout-presets.ts';
 import type { LayoutPresetChannels, LayoutPresetEvents } from './api-layout-presets.ts';
@@ -107,6 +107,8 @@ export const API_ERROR_CODES = [
   'NO_SPACE',
   /** The library is being moved; try again when the move has ended. */
   'LIBRARY_MOVING',
+  /** Files are being imported into the library; it cannot be moved until they are done or cancelled. */
+  'IMPORT_RUNNING',
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
   /**
@@ -290,7 +292,8 @@ export interface IpcContract
    * Fails with the code of the first problem `library.checkMove` would report
    * (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
    * (by another program, or a page still reading it; nothing has moved then), and with
-   * `LIBRARY_MOVING` when a move is already running. While it runs, these channels fail with
+   * `LIBRARY_MOVING` when a move is already running, and with `IMPORT_RUNNING` while media files
+   * are being imported into the library. While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
@@ -390,7 +393,7 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * channels, events may be added but an existing payload must not change.
  */
 export interface IpcEvents
-  extends ExportEvents, OsuApiEvents, WindowEvents, LayoutPresetEvents, ProjectEvents {
+  extends ExportEvents, OsuApiEvents, WindowEvents, LayoutPresetEvents, MediaEvents, ProjectEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -420,6 +423,7 @@ export const IPC_EVENTS = [
   'osuApi.changed',
   'layoutPresets.changed',
   'projects.changed',
+  ...MEDIA_IPC_EVENTS,
 ] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.

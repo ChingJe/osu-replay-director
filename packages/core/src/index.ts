@@ -259,7 +259,7 @@ export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';
 export { groupD8Of, orientationMatrix, swapsSides } from './media/orientation.ts';
-export type { MediaChannels } from './api-media.ts';
+export type { ImportDone, ImportProgress, ImportStage, MediaChannels } from './api-media.ts';
 export {
   MAX_PEAK_WINDOWS,
   PEAKS_PER_WINDOW,

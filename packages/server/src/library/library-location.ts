@@ -39,6 +39,7 @@ import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress, UseCheck } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
+import { freeSpace, spaceMargin } from '../fs/free-space.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import {
@@ -59,18 +60,9 @@ import {
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
-import { freeSpace, isWritable, readTree, underFile } from './move-fs.ts';
+import { isWritable, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
 import { PhaseReporter } from './move-progress.ts';
-
-/**
- * The free space a move leaves on the target's drive, beyond the library's size: 5% of it, at
- * least 100 MB. The drive is shared (with the settings, the cache and other programs), and the
- * file system needs room of its own for the folders and files written.
- */
-export function spaceMargin(bytes: number): number {
-  return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
-}
 
 /**
  * The folder made for the library inside a folder the user picks that already holds other
@@ -140,6 +132,8 @@ export interface LibraryLocationOptions {
   /** Stops the background work that reads the library's files; resolves to what resumes it. */
   pauseBackground?(): Promise<() => void>;
   warn: (message: string, error?: unknown) => void;
+  /** Whether files are being imported into the library: it neither moves nor switches meanwhile (IMPORT_RUNNING). */
+  importRunning?: () => boolean;
   /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: runs before each step (with the file for `copy`, `verify` and `remove`). */
@@ -168,6 +162,16 @@ export class LibraryLocationService {
   /** A move is running (the channels that change or list the library refuse meanwhile). */
   get moving(): boolean {
     return this.#moving;
+  }
+
+  /** IMPORT_RUNNING while files are being imported: they are written into the folder that would change. */
+  #refuseWhileImporting(): void {
+    if (this.#options.importRunning?.() === true) {
+      throw new OrdError(
+        'IMPORT_RUNNING',
+        'Files are being imported. Wait until they are done, or cancel them, then try again.',
+      );
+    }
   }
 
   async location(): Promise<LibraryLocation> {
@@ -332,6 +336,7 @@ export class LibraryLocationService {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
+    this.#refuseWhileImporting();
     this.#moving = true;
     try {
       return await this.#options.library.exclusively(async () => {
@@ -372,6 +377,7 @@ export class LibraryLocationService {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
+    this.#refuseWhileImporting();
     if (this.#options.fixed) throw problemError('fixed');
     this.#moving = true;
     try {
