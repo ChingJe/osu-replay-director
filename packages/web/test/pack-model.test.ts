@@ -1,6 +1,11 @@
 /** What can be ticked to be packed, and why not. */
 import { describe, expect, it } from 'vitest';
-import { beatmapSetBlock, packBlocks, replayBlock } from '../src/assets/pack-model.ts';
+import {
+  beatmapSetBlock,
+  notPackedText,
+  packBlocks,
+  replayBlock,
+} from '../src/assets/pack-model.ts';
 
 const MB = 1024 * 1024;
 const file = (sha256: string, mb: number) => ({ sha256, bytes: mb * MB });
@@ -19,6 +24,22 @@ describe('the files that can be ticked', () => {
     const room = packBlocks(files, new Set(['a', 'b']));
     expect(room.get('d')).toBeNull();
     expect(room.get('c')).toBeNull();
+  });
+
+  it('never include a linked file: it is blocked as linked, whatever its size', () => {
+    const link = `link-${'a'.repeat(32)}`;
+    const blocks = packBlocks([file(link, 1), file('b', 10)], new Set(['b']));
+    expect(blocks.get(link)).toMatch(/^Linked file/);
+  });
+
+  it('are listed by name in a note when some are not packed, which says what that means elsewhere', () => {
+    expect(notPackedText([])).toBeNull();
+    expect(notPackedText(['a.mkv'])).toBe(
+      'These files are not packed: a.mkv. On another computer they show Media offline.',
+    );
+    expect(notPackedText(['1', '2', '3', '4', '5', '6', '7'])).toBe(
+      'These files are not packed: 1, 2, 3, 4, 5 and 2 more. On another computer they show Media offline.',
+    );
   });
 
   it('are those a replay and a beatmap set within their own limits', () => {

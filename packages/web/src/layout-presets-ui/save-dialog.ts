@@ -9,6 +9,7 @@
 
 import type { SavableClip, SavableEntry, SavableTrack, TracksSelection } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { notPackedText } from '../assets/pack-model.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { formatBytes } from './part-summaries.ts';
@@ -382,7 +383,7 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
         lines.push(
           note(
             'named',
-            'A file that is not ticked is only referred to: it shows as missing after the layout preset is imported, and Replace file… points it to a file. Files over 300 MB, or past 1 GB in all, cannot be ticked.',
+            `${notPackedText(named.map((file) => file.name)) ?? ''} A file that is not ticked is only referred to: Replace file… points it to a file. Files over 300 MB, past 1 GB in all, or linked cannot be ticked.`,
             true,
           ),
         );

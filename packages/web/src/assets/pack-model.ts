@@ -22,10 +22,25 @@ export function packBlocks(
   const blocks = new Map<string, string | null>();
   for (const file of files) {
     if (packed.has(file.sha256)) continue;
-    const block = packingBlock(file.bytes, packedBytes);
+    const block = packingBlock(file.bytes, packedBytes, file.sha256);
     blocks.set(file.sha256, block === null ? null : packingBlockText(block));
   }
   return blocks;
+}
+
+/** Most file names the note of the files that are not packed lists. */
+const MOST_NAMED = 5;
+
+/**
+ * What is said of the files that are not packed (a linked file, one over the limits, one the user
+ * left out): their names, and that on another computer they show Media offline; null when every
+ * file is packed.
+ */
+export function notPackedText(names: readonly string[]): string | null {
+  if (names.length === 0) return null;
+  const listed = names.slice(0, MOST_NAMED).join(', ');
+  const more = names.length > MOST_NAMED ? ` and ${names.length - MOST_NAMED} more` : '';
+  return `These files are not packed: ${listed}${more}. On another computer they show Media offline.`;
 }
 
 /** Why the replay file cannot be ticked; null when it can. */

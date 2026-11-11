@@ -5,12 +5,15 @@
  * (`exclude`): it is then only named too, and shows as missing where the file is opened.
  */
 
+import { isLinkKey } from '../asset-refs.ts';
 import { LAYOUT_PRESET_LIMITS } from './layout-preset.ts';
 
 /**
  * The files of `files` (by hash) that fit the limits when packed: smallest first, so that as many
  * as possible go, each one that fits the room left. The others are only named. The files in
- * `exclude` (those the user chose not to pack) are named without taking any room.
+ * `exclude` (those the user chose not to pack) are named without taking any room, and so are the
+ * files the library only points to (a link key): there is nothing of them to pack, and on another
+ * computer they show Media offline.
  */
 export function planPacking(
   files: readonly { sha256: string; bytes: number }[],
@@ -27,6 +30,7 @@ export function planPacking(
   );
   for (const file of bySize) {
     if (
+      isLinkKey(file.sha256) ||
       options.exclude?.has(file.sha256) === true ||
       file.bytes > LAYOUT_PRESET_LIMITS.assetBytes ||
       total + file.bytes > LAYOUT_PRESET_LIMITS.totalBytes
@@ -41,14 +45,20 @@ export function planPacking(
 }
 
 /** Why a file cannot be ticked to be packed. */
-export type PackingBlock = 'too-large' | 'no-room';
+export type PackingBlock = 'too-large' | 'no-room' | 'linked';
 
 /**
  * Why a file of `bytes` cannot be packed beside the files already packed (`packedBytes` in all);
- * null when it can. A file over the limit of one file never can; one that would take the total
- * past its limit cannot until something else is left out.
+ * null when it can. A file the library only points to (its `key` is a link key) never can; nor
+ * can one over the limit of one file; one that would take the total past its limit cannot until
+ * something else is left out.
  */
-export function packingBlock(bytes: number, packedBytes: number): PackingBlock | null {
+export function packingBlock(
+  bytes: number,
+  packedBytes: number,
+  key?: string,
+): PackingBlock | null {
+  if (key !== undefined && isLinkKey(key)) return 'linked';
   if (bytes > LAYOUT_PRESET_LIMITS.assetBytes) return 'too-large';
   if (packedBytes + bytes > LAYOUT_PRESET_LIMITS.totalBytes) return 'no-room';
   return null;
@@ -56,7 +66,12 @@ export function packingBlock(bytes: number, packedBytes: number): PackingBlock |
 
 /** `block` in words for the user. */
 export function packingBlockText(block: PackingBlock): string {
-  return block === 'too-large'
-    ? 'Over 300 MB: too large to pack'
-    : 'Not enough room: files are packed up to 1 GB in all';
+  switch (block) {
+    case 'linked':
+      return 'Linked file: the original is not packed';
+    case 'too-large':
+      return 'Over 300 MB: too large to pack';
+    case 'no-room':
+      return 'Not enough room: files are packed up to 1 GB in all';
+  }
 }

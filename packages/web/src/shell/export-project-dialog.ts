@@ -17,7 +17,7 @@ import { saveProblem } from '../save-problems.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { beatmapSetBlock, packBlocks, replayBlock } from '../assets/pack-model.ts';
+import { beatmapSetBlock, notPackedText, packBlocks, replayBlock } from '../assets/pack-model.ts';
 
 /**
  * Exports the project after what is waiting has been written; when it cannot be, nothing is
@@ -151,6 +151,14 @@ function openExportProjectDialog(
     }
   }
   if (others.length > 0) sections.push(el('div', { class: 'pack-section' }, others));
+  const notPacked = el('p', { class: 'faint', attrs: { 'data-pack-not-packed': '' } });
+  redraw.push(() => {
+    const text = notPackedText(
+      plan.assets.filter((asset) => !packedAssets.has(asset.sha256)).map((asset) => asset.name),
+    );
+    notPacked.textContent = text ?? '';
+    notPacked.hidden = text === null;
+  });
   redraw.push(() => {
     const bytes =
       plan.assets.reduce((sum, a) => sum + (packedAssets.has(a.sha256) ? a.bytes : 0), 0) +
@@ -169,6 +177,7 @@ function openExportProjectDialog(
       text: 'Tick what the file takes along. What is not ticked is only named in it: a picture, video or sound shows as missing where the project is opened, and can be pointed to a file with Replace file….',
     }),
     ...sections,
+    notPacked,
   );
   const cancel = el('button', { class: 'btn', text: 'Cancel', attrs: { type: 'button' } });
   cancel.addEventListener('click', close);

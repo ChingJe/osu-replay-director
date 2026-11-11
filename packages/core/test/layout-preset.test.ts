@@ -615,6 +615,22 @@ describe('files that are only named', () => {
     expect(packingBlockText('too-large')).toMatch(/300 MB/);
     expect(packingBlockText('no-room')).toMatch(/1 GB/);
   });
+
+  it('never pack a linked file, whatever its size, and take no room for it', () => {
+    const link = `link-${'a'.repeat(32)}`;
+    expect(packingBlock(1024, 0, link)).toBe('linked');
+    expect(packingBlock(1024, 0, 'a'.repeat(64))).toBeNull();
+    expect(packingBlockText('linked')).toMatch(/Linked file/);
+    const files = [
+      { sha256: link, bytes: 10 },
+      { sha256: 'b'.repeat(64), bytes: 300 * 1024 * 1024 },
+      { sha256: 'c'.repeat(64), bytes: 300 * 1024 * 1024 },
+      { sha256: 'd'.repeat(64), bytes: 300 * 1024 * 1024 },
+    ];
+    const plan = planPacking(files);
+    expect([...plan.named]).toEqual([link]);
+    expect(plan.packed.size).toBe(3);
+  });
 });
 
 describe('reading layout preset JSON', () => {
