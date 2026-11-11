@@ -348,7 +348,8 @@ describe('the gain', () => {
     expect(t.tracker.gainKnown).toBe(false);
     t.tracker.answer(M30, 1);
     expect(t.tracker.gainKnown).toBe(true);
-    // An edit is another mix until it is measured; one that leaves the sound alone is not.
+    // Any new time line is another project to the gate until its claim is keyed (the cache then
+    // answers at once for a mix measured before); the claim has the same rule.
     edit = { ...edit, timeline: {} };
     expect(t.tracker.gainKnown).toBe(false);
     const again = t.tracker.claim(edit)!;

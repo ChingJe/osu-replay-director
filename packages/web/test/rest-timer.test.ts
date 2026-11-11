@@ -39,4 +39,18 @@ describe('the rest timer', () => {
     vi.advanceTimersByTime(1000);
     expect(run).toHaveBeenCalledTimes(2);
   });
+
+  it('runs a waiting call at once when flushed, once, and does nothing when none waits', () => {
+    const run = vi.fn();
+    const timer = new RestTimer(300, run);
+    timer.flush();
+    expect(run).not.toHaveBeenCalled();
+    timer.poke();
+    vi.advanceTimersByTime(100);
+    timer.flush();
+    expect(run).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(5000);
+    timer.flush();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

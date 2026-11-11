@@ -564,6 +564,9 @@ export class PreviewHost {
       this.mix?.targetChanged();
       this.measureSoon();
     }
+    // Play waits for the loudness: the edits are done (it was pressed after them), so the project
+    // is claimed now and not once it has rested.
+    if (transport.waitingForGain) this.measureRest.flush();
     transport.tick();
   }
 

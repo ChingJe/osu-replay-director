@@ -21,6 +21,13 @@ export class RestTimer {
     }, this.restMs);
   }
 
+  /** Calls `run` now if a call is waiting (nothing is more to wait for), and drops the wait. */
+  flush(): void {
+    if (this.timer === null) return;
+    this.cancel();
+    this.run();
+  }
+
   /** Drops the call that is waiting, if any. */
   cancel(): void {
     if (this.timer !== null) clearTimeout(this.timer);
