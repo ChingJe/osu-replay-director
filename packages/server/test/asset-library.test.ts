@@ -267,6 +267,7 @@ describe('the asset library', () => {
           channels: 2,
           sampleRate: 48_000,
           esds: { objectType: 0x40, config: aacConfig(2, 48_000, 2) },
+          packets: 8,
         },
       ],
     });
@@ -306,7 +307,7 @@ describe('the asset library', () => {
       code: 'UNSUPPORTED_TYPE',
       message: expect.stringMatching(/converted/),
     });
-    // A recording cut short in its movie box (it comes last) cannot be read; one cut short in its frames can.
+    // A recording cut short in its movie box (it comes last) cannot be read.
     const cut = makeMp4({ samples: sample, moovLast: true });
     await expect(refusal('cut.mp4', cut.subarray(0, cut.length >> 1))).rejects.toMatchObject({
       message: expect.stringMatching(/damaged/),
@@ -324,6 +325,46 @@ describe('the asset library', () => {
         message: expect.stringMatching(/nor an MP4, MOV, WebM or Matroska video/),
       },
     );
+    expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
+  });
+
+  it('refuses what the index of the file cannot be made of, and a sound that has to be converted', async () => {
+    const assets = library();
+    const refusal = (name: string, bytes: Uint8Array) =>
+      file(name, bytes).then((target) => assets.addFile(target, VIDEOS));
+    const samples = Array.from({ length: 4 }, (_, index) => ({
+      size: 40,
+      duration: 40,
+      key: index === 0,
+    }));
+    // A frame beyond the end of a file that is cut short in its frames (its movie box comes first).
+    const whole = makeMp4({ samples });
+    await expect(refusal('cut.mp4', whole.subarray(0, whole.length - 5))).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+      message: expect.stringMatching(/outside the file|damaged/),
+    });
+    // A first frame that is a key frame but not an IDR picture: a decoder cannot start there.
+    await expect(
+      refusal(
+        'open.mp4',
+        makeMp4({
+          samples: [{ size: 40, duration: 40, key: true, idr: false }, ...samples.slice(1)],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    // A video with no frame.
+    await expect(refusal('empty.mp4', makeMp4({ samples: [] }))).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+    });
+    // The picture is fine, a sound track would have to be converted: the whole file is refused.
+    const ac3 = makeMp4({
+      samples,
+      sounds: [{ entry: 'ac-3', channels: 2, sampleRate: 48_000, packets: 4 }],
+    });
+    await expect(refusal('film.mp4', ac3)).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+      message: expect.stringMatching(/converted/),
+    });
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 

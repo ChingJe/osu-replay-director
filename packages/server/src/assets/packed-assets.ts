@@ -24,6 +24,7 @@ import type yauzl from 'yauzl';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
 import { checkMediaFile } from './media-check.ts';
+import type { MediaChecks } from './media-check.ts';
 import { OrdError } from '../errors.ts';
 import { scratchFile, streamEntry } from '../fs/zip.ts';
 import type { Refuse, Streamed } from '../fs/zip.ts';
@@ -40,6 +41,8 @@ export interface PackedAssetRead {
   /** The prefix of the temporary folder a video or sound is checked in when it is not written. */
   scratchPrefix: string;
   refused: Refuse;
+  /** What reads a video or sound; its index is kept only when the file is written (`place`). */
+  media: MediaChecks;
 }
 
 /** Whether a file whose first bytes are those of `magic` may be the kind `type` (an MP4's are an M4A's and a MOV's; a WebM's are a Matroska file's). */
@@ -87,7 +90,10 @@ export async function readPackedAsset(read: PackedAssetRead): Promise<number> {
     try {
       if (audio) checkAudioFile(written!);
       else if (video) {
-        if (checkMediaFile(written!).type !== asset.type) {
+        if (
+          (await checkMediaFile(written!, asset.sha256, read.media, read.place !== null)).type !==
+          asset.type
+        ) {
           throw new OrdError('UNSUPPORTED_TYPE', `It is not a ${asset.type} file.`);
         }
       } else await checkImage(Buffer.concat(kept!, streamed.length));

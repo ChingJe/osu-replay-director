@@ -40,7 +40,8 @@ import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
-import { checkMediaFile } from './media-check.ts';
+import { checkMediaFile, inProcessChecks } from './media-check.ts';
+import type { MediaChecks } from './media-check.ts';
 
 const isVideoType = (type: AssetType): boolean => (VIDEO_TYPES as readonly string[]).includes(type);
 const isAudioType = (type: AssetType): boolean => (AUDIO_TYPES as readonly string[]).includes(type);
@@ -101,6 +102,8 @@ export interface AssetLibraryOptions {
   reading?(): Iterable<string>;
   /** The time now, ms since 1970 (the system's by default; tests pass their own). */
   now?: () => number;
+  /** What reads the movies and sounds that are added: the application's workers (in the calling thread when not given). */
+  media?: MediaChecks;
 }
 
 export class AssetLibrary {
@@ -113,9 +116,12 @@ export class AssetLibrary {
   #turn: Promise<unknown> = Promise.resolve();
   /** How long each file plays, by hash: a file's content never changes under its hash. */
   readonly #lengths = new Map<string, number | null>();
+  /** What reads the movies and sounds; also for what imports files (layout presets, projects). */
+  readonly media: MediaChecks;
 
   constructor(options: AssetLibraryOptions) {
     this.#options = options;
+    this.media = options.media ?? inProcessChecks;
     this.files = new AssetFiles(options.folder);
   }
 
@@ -176,11 +182,16 @@ export class AssetLibrary {
         file,
         FAMILY[kind] ?? [kind],
         types,
-        (temporary) => checkMediaFile(temporary).type,
+        async (temporary, sha256) => (await checkMediaFile(temporary, sha256, this.media)).type,
       );
     }
     if (kind !== null && isAudioType(kind)) {
-      return this.#addStreamed(file, [kind], types, (temporary) => checkAudioFile(temporary).type);
+      return this.#addStreamed(
+        file,
+        [kind],
+        types,
+        async (temporary) => checkAudioFile(temporary).type,
+      );
     }
     if (
       kind === null &&
@@ -212,7 +223,7 @@ export class AssetLibrary {
     file: string,
     kinds: readonly AssetType[],
     types: readonly AssetType[],
-    check: (temporary: string) => AssetType,
+    check: (temporary: string, sha256: string) => Promise<AssetType>,
   ): Promise<AssetInfo> {
     if (!kinds.some((kind) => types.includes(kind))) refuseOther(kinds[0]!, types);
     const folder = this.#options.folder();
@@ -220,7 +231,7 @@ export class AssetLibrary {
     const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
     try {
       const { sha256, bytes } = await copyLimited(file, temporary, Number.POSITIVE_INFINITY);
-      const type = check(temporary);
+      const type = await check(temporary, sha256);
       refuseOther(type, types);
       const asset = { sha256, type };
       return await this.exclusive(async () => {
@@ -259,7 +270,7 @@ export class AssetLibrary {
     let length: number | null = null;
     try {
       const file = this.files.file(asset);
-      if (isMediaType(asset.type)) length = checkMediaFile(file).durationMs;
+      if (isMediaType(asset.type)) length = (await this.media.inspect(file)).facts.durationMs;
       else if (isAudioType(asset.type)) length = checkAudioFile(file).durationMs;
       else if (await mayAnimate(file, asset.type)) {
         length = animationLength(await readLimited(file, IMAGE_LIMITS.bytes));

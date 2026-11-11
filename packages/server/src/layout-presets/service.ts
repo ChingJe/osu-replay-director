@@ -200,7 +200,7 @@ export class LayoutPresetService {
 
   /** What the `.ordlayout` file `file` holds; writes nothing. */
   async previewImport(file: string): Promise<LayoutPresetImportPreview> {
-    const layoutPreset = await readLayoutPresetArchive(file);
+    const layoutPreset = await readLayoutPresetArchive(file, undefined, this.#assets.media);
     const skin = layoutPreset.parts.skin;
     const missingSkin =
       skin === undefined || skinByName(await this.#options.skins(), skin.name) !== null
@@ -265,8 +265,10 @@ export class LayoutPresetService {
   ): Promise<LayoutPreset> {
     const adding = await this.#assets.begin();
     try {
-      const read = await readLayoutPresetArchive(file, (asset, layoutPreset) =>
-        wanted(asset, layoutPreset) ? adding.target(asset) : null,
+      const read = await readLayoutPresetArchive(
+        file,
+        (asset, layoutPreset) => (wanted(asset, layoutPreset) ? adding.target(asset) : null),
+        this.#assets.media,
       );
       if (sha256 !== null && (await fileSha256(file)) !== sha256) {
         throw new OrdError(
@@ -295,7 +297,7 @@ export class LayoutPresetService {
   ): Promise<LayoutPreset> {
     if (nameOrFile.toLowerCase().endsWith(LAYOUT_PRESET_FILE_EXTENSION)) {
       // Read once to see the layout preset, then again to add its files (if it is still that file).
-      const layoutPreset = await readLayoutPresetArchive(nameOrFile);
+      const layoutPreset = await readLayoutPresetArchive(nameOrFile, undefined, this.#assets.media);
       const sha256 = await fileSha256(nameOrFile);
       await accept(layoutPreset);
       // Its files are kept for a while after they were added, for the export to draw them.

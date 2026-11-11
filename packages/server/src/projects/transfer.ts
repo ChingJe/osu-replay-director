@@ -329,7 +329,7 @@ export class ProjectTransfer {
 
   /** What the `.ordproject` file `file` holds; writes nothing. */
   async previewImport(file: string): Promise<ProjectImportPreview> {
-    const archive = await readProjectArchive(file);
+    const archive = await readProjectArchive(file, undefined, this.#options.assets.media);
     const play = archive.meta.plays[0]!;
     const md5 = await this.#md5Of(play, archive.meta);
     const replayListed =
@@ -374,11 +374,15 @@ export class ProjectTransfer {
         const adding = await assets.begin();
         let archive: ProjectArchive;
         try {
-          archive = await readProjectArchive(file, {
-            asset: (asset) => adding.target(asset),
-            replay: replayFile,
-            beatmapSet: beatmapSetFile,
-          });
+          archive = await readProjectArchive(
+            file,
+            {
+              asset: (asset) => adding.target(asset),
+              replay: replayFile,
+              beatmapSet: beatmapSetFile,
+            },
+            assets.media,
+          );
           if ((await hashFile(file)).sha256 !== sha256) {
             throw new OrdError(
               'BAD_REQUEST',

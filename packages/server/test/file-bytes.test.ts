@@ -2,7 +2,7 @@ import { truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { VideoProblem } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkMediaFile } from '../src/assets/media-check.ts';
+import { checkMediaFile, inProcessChecks } from '../src/assets/media-check.ts';
 import { openFileBytes } from '../src/fs/file-bytes.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -30,11 +30,14 @@ describe('openFileBytes', () => {
     other.close();
   });
 
-  it('keeps the answers of Add file for a file that is not a video, and NOT_FOUND for one that is missing', () => {
+  it('keeps the answers of Add file for a file that is not a video, and NOT_FOUND for one that is missing', async () => {
     const file = path.join(root, 'junk.mp4');
     writeFileSync(file, new Uint8Array(40));
-    expect(() => checkMediaFile(file)).toThrow(/not a video, sound or picture file/);
-    expect(() => checkMediaFile(path.join(root, 'none.mp4'))).toThrow(
+    const key = '0'.repeat(64);
+    await expect(checkMediaFile(file, key, inProcessChecks)).rejects.toThrow(
+      /not a video, sound or picture file/,
+    );
+    await expect(checkMediaFile(path.join(root, 'none.mp4'), key, inProcessChecks)).rejects.toThrow(
       'That file could not be read.',
     );
   });

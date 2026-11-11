@@ -339,6 +339,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
+    // The movies and sounds are read by the worker threads, never by the main process.
+    media: {
+      inspect: (file) => media.inspect(file),
+      index: (file, key, keep) =>
+        keep ? mediaIndexer.ensure(key, file) : mediaIndexer.verify(file),
+    },
     inUse: async () => [
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),

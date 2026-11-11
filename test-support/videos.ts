@@ -148,7 +148,12 @@ export interface Mp4Sound {
   /** The name in the track's `hdlr`, or in `udta/name` when `udtaName`. */
   name?: string;
   udtaName?: boolean;
+  /** Packets of sound the track holds (none by default): {@link SOUND_PACKET_BYTES} bytes each, 1024 samples long, after the video's samples. */
+  packets?: number;
 }
+
+/** The bytes of one packet of a sound track made by {@link makeMp4}. */
+export const SOUND_PACKET_BYTES = 16;
 
 /** The codec configuration box of a sample entry type. */
 function codecBox(codec: string): Uint8Array {
@@ -320,7 +325,12 @@ export function mp4Sample(codec: string, sample: Mp4Sample, index: number): Uint
 /** An MP4 file (see {@link Mp4Options}); the samples' bytes are {@link mp4Sample}'s. */
 export function makeMp4(options: Mp4Options): Uint8Array {
   const codec = options.codec ?? 'avc1';
-  const payload = concat(options.samples.map((sample, index) => mp4Sample(codec, sample, index)));
+  const payload = concat([
+    ...options.samples.map((sample, index) => mp4Sample(codec, sample, index)),
+    ...(options.sounds ?? []).map((sound) =>
+      new Uint8Array((sound.packets ?? 0) * SOUND_PACKET_BYTES).fill(0x55),
+    ),
+  ]);
   if (!options.moovLast) return concat([mp4Head(options), payload]);
   const { ftyp, build } = mp4Parts(options);
   return concat([ftyp, box('mdat', payload), build(ftyp.length)]);
@@ -355,7 +365,12 @@ function mp4Parts(options: Mp4Options): {
       : [box('ftyp', ascii(options.brand ?? 'isom'), u32(512), ascii('isomiso2avc1mp41'))]),
     ...leading,
   ]);
-  const payloadLength = samples.reduce((sum, sample) => sum + sample.size, 0);
+  const videoBytes = samples.reduce((sum, sample) => sum + sample.size, 0);
+  const soundBytes = (options.sounds ?? []).reduce(
+    (sum, sound) => sum + (sound.packets ?? 0) * SOUND_PACKET_BYTES,
+    0,
+  );
+  const payloadLength = videoBytes + soundBytes;
   const build = (mdatAt: number): Uint8Array => {
     const chunks: number[] = [];
     let at = mdatAt + 8;
@@ -434,13 +449,26 @@ function mp4Parts(options: Mp4Options): {
       options.audio === undefined
         ? []
         : [track('soun', 48000, box(options.audio, new Uint8Array(28)), [], null, { id: 2 })];
-    const detailed = (options.sounds ?? []).map((sound, index) =>
-      track('soun', 48000, soundEntry(sound), [], null, {
+    let soundAt = mdatAt + 8 + videoBytes;
+    const detailed = (options.sounds ?? []).map((sound, index) => {
+      const packets = sound.packets ?? 0;
+      const at = soundAt;
+      soundAt += packets * SOUND_PACKET_BYTES;
+      const table =
+        packets === 0
+          ? []
+          : [
+              fullBox('stts', 0, u32(1), u32(packets), u32(1024)),
+              fullBox('stsz', 0, u32(SOUND_PACKET_BYTES), u32(packets)),
+              fullBox('stsc', 0, u32(1), u32(1), u32(packets), u32(1)),
+              fullBox('stco', 0, u32(1), u32(at)),
+            ];
+      return track('soun', 48000, soundEntry(sound), table, null, {
         id: index + 3,
         name: sound.name,
         udtaName: sound.udtaName,
-      }),
-    );
+      });
+    });
     const other = (options.otherTracks ?? []).map((item, index) =>
       track(item.handler, 600, box(item.entry, new Uint8Array(8)), [], null, { id: index + 20 }),
     );

@@ -32,6 +32,8 @@ import type { ArchiveEntry, LayoutPresetAsset, ProjectArchive } from '@ord/core'
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
+import { inProcessChecks } from '../assets/media-check.ts';
+import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
   entryKind,
@@ -89,6 +91,7 @@ async function readPlainFile(
 export async function readProjectArchive(
   file: string,
   targets: ProjectArchiveTargets = NO_TARGETS,
+  media: MediaChecks = inProcessChecks,
 ): Promise<ProjectArchive> {
   await existingFile(file, MISSING);
   let zip: yauzl.ZipFile;
@@ -148,6 +151,7 @@ export async function readProjectArchive(
         maxBytes: PROJECT_ARCHIVE_LIMITS.assetBytes,
         scratchPrefix: 'ord-project-',
         refused,
+        media,
       });
       if (assets > PROJECT_ARCHIVE_LIMITS.assetsTotalBytes) {
         throw refused('its files are larger than they may be');

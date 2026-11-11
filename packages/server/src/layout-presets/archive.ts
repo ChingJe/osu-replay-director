@@ -41,6 +41,8 @@ import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
+import { inProcessChecks } from '../assets/media-check.ts';
+import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
   entryKind,
@@ -72,6 +74,7 @@ function refused(problem: string, cause?: unknown): OrdError {
 export async function readLayoutPresetArchive(
   file: string,
   target?: AssetTarget,
+  media: MediaChecks = inProcessChecks,
 ): Promise<LayoutPreset> {
   await existingFile(file, MISSING);
   let zip: yauzl.ZipFile;
@@ -133,6 +136,7 @@ export async function readLayoutPresetArchive(
         maxBytes: LAYOUT_PRESET_LIMITS.assetBytes,
         scratchPrefix: 'ord-layout-preset-',
         refused,
+        media,
       });
       if (total > LAYOUT_PRESET_LIMITS.totalBytes)
         throw refused('its files are larger than they may be');
