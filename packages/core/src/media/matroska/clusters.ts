@@ -13,7 +13,7 @@ import { CutShortProblem, damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { MEDIA_LIMITS } from '../limits.ts';
 import { VideoProblem } from '../video-info.ts';
-import { ID, SEGMENT_LEVEL, children, element, uint, vint } from './elements.ts';
+import { ID, SEGMENT_LEVEL, children, element, sint, uint, vint } from './elements.ts';
 import type { Element } from './elements.ts';
 
 /** One frame of a track, as the cluster holds it. */
@@ -183,7 +183,7 @@ export function walkCluster(
             if (part.id === ID.block) block = part;
             else if (part.id === ID.referenceBlock) referenced = true;
             else if (part.id === ID.blockDuration) duration = uint(reader, part);
-            else if (part.id === ID.discardPadding) discard = uint(reader, part);
+            else if (part.id === ID.discardPadding) discard = Math.max(0, sint(reader, part));
           });
           if (block !== null)
             blockFrames(reader, block, timestamp, !referenced, duration, discard, options, onFrame);

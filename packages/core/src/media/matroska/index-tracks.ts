@@ -23,6 +23,7 @@ import type { MatroskaFile } from './open.ts';
 import { demuxedVideo } from './read.ts';
 import { describeSound } from './tracks.ts';
 import type { Track } from './tracks.ts';
+import { opusPacketSamples } from '../opus.ts';
 import { readVorbisLayout, vorbisPacketStarts } from '../vorbis.ts';
 import { orientationOfRoll } from './video-facts.ts';
 
@@ -99,9 +100,30 @@ function soundOf(
   const sizes = Uint32Array.from(frames.sizes);
   // Vorbis packets come in two sizes that only the headers and the packets themselves tell.
   const vorbis = codec === 'vorbis' && config !== null ? readVorbisLayout(config) : null;
+  // An Opus packet says how long it is in its first byte(s); the times of the blocks are in milliseconds.
+  const opus =
+    codec === 'opus'
+      ? (i: number): number => {
+          const at = frames.offsets[i]!;
+          const toc = reader.u8(at);
+          const counted = frames.sizes[i]! > 1 && (toc & 3) === 3 ? reader.u8(at + 1) : 0;
+          return Math.round((opusPacketSamples(toc, counted) * sampleRate) / 48000);
+        }
+      : null;
   const starts =
     vorbis === null
-      ? startFrames(codec, track, sampleRate, config, pcm, channels, frames, scaleUs, discardNs)
+      ? startFrames(
+          codec,
+          track,
+          sampleRate,
+          config,
+          pcm,
+          channels,
+          frames,
+          scaleUs,
+          discardNs,
+          opus,
+        )
       : vorbisPacketStarts(vorbis, frames.sizes.length, (i) => reader.u8(frames.offsets[i]!));
   const first = frames.times[0] === undefined ? 0 : Math.round(frames.times[0] * scaleUs);
   return {
@@ -155,34 +177,10 @@ function constantSamples(
   }
 }
 
-/** The samples of the frames an Opus packet may hold (2.5, 5, 10, 20, 40 and 60 ms at 48 kHz). */
-const OPUS_FRAME_SAMPLES = [120, 240, 480, 960, 1920, 2880] as const;
-
-/**
- * The samples of each packet of an Opus track whose blocks come without a duration: the usual
- * frame size nearest to the time between most of its blocks (an encoder makes its packets one
- * size; the times are in milliseconds, so the sum of the sizes is more exact than the times).
- * Null when the track has too few blocks to tell.
- */
-function opusStep(frames: Frames, scaleUs: number): number | null {
-  const steps: number[] = [];
-  for (let i = 1; i < Math.min(frames.times.length, 200); i++) {
-    steps.push(((frames.times[i]! - frames.times[i - 1]!) * scaleUs * 48000) / 1e6);
-  }
-  if (steps.length < 3) return null;
-  steps.sort((a, b) => a - b);
-  const median = steps[steps.length >> 1]!;
-  let best: number = OPUS_FRAME_SAMPLES[0];
-  for (const size of OPUS_FRAME_SAMPLES)
-    if (Math.abs(size - median) < Math.abs(best - median)) best = size;
-  // Only when the blocks agree with it to a few milliseconds.
-  return Math.abs(best - median) <= 144 ? best : null;
-}
-
 /**
  * The number of the decoded sample each packet starts at, and how many samples all give: by the
- * codec's own packet size when it has one, else by the track's default duration, else by the
- * blocks' times (rounded to a sample: the times are in milliseconds, so this may be off by a few
+ * codec's own packet size when it has one (an Opus packet's first byte says it), else by the
+ * track's default duration, else by the blocks' times (rounded to a sample: the times are in milliseconds, so this may be off by a few
  * samples at a block). The last packet of the second and third kind ends where its block's
  * duration says, else as long as the one before it; the end of the sound is cut by the padding
  * the last block says to discard (an Opus encoder pads its last packet).
@@ -197,18 +195,19 @@ function startFrames(
   frames: Frames,
   scaleUs: number,
   discardNs: number,
+  exact: ((packet: number) => number) | null,
 ): { starts: Float64Array; total: number } {
   const count = frames.sizes.length;
   const starts = new Float64Array(count);
   let each: number | null = constantSamples(codec, config, sampleRate);
-  if (each === null && track.defaultDuration > 0) {
+  if (each === null && exact === null && track.defaultDuration > 0) {
     each = Math.round((track.defaultDuration * sampleRate) / 1e9);
   }
-  if (each === null && codec === 'opus') each = opusStep(frames, scaleUs);
   let total = 0;
   for (let i = 0; i < count; i++) {
     starts[i] = total;
     if (pcm !== null) total += Math.floor(frames.sizes[i]! / (PCM_BYTES[pcm.format] * channels));
+    else if (exact !== null) total += exact(i);
     else if (each !== null) total += each;
     else if (i + 1 < count) {
       total = Math.round(((frames.times[i + 1]! - frames.times[0]!) * scaleUs * sampleRate) / 1e6);

@@ -606,6 +606,8 @@ export interface WebmSound {
     time: number;
     sizes: readonly number[];
     lacing?: 'xiph' | 'ebml' | 'fixed';
+    /** The byte every frame of the block is made of (0x55 by default); the first is what a codec reads. */
+    fill?: number;
   }[];
 }
 
@@ -729,7 +731,9 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       for (const block of sound.blocks ?? []) {
         if (!(block.time >= (first === 0 ? -Infinity : base) && block.time < until)) continue;
         const laced = block.lacing === undefined ? null : lace(block.lacing, block.sizes);
-        const data = concat(block.sizes.map((size) => new Uint8Array(size).fill(0x55)));
+        const data = concat(
+          block.sizes.map((size) => new Uint8Array(size).fill(block.fill ?? 0x55)),
+        );
         const head = concat([
           u8(0x80 | (firstSound + soundIndex)),
           u16((block.time - base) & 0xffff),

@@ -171,6 +171,17 @@ export function uint(reader: VideoReader, item: Element): number {
   return value;
 }
 
+/** A signed integer element (two's complement, as long as the element is). */
+export function sint(reader: VideoReader, item: Element): number {
+  const length = item.end! - item.data;
+  if (length > 8) throw damaged('a number is too long');
+  if (length === 0) return 0;
+  let value = reader.u8(item.data) & 0x80 ? -1 : 0;
+  for (let i = 0; i < length; i++) value = value * 256 + reader.u8(item.data + i);
+  if (Math.abs(value) > Number.MAX_SAFE_INTEGER) throw damaged('a number is too large');
+  return value;
+}
+
 export function float(reader: VideoReader, item: Element): number {
   const length = item.end! - item.data;
   if (length === 0) return 0;

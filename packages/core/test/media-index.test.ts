@@ -236,6 +236,43 @@ describe('the index of a file', () => {
     expect([...page!.times]).toEqual([...track.times]);
   });
 
+  it('counts the samples of an Opus track from the length each packet says, whatever the times of the blocks', () => {
+    // CELT 20 ms, CELT 2.5 ms, SILK 60 ms, two CELT 10 ms frames (code 1) and hybrid 20 ms.
+    const fills = [0xf8, 0xe0, 0x38, 0xd1, 0x68];
+    const file = makeWebm({
+      // The one frame only makes the cluster the sound blocks are in.
+      frames: [{ time: 0, key: true, size: 10 }],
+      videoless: true,
+      sounds: [
+        {
+          codecId: 'A_OPUS',
+          channels: 2,
+          sampleRate: 48_000,
+          codecPrivate: Uint8Array.of(
+            ...Buffer.from('OpusHead'),
+            1,
+            2,
+            0x38,
+            0x01,
+            0x80,
+            0xbb,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ),
+          // Times that do not agree with the packets: the packets decide.
+          blocks: fills.map((fill, i) => ({ time: i * 20, sizes: [10], fill })),
+        },
+      ],
+    });
+    const sound = indexOf(file).header.sounds[0]!;
+    const [page] = pagesOfIndex(indexOf(file), sound);
+    expect([...page!.times]).toEqual([0, 960, 1080, 3960, 4920]);
+    expect(sound.outputFrames).toBe(5880);
+  });
+
   it('refuses a header that is not one', () => {
     expect(() => headerLength(new Uint8Array([0, 0, 0, 0]))).toThrow();
     expect(() => parseHeader(new TextEncoder().encode('{"format":"other"}'))).toThrow();
