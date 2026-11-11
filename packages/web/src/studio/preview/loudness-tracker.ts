@@ -84,6 +84,8 @@ export class LoudnessTracker {
   private fresh = false;
   /** The loudness of the project could not be found, and nothing better than not normalising is to be had. */
   private gaveUp = false;
+  /** The mix worker failed: for good, unlike `gaveUp`, which the next project is tried again after. */
+  private lost = false;
   /** The claim whose mix `keyed` last named, and the claim whose mix is measured (the cache's, or the worker's answer). */
   private currentClaim: Claim | null = null;
   private measuredFor: Claim | null = null;
@@ -127,7 +129,7 @@ export class LoudnessTracker {
    * not for one with sounds of media files, which is waited for until it is measured as it is.
    */
   get gainKnown(): boolean {
-    if (this.target() === null || this.gaveUp) return true;
+    if (this.target() === null || this.gaveUp || this.lost) return true;
     const now = this.now?.();
     if (now?.media === true) {
       const last = this.latest;
@@ -174,6 +176,16 @@ export class LoudnessTracker {
   estimate(measure: LoudnessMeasurement): void {
     this.estimated = measure;
     if (this.known === null) this.targetChanged();
+  }
+
+  /** The mix worker failed: nothing will say the loudness, so the sound is not waited for. */
+  workerLost(): void {
+    if (this.disposed) return;
+    this.lost = true;
+    this.busy = false;
+    this.preparing = null;
+    this.progressNow = null;
+    this.effects.show({ state: 'failed' });
   }
 
   /** How far the measure under way is. */

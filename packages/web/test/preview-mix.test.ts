@@ -163,6 +163,8 @@ function setUp(
     asked,
     progress: (_fraction: number) => {},
     estimate: (_estimate: LoudnessMeasurement) => {},
+    /** The worker failing. */
+    fail: (_error: unknown) => {},
   };
   const sound = {
     onLoudness: (listener: (result: LoudnessMeasurement | null, id: number) => void) => {
@@ -173,6 +175,9 @@ function setUp(
     },
     onEstimate: (listener: (estimate: LoudnessMeasurement) => void) => {
       heard.estimate = listener;
+    },
+    onFailure: (listener: (error: unknown) => void) => {
+      heard.fail = listener;
     },
     setNormalization: (gain: number) => gains.push(gain),
     addWindows: (

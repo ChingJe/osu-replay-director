@@ -173,6 +173,8 @@ export class PreviewMix {
     });
     sound.onProgress((fraction) => this.tracker.progress(fraction));
     sound.onEstimate((estimate) => this.tracker.estimate(estimate));
+    // A worker that is gone says nothing: the sound plays as it is, and is not waited for.
+    sound.onFailure(() => this.tracker.workerLost());
   }
 
   /**

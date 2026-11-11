@@ -12,6 +12,7 @@ const workers: FakeWorker[] = [];
 
 class FakeWorker {
   onmessage: ((event: { data: unknown }) => void) | null = null;
+  onerror: ((event: { error?: unknown; message?: string }) => void) | null = null;
   readonly sent: { type: string; id?: number }[] = [];
   constructor() {
     workers.push(this);
@@ -138,6 +139,18 @@ describe('the preview sound’s loudness answers', () => {
       tracks: {},
     });
     expect(heard).toEqual([]);
+    sound.dispose();
+  });
+
+  it('tells when the worker fails (it could not be loaded, or it died)', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    const heard: unknown[] = [];
+    sound.onFailure((error) => heard.push(error));
+    const error = new Error('no worker');
+    workers[0]!.onerror?.({ error });
+    workers[0]!.onerror?.({ message: 'load failed' });
+    expect(heard).toEqual([error, 'load failed']);
     sound.dispose();
   });
 });

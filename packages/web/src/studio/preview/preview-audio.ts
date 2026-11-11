@@ -45,6 +45,8 @@ export interface PreviewSound {
   onLoudness(listener: (result: LoudnessMeasurement | null, id: number) => void): void;
   /** Calls `listener` with how much of the latest `measure` is done, 0–1, as it goes. */
   onProgress(listener: (fraction: number) => void): void;
+  /** Calls `listener` when the mix worker fails (it could not be loaded, or it died): nothing it was asked for will come. */
+  onFailure(listener: (error: unknown) => void): void;
   /** Calls `listener` with a guess at the mix's loudness from the song alone, once the song is there. */
   onEstimate(listener: (estimate: LoudnessMeasurement) => void): void;
   /** Multiplies the sound by `gain` (1: not at all) from now on, ramping to it: the loudness normalisation. */
@@ -86,6 +88,7 @@ export class PreviewAudio implements PreviewSound {
     null;
   private progressListener: ((fraction: number) => void) | null = null;
   private estimateListener: ((estimate: LoudnessMeasurement) => void) | null = null;
+  private failureListener: ((error: unknown) => void) | null = null;
   /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
   private seeking: number | null = null;
   /** Stops the context a while after the sound is paused, so that it does not run for nothing. */
@@ -112,6 +115,8 @@ export class PreviewAudio implements PreviewSound {
       else if (message.type === 'progress') this.progressListener?.(message.fraction);
       else this.loudnessListener?.(message.result, message.id);
     };
+    this.worker.onerror = (event: ErrorEvent) =>
+      this.failureListener?.(event.error ?? event.message);
   }
 
   /** Makes the sound, once the page may start an audio context (call it from the user's action). */
@@ -189,6 +194,10 @@ export class PreviewAudio implements PreviewSound {
 
   onEstimate(listener: (estimate: LoudnessMeasurement) => void): void {
     this.estimateListener = listener;
+  }
+
+  onFailure(listener: (error: unknown) => void): void {
+    this.failureListener = listener;
   }
 
   setNormalization(gain: number): void {

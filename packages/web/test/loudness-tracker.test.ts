@@ -369,6 +369,18 @@ describe('the gain', () => {
     expect(t.tracker.gainKnown).toBe(true);
   });
 
+  it('is known for good once the mix worker is lost, whatever project comes after', () => {
+    const t = setUp({ now: () => ({ ...project(), media: true }) });
+    expect(t.tracker.gainKnown).toBe(false);
+    t.tracker.claim(project());
+    t.tracker.workerLost();
+    expect(t.tracker.gainKnown).toBe(true);
+    expect(t.last()).toEqual({ state: 'failed' });
+    // A project claimed later is not waited for either: there is nobody to measure it.
+    t.tracker.claim(project());
+    expect(t.tracker.gainKnown).toBe(true);
+  });
+
   it('is never taken from the guess once a measure is known', () => {
     const t = setUp({ provisional: M20 });
     t.tracker.estimate({ integratedLufs: -5, samplePeak: 0.1 });
