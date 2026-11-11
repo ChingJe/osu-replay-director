@@ -252,6 +252,12 @@ export class SoundWindows {
     return pending;
   }
 
+  /** Lets go of the decoded windows and of the file: nothing is asked of it again. */
+  close(): void {
+    this.kept.clear();
+    this.file.close();
+  }
+
   /** Whether window `w` is kept already. */
   has(w: number): boolean {
     return this.kept.has(w);

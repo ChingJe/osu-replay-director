@@ -7,12 +7,16 @@
 import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
 import type { MusicSpeed } from '../../audio/music-render.ts';
+import type { SparsePcm } from '../../render/media/sparse-pcm.ts';
 
 /** Planar PCM: one array per channel, all the same length. */
 export interface Pcm {
   readonly sampleRate: number;
   readonly channels: readonly Float32Array[];
 }
+
+/** The sound of a media file as the mixer reads it: whole, or only the windows it uses (`SparsePcm`). */
+export type MixSound = Pcm | SparsePcm;
 
 /** The classic failure's wind-down of a cue: see `WindDown` of the audio schedule. */
 export interface CueWindDown {

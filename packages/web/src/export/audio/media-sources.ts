@@ -1,19 +1,19 @@
 /**
  * The files the time line's media sound clips play (a video element's sound, a sound clip's
- * file), as the mix plan takes them, with their sound decoded. A sound file (MP3, Ogg, WAV, FLAC)
- * is fetched and decoded as it is, its length that of the decoded sound. A video file is fetched once for
- * the window (`asset-bytes.ts`, shared with the video element): its container is read for its
- * duration (where a looping video wraps), and its sound decoded by the page's decoder at the
- * export's sample rate, as the song is. A file without sound, or whose sound cannot be decoded,
- * is left out (silent), with a warning in the console; so is a missing file.
+ * file), as the mix plan takes them, with their sound ready for the mixer. A sound file (MP3,
+ * Ogg, WAV, FLAC) is fetched and decoded whole, at the export's sample rate, its length that of
+ * the decoded sound. A container file (a video, and later MOV, MKV and M4A) is opened as a
+ * `MediaFile` for its index: its duration (where a looping video wraps) comes from there, and its
+ * first sound track is a `SparsePcm` that the mix fills with the windows it plays
+ * (`ready`; `sound-windows.ts`), at the track's own rate and channels. A file without sound, or
+ * whose sound cannot be decoded, is left out (silent), with a warning in the console; so is a
+ * missing file.
  */
 
 import {
   BUILTIN_STYLES,
   EXPORT_SAMPLE_RATE,
-  VideoProblem,
   jobElements,
-  readVideo,
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
@@ -23,72 +23,179 @@ import type { EditTimeline } from '@ord/core/edit';
 import { volumeGain } from '../../audio/volume.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
-import type { Pcm } from './mix-types.ts';
+import { MediaFile } from '../../render/media/media-file.ts';
+import { SparsePcm } from '../../render/media/sparse-pcm.ts';
+import { SoundWindows, soundProblem } from '../../render/media/sound-windows.ts';
+import type { MediaCue, MixPlan, MixSound } from './mix-types.ts';
 
-/** The URL a video of the library is read from, and its sound's key in the mix. */
+/** The URL a file of the library is read from, and its sound's key in the mix. */
 const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
 
-/** A video's duration and decoded sound (null when it has none that decodes). */
-interface DecodedVideo {
+/** The windows of a sound that are kept for the mixer at most (about 8 s of each is read at a time, with the neighbours). */
+const HELD_WINDOWS = 6;
+
+/** A sound of a media file that cannot be played, said for the user (a window the decoder gave in another shape, say). */
+export class MediaSoundError extends Error {}
+
+/** A file's duration and its sound (null when it has none that decodes). */
+interface DecodedFile {
   durationMs: number;
-  sound: Pcm | null;
+  /** Why the file has a sound this computer cannot play, as a sentence; null when it has no problem. */
+  problem?: string;
+  sound: MixSound | null;
+  /** For a sparse sound: what fills it. */
+  windows: SoundWindows | null;
 }
 
 /** Reads the sound file `sha256`: its length and its sound at the export's sample rate. */
-async function decodeSoundFile(sha256: string): Promise<DecodedVideo | null> {
+async function decodeSoundFile(sha256: string): Promise<DecodedFile | null> {
   try {
     const bytes = await assetBytes(sha256);
     if (bytes === null) return null;
     const { durationMs, sampleRate, channels } = await decodeSound(bytes, EXPORT_SAMPLE_RATE);
-    return { durationMs, sound: { sampleRate, channels } };
+    return { durationMs, sound: { sampleRate, channels }, windows: null };
   } catch (error) {
     console.warn(`The sound file ${sha256} cannot be decoded:`, error);
     return null;
   }
 }
 
-/** Reads the video `sha256`: its duration and its sound at the export's sample rate. */
-async function decodeVideo(sha256: string): Promise<DecodedVideo | null> {
-  let bytes: Uint8Array | null;
-  let durationMs: number;
+/** Opens the container file `sha256`: its duration and its first sound track's windows. */
+async function openContainer(sha256: string): Promise<DecodedFile | null> {
+  let file: MediaFile | null;
   try {
-    bytes = await assetBytes(sha256);
-    if (bytes === null) return null;
-    durationMs = readVideo(bytes).durationUs / 1000;
+    file = await MediaFile.open(sha256);
   } catch (error) {
-    if (!(error instanceof VideoProblem))
-      console.warn(`Could not read the video ${sha256}:`, error);
+    console.warn(`Could not read the file ${sha256}:`, error);
     return null;
   }
-  try {
-    const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
-    // The decoder takes the buffer it is given: a copy, so the shared bytes stay.
-    const buffer = await context.decodeAudioData(bytes.slice().buffer);
-    const channels: Float32Array[] = [];
-    for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
-    return { durationMs, sound: { sampleRate: buffer.sampleRate, channels } };
-  } catch (error) {
-    console.warn(`The video ${sha256} has no sound that can be decoded:`, error);
-    return { durationMs, sound: null };
+  if (file === null) return null;
+  const { video, sounds } = file.header;
+  const track = sounds[0];
+  const durationMs =
+    video !== null
+      ? video.durationUs / 1000
+      : track === undefined
+        ? 0
+        : (Math.max(0, track.outputFrames - track.primingFrames) * 1000) / track.sampleRate;
+  if (track === undefined) {
+    file.close();
+    return { durationMs, sound: null, windows: null };
   }
+  const problem = await soundProblem(track);
+  if (problem !== null) {
+    console.warn(`The file ${sha256} has no sound that can be decoded: ${problem}`);
+    file.close();
+    return { durationMs, sound: null, windows: null, problem };
+  }
+  const windows = new SoundWindows(file, 0);
+  return {
+    durationMs,
+    sound: new SparsePcm(track.sampleRate, windows.endFrame, track.channels),
+    windows,
+  };
 }
 
 /** What was decoded of the files already, by hash: kept by a caller that makes the plan again and again. */
-export type MediaDecodeCache = Map<string, DecodedVideo>;
+export type MediaDecodeCache = Map<string, DecodedFile>;
 
-/** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their decoded sounds. */
+/** Lets go of the files of `cache` (their bytes and decoded windows) and empties it: the caller that kept it is done with them. */
+export function closeMedia(cache: MediaDecodeCache): void {
+  for (const file of cache.values()) file.windows?.close();
+  cache.clear();
+}
+
+/** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their sound. */
 export interface MixedMedia {
-  /** By the file's hash: the key of its decoded sound in `sounds`, and the file's duration, ms. */
+  /** By the file's hash: the key of its sound in `sounds`, and the file's duration, ms. */
   readonly files: Map<string, { sample: string; durationMs: number }>;
-  /** The decoded sounds by key. */
-  readonly sounds: Map<string, Pcm>;
+  /** The sounds by key: whole for a sound file, sparse for a container's. */
+  readonly sounds: Map<string, MixSound>;
+  /** What keeps the sound of a file the plan plays from being played, as sentences for the user (empty when nothing does). */
+  readonly problems: readonly string[];
   /** The base volume of a media clip, linear: a video element's volume option; 1 for a sound clip. */
   gainOf(clipId: string): number;
+  /**
+   * Fills the sparse sounds with the windows the cues of the plans of `needs` play between their
+   * video times `from` and `to` (ms) and, with `trim`, lets go of those that none of them needs
+   * and are not near; a whole sound needs nothing. `listener` is told of each window the cues need
+   * (its sound's key, its number and its channels), whether it was there or just read, and of each
+   * let go of.
+   */
+  ready(needs: readonly WindowNeed[], listener?: WindowListener, trim?: boolean): Promise<void>;
+  /** How many windows the cues of `plan` play between video times `from` and `to`, all sparse sounds together. */
+  windowsNeeded(plan: Pick<MixPlan, 'media'>, from: number, to: number): number;
+}
+
+/** The part of a plan to have the windows of: its cues between video times `from` and `to`, ms. */
+export interface WindowNeed {
+  readonly plan: Pick<MixPlan, 'media'>;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** What `ready` tells of the windows it fills. */
+export interface WindowListener {
+  needed?(key: string, window: number, channels: readonly Float32Array[]): void;
+  dropped?(key: string, window: number): void;
 }
 
 /**
- * The files of `job`'s enabled media sound clips, decoded, and the clips' base volumes; the files
- * in `offline` (missing) are left out. `cache` keeps what was decoded for the next call.
+ * The source frames (on the sound's own clock) a media cue plays between video times `from` and
+ * `to`: [first, end) ranges, more than one where a looping file wraps. The mixer reads a frame or
+ * two either side of a position, so the ranges are widened by that.
+ */
+export function cueFrames(
+  cue: MediaCue,
+  sampleRate: number,
+  from: number,
+  to: number,
+): [number, number][] {
+  const start = Math.max(cue.at, from);
+  const end = Math.min(cue.at + cue.duration, to);
+  if (!(end > start)) return [];
+  const toFrames = (ms: number): number => (ms * sampleRate) / 1000;
+  const first = cue.from + (start - cue.at);
+  const last = cue.from + (end - cue.at);
+  const margin = 4 + sampleRate / EXPORT_SAMPLE_RATE;
+  const range = (a: number, b: number): [number, number] => [
+    Math.max(0, Math.floor(toFrames(a) - margin)),
+    Math.ceil(toFrames(b) + margin),
+  ];
+  const period = cue.period ?? 0;
+  if (period <= 0) return [range(first, last)];
+  if (last - first >= period) return [range(0, period)];
+  const wrapped = first % period;
+  const stop = wrapped + (last - first);
+  return stop <= period
+    ? [range(wrapped, stop)]
+    : [range(wrapped, period), range(0, stop - period)];
+}
+
+/**
+ * The numbers of the windows of `sound` (the sound `key` of `plan`'s cues) that the cues play between video times `from` and `to`.
+ * @internal Tests check that the mixer reads nothing else; the mix asks for them through `ready`.
+ */
+export function neededWindows(
+  plan: Pick<MixPlan, 'media'>,
+  key: string,
+  sound: SparsePcm,
+  from: number,
+  to: number,
+): Set<number> {
+  const needed = new Set<number>();
+  for (const cue of plan.media) {
+    if (cue.sample !== key) continue;
+    for (const [a, b] of cueFrames(cue, sound.sampleRate, from, to)) {
+      for (const w of SparsePcm.windowsOf(a, Math.min(b, sound.frames))) needed.add(w);
+    }
+  }
+  return needed;
+}
+
+/**
+ * The files of `job`'s enabled media sound clips, opened, and the clips' base volumes; the files
+ * in `offline` (missing) are left out. `cache` keeps what was opened for the next call.
  */
 export async function mixMediaOf(
   job: {
@@ -124,17 +231,69 @@ export async function mixMediaOf(
     }
   }
   const files = new Map<string, { sample: string; durationMs: number }>();
-  const sounds = new Map<string, Pcm>();
+  const sounds = new Map<string, MixSound>();
+  const filling = new Map<string, DecodedFile>();
+  const problems: string[] = [];
   for (const [hash, asset] of wanted) {
-    let video = cache.get(hash) ?? null;
-    if (video === null) {
-      video = isAudioType(asset.type) ? await decodeSoundFile(hash) : await decodeVideo(hash);
+    let file = cache.get(hash) ?? null;
+    if (file === null) {
+      file = isAudioType(asset.type) ? await decodeSoundFile(hash) : await openContainer(hash);
       // A file that could not be read is asked for again next time (it may be there by then).
-      if (video !== null) cache.set(hash, video);
+      if (file !== null) cache.set(hash, file);
     }
-    if (video?.sound == null) continue;
-    sounds.set(assetUrl(hash), video.sound);
-    files.set(hash, { sample: assetUrl(hash), durationMs: video.durationMs });
+    if (file?.problem != null && !problems.includes(file.problem)) problems.push(file.problem);
+    if (file?.sound == null) continue;
+    sounds.set(assetUrl(hash), file.sound);
+    files.set(hash, { sample: assetUrl(hash), durationMs: file.durationMs });
+    if (file.windows !== null) filling.set(assetUrl(hash), file);
   }
-  return { files, sounds, gainOf: (clipId) => volumes.get(clipId) ?? 1 };
+  return {
+    files,
+    sounds,
+    problems,
+    gainOf: (clipId) => volumes.get(clipId) ?? 1,
+    async ready(needs, listener, trim = true) {
+      for (const [key, file] of filling) {
+        const sound = file.sound as SparsePcm;
+        const needed = new Set<number>();
+        for (const need of needs) {
+          for (const w of neededWindows(need.plan, key, sound, need.from, need.to)) needed.add(w);
+        }
+        for (const w of [...needed].sort((a, b) => a - b)) {
+          if (!sound.has(w)) {
+            let decoded: Awaited<ReturnType<SoundWindows['window']>>;
+            try {
+              decoded = await file.windows!.window(w);
+            } catch (error) {
+              throw new MediaSoundError(
+                error instanceof Error ? error.message : 'A sound of a video cannot be played.',
+                { cause: error },
+              );
+            }
+            if (decoded === null) continue;
+            sound.set(w, decoded.channels);
+          }
+          listener?.needed?.(key, w, sound.get(w)!);
+        }
+        // Past a few windows, the ones furthest from what is needed go.
+        const held = sound.held();
+        if (trim && held.length > HELD_WINDOWS) {
+          const middle = needed.size === 0 ? 0 : Math.min(...needed);
+          held.sort((a, b) => Math.abs(b - middle) - Math.abs(a - middle));
+          for (const w of held.slice(0, held.length - HELD_WINDOWS)) {
+            if (needed.has(w)) continue;
+            sound.delete(w);
+            listener?.dropped?.(key, w);
+          }
+        }
+      }
+    },
+    windowsNeeded(plan, from, to) {
+      let count = 0;
+      for (const [key, file] of filling) {
+        count += neededWindows(plan, key, file.sound as SparsePcm, from, to).size;
+      }
+      return count;
+    },
+  };
 }

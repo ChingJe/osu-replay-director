@@ -30,6 +30,7 @@ import { projectOf } from '../project/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
+import type { ExportAudioOptions } from './export-audio.ts';
 import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
@@ -79,6 +80,11 @@ function workerSink(id: string, profiling: boolean): ExportSink {
   };
 }
 
+/** What a test build does with the sound each media file handed to the mixer: keeps its fingerprint. */
+function mediaSoundRecorder(id: string): NonNullable<ExportAudioOptions['onMediaSound']> {
+  return (hash, sound) => recordAudioHash(id, `media:${hash}`, sound);
+}
+
 /** Runs one job to its end; never rejects. */
 async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
@@ -120,7 +126,8 @@ async function runJob(work: ExportWork): Promise<void> {
       onProgress: () => {
         void report().catch(() => {});
       },
-      onMediaSound: (hash, sound) => recordAudioHash(id, `media:${hash}`, sound),
+      // Only a test build looks at the sound each file handed to the mixer.
+      ...(__ORD_TEST_HOOKS__ ? { onMediaSound: mediaSoundRecorder(id) } : {}),
     });
     recordAudioHash(id, 'mix', pcm);
     renderer = await createFrameRenderer(loaded);

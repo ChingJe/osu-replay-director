@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
+import { SparsePcm } from '../src/render/media/sparse-pcm.ts';
 import type { FeedStart } from '../src/studio/preview/mix-feeder.ts';
 import { normalizationGain } from '../src/export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
@@ -30,6 +31,18 @@ const decoding = vi.hoisted(() => ({
   mediaCalls: 0,
   /** What each call of the media decoder waits for, in turn (none: it answers at once). */
   mediaWaits: [] as Promise<void>[],
+  /** A media sound read by windows, when the test wants one: the windows its `ready` says are needed, by number. */
+  sparse: null as { key: string; needed: number[] } | null,
+  /** What `ready` was asked for: the plans (by the video time they start at), and whether it may let go of windows. */
+  readyCalls: [] as { starts: number[]; froms: number[]; trim: boolean | undefined }[],
+  /** Where the sound is, video ms. */
+  at: 0,
+  /** How many times the media files were let go of. */
+  closed: 0,
+  /** What the media decoder says keeps a file's sound from playing, and the error a window read fails with, if any. */
+  problems: [] as string[],
+  readFails: null as string | null,
+  SoundError: class extends Error {},
 }));
 
 /** What the files under the URLs hold now (a file with no entry cannot be read). */
@@ -81,8 +94,35 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
   mixMediaOf: async () => {
     decoding.mediaCalls++;
     await decoding.mediaWaits.shift();
-    return { files: new Map(), sounds: new Map(), gainOf: () => 1 };
+    const sparse = decoding.sparse;
+    return {
+      files: new Map(),
+      sounds:
+        sparse === null ? new Map() : new Map([[sparse.key, new SparsePcm(48_000, 1_000_000, 1)]]),
+      gainOf: () => 1,
+      problems: decoding.problems,
+      ready: async (
+        needs: { plan: { start: number }; from: number }[],
+        listener?: { needed?: (key: string, window: number, channels: Float32Array[]) => void },
+        trim?: boolean,
+      ) => {
+        if (decoding.readFails !== null) throw new decoding.SoundError(decoding.readFails);
+        decoding.readyCalls.push({
+          starts: needs.map((need) => need.plan.start),
+          froms: needs.map((need) => need.from),
+          trim,
+        });
+        for (const window of sparse?.needed ?? []) {
+          listener?.needed?.(sparse!.key, window, [new Float32Array(4).fill(window + 1)]);
+        }
+      },
+      windowsNeeded: () => sparse?.needed.length ?? 0,
+    };
   },
+  closeMedia: () => {
+    decoding.closed++;
+  },
+  MediaSoundError: decoding.SoundError,
 }));
 
 /** A promise that is settled from outside. */
@@ -102,8 +142,15 @@ function deferred(): {
 
 const pcm = (): Pcm => ({ sampleRate: 48_000, channels: [new Float32Array(10)] });
 
-function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } = {}) {
+function setUp(
+  options: {
+    normalize?: number | null;
+    memory?: LoudnessMemory;
+    onProblem?: (message: string) => void;
+  } = {},
+) {
   const added: { music: Pcm | null | undefined; keys: string[] }[] = [];
+  const windows: { key: string; frames: number; added: number[]; drop: number[] }[] = [];
   const begun: FeedStart[] = [];
   const measured: unknown[] = [];
   const gains: number[] = [];
@@ -128,6 +175,19 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
       heard.estimate = listener;
     },
     setNormalization: (gain: number) => gains.push(gain),
+    addWindows: (
+      key: string,
+      info: { frames: number },
+      add: readonly (readonly [number, readonly Float32Array[]])[],
+      drop: readonly number[],
+    ) => {
+      windows.push({
+        key,
+        frames: info.frames,
+        added: add.map(([window]) => window),
+        drop: [...drop],
+      });
+    },
     addAssets: (music: Pcm | null | undefined, samples: readonly [string, Pcm][]) => {
       // Handing over moves the buffers to the worker, as the page's does: a buffer moved twice throws.
       for (const sent of [music, ...samples.map(([, value]) => value)]) {
@@ -136,6 +196,7 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
       added.push({ music, keys: samples.map(([key]) => key) });
     },
     begin: (start: FeedStart) => begun.push(start),
+    videoMs: () => decoding.at,
     measure: (plan: unknown) => {
       measured.push(plan);
       return ++asked.id;
@@ -164,9 +225,10 @@ function setUp(options: { normalize?: number | null; memory?: LoudnessMemory } =
     () => current.project,
     status,
     options.memory,
+    options.onProblem,
   );
   made.push(mix);
-  return { mix, added, begun, measured, current, project, status, heard, gains };
+  return { mix, added, windows, begun, measured, current, project, status, heard, gains };
 }
 
 /** The mixes the tests made: given up by the next `reset`, so that none goes on into another test. */
@@ -183,6 +245,12 @@ function reset(): void {
   bytes.files.clear();
   decoding.mediaCalls = 0;
   decoding.mediaWaits.length = 0;
+  decoding.sparse = null;
+  decoding.readyCalls.length = 0;
+  decoding.at = 0;
+  decoding.closed = 0;
+  decoding.problems = [];
+  decoding.readFails = null;
 }
 
 /** Lets everything the mix can do without being given a decoded file happen. */
@@ -261,6 +329,121 @@ describe('what the preview mix hands the sound', () => {
     expect(added.filter((entry) => entry.music !== undefined)).toHaveLength(1);
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
+  });
+});
+
+describe('the windows of media sounds', () => {
+  it('reach the worker once each, as copies, and are told of before they are sent', async () => {
+    reset();
+    const { mix, windows, begun } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: [0, 1] };
+    const first = mix.begin(100, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    // The worker is told of the sound (empty), then given the windows needed.
+    expect(windows[0]).toEqual({ key: 'ord://asset/x', frames: 1_000_000, added: [], drop: [] });
+    expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1]);
+    expect(begun).toHaveLength(1);
+    // A mixing again needs the same windows: the worker has them.
+    const count = windows.length;
+    const second = mix.begin(300, 'seek', null);
+    await flush();
+    await second;
+    expect(windows.slice(count).flatMap((entry) => entry.added)).toEqual([]);
+  });
+});
+
+describe('a sound of a media file that cannot be played', () => {
+  it('is told to the user once, and the rest of the preview plays', async () => {
+    reset();
+    const told: string[] = [];
+    const { mix, begun } = setUp({ onProblem: (message) => told.push(message) });
+    decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+    // The decoder says a file's sound cannot be played, and a window of another is read wrong.
+    decoding.problems = ['This computer cannot decode the sound.'];
+    decoding.readFails = 'The sound decodes to 1 channels at 24000 Hz, not 2 at 48000 Hz.';
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    expect(told).toEqual([
+      'This computer cannot decode the sound.',
+      'The sound decodes to 1 channels at 24000 Hz, not 2 at 48000 Hz.',
+    ]);
+    // The mixing still began, and a second one does not tell the same again.
+    expect(begun).toHaveLength(1);
+    const second = mix.begin(500, 'seek', null);
+    await flush();
+    await second;
+    expect(told).toHaveLength(2);
+  });
+});
+
+describe('the media files of the mix', () => {
+  it('are let go of when the mix is given up', () => {
+    reset();
+    const { mix } = setUp();
+    mix.dispose();
+    expect(decoding.closed).toBe(1);
+  });
+});
+
+describe('the windows of media sounds while the sound plays', () => {
+  it('are topped up for the lap a loop turns back to, and for the plan being played, together', async () => {
+    reset();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { mix } = setUp();
+      decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+      // Playing from 4 s inside a loop from 1 s to 6 s.
+      const begun = mix.begin(4000, 'seek', { in: 1000, out: 6000 });
+      await decoded('song', 'hit');
+      await begun;
+      await flush();
+      // The first fill asks for the plan played first and the lap, from their starts, in one request.
+      expect(decoding.readyCalls[0]).toMatchObject({ starts: [4000, 1000], froms: [0, 0] });
+      decoding.readyCalls.length = 0;
+      // After the loop turned, the sound is at 2 s: the first plan is behind it, the lap is the one played.
+      decoding.at = 2000;
+      vi.advanceTimersByTime(1000);
+      await flush();
+      expect(decoding.readyCalls).toHaveLength(1);
+      const call = decoding.readyCalls[0]!;
+      expect(call.starts).toEqual([4000, 1000, 1000]);
+      // The plan played first at -2 s, the lap at 1 s, and the lap's start (what the next turn needs).
+      expect(call.froms).toEqual([-2000, 1000, 0]);
+      expect(call.trim).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('are not let go of while the measure of the whole mix holds them, and are afterwards', async () => {
+    reset();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { mix, heard } = setUp({ normalize: -14 });
+      decoding.sparse = { key: 'ord://asset/x', needed: [0, 1, 2, 3, 4, 5, 6, 7] };
+      const begun = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await begun;
+      await until(() => decoding.readyCalls.some((call) => call.trim === false));
+      // The measure of the whole mix is under way: playing tops up without trimming.
+      decoding.readyCalls.length = 0;
+      vi.advanceTimersByTime(1000);
+      await flush();
+      expect(decoding.readyCalls.map((call) => call.trim)).toEqual([false]);
+      // It answers: topping up trims again.
+      heard.report({ integratedLufs: -20, samplePeak: 0.1 });
+      await flush();
+      decoding.readyCalls.length = 0;
+      vi.advanceTimersByTime(1000);
+      await flush();
+      expect(decoding.readyCalls.map((call) => call.trim)).toEqual([true]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

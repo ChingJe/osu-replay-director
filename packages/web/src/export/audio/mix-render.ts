@@ -14,7 +14,9 @@ import { MusicRenderer, needsStretch } from '../../audio/music-render.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
-import type { MediaCue, MixPlan, MusicCue, Pcm, SoundCue } from './mix-types.ts';
+import { SparsePcm } from '../../render/media/sparse-pcm.ts';
+import { downmixFrame, downmixed } from './downmix.ts';
+import type { MediaCue, MixPlan, MixSound, MusicCue, Pcm, SoundCue } from './mix-types.ts';
 import type { MixAssets } from './mixer.ts';
 import { TrackBuses } from './mix-meter.ts';
 import type { RenderLevels } from './mix-meter.ts';
@@ -67,11 +69,9 @@ function frameAt(ms: number): number {
 /** A stereo pair of channels (the same array twice for a mono source). */
 type Stereo = readonly [Float32Array, Float32Array];
 
-/** The first two channels of `pcm`; a mono source on both. */
+/** `pcm` as a stereo pair: a mono source on both sides, more than two channels mixed down. */
 function stereoOf(pcm: Pcm): Stereo | null {
-  const left = pcm.channels[0];
-  if (left === undefined) return null;
-  return [left, pcm.channels[1] ?? left];
+  return downmixed(pcm.channels);
 }
 
 /** Catmull-Rom spline between `p1` (t = 0) and `p2` (t = 1). */
@@ -102,6 +102,50 @@ function resampled(pcm: Pcm): Stereo | null {
   };
   const left = convert(stereo[0]);
   return [left, stereo[1] === stereo[0] ? left : convert(stereo[1])];
+}
+
+/**
+ * A sparse sound (the windows of a media file) as the mixer reads it at the output rate: a frame
+ * of the stereo pair, resampled (cubic) from the track's own rate as `resampled` does for a whole
+ * sound, so that every frame is the same as it would be from the whole track.
+ */
+class SparseStereo {
+  /** The frames the sound has at the output rate. */
+  readonly length: number;
+  private readonly sound: SparsePcm;
+  private readonly step: number;
+  private readonly values: [number, number][] = [
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+  ];
+
+  constructor(sound: SparsePcm) {
+    this.sound = sound;
+    this.step = sound.sampleRate / EXPORT_SAMPLE_RATE;
+    this.length = Math.round(sound.frames / this.step);
+  }
+
+  private at(k: number, into: [number, number]): void {
+    downmixFrame(this.sound, k, this.sound.channelCount, into);
+  }
+
+  /** Frame `j` of the output rate: written to `out`. */
+  read(j: number, out: [number, number]): void {
+    if (this.step === 1) {
+      this.at(j, out);
+      return;
+    }
+    const x = j * this.step;
+    const i = Math.floor(x);
+    const t = x - i;
+    for (let k = 0; k < 4; k++) this.at(i - 1 + k, this.values[k]!);
+    const v = this.values;
+    for (let c = 0; c < 2; c++) {
+      out[c] = catmullRom(v[0]![c]!, v[1]![c]!, v[2]![c]!, v[3]![c]!, t);
+    }
+  }
 }
 
 /** A cue being rendered: its frames and how to produce the next ones. */
@@ -206,12 +250,23 @@ interface SoundVoice {
   position: number;
 }
 
+/** A media cue with its frames in the output. */
+interface MediaEntry {
+  cue: MediaCue;
+  first: number;
+  end: number;
+  /** The frame of the (resampled) sound at `first`, and where it wraps (0: it does not). */
+  from: number;
+  period: number;
+}
+
 /** Renders a mix plan block by block; see the file's comment. */
 export class MixRenderer {
   readonly length: number;
   private readonly plan: MixPlan;
   private readonly source: PcmSource | null;
   private readonly samples = new Map<string, Stereo | null>();
+  private readonly sparse = new Map<string, SparseStereo | null>();
   private readonly assets: MixAssets;
   /** The next frame to render. */
   private frame = 0;
@@ -236,14 +291,7 @@ export class MixRenderer {
     level: Level;
     samples: Float32Array | null;
   }[];
-  private readonly mediaCues: {
-    cue: MediaCue;
-    first: number;
-    end: number;
-    /** The frame of the (resampled) sound at `first`, and where it wraps (0: it does not). */
-    from: number;
-    period: number;
-  }[];
+  private readonly mediaCues: MediaEntry[];
   private gainBuffer = new Float32Array(0);
   /** One curve's gains while `fillLevel` multiplies a level's curves. */
   private levelScratch = new Float32Array(0);
@@ -347,9 +395,20 @@ export class MixRenderer {
   private sampleOf(key: string): Stereo | null {
     if (!this.samples.has(key)) {
       const pcm = this.assets.samples.get(key);
-      this.samples.set(key, pcm === undefined ? null : resampled(pcm));
+      this.samples.set(key, pcm === undefined || pcm instanceof SparsePcm ? null : resampled(pcm));
     }
     return this.samples.get(key) ?? null;
+  }
+
+  /** The sparse sound of `key`; null when it is a whole sound or there is none. */
+  private sparseOf(key: string): SparseStereo | null {
+    let found = this.sparse.get(key);
+    if (found === undefined) {
+      const sound: MixSound | undefined = this.assets.samples.get(key);
+      found = sound instanceof SparsePcm ? new SparseStereo(sound) : null;
+      this.sparse.set(key, found);
+    }
+    return found;
   }
 
   private renderMusic(out: Stereo, first: number, end: number): void {
@@ -486,6 +545,11 @@ export class MixRenderer {
       const to = Math.min(end, entry.end);
       const count = to - from;
       if (count <= 0) continue;
+      const sparse = this.sparseOf(entry.cue.sample);
+      if (sparse !== null) {
+        this.renderSparse(out, entry, sparse, first, from, count);
+        continue;
+      }
       const sample = this.sampleOf(entry.cue.sample);
       if (sample === null) continue;
       const [left, right] = sample;
@@ -504,6 +568,35 @@ export class MixRenderer {
           bus[0][offset + i]! += left[at]! * g;
           bus[1][offset + i]! += right[at]! * g;
         }
+      }
+    }
+  }
+
+  /** `renderMedia` for a sound whose windows are held in memory (`SparsePcm`). */
+  private renderSparse(
+    out: Stereo,
+    entry: MediaEntry,
+    sound: SparseStereo,
+    first: number,
+    from: number,
+    count: number,
+  ): void {
+    const { gainBuffer } = this;
+    fillLevel(entry.cue.level, from, gainBuffer, this.levelScratch, count);
+    const offset = from - first;
+    const bus = this.buses?.of(entry.cue.track) ?? null;
+    const frame: [number, number] = [0, 0];
+    for (let i = 0; i < count; i++) {
+      let at = entry.from + (from + i - entry.first);
+      if (entry.period > 0) at %= entry.period;
+      if (at >= sound.length) continue;
+      sound.read(at, frame);
+      const g = gainBuffer[i]!;
+      out[0][offset + i]! += frame[0] * g;
+      out[1][offset + i]! += frame[1] * g;
+      if (bus !== null) {
+        bus[0][offset + i]! += frame[0] * g;
+        bus[1][offset + i]! += frame[1] * g;
       }
     }
   }

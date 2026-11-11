@@ -18,7 +18,7 @@
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
 import { MixRenderer } from './mix-render.ts';
-import type { MixPlan, Pcm } from './mix-types.ts';
+import type { MixPlan, MixSound, Pcm } from './mix-types.ts';
 
 /** Frames mixed between progress reports: one second. */
 const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
@@ -28,7 +28,12 @@ export interface MixAssets {
   /** The song; null when the beatmap has no audio (the music cues are then silent). */
   readonly music: Pcm | null;
   /** Every sample of `SoundCue.sample`, by key; a missing key is silent. */
-  readonly samples: ReadonlyMap<string, Pcm>;
+  readonly samples: ReadonlyMap<string, MixSound>;
+  /**
+   * Called before each block with the video times it covers (ms): the sounds that are read a
+   * window at a time are filled for it. Absent when every sound is whole.
+   */
+  prepare?(from: number, to: number): Promise<void>;
 }
 
 export interface MixOptions {
@@ -53,6 +58,11 @@ export async function mix(
   );
   while (renderer.position < renderer.length) {
     const at = renderer.position;
+    await assets.prepare?.(
+      (at * 1000) / EXPORT_SAMPLE_RATE,
+      ((at + BLOCK_FRAMES) * 1000) / EXPORT_SAMPLE_RATE,
+    );
+    signal?.throwIfAborted();
     const block = renderer.render(BLOCK_FRAMES);
     channels[0]!.set(block[0], at);
     channels[1]!.set(block[1], at);

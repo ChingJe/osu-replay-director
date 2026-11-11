@@ -19,6 +19,17 @@ import { PREVIEW_RATE } from './preview-stream.ts';
 export interface PreviewSound {
   /** Hands the worker the decoded sound the plans refer to (what it has already is kept). */
   addAssets(music: Pcm | null | undefined, samples: readonly [string, Pcm][]): void;
+  /**
+   * Hands the worker windows of the sound `key` of a media file (the sound is `frames` long at
+   * `sampleRate`, with `channelCount` channels; the arrays given are the worker's to keep) and
+   * tells it which to let go of.
+   */
+  addWindows(
+    key: string,
+    sound: { sampleRate: number; frames: number; channelCount: number },
+    add: readonly (readonly [number, readonly Float32Array[]])[],
+    drop: readonly number[],
+  ): void;
   /** Mixes `start` from now on. */
   begin(start: FeedStart): void;
   /**
@@ -139,6 +150,16 @@ export class PreviewAudio implements PreviewSound {
       for (const channel of pcm?.channels ?? []) transfer.push(channel.buffer);
     }
     this.toWorker({ type: 'assets', music, samples }, transfer);
+  }
+
+  addWindows(
+    key: string,
+    sound: { sampleRate: number; frames: number; channelCount: number },
+    add: readonly (readonly [number, readonly Float32Array[]])[],
+    drop: readonly number[],
+  ): void {
+    const transfer = add.flatMap(([, channels]) => channels.map((channel) => channel.buffer));
+    this.toWorker({ type: 'windows', key, ...sound, add, drop }, transfer);
   }
 
   begin(start: FeedStart): void {

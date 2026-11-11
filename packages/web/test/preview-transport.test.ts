@@ -29,6 +29,7 @@ function fakeSound() {
     added: 0,
     begun: [] as { gen: number }[],
     addAssets: () => void sound.added++,
+    addWindows: () => {},
     begin: (start: { gen: number }) => void sound.begun.push(start),
     events: [] as string[],
     discard: () => void sound.events.push('discard'),

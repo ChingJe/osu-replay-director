@@ -1,7 +1,8 @@
 /**
  * The messages between the page, the mix worker and the audio worklet of the studio's preview.
  *
- *   page → worker:    `assets` (the decoded sound the plans refer to), `link` (a port to the
+ *   page → worker:    `assets` (the decoded sound the plans refer to), `windows` (windows of the
+ *                     sound of media files, which are sent a few at a time), `link` (a port to the
  *                     worklet), `begin` (what to mix), `measure` (what to measure the loudness of),
  *                     `gain` (the loudness normalisation's gain), `stop`
  *   page → worklet:   `playing`, `clear`
@@ -23,6 +24,21 @@ export type ToWorker =
       readonly type: 'assets';
       readonly music: Pcm | null | undefined;
       readonly samples: readonly [string, Pcm][];
+    }
+  /**
+   * The windows (`sound-windows.ts`) of the sound `key` of a media file, a part at a time: the
+   * sound is made when it is first named, `add` holds windows (by number, with their channels)
+   * and `drop` the numbers of windows to let go of.
+   */
+  | {
+      readonly type: 'windows';
+      readonly key: string;
+      readonly sampleRate: number;
+      /** How many frames the sound has in all (the windows hold only some). */
+      readonly frames: number;
+      readonly channelCount: number;
+      readonly add: readonly (readonly [number, readonly Float32Array[]])[];
+      readonly drop: readonly number[];
     }
   | { readonly type: 'link'; readonly port: MessagePort }
   | { readonly type: 'begin'; readonly start: FeedStart }

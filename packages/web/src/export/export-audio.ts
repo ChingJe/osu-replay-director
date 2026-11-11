@@ -9,12 +9,16 @@
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
+import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
-import { mixMediaOf } from './audio/media-sources.ts';
+import { MediaSoundError, closeMedia, mixMediaOf } from './audio/media-sources.ts';
+import type { MediaDecodeCache } from './audio/media-sources.ts';
 import { finishMix } from './audio/loudness.ts';
 import type { LoudnessMeasurement } from './audio/loudness.ts';
 import { mixKey, mixSources } from './audio/mix-key.ts';
-import type { MixPlan, Pcm } from './audio/mix-types.ts';
+import type { MixPlan, MixSound, Pcm } from './audio/mix-types.ts';
+import { SparsePcm, WINDOW_FRAMES } from '../render/media/sparse-pcm.ts';
+import type { MixedMedia } from './audio/media-sources.ts';
 import { mix } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
 
@@ -73,11 +77,40 @@ export async function reusableLoudness(
   };
 }
 
+/**
+ * Tells `report` the sound each media file handed to the mixer: a whole sound as it is, a sparse
+ * one as a whole track of the windows `seen` (silent where the mix read none).
+ */
+function reportMediaSounds(
+  mixed: Pick<MixedMedia, 'files' | 'sounds'>,
+  seen: ReadonlyMap<string, ReadonlyMap<number, readonly Float32Array[]>>,
+  report: (hash: string, sound: Pcm) => void,
+): void {
+  for (const [hash, file] of mixed.files) {
+    const sound = mixed.sounds.get(file.sample);
+    if (sound === undefined) continue;
+    if (!(sound instanceof SparsePcm)) {
+      report(hash, sound);
+      continue;
+    }
+    // Only for sounds of a size a test can keep.
+    if (sound.frames > 16 * 1024 * 1024) continue;
+    const channels = Array.from(
+      { length: sound.channelCount },
+      () => new Float32Array(sound.frames),
+    );
+    for (const [window, data] of seen.get(file.sample) ?? []) {
+      for (const [c, samples] of data.entries()) channels[c]?.set(samples, window * WINDOW_FRAMES);
+    }
+    report(hash, { sampleRate: sound.sampleRate, channels });
+  }
+}
+
 export interface ExportAudioOptions {
   /** 0–1 while mixing. */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
-  /** Told the sound each media file hands to the mixer, by the file's hash (the tests' baselines). */
+  /** Told the sound each media file handed to the mixer, by the file's hash, once the mix is done (the tests' baselines). */
   onMediaSound?: (hash: string, sound: Pcm) => void;
 }
 
@@ -92,31 +125,64 @@ export async function exportAudio(
   const music = data.audioUrl === null ? null : await decode(data.audioUrl);
   options.signal?.throwIfAborted();
   const missing = new Set(offline.names.keys());
-  const mixed = await mixMediaOf(job, missing);
-  options.signal?.throwIfAborted();
-  const plan = mixPlanOf({
-    timeline: job.timeline,
-    facts,
-    layout: job.look.layout,
-    assets: job.look.assets,
-    frameMs: 1000 / job.video.fps,
-    offline: missing,
-    sounds,
-    media: mixed,
-    solo: { preview: false, tracks: new Set() },
-    range: job.output.range,
-  });
-  const samples = await decodeSamples(plan);
-  for (const [key, sound] of mixed.sounds) samples.set(key, sound);
-  for (const [hash, file] of mixed.files) {
-    const sound = mixed.sounds.get(file.sample);
-    if (sound !== undefined) options.onMediaSound?.(hash, sound);
+  // The media files are open for the length of the mix.
+  const opened: MediaDecodeCache = new Map();
+  try {
+    const mixed = await mixMediaOf(job, missing, opened);
+    options.signal?.throwIfAborted();
+    // A sound this computer cannot play is not left silent: the video would be made without it.
+    if (mixed.problems.length > 0) throw new ExportFailure(mixed.problems[0]!);
+    const plan = mixPlanOf({
+      timeline: job.timeline,
+      facts,
+      layout: job.look.layout,
+      assets: job.look.assets,
+      frameMs: 1000 / job.video.fps,
+      offline: missing,
+      sounds,
+      media: mixed,
+      solo: { preview: false, tracks: new Set() },
+      range: job.output.range,
+    });
+    const samples = new Map<string, MixSound>(await decodeSamples(plan));
+    for (const [key, sound] of mixed.sounds) samples.set(key, sound);
+    options.signal?.throwIfAborted();
+    // What the test hook asked to see of the sound of each media file: the windows the mix read.
+    const seen =
+      options.onMediaSound === undefined
+        ? null
+        : new Map<string, Map<number, readonly Float32Array[]>>();
+    let pcm: Pcm;
+    try {
+      pcm = await mix(
+        plan,
+        {
+          music,
+          samples,
+          prepare: (from, to) =>
+            mixed.ready([{ plan, from, to }], {
+              needed: (key, window, channels) => {
+                if (seen === null) return;
+                const windows = seen.get(key) ?? new Map<number, readonly Float32Array[]>();
+                seen.set(key, windows);
+                windows.set(window, channels);
+              },
+            }),
+        },
+        options,
+      );
+    } catch (error) {
+      // A sound the decoder gave in another shape: the video is not made with it left out.
+      if (error instanceof MediaSoundError) throw new ExportFailure(error.message);
+      throw error;
+    }
+    if (seen !== null) reportMediaSounds(mixed, seen, options.onMediaSound!);
+    const known = job.timeline.master.normalize
+      ? await reusableLoudness(job, plan, data.audioUrl)
+      : null;
+    finishMix(pcm, job.timeline.master, known);
+    return pcm;
+  } finally {
+    closeMedia(opened);
   }
-  options.signal?.throwIfAborted();
-  const pcm = await mix(plan, { music, samples }, options);
-  const known = job.timeline.master.normalize
-    ? await reusableLoudness(job, plan, data.audioUrl)
-    : null;
-  finishMix(pcm, job.timeline.master, known);
-  return pcm;
 }

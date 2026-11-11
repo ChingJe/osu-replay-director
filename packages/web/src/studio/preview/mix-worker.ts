@@ -6,7 +6,8 @@
 
 import { estimateLoudnessAsync, measureLoudness } from '../../export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
-import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
+import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
+import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import { mix } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
 import type { Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
@@ -18,7 +19,10 @@ const TARGET_FRAMES = PREVIEW_RATE / 2;
 const PUMP_MS = 10;
 
 /** Mutable copies of what a `MixAssets` has: the sound arrives in messages. */
-const assets = { music: null as Pcm | null, samples: new Map<string, Pcm>() };
+const assets = { music: null as Pcm | null, samples: new Map<string, MixSound>() };
+
+/** The most windows of one media sound held: the oldest go, as the page's choice of what to hold is only a hint of what is needed next. */
+const MAX_HELD_WINDOWS = 40;
 // Metered: the page's mixer shows the peaks of the tracks and of the mix.
 const feeder = new MixFeeder(assets, true);
 let stream: MessagePort | null = null;
@@ -129,6 +133,21 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       for (const [key, pcm] of message.samples) assets.samples.set(key, pcm);
       if (message.music != null) void estimate(message.music);
       return;
+    case 'windows': {
+      let sound = assets.samples.get(message.key);
+      if (!(sound instanceof SparsePcm)) {
+        sound = new SparsePcm(message.sampleRate, message.frames, message.channelCount);
+        assets.samples.set(message.key, sound);
+      }
+      for (const [window, channels] of message.add) sound.set(window, channels);
+      for (const window of message.drop) sound.delete(window);
+      // Only the newest windows are kept (the numbers are in the order they arrived).
+      const held = sound.held();
+      for (const window of held.slice(0, Math.max(0, held.length - MAX_HELD_WINDOWS))) {
+        sound.delete(window);
+      }
+      return;
+    }
     case 'link':
       stream = message.port;
       stream.onmessage = (tick: MessageEvent<Tick>) => {

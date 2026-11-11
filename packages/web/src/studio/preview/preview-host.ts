@@ -327,6 +327,7 @@ export class PreviewHost {
               () => this.mixProject(),
               this.config.loudness,
               this.config.loudnessMemory,
+              (message) => this.config.toast(message, 'error'),
             );
       const transport = new PreviewTransport({
         picture: {
