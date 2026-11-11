@@ -12,6 +12,8 @@ import { swapsSides } from '../orientation.ts';
 import type { VideoReader } from '../reader.ts';
 import { finishTrack } from '../track.ts';
 import type { DemuxedVideo } from '../track.ts';
+import { VideoProblem } from '../video-info.ts';
+import type { VideoTrack } from '../video-info.ts';
 import { toBase64 } from './base64.ts';
 import { FLAG_KEY, FLAG_START } from './format.ts';
 import type { IndexSource } from './file.ts';
@@ -19,13 +21,22 @@ import type { IndexSource } from './file.ts';
 /** The most bytes of a key frame read to tell whether a decoder can start from it. */
 const START_PROBE_BYTES = 256 * 1024;
 
-/** The index's video track for `demuxed`, a track of the file `reader` reads, turned by `orientation`. */
+/** The frames of `demuxed`, a video track of the file `reader` reads, checked and in presentation order. */
+export function finishedVideo(demuxed: DemuxedVideo, reader: VideoReader): VideoTrack {
+  return finishTrack(demuxed, reader.length, { frames: reader.maxFrames, limits: false });
+}
+
+/** The index's video track for `track` (see {@link finishedVideo}), of the file `reader` reads, turned by `orientation`. */
 export function videoSource(
-  demuxed: DemuxedVideo,
+  track: VideoTrack,
   orientation: Orientation,
   reader: VideoReader,
 ): NonNullable<IndexSource['video']> {
-  const track = finishTrack(demuxed, reader.length, { frames: reader.maxFrames, limits: false });
+  // A video with no frame (a recording cut before its first one) has nothing to show.
+  if (track.info.frames < 1) throw new VideoProblem('The video has no frames.');
+  if (track.info.width < 1 || track.info.height < 1) {
+    throw new VideoProblem('The video has no pixels.');
+  }
   const starts = decodeStartsFrom(track, (at, size) =>
     reader.slice(at, Math.min(size, START_PROBE_BYTES)),
   );

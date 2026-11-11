@@ -130,7 +130,7 @@ export function frameLocation(
   const { pages } = track;
   let low = 0;
   let high = pages.length - 1;
-  if (pages[0]!.minUs > atUs) return { page: 0, atUs };
+  if (pages.length === 0 || pages[0]!.minUs > atUs) return { page: 0, atUs };
   while (low < high) {
     const middle = (low + high + 1) >> 1;
     if (pages[middle]!.minUs <= atUs) low = middle;

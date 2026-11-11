@@ -14,7 +14,7 @@ import { parseAudioConfig } from '../sound-codecs.ts';
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { VideoProblem } from '../video-info.ts';
-import { videoSource } from '../index-file/video-track.ts';
+import { finishedVideo, videoSource } from '../index-file/video-track.ts';
 import { walkCluster } from './clusters.ts';
 import type { BlockFrame, Frames } from './clusters.ts';
 import { ID, element } from './elements.ts';
@@ -289,7 +289,11 @@ export function matroskaSources(
       true,
     );
     durationUs = demuxed.durationUs;
-    videoSourceOut = videoSource(demuxed, orientationOfRoll(video.roll) ?? 0, reader);
+    videoSourceOut = videoSource(
+      finishedVideo(demuxed, reader),
+      orientationOfRoll(video.roll) ?? 0,
+      reader,
+    );
   }
   const soundSources: SoundSource[] = [];
   for (const [index, track] of sounds.entries()) {

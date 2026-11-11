@@ -14,11 +14,10 @@ import { orientationOf } from '../mp4/video-facts.ts';
 import { matroskaSources } from '../matroska/index-tracks.ts';
 import { VideoReader } from '../reader.ts';
 import type { VideoBytes } from '../reader.ts';
-import { finishTrack } from '../track.ts';
 import { VideoProblem } from '../video-info.ts';
 import { writeMediaIndex } from './file.ts';
 import type { IndexSource } from './file.ts';
-import { videoSource } from './video-track.ts';
+import { finishedVideo, videoSource } from './video-track.ts';
 
 /** What tells a file apart from another of the same size: its size and the start, middle and end of its bytes (FNV-1a). */
 export function fingerprintOf(file: VideoBytes): string {
@@ -44,11 +43,9 @@ function mp4Sources(reader: VideoReader): Pick<IndexSource, 'video' | 'sounds'> 
   if (movie.video !== null) {
     const demuxed = readMp4Video(reader, movie);
     // The first frame must be one a decoder can start from, as for any video the application reads.
-    checkMp4Start(
-      reader,
-      finishTrack(demuxed, reader.length, { frames: reader.maxFrames, limits: false }),
-    );
-    video = videoSource(demuxed, orientationOf(reader, movie, movie.video.trak) ?? 0, reader);
+    const track = finishedVideo(demuxed, reader);
+    checkMp4Start(reader, track);
+    video = videoSource(track, orientationOf(reader, movie, movie.video.trak) ?? 0, reader);
   }
   return { video, sounds: mp4SoundSources(reader, movie) };
 }

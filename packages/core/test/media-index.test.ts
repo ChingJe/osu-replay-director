@@ -273,6 +273,10 @@ describe('the index of a file', () => {
     expect(sound.outputFrames).toBe(5880);
   });
 
+  it('has a page to look in even for a track with no frame', () => {
+    expect(frameLocation({ pages: [], durationUs: 0 }, false, 123)).toMatchObject({ page: 0 });
+  });
+
   it('refuses a header that is not one', () => {
     expect(() => headerLength(new Uint8Array([0, 0, 0, 0]))).toThrow();
     expect(() => parseHeader(new TextEncoder().encode('{"format":"other"}'))).toThrow();
