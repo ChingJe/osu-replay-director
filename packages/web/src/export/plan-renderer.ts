@@ -288,14 +288,10 @@ export class PlanRenderer {
       }
     }
     if (clocks.size === 0) return;
-    const prepared = windowAssetMedia().prepare([...clocks]);
-    if (!wait) {
-      // Drawn as it is; the media tells the page when the frames are there.
-      prepared.catch(() => {});
-      return;
-    }
+    // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
+    if (!wait) return;
     try {
-      await prepared;
+      await windowAssetMedia().prepare([...clocks]);
     } catch (error) {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
