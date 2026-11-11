@@ -65,6 +65,21 @@ describe('the files a mix plays from', () => {
     expect(again).toBe(a);
   });
 
+  it('give a linked file the version the library knows of it, not its key, which a relink keeps', async () => {
+    const link = `link-${'a'.repeat(32)}`;
+    const url = `ord://asset/${link}`;
+    const never = files({});
+    const digest = async (version: string | null) =>
+      mixKey(plan(), await sourceDigests([url], new Map(), never.read, () => version));
+    const a = await digest('100:aaaa:bbbb');
+    expect(await digest('100:aaaa:bbbb')).toBe(a);
+    expect(await digest('100:cccc:bbbb')).not.toBe(a);
+    // Nothing of it is read (it may be hours long), and a file named by its hash is not either.
+    const hashed = await sourceDigests([`ord://asset/${'b'.repeat(64)}`], new Map(), never.read);
+    expect(hashed.size).toBe(0);
+    expect(never.reads).toEqual([]);
+  });
+
   it('count a file that cannot be read as one thing, and read each file once for a cache', async () => {
     const store = files({ 'ord://skin/a.wav': 'a' });
     const cache = new Map<string, Promise<string>>();

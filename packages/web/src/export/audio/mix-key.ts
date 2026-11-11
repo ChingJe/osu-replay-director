@@ -7,13 +7,15 @@
  * measured when the key is the same.
  */
 
+import { isLinkKey } from '@ord/core';
+import { linkVersion } from '../../assets/asset-catalogue.ts';
 import { fetchBytes } from '../../fetch.ts';
 import type { MixPlan } from './mix-types.ts';
 
 /** What a file that cannot be read counts as: the same in the preview and in the export. */
 const UNREADABLE = 'unreadable';
 
-/** Files of the library are named by the hash of their bytes: they need no reading. */
+/** Files of the library are named by the hash of their bytes: they need no reading. A linked file's key is no hash of its bytes: it stands for the version the library knows of it. */
 const BY_HASH = 'ord://asset/';
 
 function hex(digest: ArrayBuffer): string {
@@ -29,9 +31,17 @@ export async function sourceDigests(
   urls: Iterable<string>,
   cache: Map<string, Promise<string>> = new Map(),
   read: (url: string) => Promise<ArrayBuffer> = fetchBytes,
+  versionOf: (key: string) => string | null = linkVersion,
 ): Promise<Map<string, string>> {
   const digests = new Map<string, string>();
-  const wanted = [...new Set(urls)].filter((url) => !url.startsWith(BY_HASH));
+  const wanted: string[] = [];
+  for (const url of new Set(urls)) {
+    if (!url.startsWith(BY_HASH)) wanted.push(url);
+    else if (isLinkKey(url.slice(BY_HASH.length))) {
+      // The key stays when the file behind it is relinked or its change accepted; the version does not.
+      digests.set(url, `link:${versionOf(url.slice(BY_HASH.length)) ?? 'unknown'}`);
+    }
+  }
   await Promise.all(
     wanted.map(async (url) => {
       let digest = cache.get(url);

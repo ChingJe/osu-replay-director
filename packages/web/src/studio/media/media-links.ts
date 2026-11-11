@@ -60,7 +60,7 @@ export async function copyIntoLibrary(
 ): Promise<void> {
   try {
     const { jobId } = await call('media.copyLinked', { key });
-    trackImport({ jobId, name, kind: 'copy', copyOf: key }, (end) => {
+    trackImport({ jobId, name, kind: 'copy', copyOf: key, label: null }, (end) => {
       void refresh();
       if (end.error === null) host.toast(`${name} was copied into the library.`, 'success');
       else if (end.error.code === 'CANCELLED')

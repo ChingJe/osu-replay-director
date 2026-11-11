@@ -39,7 +39,7 @@ import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength } from '../../ui/time-format.ts';
-import { formatBytes } from '../../messages.ts';
+import { describeError, formatBytes } from '../../messages.ts';
 import type { IconName } from '../../ui/icons.ts';
 
 export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
@@ -69,23 +69,46 @@ function mark(kind: string, label: string, name: IconName, title: string): HTMLE
   );
 }
 
-/** What a job is doing, in words: "Converting… 37 % · about 40 s left". */
+/** What a job is doing, in words: "Converting HEVC HDR MOV → H.264 SDR MP4", "Copying…". */
 function jobText(job: ImportJob): string {
-  const what =
-    job.stage === 'queued'
-      ? 'Waiting…'
-      : job.stage === 'copying'
-        ? 'Copying…'
-        : job.stage === 'converting'
-          ? 'Converting…'
-          : 'Indexing…';
-  const part =
-    job.ratio === null || job.stage === 'queued' ? '' : ` ${Math.round(job.ratio * 100)} %`;
-  const left =
-    job.remainingMs === null
-      ? ''
-      : ` · about ${Math.max(1, Math.round(job.remainingMs / 1000))} s left`;
-  return `${what}${part}${left}`;
+  switch (job.stage) {
+    case 'queued':
+      return 'Waiting…';
+    case 'copying':
+      return 'Copying…';
+    case 'converting':
+      return job.label === null || job.label === '' ? 'Converting…' : `Converting ${job.label}`;
+    case 'indexing':
+      return 'Indexing…';
+  }
+}
+
+/** How far a job is and what the user can do meanwhile: "12 % · about 1 min left · you can keep editing". */
+function jobDetail(job: ImportJob): string {
+  const parts: string[] = [];
+  if (job.ratio !== null && job.stage !== 'queued') parts.push(`${Math.round(job.ratio * 100)} %`);
+  if (job.remainingMs !== null) {
+    const seconds = Math.max(1, Math.round(job.remainingMs / 1000));
+    parts.push(
+      seconds < 60 ? `about ${seconds} s left` : `about ${Math.round(seconds / 60)} min left`,
+    );
+  }
+  parts.push('you can keep editing');
+  return parts.join(' · ');
+}
+
+/** What the marks on the rows mean (the Media tab's key). */
+function legend(): HTMLElement {
+  const line = (name: IconName, what: string, text: string): HTMLElement =>
+    el('div', { class: 'studio-legend__line' }, [
+      icon(name, 'sm'),
+      el('span', {}, [el('b', { text: `${what}: ` }), text]),
+    ]);
+  return el('div', { class: 'studio-legend', attrs: { 'data-media-legend': '' } }, [
+    line('link', 'Linked', 'the library points at the original. No disk space used.'),
+    line('copy', 'Copied', 'a private copy in the library.'),
+    line('repeat', 'Converted', 'made from another format on import.'),
+  ]);
 }
 
 /** How often the state of the linked files is asked again, ms. */
@@ -198,12 +221,15 @@ export class MediaTab {
       },
     ];
     if (linked) {
-      items.push({
-        name: 'relink',
-        label: 'Relink…',
-        icon: 'link',
-        run: () => void relink(this.config, asset.sha256, asset.name),
-      });
+      // A file that is there as linked is not relinked: what the page loaded of it would no longer fit.
+      if (state !== 'ok') {
+        items.push({
+          name: 'relink',
+          label: 'Relink…',
+          icon: 'link',
+          run: () => void relink(this.config, asset.sha256, asset.name),
+        });
+      }
       if (state === 'ok' && known?.copied !== true) {
         items.push({
           name: 'copy',
@@ -425,14 +451,26 @@ export class MediaTab {
 
   /** The row of an import under way: its name, what it is doing, a bar and Cancel. */
   private jobRow(job: ImportJob): HTMLElement {
-    const cancel = el('button', {
-      class: 'btn btn--sm',
-      text: 'Cancel',
-      attrs: { type: 'button', 'data-media-cancel': job.jobId },
-    });
+    const cancel = el(
+      'button',
+      {
+        class: 'icon-btn icon-btn--sm',
+        attrs: {
+          type: 'button',
+          'aria-label': `Cancel the import of ${job.name}`,
+          title: 'Cancel the import',
+          'data-media-cancel': job.jobId,
+        },
+      },
+      [icon('x', 'sm')],
+    );
     cancel.addEventListener('click', () => {
       cancel.disabled = true;
-      void cancelImport(job.jobId);
+      // A cancel that could not be asked for leaves the job running: the button works again.
+      void cancelImport(job.jobId).catch((error: unknown) => {
+        cancel.disabled = false;
+        this.config.toast(describeError(error), 'error');
+      });
     });
     return el(
       'div',
@@ -446,6 +484,7 @@ export class MediaTab {
           el('span', { class: 'studio-media__name', text: job.name }),
           el('span', { class: 'studio-media__detail', attrs: { 'data-job-text': '' } }),
           el('span', { class: 'studio-media__bar' }, [el('i', { attrs: { 'data-job-bar': '' } })]),
+          el('span', { class: 'studio-media__detail', attrs: { 'data-job-detail': '' } }),
         ]),
         cancel,
       ],
@@ -460,6 +499,8 @@ export class MediaTab {
       row.setAttribute('data-stage', job.stage);
       const text = row.querySelector('[data-job-text]');
       if (text !== null) text.textContent = jobText(job);
+      const detail = row.querySelector('[data-job-detail]');
+      if (detail !== null) detail.textContent = jobDetail(job);
       const bar = row.querySelector<HTMLElement>('[data-job-bar]');
       if (bar !== null)
         bar.style.width = job.ratio === null ? '0%' : `${Math.round(job.ratio * 100)}%`;
@@ -520,6 +561,7 @@ export class MediaTab {
               text: 'No pictures, videos or sounds yet. Add one with Add file….',
             }),
           ]),
+      legend(),
       el('p', {
         class: 'studio-note',
         text: 'Drag a file onto a track of the timeline, or press Add. Select a file and press Del to remove it from the project. Replace a file from the panel of its clip.',

@@ -379,3 +379,27 @@
   top: 4px;
   transform: none;
 }
+/* The key to the marks, under the list: dashed, as in the design. */
+.studio-legend {
+  display: grid;
+  gap: 4px;
+  margin: var(--space-2) var(--space-1);
+  padding: 8px 10px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-3);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.studio-legend__line {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+}
+.studio-legend__line svg {
+  flex: none;
+  margin-top: 2px;
+}
+.studio-legend b {
+  color: var(--color-text-2);
+}

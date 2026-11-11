@@ -27,6 +27,8 @@ export interface ImportJob {
   readonly kind: 'copy' | 'convert' | 'link';
   /** For "Copy into library": the key of the linked file the copy stands for. */
   readonly copyOf: string | null;
+  /** What a conversion makes of the file ("HEVC HDR MOV → H.264 SDR MP4"); null for a job that does not convert. */
+  readonly label: string | null;
   stage: ImportStage;
   ratio: number | null;
   remainingMs: number | null;

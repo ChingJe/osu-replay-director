@@ -7,6 +7,7 @@
 import type { AssetInfo, FfmpegInfo, MediaInspection } from '@ord/core';
 import { rememberAsset } from '../../../assets/asset-catalogue.ts';
 import { call } from '../../../ipc.ts';
+import { showToast } from '../../../ui/toast.ts';
 import { describeError } from '../../../messages.ts';
 import type { ToastKind } from '../../../messages.ts';
 import { judgePrefsOf } from '../../../prefs/media-prefs.ts';
@@ -37,7 +38,7 @@ async function ffmpegNow(): Promise<FfmpegInfo | null> {
 }
 
 /** What the panel and the end of a job tell the user. */
-function ended(host: AddFilesHost, end: ImportEnd): void {
+function ended(host: AddFilesHost, end: ImportEnd, retryAsLink: (() => void) | null): void {
   const name = end.job.name;
   if (end.asset !== null) {
     rememberAsset(end.asset);
@@ -55,7 +56,16 @@ function ended(host: AddFilesHost, end: ImportEnd): void {
     host.toast(`The import of ${name} was cancelled.`, 'info');
     return;
   }
-  host.toast(`${name} could not be imported. ${end.error?.message ?? ''}`.trim(), 'error');
+  const message = `${name} could not be imported. ${end.error?.message ?? ''}`.trim();
+  if (end.error?.code === 'NO_SPACE' && retryAsLink !== null) {
+    // The disk has no room for a copy: the file can be linked instead.
+    showToast(message, 'error', {
+      durationMs: 15_000,
+      action: { label: 'Link to original instead', run: retryAsLink },
+    });
+    return;
+  }
+  host.toast(message, 'error');
 }
 
 /** Starts the jobs for what the user confirmed in the panel. */
@@ -75,8 +85,20 @@ async function startImports(
         kind:
           inspection?.outcome === 'convert' ? 'convert' : item?.store === 'link' ? 'link' : 'copy',
         copyOf: null,
+        label: inspection?.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
       },
-      (end) => ended(host, end),
+      (end) =>
+        ended(
+          host,
+          end,
+          inspection?.linkable === true && item !== undefined && item.store === 'copy'
+            ? () => {
+                void startImports(host, [inspection], [{ ...item, store: 'link' }]).catch(
+                  (error: unknown) => host.toast(describeError(error), 'error'),
+                );
+              }
+            : null,
+        ),
     );
   }
 }
@@ -93,7 +115,9 @@ export async function addFiles(host: AddFilesHost): Promise<void> {
       ffmpeg: ffmpegNow,
       openSettings: host.openSettings,
       recheck: async (tokens) => {
-        await call('ffmpeg.status', {});
+        // Looks for ffmpeg again when none was found and none was chosen (one the user chose is theirs to fix in the settings).
+        const found = await call('ffmpeg.status', {});
+        if (!found.found && !found.userChosen) await call('ffmpeg.configure', { token: null });
         inspections = await call('media.inspect', {
           tokens: [...tokens],
           prefs: judgePrefsOf(host.prefs()),

@@ -98,7 +98,18 @@ function linkedKeys(): string[] {
  * Asks how the files the library points to are now, and tells the listeners when one differs
  * from what was known (`assetsVersion` moves on); resolves to whether one did. Never rejects.
  */
-export async function refreshLinkStatus(): Promise<boolean> {
+export function refreshLinkStatus(): Promise<boolean> {
+  // One look at a time: a drive that does not answer must not pile up questions behind it.
+  asking ??= lookAtLinks().finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
+/** The look in progress, if any. */
+let asking: Promise<boolean> | null = null;
+
+async function lookAtLinks(): Promise<boolean> {
   const keys = linkedKeys();
   const before = statuses;
   let found: MediaStatus[];
@@ -117,6 +128,11 @@ export async function refreshLinkStatus(): Promise<boolean> {
     });
   if (differs) changed();
   return differs;
+}
+
+/** What the linked file `key` holds as last read (see `MediaStatus.version`); null when it is not known. */
+export function linkVersion(key: string): string | null {
+  return statuses.get(key)?.version ?? null;
 }
 
 /** How the linked file `key` is as last read; null for a file the library holds or one not asked about yet. */
