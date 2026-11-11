@@ -264,16 +264,24 @@ export class SoundWindows {
   }
 
   private async decode(w: number): Promise<SoundWindow | null> {
-    const { track } = this;
     const start = Math.max(w * WINDOW_FRAMES, this.firstFrame);
     const end = Math.min((w + 1) * WINDOW_FRAMES, this.endFrame);
     if (end <= start) return null;
-    // The decoded samples (the decoder's own numbering) the window keeps.
+    return this.range(w * WINDOW_FRAMES, start, end);
+  }
+
+  /**
+   * The samples `start` to `end` of the track's clock, as a window that begins at `first` (at or
+   * before `start`; silence between them). A window is this over its own span; a test asks for
+   * the whole track in one go to compare the windows with.
+   */
+  async range(first: number, start: number, end: number): Promise<SoundWindow> {
+    const { track } = this;
+    // The decoded samples (the decoder's own numbering) the range keeps.
     const n0 = start - this.firstFrame + track.primingFrames;
     const n1 = end - this.firstFrame + track.primingFrames;
     const kept = track.codec === 'pcm' ? await this.pcm(n0, n1) : await this.codec(n0, n1);
-    // The window's own samples, with silence where the track has none yet.
-    const first = w * WINDOW_FRAMES;
+    // The range's own samples, with silence where the track has none yet.
     const length = end - first;
     const channels = kept.map((samples) => {
       const out = new Float32Array(length);
@@ -339,18 +347,23 @@ export class SoundWindows {
       },
     );
     let decodedFrom = -1;
+    // The stored number of a Vorbis packet is where its output ends, so the first packet at or
+    // after `n1` is the last one to feed: its output is the window's end. For every other codec
+    // it is where the output begins, and that packet is not needed.
+    const endsOutput = track.codec === 'vorbis';
     try {
       for (let fed = packet; fed < track.packets;) {
         const page = await this.file.soundPage(this.index, this.pageOf(fed));
         const last = Math.min(page.first + page.count, track.packets);
         const lastIndex = last - 1 - page.first;
-        if (page.times[fed - page.first]! >= n1) break;
+        if (!endsOutput && page.times[fed - page.first]! >= n1) break;
         const low = page.offsets[fed - page.first]!;
         const high = page.offsets[lastIndex]! + page.sizes[lastIndex]!;
         if (high > low && high - low <= 16 * 1024 * 1024) await this.file.prepare(low, high - low);
         for (; fed < last; fed++) {
           const i = fed - page.first;
-          if (page.times[i]! >= n1) {
+          const reached = page.times[i]! >= n1;
+          if (reached && !endsOutput) {
             fed = track.packets;
             break;
           }
@@ -360,6 +373,10 @@ export class SoundWindows {
             timestamp: Math.round((page.times[i]! * 1e6) / track.sampleRate),
             data: await this.file.read(page.offsets[i]!, page.sizes[i]!),
           });
+          if (reached) {
+            fed = track.packets;
+            break;
+          }
         }
       }
       await codec.flush();

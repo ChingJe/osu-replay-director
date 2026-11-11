@@ -22,6 +22,7 @@ import type { MatroskaFile } from './open.ts';
 import { demuxedVideo } from './read.ts';
 import { describeSound } from './tracks.ts';
 import type { Track } from './tracks.ts';
+import { readVorbisLayout, vorbisPacketStarts } from '../vorbis.ts';
 import { orientationOfRoll } from './video-facts.ts';
 
 type SoundSource = IndexSource['sounds'][number];
@@ -49,6 +50,7 @@ function newFrames(): Frames {
 
 /** What one sound track of the file is, as a source (the table is filled in by the caller); null for a track not read as it is. */
 function soundOf(
+  reader: VideoReader,
   track: Track,
   index: number,
   scaleUs: number,
@@ -94,17 +96,12 @@ function soundOf(
       break;
   }
   const sizes = Uint32Array.from(frames.sizes);
-  const starts = startFrames(
-    codec,
-    track,
-    sampleRate,
-    config,
-    pcm,
-    channels,
-    frames,
-    scaleUs,
-    discardNs,
-  );
+  // Vorbis packets come in two sizes that only the headers and the packets themselves tell.
+  const vorbis = codec === 'vorbis' && config !== null ? readVorbisLayout(config) : null;
+  const starts =
+    vorbis === null
+      ? startFrames(codec, track, sampleRate, config, pcm, channels, frames, scaleUs, discardNs)
+      : vorbisPacketStarts(vorbis, frames.sizes.length, (i) => reader.u8(frames.offsets[i]!));
   const first = frames.times[0] === undefined ? 0 : Math.round(frames.times[0] * scaleUs);
   return {
     codec,
@@ -297,6 +294,7 @@ export function matroskaSources(
   const soundSources: SoundSource[] = [];
   for (const [index, track] of sounds.entries()) {
     const source = soundOf(
+      reader,
       track,
       index,
       scaleUs,

@@ -22,7 +22,12 @@ interface Made {
 }
 
 /** A decoder whose packets (of `PACKET` samples, valued by their number) are the file's bytes: one byte each, the number mod 256 and a 4-byte index. */
-function fake(): Made {
+function fake(
+  options: {
+    /** Gives nothing for its first packet, and for each later one the samples that end at its number (a Vorbis decoder). */
+    overlap?: boolean;
+  } = {},
+): Made {
   const fed: number[][] = [];
   const make: CodecMaker = (_track, output) => {
     const run: number[] = [];
@@ -31,7 +36,9 @@ function fake(): Made {
       decode: ({ data }) => {
         const number = new DataView(data.buffer, data.byteOffset, 4).getUint32(0);
         run.push(number);
-        output([new Float32Array(PACKET).fill(number)]);
+        const samples = options.overlap === true ? (run.length === 1 ? 0 : PACKET) : PACKET;
+        const value = options.overlap === true ? number - 1 : number;
+        output([new Float32Array(samples).fill(value)]);
       },
       flush: async () => {},
       close: () => {},
@@ -45,7 +52,8 @@ async function file(options: {
   packets: number;
   priming?: number;
   startUs?: number;
-  codec?: 'aac' | 'flac' | 'opus';
+  codec?: 'aac' | 'flac' | 'opus' | 'vorbis';
+  outputFrames?: number;
 }) {
   const { packets } = options;
   const media = new Uint8Array(packets * 4);
@@ -65,7 +73,7 @@ async function file(options: {
         channels: 1,
         primingFrames: options.priming ?? 0,
         startUs: options.startUs ?? 0,
-        outputFrames: packets * PACKET,
+        outputFrames: options.outputFrames ?? packets * PACKET,
         prerollUs: 0,
         pcm: null,
         index: 0,
@@ -149,6 +157,27 @@ describe('sound windows', () => {
     // 1024 samples before time 0 are cut: the window starts in the second packet.
     expect(earlyWindow.channels[0]![0]).toBe(1);
     expect(earlyWindow.channels[0]!.length).toBe(3 * PACKET);
+  });
+});
+
+describe('sound windows of a codec that numbers a packet by where its output ends (Vorbis)', () => {
+  it('feed the packet whose output ends the window, so no sample of it is lost', async () => {
+    // The first packet gives nothing, so the sound ends where the last packet's output does.
+    const opened = await file({
+      packets: PER_WINDOW * 3 + 1,
+      codec: 'vorbis',
+      outputFrames: PER_WINDOW * 3 * PACKET,
+    });
+    const windows = new SoundWindows(opened, 0, fake({ overlap: true }).make);
+    for (let w = 0; w < 3; w++) {
+      const window = (await windows.window(w))!;
+      const samples = window.channels[0]!;
+      expect(samples.length).toBe(WINDOW_FRAMES);
+      // Sample s is in the packet that ends at the next multiple of PACKET after it.
+      for (const at of [0, 1, PACKET - 1, PACKET, WINDOW_FRAMES - PACKET, WINDOW_FRAMES - 1]) {
+        expect(samples[at]).toBe(Math.floor((w * WINDOW_FRAMES + at) / PACKET));
+      }
+    }
   });
 });
 

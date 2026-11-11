@@ -39,42 +39,36 @@ const KINDS = [
     container: 'mp4',
     rate: 48000,
     codec: ['-c:a', 'aac', '-b:a', '128k'],
-    checks: 'all',
   },
   {
     name: 'aac-44k',
     container: 'mp4',
     rate: 44100,
     codec: ['-c:a', 'aac', '-b:a', '128k'],
-    checks: 'all',
   },
   {
     name: 'mp3',
     container: 'mp4',
     rate: 44100,
     codec: ['-c:a', 'libmp3lame', '-b:a', '128k'],
-    checks: 'all',
   },
   {
     name: 'flac',
     container: 'mp4',
     rate: 48000,
     codec: ['-c:a', 'flac', '-strict', '-2'],
-    checks: 'all',
   },
   {
     name: 'opus',
     container: 'webm',
     rate: 48000,
     codec: ['-c:a', 'libopus', '-b:a', '96k'],
-    checks: 'windows',
   },
   {
     name: 'vorbis',
     container: 'webm',
     rate: 48000,
     codec: ['-c:a', 'libvorbis', '-b:a', '96k'],
-    checks: 'level',
   },
 ] as const;
 
@@ -142,11 +136,16 @@ function compare(
   return { lag: best.lag, db: 20 * Math.log10(Math.sqrt(sum / count) + 1e-12) };
 }
 
-/** The RMS of window `w` of `samples`, dBFS. */
-function level(samples: Float32Array, w: number): string {
-  const part = samples.subarray(w * WINDOW, (w + 1) * WINDOW);
-  const sum = part.reduce((total, x) => total + x * x, 0);
-  return (20 * Math.log10(Math.sqrt(sum / WINDOW) + 1e-12)).toFixed(1);
+/** The block of 256 samples in which `b` differs most from `a` (RMS of the difference, dBFS), and where it starts. */
+function worstBlock(a: Float32Array, b: Float32Array): { db: number; at: number } {
+  let worst = { db: -200, at: 0 };
+  for (let at = 0; at + 256 <= Math.min(a.length, b.length); at += 256) {
+    let sum = 0;
+    for (let i = at; i < at + 256; i++) sum += (a[i]! - b[i]!) ** 2;
+    const db = 20 * Math.log10(Math.sqrt(sum / 256) + 1e-12);
+    if (db > worst.db) worst = { db, at };
+  }
+  return worst;
 }
 
 describeWithFfmpeg('the sound of media files, decoded by windows', () => {
@@ -201,31 +200,38 @@ describeWithFfmpeg('the sound of media files, decoded by windows', () => {
       report(
         `sound ${kind.name}: lag ${whole.lag} samples, difference ${whole.db.toFixed(1)} dBFS`,
       );
-      // Where it differs, for the reader of the log: each window on its own.
-      for (let w = 0; w < windows; w++) {
-        const part = compare(
-          wanted.subarray(w * WINDOW),
-          joined.subarray(w * WINDOW),
-          40_000,
-          45_000,
+      // The windows against the whole track decoded in one go by the same decoder: they must be
+      // the same everywhere, in particular at the seams where one window ends and the next
+      // begins (a missing packet there is a dropout of a few hundred samples).
+      const all = await page.evaluate(
+        ([hash]) => window.__ordTestMedia!.soundWhole(hash as string, 0),
+        [info.sha256] as const,
+      );
+      const bytes = Buffer.from(all.channel, 'base64');
+      const track = new Float32Array(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+      );
+      const oneGo = new Float32Array(joined.length);
+      oneGo.set(track, all.first);
+      const seams = windows > 1 ? worstBlock(oneGo, joined) : null;
+      const against = compare(wanted, oneGo);
+      report(
+        `  whole track in one decoder against ffmpeg: lag ${against.lag}, difference ${against.db.toFixed(1)} dBFS; windows against the whole track: ${
+          seams === null ? '-' : `worst 256-sample block ${seams.db.toFixed(1)} dBFS at ${seams.at}`
+        }`,
+      );
+      expect(seams?.db ?? -200, `${kind.name} windows against one decoder`).toBeLessThan(-80);
+      for (let w = 1; w < windows; w++) {
+        // The 512 samples around each seam on their own.
+        const edge = worstBlock(
+          oneGo.subarray(w * WINDOW - 512, w * WINDOW + 512),
+          joined.subarray(w * WINDOW - 512, w * WINDOW + 512),
         );
-        report(
-          `  window ${w}: lag ${part.lag}, difference ${part.db.toFixed(1)} dBFS (ffmpeg ${level(wanted, w)}, page ${level(joined, w)} dBFS)`,
-        );
-        if (kind.checks === 'windows' && w > 0) {
-          // ffmpeg's own handling of a stream's start and of its millisecond timestamps leaves its
-          // output a few samples off in the first window: the later windows are compared.
-          expect(Math.abs(part.lag), `${kind.name} window ${w} lag`).toBeLessThanOrEqual(64);
-          expect(part.db, `${kind.name} window ${w} difference`).toBeLessThan(-50);
-        }
-        // Vorbis packets are not all of one size, so a window may start a few ms off: the level is the check.
-        expect(Math.abs(Number(level(wanted, w)) - Number(level(joined, w)))).toBeLessThan(1);
+        expect(edge.db, `${kind.name} seam ${w}`).toBeLessThan(-80);
       }
-      if (kind.checks === 'all') {
-        expect(Math.abs(whole.lag), `${kind.name} lag`).toBeLessThanOrEqual(2);
-        expect(whole.db, `${kind.name} difference`).toBeLessThan(-50);
-      }
-      // The windows join without a click: the second differences across each boundary are not larger than inside.
+      // Against ffmpeg, another program, as strict for every codec.
+      expect(Math.abs(whole.lag), `${kind.name} lag`).toBeLessThanOrEqual(2);
+      expect(whole.db, `${kind.name} difference`).toBeLessThan(-50);
       expect(launched.consoleErrors).toEqual([]);
     }, 240_000);
   }

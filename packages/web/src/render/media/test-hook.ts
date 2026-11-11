@@ -126,6 +126,24 @@ async function soundWindow(sha256: string, track: number, w: number) {
   }
 }
 
+/** The whole of sound track `track` of the file `sha256`, decoded in one go (one decoder from the first packet), as base64 of the first channel's 32-bit floats and its first sample on the track's clock. */
+async function soundWhole(sha256: string, track: number) {
+  const file = await MediaFile.open(sha256);
+  if (file === null) throw new Error('No such file.');
+  try {
+    const windows = new SoundWindows(file, track);
+    const start = windows.firstFrame;
+    const found = await windows.range(start, start, windows.endFrame);
+    const samples = found.channels[0]!;
+    return {
+      first: start,
+      channel: toBase64(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)),
+    };
+  } finally {
+    file.close();
+  }
+}
+
 /** Whether this computer's decoder takes sound track `track` of the file `sha256` as its index describes it, and the settings it was asked. */
 async function soundSupport(sha256: string, track: number) {
   const file = await MediaFile.open(sha256);
@@ -145,5 +163,5 @@ async function soundSupport(sha256: string, track: number) {
 /** Exposes the hook. Does nothing outside test builds. */
 export function installMediaHook(): void {
   if (!__ORD_TEST_HOOKS__) return;
-  window.__ordTestMedia = { frameHashes, soundWindow, soundSupport };
+  window.__ordTestMedia = { frameHashes, soundWindow, soundWhole, soundSupport };
 }

@@ -171,6 +171,8 @@ declare global {
         track: number,
         window: number,
       ): Promise<{ first: number; length: number; channels: string[] } | null>;
+      /** Sound track `track` of the file `sha256` decoded in one go: its first channel and where it begins on the track's clock. */
+      soundWhole(sha256: string, track: number): Promise<{ first: number; channel: string }>;
       /** What this computer's decoder says of sound track `track` of the file `sha256`. */
       soundSupport(
         sha256: string,
