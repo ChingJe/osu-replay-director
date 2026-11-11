@@ -43,6 +43,44 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['disk', 'space', 'size', 'storage', 'cache', 'temporary', 'clear', 'unused', 'pictures'],
   ),
   topic(
+    'settings-media-link',
+    'Linking large files',
+    [
+      'A file you add is copied into the library, or linked: the library then points to the original where it is, and nothing is copied. A linked file uses no disk space, which matters for a recording of hours; the price is that it shows Media offline when the file moves, or the drive it is on is not connected. The app only ever reads a linked file: it never writes to it, renames it or moves it to the trash.',
+      'Files larger than this size are linked by default. The import panel can change it for one file; a file that has to be converted is always kept as the converted copy, and a file still being written (an OBS recording that is going) cannot be linked. Never copies every file.',
+    ],
+    ['link', 'copy', 'size', 'large', 'recording', 'original', 'offline', 'disk space'],
+  ),
+  topic(
+    'settings-media-sounds',
+    'Sound tracks of a video',
+    [
+      'A recording from OBS often holds several sound tracks (the desktop sound and the microphone). This is which of them come with a video you add: each track as its own sound clip, so that you can mix them on the timeline, the first track only, all of them mixed into one clip, or none.',
+      'The import panel shows the tracks of a file and can change the choice for it.',
+    ],
+    ['sound', 'audio', 'tracks', 'microphone', 'desktop', 'obs', 'mixed', 'clip'],
+  ),
+  topic(
+    'settings-media-quality',
+    'Conversion quality',
+    [
+      'A file the app cannot read as it is (an iPhone movie in HEVC or HDR, ProRes, an AVI, a photo in HEIC, a sound file longer than an hour) is converted once, when you add it, with your ffmpeg, into H.264 video, AAC sound or a PNG picture. The original is never changed.',
+      'Efficient is quicker and makes smaller files, Balanced is the default, High is slower and larger. The panel shows about how long it takes and how large the file will be. Quality changes the size of the file, not how the app reads it: the converted file is read the same on every computer.',
+    ],
+    [
+      'convert',
+      'conversion',
+      'quality',
+      'ffmpeg',
+      'h264',
+      'hevc',
+      'hdr',
+      'iphone',
+      'prores',
+      'heic',
+    ],
+  ),
+  topic(
     'settings-api',
     'Connecting the osu! API',
     [

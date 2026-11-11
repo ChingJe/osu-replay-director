@@ -13,6 +13,16 @@ export type MediaSoundChoice = (typeof MEDIA_SOUND_CHOICES)[number];
 
 export const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
 
+/** The sizes "Link files larger than" offers, bytes; 0 for never. */
+export const LINK_THRESHOLDS: readonly { readonly bytes: number; readonly label: string }[] = [
+  { bytes: 256 * 1024 ** 2, label: '256 MB' },
+  { bytes: 512 * 1024 ** 2, label: '512 MB' },
+  { bytes: 1024 ** 3, label: '1 GB' },
+  { bytes: 2 * 1024 ** 3, label: '2 GB' },
+  { bytes: 5 * 1024 ** 3, label: '5 GB' },
+  { bytes: 0, label: 'Never' },
+];
+
 export interface MediaPrefs {
   /** Files larger than this many bytes are linked by default; 0 for never (they are copied). */
   readonly linkAboveBytes: number;

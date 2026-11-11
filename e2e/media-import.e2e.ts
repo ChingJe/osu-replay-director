@@ -277,5 +277,42 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await page.waitForSelector('[data-job]', { state: 'detached' });
       expect(await projectMedia()).not.toContain('long-90min.m4a');
     });
+
+    it('starts from what the settings say: the size from which files are linked, and the quality', async () => {
+      // The default is 1 GB: a file of 700 MB is copied.
+      const big = sample('long-2h.mkv');
+      await openImportPanel(launched, [big]);
+      expect(await page.locator(`${PANEL} [data-store="copy"]`).isChecked()).toBe(true);
+      await page.click(`${PANEL} [data-action="cancel"]`);
+      await page.waitForSelector(PANEL, { state: 'detached' });
+      // Linking from 256 MB on makes it a link by default, and High is the quality offered.
+      await page.click('#player-settings-button');
+      await page.waitForSelector('.settings');
+      await page.click('[data-category="media"]');
+      await page.waitForSelector('.settings__page[data-category="media"]');
+      await page.click('[data-select="media-link-above"] .select__btn');
+      await page.click('[data-select="media-link-above"] [data-value="268435456"]');
+      await page.click('[data-segmented="media-quality"] [data-value="high"]');
+      await page.click('[data-segmented="media-sounds"] [data-value="mixed"]');
+      await shot('settings');
+      await page.click('[data-settings="close"]');
+      await page.waitForSelector('.settings', { state: 'detached' });
+      await openImportPanel(launched, [big, sample('obs-mkv.mkv')]);
+      const rows = page.locator(`${PANEL} [data-file]`);
+      expect(
+        await rows
+          .nth(0)
+          .locator('[data-segmented="import-store"] [aria-checked="true"]')
+          .textContent(),
+      ).toBe('Link');
+      expect(
+        await rows
+          .nth(1)
+          .locator('[data-segmented="import-sound"] [aria-checked="true"]')
+          .textContent(),
+      ).toBe('Mixed');
+      await page.click(`${PANEL} [data-action="cancel"]`);
+      await page.waitForSelector(PANEL, { state: 'detached' });
+    });
   });
 });

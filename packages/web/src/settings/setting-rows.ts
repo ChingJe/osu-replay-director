@@ -13,6 +13,7 @@ export const SETTINGS_CATEGORIES = [
   'general',
   'folders',
   'library',
+  'media',
   'api',
   'appearance',
   'playback',
@@ -37,6 +38,10 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   library: {
     title: 'Library',
     lead: 'Where the files you import are kept, and how much space they take.',
+  },
+  media: {
+    title: 'Media',
+    lead: 'How the videos, sounds and pictures you add are brought in: copied or linked, and converted when the app cannot read them as they are.',
   },
   api: {
     title: 'osu! API',
@@ -179,6 +184,34 @@ export const SETTING_ROWS: readonly SettingRow[] = [
       'Pictures and videos you added to videos that no layout preset, project, thumbnail or queued export uses any more.',
     keywords: 'remove delete clean unused files pictures images videos logo custom elements assets',
     help: 'settings-disk-usage',
+  },
+  // ---- Media
+  {
+    id: 'media-link-above',
+    category: 'media',
+    label: 'Link files larger than',
+    description:
+      'A file larger than this is linked to the original by default instead of copied into the library: no disk space is used, and it shows Media offline if the file moves. Never copies every file.',
+    keywords: 'link copy size gigabytes large recording original disk space',
+    help: 'settings-media-link',
+  },
+  {
+    id: 'media-sounds',
+    category: 'media',
+    label: 'Sound tracks of a video',
+    description:
+      'Which sound tracks come with a video you add: each as its own sound clip, the first only, all mixed into one, or none. The import panel can change it for one file.',
+    keywords: 'sound audio tracks mic desktop mixed first none clip',
+    help: 'settings-media-sounds',
+  },
+  {
+    id: 'media-quality',
+    category: 'media',
+    label: 'Conversion quality',
+    description:
+      'What the app makes of a file it cannot read as it is: Efficient is quicker and smaller, High is slower and larger. The import panel can change it for one file.',
+    keywords: 'convert conversion quality efficient balanced high ffmpeg h264 hevc iphone',
+    help: 'settings-media-quality',
   },
   // ---- osu! API
   {

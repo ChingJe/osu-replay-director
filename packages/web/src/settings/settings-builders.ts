@@ -56,11 +56,13 @@ import {
   usesFfmpeg,
 } from './video-rows.ts';
 import { cardTransitionControl } from './transition-rows.ts';
+import { mediaLinkControl, mediaQualityControl, mediaSoundsControl } from './media-rows.ts';
 
 export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
   general: 'settings',
   folders: 'folder',
   library: 'folder-open',
+  media: 'image',
   api: 'key-round',
   appearance: 'sliders-horizontal',
   playback: 'play',
@@ -88,6 +90,9 @@ export const BUILDERS: Readonly<
   'settings-file': { build: settingsFileControl },
   'disk-usage': { build: usageControl },
   'unused-files': { build: unusedFilesControl },
+  'media-link-above': { build: mediaLinkControl },
+  'media-sounds': { build: mediaSoundsControl },
+  'media-quality': { build: mediaQualityControl },
   api: { build: apiControl },
   'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
   theme: { build: themeControl },
