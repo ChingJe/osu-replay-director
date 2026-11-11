@@ -58,6 +58,12 @@ export async function handleOrdRequest(
     if (resolution.status === 404 && new URL(request.url).hostname === 'media-peaks') {
       return new Response(null, { status: 204, headers: commonHeaders() });
     }
+    if (resolution.status === 422) {
+      // The reason a media file cannot be played is a sentence for the user, with no path in it.
+      const headers = commonHeaders();
+      headers.set('Content-Type', 'text/plain; charset=utf-8');
+      return new Response(resolution.reason, { status: 422, headers });
+    }
     return errorResponse(resolution.status);
   }
 

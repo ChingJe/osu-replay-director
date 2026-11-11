@@ -44,6 +44,8 @@ function rangeReader(url: string): FileReader {
   return async (at, count) => {
     const response = await fetch(url, { headers: { Range: `bytes=${at}-${at + count - 1}` } });
     if (response.status === 404) return null;
+    // A file the library has that cannot be indexed: the answer says why.
+    if (response.status === 422) throw new Error(await response.text());
     if (response.status === 416) return new Uint8Array(0);
     if (!response.ok) throw new Error(`HTTP ${response.status} for a file of the library`);
     return new Uint8Array(await response.arrayBuffer());

@@ -41,6 +41,7 @@ import {
 } from '@ord/core';
 import type { AssetType, LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
+import { OrdError } from './errors.ts';
 import { fail, resolveBelow } from './file-resolution.ts';
 import type { OrdResolution } from './file-resolution.ts';
 
@@ -237,7 +238,11 @@ async function resolveMediaIndex(
   }
   try {
     await mediaIndex.ensure(key);
-  } catch {
+  } catch (error) {
+    // A file the library has that cannot be indexed says why; any other failure is "not there".
+    if (error instanceof OrdError && error.code === 'UNSUPPORTED_TYPE') {
+      return fail(422, error.message);
+    }
     return fail(404, 'no index for that file');
   }
   return resolveBelow(mediaIndex.folder, [`${key}.ordidx`], new DirectoryListings());

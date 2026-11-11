@@ -162,6 +162,28 @@ describe('media indexer', () => {
     ).toMatchObject({ ok: false, status: 404 });
   });
 
+  it('answers 422 with the reason for a file of the library that cannot be indexed', async () => {
+    const text = path.join(root, 'text.mp4');
+    await writeFile(text, 'not a movie');
+    files.set(KEY, text);
+    const roots: OrdRoots = {
+      songs: root,
+      skins: root,
+      replays: root,
+      builtinSkins: root,
+      assets: root,
+      avatars: root,
+      app: null,
+      local: null,
+      mediaIndex: { folder: path.join(root, 'media-index'), ensure: (key) => indexer.ensure(key) },
+    };
+    expect(await resolveOrdUrl(`ord://media-index/${KEY}`, roots)).toMatchObject({
+      ok: false,
+      status: 422,
+      reason: expect.stringMatching(/not an MP4|no video/),
+    });
+  });
+
   it('gives a file more time the larger it is', () => {
     expect(indexTimeoutMs(10 * 1024 ** 3)).toBeGreaterThan(indexTimeoutMs(1024));
   });

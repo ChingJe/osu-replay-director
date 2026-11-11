@@ -14,13 +14,13 @@ export type OrdResolution =
   | { ok: true; filePath: string }
   | {
       ok: false;
-      /** 400 malformed URL, 403 unsafe path, 404 not found. */
-      status: 400 | 403 | 404;
+      /** 400 malformed URL, 403 unsafe path, 404 not found, 422 a media file that cannot be indexed (the reason is a sentence for the user). */
+      status: 400 | 403 | 404 | 422;
       /** Short explanation for logs; never contains absolute paths. */
       reason: string;
     };
 
-export function fail(status: 400 | 403 | 404, reason: string): OrdResolution {
+export function fail(status: 400 | 403 | 404 | 422, reason: string): OrdResolution {
   return { ok: false, status, reason };
 }
 
