@@ -39,6 +39,8 @@ export interface OrdRequestOptions {
   listings?: DirectoryListings;
   /** Called for rejected requests (403), for logging. */
   onRejected?: (url: string, reason: string) => void;
+  /** Called with the host (`asset`, `media-index`…) and the bytes of each answer that carries a file (the tests count what is read). */
+  onServed?: (host: string, bytes: number) => void;
 }
 
 export async function handleOrdRequest(
@@ -52,6 +54,10 @@ export async function handleOrdRequest(
   const resolution = await resolveOrdUrl(request.url, options.roots, options.listings);
   if (!resolution.ok) {
     if (resolution.status === 403) options.onRejected?.(request.url, resolution.reason);
+    // Peaks not kept yet are normal: an empty answer, not an error the console reports.
+    if (resolution.status === 404 && new URL(request.url).hostname === 'media-peaks') {
+      return new Response(null, { status: 204, headers: commonHeaders() });
+    }
     return errorResponse(resolution.status);
   }
 
@@ -74,6 +80,10 @@ export async function handleOrdRequest(
   if (range) headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
   const status = range ? 206 : 200;
 
+  options.onServed?.(
+    new URL(request.url).hostname,
+    request.method === 'HEAD' ? 0 : end - start + 1,
+  );
   if (request.method === 'HEAD' || size === 0) return new Response(null, { status, headers });
   const stream = Readable.toWeb(
     createReadStream(resolution.filePath, { start, end }),

@@ -155,6 +155,7 @@ function setup(results: ImportResult[] = []) {
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
+    peaks: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: vi.fn(async () => null),

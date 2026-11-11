@@ -171,6 +171,7 @@ function rejectingServiceHandlers() {
     'assets.unusedSize': reject,
     'assets.usage': reject,
     'assets.trash': reject,
+    'media.savePeaks': reject,
     'settings.read': reject,
     'settings.writePortable': reject,
     'settings.writeMachine': reject,

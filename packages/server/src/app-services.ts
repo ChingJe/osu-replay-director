@@ -20,6 +20,7 @@ import { createMediaInspector } from './media/inspector.ts';
 import type { MediaInspector } from './media/inspector.ts';
 import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
+import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
@@ -111,6 +112,8 @@ export interface AppServices {
   media: MediaInspector;
   /** Makes the indexes of the media files of the asset folder (`ord://media-index/`). */
   mediaIndexer: MediaIndexer;
+  /** Keeps the waveform peaks of media files (`ord://media-peaks/`). */
+  peaks: PeaksStore;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
@@ -292,6 +295,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     },
     ...(options.indexWorker === undefined ? {} : { workerFile: options.indexWorker }),
   });
+  const peaks = new PeaksStore({
+    folder: mediaPeaksDir(cacheDir),
+    indexFile: async (key) => {
+      await mediaIndexer.ensure(key);
+      return mediaIndexer.fileOf(key);
+    },
+  });
+  roots.mediaPeaks = mediaPeaksDir(cacheDir);
   roots.mediaIndex = {
     folder: mediaIndexDir(cacheDir),
     ensure: (key) => mediaIndexer.ensure(key),
@@ -379,6 +390,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     ffmpeg,
     media,
     mediaIndexer,
+    peaks,
     exports,
     apiCache,
     storage,

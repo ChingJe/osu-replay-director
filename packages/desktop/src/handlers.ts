@@ -36,6 +36,8 @@ import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
 import type { AssetHandlerContext } from './asset-handlers.ts';
+import { createMediaHandlers } from './media-handlers.ts';
+import type { MediaHandlerContext } from './media-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createLayoutPresetHandlers } from './layout-preset-handlers.ts';
 import type { LayoutPresetHandlerContext } from './layout-preset-handlers.ts';
@@ -70,6 +72,7 @@ export interface HandlerContext
     LayoutPresetHandlerContext,
     ProjectHandlerContext,
     AssetHandlerContext,
+    MediaHandlerContext,
     SettingsHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
@@ -413,6 +416,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
+    // The media files of the library (MediaChannels).
+    ...createMediaHandlers(context),
     // The settings (SettingsChannels).
     ...createSettingsHandlers(context),
     // Thumbnails (ThumbnailChannels).

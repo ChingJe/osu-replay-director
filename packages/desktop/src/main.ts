@@ -433,11 +433,22 @@ app
     // not of the whole library.
     started.start({ libraryPerformance: command.kind !== 'export' });
 
+    // The tests count the bytes read through `ord://` (never in a packaged build).
+    const counted: Record<string, number> = {};
+    const counting = !packaged && process.env.ORD_TEST_COUNT_SERVED === '1';
+    if (counting) (globalThis as { __ordServed?: Record<string, number> }).__ordServed = counted;
     protocol.handle('ord', (request) =>
       handleOrdRequest(request, {
         roots: started.roots,
         listings: started.listings,
         onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
+        ...(counting
+          ? {
+              onServed: (host: string, bytes: number) => {
+                counted[host] = (counted[host] ?? 0) + bytes;
+              },
+            }
+          : {}),
       }),
     );
 
@@ -457,6 +468,7 @@ app
       layoutPresets: started.layoutPresets,
       projects: started.projects,
       assets: started.assets,
+      peaks: started.peaks,
       assetUsage: (sha256) => started.assetUsage(sha256),
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },

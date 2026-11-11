@@ -179,6 +179,13 @@ declare global {
         track: number,
       ): Promise<{ codec: string; problem: string | null; config: unknown }>;
     };
+    __ordTestPeaks?: {
+      /** The waveform peaks of the first sound track of the library file `sha256` for the part of it a clip shows. */
+      containerPeaks(
+        sha256: string,
+        shown: { inPoint: number; duration: number; loop: boolean },
+      ): Promise<{ binMs: number; length: number; peaks: string } | null>;
+    };
     __ordTestPreview?: {
       snapshot(): OrdPreviewSnapshot;
       /** Where the preview is, video ms (cheap, unlike `snapshot`, which reads the canvas). */

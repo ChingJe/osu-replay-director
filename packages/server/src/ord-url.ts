@@ -11,6 +11,7 @@
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
  * | `ord://media-index/<sha256>`             | `<cache>/media-index/<sha256>.ordidx` |
+ * | `ord://media-peaks/<sha256>/<track>`     | `<cache>/media-peaks/<sha256>-<track>.peaks` |
  *
  * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
  * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
@@ -87,6 +88,8 @@ export interface OrdRoots {
     folder: string;
     ensure(key: string): Promise<void>;
   } | null;
+  /** The folder of the waveform peaks of media files (`ord://media-peaks/<sha256>/<track>`); null when they are not served. */
+  mediaPeaks?: string | null;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
   /** The local osu! installations; null when they are not served. */
@@ -168,6 +171,7 @@ export async function resolveOrdUrl(
   }
   if (host === 'asset') return resolveByHash(segments, roots.assets, ASSET_TYPES);
   if (host === 'media-index') return resolveMediaIndex(segments, roots);
+  if (host === 'media-peaks') return resolveMediaPeaks(segments, roots);
   if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
@@ -236,6 +240,25 @@ async function resolveMediaIndex(
     return fail(404, 'no index for that file');
   }
   return resolveBelow(mediaIndex.folder, [`${key}.ordidx`], new DirectoryListings());
+}
+
+/** The kept peaks of track `segments[1]` of the file `segments[0]`. */
+async function resolveMediaPeaks(
+  segments: readonly string[],
+  roots: OrdRoots,
+): Promise<OrdResolution> {
+  const [key, track] = segments;
+  if (
+    segments.length !== 2 ||
+    key === undefined ||
+    !SHA256_HEX.test(key) ||
+    track === undefined ||
+    !/^(?:[0-9]|1[0-5])$/.test(track) ||
+    !roots.mediaPeaks
+  ) {
+    return fail(404, 'unknown media peaks path');
+  }
+  return resolveBelow(roots.mediaPeaks, [`${key}-${track}.peaks`], new DirectoryListings());
 }
 
 /** The folder holding the items of `kind` from `source`; null when that combination is not served. */

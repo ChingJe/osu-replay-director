@@ -20,6 +20,11 @@ export interface WaveSource {
   readonly key: string;
   /** Decodes it; null when it cannot be (a missing or silent file). */
   load(): Promise<WavePcm | null>;
+  /**
+   * The peaks made another way, when the sound is not decoded whole (a media file's, a window at
+   * a time): then `load` is not used. Null when the sound has none.
+   */
+  loadPeaks?(): Promise<WavePeaks | null>;
 }
 
 /** The peaks of a sound. */
@@ -124,6 +129,17 @@ export class WaveformStore {
   }
 
   private async make(source: WaveSource): Promise<WavePeaks | 'failed'> {
+    if (source.loadPeaks !== undefined) {
+      try {
+        const peaks = await source.loadPeaks();
+        if (this.disposed || peaks === null) return 'failed';
+        this.stats.computed++;
+        return peaks;
+      } catch (error) {
+        console.warn(`The waveform of ${source.key} cannot be made:`, error);
+        return 'failed';
+      }
+    }
     let pcm: WavePcm | null;
     try {
       pcm = await source.load();

@@ -330,6 +330,7 @@ function setup() {
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
+    peaks: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: async () => null,

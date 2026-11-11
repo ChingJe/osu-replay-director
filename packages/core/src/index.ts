@@ -261,6 +261,19 @@ export type { VideoInfo, VideoTrack } from './media/video-info.ts';
 export { readVideo } from './media/probe.ts';
 export { inspectMedia } from './media/inspect.ts';
 export { groupD8Of, orientationMatrix, swapsSides } from './media/orientation.ts';
+export type { MediaChannels } from './api-media.ts';
+export {
+  MAX_PEAK_WINDOWS,
+  PEAKS_PER_WINDOW,
+  PEAK_FRAMES,
+  emptyPeaksFile,
+  flagAt,
+  parsePeaksFile,
+  peaksAt,
+  peaksBytes,
+  windowPeaks,
+} from './media/index-file/peaks-file.ts';
+export type { PeaksFile } from './media/index-file/peaks-file.ts';
 export { buildMediaIndex } from './media/index-file/build.ts';
 export {
   SOUND_WINDOW_FRAMES,

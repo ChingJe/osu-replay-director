@@ -69,6 +69,7 @@ import { answerCloseRequest } from './close-request.ts';
 import type { CloseRequestDeps } from './close-request.ts';
 import { settleSaves } from './project/save-guard.ts';
 import { installMediaHook } from './render/media/test-hook.ts';
+import { installPeaksHook } from './studio/timeline/wave/test-hook.ts';
 import { mountSaveIndicator } from './shell/save-indicator.ts';
 import { askUnsaved } from './shell/unsaved-dialog.ts';
 import { showToast } from './ui/toast.ts';
@@ -80,6 +81,7 @@ if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
 
 installMediaHook();
+installPeaksHook();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {

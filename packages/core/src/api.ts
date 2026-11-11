@@ -43,6 +43,8 @@ import type { ExportChannels, ExportEvents } from './api-export.ts';
 import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
 import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
 import { ASSET_IPC_CHANNELS } from './api-assets.ts';
+import { MEDIA_IPC_CHANNELS } from './api-media.ts';
+import type { MediaChannels } from './api-media.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { LAYOUT_PRESET_IPC_CHANNELS } from './api-layout-presets.ts';
 import type { LayoutPresetChannels, LayoutPresetEvents } from './api-layout-presets.ts';
@@ -169,6 +171,7 @@ export interface IpcContract
     LayoutPresetChannels,
     ProjectChannels,
     AssetChannels,
+    MediaChannels,
     SettingsChannels,
     ThumbnailChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
@@ -362,6 +365,7 @@ export const IPC_CHANNELS = [
   ...LAYOUT_PRESET_IPC_CHANNELS,
   ...PROJECT_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
+  ...MEDIA_IPC_CHANNELS,
   ...SETTINGS_IPC_CHANNELS,
   ...THUMBNAIL_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];

@@ -72,6 +72,33 @@ describe('handleOrdRequest', () => {
     expect(await response.text()).toBe('');
   });
 
+  it('counts the bytes it serves, by host, when asked', async () => {
+    const served: [string, number][] = [];
+    const ask = (url: string, headers: Record<string, string> = {}) =>
+      handleOrdRequest(new Request(url, { headers }), {
+        roots,
+        onServed: (host, bytes) => served.push([host, bytes]),
+      });
+    await (await ask('ord://imported/songs/set/Audio.mp3')).text();
+    await (await ask('ord://imported/songs/set/Audio.mp3', { Range: 'bytes=2-4' })).text();
+    await ask('ord://imported/songs/set/none.mp3');
+    expect(served).toEqual([
+      ['imported', 10],
+      ['imported', 3],
+    ]);
+  });
+
+  it('answers nothing, not an error, for peaks that are not kept yet', async () => {
+    const hash = 'd'.repeat(64);
+    const response = await handleOrdRequest(new Request(`ord://media-peaks/${hash}/0`), {
+      roots: { ...roots, mediaPeaks: path.join(base, 'cache', 'media-peaks') },
+    });
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    // Other missing files are still a 404.
+    expect((await get(`ord://asset/${hash}`)).status).toBe(404);
+  });
+
   it('rejects other methods', async () => {
     expect((await get('ord://imported/songs/set/Audio.mp3', {}, 'POST')).status).toBe(405);
   });
