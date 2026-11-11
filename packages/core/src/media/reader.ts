@@ -33,8 +33,15 @@ export class VideoReader {
   #view: DataView = new DataView(new ArrayBuffer(0));
   #parts = 0;
   readonly #maxParts: number;
+  /** The most frames (samples) a table of the file may hold. */
+  readonly maxFrames: number;
 
-  constructor(source: Uint8Array | VideoBytes, maxParts: number = VIDEO_LIMITS.parts) {
+  constructor(
+    source: Uint8Array | VideoBytes,
+    maxParts: number = VIDEO_LIMITS.parts,
+    maxFrames: number = VIDEO_LIMITS.frames,
+  ) {
+    this.maxFrames = maxFrames;
     this.#whole = source instanceof Uint8Array;
     this.#source = source instanceof Uint8Array ? inMemory(source) : source;
     if (source instanceof Uint8Array) this.#show(source, 0);

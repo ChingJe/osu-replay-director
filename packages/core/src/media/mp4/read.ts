@@ -14,14 +14,14 @@
 import { avcLengthSize, isIdrSample } from '../h264.ts';
 import type { VideoReader } from '../reader.ts';
 import type { DemuxedVideo } from '../track.ts';
-import { VIDEO_LIMITS, VideoProblem } from '../video-info.ts';
+import { VideoProblem } from '../video-info.ts';
 import type { VideoTrack } from '../video-info.ts';
 import { child } from './boxes.ts';
 import type { Box } from './boxes.ts';
 import { videoCodec } from './describe.ts';
 import { walkFragments } from './fragments.ts';
 import { openMp4 } from './movie.ts';
-import type { Mp4Movie } from './movie.ts';
+import type { Mp4Movie, Mp4Track } from './movie.ts';
 import { addOffsets, decodeTimes, keyFrames, sampleOffsets, sampleSizes } from './sample-table.ts';
 
 /** The most bytes of the first sample read to find its first slice. */
@@ -41,7 +41,7 @@ export function checkMp4Start(reader: VideoReader, track: Readonly<VideoTrack>):
 }
 
 /** The samples of a track in the track's own timescale, in the order of the file. */
-interface Samples {
+export interface Samples {
   offsets: Float64Array;
   sizes: Uint32Array;
   /** Presentation times: decode times plus composition offsets. */
@@ -81,7 +81,7 @@ function withFragments(reader: VideoReader, movie: Mp4Movie, id: number, first: 
     movie.moov,
     movie.top,
     [id],
-    VIDEO_LIMITS.frames - first.sizes.length,
+    reader.maxFrames - first.sizes.length,
     (_id, s) => {
       offsets.push(s.offset);
       sizes.push(s.size);
@@ -114,7 +114,21 @@ function withFragments(reader: VideoReader, movie: Mp4Movie, id: number, first: 
  * what the application's video elements do not take yet (see `openMp4`).
  */
 export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
-  const movie = openMp4(reader, extended);
+  return readMp4Video(reader, openMp4(reader, extended));
+}
+
+/** The samples of `track` of `movie`: those of its tables, or when it has none, of its fragments. */
+export function mp4TrackSamples(reader: VideoReader, movie: Mp4Movie, track: Mp4Track): Samples {
+  const samples = tableSamples(reader, track.head.stbl, movie.fragmented);
+  // A file whose tables hold samples is read from them (a hybrid file finalized after its fragments).
+  if (movie.fragmented && samples.sizes.length === 0) {
+    return withFragments(reader, movie, track.head.id, samples);
+  }
+  return samples;
+}
+
+/** The video track of the opened MP4 `movie`. */
+export function readMp4Video(reader: VideoReader, movie: Mp4Movie): DemuxedVideo {
   const video = movie.video?.head;
   if (video === undefined) throw new VideoProblem('The file has no video track.');
   const entry = video.entry!;
@@ -124,12 +138,7 @@ export function readMp4(reader: VideoReader, extended = false): DemuxedVideo {
   const codec = videoCodec(reader, entry, width, height);
 
   const { timescale } = video;
-  let samples = tableSamples(reader, video.stbl, movie.fragmented);
-  // A file whose tables hold samples is read from them (a hybrid file finalized after its fragments).
-  if (movie.fragmented && samples.sizes.length === 0) {
-    samples = withFragments(reader, movie, video.id, samples);
-  }
-  const { offsets, sizes, times, durations, keys } = samples;
+  const { offsets, sizes, times, durations, keys } = mp4TrackSamples(reader, movie, movie.video!);
   const toUs = 1e6 / timescale;
   const delayUs = video.delay * 1e6;
   let endUs = 0;

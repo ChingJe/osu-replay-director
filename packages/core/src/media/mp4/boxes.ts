@@ -5,7 +5,6 @@
  * never moves the reader's window back and forth between tables far apart in the file.
  */
 
-import { VIDEO_LIMITS } from '../video-info.ts';
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 
@@ -70,9 +69,9 @@ export function required(reader: VideoReader, parent: Box, type: string): Box {
  * Throws unless `count` entries of `size` bytes from `at` fit in `box`, and there are no more
  * entries than the frame limit (every entry of a table stands for at least one sample).
  */
-function entriesFit(box: Box, at: number, count: number, size: number): void {
+function entriesFit(reader: VideoReader, box: Box, at: number, count: number, size: number): void {
   if (count * size > box.end - at) throw damaged(`the ${box.type} table does not fit its box`);
-  if (count > VIDEO_LIMITS.frames) throw damaged(`the ${box.type} table is too long`);
+  if (count > reader.maxFrames) throw damaged(`the ${box.type} table is too long`);
 }
 
 /** The first `bytes` of `box`'s contents (a table's header), which must hold them. */
@@ -93,7 +92,7 @@ export function entries(
   count: number,
   size: number,
 ): DataView {
-  entriesFit(box, at, count, size);
+  entriesFit(reader, box, at, count, size);
   return view(reader.slice(at, count * size));
 }
 

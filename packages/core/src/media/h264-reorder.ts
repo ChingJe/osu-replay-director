@@ -38,9 +38,14 @@ const declared = new WeakMap<VideoTrack, DeclaredReorder | null>();
  * of any frame of `track` (what `max_num_reorder_frames` means), at most 16.
  */
 export function reorderDepth(track: Readonly<VideoTrack>): number {
-  const count = track.order.length;
+  return reorderDepthOf(track.order);
+}
+
+/** {@link reorderDepth} from the samples in presentation order (`VideoTrack.order`). */
+export function reorderDepthOf(order: Uint32Array): number {
+  const count = order.length;
   const presentation = new Uint32Array(count);
-  track.order.forEach((sample, index) => {
+  order.forEach((sample, index) => {
     presentation[sample] = index;
   });
   let depth = 0;
@@ -69,11 +74,19 @@ export function declareReorder(track: Readonly<VideoTrack>): DeclaredReorder | n
 
 function make(track: Readonly<VideoTrack>): DeclaredReorder | null {
   if (track.info.codec !== 'h264' || track.description === null) return null;
-  const depth = reorderDepth(track);
+  return declareReorderFor(track.description, reorderDepth(track));
+}
+
+/**
+ * The reordering of an H.264 stream declared as {@link declareReorder} does, from its `avcC`
+ * record and the depth `reorderDepth` found (a media index keeps both); null when there is
+ * nothing to declare.
+ */
+export function declareReorderFor(description: Uint8Array, depth: number): DeclaredReorder | null {
   if (depth === 0) return null;
-  const record = patchConfiguration(track.description, depth);
+  const record = patchConfiguration(description, depth);
   if (record === null) return null;
-  const lengthSize = avcLengthSize(track.description);
+  const lengthSize = avcLengthSize(description);
   return {
     description: record,
     sample: (data) => patchSample(data, lengthSize, depth),

@@ -204,13 +204,17 @@ export interface Frames {
 }
 
 /** A function that adds the frames of the track `video` to `frames`, for `walkCluster`. */
-export function collectVideo(video: number, frames: Frames): (frame: BlockFrame) => void {
+export function collectVideo(
+  video: number,
+  frames: Frames,
+  limit: number = VIDEO_LIMITS.frames,
+): (frame: BlockFrame) => void {
   return (frame) => {
     if (frame.track !== video) return;
     if (frame.laced)
       throw new VideoProblem('The video uses laced frames, which are not supported.');
-    if (frames.sizes.length >= VIDEO_LIMITS.frames) {
-      throw new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
+    if (frames.sizes.length >= limit) {
+      throw new VideoProblem(`The video has more than ${limit} frames.`);
     }
     frames.offsets.push(frame.offset);
     frames.sizes.push(frame.size);

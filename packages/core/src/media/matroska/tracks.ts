@@ -58,6 +58,9 @@ export interface Track {
   dolbyVision: boolean;
   /** Video: the roll of the projection (degrees, counter-clockwise), the way a file turns its picture. */
   roll: number | null;
+  /** Opus: how long its decoder's delay is, and how long before a point it must be started to be right there, ns; 0 when not given. */
+  codecDelay: number;
+  seekPreRoll: number;
   /** Sound: the channels, the sample rate (the output rate of HE-AAC) and the bit depth; 0 when not given. */
   channels: number;
   sampleRate: number;
@@ -134,6 +137,8 @@ export function readTrack(reader: VideoReader, entry: Element, extended: boolean
     dolbyVision: false,
     name: null,
     language: null,
+    codecDelay: 0,
+    seekPreRoll: 0,
     channels: 0,
     sampleRate: 0,
     bitDepth: 0,
@@ -156,6 +161,16 @@ export function readTrack(reader: VideoReader, entry: Element, extended: boolean
         break;
       case ID.defaultDuration:
         track.defaultDuration = uint(reader, item);
+        break;
+      case ID.codecDelay:
+        optional(() => {
+          track.codecDelay = uint(reader, item);
+        });
+        break;
+      case ID.seekPreRoll:
+        optional(() => {
+          track.seekPreRoll = uint(reader, item);
+        });
         break;
       case ID.contentEncodings:
         track.encoded = true;

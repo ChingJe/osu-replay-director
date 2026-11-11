@@ -36,7 +36,7 @@ function codecOfId(id: string): { codec: VideoCodecId; name: string } {
 }
 
 /** The orientation a roll of the projection (degrees counter-clockwise) asks for; null for another angle. */
-function orientationOfRoll(roll: number | null): Orientation | null {
+export function orientationOfRoll(roll: number | null): Orientation | null {
   if (roll === null) return 0;
   const turn = (((Math.round(roll * 100) / 100) % 360) + 360) % 360;
   if (turn === 0) return 0;

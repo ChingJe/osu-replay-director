@@ -16,6 +16,7 @@ import { collectVideo, walkCluster } from './clusters.ts';
 import type { Frames } from './clusters.ts';
 import { ID, element } from './elements.ts';
 import { openMatroska, readInfo } from './open.ts';
+import type { MatroskaFile } from './open.ts';
 import { videoCodec } from './tracks.ts';
 import type { Track } from './tracks.ts';
 
@@ -53,7 +54,13 @@ export function readMatroska(reader: VideoReader, extended = false): DemuxedVide
     const item = element(reader, at, end, extended);
     if (item.id === ID.cluster) {
       const options = { tolerant: extended, only: extended ? null : video!.number, steps };
-      at = walkCluster(reader, item, end, options, collectVideo(video!.number, frames));
+      at = walkCluster(
+        reader,
+        item,
+        end,
+        options,
+        collectVideo(video!.number, frames, reader.maxFrames),
+      );
       continue;
     }
     if (item.cut) break;
@@ -62,10 +69,21 @@ export function readMatroska(reader: VideoReader, extended = false): DemuxedVide
     at = item.end;
   }
   if (video === null) throw new VideoProblem('The file has no video track.');
+  return demuxedVideo(reader, file, video, frames, audio, extended);
+}
+
+/** The video track `track` of the file with the frames `frames` its clusters held, and the codec of its first sound track `audio`. */
+export function demuxedVideo(
+  reader: VideoReader,
+  file: MatroskaFile,
+  track: Track,
+  frames: Frames,
+  audio: Track | null,
+  extended: boolean,
+): DemuxedVideo {
   const scale = file.scale;
   const declared = file.declared;
   if (scale <= 0) throw damaged('it has no timestamp scale');
-  const track: Track = video;
   const count = frames.sizes.length;
   const first =
     count > 0

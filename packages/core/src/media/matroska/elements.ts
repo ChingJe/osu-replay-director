@@ -24,6 +24,8 @@ export const ID = {
   codecId: 0x86,
   codecPrivate: 0x63a2,
   defaultDuration: 0x23e383,
+  codecDelay: 0x56aa,
+  seekPreRoll: 0x56bb,
   trackName: 0x536e,
   language: 0x22b59c,
   audio: 0xe1,

@@ -39,13 +39,22 @@ export function isIdrSample(sample: Uint8Array, lengthSize: number): boolean {
  * H.264 only those that are IDR pictures (see the module's notes).
  */
 export function decodeStarts(track: Readonly<VideoTrack>, bytes: Uint8Array): Uint8Array {
+  return decodeStartsFrom(track, (at, count) => bytes.subarray(at, at + count));
+}
+
+/** {@link decodeStarts} for a file read a part at a time: `read` gives `count` bytes of it from `at`. */
+export function decodeStartsFrom(
+  track: Readonly<VideoTrack>,
+  read: (at: number, count: number) => Uint8Array,
+): Uint8Array {
   const starts = track.keys.slice();
   if (track.info.codec !== 'h264' || track.description === null) return starts;
   const lengthSize = avcLengthSize(track.description);
   for (let sample = 0; sample < starts.length; sample++) {
     if (starts[sample] !== 1) continue;
-    const at = track.offsets[sample]!;
-    if (!isIdrSample(bytes.subarray(at, at + track.sizes[sample]!), lengthSize)) starts[sample] = 0;
+    if (!isIdrSample(read(track.offsets[sample]!, track.sizes[sample]!), lengthSize)) {
+      starts[sample] = 0;
+    }
   }
   return starts;
 }

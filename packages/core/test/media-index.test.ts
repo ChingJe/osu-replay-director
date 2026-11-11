@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest';
+import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
+import type { Mp4Sample, WebmFrame } from '../../../test-support/videos.ts';
+import { fromBase64, toBase64 } from '../src/media/index-file/base64.ts';
+import { buildMediaIndex } from '../src/media/index-file/build.ts';
+import {
+  frameInPage,
+  frameLocation,
+  headerLength,
+  parseHeader,
+} from '../src/media/index-file/file.ts';
+import { PAGE_FRAMES, RECORD_BYTES } from '../src/media/index-file/format.ts';
+import type { MediaIndexHeader, PageEntry } from '../src/media/index-file/format.ts';
+import { pageRecords, parseRecords, videoPageOf } from '../src/media/index-file/pages.ts';
+import type { RecordTable, VideoPage } from '../src/media/index-file/pages.ts';
+import { readVideo } from '../src/media/probe.ts';
+import { videoFrameAt } from '../src/media/video-info.ts';
+
+/** A seeded pseudo-random generator (mulberry32). */
+function random(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The presentation times (µs) of frames in decode order, with B-frames: groups of `group` frames shown out of order. */
+function reordered(count: number, group: number, step: number, random01: () => number): number[] {
+  const times: number[] = [];
+  for (let first = 0; first < count; first += group) {
+    const size = Math.min(group, count - first);
+    // The group's frames in decode order: the last-shown first (a P-frame), then the others.
+    const order = Array.from({ length: size }, (_, i) => i);
+    if (size > 2 && random01() < 0.7) order.push(order.shift()!);
+    order.reverse();
+    for (const place of order) times.push((first + place) * step);
+  }
+  return times;
+}
+
+/** The table of the frames with `times` (decode order); a key frame every `gop`. */
+function tableOf(times: number[], gop: number): RecordTable {
+  return {
+    offsets: times.map((_, i) => 1000 + i * 10),
+    sizes: times.map(() => 10),
+    times,
+    flags: Uint8Array.from(times, (_, i) => (i % gop === 0 ? 3 : 0)),
+  };
+}
+
+/** The pages of `table` in memory, parsed back, with the order of their frames. */
+function pagesOf(table: RecordTable): { entries: PageEntry[]; pages: VideoPage[] } {
+  const { entries, data } = pageRecords(table, true);
+  return { entries, pages: entries.map((entry, i) => videoPageOf(parseRecords(data[i]!, entry))) };
+}
+
+/** The frame (place in presentation order) the index shows `time` ms in; same function as `videoFrameAt` on the whole table. */
+function indexedFrameAt(
+  entries: PageEntry[],
+  pages: VideoPage[],
+  durationUs: number,
+  loop: boolean,
+  time: number,
+): number {
+  const { page, atUs } = frameLocation({ pages: entries, durationUs }, loop, time);
+  return entries[page]!.first + frameInPage(pages[page]!, atUs);
+}
+
+describe('the pages of a media index', () => {
+  it('are in presentation order, never hold more than a page unless no cut allows, and show the frame videoFrameAt does', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const next = random(seed);
+      const count = 1 + Math.floor(next() * 3 * PAGE_FRAMES);
+      const group = [1, 2, 3, 4, 8][Math.floor(next() * 5)]!;
+      const step = 1000 + Math.floor(next() * 20_000);
+      const times = reordered(count, group, step, next);
+      const table = tableOf(times, 30);
+      const { entries, pages } = pagesOf(table);
+      // Pages follow one another and hold every frame once.
+      let first = 0;
+      for (const entry of entries) {
+        expect(entry.first).toBe(first);
+        expect(entry.count).toBeGreaterThan(0);
+        first += entry.count;
+      }
+      expect(first).toBe(count);
+      // Every frame of a page is shown before every frame of the next.
+      for (let p = 1; p < entries.length; p++) {
+        expect(entries[p - 1]!.maxUs).toBeLessThan(entries[p]!.minUs);
+      }
+      // A page is over the size only when no cut within it was possible.
+      for (const entry of entries.slice(0, -1)) {
+        if (entry.count > PAGE_FRAMES) {
+          for (let cut = entry.first + 1; cut <= entry.first + PAGE_FRAMES; cut++) {
+            const before = Math.max(...times.slice(0, cut));
+            const after = Math.min(...times.slice(cut));
+            expect(before < after).toBe(false);
+          }
+        }
+      }
+      // The frame at every frame's time and at random times, the same as on the whole table.
+      const presented = Float64Array.from(times).sort();
+      const durationUs = presented.at(-1)! + step;
+      for (const loop of [false, true]) {
+        for (const at of [
+          ...times,
+          ...Array.from({ length: 200 }, () => next() * durationUs * 1.5),
+        ]) {
+          for (const time of [at / 1000, (at - 0.4) / 1000, (at + 0.4) / 1000, -5]) {
+            expect(
+              indexedFrameAt(entries, pages, durationUs, loop, time),
+              `${seed} ${time} ${loop}`,
+            ).toBe(videoFrameAt(presented, durationUs, loop, time));
+          }
+        }
+      }
+    }
+  });
+
+  it('tell where the decoding of a frame starts and ends when that is not in its page', () => {
+    // Key frames every 5000 frames, so every page has frames far from one.
+    const times = Array.from({ length: 12_000 }, (_, i) => i * 1000);
+    const table = tableOf(times, 5000);
+    const { entries } = pagesOf(table);
+    for (const entry of entries) {
+      const start = (n: number) => Math.floor(n / 5000) * 5000;
+      expect(entry.startBefore).toBe(start(entry.first));
+      const after = start(entry.first + entry.count - 1) + 5000;
+      expect(entry.startAfter).toBe(after >= 12_000 ? 12_000 : after);
+    }
+  });
+
+  it('hold the records as they were written', () => {
+    const table: RecordTable = {
+      offsets: [123_456_789_012, 40, 7],
+      sizes: [4_000_000_000, 1, 77],
+      times: [-21_333, 0.5 * 1000, 99_999_999_999],
+      flags: Uint8Array.from([3, 0, 1]),
+    };
+    const { entries, data } = pageRecords(table, false);
+    expect(entries).toHaveLength(1);
+    expect(data[0]!.length).toBe(3 * RECORD_BYTES);
+    const page = parseRecords(data[0]!, entries[0]!);
+    expect([...page.offsets]).toEqual([...(table.offsets as number[])]);
+    expect([...page.sizes]).toEqual([...(table.sizes as number[])]);
+    expect([...page.times]).toEqual([...(table.times as number[])]);
+    expect([...page.flags]).toEqual([3, 0, 1]);
+  });
+});
+
+/** The index a file's bytes give, parsed. */
+function indexOf(file: Uint8Array): { header: MediaIndexHeader; bytes: Uint8Array; base: number } {
+  const parts = buildMediaIndex(
+    { length: file.length, read: (at, count) => file.subarray(at, at + count) },
+    'a'.repeat(64),
+  );
+  const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.length;
+  }
+  const length = headerLength(bytes.subarray(0, 4));
+  return { header: parseHeader(bytes.subarray(4, 4 + length)), bytes, base: 4 + length };
+}
+
+function pagesOfIndex(
+  index: ReturnType<typeof indexOf>,
+  track: { pages: PageEntry[] },
+): ReturnType<typeof parseRecords>[] {
+  return track.pages.map((entry) =>
+    parseRecords(
+      index.bytes.subarray(
+        index.base + entry.at,
+        index.base + entry.at + entry.count * RECORD_BYTES,
+      ),
+      entry,
+    ),
+  );
+}
+
+describe('the index of a file', () => {
+  const samples: Mp4Sample[] = Array.from({ length: 9 }, (_, index) => ({
+    size: 20 + index,
+    duration: 40,
+    key: index % 4 === 0,
+  }));
+  const frames: WebmFrame[] = Array.from({ length: 9 }, (_, index) => ({
+    time: index * 40,
+    key: index % 4 === 0,
+    size: 20 + index,
+  }));
+
+  it('lists the frames of an MP4 as readVideo does', () => {
+    const file = makeMp4({ samples, width: 320, height: 180 });
+    const index = indexOf(file);
+    const track = readVideo(file);
+    const { video } = index.header;
+    expect(video).toMatchObject({
+      codec: 'h264',
+      codecString: track.info.codecString,
+      codedWidth: 320,
+      codedHeight: 180,
+      width: 320,
+      height: 180,
+      orientation: 0,
+      frames: 9,
+      durationUs: track.durationUs,
+    });
+    const [page] = pagesOfIndex(index, video!);
+    expect([...page!.offsets]).toEqual([...track.offsets]);
+    expect([...page!.sizes]).toEqual([...track.sizes]);
+    expect([...page!.times]).toEqual([...track.times]);
+    expect([...page!.flags].map((flag) => flag & 1)).toEqual([...track.keys]);
+  });
+
+  it('lists the frames of a WebM as readVideo does, and the turn of a file', () => {
+    const file = makeWebm({ frames, codecId: 'V_VP8', width: 160, height: 90, roll: 90 });
+    const index = indexOf(file);
+    const track = readVideo(file);
+    const { video } = index.header;
+    expect(video).toMatchObject({
+      codec: 'vp8',
+      codedWidth: 160,
+      codedHeight: 90,
+      width: 90,
+      height: 160,
+    });
+    expect(video!.orientation).toBeGreaterThan(3);
+    const [page] = pagesOfIndex(index, video!);
+    expect([...page!.offsets]).toEqual([...track.offsets]);
+    expect([...page!.times]).toEqual([...track.times]);
+  });
+
+  it('refuses a header that is not one', () => {
+    expect(() => headerLength(new Uint8Array([0, 0, 0, 0]))).toThrow();
+    expect(() => parseHeader(new TextEncoder().encode('{"format":"other"}'))).toThrow();
+    expect(() =>
+      parseHeader(
+        new TextEncoder().encode('{"format":"osu-replay-director/media-index","version":9}'),
+      ),
+    ).toThrow();
+  });
+});
+
+describe('base64 of codec settings', () => {
+  it('round-trips bytes of every length', () => {
+    for (let length = 0; length < 40; length++) {
+      const bytes = Uint8Array.from({ length }, (_, i) => (i * 37 + length) & 0xff);
+      expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
+      expect([...fromBase64(toBase64(bytes))]).toEqual([...bytes]);
+    }
+    expect(() => fromBase64('a$b')).toThrow();
+  });
+});

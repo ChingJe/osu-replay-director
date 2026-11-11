@@ -84,7 +84,7 @@ export function checkVideoLimits(info: Readonly<VideoInfo>): void {
 }
 
 /** Times a frame may start late by and still count as at a time, µs (rounding of ms times). */
-const TIME_SLACK_US = 0.5;
+export const TIME_SLACK_US = 0.5;
 
 /**
  * The frame (index in presentation order) a video shows `time` ms after its element began: the

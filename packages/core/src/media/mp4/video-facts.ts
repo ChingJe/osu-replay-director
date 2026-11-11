@@ -69,7 +69,7 @@ function matrixAt(reader: VideoReader, at: number): [number, number, number, num
 const MATRIX_AT = { mvhd: [36, 48], tkhd: [40, 52] } as const;
 
 /** The orientation the matrices of `movie` and the track box `trak` ask for; null for a turn that is not supported. */
-function orientationOf(reader: VideoReader, movie: Mp4Movie, trak: Box): Orientation | null {
+export function orientationOf(reader: VideoReader, movie: Mp4Movie, trak: Box): Orientation | null {
   const tkhd = child(reader, trak, 'tkhd');
   const mvhd = child(reader, movie.moov, 'mvhd');
   const read = (box: Box | null, offsets: readonly [number, number]) => {

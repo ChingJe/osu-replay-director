@@ -10,6 +10,12 @@
 
 import { BitReader } from './bits.ts';
 
+/** How the samples of a PCM sound are stored. */
+export interface PcmLayout {
+  format: 'u8' | 's16' | 's24' | 's32' | 'f32' | 'f64';
+  bigEndian: boolean;
+}
+
 export type SoundCodec =
   'aac' | 'mp3' | 'opus' | 'vorbis' | 'flac' | 'pcm' | 'ac3' | 'eac3' | 'dts' | 'alac' | 'other';
 

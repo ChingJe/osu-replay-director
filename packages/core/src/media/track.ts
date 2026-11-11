@@ -25,12 +25,22 @@ export interface DemuxedVideo {
   durationUs: number;
 }
 
+/** How `finishTrack` checks: the most frames, and whether the limits of the video elements apply. */
+interface FinishOptions {
+  frames: number;
+  limits: boolean;
+}
+
 /** `video` checked and sorted (see the module's notes); throws a `VideoProblem`. */
-export function finishTrack(video: DemuxedVideo, fileLength: number): VideoTrack {
+export function finishTrack(
+  video: DemuxedVideo,
+  fileLength: number,
+  options: FinishOptions = { frames: VIDEO_LIMITS.frames, limits: true },
+): VideoTrack {
   const { offsets, sizes, times, keys } = video;
   const count = sizes.length;
-  if (count > VIDEO_LIMITS.frames) {
-    throw new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
+  if (count > options.frames) {
+    throw new VideoProblem(`The video has more than ${options.frames} frames.`);
   }
   let keyFrames = 0;
   for (let i = 0; i < count; i++) {
@@ -71,6 +81,6 @@ export function finishTrack(video: DemuxedVideo, fileLength: number): VideoTrack
     presented,
     durationUs,
   };
-  checkVideoLimits(track.info);
+  if (options.limits) checkVideoLimits(track.info);
   return track;
 }

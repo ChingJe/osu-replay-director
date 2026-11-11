@@ -6,19 +6,20 @@
 
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
-import { VIDEO_LIMITS, VideoProblem } from '../video-info.ts';
+import { VideoProblem } from '../video-info.ts';
 import { child, entries, head, required, u64 } from './boxes.ts';
 import type { Box } from './boxes.ts';
 
 /** The number of samples of `stbl` (from `stsz` or `stz2`), checked against the limit. */
 export function sampleSizes(reader: VideoReader, stbl: Box): Uint32Array {
-  const tooMany = () => new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
+  const limit = reader.maxFrames;
+  const tooMany = () => new VideoProblem(`The video has more than ${limit} frames.`);
   const stsz = child(reader, stbl, 'stsz');
   if (stsz !== null) {
     const fields = head(reader, stsz, 12);
     const fixed = fields.getUint32(4);
     const count = fields.getUint32(8);
-    if (count > VIDEO_LIMITS.frames) throw tooMany();
+    if (count > limit) throw tooMany();
     const sizes = new Uint32Array(count);
     if (fixed !== 0) return sizes.fill(fixed);
     const table = entries(reader, stsz, stsz.body + 12, count, 4);
@@ -30,7 +31,7 @@ export function sampleSizes(reader: VideoReader, stbl: Box): Uint32Array {
   const fields = head(reader, stz2, 12);
   const field = fields.getUint8(7);
   const count = fields.getUint32(8);
-  if (count > VIDEO_LIMITS.frames) throw tooMany();
+  if (count > limit) throw tooMany();
   if (field !== 4 && field !== 8 && field !== 16) throw damaged('its sample sizes cannot be read');
   const table = entries(reader, stz2, stz2.body + 12, Math.ceil((count * field) / 8), 1);
   const sizes = new Uint32Array(count);
