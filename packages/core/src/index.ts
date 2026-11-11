@@ -260,6 +260,7 @@ export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem, videoFrameAt } from './media/v
 export type { VideoInfo, VideoTrack } from './media/video-info.ts';
 export { readVideo } from './media/probe.ts';
 export { inspectMedia } from './media/inspect.ts';
+export { buildMediaIndex } from './media/index-file/build.ts';
 export { judgeMedia } from './media/judge.ts';
 export type { JudgeEnv } from './media/judge.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';

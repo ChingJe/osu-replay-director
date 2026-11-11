@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +39,33 @@ it('runs as a bundle, inspects a file and answers', async () => {
       worker.postMessage({ id: 8, file: path.join(folder, 'none.mp4') });
     });
     expect(missing).toMatchObject({ id: 8, ok: false, code: 'NOT_FOUND' });
+  } finally {
+    await worker.terminate();
+  }
+}, 60_000);
+
+it('runs the bundle of the worker that makes media indexes', async () => {
+  const bundle = fileURLToPath(new URL('../dist/media-index-worker.mjs', import.meta.url));
+  const file = path.join(folder, 'b.mp4');
+  const out = path.join(folder, 'b.ordidx');
+  await writeFile(file, makeMp4({ samples: [{ size: 12, duration: 40, key: true }] }));
+  const worker = new Worker(bundle);
+  try {
+    const reply = await new Promise<unknown>((resolve, reject) => {
+      worker.once('message', resolve);
+      worker.once('error', reject);
+      worker.postMessage({ id: 3, file, key: 'a'.repeat(64), out });
+    });
+    expect(reply).toEqual({ id: 3, ok: true });
+    // The header's length comes first, then its JSON.
+    const bytes = await readFile(out);
+    expect(bytes.readUInt32LE(0)).toBeGreaterThan(10);
+    expect(bytes.subarray(4, 80).toString()).toContain('osu-replay-director/media-index');
+    const missing = await new Promise<unknown>((resolve) => {
+      worker.once('message', resolve);
+      worker.postMessage({ id: 4, file: path.join(folder, 'none.mp4'), key: 'a'.repeat(64), out });
+    });
+    expect(missing).toMatchObject({ id: 4, ok: false, code: 'NOT_FOUND' });
   } finally {
     await worker.terminate();
   }

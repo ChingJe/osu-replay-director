@@ -18,6 +18,8 @@ import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';
 import { createMediaInspector } from './media/inspector.ts';
 import type { MediaInspector } from './media/inspector.ts';
+import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
+import type { MediaIndexer } from './media/media-indexer.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
@@ -72,6 +74,8 @@ export interface AppServicesOptions {
   defaultVideoFolder: string;
   /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled); the source's own by default. */
   mediaWorker?: string | URL;
+  /** The script of the worker thread that makes media indexes (`media/index-worker.ts`, bundled); the source's own by default. */
+  indexWorker?: string | URL;
   /**
    * The measuring mode of exports (`ORD_EXPORT_PROFILE=1`): the folder each export's profile is
    * written to. Off when absent.
@@ -105,6 +109,8 @@ export interface AppServices {
   ffmpeg: FfmpegService;
   /** Reads the structure of media files in a worker thread and judges them with the user's ffmpeg. */
   media: MediaInspector;
+  /** Makes the indexes of the media files of the asset folder (`ord://media-index/`). */
+  mediaIndexer: MediaIndexer;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
@@ -277,6 +283,19 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const media = createMediaInspector(
     options.mediaWorker === undefined ? {} : { workerFile: options.mediaWorker },
   );
+  // The indexes of the media files that windows read by range: made on first use, kept in the cache.
+  const mediaIndexer = createMediaIndexer({
+    folder: mediaIndexDir(cacheDir),
+    resolveFile: async (key) => {
+      const resolution = await resolveOrdUrl(`ord://asset/${key}`, roots, listings);
+      return resolution.ok ? resolution.filePath : null;
+    },
+    ...(options.indexWorker === undefined ? {} : { workerFile: options.indexWorker }),
+  });
+  roots.mediaIndex = {
+    folder: mediaIndexDir(cacheDir),
+    ensure: (key) => mediaIndexer.ensure(key),
+  };
   const exports = await ExportQueue.open({
     file: settingsFile('exportQueue'),
     defaultFolder: options.defaultVideoFolder,
@@ -359,6 +378,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     avatars,
     ffmpeg,
     media,
+    mediaIndexer,
     exports,
     apiCache,
     storage,
@@ -408,6 +428,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       await Promise.allSettled([
         exports.close(),
         media.close(),
+        mediaIndexer.close(),
         local.close(),
         helperDone,
         projects.idle(),

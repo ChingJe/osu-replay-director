@@ -17,7 +17,6 @@ export function decodeUtf8(bytes: Uint8Array): string {
 
 /**
  * `text` as UTF-8 bytes.
- * @internal Used by the media index, which the server and the page use in the next changes.
  */
 export function encodeUtf8(text: string): Uint8Array {
   return new Utf8Encoder().encode(text);

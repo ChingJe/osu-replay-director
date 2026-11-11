@@ -10,6 +10,7 @@
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
+ * | `ord://media-index/<sha256>`             | `<cache>/media-index/<sha256>.ordidx` |
  *
  * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
  * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
@@ -76,6 +77,16 @@ export interface OrdRoots {
    * by its SHA-256, served by the hash alone under `ord://avatar/`.
    */
   avatars: string;
+  /**
+   * The media indexes (`ord://media-index/<sha256>`): the cache folder that holds them, and what
+   * makes the index of a file of the asset folder that has none yet (it resolves when it is
+   * there, and rejects when the library has no such file or it cannot be read). Null when they
+   * are not served.
+   */
+  mediaIndex?: {
+    folder: string;
+    ensure(key: string): Promise<void>;
+  } | null;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
   /** The local osu! installations; null when they are not served. */
@@ -156,6 +167,7 @@ export async function resolveOrdUrl(
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
   }
   if (host === 'asset') return resolveByHash(segments, roots.assets, ASSET_TYPES);
+  if (host === 'media-index') return resolveMediaIndex(segments, roots);
   if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
@@ -206,6 +218,24 @@ async function resolveByHash(
     if (resolution.ok || resolution.status !== 404) return resolution;
   }
   return fail(404, 'not found');
+}
+
+/** The index of the file named by the one segment of `segments`, made when it is not there yet. */
+async function resolveMediaIndex(
+  segments: readonly string[],
+  roots: OrdRoots,
+): Promise<OrdResolution> {
+  const [key] = segments;
+  const { mediaIndex } = roots;
+  if (segments.length !== 1 || key === undefined || !SHA256_HEX.test(key) || !mediaIndex) {
+    return fail(404, 'unknown media index path');
+  }
+  try {
+    await mediaIndex.ensure(key);
+  } catch {
+    return fail(404, 'no index for that file');
+  }
+  return resolveBelow(mediaIndex.folder, [`${key}.ordidx`], new DirectoryListings());
 }
 
 /** The folder holding the items of `kind` from `source`; null when that combination is not served. */

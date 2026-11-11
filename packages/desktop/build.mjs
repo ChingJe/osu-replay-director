@@ -39,6 +39,13 @@ const targets = [
     format: 'esm',
   },
   {
+    // The worker thread that makes media indexes (the server starts it by this file's name).
+    ...common,
+    entryPoints: [path.join(here, '../server/src/media/index-worker.ts')],
+    outfile: path.join(here, 'dist/media-index-worker.mjs'),
+    format: 'esm',
+  },
+  {
     // Sandboxed preload scripts must be CommonJS.
     ...common,
     entryPoints: [path.join(here, 'src/preload.ts')],
