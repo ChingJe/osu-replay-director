@@ -227,6 +227,13 @@ export class ImportJobs {
       }
   > {
     const { signal } = job.controller;
+    // The path the user picked decides (see `isNetworkPath`); nothing is read of a file that is refused.
+    if (request.store === 'link' && isNetworkPath(request.file)) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'Files on a network share cannot be linked; copy the file instead.',
+      );
+    }
     let size: number;
     try {
       size = (await stat(request.file)).size;
@@ -312,12 +319,6 @@ export class ImportJobs {
     const type = linkTypeOf(facts);
     if (type === null) {
       throw new OrdError('BAD_REQUEST', 'This file has to be converted, so it cannot be linked.');
-    }
-    if (isNetworkPath(request.file)) {
-      throw new OrdError(
-        'BAD_REQUEST',
-        'Files on a network share cannot be linked; copy the file instead.',
-      );
     }
     const { key, existing } = await assets.links.add(request.file, {
       type,

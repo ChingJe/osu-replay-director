@@ -42,7 +42,7 @@ const CLOCK_SKEW_MS = 60_000;
 const STATE_TTL_MS = 2000;
 
 /** The path of a file with every symbolic link resolved, as the system spells it (the case and short names of Windows too). */
-export const realpathNative = promisify(realpathCallback.native);
+const realpathNative = promisify(realpathCallback.native);
 
 /** What the registry records of a file held in the library: where it came from. */
 export interface FileRecord {
@@ -101,6 +101,8 @@ export interface LinkRegistryOptions {
   folder(): string;
   /** The time now, ms since 1970 (tests pass their own). */
   now?: () => number;
+  /** The path of a file as the system spells it (tests pass their own); {@link realpathNative} by default. */
+  realpath?: (file: string) => Promise<string>;
   /** Called for the key of a link that was removed, changed or relinked: its caches (index, peaks) are no longer right. */
   forgetCaches?: (key: string) => Promise<void>;
 }
@@ -262,6 +264,19 @@ export class LinkRegistry {
     return this.#options.now?.() ?? Date.now();
   }
 
+  /** The path of `file` as the system spells it (with the links resolved); NOT_FOUND when it cannot be read. */
+  async realPath(file: string): Promise<string> {
+    try {
+      return await this.#realpath(file);
+    } catch (error) {
+      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    }
+  }
+
+  #realpath(file: string): Promise<string> {
+    return (this.#options.realpath ?? realpathNative)(file);
+  }
+
   #file(): string {
     return path.join(this.#options.folder(), MEDIA_FILE);
   }
@@ -318,7 +333,9 @@ export class LinkRegistry {
       const loaded = await this.#load();
       // A file that is not JSON is kept beside the registry made anew (never silently lost).
       if (loaded.damaged) await this.#setAside();
-      const { data, other } = loaded;
+      const { other } = loaded;
+      // The change is made to a copy: the registry that is held is replaced only once the file is written.
+      const data = structuredClone(loaded.data);
       const result = change(data);
       await mkdir(this.#options.folder(), { recursive: true });
       const text = `${JSON.stringify(
@@ -345,7 +362,10 @@ export class LinkRegistry {
   }
 
   async #setAside(): Promise<void> {
-    await rename(this.#file(), `${this.#file()}.damaged-${this.#now()}`).catch(() => undefined);
+    // When it cannot be set aside it is not written over either: what it holds may still be wanted.
+    await rename(this.#file(), `${this.#file()}.damaged-${this.#now()}`).catch((error: unknown) => {
+      throw unusable('the damaged file cannot be set aside', error);
+    });
     this.#cache = null;
   }
 
@@ -418,12 +438,7 @@ export class LinkRegistry {
     file: string,
     details: { type: AssetType; durationMs: number | null; sounds: SoundChoice; video: boolean },
   ): Promise<{ key: string; existing: boolean }> {
-    let real: string;
-    try {
-      real = await realpathNative(file);
-    } catch (error) {
-      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-    }
+    const real = await this.realPath(file);
     const print = await fingerprintOf(real);
     if (isStillWriting(print.mtimeMs, this.#now())) {
       throw new OrdError('IN_USE', 'This file is still being written.');
@@ -509,12 +524,7 @@ export class LinkRegistry {
   ): Promise<void> {
     if ((await this.link(key)) === null)
       throw new OrdError('NOT_FOUND', 'That file is not linked.');
-    let real: string;
-    try {
-      real = await realpathNative(file);
-    } catch (error) {
-      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-    }
+    const real = await this.realPath(file);
     const print = await fingerprintOf(real);
     await this.#change((data) => {
       const target = data.links[key];

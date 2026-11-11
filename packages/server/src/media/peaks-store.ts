@@ -40,6 +40,8 @@ export class PeaksStore {
   private readonly options: PeaksStoreOptions;
   /** Saves are one after another, so that a file is created once. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** Moves on each time the peaks of a key are forgotten: a save asked for before is of the file as it was. */
+  private readonly generations = new Map<string, number>();
 
   constructor(options: PeaksStoreOptions) {
     this.options = options;
@@ -52,6 +54,9 @@ export class PeaksStore {
 
   /** Removes the peaks kept for the file `key` (it is another file now, or no longer in the library). */
   async forget(key: string): Promise<void> {
+    this.generations.set(key, (this.generations.get(key) ?? 0) + 1);
+    // A save under way ends first, so that it does not write after the peaks are removed.
+    await this.queue;
     const names = await readdir(this.options.folder).catch(() => [] as string[]);
     await Promise.all(
       names
@@ -78,7 +83,13 @@ export class PeaksStore {
 
   /** Writes the peaks of window `window` of sound track `stream` of the file `key`. */
   save(key: string, stream: number, window: number, peaks: Float32Array): Promise<void> {
-    const run = this.queue.then(() => this.write(key, stream, window, peaks));
+    const generation = this.generations.get(key) ?? 0;
+    const run = this.queue.then(() =>
+      // Peaks of a file that was forgotten since they were asked to be saved are of the old file.
+      (this.generations.get(key) ?? 0) === generation
+        ? this.write(key, stream, window, peaks)
+        : undefined,
+    );
     this.queue = run.catch(() => undefined);
     return run;
   }

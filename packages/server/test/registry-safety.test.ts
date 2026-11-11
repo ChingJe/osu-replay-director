@@ -4,7 +4,7 @@
  * file that is not JSON is set aside; entries this version does not understand are kept.
  */
 
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -167,5 +167,51 @@ describe('network paths', () => {
     expect(isNetworkPath('\\\\?\\UNC\\host\\share\\a.mkv')).toBe(true);
     expect(isNetworkPath('D:\\captures\\a.mkv')).toBe(false);
     expect(isNetworkPath('/home/me/a.mkv')).toBe(false);
+  });
+});
+
+/** A folder that cannot be written to makes the tests below meaningful only where the system keeps it so. */
+const CAN_LOCK_FOLDER = process.platform !== 'win32' && process.getuid?.() !== 0;
+
+describe.skipIf(!CAN_LOCK_FOLDER)('a registry that cannot be written', () => {
+  afterEach(() => chmod(folder, 0o755).catch(() => undefined));
+
+  it('is not changed in memory by a change that failed to be written', async () => {
+    const assets = library();
+    const a = await assets.links.add(await original('a.mp4'), DETAILS);
+    await chmod(folder, 0o555);
+    await expect(assets.links.add(await original('bb.mp4'), DETAILS)).rejects.toBeDefined();
+    await chmod(folder, 0o755);
+    // What is on the disk is what is held: the registration that was not written is not there.
+    expect([...(await assets.links.links()).keys()]).toEqual([a.key]);
+    expect([...(await library().links.links()).keys()]).toEqual([a.key]);
+  });
+
+  it('does not write over a damaged file that cannot be set aside', async () => {
+    const file = path.join(folder, 'media.json');
+    await writeFile(file, 'this is not a registry');
+    const assets = library();
+    const source = await original('a.mp4');
+    await chmod(folder, 0o555);
+    await expect(assets.links.add(source, DETAILS)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await chmod(folder, 0o755);
+    expect(await readFile(file, 'utf8')).toBe('this is not a registry');
+  });
+});
+
+describe('the listing of a library whose record cannot be used', () => {
+  it('still lists the files the library holds, and refuses to change the record', async () => {
+    const assets = library();
+    const held = path.join(root, 'held.mp4');
+    await writeFile(held, makeMp4({ samples: [{ size: 3500, duration: 40, key: true }] }));
+    const info = await assets.addFile(held, ['mp4']);
+    await writeFile(
+      path.join(folder, 'media.json'),
+      JSON.stringify({ format: 'osu-replay-director/media', version: 99, files: {}, links: {} }),
+    );
+    expect((await library().list()).map((asset) => asset.sha256)).toEqual([info.sha256]);
+    await expect(library().links.add(await original('a.mp4'), DETAILS)).rejects.toMatchObject({
+      code: 'INTERNAL',
+    });
   });
 });

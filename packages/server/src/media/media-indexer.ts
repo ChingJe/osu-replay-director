@@ -245,6 +245,9 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
   return {
     fileOf,
     async forget(key) {
+      // An index being made is of the file as it was: it ends first (and is then removed with the
+      // rest), so that it does not stand under the key once the file is another.
+      await pending.get(key)?.catch(() => undefined);
       await rm(fileOf(key), { force: true });
     },
     verify,

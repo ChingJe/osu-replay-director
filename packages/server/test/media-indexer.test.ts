@@ -52,6 +52,21 @@ describe('media indexer', () => {
     expect(before).toEqual([`${KEY}.ordidx`]);
   });
 
+  it('does not leave the index of the old file standing when it is forgotten while being made', async () => {
+    await addVideo(KEY, 9);
+    const making = indexer.ensure(KEY);
+    await indexer.forget(KEY);
+    await making;
+    await expect(readFile(indexer.fileOf(KEY))).rejects.toMatchObject({ code: 'ENOENT' });
+    // The file is another one now: its index is made of it.
+    await addVideo(KEY, 12);
+    await indexer.ensure(KEY);
+    const bytes = new Uint8Array(await readFile(indexer.fileOf(KEY)));
+    const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
+    const header = JSON.parse(Buffer.from(bytes.subarray(4, 4 + length)).toString());
+    expect(header).toMatchObject({ video: { frames: 12 } });
+  });
+
   it('makes the index again when the one there is cut, of another version or of another file', async () => {
     await addVideo(KEY);
     await indexer.ensure(KEY);

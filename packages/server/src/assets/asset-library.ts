@@ -45,6 +45,7 @@ import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
 import { LinkRegistry, MEDIA_FILE } from '../media/link-registry.ts';
+import type { FileRecord, LinkRecord } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
 import type { MediaChecks } from './media-check.ts';
 
@@ -111,6 +112,8 @@ export interface AssetLibraryOptions {
   media?: MediaChecks;
   /** Removes what was made for the linked file `key` (its media index and peaks) when its registration is removed or the file behind it is another. */
   forgetCaches?: (key: string) => Promise<void>;
+  /** The path of a file as the system spells it, for the linked files (tests pass their own). */
+  realpath?: (file: string) => Promise<string>;
 }
 
 export class AssetLibrary {
@@ -136,6 +139,7 @@ export class AssetLibrary {
       folder: options.folder,
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.forgetCaches === undefined ? {} : { forgetCaches: options.forgetCaches }),
+      ...(options.realpath === undefined ? {} : { realpath: options.realpath }),
     });
   }
 
@@ -205,8 +209,10 @@ export class AssetLibrary {
       return [];
     }
     const names = await this.#readNames();
-    const records = await this.links.fileRecords();
-    const links = await this.links.links();
+    // A record that cannot be used (another version, a disk that fails) leaves the files that are
+    // held in the library listed, without what is recorded of them or the links; changes are refused.
+    const records = await this.links.fileRecords().catch(() => new Map<string, FileRecord>());
+    const links = await this.links.links().catch(() => new Map<string, LinkRecord>());
     // The copy of a linked file is listed as the link (which reads it).
     const copies = new Set(
       [...links.values()].flatMap((link) =>

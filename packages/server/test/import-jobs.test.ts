@@ -255,6 +255,29 @@ describe('import jobs', () => {
   });
 });
 
+describe('a file on a network share', () => {
+  it('is refused as a link, before anything is read of it, and a copy is left to the usual checks', async () => {
+    const { assets, jobs } = setup();
+    for (const file of [
+      '\\\\host\\share\\a.mp4',
+      '//host/share/a.mp4',
+      '\\\\?\\UNC\\host\\share\\a.mp4',
+    ]) {
+      const id = jobs.start({ file, ...COPY, store: 'link' });
+      await jobs.idle();
+      expect(done.find((entry) => entry.jobId === id)).toMatchObject({
+        asset: null,
+        error: { code: 'BAD_REQUEST' },
+      });
+    }
+    expect(await assets.links.links()).toEqual(new Map());
+    // A copy of such a file is not refused for being there (this one is not: it is simply missing).
+    const copy = jobs.start({ file: '\\\\host\\share\\a.mp4', ...COPY });
+    await jobs.idle();
+    expect(done.find((entry) => entry.jobId === copy)?.error?.code).toBe('NOT_FOUND');
+  });
+});
+
 describe('disk space', () => {
   it('names a drive letter on Windows paths and says sizes for people', () => {
     expect(diskName('D:\\Library\\assets')).toBe('D:');

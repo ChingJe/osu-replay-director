@@ -53,6 +53,16 @@ describe('peaks store', () => {
 
   const peaks = (value: number): Float32Array => new Float32Array(PEAKS_PER_WINDOW).fill(value);
 
+  it('does not write the peaks of a file after they were forgotten', async () => {
+    const saving = store.save(KEY, 0, 0, peaks(0.5));
+    await store.forget(KEY);
+    await saving;
+    await expect(readFile(store.fileOf(KEY, 0))).rejects.toMatchObject({ code: 'ENOENT' });
+    // Peaks asked for after it are of the file as it is.
+    await store.save(KEY, 0, 0, peaks(0.5));
+    await readFile(store.fileOf(KEY, 0));
+  });
+
   it('writes the windows it is given in place, one file for the track, and marks them written', async () => {
     await store.save(KEY, 0, 1, peaks(0.5));
     await store.save(KEY, 0, 0, peaks(0.25));

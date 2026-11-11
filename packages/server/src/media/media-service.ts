@@ -29,7 +29,7 @@ import { freeSpace } from '../fs/free-space.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { MediaInspector } from './inspector.ts';
-import { fingerprintOf, isStillWriting, realpathNative, sameFingerprint } from './link-registry.ts';
+import { fingerprintOf, isStillWriting, sameFingerprint } from './link-registry.ts';
 import type { LinkRecord } from './link-registry.ts';
 import { hasIndex, isSoundOnly, linkTypeOf, readAsItIs } from './link-type.ts';
 import { candidatePaths } from './relink-candidates.ts';
@@ -134,7 +134,7 @@ export class MediaService {
     if (judged.linkable && !stillWriting) {
       try {
         const print = await fingerprintOf(file);
-        existing = await assets.links.existingLink(await realpathNative(file), print);
+        existing = await assets.links.existingLink(await assets.links.realPath(file), print);
       } catch {
         // A file that cannot be read now is found out when it is imported.
       }
@@ -214,6 +214,13 @@ export class MediaService {
   async relink(key: string, file: string): Promise<MediaStatus> {
     const record = await this.#record(key);
     const { inspector, assets } = this.#options;
+    // A link that is as it was linked is not pointed elsewhere: the pages hold what they read of it.
+    if ((await assets.links.look(key)).state === 'ok') {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The original is there as it was linked; nothing to relink.',
+      );
+    }
     if (isNetworkPath(file)) {
       throw new OrdError(
         'BAD_REQUEST',
@@ -227,6 +234,10 @@ export class MediaService {
         'UNSUPPORTED_TYPE',
         'That file has to be converted, so it cannot be linked.',
       );
+    }
+    // A file that is still being recorded is not linked: it would be changed in seconds.
+    if (isStillWriting((await stat(file)).mtimeMs, this.#now())) {
+      throw new OrdError('IN_USE', 'This file is still being written.');
     }
     // A video stays a video and a sound a sound (records made before this was kept are told by their kind of file).
     const wasVideo = record.video ?? !isSoundOnly(record.type);

@@ -117,6 +117,12 @@ async function original(name: string, size = 3000): Promise<string> {
   return file;
 }
 
+/** The original is gone (as when the drive is not there): the link shows offline. */
+async function lose(file: string): Promise<void> {
+  await rm(file);
+  now += 3000;
+}
+
 function setup() {
   const forgotten: string[] = [];
   const assets = new AssetLibrary({
@@ -192,7 +198,9 @@ describe('relinking', () => {
 
   it('says a file that only looks like the linked one, and relinks to it when the user insists', async () => {
     const { service, link } = setup();
-    const key = await link(await original('a.mp4'));
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await lose(file);
     const other = await original('other.mp4', 5000);
     const candidate = await service.compareChosen(key, other);
     expect(candidate).toMatchObject({ same: false, note: 'This looks like another file.' });
@@ -201,7 +209,9 @@ describe('relinking', () => {
 
   it('refuses a file that is not a video the application reads as it is, or is another kind', async () => {
     const { service, link } = setup();
-    const key = await link(await original('a.mp4'));
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await lose(file);
     const notMedia = path.join(originals, 'x.mp4');
     await writeFile(notMedia, 'nothing');
     await expect(service.relink(key, notMedia)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
@@ -287,7 +297,9 @@ async function realpathOf(file: string): Promise<string> {
 describe('what a relink or an accepted change must be', () => {
   it('refuses a file on a network share', async () => {
     const { service, link } = setup();
-    const key = await link(await original('a.mp4'));
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await lose(file);
     await expect(service.relink(key, '\\\\host\\share\\a.mp4')).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
@@ -296,9 +308,25 @@ describe('what a relink or an accepted change must be', () => {
     });
   });
 
+  it('refuses to relink a link that is as it was linked, and a file still being written', async () => {
+    const { service, link } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    const other = await original('other.mp4', 5000);
+    await expect(service.relink(key, other)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await lose(file);
+    // Written just now.
+    await writeFile(other, makeMp4({ samples: [{ size: 5100, duration: 40, key: true }] }));
+    await expect(service.relink(key, other)).rejects.toMatchObject({ code: 'IN_USE' });
+    await utimes(other, new Date(now - 60_000), new Date(now - 60_000));
+    expect((await service.relink(key, other)).state).toBe('ok');
+  });
+
   it('refuses a sound for a video, and leaves the link as it was', async () => {
     const { assets, service, link } = setup();
-    const key = await link(await original('a.mp4'));
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await lose(file);
     const before = JSON.stringify(await assets.links.link(key));
     const sound = path.join(originals, 'song.m4a');
     await writeFile(
@@ -368,6 +396,7 @@ describe('what a relink or an accepted change must be', () => {
     await jobs.idle();
     const key = done.at(-1)!.asset!.sha256;
     const other = await original('b.mp4', 4000);
+    await lose(file);
     const before = JSON.stringify(await assets.links.link(key));
     failing.on = true;
     await expect(service.relink(key, other)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
@@ -435,5 +464,71 @@ describe('a copy of a linked file', () => {
     expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(0);
     expect(await assets.list()).toEqual([]);
     expect((await stat(file)).isFile()).toBe(true);
+  });
+});
+
+describe('a drive mapped to a letter', () => {
+  it('is linked as any path, stored as the system spells it, and then read, shown offline and relinked from there', async () => {
+    // The system spells the picked path as another one, as Windows does for a mapped drive (a
+    // share's path); a stand-in folder takes its place here.
+    const share = path.join(root, 'share');
+    await mkdir(share);
+    const spelled = (file: string): string =>
+      file.startsWith(originals) ? path.join(share, path.basename(file)) : file;
+    const assets = new AssetLibrary({
+      folder: () => folder,
+      inUse: async () => [],
+      now: () => now,
+      media: inProcessChecks,
+      realpath: async (file) => spelled(file),
+    });
+    const jobs = new ImportJobs({
+      assets,
+      folder: () => folder,
+      inspector: inProcessChecks,
+      ffmpeg: { status: async () => NO_FFMPEG, testEncoders: async () => NO_FFMPEG },
+      progress: () => {},
+      done: (entry) => done.push(entry),
+    });
+    const service = new MediaService({
+      assets,
+      inspector: inProcessChecks,
+      ffmpeg: { status: async () => NO_FFMPEG },
+      folder: () => folder,
+      indexed: async () => true,
+      now: () => now,
+    });
+    // The picked path is a drive's; what is on the disk is at the share's.
+    const picked = path.join(originals, 'z.mp4');
+    const stored = spelled(picked);
+    await writeFile(stored, makeMp4({ samples: [{ size: 3000, duration: 40, key: true }] }));
+    await utimes(stored, new Date(now - 60_000), new Date(now - 60_000));
+    await writeFile(picked, await readFile(stored));
+    await utimes(picked, new Date(now - 60_000), new Date(now - 60_000));
+    jobs.start({
+      file: picked,
+      store: 'link',
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    const key = done.at(-1)!.asset!.sha256;
+    expect(done.at(-1)!.error).toBeNull();
+    expect((await assets.links.link(key))!.path).toBe(stored);
+    // It reads from the stored path, and shows offline when that is gone.
+    expect((await assets.resolveLinked(key)).ok).toBe(true);
+    const bytes = await readFile(stored);
+    await rm(stored);
+    now += 3000;
+    expect((await service.status([key]))[0]).toMatchObject({ state: 'offline' });
+    // It is found again below the other place and relinked, with the key kept.
+    const moved = path.join(root, 'share2');
+    await mkdir(moved);
+    const back = path.join(moved, 'z.mp4');
+    await writeFile(back, bytes);
+    await utimes(back, new Date(now - 60_000), new Date(now - 60_000));
+    expect((await service.relink(key, back)).state).toBe('ok');
+    expect((await assets.links.link(key))!.path).toBe(spelled(back));
   });
 });
