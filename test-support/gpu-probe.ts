@@ -3,7 +3,9 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
+import type { ElectronApplication } from 'playwright';
 import {
+  assertSafeDisplay,
   displaySwitches,
   gpuProblem,
   GPU_REQUEST,
@@ -27,8 +29,28 @@ globalThis.ordRenderer = app.whenReady().then(async () => {
 });
 `;
 
+/** Closes the app, and kills it when it does not close in time (a hung GPU process). */
+async function closeOrKill(app: ElectronApplication): Promise<void> {
+  const proc = app.process();
+  const closed = await Promise.race([
+    app.close().then(
+      () => true,
+      () => true,
+    ),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10_000).unref()),
+  ]);
+  if (closed) return;
+  // The app's own children (the GPU process among them) are in its group when it leads one.
+  try {
+    if (proc.pid !== undefined) process.kill(-proc.pid, 'SIGKILL');
+  } catch {
+    proc.kill('SIGKILL');
+  }
+}
+
 /** Starts a throwaway app and returns the WebGL renderer it got. */
 async function probeRenderer(): Promise<string> {
+  assertSafeDisplay();
   const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-gpu-probe-'));
   try {
     const main = path.join(dir, 'main.cjs');
@@ -51,7 +73,7 @@ async function probeRenderer(): Promise<string> {
       );
       return await Promise.race([renderer.then(String), limit]);
     } finally {
-      await app.close().catch(() => {});
+      await closeOrKill(app);
     }
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -66,16 +88,16 @@ export default async function reportRenderer(): Promise<void> {
   if (process.env[GPU_REQUEST] !== '1') return;
   const problem = gpuProblem(process.platform, process.env);
   if (problem !== null) {
-    console.warn(`${GPU_REQUEST}: ${problem}; the tests use the software renderer.`);
+    console.warn(`${GPU_REQUEST}: ${problem}; the tests use the default renderer.`);
     return;
   }
   try {
     const renderer = await probeRenderer();
-    const soft = /swiftshader|llvmpipe|software/i.test(renderer);
+    const soft = /swiftshader|llvmpipe|software|warp|basic render/i.test(renderer);
     console.info(`${GPU_REQUEST}: WebGL renderer: ${renderer}`);
     if (!onHostGpu() || soft) {
       console.warn(
-        `${GPU_REQUEST}: the host GPU is not in use; the tests use the software renderer.`,
+        `${GPU_REQUEST}: the host GPU is not in use; the tests use the default renderer.`,
       );
     }
   } catch (error) {
