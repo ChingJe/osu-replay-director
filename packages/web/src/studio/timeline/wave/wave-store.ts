@@ -5,7 +5,9 @@
  * made ready answers "not yet" and calls back when it is, so the timeline never waits for one.
  */
 
+import { onAssetContentChanged } from '../../../render/media/asset-content.ts';
 import { WAVE_BIN_MS, reducePeaks } from './peaks.ts';
+import { isWaveKeyOfAsset } from './wave-keys.ts';
 import type { WaveRequest, WaveResponse } from './wave-worker.ts';
 
 /** A decoded sound: planar samples. */
@@ -67,6 +69,9 @@ interface Job {
 export class WaveformStore {
   readonly stats: WaveStats = { computed: 0, hits: 0, workerJobs: 0 };
   private readonly kept = new Map<string, WavePeaks | 'failed' | 'pending'>();
+  /** The reduction under way for each key: one whose key was forgotten meanwhile is not kept. */
+  private readonly running = new Map<string, symbol>();
+  private readonly stopListening: () => void;
   private readonly waiting = new Map<number, Job>();
   private readonly spawn: () => WaveWorker | null;
   private readonly timeoutMs: number;
@@ -77,6 +82,8 @@ export class WaveformStore {
   constructor(spawn: () => WaveWorker | null, timeoutMs = WAVE_JOB_TIMEOUT_MS) {
     this.spawn = spawn;
     this.timeoutMs = timeoutMs;
+    // A linked file whose original was replaced keeps its key: what was made of it is dropped.
+    this.stopListening = onAssetContentChanged((key) => this.forgetAsset(key));
   }
 
   /** The waveform of `source`; `onReady` is called once when one that was not ready is. */
@@ -88,18 +95,32 @@ export class WaveformStore {
       return kept;
     }
     this.kept.set(source.key, 'pending');
+    const run = Symbol(source.key);
+    this.running.set(source.key, run);
     void this.make(source).then((made) => {
-      // A store that was disposed has no timeline to tell.
-      if (this.disposed) return;
+      // A store that was disposed has no timeline to tell, and what was made of a file that
+      // changed meanwhile may be of the old one.
+      if (this.disposed || this.running.get(source.key) !== run) return;
+      this.running.delete(source.key);
       this.kept.set(source.key, made);
       onReady();
     });
     return null;
   }
 
+  /** Forgets the waveforms made of the asset `key` (and lets go of what is under way for it). */
+  private forgetAsset(key: string): void {
+    for (const waveKey of [...this.kept.keys()]) {
+      if (!isWaveKeyOfAsset(waveKey, key)) continue;
+      this.kept.delete(waveKey);
+      this.running.delete(waveKey);
+    }
+  }
+
   /** Forgets everything kept and stops the worker; work still going on ends without a word. */
   dispose(): void {
     this.disposed = true;
+    this.stopListening();
     this.stop(false);
     this.kept.clear();
   }

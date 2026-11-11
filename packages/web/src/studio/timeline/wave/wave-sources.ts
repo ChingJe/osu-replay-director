@@ -10,6 +10,7 @@ import type { AudioClip } from '@ord/core/edit';
 import { decodeSound, isAudioType } from '../../../assets/audio-files.ts';
 import { assetBytes } from '../../../render/media/asset-bytes.ts';
 import { containerPeaks } from './container-peaks.ts';
+import { assetWaveName } from './wave-keys.ts';
 import { WAVE_BIN_MS } from './peaks.ts';
 import type { WavePcm, WaveSource } from './wave-store.ts';
 
@@ -62,14 +63,17 @@ export function waveSourceOf(clip: Readonly<AudioClip>, env: WaveEnvironment): W
         const shown = { inPoint: clip.inPoint, duration: clip.duration, loop: clip.loop };
         return {
           key: keyOf(
-            `asset:${asset.sha256}:${shown.inPoint}+${shown.duration}${shown.loop ? 'L' : ''}`,
+            assetWaveName(
+              asset.sha256,
+              `${shown.inPoint}+${shown.duration}${shown.loop ? 'L' : ''}`,
+            ),
           ),
           load: async () => null,
           loadPeaks: () => containerPeaks(asset.sha256, shown),
         };
       }
       return {
-        key: keyOf(`asset:${asset.sha256}`),
+        key: keyOf(assetWaveName(asset.sha256)),
         async load() {
           return decodeBytes(await assetBytes(asset.sha256));
         },

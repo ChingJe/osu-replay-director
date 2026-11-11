@@ -4,9 +4,12 @@
  * and pictures. Videos are not read here: they are read by byte range through their index
  * (`media-file.ts`), so that a file of hours is never held. One fetch serves those asking at
  * once, and the bytes are kept for whoever asks next for as long as something still holds them
- * (weakly referred to, so never kept for nothing). Files of the folder never change: their name
- * is the hash of their content.
+ * (weakly referred to, so never kept for nothing). A file the folder holds never changes (its
+ * name is the hash of its content), but a linked file's key stays when its original is replaced
+ * and accepted: what is kept for a key is let go of when `assetContentChanged` says so.
  */
+
+import { onAssetContentChanged } from './asset-content.ts';
 
 const kept = new Map<string, WeakRef<Uint8Array>>();
 const fetching = new Map<string, Promise<Uint8Array | null>>();
@@ -22,10 +25,18 @@ export function assetBytes(sha256: string): Promise<Uint8Array | null> {
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`HTTP ${response.status} for a file of the library`);
       const bytes = new Uint8Array(await response.arrayBuffer());
-      kept.set(sha256, new WeakRef(bytes));
+      // A fetch the key's content changed under is not kept: it may hold the old file.
+      if (fetching.get(sha256) === pending) kept.set(sha256, new WeakRef(bytes));
       return bytes;
-    })().finally(() => fetching.delete(sha256));
+    })().finally(() => {
+      if (fetching.get(sha256) === pending) fetching.delete(sha256);
+    });
     fetching.set(sha256, pending);
   }
   return pending;
 }
+
+onAssetContentChanged((key) => {
+  kept.delete(key);
+  fetching.delete(key);
+});

@@ -7,6 +7,7 @@
  */
 
 import type { Orientation, VideoIndexTrack } from '@ord/core';
+import { onAssetContentChanged } from '../render/media/asset-content.ts';
 import { BROWSER_VIDEO_BACKEND, videoReorder } from '../render/media/video-clip.ts';
 import type { MediaFile } from '../render/media/media-file.ts';
 import { orientTransform, shownSize } from '../render/media/orient.ts';
@@ -49,6 +50,9 @@ interface FirstFrame {
 }
 
 const thumbnails = new Map<string, Promise<FirstFrame | null>>();
+
+// A linked file's key stays when its original is replaced: its first frame is decoded again.
+onAssetContentChanged((key) => thumbnails.delete(key));
 
 /** The first frame of the video `sha256` (kept once per page); null when it cannot be decoded. */
 function firstFrame(sha256: string): Promise<FirstFrame | null> {

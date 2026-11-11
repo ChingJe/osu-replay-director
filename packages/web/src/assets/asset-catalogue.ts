@@ -18,6 +18,7 @@ import type {
 import { timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
+import { assetContentChanged } from '../render/media/asset-content.ts';
 
 let known = new Map<string, AssetInfo>();
 /** How the files the library points to are now (`media.status`), by key. A file not listed is taken as there. */
@@ -120,6 +121,12 @@ async function lookAtLinks(): Promise<boolean> {
     return false;
   }
   statuses = new Map(found.map((status) => [status.key, status]));
+  // A file that is another or is not there as it was: what the page holds of its key is dropped
+  // (before the listeners are told, so that what they draw again reads the file again).
+  for (const status of statuses.values()) {
+    const was = before.get(status.key);
+    if (was !== undefined && contentDiffers(was, status)) assetContentChanged(status.key);
+  }
   const differs =
     statuses.size !== before.size ||
     [...statuses].some(([key, status]) => {
@@ -128,6 +135,15 @@ async function lookAtLinks(): Promise<boolean> {
     });
   if (differs) changed();
   return differs;
+}
+
+/**
+ * Whether the content behind a linked key may be another than at the last look: it is not as it
+ * was (a state that changed: it went away or was changed, and may be back, accepted or relinked)
+ * or what it holds (`MediaStatus.version`) differs.
+ */
+function contentDiffers(was: MediaStatus, now: MediaStatus): boolean {
+  return was.state !== now.state || was.version !== now.version;
 }
 
 /** What the linked file `key` holds as last read (see `MediaStatus.version`); null when it is not known. */

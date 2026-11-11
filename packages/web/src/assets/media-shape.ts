@@ -8,6 +8,7 @@
 import { VIDEO_TYPES, probeImage } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { assetBytes } from '../render/media/asset-bytes.ts';
+import { onAssetContentChanged } from '../render/media/asset-content.ts';
 import { MediaFile } from '../render/media/media-file.ts';
 
 /** What the file is made of. */
@@ -22,6 +23,9 @@ export interface MediaShape {
 }
 
 const shapes = new Map<string, Promise<MediaShape | null>>();
+
+// A linked file's key stays when its original is replaced: its shape is read again.
+onAssetContentChanged((key) => shapes.delete(key));
 
 /** Reads the picture or video `sha256` of kind `type`; null when it cannot be read. */
 async function read(sha256: string, type: AssetType): Promise<MediaShape | null> {
