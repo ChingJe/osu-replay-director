@@ -159,16 +159,6 @@ describe('readAudio limits', () => {
     expect(readAudio(virtualWav(AUDIO_LIMITS.durationMs)).durationMs).toBe(AUDIO_LIMITS.durationMs);
     expect(problem(virtualWav(AUDIO_LIMITS.durationMs + 1000))).toMatch(/longer than 60 minutes/);
   });
-
-  it('refuses a file over 200 MB before reading it', () => {
-    const huge: AudioBytes = {
-      length: AUDIO_LIMITS.bytes + 1,
-      read: () => {
-        throw new Error('read');
-      },
-    };
-    expect(problem(huge)).toMatch(/larger than 200 MB/);
-  });
 });
 
 describeWithFfmpeg('readAudio of converted sound files', () => {

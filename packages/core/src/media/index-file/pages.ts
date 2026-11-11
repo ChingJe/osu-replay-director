@@ -147,7 +147,6 @@ export interface RecordPage {
 
 /**
  * Parses the bytes of the page `entry`; throws when they are not the page's.
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function parseRecords(bytes: Uint8Array, entry: PageEntry): RecordPage {
   if (bytes.length !== entry.count * RECORD_BYTES) throw new Error('A media index page is cut.');
@@ -182,7 +181,6 @@ export interface VideoPage extends RecordPage {
 
 /**
  * `page` with its frames put in presentation order (equal times stay in decode order).
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function videoPageOf(page: RecordPage): VideoPage {
   const { count, times } = page;

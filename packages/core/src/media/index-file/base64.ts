@@ -15,7 +15,6 @@ export function toBase64(bytes: Uint8Array): string {
   return text;
 }
 
-/** @internal Used by the page, which reads the index file's codec settings, in the next change. */
 export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   const clean = text.replace(/=+$/, '');
   const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));

@@ -87,7 +87,7 @@ describe('asset handlers', () => {
     for (const bad of [
       { types: [] },
       { types: ['svg'] },
-      { types: ['mov'] },
+      { types: ['avi'] },
       { types: ['png', 'png'] },
       {},
     ]) {

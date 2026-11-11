@@ -4,7 +4,7 @@
  * process's open dialog, which checks the file and adds it to the library.
  */
 
-import { VIDEO_TYPES } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { assetName, assetType, rememberAsset } from '../assets/asset-catalogue.ts';
 import { audioProblem, isAudioType } from '../assets/audio-files.ts';
@@ -58,7 +58,7 @@ export function libraryFileChooser(
     },
     name: assetName,
     thumbnail: (sha256) =>
-      isAudioType(assetType(sha256))
+      (SOUND_TYPES as readonly string[]).includes(assetType(sha256) ?? '')
         ? el('span', { class: 'studio-file__sound', text: '♪' })
         : isVideoType(assetType(sha256))
           ? videoThumbnail(sha256)

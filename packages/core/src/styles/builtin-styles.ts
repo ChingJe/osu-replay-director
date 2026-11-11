@@ -80,7 +80,7 @@ const VIDEO: OptionSpec = {
   kind: 'asset',
   label: 'Video',
   default: '',
-  types: ['mp4', 'webm'],
+  types: ['mp4', 'webm', 'mov', 'mkv'],
 };
 
 /** How a picture or video fills its element's box. */

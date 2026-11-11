@@ -6,6 +6,7 @@
  */
 
 import { toBase64 } from '../index-file/base64.ts';
+import { MEDIA_LIMITS } from '../limits.ts';
 import type { IndexSource } from '../index-file/file.ts';
 import { FLAG_KEY } from '../index-file/format.ts';
 import type { PcmLayout } from '../sound-codecs.ts';
@@ -226,7 +227,7 @@ export function matroskaSources(
 ): Pick<IndexSource, 'video' | 'sounds'> & { durationUs: number } {
   const file: MatroskaFile = openMatroska(reader, true);
   const video = file.tracks.find((track) => track.type === 1) ?? null;
-  const sounds = file.tracks.filter((track) => track.type === 2);
+  const sounds = file.tracks.filter((track) => track.type === 2).slice(0, MEDIA_LIMITS.soundTracks);
   if (file.tracksRead && video === null && sounds.length === 0) {
     throw new VideoProblem('The file has no video or sound track.');
   }

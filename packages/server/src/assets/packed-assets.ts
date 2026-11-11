@@ -3,7 +3,7 @@
  * layout preset, a project). The file is only believed after it passed everything: it is the size the
  * archive lists, its content has the hash its name says and the leading bytes of its kind, and
  * a picture, video or sound passes the check the files the user adds pass (`checkImage`: its
- * structure and the picture limits; `checkVideoFile`: its container and the video limits;
+ * structure and the picture limits; `checkMediaFile`: its container, tracks and limits;
  * `checkAudioFile`: its container and the sound limits). A video or sound is checked in a file
  * (the place it is written to, or one of its own that is removed after), read a part at a time;
  * a picture in memory.
@@ -11,21 +11,19 @@
 
 import { open } from 'node:fs/promises';
 import {
-  AUDIO_LIMITS,
   AUDIO_TYPES,
   IMAGE_LIMITS,
-  VIDEO_LIMITS,
   VIDEO_TYPES,
   assetEntryHash,
   assetEntryName,
   assetTypeOfBytes,
   shownName,
 } from '@ord/core';
-import type { LayoutPresetAsset } from '@ord/core';
+import type { AssetType, LayoutPresetAsset } from '@ord/core';
 import type yauzl from 'yauzl';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
-import { checkVideoFile } from './video-check.ts';
+import { checkMediaFile } from './media-check.ts';
 import { OrdError } from '../errors.ts';
 import { scratchFile, streamEntry } from '../fs/zip.ts';
 import type { Refuse, Streamed } from '../fs/zip.ts';
@@ -44,17 +42,27 @@ export interface PackedAssetRead {
   refused: Refuse;
 }
 
+/** Whether a file whose first bytes are those of `magic` may be the kind `type` (an MP4's are an M4A's and a MOV's; a WebM's are a Matroska file's). */
+function bytesMatch(magic: AssetType | null, type: AssetType): boolean {
+  if (magic === type) return true;
+  if (magic === 'mp4') return type === 'mov' || type === 'm4a';
+  if (magic === 'webm') return type === 'mkv';
+  return false;
+}
+
 /** Reads and checks the packed file; its size in bytes. Refuses the archive on any problem. */
 export async function readPackedAsset(read: PackedAssetRead): Promise<number> {
   const { zip, entry, asset, refused } = read;
   const audio = (AUDIO_TYPES as readonly string[]).includes(asset.type);
-  const video = audio || (VIDEO_TYPES as readonly string[]).includes(asset.type);
+  const video =
+    audio || (VIDEO_TYPES as readonly string[]).includes(asset.type) || asset.type === 'm4a';
   const scratch = video && read.place === null ? await scratchFile(read.scratchPrefix) : null;
   const written = read.place ?? scratch?.file ?? null;
   try {
     const sink = written === null ? null : await open(written, 'wx');
     const kept: Buffer[] | null = video ? null : [];
-    const limit = audio ? AUDIO_LIMITS.bytes : video ? VIDEO_LIMITS.bytes : IMAGE_LIMITS.bytes;
+    // Movies and sound are checked a part at a time, so their size is bounded by the archive's rules only.
+    const limit = video ? Number.POSITIVE_INFINITY : IMAGE_LIMITS.bytes;
     let streamed: Streamed;
     try {
       streamed = await streamEntry(
@@ -73,13 +81,16 @@ export async function readPackedAsset(read: PackedAssetRead): Promise<number> {
     if (streamed.sha256 !== assetEntryHash(assetEntryName(asset))) {
       throw refused(`the file ${shown} is not the file its name says`);
     }
-    if (assetTypeOfBytes(streamed.head) !== asset.type) {
+    if (!bytesMatch(assetTypeOfBytes(streamed.head), asset.type)) {
       throw refused(`the file ${shown} is not a ${asset.type} file`);
     }
     try {
       if (audio) checkAudioFile(written!);
-      else if (video) checkVideoFile(written!);
-      else await checkImage(Buffer.concat(kept!, streamed.length));
+      else if (video) {
+        if (checkMediaFile(written!).type !== asset.type) {
+          throw new OrdError('UNSUPPORTED_TYPE', `It is not a ${asset.type} file.`);
+        }
+      } else await checkImage(Buffer.concat(kept!, streamed.length));
     } catch (error) {
       if (!(error instanceof OrdError)) throw error;
       throw refused(`the file ${shown} cannot be used (${error.message.replace(/\.$/, '')})`);

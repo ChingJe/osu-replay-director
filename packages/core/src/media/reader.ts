@@ -4,12 +4,13 @@
  * elements) visited, which refuses a file of too many.
  *
  * The file is read through {@link VideoBytes}: the whole file in memory, or one read a part at a
- * time (the main process reads a file of up to 300 MB without holding it). Reads go through a
+ * time (the main process reads a file of any size without holding it). Reads go through a
  * window of {@link WINDOW_BYTES} that moves as the reader does, so that a source is asked for few
  * large parts rather than many small ones.
  */
 
-import { VIDEO_LIMITS, VideoProblem } from './video-info.ts';
+import { MEDIA_LIMITS } from './limits.ts';
+import { VideoProblem } from './video-info.ts';
 
 /** A video file to read: its length and its bytes, `count` from `at` (always inside it). */
 export interface VideoBytes {
@@ -38,8 +39,8 @@ export class VideoReader {
 
   constructor(
     source: Uint8Array | VideoBytes,
-    maxParts: number = VIDEO_LIMITS.parts,
-    maxFrames: number = VIDEO_LIMITS.frames,
+    maxParts: number = MEDIA_LIMITS.parts,
+    maxFrames: number = MEDIA_LIMITS.frames,
   ) {
     this.maxFrames = maxFrames;
     this.#whole = source instanceof Uint8Array;

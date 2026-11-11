@@ -1,7 +1,6 @@
 import { open, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AUDIO_LIMITS } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { solidPng } from '../../../test-support/images.ts';
@@ -92,7 +91,7 @@ describe('sound files in the asset library', () => {
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 
-  it('refuses a sound longer than 60 minutes and a file larger than 200 MB', async () => {
+  it('refuses a sound longer than 60 minutes', async () => {
     const assets = library();
     // Sparse files: the header says 61 minutes of 8 kHz sound (or the file is simply too large).
     const long = path.join(root, 'long.wav');
@@ -100,19 +99,11 @@ describe('sound files in the asset library', () => {
     const dataBytes = 8000 * 2 * 61 * 60;
     head.writeUInt32LE(dataBytes, 40);
     await writeFile(long, head);
-    let handle = await open(long, 'r+');
+    const handle = await open(long, 'r+');
     await handle.truncate(44 + dataBytes);
     await handle.close();
     await expect(assets.addFile(long, SOUNDS)).rejects.toMatchObject({
       message: expect.stringMatching(/longer than 60 minutes/),
-    });
-    const big = path.join(root, 'big.wav');
-    await writeFile(big, head);
-    handle = await open(big, 'r+');
-    await handle.truncate(AUDIO_LIMITS.bytes + 1);
-    await handle.close();
-    await expect(assets.addFile(big, SOUNDS)).rejects.toMatchObject({
-      message: expect.stringMatching(/larger than 200 MB/),
     });
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });

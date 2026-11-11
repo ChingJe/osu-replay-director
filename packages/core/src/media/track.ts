@@ -4,7 +4,8 @@
  * a key frame, the limits) and sorted by presentation time.
  */
 
-import { VIDEO_LIMITS, VideoProblem, checkVideoLimits } from './video-info.ts';
+import { MEDIA_LIMITS } from './limits.ts';
+import { VideoProblem, checkVideoLimits } from './video-info.ts';
 import type { VideoCodec, VideoTrack, VideoType } from './video-info.ts';
 
 /** A video track as a container reader found it. */
@@ -35,7 +36,7 @@ interface FinishOptions {
 export function finishTrack(
   video: DemuxedVideo,
   fileLength: number,
-  options: FinishOptions = { frames: VIDEO_LIMITS.frames, limits: true },
+  options: FinishOptions = { frames: MEDIA_LIMITS.frames, limits: true },
 ): VideoTrack {
   const { offsets, sizes, times, keys } = video;
   const count = sizes.length;

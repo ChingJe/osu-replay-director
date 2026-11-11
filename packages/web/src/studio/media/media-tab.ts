@@ -7,7 +7,7 @@
  * to the project with the buttons at the top (the open dialog).
  */
 
-import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef } from '@ord/core';
 import { assetName, hasAsset, knownAssets, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
@@ -234,7 +234,7 @@ export class MediaTab {
     return [
       el('div', { class: 'studio-actions' }, [
         this.addButton('Picture or video…', 'visual', [...PICTURE_TYPES, ...VIDEO_TYPES]),
-        this.addButton('Audio…', 'audio', AUDIO_TYPES),
+        this.addButton('Audio…', 'audio', SOUND_TYPES),
       ]),
       el('div', { class: 'studio-sec studio-media__head' }, [
         el('span', {

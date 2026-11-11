@@ -4,7 +4,7 @@
  * (the project names the same file) and nothing is put on the time line.
  */
 
-import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage } from '@ord/core';
 import { knownAssets, mediaLengths, refreshAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
@@ -46,9 +46,9 @@ function passes(asset: AssetInfo, filter: Filter): boolean {
     case 'video':
       return isKind(asset, VIDEO_TYPES);
     case 'audio':
-      return isKind(asset, AUDIO_TYPES);
+      return isKind(asset, SOUND_TYPES);
     case 'images':
-      return !isKind(asset, VIDEO_TYPES) && !isKind(asset, AUDIO_TYPES);
+      return !isKind(asset, VIDEO_TYPES) && !isKind(asset, SOUND_TYPES);
   }
 }
 

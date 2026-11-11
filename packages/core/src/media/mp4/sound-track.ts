@@ -12,6 +12,7 @@
 import type { IndexSource } from '../index-file/file.ts';
 import { FLAG_KEY } from '../index-file/format.ts';
 import { toBase64 } from '../index-file/base64.ts';
+import { MEDIA_LIMITS } from '../limits.ts';
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { VideoProblem } from '../video-info.ts';
@@ -85,6 +86,7 @@ function pcmChunks(
 export function mp4SoundSources(reader: VideoReader, movie: Mp4Movie): SoundSource[] {
   const sources: SoundSource[] = [];
   for (const [index, track] of movie.sounds.entries()) {
+    if (sources.length >= MEDIA_LIMITS.soundTracks) break;
     const sound = soundEntry(reader, track.head.entry!, track.head.name);
     if (!sound.info.direct || sound.encrypted) continue;
     const source = soundSource(reader, movie, track, sound, index);

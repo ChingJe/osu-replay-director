@@ -1,7 +1,7 @@
-import { chmod, mkdir, open, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IMAGE_LIMITS, LAYOUT_PRESET_LIMITS, VIDEO_LIMITS } from '@ord/core';
+import { IMAGE_LIMITS, LAYOUT_PRESET_LIMITS } from '@ord/core';
 import {
   SVG_FILE,
   makeGif,
@@ -10,7 +10,7 @@ import {
   solidPng,
 } from '../../../test-support/images.ts';
 import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
-import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
+import { aacConfig, makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
@@ -27,7 +27,7 @@ let later: number;
 const MINUTE = 60 * 1000;
 
 const PICTURES = ['png', 'jpeg', 'webp', 'gif'] as const;
-const VIDEOS = ['mp4', 'webm'] as const;
+const VIDEOS = ['mp4', 'webm', 'mov', 'mkv'] as const;
 const PALETTE = [
   [0, 0, 0, 255],
   [255, 0, 0, 255],
@@ -247,46 +247,83 @@ describe('the asset library', () => {
     });
   });
 
+  it('adds a MOV, a Matroska file and an M4A as the kind their tracks make them', async () => {
+    const samples = Array.from({ length: 8 }, (_, index) => ({
+      size: 40,
+      duration: 40,
+      key: index % 4 === 0,
+    }));
+    const mov = makeMp4({ samples, brand: 'qt  ' });
+    const mkv = makeWebm({
+      docType: 'matroska',
+      frames: samples.map((sample, index) => ({ time: index * 40, key: sample.key, size: 40 })),
+    });
+    const m4a = makeMp4({
+      samples,
+      videoless: true,
+      sounds: [
+        {
+          entry: 'mp4a',
+          channels: 2,
+          sampleRate: 48_000,
+          esds: { objectType: 0x40, config: aacConfig(2, 48_000, 2) },
+        },
+      ],
+    });
+    const assets = library();
+    const any = ['mp4', 'webm', 'mov', 'mkv', 'm4a'] as const;
+    await expect(assets.addFile(await file('clip.mov', mov), any)).resolves.toMatchObject({
+      type: 'mov',
+    });
+    await expect(assets.addFile(await file('clip.mkv', mkv), any)).resolves.toMatchObject({
+      type: 'mkv',
+    });
+    await expect(assets.addFile(await file('song.m4a', m4a), any)).resolves.toMatchObject({
+      type: 'm4a',
+    });
+    // Each is a kind the request must ask for.
+    await expect(
+      assets.addFile(await file('again.mov', mov), ['mp4', 'webm']),
+    ).rejects.toMatchObject({
+      message: 'A MOV file cannot be used here.',
+    });
+    await expect(assets.addFile(await file('again.m4a', m4a), VIDEOS)).rejects.toMatchObject({
+      message: 'A M4A file cannot be used here.',
+    });
+  });
+
   it('refuses videos that are damaged, of other codecs, beyond the limits or not asked for', async () => {
     const assets = library();
     const refusal = (
       name: string,
       bytes: Uint8Array,
-      types: readonly ('mp4' | 'webm' | 'png')[] = VIDEOS,
+      types: readonly ('mp4' | 'webm' | 'mov' | 'mkv' | 'png')[] = VIDEOS,
     ) => file(name, bytes).then((target) => assets.addFile(target, types));
     const sample = [{ size: 20, duration: 40, key: true }];
     await expect(
       refusal('h265.mp4', makeMp4({ codec: 'hvc1', samples: sample })),
     ).rejects.toMatchObject({
       code: 'UNSUPPORTED_TYPE',
-      message: expect.stringMatching(/codec \(hvc1\) is not supported/),
+      message: expect.stringMatching(/converted/),
     });
-    const cut = makeMp4({ samples: sample });
-    await expect(refusal('cut.mp4', cut.subarray(0, cut.length - 5))).rejects.toMatchObject({
+    // A recording cut short in its movie box (it comes last) cannot be read; one cut short in its frames can.
+    const cut = makeMp4({ samples: sample, moovLast: true });
+    await expect(refusal('cut.mp4', cut.subarray(0, cut.length >> 1))).rejects.toMatchObject({
       message: expect.stringMatching(/damaged/),
     });
     await expect(
       refusal('wide.mp4', makeMp4({ samples: sample, width: 4000 })),
     ).rejects.toMatchObject({
-      message: expect.stringMatching(/larger than 3840 pixels/),
+      message: expect.stringMatching(/3840 pixels/),
     });
     await expect(refusal('clip.mp4', makeMp4({ samples: sample }), ['png'])).rejects.toMatchObject({
       message: 'A MP4 file cannot be used here.',
     });
     await expect(refusal('notes.mp4', new TextEncoder().encode('just text'))).rejects.toMatchObject(
       {
-        message: expect.stringMatching(/nor an MP4 or WebM video/),
+        message: expect.stringMatching(/nor an MP4, MOV, WebM or Matroska video/),
       },
     );
-    // Larger than a video may be: refused by its size alone (the file is sparse).
-    const big = path.join(root, 'big.mp4');
-    await writeFile(big, makeMp4({ samples: sample }));
-    const handle = await open(big, 'r+');
-    await handle.truncate(VIDEO_LIMITS.bytes + 1);
-    await handle.close();
-    await expect(assets.addFile(big, VIDEOS)).rejects.toMatchObject({
-      message: expect.stringMatching(/larger than 300 MB/),
-    });
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 

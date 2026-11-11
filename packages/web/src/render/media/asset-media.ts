@@ -18,7 +18,7 @@
  */
 
 import { ImageSource, Texture } from 'pixi.js';
-import { animationFrameAt, probeImage } from '@ord/core';
+import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
 import { avatarPictureKey, mediaPictureUrl } from './avatars.ts';
 import { FrameCache } from './frame-cache.ts';
@@ -270,7 +270,7 @@ export class MissingPicture extends Error {}
 
 /** What a file an export needs is, in its messages. */
 const kindOf = (asset: AssetRef): string =>
-  asset.type === 'mp4' || asset.type === 'webm' ? 'video' : 'picture';
+  (VIDEO_TYPES as readonly string[]).includes(asset.type) ? 'video' : 'picture';
 
 /** The status of a loaded picture or video as the reason an export cannot show it; null when it can. */
 function unusable(asset: AssetRef, media: Picture | VideoClip): string | null {

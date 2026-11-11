@@ -10,6 +10,7 @@ import { mkdir, open, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PEAK_WINDOWS,
+  MEDIA_LIMITS,
   PEAKS_PER_WINDOW,
   SHA256_HEX,
   emptyPeaksFile,
@@ -73,7 +74,12 @@ export class PeaksStore {
   }
 
   private async write(key: string, stream: number, window: number, peaks: Float32Array) {
-    if (!SHA256_HEX.test(key) || !Number.isInteger(stream) || stream < 0 || stream > 15) {
+    if (
+      !SHA256_HEX.test(key) ||
+      !Number.isInteger(stream) ||
+      stream < 0 ||
+      stream >= MEDIA_LIMITS.soundTracks
+    ) {
       throw new OrdError('BAD_REQUEST', 'That is not a sound track of a library file.');
     }
     if (peaks.length !== PEAKS_PER_WINDOW) {

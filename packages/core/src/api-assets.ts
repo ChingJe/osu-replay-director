@@ -42,12 +42,13 @@ export interface AssetChannels {
   'assets.list': { request: EmptyRequest; response: AssetInfo[] };
   /**
    * Shows the open dialog for one file of the kinds `types` (pictures: PNG, JPEG, WebP, GIF;
-   * videos: MP4, WebM; sounds: MP3, Ogg, WAV, FLAC) and adds the file chosen to the asset folder once it passed the checks (its
-   * kind by its first bytes, its structure or container, the size limits); a file already there
-   * is kept as it was. The file added, or null when the dialog was cancelled. UNSUPPORTED_TYPE
-   * (with what is wrong) for a file that is not of those kinds, is damaged (a video of a codec
-   * not taken among them, a sound file without sound) or is beyond the limits (a sound: 200 MB,
-   * 60 minutes).
+   * videos: MP4, MOV, WebM, Matroska; sounds: MP3, Ogg, WAV, FLAC, M4A) and adds the file chosen
+   * to the asset folder once it passed the checks (its kind by its first bytes and, for a
+   * movie or M4A, its tracks; its structure or container; the limits); a file already there is
+   * kept as it was. The file added, or null when the dialog was cancelled. UNSUPPORTED_TYPE
+   * (with what is wrong) for a file that is not of those kinds, is damaged, would have to be
+   * converted to be used (a video of a codec not read as it is, HDR, a sound file without
+   * sound) or is beyond the limits (a plain sound file: 60 minutes).
    */
   'dialog.pickAsset': { request: { types: AssetType[] }; response: AssetInfo | null };
   /**

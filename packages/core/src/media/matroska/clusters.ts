@@ -11,7 +11,8 @@
 
 import { CutShortProblem, damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
-import { VIDEO_LIMITS, VideoProblem } from '../video-info.ts';
+import { MEDIA_LIMITS } from '../limits.ts';
+import { VideoProblem } from '../video-info.ts';
 import { ID, SEGMENT_LEVEL, children, element, uint, vint } from './elements.ts';
 import type { Element } from './elements.ts';
 
@@ -214,7 +215,7 @@ export interface Frames {
 export function collectVideo(
   video: number,
   frames: Frames,
-  limit: number = VIDEO_LIMITS.frames,
+  limit: number = MEDIA_LIMITS.frames,
 ): (frame: BlockFrame) => void {
   return (frame) => {
     if (frame.track !== video) return;

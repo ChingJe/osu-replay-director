@@ -76,8 +76,8 @@ describe('the status of the file a clip plays', () => {
 describe('replacing a file', () => {
   it('takes a file of the same kind', () => {
     expect(replacementTypes('gif')).toEqual(['png', 'jpeg', 'webp', 'gif']);
-    expect(replacementTypes('mp4')).toEqual(['mp4', 'webm']);
-    expect(replacementTypes('flac')).toEqual(['mp3', 'ogg', 'wav', 'flac']);
+    expect(replacementTypes('mp4')).toEqual(['mp4', 'webm', 'mov', 'mkv']);
+    expect(replacementTypes('flac')).toEqual(['mp3', 'ogg', 'wav', 'flac', 'm4a']);
   });
 
   it('changes only the file of the sound clip', () => {
@@ -122,7 +122,7 @@ describe('replacing a file', () => {
 describe('replacing a missing file everywhere it is used', () => {
   it('changes the element and the sound clips that use it, and knows what kind may replace it', () => {
     const { layout, timeline, id } = withVideo(true);
-    expect(replacementTypesFor(layout, timeline, VIDEO)).toEqual(['mp4', 'webm']);
+    expect(replacementTypesFor(layout, timeline, VIDEO)).toEqual(['mp4', 'webm', 'mov', 'mkv']);
     expect(replacementTypesFor(layout, timeline, NEW_VIDEO)).toBeNull();
     const next = replaceEverywhere(layout, timeline, VIDEO, {
       sha256: NEW_VIDEO,

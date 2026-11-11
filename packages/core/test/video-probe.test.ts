@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { box, ebml, makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import type { Mp4Sample, WebmFrame } from '../../../test-support/videos.ts';
 import { readVideo } from '../src/media/probe.ts';
-import { VIDEO_LIMITS, VideoProblem, videoFrameAt } from '../src/media/video-info.ts';
+import { MEDIA_LIMITS } from '../src/media/limits.ts';
+import { VideoProblem, videoFrameAt } from '../src/media/video-info.ts';
 
 /** `count` samples of 40 ms (timescale 1000), a key frame every `gop`. */
 function samples(count: number, gop = 4): Mp4Sample[] {
@@ -267,28 +268,31 @@ describe('readVideo of files larger than the reading window, a part at a time', 
   });
 });
 
+/** Frames in the file of tables far apart: many, to read quickly. */
+const SPREAD_FRAMES = 150_000;
+
 describe('readVideo: limits and hostile files', () => {
   it('refuses videos beyond the limits', () => {
-    expect(problem(makeMp4({ samples: samples(2), width: VIDEO_LIMITS.side + 1 }))).toMatch(
+    expect(problem(makeMp4({ samples: samples(2), width: MEDIA_LIMITS.side + 1 }))).toMatch(
       /larger than 3840 pixels/,
     );
     expect(problem(makeMp4({ samples: samples(2), height: 0 }))).toMatch(/no pixels/);
-    const long = [{ size: 4, duration: VIDEO_LIMITS.durationMs + 1, key: true }];
-    expect(problem(makeMp4({ samples: long }))).toMatch(/longer than 10 minutes/);
-    expect(problem(makeWebm({ frames: frames(2), duration: VIDEO_LIMITS.durationMs + 1 }))).toMatch(
-      /longer than 10 minutes/,
+    const long = [{ size: 4, duration: MEDIA_LIMITS.durationMs + 1, key: true }];
+    expect(problem(makeMp4({ samples: long }))).toMatch(/longer than 12 hours/);
+    expect(problem(makeWebm({ frames: frames(2), duration: MEDIA_LIMITS.durationMs + 1 }))).toMatch(
+      /longer than 12 hours/,
     );
-    expect(problem(new Uint8Array(VIDEO_LIMITS.bytes + 1))).toMatch(/larger than 300 MB/);
     expect(problem(Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8))).toMatch(/not an MP4 or WebM/);
   });
 
   it('refuses too many frames before keeping them', () => {
-    const many = Array.from({ length: VIDEO_LIMITS.frames + 1 }, (_, index) => ({
+    const many = Array.from({ length: 101 }, (_, index) => ({
       size: 1,
       duration: 1,
       key: index === 0,
     }));
-    expect(problem(makeMp4({ samples: many }))).toMatch(/more than 150000 frames/);
+    const small = { frames: 100, parts: MEDIA_LIMITS.parts };
+    expect(() => readVideo(makeMp4({ samples: many }), small)).toThrow(/more than 100 frames/);
   });
 
   it('refuses tables that claim more entries than their box holds, quickly', () => {
@@ -308,7 +312,7 @@ describe('readVideo: limits and hostile files', () => {
   });
 
   it('reads sample tables far apart in the file in few parts and quickly', () => {
-    const many = Array.from({ length: VIDEO_LIMITS.frames }, (_, index) => ({
+    const many = Array.from({ length: SPREAD_FRAMES }, (_, index) => ({
       size: 5,
       duration: 1,
       key: index === 0,
@@ -325,7 +329,7 @@ describe('readVideo: limits and hostile files', () => {
         return file.slice(at, at + count);
       },
     });
-    expect(track.info.frames).toBe(VIDEO_LIMITS.frames);
+    expect(track.info.frames).toBe(SPREAD_FRAMES);
     expect(reads).toBeLessThan(100);
     expect(copied).toBeLessThan(4 * file.length);
     expect(performance.now() - started).toBeLessThan(2000);
@@ -333,14 +337,15 @@ describe('readVideo: limits and hostile files', () => {
 
   it('refuses a file of countless tiny elements', () => {
     // Void elements of no data, two bytes each.
-    const voids = new Uint8Array(2 * (VIDEO_LIMITS.parts + 10));
+    const parts = 1_000;
+    const voids = new Uint8Array(2 * (parts + 10));
     for (let i = 0; i < voids.length; i += 2) voids.set([0xec, 0x80], i);
     const header = ebml(0x1a45dfa3, [
       ebml(0x4282, [Uint8Array.from('webm', (c) => c.charCodeAt(0))]),
     ]);
     const file = new Uint8Array([...header, ...ebml(0x18538067, [voids])]);
     const started = performance.now();
-    expect(problem(file)).toMatch(/too many parts/);
+    expect(() => readVideo(file, { frames: MEDIA_LIMITS.frames, parts })).toThrow(/too many parts/);
     expect(performance.now() - started).toBeLessThan(3000);
   });
 

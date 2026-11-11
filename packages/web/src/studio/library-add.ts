@@ -16,7 +16,7 @@ import {
   reconcileElementClips,
 } from '@ord/core/edit';
 import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
-import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
 import { mediaShape } from '../assets/media-shape.ts';
@@ -53,7 +53,7 @@ export const LIBRARY_DRAG_TYPE = 'application/x-ord-library';
 function laneKindOf(item: LibraryItem): 'video' | 'audio' {
   if (item.kind !== 'file') return 'video';
   const type = assetType(item.sha256);
-  return type !== null && (AUDIO_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
+  return type !== null && (SOUND_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
 }
 
 /** The data a drag of `item` carries, and the type that says where it may be dropped. */
@@ -257,8 +257,8 @@ function addLibraryItem(
   if (item.kind === 'file') {
     const type = assetType(item.sha256);
     if (type === null) return 'That file is not in the library any more';
-    if ((AUDIO_TYPES as readonly string[]).includes(type)) {
-      if (!mediaLengths().has(item.sha256)) {
+    if ((SOUND_TYPES as readonly string[]).includes(type)) {
+      if (!mediaLengths().has(item.sha256) && type !== 'm4a') {
         return audioProblem(item.sha256).then((problem) =>
           problem !== null
             ? problem

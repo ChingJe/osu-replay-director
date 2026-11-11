@@ -167,6 +167,8 @@ describeWithFfmpeg('the sound of media files, decoded by windows', () => {
         '1:a',
         '-c:v',
         kind.container === 'webm' ? 'libvpx-vp9' : 'libx264',
+        '-pix_fmt',
+        'yuv420p',
         ...kind.codec,
         file,
       ]);

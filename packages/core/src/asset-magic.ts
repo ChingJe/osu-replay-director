@@ -6,8 +6,10 @@
  * - JPEG: `FF D8 FF`.
  * - WebP: a RIFF container (`RIFF`, 4 bytes of size) of form `WEBP`.
  * - GIF: `GIF87a` or `GIF89a`.
- * - MP4: an ISO base media file whose first box is `ftyp` (bytes 4–7).
- * - WebM: an EBML header (`1A 45 DF A3`).
+ * - MP4: an ISO base media file whose first box is `ftyp` (bytes 4–7). The same bytes start a
+ *   QuickTime MOV and an M4A: which of the three it is, is told by the file's tracks and brand
+ *   (`inspectMedia`).
+ * - WebM: an EBML header (`1A 45 DF A3`); a Matroska file starts the same way.
  * - MP3: an ID3v2 tag (`ID3`), or a frame header of layer III (`FF Ex`/`FF Fx` with the layer and
  *   version bits of MPEG audio layer III).
  * - Ogg: `OggS`.

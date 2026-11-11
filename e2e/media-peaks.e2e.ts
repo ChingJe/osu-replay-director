@@ -59,6 +59,8 @@ describeWithFfmpeg('the waveform of a media file', () => {
       '1:a',
       '-c:v',
       'libx264',
+      '-pix_fmt',
+      'yuv420p',
       '-c:a',
       'aac',
       file,

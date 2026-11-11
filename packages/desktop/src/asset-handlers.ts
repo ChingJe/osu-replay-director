@@ -26,6 +26,9 @@ const EXTENSIONS: Readonly<Record<AssetType, readonly string[]>> = {
   gif: ['gif'],
   mp4: ['mp4', 'm4v'],
   webm: ['webm'],
+  mov: ['mov', 'qt'],
+  mkv: ['mkv', 'mka'],
+  m4a: ['m4a'],
   mp3: ['mp3'],
   ogg: ['ogg', 'oga', 'opus'],
   wav: ['wav'],
@@ -39,8 +42,8 @@ const EXTENSIONS: Readonly<Record<AssetType, readonly string[]>> = {
 export function assetDialogOptions(types: readonly AssetType[]): OpenDialogOptions {
   const count = (kinds: readonly AssetType[]): number =>
     types.filter((type) => kinds.includes(type)).length;
-  const videos = count(['mp4', 'webm']);
-  const sounds = count(['mp3', 'ogg', 'wav', 'flac']);
+  const videos = count(['mp4', 'webm', 'mov', 'mkv']);
+  const sounds = count(['mp3', 'ogg', 'wav', 'flac', 'm4a']);
   const [title, name] =
     videos + sounds === 0
       ? ['Choose a picture', 'Pictures']

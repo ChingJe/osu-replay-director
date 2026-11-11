@@ -5,14 +5,14 @@
  * element's clips change with it); the file of a sound clip belongs to the clip.
  */
 
-import { AUDIO_TYPES, BUILTIN_STYLES, VIDEO_TYPES } from '@ord/core';
+import { BUILTIN_STYLES, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef, AssetType, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 /** The kind of file a file of `type` is replaced by: its own kind (an animation is a picture). */
 export function replacementTypes(type: AssetType): readonly AssetType[] {
   if ((VIDEO_TYPES as readonly string[]).includes(type)) return VIDEO_TYPES;
-  if ((AUDIO_TYPES as readonly string[]).includes(type)) return AUDIO_TYPES;
+  if ((SOUND_TYPES as readonly string[]).includes(type)) return SOUND_TYPES;
   return ['png', 'jpeg', 'webp', 'gif'];
 }
 

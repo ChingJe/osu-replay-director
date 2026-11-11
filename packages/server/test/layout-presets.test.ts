@@ -469,9 +469,9 @@ describe('a malicious or broken .ordlayout', () => {
     [
       'a video whose container is damaged',
       () => {
-        // An MP4 of the right kind and hash whose frames are not where its table says.
-        const video = makeMp4({ samples: [{ size: 30, duration: 40, key: true }] });
-        const broken = video.subarray(0, video.length - 10);
+        // An MP4 of the right kind and hash cut short in its movie box (which comes last).
+        const video = makeMp4({ samples: [{ size: 30, duration: 40, key: true }], moovLast: true });
+        const broken = video.subarray(0, video.length >> 1);
         const layoutPreset = layoutPresetWithAsset(broken, sha256Hex(broken));
         layoutPreset.assets[0]!.type = 'mp4';
         layoutPreset.assets[0]!.name = 'clip.mp4';
@@ -480,7 +480,7 @@ describe('a malicious or broken .ordlayout', () => {
           new Map([[layoutPreset.assets[0]!.sha256, broken]]),
         );
       },
-      /clip\.mp4 cannot be used \(The video file is damaged \(the box "mdat" does not fit\)\)/,
+      /clip\.mp4 cannot be used/,
     ],
     [
       'a video of a codec not taken',
@@ -493,7 +493,7 @@ describe('a malicious or broken .ordlayout', () => {
           new Map([[layoutPreset.assets[0]!.sha256, video]]),
         );
       },
-      /codec \(hvc1\) is not supported/,
+      /cannot be used \(.*converted/,
     ],
     [
       'an SVG named as a PNG',

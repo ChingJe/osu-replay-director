@@ -21,11 +21,10 @@ import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promis
 import path from 'node:path';
 import {
   ASSET_TYPES,
-  AUDIO_LIMITS,
   AUDIO_TYPES,
   IMAGE_LIMITS,
   SHA256_HEX,
-  VIDEO_LIMITS,
+  SOUND_TYPES,
   VIDEO_TYPES,
   assetEntryName,
   assetTypeOfBytes,
@@ -41,10 +40,21 @@ import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
-import { checkVideoFile } from './video-check.ts';
+import { checkMediaFile } from './media-check.ts';
 
 const isVideoType = (type: AssetType): boolean => (VIDEO_TYPES as readonly string[]).includes(type);
 const isAudioType = (type: AssetType): boolean => (AUDIO_TYPES as readonly string[]).includes(type);
+/** The kinds of file read a part at a time by their tracks: movies and M4A sound. */
+const isMediaType = (type: AssetType): boolean => isVideoType(type) || type === 'm4a';
+
+/**
+ * The kinds of file the first bytes of a movie or sound file may stand for: an MP4, MOV or M4A
+ * starts as an MP4 does, a WebM or Matroska file as a WebM does.
+ */
+const FAMILY: Readonly<Partial<Record<AssetType, readonly AssetType[]>>> = {
+  mp4: ['mp4', 'mov', 'm4a'],
+  webm: ['webm', 'mkv'],
+};
 
 /** The file of names in the asset folder. */
 const NAMES_FILE = 'names.json';
@@ -161,24 +171,21 @@ export class AssetLibrary {
     // The kind by the first bytes decides which check reads it (and the limits of that kind).
     const kind = assetTypeOfBytes(await readHead(file));
     if (kind !== null && isVideoType(kind)) {
+      // The file's tracks tell which of its family it is (the first bytes of an MP4 are those of an M4A).
       return this.#addStreamed(
         file,
-        kind,
+        FAMILY[kind] ?? [kind],
         types,
-        VIDEO_LIMITS.bytes,
-        (temporary) => checkVideoFile(temporary).type,
+        (temporary) => checkMediaFile(temporary).type,
       );
     }
     if (kind !== null && isAudioType(kind)) {
-      return this.#addStreamed(
-        file,
-        kind,
-        types,
-        AUDIO_LIMITS.bytes,
-        (temporary) => checkAudioFile(temporary).type,
-      );
+      return this.#addStreamed(file, [kind], types, (temporary) => checkAudioFile(temporary).type);
     }
-    if (kind === null && types.some((type) => isVideoType(type) || isAudioType(type))) {
+    if (
+      kind === null &&
+      types.some((type) => isVideoType(type) || isAudioType(type) || type === 'm4a')
+    ) {
       throw new OrdError('UNSUPPORTED_TYPE', notTakenMessage(types));
     }
     const bytes = await readLimited(file, IMAGE_LIMITS.bytes);
@@ -197,23 +204,22 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds a video or sound: copied (within `limit`, hashed on the way) to a temporary file of the
-   * folder, which `check` reads there (and tells its kind) before it takes its name, so that it
-   * is never held whole in memory.
+   * Adds a video or sound: copied (hashed on the way) to a temporary file of the folder, which
+   * `check` reads there (and tells its kind) before it takes its name, so that it is never held
+   * whole in memory. `kinds` are the kinds the file may turn out to be; at least one must be asked for.
    */
   async #addStreamed(
     file: string,
-    kind: AssetType,
+    kinds: readonly AssetType[],
     types: readonly AssetType[],
-    limit: number,
     check: (temporary: string) => AssetType,
   ): Promise<AssetInfo> {
-    refuseOther(kind, types);
+    if (!kinds.some((kind) => types.includes(kind))) refuseOther(kinds[0]!, types);
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
     try {
-      const { sha256, bytes } = await copyLimited(file, temporary, limit);
+      const { sha256, bytes } = await copyLimited(file, temporary, Number.POSITIVE_INFINITY);
       const type = check(temporary);
       refuseOther(type, types);
       const asset = { sha256, type };
@@ -253,7 +259,7 @@ export class AssetLibrary {
     let length: number | null = null;
     try {
       const file = this.files.file(asset);
-      if (isVideoType(asset.type)) length = checkVideoFile(file).durationMs;
+      if (isMediaType(asset.type)) length = checkMediaFile(file).durationMs;
       else if (isAudioType(asset.type)) length = checkAudioFile(file).durationMs;
       else if (await mayAnimate(file, asset.type)) {
         length = animationLength(await readLimited(file, IMAGE_LIMITS.bytes));
@@ -486,8 +492,9 @@ async function mayAnimate(file: string, type: AssetType): Promise<boolean> {
 /** What is said of a file whose kind is none of those a request takes (`types` has a video or sound). */
 function notTakenMessage(types: readonly AssetType[]): string {
   const sound = 'an MP3, Ogg, WAV or FLAC sound file';
-  if (types.every(isAudioType)) return `The file is not ${sound}.`;
-  const media = 'a PNG, JPEG, WebP or GIF picture, nor an MP4 or WebM video';
+  if (types.every((type) => SOUND_TYPES.includes(type as never)))
+    return `The file is not ${sound}.`;
+  const media = 'a PNG, JPEG, WebP or GIF picture, nor an MP4, MOV, WebM or Matroska video';
   return `The file is not ${media}${types.some(isAudioType) ? `, nor ${sound}` : ''}.`;
 }
 

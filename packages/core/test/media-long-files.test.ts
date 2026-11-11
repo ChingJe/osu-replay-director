@@ -12,7 +12,6 @@ import { inspectMp4 } from '../src/media/mp4/inspect.ts';
 import { readMp4 } from '../src/media/mp4/read.ts';
 import { readVideo } from '../src/media/probe.ts';
 import { VideoReader } from '../src/media/reader.ts';
-import { VideoProblem } from '../src/media/video-info.ts';
 
 const u32 = (value: number) =>
   Uint8Array.of(value >>> 24, (value >> 16) & 255, (value >> 8) & 255, value & 255);
@@ -54,13 +53,13 @@ describe('a decode time table of hundreds of thousands of runs', () => {
   }));
   const file = makeMp4({ samples });
 
-  it('gives the frame rate of a file that Add file refuses for its frames', () => {
+  it('gives the frame rate of a file with many frames, which the readers take', () => {
     const found = inspectMedia(file);
     expect(found.problem).toBeNull();
     expect(found.video?.frames).toBe(count);
     expect(found.video?.frameRate).toMatchObject({ variable: true });
     expect(found.video?.frameRate?.average).toBeCloseTo(50, 3);
-    expect(() => readVideo(file)).toThrow(VideoProblem);
+    expect(readVideo(file).info.frames).toBe(count);
   });
 });
 

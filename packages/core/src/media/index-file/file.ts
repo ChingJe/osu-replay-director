@@ -63,7 +63,6 @@ export function writeMediaIndex(source: IndexSource): Uint8Array[] {
 
 /**
  * The bytes of a header, from the first four bytes of an index file; throws when they are not one's.
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function headerLength(first: Uint8Array): number {
   if (first.length < 4) throw new Error('The media index is cut.');
@@ -89,7 +88,6 @@ const isPage = (value: unknown): value is PageEntry => {
 
 /**
  * The header in `json`; throws when it is not a header of this version.
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function parseHeader(json: Uint8Array): MediaIndexHeader {
   const header = JSON.parse(decodeUtf8(json)) as MediaIndexHeader;
@@ -118,7 +116,6 @@ export interface FrameLocation {
  * to look for in it (`frameInPage`). The page is the last whose earliest frame is at or before
  * the time; the first page when none is. Looping, the time wraps by the video's duration, as
  * `videoFrameAt` does.
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function frameLocation(
   track: Pick<VideoIndexTrack, 'pages' | 'durationUs'>,
@@ -143,7 +140,6 @@ export function frameLocation(
 /**
  * The place in presentation order, within `page`, of the frame shown at `atUs` (see
  * `frameLocation`): the last frame at or before it; the first when it is before them all.
- * @internal Used by the page, which reads media indexes by range, in the next change.
  */
 export function frameInPage(page: Pick<VideoPage, 'presented'>, atUs: number): number {
   const { presented } = page;

@@ -1,10 +1,7 @@
 /** Request checks of the media channels (`MediaChannels` in `@ord/core`). */
-import { MAX_PEAK_WINDOWS, PEAKS_PER_WINDOW } from '@ord/core';
+import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { hasExactKeys, isSha256 } from './request-shapes.ts';
-
-/** The most sound tracks of a file that are kept (the others are listed only). */
-const MAX_STREAMS = 16;
 
 export const MEDIA_VALIDATORS: {
   readonly [C in keyof MediaChannels]: (request: unknown) => boolean;
@@ -14,7 +11,7 @@ export const MEDIA_VALIDATORS: {
     isSha256(value.key) &&
     Number.isInteger(value.stream) &&
     (value.stream as number) >= 0 &&
-    (value.stream as number) < MAX_STREAMS &&
+    (value.stream as number) < MEDIA_LIMITS.soundTracks &&
     Number.isInteger(value.window) &&
     (value.window as number) >= 0 &&
     (value.window as number) < MAX_PEAK_WINDOWS &&

@@ -33,6 +33,7 @@
 import {
   ASSET_TYPES,
   IMAGE_TYPES,
+  MEDIA_LIMITS,
   SHA256_HEX,
   assetEntryName,
   isLocalSource,
@@ -253,7 +254,8 @@ async function resolveMediaPeaks(
     key === undefined ||
     !SHA256_HEX.test(key) ||
     track === undefined ||
-    !/^(?:[0-9]|1[0-5])$/.test(track) ||
+    !/^(?:0|[1-9][0-9]?)$/.test(track) ||
+    Number(track) >= MEDIA_LIMITS.soundTracks ||
     !roots.mediaPeaks
   ) {
     return fail(404, 'unknown media peaks path');

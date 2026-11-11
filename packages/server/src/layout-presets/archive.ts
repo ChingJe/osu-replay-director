@@ -9,9 +9,9 @@
  * `layout-preset.json` is checked as a whole, and each packed file must be one the layout preset
  * lists, of the size listed, with the hash its name gives and the leading bytes of its kind; a
  * picture, video or sound must also pass the check the files the user adds pass (`checkImage`:
- * its structure and the picture limits, 20 MB at most; `checkVideoFile`: its container and the
- * video limits, 300 MB at most; `checkAudioFile`: its container and the sound limits, 200 MB at
- * most). Any problem refuses the whole file. Packed files are streamed (only a picture is held
+ * its structure and the picture limits, 20 MB at most; `checkMediaFile`: its container and
+ * tracks, which must be read as they are; `checkAudioFile`: its container and the sound limit).
+ * Any problem refuses the whole file. Packed files are streamed (only a picture is held
  * in memory, to be checked; a video or sound is checked in the file it is written to, or in a
  * temporary file of its own when it is only checked): they are only checked, or written to
  * the places a reader gives (temporary files the importer renames into place once the

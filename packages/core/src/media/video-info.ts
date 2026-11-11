@@ -7,26 +7,14 @@
  * the frame shown at a time is always the same one.
  */
 
-/** The kinds of video taken. */
-export const VIDEO_TYPES = ['mp4', 'webm'] as const;
+/** The kinds of file a video may be in: an MP4 (or M4V), a QuickTime MOV, a WebM and a Matroska file. */
+export const VIDEO_TYPES = ['mp4', 'webm', 'mov', 'mkv'] as const;
 export type VideoType = (typeof VIDEO_TYPES)[number];
 
 /** The video codecs taken (in MP4: H.264, VP9, AV1; in WebM: VP8, VP9, AV1). */
 export type VideoCodec = 'h264' | 'vp8' | 'vp9' | 'av1';
 
-/**
- * The largest video taken: a file of 300 MB, 3,840 pixels a side, 10 minutes long, and 150,000
- * frames (10 minutes at 240 frames a second), which bounds the tables kept of it. Reading a file
- * visits at most `parts` boxes or elements of its container, so that a file made of countless
- * tiny parts is refused quickly.
- */
-export const VIDEO_LIMITS = Object.freeze({
-  bytes: 300 * 1024 * 1024,
-  side: 3840,
-  durationMs: 10 * 60 * 1000,
-  frames: 150_000,
-  parts: 1_000_000,
-});
+import { MEDIA_LIMITS } from './limits.ts';
 
 /** What reading a video told about it (plain data). */
 export interface VideoInfo {
@@ -69,9 +57,9 @@ export interface VideoTrack {
 /** A video is refused for `problem` (a sentence for the user). */
 export class VideoProblem extends Error {}
 
-/** Throws a {@link VideoProblem} unless `info` is within {@link VIDEO_LIMITS}. */
+/** Throws a {@link VideoProblem} unless `info` is within {@link MEDIA_LIMITS}. */
 export function checkVideoLimits(info: Readonly<VideoInfo>): void {
-  const { side, durationMs, frames } = VIDEO_LIMITS;
+  const { side, durationMs, frames } = MEDIA_LIMITS;
   if (info.width < 1 || info.height < 1) throw new VideoProblem('The video has no pixels.');
   if (info.width > side || info.height > side) {
     throw new VideoProblem(`The video is larger than ${side} pixels a side.`);
@@ -79,7 +67,7 @@ export function checkVideoLimits(info: Readonly<VideoInfo>): void {
   if (info.frames < 1) throw new VideoProblem('The video has no frames.');
   if (info.frames > frames) throw new VideoProblem(`The video has more than ${frames} frames.`);
   if (!(info.durationMs <= durationMs)) {
-    throw new VideoProblem(`The video is longer than ${durationMs / 60_000} minutes.`);
+    throw new VideoProblem(`The video is longer than ${durationMs / 3_600_000} hours.`);
   }
 }
 

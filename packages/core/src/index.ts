@@ -256,8 +256,8 @@ export {
 export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { probeImage, readImage } from './images/probe.ts';
 export { pngScanlines, readPng } from './images/png.ts';
-export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
-export type { VideoInfo, VideoTrack } from './media/video-info.ts';
+export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
+export type { VideoTrack } from './media/video-info.ts';
 export { readVideo } from './media/probe.ts';
 export { inspectMedia } from './media/inspect.ts';
 export { groupD8Of, orientationMatrix, swapsSides } from './media/orientation.ts';
@@ -275,6 +275,7 @@ export {
 } from './media/index-file/peaks-file.ts';
 export type { PeaksFile } from './media/index-file/peaks-file.ts';
 export { buildMediaIndex } from './media/index-file/build.ts';
+export { MEDIA_LIMITS } from './media/limits.ts';
 export {
   SOUND_WINDOW_FRAMES,
   soundEndFrame,
@@ -298,7 +299,7 @@ export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
 export type { FfmpegMediaSupport } from './media/capabilities.ts';
 export type { MediaFacts, Orientation } from './media/facts.ts';
 export type { MediaJudgement } from './media/inspection.ts';
-export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem } from './sound/audio-info.ts';
+export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
 export { readAudio } from './sound/probe.ts';
 export { decodeStarts } from './media/h264.ts';

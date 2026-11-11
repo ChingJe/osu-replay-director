@@ -8,14 +8,21 @@
  * before it can measure the real length, so the headers of crafted files are trusted up to there.
  */
 
+import { MEDIA_LIMITS } from '../media/limits.ts';
+
 /** The kinds of sound file taken (Ogg holds Vorbis or Opus). */
 export const AUDIO_TYPES = ['mp3', 'ogg', 'wav', 'flac'] as const;
 export type AudioType = (typeof AUDIO_TYPES)[number];
 
-/** The largest sound file taken: 200 MB and 60 minutes of sound. */
+/**
+ * The kinds of file a sound clip may play: the sound files above, which are decoded whole, and
+ * M4A (sound in an MP4), which is read a part at a time like a video's sound.
+ */
+export const SOUND_TYPES = [...AUDIO_TYPES, 'm4a'] as const;
+
+/** The longest sound file taken whole: 60 minutes of sound (a longer one is converted). */
 export const AUDIO_LIMITS = Object.freeze({
-  bytes: 200 * 1024 * 1024,
-  durationMs: 60 * 60 * 1000,
+  durationMs: MEDIA_LIMITS.wholeSoundMs,
 });
 
 /** What reading a sound file told about it (plain data). */

@@ -37,7 +37,7 @@ describe('jobAssetTypes', () => {
     expect([...types.keys()].sort()).toEqual([PICTURE, VIDEO]);
     expect(types.get(PICTURE)![0]).toBe('png');
     expect(types.get(PICTURE)).toEqual(['png', 'jpeg', 'webp', 'gif']);
-    expect(types.get(VIDEO)).toEqual(['mp4', 'webm']);
+    expect(types.get(VIDEO)).toEqual(['mp4', 'webm', 'mov', 'mkv']);
   });
 
   it('names the same files as jobAssetHashes, and none for a layout without media', () => {
