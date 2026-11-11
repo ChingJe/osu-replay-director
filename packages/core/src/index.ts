@@ -275,6 +275,7 @@ export type {
   MediaChannels,
   MediaJudgePrefs,
   MediaStatus,
+  RelinkCandidate,
 } from './api-media.ts';
 export {
   MAX_PEAK_WINDOWS,

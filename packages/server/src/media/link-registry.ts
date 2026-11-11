@@ -374,8 +374,14 @@ export class LinkRegistry {
     this.#looks.delete(key);
   }
 
-  /** Registers the file now at the registered path as the linked file `key` again (the change is accepted). */
-  async acceptChange(key: string): Promise<void> {
+  /**
+   * Registers the file now at the registered path as the linked file `key` again (the change is
+   * accepted); `details` are what the new content is (its kind and length).
+   */
+  async acceptChange(
+    key: string,
+    details: { type: AssetType; durationMs: number | null },
+  ): Promise<void> {
     const record = await this.link(key);
     if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
     const print = await fingerprintOf(record.path);
@@ -387,6 +393,8 @@ export class LinkRegistry {
         mtimeMs: print.mtimeMs,
         head: print.head,
         tail: print.tail,
+        type: details.type,
+        durationMs: details.durationMs,
         copy: null,
       });
     });
@@ -395,7 +403,11 @@ export class LinkRegistry {
   }
 
   /** Points the linked file `key` at `file` (another file, or the same one somewhere else). */
-  async relink(key: string, file: string): Promise<void> {
+  async relink(
+    key: string,
+    file: string,
+    details: { type: AssetType; durationMs: number | null },
+  ): Promise<void> {
     if ((await this.link(key)) === null)
       throw new OrdError('NOT_FOUND', 'That file is not linked.');
     let real: string;
@@ -415,6 +427,8 @@ export class LinkRegistry {
         mtimeMs: print.mtimeMs,
         head: print.head,
         tail: print.tail,
+        type: details.type,
+        durationMs: details.durationMs,
         copy: null,
       });
     });

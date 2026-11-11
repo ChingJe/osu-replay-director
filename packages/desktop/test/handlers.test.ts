@@ -654,6 +654,10 @@ describe('library files', () => {
           },
         ],
       },
+      'media.relink': { key: `link-${'a'.repeat(32)}`, token: UNKNOWN_TOKEN },
+      'media.acceptChange': { key: `link-${'a'.repeat(32)}` },
+      'media.removeLink': { key: `link-${'a'.repeat(32)}` },
+      'media.copyLinked': { key: `link-${'a'.repeat(32)}` },
       'settings.writePortable': { settings: {} },
       'settings.exportFile': { settings: {} },
     };

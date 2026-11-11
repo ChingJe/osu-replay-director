@@ -1,8 +1,11 @@
 /** Request checks of the media channels (`MediaChannels` in `@ord/core`). */
-import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW } from '@ord/core';
+import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW, isLinkKey } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isAssetKey, isIntegerIn } from './request-shapes.ts';
+
+/** The key of a linked file. */
+const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
 
 /** Most files one request names (a drop of several files at once). */
 const MAX_FILES = 64;
@@ -77,6 +80,14 @@ export const MEDIA_VALIDATORS: {
     Array.isArray(value.keys) &&
     value.keys.length <= MAX_STATUS_KEYS &&
     value.keys.every(isAssetKey),
+  'media.relinkCandidates': (value) => hasExactKeys(value, ['key']) && isLinkedKey(value.key),
+  'dialog.pickRelink': (value) => hasExactKeys(value, ['key']) && isLinkedKey(value.key),
+  'media.relink': (value) =>
+    hasExactKeys(value, ['key', 'token']) && isLinkedKey(value.key) && isOfferToken(value.token),
+  'media.acceptChange': (value) => hasExactKeys(value, ['key']) && isLinkedKey(value.key),
+  'media.removeLink': (value) => hasExactKeys(value, ['key']) && isLinkedKey(value.key),
+  'media.copyLinked': (value) => hasExactKeys(value, ['key']) && isLinkedKey(value.key),
+  'media.showFile': (value) => hasExactKeys(value, ['key']) && isAssetKey(value.key),
   'media.savePeaks': (value) =>
     hasExactKeys(value, ['key', 'stream', 'window', 'peaks']) &&
     isAssetKey(value.key) &&

@@ -7,7 +7,7 @@
  * writes anything: the files asked about are only read.
  */
 
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   LAYOUT_PRESET_FILE_EXTENSION,
@@ -15,14 +15,24 @@ import {
   isLinkKey,
   judgeMedia,
 } from '@ord/core';
-import type { MediaInspection, MediaJudgePrefs, MediaJudgement, MediaStatus } from '@ord/core';
+import type {
+  MediaInspection,
+  MediaJudgePrefs,
+  MediaJudgement,
+  MediaStatus,
+  RelinkCandidate,
+} from '@ord/core';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import type { FfmpegService } from '../ffmpeg/detect.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace } from '../fs/free-space.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { MediaInspector } from './inspector.ts';
-import { fingerprintOf, isStillWriting, realpathNative } from './link-registry.ts';
+import { fingerprintOf, isStillWriting, realpathNative, sameFingerprint } from './link-registry.ts';
+import type { LinkRecord } from './link-registry.ts';
+import { hasIndex, isSoundOnly, linkTypeOf, readAsItIs } from './link-type.ts';
+import { candidatePaths } from './relink-candidates.ts';
+import type { CandidateHost } from './relink-candidates.ts';
 
 export interface MediaServiceOptions {
   assets: AssetLibrary;
@@ -35,7 +45,28 @@ export interface MediaServiceOptions {
   /** For tests: the free space of the disk of a folder, and the time now. */
   freeSpace?: (folder: string) => Promise<number | null>;
   now?: () => number;
+  /** For tests: where the search for a moved file looks. */
+  host?: CandidateHost;
 }
+
+/** The computer as the search for a moved file sees it. */
+const SYSTEM_HOST: CandidateHost = {
+  platform: process.platform,
+  exists: (file) =>
+    stat(file).then(
+      (info) => info.isFile(),
+      () => false,
+    ),
+  folders: async (folder) => {
+    try {
+      return (await readdir(folder, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
+    } catch {
+      return [];
+    }
+  },
+};
 
 /** The files of the library that are not media: what their extension says, for the sentence the panel shows. */
 const LIBRARY_EXTENSIONS: Readonly<
@@ -53,6 +84,8 @@ const LIBRARY_EXTENSIONS: Readonly<
 
 export class MediaService {
   readonly #options: MediaServiceOptions;
+  /** The folders the user relinked a file into this session: the others' new places are looked for there too. */
+  readonly #relinkedFolders: string[] = [];
 
   constructor(options: MediaServiceOptions) {
     this.#options = options;
@@ -118,6 +151,130 @@ export class MediaService {
       freeBytes: (await (this.#options.freeSpace ?? freeSpace)(this.#options.folder())) ?? 0,
       existing,
     };
+  }
+
+  /** The registration of the linked file `key`; NOT_FOUND when it is not linked here. */
+  async #record(key: string): Promise<LinkRecord> {
+    const record = await this.#options.assets.links.link(key);
+    if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
+    return record;
+  }
+
+  /** How the file `file` compares with the registered `record`: the same content, or only like it. */
+  async #compare(record: LinkRecord, file: string): Promise<RelinkCandidate> {
+    let same = false;
+    try {
+      same = sameFingerprint(await fingerprintOf(file), record);
+    } catch {
+      // Not readable: it only looks like another file, or is not one.
+    }
+    return {
+      token: '',
+      displayPath: file,
+      same,
+      note: same ? 'This is the same file.' : 'This looks like another file.',
+    };
+  }
+
+  /**
+   * The files that may be the linked file `key` now that it is not where it was linked, each
+   * compared with it (`token` is for the caller to fill in): `same` when its size and fingerprint
+   * are the registered ones.
+   */
+  async relinkCandidates(key: string): Promise<{ file: string; candidate: RelinkCandidate }[]> {
+    const record = await this.#record(key);
+    const places = await candidatePaths(
+      record.path,
+      this.#relinkedFolders,
+      this.#options.host ?? SYSTEM_HOST,
+    );
+    const found: { file: string; candidate: RelinkCandidate }[] = [];
+    for (const file of places) found.push({ file, candidate: await this.#compare(record, file) });
+    return found;
+  }
+
+  /** The candidate for `file` chosen in the open dialog. */
+  async compareChosen(key: string, file: string): Promise<RelinkCandidate> {
+    return this.#compare(await this.#record(key), file);
+  }
+
+  /**
+   * Points the linked file `key` at `file`: it must be a video or sound the application reads as
+   * it is, of the same kind as before, and its index is made. The folder is remembered, for the
+   * other files that moved with it.
+   */
+  async relink(key: string, file: string): Promise<MediaStatus> {
+    const record = await this.#record(key);
+    const { inspector, assets } = this.#options;
+    const { facts, bytes } = await inspector.inspect(file);
+    const type = linkTypeOf(facts);
+    if (type === null || !readAsItIs(facts, bytes)) {
+      throw new OrdError(
+        'UNSUPPORTED_TYPE',
+        'That file has to be converted, so it cannot be linked.',
+      );
+    }
+    // A video stays a video and a sound a sound (a Matroska file may be either).
+    if (record.type !== 'mkv' && (facts.video === null) !== isSoundOnly(record.type)) {
+      throw new OrdError('BAD_REQUEST', 'That is not the same kind of file.');
+    }
+    await assets.links.relink(key, file, { type, durationMs: facts.durationMs });
+    if (hasIndex(type)) await assets.media.index(file, key, true);
+    const folder = path.dirname(file);
+    if (!this.#relinkedFolders.includes(folder)) this.#relinkedFolders.push(folder);
+    return (await this.status([key]))[0]!;
+  }
+
+  /** Takes the changed file at the registered path as the linked file `key`: registered again, its index made again. */
+  async acceptChange(key: string): Promise<MediaStatus> {
+    const record = await this.#record(key);
+    const { inspector, assets } = this.#options;
+    const { facts, bytes } = await inspector.inspect(record.path);
+    const type = linkTypeOf(facts);
+    if (type === null || !readAsItIs(facts, bytes)) {
+      throw new OrdError(
+        'UNSUPPORTED_TYPE',
+        'The changed file has to be converted, so it cannot be linked. Relink another file, or import it again.',
+      );
+    }
+    await assets.links.acceptChange(key, { type, durationMs: facts.durationMs });
+    if (hasIndex(type)) await assets.media.index(record.path, key, true);
+    return (await this.status([key]))[0]!;
+  }
+
+  /** Forgets the registration of the linked file `key` (the original is not touched). */
+  async removeLink(key: string): Promise<void> {
+    await this.#record(key);
+    await this.#options.assets.links.remove(key);
+  }
+
+  /**
+   * The original of the linked file `key`, to copy into the library: BAD_REQUEST when it is not
+   * where it was linked (or is not the file linked), or the library holds a copy already.
+   */
+  async copyableOriginal(key: string): Promise<string> {
+    const record = await this.#record(key);
+    if (record.copy !== null) {
+      throw new OrdError('BAD_REQUEST', 'The library holds a copy of that file already.');
+    }
+    if ((await this.#options.assets.links.look(key)).state !== 'ok') {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The original is not there as it was linked, so it cannot be copied.',
+      );
+    }
+    return record.path;
+  }
+
+  /** Where the file `key` is, for showing it in the file manager: the original of a link, or the library's file. */
+  async locate(key: string): Promise<string> {
+    const { assets } = this.#options;
+    if (isLinkKey(key)) {
+      const record = await this.#record(key);
+      const resolved = await assets.resolveLinked(key);
+      return resolved.ok ? resolved.file : record.path;
+    }
+    return assets.files.file(await assets.info(key));
   }
 
   /** The state of the files `keys`; a file the library holds is always `ok`. */

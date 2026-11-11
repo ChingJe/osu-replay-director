@@ -90,6 +90,18 @@ export interface MediaStatus {
   indexed: boolean;
 }
 
+/** A file a linked file that is not where it was linked may now be (see `media.relinkCandidates`). */
+export interface RelinkCandidate {
+  /** Names the file in `media.relink`; never a path. */
+  token: string;
+  /** Where the file is, for showing. */
+  displayPath: string;
+  /** Its size and fingerprint are those of the linked file: it is the same file. */
+  same: boolean;
+  /** A sentence: "This is the same file." or "This looks like another file." */
+  note: string;
+}
+
 export interface MediaChannels {
   /**
    * Shows the open dialog for media files (`multiple` for several) and tells what importing
@@ -123,6 +135,36 @@ export interface MediaChannels {
   /** The state of the files `keys` (a library key: a SHA-256 or a link key). */
   'media.status': { request: { keys: string[] }; response: MediaStatus[] };
   /**
+   * Where the linked file `key` that is not where it was linked may be now: the same path on
+   * another drive letter or mount point, and the same name in a folder already relinked to in this
+   * session; each compared with it. NOT_FOUND for a key that is not linked here.
+   */
+  'media.relinkCandidates': { request: { key: string }; response: RelinkCandidate[] };
+  /**
+   * Shows the open dialog for a file to relink the linked file `key` to; the file chosen compared
+   * with it, or null when the dialog was cancelled.
+   */
+  'dialog.pickRelink': { request: { key: string }; response: RelinkCandidate | null };
+  /**
+   * Points the linked file `key` at the file the candidate `token` names (one of
+   * `media.relinkCandidates` or `dialog.pickRelink` for this key; NOT_FOUND for another), whatever
+   * its content: the user decided. The key stays, so no project changes. UNSUPPORTED_TYPE for a
+   * file that has to be converted, BAD_REQUEST for a file of another kind.
+   */
+  'media.relink': { request: { key: string; token: string }; response: MediaStatus };
+  /** Takes the changed file at its place as the linked file `key` ("Use the changed file"): registered again, indexed again, clips keep their in-points. */
+  'media.acceptChange': { request: { key: string }; response: MediaStatus };
+  /** Forgets the link `key`; the original is never touched. */
+  'media.removeLink': { request: { key: string }; response: null };
+  /**
+   * Starts copying the original of the linked file `key` into the library ("Copy into library");
+   * the key stays and reads the copy from then on. BAD_REQUEST when the original is not there as it
+   * was linked, or a copy is made already. Progress and the end come as the events of imports.
+   */
+  'media.copyLinked': { request: { key: string }; response: { jobId: string } };
+  /** Shows the file `key` in the system's file manager: the original of a linked file, or the library's copy. */
+  'media.showFile': { request: { key: string }; response: null };
+  /**
    * Keeps the peaks of window `window` of sound track `stream` of the library file `key`
    * (`PEAKS_PER_WINDOW` of them). BAD_REQUEST for a window the track does not have or peaks of
    * another length; NOT_FOUND when the file or track is not there.
@@ -140,5 +182,12 @@ export const MEDIA_IPC_CHANNELS = [
   'media.import',
   'media.cancelImport',
   'media.status',
+  'media.relinkCandidates',
+  'dialog.pickRelink',
+  'media.relink',
+  'media.acceptChange',
+  'media.removeLink',
+  'media.copyLinked',
+  'media.showFile',
   'media.savePeaks',
 ] as const satisfies readonly (keyof MediaChannels)[];

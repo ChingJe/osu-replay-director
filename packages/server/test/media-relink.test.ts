@@ -1,0 +1,282 @@
+/**
+ * Finding a linked file that moved, relinking it, accepting a changed file, copying a linked
+ * file into the library and removing a link: the places searched (a fake computer), and the whole
+ * thing against real files in a temporary folder.
+ */
+
+import { mkdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { NO_FFMPEG_MEDIA } from '@ord/core';
+import type { FfmpegInfo, ImportDone } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { makeMp4 } from '../../../test-support/videos.ts';
+import { AssetLibrary } from '../src/assets/asset-library.ts';
+import { inProcessChecks } from '../src/assets/media-check.ts';
+import { ImportJobs } from '../src/media/import-jobs.ts';
+import { MediaService } from '../src/media/media-service.ts';
+import { candidatePaths } from '../src/media/relink-candidates.ts';
+import type { CandidateHost } from '../src/media/relink-candidates.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+/** A computer with the files in `files` and the folders of `tree` (folder to the folders in it). */
+function computer(
+  platform: NodeJS.Platform,
+  files: readonly string[],
+  tree: Record<string, string[]> = {},
+): CandidateHost {
+  return {
+    platform,
+    exists: async (file) => files.includes(file),
+    folders: async (folder) => tree[folder] ?? [],
+  };
+}
+
+describe('where a moved linked file may be', () => {
+  it('tries the same path on the other drive letters of Windows, and the same name in a relinked folder', async () => {
+    const host = computer('win32', [
+      'D:\\Captures\\2026\\a.mkv',
+      'F:\\Captures\\2026\\a.mkv',
+      'G:\\Elsewhere\\a.mkv',
+      'C:\\Captures\\2026\\a.mkv',
+    ]);
+    expect(await candidatePaths('E:\\Captures\\2026\\a.mkv', ['G:\\Elsewhere'], host)).toEqual([
+      'C:\\Captures\\2026\\a.mkv',
+      'D:\\Captures\\2026\\a.mkv',
+      'F:\\Captures\\2026\\a.mkv',
+      'G:\\Elsewhere\\a.mkv',
+    ]);
+    // Never the original itself.
+    expect(await candidatePaths('D:\\Captures\\2026\\a.mkv', [], host)).not.toContain(
+      'D:\\Captures\\2026\\a.mkv',
+    );
+  });
+
+  it('tries the same path below the other mount points', async () => {
+    const host = computer(
+      'linux',
+      [
+        '/media/me/DISK2/rec/a.mkv',
+        '/media/DISK3/rec/a.mkv',
+        '/mnt/old/rec/a.mkv',
+        '/Volumes/Big/rec/a.mkv',
+      ],
+      {
+        '/media': ['me', 'DISK3'],
+        '/media/me': ['DISK1', 'DISK2'],
+        '/media/DISK3': ['rec'],
+        '/mnt': ['old'],
+        '/Volumes': ['Big'],
+      },
+    );
+    expect(await candidatePaths('/media/me/DISK1/rec/a.mkv', [], host)).toEqual([
+      '/media/me/DISK2/rec/a.mkv',
+    ]);
+    expect(await candidatePaths('/Volumes/Small/rec/a.mkv', [], host)).toEqual([
+      '/Volumes/Big/rec/a.mkv',
+    ]);
+    // A path on no mount point has no others.
+    expect(await candidatePaths('/home/me/rec/a.mkv', [], host)).toEqual([]);
+  });
+});
+
+let root: string;
+let folder: string;
+let originals: string;
+let now: number;
+let done: ImportDone[];
+
+const NO_FFMPEG: FfmpegInfo = {
+  found: false,
+  path: null,
+  userChosen: false,
+  version: null,
+  encoders: [],
+  aac: false,
+  media: NO_FFMPEG_MEDIA,
+};
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  folder = path.join(root, 'library', 'assets');
+  originals = path.join(root, 'originals');
+  await mkdir(originals, { recursive: true });
+  now = Date.now();
+  done = [];
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+async function original(name: string, size = 3000): Promise<string> {
+  const file = path.join(originals, name);
+  await writeFile(file, makeMp4({ samples: [{ size, duration: 40, key: true }] }));
+  const old = new Date(now - 60_000);
+  await utimes(file, old, old);
+  return file;
+}
+
+function setup() {
+  const forgotten: string[] = [];
+  const assets = new AssetLibrary({
+    folder: () => folder,
+    inUse: async () => [],
+    now: () => now,
+    media: inProcessChecks,
+    forgetCaches: async (key) => {
+      forgotten.push(key);
+    },
+  });
+  const jobs = new ImportJobs({
+    assets,
+    folder: () => folder,
+    inspector: inProcessChecks,
+    ffmpeg: { status: async () => NO_FFMPEG, testEncoders: async () => NO_FFMPEG },
+    progress: () => {},
+    done: (entry) => done.push(entry),
+  });
+  const service = new MediaService({
+    assets,
+    inspector: inProcessChecks,
+    ffmpeg: { status: async () => NO_FFMPEG },
+    folder: () => folder,
+    indexed: async () => true,
+    now: () => now,
+  });
+  const link = async (file: string): Promise<string> => {
+    jobs.start({
+      file,
+      store: 'link',
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    return done.at(-1)!.asset!.sha256;
+  };
+  return { assets, jobs, service, link, forgotten };
+}
+
+describe('relinking', () => {
+  it('finds the file again in a relinked folder, says whether it is the same file, and relinks with the key kept', async () => {
+    const { assets, service, link } = setup();
+    const a = await link(await original('a.mp4'));
+    const b = await link(await original('b.mp4', 4000));
+    // Both move to another folder.
+    const moved = path.join(root, 'moved');
+    await mkdir(moved);
+    await rename(path.join(originals, 'a.mp4'), path.join(moved, 'a.mp4'));
+    await rename(path.join(originals, 'b.mp4'), path.join(moved, 'b.mp4'));
+    now += 3000;
+    expect((await service.status([a, b])).map((entry) => entry.state)).toEqual([
+      'offline',
+      'offline',
+    ]);
+    expect(await service.relinkCandidates(a)).toEqual([]);
+
+    // The user relinks the first by choosing it; the other is then found beside it.
+    const chosen = await service.compareChosen(a, path.join(moved, 'a.mp4'));
+    expect(chosen).toMatchObject({ same: true, note: 'This is the same file.' });
+    const status = await service.relink(a, path.join(moved, 'a.mp4'));
+    expect(status).toMatchObject({ key: a, state: 'ok', note: null, indexed: true });
+    const found = await service.relinkCandidates(b);
+    expect(found.map((entry) => entry.file)).toEqual(
+      [await realpathOf(path.join(moved, 'b.mp4'))].map(() => path.join(moved, 'b.mp4')),
+    );
+    expect(found[0]!.candidate).toMatchObject({ same: true });
+    expect((await service.relink(b, found[0]!.file)).state).toBe('ok');
+    // The keys are the ones the projects name.
+    expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual([a, b].sort());
+  });
+
+  it('says a file that only looks like the linked one, and relinks to it when the user insists', async () => {
+    const { service, link } = setup();
+    const key = await link(await original('a.mp4'));
+    const other = await original('other.mp4', 5000);
+    const candidate = await service.compareChosen(key, other);
+    expect(candidate).toMatchObject({ same: false, note: 'This looks like another file.' });
+    expect((await service.relink(key, other)).state).toBe('ok');
+  });
+
+  it('refuses a file that is not a video the application reads as it is, or is another kind', async () => {
+    const { service, link } = setup();
+    const key = await link(await original('a.mp4'));
+    const notMedia = path.join(originals, 'x.mp4');
+    await writeFile(notMedia, 'nothing');
+    await expect(service.relink(key, notMedia)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+    await expect(service.relink(`link-${'1'.repeat(32)}`, notMedia)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+});
+
+describe('accepting a changed file', () => {
+  it('registers the changed file again and keeps the key, and asks for what was made from the old content to go', async () => {
+    const { service, link, forgotten } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await writeFile(file, makeMp4({ samples: [{ size: 6000, duration: 80, key: true }] }));
+    now += 3000;
+    expect((await service.status([key]))[0]!.state).toBe('changed');
+    const after = await service.acceptChange(key);
+    expect(after).toMatchObject({ state: 'ok', note: null });
+    expect(forgotten).toEqual([key]);
+  });
+
+  it('refuses a changed file that now has to be converted', async () => {
+    const { service, link } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    await writeFile(file, 'it is not a video any more');
+    now += 3000;
+    await expect(service.acceptChange(key)).rejects.toMatchObject({ code: 'UNSUPPORTED_TYPE' });
+  });
+});
+
+describe('copying and removing', () => {
+  it('copies only a linked file that is there as linked, and only once', async () => {
+    const { service, link, jobs } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    expect(await service.copyableOriginal(key)).toBe(await realpathOf(file));
+    jobs.start({
+      file: await service.copyableOriginal(key),
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { mode: 'each' },
+    });
+    await jobs.idle();
+    await expect(service.copyableOriginal(key)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    // And not one that changed or is gone.
+    const other = await original('b.mp4', 4000);
+    const gone = await link(other);
+    await rm(other);
+    now += 3000;
+    await expect(service.copyableOriginal(gone)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('removes a link, not the file, and says where files are for the file manager', async () => {
+    const { assets, service, link } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    const before = await readFile(file);
+    expect(await service.locate(key)).toBe(await realpathOf(file));
+    await service.removeLink(key);
+    expect(await assets.list()).toEqual([]);
+    expect(await readFile(file)).toEqual(before);
+    await expect(service.removeLink(key)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await stat(file)).isFile()).toBe(true);
+    // A file the library holds is found in the library folder.
+    const held = path.join(originals, 'held.mp4');
+    await writeFile(held, makeMp4({ samples: [{ size: 3500, duration: 40, key: true }] }));
+    const info = await assets.addFile(held, ['mp4']);
+    expect((await service.locate(info.sha256)).startsWith(folder)).toBe(true);
+  });
+});
+
+async function realpathOf(file: string): Promise<string> {
+  const { realpath } = await import('node:fs/promises');
+  return realpath(file);
+}

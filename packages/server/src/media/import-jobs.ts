@@ -18,7 +18,6 @@ import path from 'node:path';
 import { ASSET_TYPES, judgeMedia, measuredPixelsPerSecond } from '@ord/core';
 import type {
   AssetInfo,
-  AssetType,
   ConvertQuality,
   FfmpegInfo,
   ImportDone,
@@ -37,6 +36,7 @@ import { runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
+import { linkTypeOf, hasIndex } from './link-type.ts';
 import { fingerprintOf } from './link-registry.ts';
 
 /** What to import: the file at `file`, copied into the library, or converted when it cannot be read as it is. */
@@ -306,7 +306,7 @@ export class ImportJobs {
       sounds: request.sounds,
     });
     // The page reads containers a part at a time through their index.
-    if (type !== 'wav' && type !== 'mp3' && type !== 'ogg' && type !== 'flac') {
+    if (hasIndex(type)) {
       this.#report(job.id, 'indexing', null, null);
       try {
         await untilAborted(assets.media.index(request.file, key, true), job.controller.signal);
@@ -406,28 +406,6 @@ export class ImportJobs {
       asset,
       speed: measuredPixelsPerSecond(facts, request.quality, request.size === 'half', elapsed),
     };
-  }
-}
-
-/** The kind of file the library keeps a linked file of this container as; null for one it does not link. */
-function linkTypeOf(facts: MediaFacts): AssetType | null {
-  switch (facts.container) {
-    case 'mp4':
-    case 'm4v':
-      return 'mp4';
-    case 'mov':
-    case 'm4a':
-    case 'webm':
-    case 'wav':
-    case 'mp3':
-    case 'ogg':
-    case 'flac':
-      return facts.container;
-    case 'matroska':
-    case 'mka':
-      return 'mkv';
-    default:
-      return null;
   }
 }
 

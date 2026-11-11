@@ -251,7 +251,7 @@ describe('the state of a linked file', () => {
     await writeFile(file, makeMp4({ samples: [{ size: 4000, duration: 40, key: true }] }));
     now += 3000;
     expect((await assets.links.look(key)).state).toBe('changed');
-    await assets.links.acceptChange(key);
+    await assets.links.acceptChange(key, { type: 'mp4', durationMs: 40 });
     now += 3000;
     expect((await assets.links.look(key)).state).toBe('ok');
     expect(forgotten).toEqual([key]);
@@ -285,7 +285,7 @@ describe('relinking and copying', () => {
     await rename(file, moved);
     now += 3000;
     expect((await assets.links.look(key)).state).toBe('offline');
-    await assets.links.relink(key, moved);
+    await assets.links.relink(key, moved, { type: 'mp4', durationMs: 40 });
     now += 3000;
     expect((await assets.links.look(key)).state).toBe('ok');
     expect((await assets.links.link(key))!.name).toBe('moved.mp4');
@@ -447,8 +447,8 @@ describe('the original is never touched', () => {
 
     // Registering again, relinking, accepting, copying, removing, and the registry's own cleanups.
     const again = await link(jobs, file);
-    await assets.links.relink(again, other);
-    await assets.links.acceptChange(again);
+    await assets.links.relink(again, other, { type: 'mp4', durationMs: 40 });
+    await assets.links.acceptChange(again, { type: 'mp4', durationMs: 40 });
     await assets.links.setCopy(again, 'a'.repeat(64));
     await assets.links.remove(again);
     await assets.links.removeUnused([otherKey]);

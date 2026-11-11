@@ -36,6 +36,7 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
     peaks: {} as PeaksStore,
     imports: imports as unknown as ImportJobs,
     mediaFiles: mediaFiles as unknown as MediaService,
+    showInFolder: vi.fn(),
     showOpenDialog: vi.fn(async () => chosen),
   });
   return { handlers, mediaFiles, imports };
