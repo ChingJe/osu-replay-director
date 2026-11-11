@@ -8,7 +8,7 @@ import type { AssetInfo, AssetRef, PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
 import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
-import { mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
+import { mediaKind, mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
@@ -171,5 +171,17 @@ describe('withMedia and withoutMedia', () => {
   it('takes a file out', () => {
     expect(withoutMedia([ref(PICTURE, 'a'), ref(SPARE, 'b')], PICTURE)).toEqual([ref(SPARE, 'b')]);
     expect(withoutMedia([ref(PICTURE, 'a')], SPARE)).toEqual([ref(PICTURE, 'a')]);
+  });
+});
+
+describe('what kind a file is', () => {
+  it('calls every sound file a sound, an M4A too, and a movie a video', () => {
+    for (const type of ['mp3', 'ogg', 'wav', 'flac', 'm4a'] as const) {
+      expect(mediaKind(type), type).toBe('Sound');
+    }
+    for (const type of ['mp4', 'mov', 'webm', 'mkv'] as const)
+      expect(mediaKind(type), type).toBe('Video');
+    for (const type of ['png', 'jpeg', 'webp', 'gif'] as const)
+      expect(mediaKind(type), type).toBe('Picture');
   });
 });

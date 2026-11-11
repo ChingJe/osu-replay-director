@@ -4,7 +4,7 @@
  * once, with how much of the project uses it.
  */
 
-import { AUDIO_TYPES, BUILTIN_STYLES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
+import { BUILTIN_STYLES, SOUND_TYPES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
 import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -68,7 +68,7 @@ export function mediaRows(
 
 /** What kind of file a file of `type` is, as the Media tab says it. */
 export function mediaKind(type: AssetRef['type']): 'Picture' | 'Video' | 'Sound' {
-  if ((AUDIO_TYPES as readonly string[]).includes(type)) return 'Sound';
+  if ((SOUND_TYPES as readonly string[]).includes(type)) return 'Sound';
   return (VIDEO_TYPES as readonly string[]).includes(type) ? 'Video' : 'Picture';
 }
 
