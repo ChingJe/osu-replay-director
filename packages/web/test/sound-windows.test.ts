@@ -61,7 +61,7 @@ async function file(options: {
   packets: number;
   priming?: number;
   startUs?: number;
-  codec?: 'aac' | 'flac' | 'opus' | 'vorbis';
+  codec?: 'aac' | 'flac' | 'opus' | 'vorbis' | 'mp3';
   outputFrames?: number;
 }) {
   const { packets } = options;
@@ -142,6 +142,18 @@ describe('sound windows', () => {
     // What is decoded stops where the window ends.
     expect(made.fed[1]!.at(-1)).toBe(PER_WINDOW * 2 - 1);
     expect(made.fed[0]!.at(-1)).toBe(PER_WINDOW - 1);
+  });
+
+  it('start MP3 far enough back for its bit reservoir (511 bytes), and Opus a second back', async () => {
+    const mp3 = await file({ packets: PER_WINDOW * 2, codec: 'mp3' });
+    const made = fake();
+    await new SoundWindows(mp3, 0, made.make).window(1);
+    // The packets are 4 bytes: 128 of them hold the 511 bytes, and two more are the overlap.
+    expect(made.fed[0]![0]).toBe(PER_WINDOW - 128 - 2);
+    const opus = await file({ packets: PER_WINDOW * 2, codec: 'opus' });
+    const again = fake();
+    await new SoundWindows(opus, 0, again.make).window(1);
+    expect(again.fed[0]![0]).toBe(PER_WINDOW - Math.ceil(RATE / PACKET));
   });
 
   it('drop the codec delay, so the track plays from its first kept sample', async () => {

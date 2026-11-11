@@ -114,25 +114,33 @@ function droppedByDecoder(track: SoundIndexTrack): number {
   return head.length >= 12 ? head[10]! | (head[11]! << 8) : 0;
 }
 
-/** The samples of preroll a codec needs before a window, as packets, or as milliseconds for Opus. */
-function prerollOf(track: SoundIndexTrack): { packets: number; frames: number } {
+/**
+ * What a decoder started in the middle of a stream needs to have seen before the first sample it
+ * is kept for: whole packets (AAC's and Vorbis' overlap with the packet before), bytes of packets
+ * (MP3's bit reservoir, which a frame may point 511 bytes back into), and time (Opus' and CELT's
+ * state, which only converges: the file's seek pre-roll is the least, and the longer it is the
+ * closer the window is to a decode from the start).
+ */
+function prerollOf(track: SoundIndexTrack): { packets: number; bytes: number; frames: number } {
   switch (track.codec) {
     case 'aac':
     case 'vorbis':
+      return { packets: 2, bytes: 0, frames: 0 };
     case 'mp3':
-      return { packets: 2, frames: 0 };
+      return { packets: 2, bytes: 511, frames: 0 };
     case 'opus':
-      // The file's seek pre-roll, 80 ms when it gives none.
       return {
         packets: 0,
-        frames: Math.ceil(
-          ((track.prerollUs > 0 ? track.prerollUs : 80_000) * track.sampleRate) / 1e6,
-        ),
+        bytes: 0,
+        frames: Math.ceil((Math.max(track.prerollUs, OPUS_PREROLL_US) * track.sampleRate) / 1e6),
       };
     default:
-      return { packets: 0, frames: 0 };
+      return { packets: 0, bytes: 0, frames: 0 };
   }
 }
+
+/** How much sound an Opus decoder hears before the first sample it is kept for (see {@link prerollOf}). */
+const OPUS_PREROLL_US = 1_000_000;
 
 /** The bytes of one sample of a PCM format. */
 const PCM_WIDTH = { u8: 1, s16: 2, s24: 3, s32: 4, f32: 4, f64: 8 } as const;
@@ -320,6 +328,17 @@ export class SoundWindows {
     return join(parts, track.channels);
   }
 
+  /** The packet that many bytes of packets before `packet` begin at (`packet` itself for none). */
+  private async packetBefore(packet: number, bytes: number): Promise<number> {
+    let found = packet;
+    for (let have = 0; found > 0 && have < bytes;) {
+      found--;
+      const page = await this.file.soundPage(this.index, this.pageOf(found));
+      have += page.sizes[found - page.first]!;
+    }
+    return found;
+  }
+
   private pageOf(packet: number): number {
     const { pages } = this.track;
     let low = 0;
@@ -337,6 +356,7 @@ export class SoundWindows {
     const { track } = this;
     const preroll = prerollOf(track);
     let packet = await packetOf(this.file, this.index, Math.max(0, n0 - preroll.frames));
+    packet = await this.packetBefore(packet, preroll.bytes);
     packet = Math.max(0, packet - preroll.packets);
     const blocks: Float32Array[][] = [];
     let failure: unknown = null;
