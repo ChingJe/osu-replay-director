@@ -7,6 +7,7 @@ import { parseOsr } from '@ord/core';
 import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
+import { expect } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { programClipsOf } from './edit-timeline.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
@@ -138,6 +139,10 @@ export async function runExport(
   job: ExportJob,
   timeoutMs = 600_000,
 ): Promise<ExportQueueItem> {
+  if (process.env.ORD_FINGERPRINT_DIR) {
+    // The sound is kept as samples too, for the comparison (the storage the two windows share).
+    await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
+  }
   const queued = await invoke(page, 'export.enqueue', { job });
   return exportEnd(page, queued.id, timeoutMs);
 }
@@ -154,7 +159,7 @@ export async function exportEnd(
     const item = state.items.find((candidate) => candidate.id === id);
     if (!item) throw new Error('The job left the queue');
     if (item.state === 'done' || item.state === 'failed' || item.state === 'cancelled') {
-      if (item.state === 'done') await keepDrawnHashes(page, item);
+      if (item.state === 'done') await keepFingerprint(page, item);
       return item;
     }
     if (Date.now() > until) throw new Error(`The export did not end in time (${item.state})`);
@@ -300,7 +305,7 @@ function renderWindowOf(page: Page): Page {
 export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise<string> {
   const renderWindow = renderWindowOf(page);
   const hash = await renderWindow.evaluate(
-    (id) => window.__ordTestExports?.exports[id]?.audioHash ?? null,
+    (id) => window.__ordTestExports?.exports[id]?.audio.mix?.hash ?? null,
     item.id,
   );
   if (hash === null)
@@ -360,17 +365,57 @@ export function exportedClips(item: ExportQueueItem): ProgramClip[] {
   return programClipsOf(item.job.timeline);
 }
 
+/** The names a finished export's fingerprint files were given, by their base name (to number repeats). */
+const fingerprintNames = new Map<string, number>();
+
+/** A stage name (`mix`, `media:<hash>`) as part of a file name. */
+const slug = (stage: string): string => stage.replace(/[^A-Za-z0-9._-]/g, '-');
+
 /**
- * With `ORD_DRAWN_HASHES_DIR` set, writes the drawn pixels' hashes of every finished export to
- * `<folder>/<file name>.json`, so that two builds can be compared frame by frame (for example a
- * change that must not change any picture, against the main branch).
+ * With `ORD_FINGERPRINT_DIR` set, writes a fingerprint of every finished export to the folder, so
+ * that two builds can be compared (`scripts/compare-fingerprints.mjs`): `<test file>--<export
+ * file>.json` holds the hash of every drawn frame's pixels (read back before they were encoded)
+ * and, for each sound the export mixed (`mix`, and `media:<hash>` for each media file's sound),
+ * its hash, format and a file `<same name>.<stage>.f32` of its samples (planar 32-bit floats,
+ * little-endian, channel after channel).
  */
-async function keepDrawnHashes(page: Page, item: ExportQueueItem): Promise<void> {
-  const folder = process.env.ORD_DRAWN_HASHES_DIR;
+async function keepFingerprint(page: Page, item: ExportQueueItem): Promise<void> {
+  const folder = process.env.ORD_FINGERPRINT_DIR;
   if (!folder) return;
   await mkdir(folder, { recursive: true });
-  const hashes = await drawnFrameHashes(page, item);
-  await writeFile(path.join(folder, `${item.fileName}.json`), `${JSON.stringify(hashes)}\n`);
+  const frames = await drawnFrameHashes(page, item);
+  const taken = await renderWindowOf(page).evaluate((id) => {
+    const found = window.__ordTestExports?.exports[id];
+    const kept: Record<string, string> = {};
+    for (const [stage, sound] of Object.entries(found?.audioPcm ?? {})) {
+      const total = sound.channels.reduce((sum, channel) => sum + channel.length, 0);
+      const bytes = new Uint8Array(total * 4);
+      let at = 0;
+      for (const channel of sound.channels) {
+        bytes.set(new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength), at);
+        at += channel.byteLength;
+      }
+      let text = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      kept[stage] = btoa(text);
+    }
+    return { audio: found?.audio ?? {}, kept };
+  }, item.id);
+  const base = `${path.basename(expect.getState().testPath ?? 'test').replace(/\.e2e\.ts$/, '')}--${item.fileName}`;
+  const repeat = (fingerprintNames.get(base) ?? 0) + 1;
+  fingerprintNames.set(base, repeat);
+  const name = repeat === 1 ? base : `${base}~${repeat}`;
+  const audio: Record<string, unknown> = {};
+  for (const [stage, facts] of Object.entries(taken.audio)) {
+    const data = taken.kept[stage];
+    const file = data === undefined ? null : `${name}.${slug(stage)}.f32`;
+    if (data !== undefined) await writeFile(path.join(folder, file!), Buffer.from(data, 'base64'));
+    audio[stage] = { ...facts, file };
+  }
+  const text = JSON.stringify({ format: 'osu-replay-director/fingerprint', frames, audio });
+  await writeFile(path.join(folder, `${name}.json`), `${text}\n`);
 }
 
 /**

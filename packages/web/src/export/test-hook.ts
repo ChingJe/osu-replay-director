@@ -4,10 +4,17 @@
  * (see `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
+import type { Pcm } from './audio/mix-types.ts';
 import type { LoadedExport } from './export-load.ts';
 
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
 const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
+
+/** The storage key a test sets to 1 to have the sound of an export kept as samples, not only hashed. */
+const KEEP_AUDIO_KEY = 'ordTestKeepAudio';
+
+/** The most bytes of samples kept for one export (a sound over it is only hashed). */
+const KEEP_AUDIO_BYTES = 256 * 1024 * 1024;
 
 /** The storage key a test sets to 1 to have ffmpeg's frames read back as `rgba`, not packed as YUV. */
 const RGBA_FRAMES_KEY = 'ordTestRgbaFrames';
@@ -31,7 +38,7 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
     finalPp: loaded.widgets.performance?.finalPp ?? null,
     frameHashes: [],
     pictures: {},
-    audioHash: null,
+    audio: {},
   });
   window.__ordTestExports ??= { exports: {} };
   window.__ordTestExports.exports[id] = snapshot;
@@ -95,19 +102,38 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
 }
 
 /**
- * Keeps a hash of the mixed audio of job `id` (every channel's samples, before they are encoded):
- * the tests compare the sound mixed, which a lossy encoder would not show exactly. Does nothing
- * outside test builds.
+ * Keeps a fingerprint of a sound of job `id` under the name `stage`: the hash of every channel's
+ * samples, and the samples themselves when the test asked for them (`ordTestKeepAudio` in the
+ * storage the two windows share). The stages are `mix`, the finished mix before it is encoded,
+ * and `media:<hash>` for the sound each media file hands to the mixer: the tests compare the
+ * sound, which a lossy encoder would not show exactly. Does nothing outside test builds.
  */
-export function recordAudioHash(id: string, channels: readonly Float32Array[]): void {
+export function recordAudioHash(id: string, stage: string, pcm: Pcm): void {
   if (!__ORD_TEST_HOOKS__) return;
   const snapshot = window.__ordTestExports?.exports[id];
   if (!snapshot) return;
-  snapshot.audioHash = channels
-    .map((channel) =>
-      hashBytes(new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength)),
-    )
-    .join('');
+  const frames = pcm.channels[0]?.length ?? 0;
+  snapshot.audio[stage] = {
+    hash: pcm.channels
+      .map((channel) =>
+        hashBytes(new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength)),
+      )
+      .join(''),
+    sampleRate: pcm.sampleRate,
+    channels: pcm.channels.length,
+    frames,
+  };
+  if (localStorage.getItem(KEEP_AUDIO_KEY) !== '1') return;
+  snapshot.audioPcm ??= {};
+  const kept = Object.values(snapshot.audioPcm).reduce(
+    (sum, entry) => sum + entry.channels.length * (entry.channels[0]?.length ?? 0) * 4,
+    0,
+  );
+  if (kept + pcm.channels.length * frames * 4 > KEEP_AUDIO_BYTES) return;
+  snapshot.audioPcm[stage] = {
+    sampleRate: pcm.sampleRate,
+    channels: pcm.channels.map((c) => c.slice()),
+  };
 }
 
 /** Two 32-bit FNV-1a hashes of the bytes' 32-bit words (in two orders), as 16 hex digits. */

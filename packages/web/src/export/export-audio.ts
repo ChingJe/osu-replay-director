@@ -77,6 +77,8 @@ export interface ExportAudioOptions {
   /** 0–1 while mixing. */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
+  /** Told the sound each media file hands to the mixer, by the file's hash (the tests' baselines). */
+  onMediaSound?: (hash: string, sound: Pcm) => void;
 }
 
 /** The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as long as the video. */
@@ -106,6 +108,10 @@ export async function exportAudio(
   });
   const samples = await decodeSamples(plan);
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);
+  for (const [hash, file] of mixed.files) {
+    const sound = mixed.sounds.get(file.sample);
+    if (sound !== undefined) options.onMediaSound?.(hash, sound);
+  }
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
   const known = job.timeline.master.normalize

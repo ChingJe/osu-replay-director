@@ -120,8 +120,9 @@ async function runJob(work: ExportWork): Promise<void> {
       onProgress: () => {
         void report().catch(() => {});
       },
+      onMediaSound: (hash, sound) => recordAudioHash(id, `media:${hash}`, sound),
     });
-    recordAudioHash(id, pcm.channels);
+    recordAudioHash(id, 'mix', pcm);
     renderer = await createFrameRenderer(loaded);
     await encoder.writeAudio(pcm);
     meter.enter('video');

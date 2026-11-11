@@ -94,8 +94,17 @@ interface OrdExportSnapshot {
   readonly frameHashes: string[];
   /** The pictures (PNG data URLs) of the frames `__ordTestKeepFrames` lists, by frame index. */
   pictures?: Record<number, string>;
-  /** A hash of the mixed audio (48 kHz float PCM, before it is encoded); null until it is mixed. */
-  audioHash: string | null;
+  /**
+   * The fingerprints of the sounds the export mixed, by stage: `mix` (the finished mix, 48 kHz
+   * float PCM, before it is encoded) and `media:<hash>` (the sound a media file handed to the
+   * mixer); filled in as they are mixed.
+   */
+  readonly audio: Record<
+    string,
+    { hash: string; sampleRate: number; channels: number; frames: number }
+  >;
+  /** The samples of those stages, when `__ordTestKeepAudio` asked for them. */
+  audioPcm?: Record<string, { sampleRate: number; channels: Float32Array[] }>;
 }
 
 /** The studio's preview as the test build's hook reports it (see `studio/preview/test-hook.ts`). */
