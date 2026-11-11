@@ -39,6 +39,11 @@ export interface AudioConfig {
   sampleRate: number | null;
   /** The channel count of the configuration; null when it says to read it from the stream. */
   channels: number | null;
+  /**
+   * Whether the configuration signals SBR in an extension after an LC configuration (backward
+   * compatible HE-AAC signalling); `objectType` is then still the core's.
+   */
+  signalsSbr: boolean;
 }
 
 /** The channel counts of the channel configurations 1 to 7. */
@@ -66,23 +71,52 @@ export function parseAudioConfig(config: Uint8Array): AudioConfig | null {
     }
     const channels =
       channelConfig >= 1 && channelConfig <= 7 ? AAC_CHANNELS[channelConfig - 1]! : null;
-    return { objectType, sampleRate, channels };
+    return { objectType, sampleRate, channels, signalsSbr: signalsSbr(bits, objectType) };
   } catch {
     return null;
   }
 }
 
-/** The audio object types that are read as they are: LC, HE-AAC and HE-AAC v2. */
-const DIRECT_AAC: ReadonlySet<number> = new Set([2, 5, 29]);
+/**
+ * Whether the rest of an `AudioSpecificConfig` (after the object type, rate and channels) holds
+ * the SBR extension of ISO/IEC 14496-3 (sync extension 0x2b7, object type 5, SBR flag set), for
+ * the plain AAC object types whose configuration is a frame length flag, a core coder flag and an
+ * extension flag. Anything else (a configuration that does not say) is not taken to signal it.
+ */
+function signalsSbr(bits: BitReader, objectType: number): boolean {
+  if (![1, 2, 3, 4, 6, 7].includes(objectType)) return false;
+  try {
+    bits.u(1);
+    if (bits.u(1) === 1) bits.u(14);
+    bits.u(1);
+    if (bits.u(11) !== 0x2b7) return false;
+    const type = bits.u(5);
+    return type === 5 && bits.u(1) === 1;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The audio object types that are read as they are: LC. HE-AAC (SBR) and HE-AAC v2 (SBR and
+ * parametric stereo) are not: a decoder may give their core rate and channels, as which this
+ * application would play them, and none can be tried here; they are converted.
+ */
+const DIRECT_AAC: ReadonlySet<number> = new Set([2]);
+
+/** The object type to judge an AAC configuration by: an LC configuration that signals SBR is HE-AAC. */
+export function aacJudgedType(config: AudioConfig): number {
+  return config.signalsSbr && config.objectType !== 29 ? 5 : config.objectType;
+}
 
 function aacInfo(objectType: number | null): SoundCodecInfo {
   switch (objectType) {
     case 2:
       return { codec: 'aac', name: 'AAC LC', direct: true };
     case 5:
-      return { codec: 'aac', name: 'HE-AAC', direct: true };
+      return { codec: 'aac', name: 'HE-AAC', direct: false };
     case 29:
-      return { codec: 'aac', name: 'HE-AAC v2', direct: true };
+      return { codec: 'aac', name: 'HE-AAC v2', direct: false };
     case 1:
       return { codec: 'aac', name: 'AAC Main', direct: false };
     case null:
@@ -158,7 +192,7 @@ function mp3Info(): SoundCodecInfo {
 export function matroskaSoundCodec(id: string, config: Uint8Array | null): SoundCodecInfo {
   if (id.startsWith('A_AAC')) {
     const parsed = config === null ? null : parseAudioConfig(config);
-    if (parsed !== null) return aacInfo(parsed.objectType);
+    if (parsed !== null) return aacInfo(aacJudgedType(parsed));
     // Without a configuration the codec id says what it can: `A_AAC/MPEG4/LC`, `.../SBR`.
     if (id.endsWith('/LC')) return aacInfo(2);
     if (id.endsWith('/SBR')) return aacInfo(5);

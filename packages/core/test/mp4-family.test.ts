@@ -172,9 +172,34 @@ describe('MP4 family: tracks', () => {
       'MP3',
       'AAC',
     ]);
-    expect(sounds.map((sound) => sound.info.direct)).toEqual([true, true, false, true, true]);
+    // Only LC is read as it is: HE-AAC is converted (a decoder may give its core rate).
+    expect(sounds.map((sound) => sound.info.direct)).toEqual([true, false, false, true, true]);
     // HE-AAC gives the rate of its output.
     expect(sounds[1]?.sampleRate).toBe(48000);
+  });
+
+  it('tells the HE-AAC an LC configuration signals in its extension, and is not misled by one that has none', () => {
+    // Bits to bytes: LC, 24 kHz, stereo, no core coder, then the SBR extension (sync 0x2b7,
+    // object type 5, SBR present, output rate index 3) or nothing.
+    const bytes = (bits: string): Uint8Array => {
+      const padded = bits.padEnd(Math.ceil(bits.length / 8) * 8, '0');
+      return Uint8Array.from({ length: padded.length / 8 }, (_, i) =>
+        Number.parseInt(padded.slice(i * 8, i * 8 + 8), 2),
+      );
+    };
+    const lc = '00010' + '0110' + '0010' + '000';
+    const signalled = bytes(`${lc}01010110111` + '00101' + '1' + '0011');
+    const notPresent = bytes(`${lc}01010110111` + '00101' + '0' + '0011');
+    const { reader, movie } = open({
+      sounds: [
+        { entry: 'mp4a', esds: { objectType: 0x40, config: signalled } },
+        { entry: 'mp4a', esds: { objectType: 0x40, config: notPresent } },
+        { entry: 'mp4a', esds: { objectType: 0x40, config: bytes(lc) } },
+      ],
+    });
+    const sounds = mp4Sounds(reader, movie);
+    expect(sounds.map((sound) => sound.info.name)).toEqual(['HE-AAC', 'AAC LC', 'AAC LC']);
+    expect(sounds.map((sound) => sound.info.direct)).toEqual([false, true, true]);
   });
 
   it('tells PCM, and the codecs that are converted', () => {

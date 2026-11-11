@@ -365,6 +365,23 @@ describe('the asset library', () => {
       code: 'UNSUPPORTED_TYPE',
       message: expect.stringMatching(/converted/),
     });
+    // HE-AAC is converted too: a decoder may give its core rate, and it is not played as that.
+    const heAac = makeMp4({
+      samples,
+      sounds: [
+        {
+          entry: 'mp4a',
+          channels: 2,
+          sampleRate: 48_000,
+          esds: { objectType: 0x40, config: aacConfig(5, 48_000, 2) },
+          packets: 4,
+        },
+      ],
+    });
+    await expect(refusal('he.mp4', heAac)).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+      message: expect.stringMatching(/HE-AAC.*converted/),
+    });
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 

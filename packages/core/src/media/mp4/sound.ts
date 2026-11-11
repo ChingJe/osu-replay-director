@@ -7,7 +7,7 @@
 
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
-import { mp4SoundCodec, parseAudioConfig } from '../sound-codecs.ts';
+import { aacJudgedType, mp4SoundCodec, parseAudioConfig } from '../sound-codecs.ts';
 import type { PcmLayout, SoundCodecInfo } from '../sound-codecs.ts';
 import { child } from './boxes.ts';
 import type { Box } from './boxes.ts';
@@ -136,7 +136,7 @@ export function soundEntry(reader: VideoReader, entry: Box, name: string | null)
       objectType = parsed.objectType;
       const config = parsed.config === null ? null : parseAudioConfig(parsed.config);
       if (config !== null) {
-        audioType = config.objectType;
+        audioType = aacJudgedType(config);
         channels = config.channels ?? channels;
         sampleRate = config.sampleRate ?? sampleRate;
       }

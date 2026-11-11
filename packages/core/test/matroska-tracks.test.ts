@@ -103,7 +103,8 @@ describe('Matroska: H.264 and sound tracks', () => {
       false,
       false,
       false,
-      true,
+      // HE-AAC is converted.
+      false,
       true,
     ]);
     expect(sounds[0]).toMatchObject({
