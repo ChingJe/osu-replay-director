@@ -67,6 +67,7 @@ export const ID = {
   blockGroup: 0xa0,
   block: 0xa1,
   blockDuration: 0x9b,
+  discardPadding: 0x75a2,
   referenceBlock: 0xfb,
   cues: 0x1c53bb6b,
   chapters: 0x1043a770,

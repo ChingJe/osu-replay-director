@@ -163,6 +163,18 @@ describeWithLocalData(
       }
     });
 
+    it('counts the sound of an Opus file to its end, less the padding of its last packet', () => {
+      // 2 seconds and 3 seconds of sound at 48 kHz, as ffmpeg encoded them.
+      for (const [name, seconds] of [
+        ['vp9-opus.webm', 2],
+        ['av1-opus.webm', 2],
+        ['opus.mka', 3],
+      ] as const) {
+        const sound = indexOf(path.join(folder, name)).header.sounds[0]!;
+        expect(sound.outputFrames - sound.primingFrames, name).toBe(seconds * 48000);
+      }
+    });
+
     it('turns a rotated file and reads the codec settings', () => {
       const rotated = indexOf(path.join(folder, 'rotated.mkv')).header.video!;
       expect(rotated.orientation).not.toBe(0);

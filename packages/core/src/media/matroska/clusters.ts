@@ -26,6 +26,8 @@ export interface BlockFrame {
   key: boolean;
   /** The duration the block gives (timestamp units), 0 for none. */
   duration: number;
+  /** The nanoseconds the block's `DiscardPadding` says to cut off the end of its sound, 0 for none. */
+  discard: number;
   /** Whether it was one of several frames in a laced block. */
   laced: boolean;
 }
@@ -98,6 +100,7 @@ function blockFrames(
   cluster: number,
   key: boolean | null,
   duration: number,
+  discard: number,
   options: ClusterOptions,
   onFrame: (frame: BlockFrame) => void,
 ): void {
@@ -118,6 +121,7 @@ function blockFrames(
       size: block.end! - data,
       key: isKey,
       duration,
+      discard,
       laced: false,
     });
     return;
@@ -134,6 +138,7 @@ function blockFrames(
       size,
       key: true,
       duration: step,
+      discard: 0,
       laced: true,
     });
     offset += size;
@@ -166,19 +171,21 @@ export function walkCluster(
           timestamp = uint(reader, item);
           break;
         case ID.simpleBlock:
-          blockFrames(reader, item, timestamp, null, 0, options, onFrame);
+          blockFrames(reader, item, timestamp, null, 0, 0, options, onFrame);
           break;
         case ID.blockGroup: {
           let block: Element | null = null;
           let referenced = false;
           let duration = 0;
+          let discard = 0;
           children(reader, item, (part) => {
             if (part.id === ID.block) block = part;
             else if (part.id === ID.referenceBlock) referenced = true;
             else if (part.id === ID.blockDuration) duration = uint(reader, part);
+            else if (part.id === ID.discardPadding) discard = uint(reader, part);
           });
           if (block !== null)
-            blockFrames(reader, block, timestamp, !referenced, duration, options, onFrame);
+            blockFrames(reader, block, timestamp, !referenced, duration, discard, options, onFrame);
           break;
         }
       }
