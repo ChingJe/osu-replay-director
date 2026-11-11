@@ -802,6 +802,88 @@ describe('when the loudness is measured', () => {
   });
 });
 
+/** The project of `setUp` with a clip of a media file on its first audio track (`muted`, `disabled`: how it is). */
+function withMediaClip(
+  current: { project: MixProject },
+  how: { muted?: boolean; disabled?: boolean } = {},
+): void {
+  const { timeline } = current.project;
+  const [first, ...rest] = timeline.audio;
+  const clip = { id: 'media-1', kind: 'media', disabled: how.disabled === true } as never;
+  current.project = {
+    ...current.project,
+    timeline: {
+      ...timeline,
+      audio: [{ ...first!, muted: how.muted === true, clips: [clip] }, ...rest],
+    },
+  };
+}
+
+describe('when play can start: the gain is known', () => {
+  const GUESS: LoudnessMeasurement = { integratedLufs: -18, samplePeak: 0.1 };
+
+  it('is when the song’s guess is there, for a mix of the song and the play’s sounds', async () => {
+    reset();
+    const { mix, heard } = setUp({ normalize: -14 });
+    expect(mix.gainKnown).toBe(false);
+    const refreshed = mix.refreshLoudness();
+    await until(() => decoding.waiting.size > 0);
+    expect(mix.gainKnown).toBe(false);
+    heard.estimate(GUESS);
+    expect(mix.gainKnown).toBe(true);
+    await decoded('song', 'hit');
+    await refreshed;
+  });
+
+  it('is when the mix is not normalised', () => {
+    reset();
+    expect(setUp({ normalize: null }).mix.gainKnown).toBe(true);
+  });
+
+  it('is when the mix worker fails, and stays so for the next project', async () => {
+    reset();
+    const { mix, heard, current, project } = setUp({ normalize: -14 });
+    expect(mix.gainKnown).toBe(false);
+    heard.fail(new Error('the worker died'));
+    expect(mix.gainKnown).toBe(true);
+    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    expect(mix.gainKnown).toBe(true);
+  });
+
+  it('is only once the mix is measured as it is, when a media file sounds in it: not for the guess', async () => {
+    reset();
+    const { mix, heard, current } = setUp({ normalize: -14 });
+    withMediaClip(current);
+    const refreshed = mix.refreshLoudness();
+    await until(() => decoding.waiting.size > 0);
+    heard.estimate(GUESS);
+    expect(mix.gainKnown).toBe(false);
+    await decoded('song', 'hit');
+    await refreshed;
+    await flush();
+    expect(mix.gainKnown).toBe(false);
+    heard.report({ integratedLufs: -22, samplePeak: 0.1 });
+    expect(mix.gainKnown).toBe(true);
+    // An edit is another project until its claim is keyed: nothing is known for it yet.
+    current.project = { ...current.project, timeline: { ...current.project.timeline } };
+    expect(mix.gainKnown).toBe(false);
+  });
+
+  it('does not count a media clip that is not heard: on a muted track, or switched off', async () => {
+    for (const how of [{ muted: true }, { disabled: true }]) {
+      reset();
+      const { mix, heard, current } = setUp({ normalize: -14 });
+      withMediaClip(current, how);
+      const refreshed = mix.refreshLoudness();
+      await until(() => decoding.waiting.size > 0);
+      heard.estimate(GUESS);
+      expect(mix.gainKnown).toBe(true);
+      await decoded('song', 'hit');
+      await refreshed;
+    }
+  });
+});
+
 describe('the loudness reading', () => {
   it('measures without a mixing, shows Measuring until the worker answers, then the result', async () => {
     reset();
