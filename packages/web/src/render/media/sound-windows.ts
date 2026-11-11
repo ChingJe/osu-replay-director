@@ -377,6 +377,7 @@ export class SoundWindows {
       },
     );
     let decodedFrom = -1;
+    let fedCount = 0;
     // The stored number of a Vorbis packet is where its output ends, so the first packet at or
     // after `n1` is the last one to feed: its output is the window's end. For every other codec
     // it is where the output begins, and that packet is not needed.
@@ -403,7 +404,9 @@ export class SoundWindows {
             timestamp: Math.round((page.times[i]! * 1e6) / track.sampleRate),
             data: await this.file.read(page.offsets[i]!, page.sizes[i]!),
           });
-          if (reached) {
+          fedCount++;
+          // A Vorbis decoder gives nothing for the packet it starts at: the one that ends the window is not the first fed.
+          if (reached && (!endsOutput || fedCount >= 2)) {
             fed = track.packets;
             break;
           }

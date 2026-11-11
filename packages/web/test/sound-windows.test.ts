@@ -202,6 +202,22 @@ describe('sound windows of a codec that numbers a packet by where its output end
   });
 });
 
+describe('sound windows of a Vorbis track too short for a preroll', () => {
+  it('give the sound of a track of two packets', async () => {
+    // The first packet gives nothing and the second gives all of it.
+    const opened = await file({ packets: 2, codec: 'vorbis', outputFrames: PACKET });
+    const window = (await new SoundWindows(opened, 0, fake({ overlap: true }).make).window(0))!;
+    expect(window.channels[0]!.length).toBe(PACKET);
+    expect(window.channels[0]!.every((value) => value === 0)).toBe(true);
+    // A track whose window ends inside the first packet still feeds a second one for its output.
+    const short = await file({ packets: 3, codec: 'vorbis', outputFrames: PACKET / 2 });
+    const made = fake({ overlap: true });
+    const half = (await new SoundWindows(short, 0, made.make).window(0))!;
+    expect(half.channels[0]!.length).toBe(PACKET / 2);
+    expect(made.fed[0]).toEqual([0, 1]);
+  });
+});
+
 describe('sound windows against what the decoder gives', () => {
   it('fail when the decoder gives another rate, another channel count or too few samples', async () => {
     const opened = await file({ packets: 8 });
