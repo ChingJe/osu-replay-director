@@ -7,10 +7,11 @@
  */
 
 import { stat } from 'node:fs/promises';
-import { Worker } from 'node:worker_threads';
+import type { Worker } from 'node:worker_threads';
 import { judgeMedia } from '@ord/core';
 import type { ApiErrorCode, FfmpegInfo, JudgeEnv, MediaFacts, MediaJudgement } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { endWorker, startWorker } from './worker-thread.ts';
 
 export interface InspectRequest {
   id: number;
@@ -104,13 +105,12 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
     const old = worker;
     worker = null;
     old?.removeAllListeners();
-    // A worker that is ending can still fail: that is nobody's business any more.
-    old?.on('error', () => {});
-    void old?.terminate();
+    // Ended once it is online: a worker ended while it starts can crash the process.
+    if (old !== null) void endWorker(old);
   }
 
   function start(): Worker {
-    const created = new Worker(workerFile);
+    const created = startWorker(workerFile);
     created.on('message', (reply: InspectReply) => {
       const job = running;
       if (job === null || job.request.id !== reply.id) return;

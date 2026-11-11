@@ -8,11 +8,12 @@
 import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
-import { Worker } from 'node:worker_threads';
+import type { Worker } from 'node:worker_threads';
 import { ASSET_KEY, RECORD_BYTES, headerLength, parseHeader } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { temporaryName } from './index-temporary.ts';
+import { endWorker, startWorker } from './worker-thread.ts';
 
 export interface IndexRequest {
   id: number;
@@ -121,8 +122,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     const old = worker;
     worker = null;
     old?.removeAllListeners();
-    old?.on('error', () => {});
-    const ended = old?.terminate() ?? Promise.resolve(0);
+    const ended = old === null ? Promise.resolve(0) : endWorker(old);
     if (job?.request.out) {
       const request = job.request as IndexRequest & { out: string };
       void ended.then(() => rm(temporaryOf(request), { force: true })).catch(() => undefined);
@@ -130,7 +130,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
   }
 
   function start(): Worker {
-    const created = new Worker(workerFile);
+    const created = startWorker(workerFile);
     created.on('message', (reply: IndexReply) => {
       const job = running;
       if (job === null || job.request.id !== reply.id) return;
