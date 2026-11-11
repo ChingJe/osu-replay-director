@@ -18,6 +18,7 @@ import path from 'node:path';
 import { ASSET_TYPES, judgeMedia, measuredPixelsPerSecond } from '@ord/core';
 import type {
   AssetInfo,
+  AssetType,
   ConvertQuality,
   FfmpegInfo,
   ImportDone,
@@ -36,11 +37,15 @@ import { runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
+import { fingerprintOf } from './link-registry.ts';
 
 /** What to import: the file at `file`, copied into the library, or converted when it cannot be read as it is. */
 export interface ImportRequest {
   file: string;
-  store: 'copy';
+  /** Copy the file into the library, or link to it where it is (a file read as it is, not one still being written). */
+  store: 'copy' | 'link';
+  /** For "Copy into library": the key of the linked file `file` is the original of; the copy then stands for the link. */
+  copyOf?: string;
   /** The quality, size and sound tracks of a conversion (a file read as it is ignores them). */
   quality: ConvertQuality;
   size: 'full' | 'half';
@@ -203,59 +208,114 @@ export class ImportJobs {
   ): Promise<{ asset: AssetInfo; speed: number | null }> {
     if (this.#closed) throw new OrdError('CANCELLED', 'The application is closing.');
     const { signal } = job.controller;
-    const decided = await this.#disk.run(async () => {
-      let size: number;
-      try {
-        size = (await stat(request.file)).size;
-      } catch (error) {
-        throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    // Reading the file's structure, and what takes the disk of the choices that are not a conversion.
+    const planned = await this.#disk.run(() => this.#plan(job, request), signal);
+    if (planned.convert === null) return { asset: planned.asset, speed: null };
+    return this.#convert(job, request, planned.convert);
+  }
+
+  /** Inspects and judges the file, then copies or links it; a file that has to be converted is handed back. */
+  async #plan(
+    job: Job,
+    request: ImportRequest,
+  ): Promise<
+    | { asset: AssetInfo; convert: null }
+    | {
+        asset: null;
+        convert: { facts: MediaFacts; info: FfmpegInfo; bytes: number; label: string };
       }
-      const inspected = await this.#options.inspector.inspect(request.file);
-      const info = await this.#ffmpegFor(inspected.facts);
-      const judgement = judgeMedia(inspected.facts, {
-        ffmpeg: judgingFfmpeg(info),
-        bytes: size,
-        local: true,
-        prefs: { linkAboveBytes: 0, sounds: 'each', quality: request.quality },
-        pageUnsupported: { video: false, sounds: [] },
-        convertPixelsPerSecond: null,
-      });
-      if (judgement.outcome === 'refused') {
-        throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
+  > {
+    const { signal } = job.controller;
+    let size: number;
+    try {
+      size = (await stat(request.file)).size;
+    } catch (error) {
+      throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    }
+    const inspected = await this.#options.inspector.inspect(request.file);
+    const info = await this.#ffmpegFor(inspected.facts);
+    const judgement = judgeMedia(inspected.facts, {
+      ffmpeg: judgingFfmpeg(info),
+      bytes: size,
+      local: true,
+      prefs: { linkAboveBytes: 0, sounds: 'each', quality: request.quality },
+      pageUnsupported: { video: false, sounds: [] },
+      convertPixelsPerSecond: null,
+    });
+    if (judgement.outcome === 'refused') {
+      throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
+    }
+    if (judgement.outcome === 'blocked') {
+      throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));
+    }
+    if (judgement.outcome === 'convert') {
+      if (request.store === 'link') {
+        throw new OrdError('BAD_REQUEST', 'This file has to be converted, so it cannot be linked.');
       }
-      if (judgement.outcome === 'blocked') {
-        throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));
-      }
-      if (judgement.outcome === 'convert') {
-        const estimate =
-          judgement.conversion?.estimates[request.quality][
-            request.size === 'half' ? 'half' : 'full'
-          ];
-        return {
-          copied: null,
-          convert: {
-            facts: inspected.facts,
-            info,
-            bytes: (estimate?.bytes ?? size) * CONVERTED_ROOM,
-          },
-        };
-      }
-      await requireSpace(this.#options.folder(), size, this.#options.freeSpace);
-      const report = this.#stageReporter(job.id, 'copying');
-      let stage: ImportStage = 'copying';
-      const asset = await this.#options.assets.addFile(request.file, ASSET_TYPES, {
-        signal,
-        progress: (next, ratio) => {
-          if (next !== stage) {
-            stage = next;
-            this.#report(job.id, next, ratio, null);
-          } else if (next === 'copying') report(ratio);
+      const estimate =
+        judgement.conversion?.estimates[request.quality][request.size === 'half' ? 'half' : 'full'];
+      return {
+        asset: null,
+        convert: {
+          facts: inspected.facts,
+          info,
+          bytes: (estimate?.bytes ?? size) * CONVERTED_ROOM,
+          label: judgement.conversion?.label ?? '',
         },
-      });
-      return { copied: asset, convert: null };
-    }, signal);
-    if (decided.copied !== null) return { asset: decided.copied, speed: null };
-    return this.#convert(job, request, decided.convert!);
+      };
+    }
+    if (request.store === 'link') {
+      return { asset: await this.#link(job, request, inspected.facts), convert: null };
+    }
+    await requireSpace(this.#options.folder(), size, this.#options.freeSpace);
+    const report = this.#stageReporter(job.id, 'copying');
+    let stage: ImportStage = 'copying';
+    const { assets } = this.#options;
+    const copy = await assets.addFile(request.file, ASSET_TYPES, {
+      signal,
+      progress: (next, ratio) => {
+        if (next !== stage) {
+          stage = next;
+          this.#report(job.id, next, ratio, null);
+        } else if (next === 'copying') report(ratio);
+      },
+    });
+    await assets.links.recordFile(copy.sha256, {
+      origin: path.basename(request.file),
+      converted: null,
+      sounds: request.sounds,
+      source: null,
+    });
+    if (request.copyOf !== undefined) {
+      await assets.links.setCopy(request.copyOf, copy.sha256);
+      return { asset: await assets.info(request.copyOf), convert: null };
+    }
+    return { asset: await assets.info(copy.sha256), convert: null };
+  }
+
+  /** Registers the file as linked (read only), then builds its index; the registration is dropped when it cannot be indexed. */
+  async #link(job: Job, request: ImportRequest, facts: MediaFacts): Promise<AssetInfo> {
+    const { assets } = this.#options;
+    const type = linkTypeOf(facts);
+    if (type === null) {
+      throw new OrdError('BAD_REQUEST', 'This file has to be converted, so it cannot be linked.');
+    }
+    const { key, existing } = await assets.links.add(request.file, {
+      type,
+      durationMs: facts.durationMs,
+      sounds: request.sounds,
+    });
+    // The page reads containers a part at a time through their index.
+    if (type !== 'wav' && type !== 'mp3' && type !== 'ogg' && type !== 'flac') {
+      this.#report(job.id, 'indexing', null, null);
+      try {
+        await untilAborted(assets.media.index(request.file, key, true), job.controller.signal);
+      } catch (error) {
+        if (!existing) await assets.links.remove(key);
+        throw error;
+      }
+    }
+    return assets.info(key);
   }
 
   /** The ffmpeg's information; a file that has to be converted into video finds out first whether a hardware encoder works when libx264 is missing. */
@@ -270,10 +330,20 @@ export class ImportJobs {
   async #convert(
     job: Job,
     request: ImportRequest,
-    work: { facts: MediaFacts; info: FfmpegInfo; bytes: number },
+    work: { facts: MediaFacts; info: FfmpegInfo; bytes: number; label: string },
   ): Promise<{ asset: AssetInfo; speed: number | null }> {
     const { signal } = job.controller;
     const { facts, info } = work;
+    const { assets } = this.#options;
+    // The same file converted the same way before is kept: it is not converted again.
+    const options = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
+    const print = await fingerprintOf(request.file);
+    const source = { bytes: print.bytes, head: print.head, tail: print.tail, options };
+    const before = await assets.links.convertedFrom(source);
+    if (before !== null) {
+      const kept = await assets.info(before).catch(() => null);
+      if (kept !== null) return { asset: kept, speed: null };
+    }
     if (!info.found || info.path === null) {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage('noFfmpeg'));
     }
@@ -317,19 +387,61 @@ export class ImportJobs {
       });
     }, signal);
     const elapsed = Date.now() - started;
-    const asset = await this.#disk.run(
+    const added = await this.#disk.run(
       () =>
-        this.#options.assets.addConverted(output, convertedName(request.file, kind), ASSET_TYPES, {
+        assets.addConverted(output, convertedName(request.file, kind), ASSET_TYPES, {
           signal,
           progress: (stage, ratio) => this.#report(job.id, stage, ratio, null),
         }),
       signal,
     );
+    await assets.links.recordFile(added.sha256, {
+      origin: path.basename(request.file),
+      converted: work.label,
+      sounds: request.sounds,
+      source,
+    });
+    const asset = await assets.info(added.sha256);
     return {
       asset,
       speed: measuredPixelsPerSecond(facts, request.quality, request.size === 'half', elapsed),
     };
   }
+}
+
+/** The kind of file the library keeps a linked file of this container as; null for one it does not link. */
+function linkTypeOf(facts: MediaFacts): AssetType | null {
+  switch (facts.container) {
+    case 'mp4':
+    case 'm4v':
+      return 'mp4';
+    case 'mov':
+    case 'm4a':
+    case 'webm':
+    case 'wav':
+    case 'mp3':
+    case 'ogg':
+    case 'flac':
+      return facts.container;
+    case 'matroska':
+    case 'mka':
+      return 'mkv';
+    default:
+      return null;
+  }
+}
+
+/** `task`'s result, or CANCELLED as soon as `signal` is aborted (the task goes on in its worker; its result is dropped). */
+function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    task.catch(() => undefined);
+    return Promise.reject(new OrdError('CANCELLED', 'The import was cancelled.'));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new OrdError('CANCELLED', 'The import was cancelled.'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    task.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }
 
 /** What is said when a file has to be converted and cannot be. */

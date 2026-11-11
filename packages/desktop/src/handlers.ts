@@ -186,6 +186,8 @@ export const REFUSED_WHILE_MOVING = [
   'assets.removeUnused',
   'assets.unusedSize',
   'assets.trash',
+  // Files being brought into the library are written to it.
+  'media.import',
   // The portable settings are a file of the library folder.
   'settings.writePortable',
   'settings.exportFile',

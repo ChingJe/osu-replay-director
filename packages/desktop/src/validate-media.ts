@@ -1,14 +1,85 @@
 /** Request checks of the media channels (`MediaChannels` in `@ord/core`). */
 import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
-import { hasExactKeys, isSha256 } from './request-shapes.ts';
+import { isOfferToken } from './offered-paths.ts';
+import { hasExactKeys, isAssetKey, isIntegerIn } from './request-shapes.ts';
+
+/** Most files one request names (a drop of several files at once). */
+const MAX_FILES = 64;
+/** Most keys `media.status` asks about at once. */
+const MAX_STATUS_KEYS = 500;
+const QUALITIES: readonly unknown[] = ['efficient', 'balanced', 'high'];
+
+function isSoundChoice(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const mode = (value as { mode?: unknown }).mode;
+  if (mode === 'one') {
+    return (
+      hasExactKeys(value, ['mode', 'index']) &&
+      isIntegerIn(value.index, 0, MEDIA_LIMITS.soundTracks - 1)
+    );
+  }
+  return (mode === 'each' || mode === 'mixed' || mode === 'none') && hasExactKeys(value, ['mode']);
+}
+
+function isPrefs(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['linkAboveBytes', 'sounds', 'quality', 'convertSpeed']) &&
+    isIntegerIn(value.linkAboveBytes, 0, Number.MAX_SAFE_INTEGER) &&
+    (value.sounds === 'each' ||
+      value.sounds === 'first' ||
+      value.sounds === 'mixed' ||
+      value.sounds === 'none') &&
+    QUALITIES.includes(value.quality) &&
+    (value.convertSpeed === null ||
+      (typeof value.convertSpeed === 'number' &&
+        Number.isFinite(value.convertSpeed) &&
+        value.convertSpeed > 0))
+  );
+}
+
+function isImportItem(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['token', 'store', 'quality', 'size', 'sounds']) &&
+    isOfferToken(value.token) &&
+    (value.store === 'copy' || value.store === 'link') &&
+    QUALITIES.includes(value.quality) &&
+    (value.size === 'full' || value.size === 'half') &&
+    isSoundChoice(value.sounds)
+  );
+}
 
 export const MEDIA_VALIDATORS: {
   readonly [C in keyof MediaChannels]: (request: unknown) => boolean;
 } = {
+  'dialog.pickMedia': (value) =>
+    hasExactKeys(value, ['multiple', 'prefs']) &&
+    typeof value.multiple === 'boolean' &&
+    isPrefs(value.prefs),
+  'media.inspect': (value) =>
+    hasExactKeys(value, ['tokens', 'prefs']) &&
+    Array.isArray(value.tokens) &&
+    value.tokens.length <= MAX_FILES &&
+    value.tokens.every(isOfferToken) &&
+    isPrefs(value.prefs),
+  'media.import': (value) =>
+    hasExactKeys(value, ['items']) &&
+    Array.isArray(value.items) &&
+    value.items.length >= 1 &&
+    value.items.length <= MAX_FILES &&
+    value.items.every(isImportItem),
+  'media.cancelImport': (value) =>
+    hasExactKeys(value, ['jobId']) &&
+    typeof value.jobId === 'string' &&
+    /^[0-9a-f]{32}$/.test(value.jobId),
+  'media.status': (value) =>
+    hasExactKeys(value, ['keys']) &&
+    Array.isArray(value.keys) &&
+    value.keys.length <= MAX_STATUS_KEYS &&
+    value.keys.every(isAssetKey),
   'media.savePeaks': (value) =>
     hasExactKeys(value, ['key', 'stream', 'window', 'peaks']) &&
-    isSha256(value.key) &&
+    isAssetKey(value.key) &&
     Number.isInteger(value.stream) &&
     (value.stream as number) >= 0 &&
     (value.stream as number) < MEDIA_LIMITS.soundTracks &&

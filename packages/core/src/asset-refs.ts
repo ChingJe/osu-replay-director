@@ -25,10 +25,32 @@ export type AssetType = (typeof ASSET_TYPES)[number];
 
 /** The SHA-256 of a file in lower-case hex. */
 export const SHA256_HEX = /^[0-9a-f]{64}$/;
+/**
+ * The key of a file the library does not hold: `link-` and 32 hex digits, made when the file is
+ * linked (not from its content, so that it stays when the file is relinked or changed).
+ */
+export const LINK_KEY = /^link-[0-9a-f]{32}$/;
+/** What names a file of the library: the SHA-256 of a copy, or the key of a linked file. */
+export const ASSET_KEY = /^(?:[0-9a-f]{64}|link-[0-9a-f]{32})$/;
+
+/** The keys written in `text` (JSON, a settings file), in any shape: what refers to files is traced without knowing the shape of what refers to them. */
+export function assetKeysIn(text: string): string[] {
+  return text.match(/link-[0-9a-f]{32}|[0-9a-f]{64}/g) ?? [];
+}
+
+/** Whether `key` names a linked file (the library holds no copy of it, only a registration). */
+export function isLinkKey(key: string): boolean {
+  return LINK_KEY.test(key);
+}
 /** Most files one look refers to. */
 export const MAX_ASSETS = 100;
 
 export interface AssetRef {
+  /**
+   * What names the file: the SHA-256 of its content for a file the library holds, or the
+   * `link-…` key of a file it only points to (see {@link ASSET_KEY}). The name of the field is
+   * the first of these, which every file made before links has.
+   */
   sha256: string;
   type: AssetType;
   /** The file's name when it was added, only for showing (at most 255 characters). */
@@ -68,7 +90,7 @@ export function checkAssetRefs(value: unknown, path: string): void {
   for (const [index, asset] of assets.entries()) {
     const at = `${path}[${index}]`;
     const fields = object(asset, at, ['sha256', 'type', 'name']);
-    const hash = pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+    const hash = pattern(fields.sha256, `${at}.sha256`, ASSET_KEY, 'a SHA-256 or link key');
     if (hashes.has(hash)) fail(`${at}.sha256`, 'a file not listed before');
     hashes.add(hash);
     oneOf(fields.type, `${at}.type`, ASSET_TYPES);

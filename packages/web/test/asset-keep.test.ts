@@ -104,6 +104,13 @@ describe('the files the page keeps', () => {
     expect(pageAssetKeep()).toEqual(new Set());
   });
 
+  it('are named by their link key as well as by their hash, so that cleaning up never forgets a linked file in use', () => {
+    const link = `link-${'a'.repeat(32)}`;
+    const close = keepWhileOpen(() => ({ clip: { file: link }, other: [hash('e')] }));
+    expect(pageAssetKeep()).toEqual(new Set([link, hash('e')]));
+    close();
+  });
+
   it('are those an open studio can bring back with an undo, until it closes', () => {
     const state = newState(project());
     state.commit({ layout: withPicture(hash('f')) }, 'Add picture');

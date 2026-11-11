@@ -233,14 +233,21 @@ export function isHdrVideo(video: VideoFacts): boolean {
   );
 }
 
+/** What a ProRes file's kind (its sample entry) says of its pixels: the 4444 kinds are 4:4:4, the others 4:2:2, all of 10 bits or more. */
+function proresPixels(video: VideoFacts): { depth: number; chroma: '4:2:2' | '4:4:4' } | null {
+  if (video.codec !== 'prores') return null;
+  return { depth: 10, chroma: /^ap4[hx]$/.test(video.codecId) ? '4:4:4' : '4:2:2' };
+}
+
 /** The fact about the colour, and whether the picture is HDR or wide gamut. */
 function colourFact(
   video: VideoFacts,
   tools: FfmpegMediaSupport | null,
 ): { fact: MediaFact; hdr: boolean } {
   const implied = impliedPixels(video);
-  const depth = video.bitDepth ?? (implied.depth ? 8 : null);
-  const chroma = video.chroma ?? (implied.chroma ? '4:2:0' : null);
+  const prores = proresPixels(video);
+  const depth = video.bitDepth ?? prores?.depth ?? (implied.depth ? 8 : null);
+  const chroma = video.chroma ?? prores?.chroma ?? (implied.chroma ? '4:2:0' : null);
   const colour = video.colour;
   const hdr = isHdrVideo(video);
   const label = video.dolbyVision
@@ -252,7 +259,13 @@ function colourFact(
         : colour?.primaries === WIDE_PRIMARIES
           ? 'Wide gamut'
           : 'SDR';
-  const value = `${depth === null ? 'Unknown depth' : `${depth}-bit`} ${chroma ?? 'unknown chroma'} · ${label}`;
+  // What the file does not say is left out, not called unknown (a codec that is converted anyway needs no more).
+  const value = [
+    [depth === null ? null : `${depth}-bit`, chroma].filter((part) => part !== null).join(' '),
+    label,
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
   const note = video.alpha ? 'Transparency is not kept.' : null;
   const converted = (reason: { title: string; detail: string }) => ({
     fact: fact('color', value, 'convert', reason, note),

@@ -8,7 +8,7 @@
  * layout presets store them as they are.
  */
 
-import { SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import { fail, isPlainObject } from '../field-checks.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
@@ -99,7 +99,7 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
     case 'template':
       return typeof value === 'string' && value.length <= spec.maxLength && !value.includes('\0');
     case 'asset':
-      return value === '' || (typeof value === 'string' && SHA256_HEX.test(value));
+      return value === '' || (typeof value === 'string' && ASSET_KEY.test(value));
     case 'font':
       return (
         typeof value === 'string' &&

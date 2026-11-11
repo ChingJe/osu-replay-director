@@ -28,6 +28,7 @@ import {
   VIDEO_TYPES,
   assetEntryName,
   assetTypeOfBytes,
+  isLinkKey,
   probeImage,
   stripControlCharacters,
 } from '@ord/core';
@@ -38,9 +39,12 @@ import { isTrashLock } from '../fs/file-locks.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
+import { copyHashed, readHead, readLimited, throwIfAborted, untilAborted } from './file-io.ts';
+import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
+import { LinkRegistry } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
 import type { MediaChecks } from './media-check.ts';
 
@@ -88,14 +92,6 @@ function keptName(name: string): string {
   return [...plain].slice(0, MAX_NAME).join('') || 'file';
 }
 
-/** What watches and can stop the adding of a file that takes a while (a copy of a recording of hours). */
-export interface AddOptions {
-  /** Aborted to cancel: the file is not added and what was written is removed (CANCELLED). */
-  signal?: AbortSignal;
-  /** Called as the file is copied (`ratio` from 0 to 1) and when its structure is read and indexed (`ratio` null). */
-  progress?: (stage: 'copying' | 'indexing', ratio: number | null) => void;
-}
-
 export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
@@ -113,6 +109,8 @@ export interface AssetLibraryOptions {
   now?: () => number;
   /** What reads the movies and sounds that are added: the application's workers (in the calling thread when not given). */
   media?: MediaChecks;
+  /** Removes what was made for the linked file `key` (its media index and peaks) when its registration is removed or the file behind it is another. */
+  forgetCaches?: (key: string) => Promise<void>;
 }
 
 export class AssetLibrary {
@@ -127,11 +125,18 @@ export class AssetLibrary {
   readonly #lengths = new Map<string, number | null>();
   /** What reads the movies and sounds; also for what imports files (layout presets, projects). */
   readonly media: MediaChecks;
+  /** The files the library points to instead of holding them, and what it records of the files it holds (`media.json`). */
+  readonly links: LinkRegistry;
 
   constructor(options: AssetLibraryOptions) {
     this.#options = options;
     this.media = options.media ?? inProcessChecks;
     this.files = new AssetFiles(options.folder);
+    this.links = new LinkRegistry({
+      folder: options.folder,
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.forgetCaches === undefined ? {} : { forgetCaches: options.forgetCaches }),
+    });
   }
 
   /**
@@ -145,6 +150,31 @@ export class AssetLibrary {
     return run;
   }
 
+  /**
+   * The file to read for the linked file `key`: the library's copy when it has one, else the
+   * original when it is the file that was linked; otherwise why it cannot be read now.
+   */
+  resolveLinked(
+    key: string,
+  ): Promise<{ ok: true; file: string } | { ok: false; state: 'offline' | 'changed' }> {
+    return this.links.resolve(key, async (sha256, type) => {
+      const file = this.files.file({ sha256, type });
+      return (await stat(file).then(
+        (info) => info.isFile(),
+        () => false,
+      ))
+        ? file
+        : null;
+    });
+  }
+
+  /** The file `key` (a SHA-256 or a link key) as `list` gives it; NOT_FOUND when the library has no such file. */
+  async info(key: string): Promise<AssetInfo> {
+    const found = (await this.list()).find((asset) => asset.sha256 === key);
+    if (found === undefined) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
+    return found;
+  }
+
   /** Every file of the folder, by name. */
   async list(): Promise<AssetInfo[]> {
     const folder = this.#options.folder();
@@ -155,10 +185,16 @@ export class AssetLibrary {
       return [];
     }
     const names = await this.#readNames();
+    const records = await this.links.fileRecords();
+    const links = await this.links.links();
+    // The copy of a linked file is listed as the link (which reads it).
+    const copies = new Set(
+      [...links.values()].flatMap((link) => (link.copy === null ? [] : [link.copy])),
+    );
     const assets: AssetInfo[] = [];
     for (const entry of entries) {
       const asset = assetOfName(entry);
-      if (asset === null) continue;
+      if (asset === null || copies.has(asset.sha256)) continue;
       let bytes: number;
       try {
         const info = await stat(path.join(folder, entry));
@@ -167,11 +203,30 @@ export class AssetLibrary {
       } catch {
         continue;
       }
+      const record = records.get(asset.sha256);
       assets.push({
         ...asset,
         name: names[asset.sha256] ?? entry,
         bytes,
         durationMs: await this.#lengthOf(asset),
+        ...(record === undefined
+          ? {}
+          : {
+              ...(record.converted === null ? {} : { converted: record.converted }),
+              sounds: record.sounds,
+            }),
+      });
+    }
+    for (const [key, link] of links) {
+      assets.push({
+        sha256: key,
+        type: link.type,
+        name: link.name,
+        bytes: link.bytes,
+        durationMs: link.durationMs,
+        linked: true,
+        ...(link.copy === null ? {} : { copied: true as const }),
+        sounds: link.sounds,
       });
     }
     return assets.sort((a, b) => a.name.localeCompare(b.name) || a.sha256.localeCompare(b.sha256));
@@ -376,6 +431,8 @@ export class AssetLibrary {
       await this.#removeStaleTemporaries(now);
       const gone: string[] = [];
       for (const asset of unused) {
+        // A linked file is only forgotten: the original is never touched.
+        if (asset.linked === true) continue;
         await rm(this.files.file(asset), { force: true });
         gone.push(asset.sha256);
       }
@@ -383,8 +440,12 @@ export class AssetLibrary {
         await this.#changeNames((names) => {
           for (const sha256 of gone) delete names[sha256];
         });
+        await this.links.forgetFiles(gone);
       }
-      return gone.length;
+      const forgotten = await this.links.removeUnused(
+        unused.filter((asset) => asset.linked === true).map((asset) => asset.sha256),
+      );
+      return gone.length + forgotten;
     });
   }
 
@@ -396,6 +457,12 @@ export class AssetLibrary {
    */
   trash(sha256: string, trash: TrashItem): Promise<void> {
     return this.exclusive(async () => {
+      if (isLinkKey(sha256)) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'A linked file is not in the library: remove its link instead.',
+        );
+      }
       const found = await this.#locate(sha256);
       if (found === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
       // An export that starts reading the file between this check and the move is safe: the
@@ -436,7 +503,11 @@ export class AssetLibrary {
   unusedSize(keep: Iterable<string>): Promise<{ files: number; bytes: number }> {
     return this.exclusive(async () => {
       const unused = await this.#unused(keep, this.#now());
-      return { files: unused.length, bytes: unused.reduce((sum, asset) => sum + asset.bytes, 0) };
+      // Forgetting a linked file frees nothing: the library holds none of its bytes.
+      return {
+        files: unused.length,
+        bytes: unused.reduce((sum, asset) => sum + (asset.linked === true ? 0 : asset.bytes), 0),
+      };
     });
   }
 
@@ -450,7 +521,12 @@ export class AssetLibrary {
     for (const asset of await this.list()) {
       if (used.has(asset.sha256)) continue;
       try {
-        if ((await stat(this.files.file(asset))).mtimeMs > now - GRACE_MS) continue;
+        if (asset.linked === true) {
+          const linkedAt = Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '');
+          if (!(linkedAt <= now - GRACE_MS)) continue;
+        } else if ((await stat(this.files.file(asset))).mtimeMs > now - GRACE_MS) {
+          continue;
+        }
       } catch {
         continue;
       }
@@ -575,145 +651,5 @@ function notTakenMessage(types: readonly AssetType[]): string {
 function refuseOther(type: AssetType, types: readonly AssetType[]): void {
   if (!types.includes(type)) {
     throw new OrdError('UNSUPPORTED_TYPE', `A ${type.toUpperCase()} file cannot be used here.`);
-  }
-}
-
-/** How many leading bytes tell a file's kind. */
-const HEAD_BYTES = 12;
-
-/** The first bytes of `file` (fewer for a shorter file); NOT_FOUND when it cannot be read. */
-async function readHead(file: string): Promise<Uint8Array> {
-  let handle: Awaited<ReturnType<typeof open>>;
-  try {
-    handle = await open(file, 'r');
-  } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-  }
-  try {
-    if (!(await handle.stat()).isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
-    const head = new Uint8Array(HEAD_BYTES);
-    const { bytesRead } = await handle.read(head, 0, HEAD_BYTES, 0);
-    return head.subarray(0, bytesRead);
-  } finally {
-    await handle.close();
-  }
-}
-
-/** The larger-than-the-limit refusal. */
-function tooLarge(limit: number): OrdError {
-  return new OrdError('UNSUPPORTED_TYPE', `The file is larger than ${limit / 1024 / 1024} MB.`);
-}
-
-/** The error of a cancelled import. */
-function cancelled(): OrdError {
-  return new OrdError('CANCELLED', 'The import was cancelled.');
-}
-
-/** Throws CANCELLED when `signal` was aborted. */
-function throwIfAborted(signal: AbortSignal | undefined): void {
-  if (signal?.aborted) throw cancelled();
-}
-
-/**
- * `task`'s result, or CANCELLED as soon as `signal` is aborted (`task` goes on in its worker and
- * its result is dropped: the workers cannot be interrupted).
- */
-function untilAborted<T>(task: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
-  if (signal === undefined) return task;
-  if (signal.aborted) {
-    task.catch(() => undefined);
-    return Promise.reject(cancelled());
-  }
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(cancelled());
-    signal.addEventListener('abort', onAbort, { once: true });
-    task.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
-  });
-}
-
-/** How often the copy tells how far it is, ms. */
-const COPY_PROGRESS_MS = 250;
-
-/**
- * Copies `file` to `target` (a new file), hashing it on the way: its SHA-256 and size. The copy
- * stops with CANCELLED when `options.signal` is aborted; one whose source changed meanwhile (its
- * size or modification time is not what it was when the copy began: another program is writing
- * to it) fails with IN_USE, since what was copied is not one state of the file.
- */
-async function copyHashed(
-  file: string,
-  target: string,
-  options: AddOptions,
-): Promise<{ sha256: string; bytes: number }> {
-  let source: Awaited<ReturnType<typeof open>>;
-  try {
-    source = await open(file, 'r');
-  } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-  }
-  try {
-    const info = await source.stat();
-    if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
-    const sink = await open(target, 'wx');
-    try {
-      const hash = createHash('sha256');
-      const buffer = new Uint8Array(1024 * 1024);
-      let bytes = 0;
-      let reported = 0;
-      for (;;) {
-        throwIfAborted(options.signal);
-        const { bytesRead } = await source.read(buffer, 0, buffer.length, null);
-        if (bytesRead === 0) break;
-        bytes += bytesRead;
-        const part = buffer.subarray(0, bytesRead);
-        hash.update(part);
-        await sink.write(part);
-        const now = Date.now();
-        if (options.progress !== undefined && now - reported >= COPY_PROGRESS_MS) {
-          reported = now;
-          options.progress('copying', info.size === 0 ? 1 : Math.min(1, bytes / info.size));
-        }
-      }
-      const after = await source.stat();
-      if (bytes !== info.size || after.size !== info.size || after.mtimeMs !== info.mtimeMs) {
-        throw new OrdError(
-          'IN_USE',
-          'The file changed while it was being copied. Is another program still writing it?',
-        );
-      }
-      options.progress?.('copying', 1);
-      return { sha256: hash.digest('hex'), bytes };
-    } finally {
-      await sink.close();
-    }
-  } finally {
-    await source.close();
-  }
-}
-
-/** The whole file `file`, of at most `limit` bytes. */
-async function readLimited(file: string, limit: number): Promise<Uint8Array> {
-  let handle: Awaited<ReturnType<typeof open>>;
-  try {
-    handle = await open(file, 'r');
-  } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
-  }
-  try {
-    const info = await handle.stat();
-    if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
-    if (info.size > limit) throw tooLarge(limit);
-    // Room for the size it has and one byte more: a file that grew since is refused, not cut.
-    const buffer = new Uint8Array(info.size + 1);
-    let length = 0;
-    for (;;) {
-      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, null);
-      if (bytesRead === 0) break;
-      length += bytesRead;
-      if (length > info.size) throw tooLarge(limit);
-    }
-    return buffer.subarray(0, length);
-  } finally {
-    await handle.close();
   }
 }

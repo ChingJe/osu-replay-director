@@ -469,6 +469,8 @@ app
       projects: started.projects,
       assets: started.assets,
       peaks: started.peaks,
+      imports: started.imports,
+      mediaFiles: started.mediaFiles,
       assetUsage: (sha256) => started.assetUsage(sha256),
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },

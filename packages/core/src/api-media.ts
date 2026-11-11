@@ -9,6 +9,7 @@
 
 import type { AssetInfo } from './api-assets.ts';
 import type { IpcError } from './api.ts';
+import type { ConvertQuality, MediaInspection, SoundChoice } from './media/inspection.ts';
 
 /** Where an import job is: waiting for its turn, copying, converting with ffmpeg, or building the index of the file. */
 export type ImportStage = 'queued' | 'copying' | 'converting' | 'indexing';
@@ -47,7 +48,80 @@ export const MEDIA_IPC_EVENTS = [
   'media.importDone',
 ] as const satisfies readonly (keyof MediaEvents)[];
 
+/**
+ * What the main process needs of the user's settings to judge a file (the page keeps the settings
+ * and sends them with the request): where the choice of copying or linking changes, the default
+ * sound tracks and quality, and how fast this computer converted last time.
+ */
+export interface MediaJudgePrefs {
+  /** Files larger than this many bytes are linked by default; 0 for never. */
+  linkAboveBytes: number;
+  sounds: 'each' | 'first' | 'mixed' | 'none';
+  quality: ConvertQuality;
+  /** Pixels a second this computer converted at the balanced quality (`ImportDone.speed`); null before it did. */
+  convertSpeed: number | null;
+}
+
+/** One file of `media.import`: the token of the file the user chose, and what to do with it. */
+export interface MediaImportItem {
+  token: string;
+  /** Copy the file into the library, or link to it where it is (only a file that is read as it is can be linked). */
+  store: 'copy' | 'link';
+  /** What a conversion does, when the file has to be converted; a file read as it is ignores them. */
+  quality: ConvertQuality;
+  size: 'full' | 'half';
+  /** Which sound tracks of the file to bring (the file keeps them all; the choice is kept with the file). */
+  sounds: SoundChoice;
+}
+
+/** The state of a linked file: its original is where it was, is not there, or is not the file that was linked. */
+export type LinkState = 'ok' | 'offline' | 'changed';
+
+/** What `media.status` tells of one file of the library. */
+export interface MediaStatus {
+  key: string;
+  /** Always `ok` for a file the library holds; for a linked file see {@link LinkState}. */
+  state: LinkState;
+  /** A sentence for the user (why it is offline or changed); null when `ok`. */
+  note: string | null;
+  /** Where the original was (a linked file; shown, never sent back); null for a file the library holds. */
+  displayPath: string | null;
+  /** Whether the media index of the file is made (a linked file's is made while it is linked). */
+  indexed: boolean;
+}
+
 export interface MediaChannels {
+  /**
+   * Shows the open dialog for media files (`multiple` for several) and tells what importing
+   * each would do: one inspection per file, in the order chosen; empty when the dialog was
+   * cancelled. The file of each is named by the inspection's token from then on.
+   */
+  'dialog.pickMedia': {
+    request: { multiple: boolean; prefs: MediaJudgePrefs };
+    response: MediaInspection[];
+  };
+  /**
+   * Inspects the files the tokens name again (with other settings, or after the user installed
+   * ffmpeg); NOT_FOUND for a token the main process does not know (any more).
+   */
+  'media.inspect': {
+    request: { tokens: string[]; prefs: MediaJudgePrefs };
+    response: MediaInspection[];
+  };
+  /**
+   * Starts importing the files the tokens name, one job each, and answers at once; progress and
+   * the end come as `media.importProgress` and `media.importDone` events. NOT_FOUND for a token
+   * not known, BAD_REQUEST for a link to a file that has to be converted or is still being
+   * written, LIBRARY_MOVING while the library moves.
+   */
+  'media.import': {
+    request: { items: MediaImportItem[] };
+    response: { jobs: { token: string; jobId: string }[] };
+  };
+  /** Cancels the import job `jobId`; nothing when it has ended. */
+  'media.cancelImport': { request: { jobId: string }; response: null };
+  /** The state of the files `keys` (a library key: a SHA-256 or a link key). */
+  'media.status': { request: { keys: string[] }; response: MediaStatus[] };
   /**
    * Keeps the peaks of window `window` of sound track `stream` of the library file `key`
    * (`PEAKS_PER_WINDOW` of them). BAD_REQUEST for a window the track does not have or peaks of
@@ -61,5 +135,10 @@ export interface MediaChannels {
 
 /** The names of {@link MediaChannels}; `IPC_CHANNELS` includes them. */
 export const MEDIA_IPC_CHANNELS = [
+  'dialog.pickMedia',
+  'media.inspect',
+  'media.import',
+  'media.cancelImport',
+  'media.status',
   'media.savePeaks',
 ] as const satisfies readonly (keyof MediaChannels)[];

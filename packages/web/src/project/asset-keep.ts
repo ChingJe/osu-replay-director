@@ -9,6 +9,7 @@
  * is open, read as text whatever its shape.
  */
 
+import { assetKeysIn } from '@ord/core';
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
@@ -16,15 +17,12 @@ import { saveProblem } from '../save-problems.ts';
 import { pendingProjects } from './project-files.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 
-/** A file's hash as the asset folder names it. */
-const HASH = /[0-9a-f]{64}/g;
-
 /** What is open and refers to files, read again at every removal. */
 const open = new Set<() => unknown>();
 
 /** Adds every hash written in `text` to `into`. */
 function addHashes(text: string, into: Set<string>): void {
-  for (const [hash] of text.matchAll(HASH)) into.add(hash);
+  for (const key of assetKeysIn(text)) into.add(key);
 }
 
 /**

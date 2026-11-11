@@ -6,6 +6,7 @@
  * keychain, the `ord://` protocol).
  */
 
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
@@ -20,6 +21,7 @@ import { ImportJobs } from './media/import-jobs.ts';
 import { createMediaInspector } from './media/inspector.ts';
 import type { MediaInspector } from './media/inspector.ts';
 import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
+import { MediaService } from './media/media-service.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
@@ -115,8 +117,10 @@ export interface AppServices {
   mediaIndexer: MediaIndexer;
   /** Keeps the waveform peaks of media files (`ord://media-peaks/`). */
   peaks: PeaksStore;
-  /** The files being brought into the library (copied, and later converted or linked). */
+  /** The files being brought into the library (copied, converted or linked). */
   imports: ImportJobs;
+  /** What importing a file would do, and how the files the library points to are now (`media.*`). */
+  mediaFiles: MediaService;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
@@ -343,6 +347,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
+    // What was made for a linked file is no longer right when its link is removed or points elsewhere.
+    forgetCaches: async (key) => {
+      await Promise.all([mediaIndexer.forget(key), peaks.forget(key)]);
+    },
     // The movies and sounds are read by the worker threads, never by the main process.
     media: {
       inspect: (file) => media.inspect(file),
@@ -369,6 +377,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     ffmpeg,
     progress: (progress) => emit('media.importProgress', progress),
     done: (done) => emit('media.importDone', done),
+  });
+  roots.links = { resolve: (key) => assets.resolveLinked(key) };
+  const mediaFiles = new MediaService({
+    assets,
+    inspector: media,
+    ffmpeg,
+    folder: () => roots.assets,
+    indexed: (key) =>
+      stat(mediaIndexer.fileOf(key)).then(
+        () => true,
+        () => false,
+      ),
   });
   // Temporary files a crash left in the asset folder.
   void assets
@@ -410,6 +430,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     mediaIndexer,
     peaks,
     imports,
+    mediaFiles,
     exports,
     apiCache,
     storage,

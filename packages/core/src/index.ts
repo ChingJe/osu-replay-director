@@ -244,7 +244,15 @@ export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.t
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes, jobAssetTypes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
-export { ASSET_TYPES, SHA256_HEX, checkAssetRefs } from './asset-refs.ts';
+export {
+  ASSET_KEY,
+  ASSET_TYPES,
+  LINK_KEY,
+  SHA256_HEX,
+  assetKeysIn,
+  checkAssetRefs,
+  isLinkKey,
+} from './asset-refs.ts';
 export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';
 export {
   IMAGE_LIMITS,
@@ -259,7 +267,15 @@ export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';
 export { groupD8Of, orientationMatrix, swapsSides } from './media/orientation.ts';
-export type { ImportDone, ImportProgress, ImportStage, MediaChannels } from './api-media.ts';
+export type {
+  ImportDone,
+  ImportProgress,
+  ImportStage,
+  LinkState,
+  MediaChannels,
+  MediaJudgePrefs,
+  MediaStatus,
+} from './api-media.ts';
 export {
   MAX_PEAK_WINDOWS,
   PEAKS_PER_WINDOW,
@@ -297,7 +313,12 @@ export { BITS_PER_PIXEL, measuredPixelsPerSecond } from './media/estimate.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
 export type { FfmpegMediaSupport } from './media/capabilities.ts';
 export type { MediaFacts, Orientation, VideoFacts } from './media/facts.ts';
-export type { ConvertQuality, MediaJudgement, SoundChoice } from './media/inspection.ts';
+export type {
+  ConvertQuality,
+  MediaInspection,
+  MediaJudgement,
+  SoundChoice,
+} from './media/inspection.ts';
 export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
 export { readAudio } from './sound/probe.ts';

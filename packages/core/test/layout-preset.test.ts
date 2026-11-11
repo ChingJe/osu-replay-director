@@ -425,6 +425,18 @@ describe('checkLayoutPreset', () => {
     expect(check(layoutPreset)).toBeNull();
   });
 
+  it('lists a linked file by name only: it can be named but never packed', () => {
+    const LINK = `link-${'c'.repeat(32)}`;
+    const named = (packed: boolean) =>
+      edited((p) => {
+        const pp = p.parts.layout!.elements.find((element) => element.id === 'pp')!;
+        pp.options = { ...pp.options, badge: LINK };
+        p.assets.push({ sha256: LINK, type: 'mp4', name: 'clip.mp4', bytes: 99, packed });
+      });
+    expect(check(named(false))).toBeNull();
+    expect(check(named(true))).toContain('assets[3].packed must be false for a linked file');
+  });
+
   it('requires a file named by several options to suit all of them, in any order', () => {
     const narrow = createStyleRegistry([
       ...REGISTRY.styles.filter((style) => style.id !== 'builtin:logo.picture'),

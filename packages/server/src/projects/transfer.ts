@@ -21,6 +21,7 @@ import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
+  assetKeysIn,
   isSafeSegment,
   freeVersionName,
   newProjectId,
@@ -178,7 +179,7 @@ export class ProjectTransfer {
     }
     const play = stored.meta.plays[0]!;
     // The files of the asset folder the project names (the hashes written anywhere in it).
-    const named = new Set(JSON.stringify(stored.project).match(/[0-9a-f]{64}/g) ?? []);
+    const named = new Set(assetKeysIn(JSON.stringify(stored.project)));
     const present = (await assets.list()).filter((asset) => named.has(asset.sha256));
     return { play, stored, present };
   }

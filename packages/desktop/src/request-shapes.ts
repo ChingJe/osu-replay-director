@@ -4,7 +4,7 @@
  * renderer is not trusted, so each check accepts only the plain data the contract describes
  * (no class instances, no inherited or extra keys).
  */
-import { SHA256_HEX, isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
+import { ASSET_KEY, SHA256_HEX, isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
 
 /** Longest id accepted in a request; real ids are far shorter. */
 export const MAX_ID_LENGTH = 512;
@@ -28,6 +28,11 @@ export function hasExactKeys(
 /** A SHA-256 as lower-case hex. */
 export function isSha256(value: unknown): value is string {
   return typeof value === 'string' && SHA256_HEX.test(value);
+}
+
+/** The key of a file of the library: the SHA-256 of a copy, or the key of a linked file. */
+export function isAssetKey(value: unknown): value is string {
+  return typeof value === 'string' && ASSET_KEY.test(value);
 }
 
 export function isEmptyRequest(value: unknown): boolean {

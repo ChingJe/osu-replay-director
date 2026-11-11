@@ -17,7 +17,7 @@
 import type { ProjectMeta } from '../api-projects.ts';
 import { MAX_PROJECT_BYTES } from '../api-projects.ts';
 import { checkProjectMeta } from './meta.ts';
-import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from '../layout-preset/archive.ts';
 import type { ArchiveEntry } from '../layout-preset/archive.ts';
 import { LAYOUT_PRESET_LIMITS } from '../layout-preset/layout-preset.ts';
@@ -151,15 +151,12 @@ function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
   return list(value, path, MAX_ASSETS).map((asset, index) => {
     const at = `${path}[${index}]`;
     const fields = object(asset, at, ['sha256', 'type', 'name', 'bytes', 'packed']);
-    const sha256 = pattern(
-      fields.sha256,
-      `${at}.sha256`,
-      SHA256_HEX,
-      'a SHA-256 in lower-case hex',
-    );
+    const sha256 = pattern(fields.sha256, `${at}.sha256`, ASSET_KEY, 'a SHA-256 or link key');
     if (listed.has(sha256)) fail(`${at}.sha256`, 'a file not listed before');
     listed.add(sha256);
     const packed = boolean(fields.packed, `${at}.packed`);
+    // A linked file is only a name here: there is nothing of it to pack.
+    if (packed && isLinkKey(sha256)) fail(`${at}.packed`, 'false for a linked file');
     // A file only named may be any size: it is not in the archive.
     const bytes = integer(
       fields.bytes,

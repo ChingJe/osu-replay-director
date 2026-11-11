@@ -331,6 +331,8 @@ function setup() {
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     peaks: {} as never,
+    imports: {} as never,
+    mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: async () => null,

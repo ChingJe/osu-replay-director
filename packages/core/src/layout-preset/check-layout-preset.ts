@@ -11,7 +11,7 @@
  * style has are checked against its schema.
  */
 
-import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, isLinkKey } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import {
   checkAutoCursor,
@@ -172,12 +172,14 @@ function checkAssetList(value: unknown, path: string): LayoutPresetAsset[] {
   return assets.map((asset, index) => {
     const at = `${path}[${index}]`;
     const fields = object(asset, at, ['sha256', 'type', 'name', 'bytes', 'packed']);
-    const hash = pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+    const hash = pattern(fields.sha256, `${at}.sha256`, ASSET_KEY, 'a SHA-256 or link key');
     if (listed.has(hash)) fail(`${at}.sha256`, 'a file not listed before');
     listed.add(hash);
     const type = oneOf(fields.type, `${at}.type`, ASSET_TYPES);
     const name = text(fields.name, `${at}.name`, 255);
     const packed = boolean(fields.packed, `${at}.packed`);
+    // A linked file is only a name here: there is nothing of it to pack.
+    if (packed && isLinkKey(hash)) fail(`${at}.packed`, 'false for a linked file');
     // A file only named may be any size: it is not in the file.
     const bytes = integer(
       fields.bytes,

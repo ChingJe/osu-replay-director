@@ -1,0 +1,171 @@
+import type { MediaInspection } from '@ord/core';
+import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
+import { OrdError } from '@ord/server';
+import { describe, expect, it, vi } from 'vitest';
+import { isValidRequest } from '../src/dispatcher.ts';
+import { createMediaHandlers, mediaDialogOptions } from '../src/media-handlers.ts';
+
+const PREFS = {
+  linkAboveBytes: 1024 ** 3,
+  sounds: 'each',
+  quality: 'balanced',
+  convertSpeed: null,
+} as const;
+const KEY = `link-${'a'.repeat(32)}`;
+const TOKEN = 'b'.repeat(32);
+
+function inspection(token: string, name: string): MediaInspection {
+  return { token, name } as MediaInspection;
+}
+
+function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
+  const mediaFiles = {
+    inspect: vi.fn(async (file: string, token: string) => inspection(token, file)),
+    status: vi.fn(async (keys: readonly string[]) =>
+      keys.map((key) => ({
+        key,
+        state: 'ok' as const,
+        note: null,
+        displayPath: null,
+        indexed: true,
+      })),
+    ),
+  };
+  const imports = { start: vi.fn(() => 'c'.repeat(32)), cancel: vi.fn(() => true) };
+  const handlers = createMediaHandlers({
+    peaks: {} as PeaksStore,
+    imports: imports as unknown as ImportJobs,
+    mediaFiles: mediaFiles as unknown as MediaService,
+    showOpenDialog: vi.fn(async () => chosen),
+  });
+  return { handlers, mediaFiles, imports };
+}
+
+describe('the open dialog of Add file', () => {
+  it('lists every kind of file the panel takes, several at once when asked', () => {
+    const several = mediaDialogOptions(true);
+    expect(several.properties).toEqual(['openFile', 'multiSelections']);
+    const [media, all] = several.filters;
+    for (const extension of [
+      'mp4',
+      'mov',
+      'mkv',
+      'm4v',
+      'm4a',
+      'heic',
+      'heif',
+      'avif',
+      'avi',
+      'ts',
+      'wav',
+      'png',
+    ]) {
+      expect(media!.extensions, extension).toContain(extension);
+    }
+    expect(all!.extensions).toEqual(['*']);
+    expect(mediaDialogOptions(false).properties).toEqual(['openFile']);
+  });
+});
+
+describe('media handlers', () => {
+  it('names the files the user picked by tokens and inspects each; the page gets no path', async () => {
+    const { handlers, mediaFiles } = setup();
+    const found = await handlers['dialog.pickMedia']({ multiple: true, prefs: PREFS });
+    expect(found.map((entry) => entry.token)).toHaveLength(2);
+    expect(found[0]!.token).toMatch(/^[0-9a-f]{32}$/);
+    expect(mediaFiles.inspect).toHaveBeenCalledWith('/clips/a.mov', found[0]!.token, PREFS);
+    // The same tokens inspect the files again, and start jobs.
+    await handlers['media.inspect']({ tokens: [found[1]!.token], prefs: PREFS });
+    expect(mediaFiles.inspect).toHaveBeenLastCalledWith('/clips/b.heic', found[1]!.token, PREFS);
+  });
+
+  it('starts one job for each token, with the choices made, and refuses a token it does not know before starting any', async () => {
+    const { handlers, imports } = setup();
+    const [first] = await handlers['dialog.pickMedia']({ multiple: false, prefs: PREFS });
+    const item = {
+      token: first!.token,
+      store: 'link',
+      quality: 'high',
+      size: 'half',
+      sounds: { mode: 'one', index: 1 },
+    } as const;
+    const started = await handlers['media.import']({ items: [item] });
+    expect(started).toEqual({ jobs: [{ token: first!.token, jobId: 'c'.repeat(32) }] });
+    expect(imports.start).toHaveBeenCalledWith({
+      file: '/clips/a.mov',
+      store: 'link',
+      quality: 'high',
+      size: 'half',
+      sounds: { mode: 'one', index: 1 },
+    });
+    imports.start.mockClear();
+    await expect(
+      handlers['media.import']({ items: [item, { ...item, token: TOKEN }] }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(imports.start).not.toHaveBeenCalled();
+    await expect(
+      handlers['media.inspect']({ tokens: [TOKEN], prefs: PREFS }),
+    ).rejects.toBeInstanceOf(OrdError);
+  });
+
+  it('cancels a job and asks for the state of files', async () => {
+    const { handlers, imports } = setup();
+    expect(await handlers['media.cancelImport']({ jobId: 'c'.repeat(32) })).toBeNull();
+    expect(imports.cancel).toHaveBeenCalledWith('c'.repeat(32));
+    expect(await handlers['media.status']({ keys: [KEY] })).toEqual([
+      { key: KEY, state: 'ok', note: null, displayPath: null, indexed: true },
+    ]);
+  });
+});
+
+describe('the checks of the media requests', () => {
+  const item = {
+    token: TOKEN,
+    store: 'copy',
+    quality: 'balanced',
+    size: 'full',
+    sounds: { mode: 'each' },
+  };
+
+  it('accepts what the contract describes and nothing else', () => {
+    expect(isValidRequest('dialog.pickMedia', { multiple: true, prefs: PREFS })).toBe(true);
+    expect(isValidRequest('dialog.pickMedia', { multiple: true })).toBe(false);
+    expect(isValidRequest('dialog.pickMedia', { multiple: 1, prefs: PREFS })).toBe(false);
+    expect(
+      isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, quality: 'best' } }),
+    ).toBe(false);
+    expect(
+      isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, convertSpeed: -1 } }),
+    ).toBe(false);
+    expect(
+      isValidRequest('dialog.pickMedia', {
+        multiple: true,
+        prefs: { ...PREFS, convertSpeed: 4e6 },
+      }),
+    ).toBe(true);
+    expect(isValidRequest('media.inspect', { tokens: [TOKEN], prefs: PREFS })).toBe(true);
+    expect(isValidRequest('media.inspect', { tokens: ['/etc/passwd'], prefs: PREFS })).toBe(false);
+    expect(isValidRequest('media.inspect', { tokens: Array(65).fill(TOKEN), prefs: PREFS })).toBe(
+      false,
+    );
+    expect(isValidRequest('media.import', { items: [item] })).toBe(true);
+    expect(isValidRequest('media.import', { items: [] })).toBe(false);
+    expect(isValidRequest('media.import', { items: [{ ...item, store: 'move' }] })).toBe(false);
+    expect(isValidRequest('media.import', { items: [{ ...item, path: '/x' }] })).toBe(false);
+    expect(isValidRequest('media.import', { items: [{ ...item, size: 'quarter' }] })).toBe(false);
+    expect(
+      isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one', index: 16 } }] }),
+    ).toBe(false);
+    expect(
+      isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one', index: 15 } }] }),
+    ).toBe(true);
+    expect(isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one' } }] })).toBe(
+      false,
+    );
+    expect(isValidRequest('media.cancelImport', { jobId: 'c'.repeat(32) })).toBe(true);
+    expect(isValidRequest('media.cancelImport', { jobId: 'nope' })).toBe(false);
+    expect(isValidRequest('media.status', { keys: [KEY, 'f'.repeat(64)] })).toBe(true);
+    expect(isValidRequest('media.status', { keys: ['link-../../x'] })).toBe(false);
+    expect(isValidRequest('media.status', { keys: Array(501).fill(KEY) })).toBe(false);
+  });
+});

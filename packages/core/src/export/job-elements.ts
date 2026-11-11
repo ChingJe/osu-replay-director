@@ -3,7 +3,7 @@
  * type and file), and the files a job reads.
  */
 
-import { SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
@@ -32,7 +32,7 @@ export function jobElements(
     for (const spec of style?.options ?? []) {
       if (spec.kind !== 'asset') continue;
       const value = element.options[spec.key];
-      if (typeof value !== 'string' || !SHA256_HEX.test(value)) continue;
+      if (typeof value !== 'string' || !ASSET_KEY.test(value)) continue;
       asset = byHash.get(value) ?? null;
       break;
     }

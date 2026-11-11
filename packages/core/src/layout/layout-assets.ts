@@ -4,7 +4,7 @@
  * list exactly these files (see `LayoutPreset.assets`, `ExportLook.assets`).
  */
 
-import { SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -35,7 +35,7 @@ export function assetReferences(
           value,
           before === undefined ? spec.types : before.filter((type) => spec.types.includes(type)),
         );
-      } else if (spec === undefined && SHA256_HEX.test(value)) {
+      } else if (spec === undefined && ASSET_KEY.test(value)) {
         possible.add(value);
       }
     }

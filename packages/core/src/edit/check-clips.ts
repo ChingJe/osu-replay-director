@@ -4,7 +4,7 @@
  * line's own check (`check-edit-timeline.ts`) checks how the parts fit together.
  */
 
-import { ASSET_TYPES, SHA256_HEX } from '../asset-refs.ts';
+import { ASSET_KEY, ASSET_TYPES } from '../asset-refs.ts';
 import {
   boolean,
   fail,
@@ -348,7 +348,7 @@ export function checkMediaSource(value: unknown, path: string): void {
   if (kind !== 'asset') fail(`${path}.kind`, 'one of asset, element');
   const fields = object(value, path, ['kind', 'asset']);
   const asset = object(fields.asset, `${path}.asset`, ['sha256', 'type', 'name']);
-  pattern(asset.sha256, `${path}.asset.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+  pattern(asset.sha256, `${path}.asset.sha256`, ASSET_KEY, 'a SHA-256 or link key');
   oneOf(asset.type, `${path}.asset.type`, ASSET_TYPES);
   text(asset.name, `${path}.asset.name`, 255);
 }

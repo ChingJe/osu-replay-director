@@ -74,8 +74,10 @@ export interface MediaInspection {
       Record<ConvertQuality, Readonly<Record<'full' | 'half', { seconds: number; bytes: number }>>>
     >;
   } | null;
-  /** Whether the file can be linked instead of copied (it is read as it is, and is a local file). */
+  /** Whether the file can be linked instead of copied (it is read as it is, is a local file and is not being written). */
   readonly linkable: boolean;
+  /** Whether another program changed the file in the last seconds (a recording that is still going): it cannot be linked. */
+  readonly stillWriting: boolean;
   readonly defaults: {
     readonly store: 'copy' | 'link';
     readonly sounds: SoundChoice;
@@ -91,5 +93,5 @@ export interface MediaInspection {
 /** The parts of a {@link MediaInspection} that the file and the settings decide: what `judgeMedia` makes. */
 export type MediaJudgement = Omit<
   MediaInspection,
-  'token' | 'name' | 'bytes' | 'freeBytes' | 'existing'
+  'token' | 'name' | 'bytes' | 'freeBytes' | 'existing' | 'stillWriting'
 >;

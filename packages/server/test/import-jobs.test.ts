@@ -58,7 +58,9 @@ async function video(name: string, size = 20): Promise<{ file: string; bytes: Ui
 }
 
 async function folderEntries(): Promise<string[]> {
-  return (await readdir(folder).catch(() => [])).filter((name) => name !== 'names.json').sort();
+  return (await readdir(folder).catch(() => []))
+    .filter((name) => name !== 'names.json' && name !== 'media.json')
+    .sort();
 }
 
 beforeEach(async () => {
@@ -91,6 +93,7 @@ describe('import jobs', () => {
           name: 'clip.mp4',
           bytes: bytes.length,
           durationMs: 40,
+          sounds: { mode: 'each' },
         },
       },
     ]);

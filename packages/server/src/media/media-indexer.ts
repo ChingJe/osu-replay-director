@@ -9,7 +9,7 @@ import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { RECORD_BYTES, SHA256_HEX, headerLength, parseHeader } from '@ord/core';
+import { ASSET_KEY, RECORD_BYTES, headerLength, parseHeader } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { temporaryName } from './index-temporary.ts';
@@ -62,6 +62,8 @@ export interface MediaIndexer {
   verify(file: string): Promise<void>;
   /** Where the index of `key` is, or will be. */
   fileOf(key: string): string;
+  /** Removes the index of `key` (the file behind it changed): it is made again when it is asked for. */
+  forget(key: string): Promise<void>;
   /** Ends the worker; later calls start a new one. */
   close(): Promise<void>;
 }
@@ -242,9 +244,12 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
 
   return {
     fileOf,
+    async forget(key) {
+      await rm(fileOf(key), { force: true });
+    },
     verify,
     ensure(key, file) {
-      if (!SHA256_HEX.test(key)) {
+      if (!ASSET_KEY.test(key)) {
         return Promise.reject(new OrdError('BAD_REQUEST', 'That is not a library file.'));
       }
       let made = pending.get(key);

@@ -193,6 +193,16 @@ describe('judgeMedia: what is converted, and why', () => {
     );
   });
 
+  it('words the colour of a ProRes file by what its kind says and leaves out what is not known', () => {
+    const prores = (codecId: string): VideoFacts =>
+      video({ codec: 'prores', codecId, bitDepth: null, chroma: null });
+    expect(find(media({ video: prores('apch') }), 'color').value).toBe('10-bit 4:2:2 · SDR');
+    expect(find(media({ video: prores('ap4h') }), 'color').value).toBe('10-bit 4:4:4 · SDR');
+    // Nothing known of the pixels: only what is known of the colour is said.
+    const unknown = video({ codec: 'vp9', codecId: 'vp09', bitDepth: null, chroma: null });
+    expect(find(media({ video: unknown }), 'color').value).not.toMatch(/unknown/i);
+  });
+
   it('converts PQ, HLG, BT.2020 and Dolby Vision with tone mapping', () => {
     const hlg = video({
       codec: 'hevc',

@@ -1,22 +1,21 @@
 /**
- * Finding the SHA-256 hashes written in a file of text: how the files of the library's asset
- * folder (named by their hash) are traced to whatever refers to them, without knowing the shape
- * of what refers to them.
+ * Finding the keys of files written in a file of text (the SHA-256 of a copy in the library's
+ * asset folder, the `link-…` key of a file it points to): how the files are traced to whatever
+ * refers to them, without knowing the shape of what refers to them.
  */
 
 import { createReadStream } from 'node:fs';
-
-const HASH = /[0-9a-f]{64}/g;
+import { assetKeysIn } from '@ord/core';
 
 /**
- * Adds every SHA-256 the text of `file` holds to `hashes`, reading it in pieces (a file of any
- * size): a hash cut between two pieces is found in the end of one joined to the next.
+ * Adds every key the text of `file` holds to `hashes`, reading it in pieces (a file of any
+ * size): a key cut between two pieces is found in the end of one joined to the next.
  */
 export async function scanHashes(file: string, hashes: Set<string>): Promise<void> {
   let carried = '';
   for await (const piece of createReadStream(file, { encoding: 'utf-8' })) {
     const text = carried + (piece as string);
-    for (const [hash] of text.matchAll(HASH)) hashes.add(hash);
+    for (const hash of assetKeysIn(text)) hashes.add(hash);
     carried = text.slice(-63);
   }
 }

@@ -6,13 +6,13 @@
  * Peaks are a cache: deleting the folder only means they are made again.
  */
 
-import { mkdir, open, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PEAK_WINDOWS,
   MEDIA_LIMITS,
+  ASSET_KEY,
   PEAKS_PER_WINDOW,
-  SHA256_HEX,
   emptyPeaksFile,
   flagAt,
   headerLength,
@@ -50,6 +50,16 @@ export class PeaksStore {
     return path.join(this.options.folder, `${key}-${stream}.peaks`);
   }
 
+  /** Removes the peaks kept for the file `key` (it is another file now, or no longer in the library). */
+  async forget(key: string): Promise<void> {
+    const names = await readdir(this.options.folder).catch(() => [] as string[]);
+    await Promise.all(
+      names
+        .filter((name) => name.startsWith(`${key}-`) && name.endsWith('.peaks'))
+        .map((name) => rm(path.join(this.options.folder, name), { force: true })),
+    );
+  }
+
   /** The header of the index of `key`, read alone: the pages after it are most of a large file. */
   private async headerOf(key: string): Promise<MediaIndexHeader> {
     const handle = await open(await this.options.indexFile(key), 'r');
@@ -75,7 +85,7 @@ export class PeaksStore {
 
   private async write(key: string, stream: number, window: number, peaks: Float32Array) {
     if (
-      !SHA256_HEX.test(key) ||
+      !ASSET_KEY.test(key) ||
       !Number.isInteger(stream) ||
       stream < 0 ||
       stream >= MEDIA_LIMITS.soundTracks

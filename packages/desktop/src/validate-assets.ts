@@ -4,9 +4,9 @@
  */
 import { ASSET_TYPES } from '@ord/core';
 import type { AssetChannels } from '@ord/core';
-import { hasExactKeys, isEmptyRequest, isSha256 } from './request-shapes.ts';
+import { hasExactKeys, isAssetKey, isEmptyRequest, isSha256 } from './request-shapes.ts';
 
-/** Most hashes one request may keep (the page's projects' files). */
+/** Most keys one request may keep (the page's projects' files). */
 const MAX_KEPT = 10_000;
 
 /** Distinct kinds of file, at least one. */
@@ -19,8 +19,9 @@ function isAssetTypes(value: unknown): boolean {
   );
 }
 
+/** Keys of files of the library (hashes of copies, or link keys). */
 function isHashes(value: unknown): boolean {
-  return Array.isArray(value) && value.length <= MAX_KEPT && value.every(isSha256);
+  return Array.isArray(value) && value.length <= MAX_KEPT && value.every(isAssetKey);
 }
 
 /** A hash, or null for every file. */

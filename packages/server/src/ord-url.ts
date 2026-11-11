@@ -9,9 +9,10 @@
  * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
+ * | `ord://asset/link-<hex>`                 | the file linked under that key (see below) |
  * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
- * | `ord://media-index/<sha256>`             | `<cache>/media-index/<sha256>.ordidx` |
- * | `ord://media-peaks/<sha256>/<track>`     | `<cache>/media-peaks/<sha256>-<track>.peaks` |
+ * | `ord://media-index/<key>`                | `<cache>/media-index/<key>.ordidx`    |
+ * | `ord://media-peaks/<key>/<track>`        | `<cache>/media-peaks/<key>-<track>.peaks` |
  *
  * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
  * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
@@ -34,8 +35,10 @@ import {
   ASSET_TYPES,
   IMAGE_TYPES,
   MEDIA_LIMITS,
+  ASSET_KEY,
   SHA256_HEX,
   assetEntryName,
+  isLinkKey,
   isLocalSource,
   isSafeSegment,
 } from '@ord/core';
@@ -89,6 +92,16 @@ export interface OrdRoots {
   mediaIndex?: {
     folder: string;
     ensure(key: string): Promise<void>;
+  } | null;
+  /**
+   * The files the library links to instead of holding: the file of a link key (`ord://asset/link-…`),
+   * read only when it is the file that was linked (`ok`): a file that is not there answers 404, one
+   * that is not the one linked 409. The page names the key and never a path. Null when links are not served.
+   */
+  links?: {
+    resolve(
+      key: string,
+    ): Promise<{ ok: true; file: string } | { ok: false; state: 'offline' | 'changed' }>;
   } | null;
   /** The folder of the waveform peaks of media files (`ord://media-peaks/<sha256>/<track>`); null when they are not served. */
   mediaPeaks?: string | null;
@@ -171,7 +184,12 @@ export async function resolveOrdUrl(
     if (roots.app === null) return fail(404, 'app files are not served');
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
   }
-  if (host === 'asset') return resolveByHash(segments, roots.assets, ASSET_TYPES);
+  if (host === 'asset') {
+    const [key] = segments;
+    if (segments.length === 1 && key !== undefined && isLinkKey(key))
+      return resolveLink(key, roots);
+    return resolveByHash(segments, roots.assets, ASSET_TYPES);
+  }
   if (host === 'media-index') return resolveMediaIndex(segments, roots);
   if (host === 'media-peaks') return resolveMediaPeaks(segments, roots);
   if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
@@ -226,6 +244,16 @@ async function resolveByHash(
   return fail(404, 'not found');
 }
 
+/** The file linked under `key`, when it is the file that was linked. */
+async function resolveLink(key: string, roots: OrdRoots): Promise<OrdResolution> {
+  if (roots.links === undefined || roots.links === null) return fail(404, 'links are not served');
+  const found = await roots.links.resolve(key);
+  if (found.ok) return { ok: true, filePath: found.file };
+  return found.state === 'changed'
+    ? fail(409, 'the linked file has changed')
+    : fail(404, 'the linked file is not there');
+}
+
 /** The index of the file named by the one segment of `segments`, made when it is not there yet. */
 async function resolveMediaIndex(
   segments: readonly string[],
@@ -233,7 +261,7 @@ async function resolveMediaIndex(
 ): Promise<OrdResolution> {
   const [key] = segments;
   const { mediaIndex } = roots;
-  if (segments.length !== 1 || key === undefined || !SHA256_HEX.test(key) || !mediaIndex) {
+  if (segments.length !== 1 || key === undefined || !ASSET_KEY.test(key) || !mediaIndex) {
     return fail(404, 'unknown media index path');
   }
   try {
@@ -257,7 +285,7 @@ async function resolveMediaPeaks(
   if (
     segments.length !== 2 ||
     key === undefined ||
-    !SHA256_HEX.test(key) ||
+    !ASSET_KEY.test(key) ||
     track === undefined ||
     !/^(?:0|[1-9][0-9]?)$/.test(track) ||
     Number(track) >= MEDIA_LIMITS.soundTracks ||

@@ -156,6 +156,8 @@ function setup(results: ImportResult[] = []) {
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     peaks: {} as never,
+    imports: {} as never,
+    mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
     showSaveDialog: vi.fn(async () => null),
@@ -641,6 +643,17 @@ describe('library files', () => {
       'assets.removeUnused': { keep: [] },
       'assets.unusedSize': { keep: [] },
       'assets.trash': { sha256: 'c'.repeat(64) },
+      'media.import': {
+        items: [
+          {
+            token: UNKNOWN_TOKEN,
+            store: 'copy',
+            quality: 'balanced',
+            size: 'full',
+            sounds: { mode: 'each' },
+          },
+        ],
+      },
       'settings.writePortable': { settings: {} },
       'settings.exportFile': { settings: {} },
     };

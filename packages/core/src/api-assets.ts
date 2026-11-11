@@ -8,6 +8,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { AssetRef, AssetType } from './asset-refs.ts';
+import type { SoundChoice } from './media/inspection.ts';
 
 /** A file of the asset folder. */
 export interface AssetInfo extends AssetRef {
@@ -19,6 +20,14 @@ export interface AssetInfo extends AssetRef {
    * a sound whose header does not tell (the page measures it by decoding).
    */
   durationMs: number | null;
+  /** The file is not in the library: the library points to it where it is (`ord://asset/link-…`); see `media.status`. */
+  linked?: true;
+  /** A linked file the library also holds a copy of (the library reads the copy). */
+  copied?: true;
+  /** What converting made this file from, e.g. `HEVC HDR MOV → H.264 SDR MP4`; absent for a file kept as it was. */
+  converted?: string;
+  /** The sound tracks chosen when the file was imported; absent when none was recorded. */
+  sounds?: SoundChoice;
 }
 
 /** Who uses a file of the asset folder besides the page that asks (see `assets.usage`). */
