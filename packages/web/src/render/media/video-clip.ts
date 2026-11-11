@@ -10,8 +10,10 @@
  * before, seeking back included. Decoded frames become textures at once (the `VideoFrame` is
  * closed) and are kept in the window's budget of decoded frames (`FrameCache`). The player shows
  * the latest frame decoded until the one asked for is there; an export first waits for the
- * frames of the times it draws (`prepare`). A video that cannot be decoded is failed: the player
- * stops asking for it, an export fails naming the file.
+ * frames of the times it draws (`prepare`). After a seek (or a loop) the player stays on the
+ * frame it showed until a frame decoded for the new time is there; frames kept from the time
+ * before, or still coming out of a decode that was under way, are not shown for it. A video that
+ * cannot be decoded is failed: the player stops asking for it, an export fails naming the file.
  */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
@@ -161,9 +163,19 @@ export class VideoClip implements FrameOwner {
   private head: number | null = null;
   /** When `head` was reached (`performance.now`). */
   private headAt = 0;
-  /** When each decoded frame was handed over (a count): the latest one not past the clock is shown. */
+  /** When each decoded frame was handed over by the decoder (a count): the latest one not past the clock is shown. */
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
+  /** The frame the player asked for last; null before the first ask. */
+  private asked: number | null = null;
+  /**
+   * What the player may show of the frames it did not ask for exactly: the frames from here on
+   * that were handed over after `jumpedAt` frames had been. A seek (or a loop) moves both, so
+   * that frames of where the video was before it (kept from an earlier visit, or still coming
+   * out of a decode that was under way) are never shown for the new time.
+   */
+  private floor = 0;
+  private jumpedAt = 0;
   private closed = false;
   private readonly backend: VideoBackend;
   private readonly changed: () => void;
@@ -257,9 +269,18 @@ export class VideoClip implements FrameOwner {
     return Math.max(1, Math.min(MAX_AHEAD, Math.floor(this.cache.budget / 4 / Math.max(1, bytes))));
   }
 
-  /** A frame handed over by the decoder: made a texture and kept. */
+  /**
+   * A frame handed over by the decoder: made a texture and kept. Frames are counted in the order
+   * the decoder gave them, not the order their textures are made in, which varies.
+   */
   private keep(index: number, frame: DecodedFrame): void {
-    if (this.closed || this.frames.has(index) || this.converting.has(index)) {
+    if (this.closed || this.converting.has(index)) {
+      frame.close();
+      return;
+    }
+    // Counted as handed over now, kept already or not: it is what the decoder reached.
+    this.handedAt.set(index, ++this.handed);
+    if (this.frames.has(index)) {
       frame.close();
       return;
     }
@@ -270,11 +291,13 @@ export class VideoClip implements FrameOwner {
         return texture;
       }
       this.frames.set(index, texture);
-      this.handedAt.set(index, ++this.handed);
       this.cache.add(this, index, this.frameBytes);
       return texture;
     });
-    pending.catch(() => this.converting.delete(index));
+    pending.catch(() => {
+      this.converting.delete(index);
+      this.handedAt.delete(index);
+    });
     this.converting.set(index, pending);
   }
 
@@ -315,6 +338,7 @@ export class VideoClip implements FrameOwner {
   textureAt(time: number, loop: boolean): Texture | null {
     if (this.info === null) return null;
     const index = this.frameAt(time, loop);
+    if (index >= 0) this.noteAsked(index);
     if (index < 0) {
       // Its page of the index is on its way: the frame shown stays until it is there.
       if (this.status === 'ready') void this.file!.warm(time, loop).then(this.changed, () => {});
@@ -329,21 +353,47 @@ export class VideoClip implements FrameOwner {
     }
     if (this.status === 'ready') this.want(index);
     const earlier = this.latestUpTo(index);
-    if (earlier !== null) this.shown = earlier;
+    // The picture never goes back to an earlier frame of the same stretch of the video: a frame
+    // shown for the clock a moment ago (one kept from a window decoded ahead) stays until a later
+    // one is there.
+    const standing =
+      this.shown !== null && this.shown >= this.floor && this.shown <= index ? this.shown : null;
+    if (earlier !== null && (standing === null || earlier > standing)) this.shown = earlier;
     return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
   }
 
+  /** How many frames behind the clock, at most, a decoder goes on in steps (see `decodeToward`). */
+  private get catchUpRange(): number {
+    const info = this.info;
+    return info === null ? 0 : Math.ceil((info.frames * CATCH_UP_MS) / (info.durationUs / 1000));
+  }
+
   /**
-   * The frame decoded last among those at or before `index`; null when there is none. (Not the
-   * highest: a frame kept from an earlier visit, past where the decoder is now, would stand in
-   * for every frame the decoder reaches after it.)
+   * Notes the frame the player asks for. When the clock is not where going on from the last ask
+   * leads (it went back, or far on: a seek or a loop), what was decoded for the time before is
+   * not shown for the new one (see `floor`): the picture stays on the frame it was on until a
+   * frame decoded for the new time is there.
+   */
+  private noteAsked(index: number): void {
+    const last = this.asked;
+    this.asked = index;
+    if (last !== null && index >= last && index - last <= this.catchUpRange) return;
+    this.floor = index;
+    this.jumpedAt = this.handed;
+  }
+
+  /**
+   * The frame the decoder gave last among those at or before `index` that are shown for the
+   * clock's time (see `floor`); null when there is none. (Not the highest: a frame kept from an
+   * earlier visit, past where the decoder is now, would stand in for every frame the decoder
+   * reaches after it.)
    */
   private latestUpTo(index: number): number | null {
     let found: number | null = null;
-    let at = 0;
+    let at = this.jumpedAt;
     for (const decoded of this.frames.keys()) {
       const when = this.handedAt.get(decoded) ?? 0;
-      if (decoded <= index && when > at) {
+      if (decoded >= this.floor && decoded <= index && when > at) {
         found = decoded;
         at = when;
       }
@@ -383,8 +433,7 @@ export class VideoClip implements FrameOwner {
     const playing = performance.now() - this.headAt < CATCH_UP_IDLE_MS;
     if (head !== null && playing && head < target && this.info !== null) {
       const behind = target - head;
-      const range = Math.ceil((this.info.frames * CATCH_UP_MS) / (this.info.durationUs / 1000));
-      if (behind > CATCH_UP_STEP && behind <= range) {
+      if (behind > CATCH_UP_STEP && behind <= this.catchUpRange) {
         index = head + CATCH_UP_STEP;
         keep = 1;
       }

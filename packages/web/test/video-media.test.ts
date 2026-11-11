@@ -420,6 +420,29 @@ describe('videos in the asset media', () => {
     media.releaseVideo(video, false);
   });
 
+  it('stay on the frame shown through a seek back, never showing frames kept from an earlier visit', async () => {
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const video = media.useVideo(HASH, false);
+    await video.loaded;
+    // Frames 0 to 7 are decoded and kept from an earlier visit.
+    await media.prepare([0]);
+    // The player is at frame 10 (the third group: its key frame is 8).
+    await expect.poll(() => label(video.textureAt(10 * 40 + 5, false))).toBe('frame 10');
+    // It seeks back to frame 8, which is not kept: until it is decoded the picture stays on
+    // frame 10, and the kept frames before 8 are not for the new time.
+    const seen: string[] = [label(video.textureAt(8 * 40 + 5, false))];
+    await expect
+      .poll(() => {
+        const shown = label(video.textureAt(8 * 40 + 5, false));
+        seen.push(shown);
+        return shown;
+      })
+      .toBe('frame 8');
+    expect(seen[0]).toBe('frame 10');
+    expect(seen.every((shown) => shown === 'frame 10' || shown === 'frame 8')).toBe(true);
+    media.releaseVideo(video, false);
+  });
+
   it('decodes the frame the player asks for itself, not in steps, when exact decodes keep moving the decoder', async () => {
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
     const video = media.useVideo(HASH, false);
