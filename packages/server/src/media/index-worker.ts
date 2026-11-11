@@ -11,10 +11,11 @@ import { parentPort } from 'node:worker_threads';
 import { VideoProblem, buildMediaIndex } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { openFileBytes } from '../fs/file-bytes.ts';
+import { temporaryName } from './index-temporary.ts';
 import type { IndexReply, IndexRequest } from './media-indexer.ts';
 
 function answer(request: IndexRequest): IndexReply {
-  const temporary = `${request.out}.${process.pid}.tmp`;
+  const temporary = temporaryName(String(request.out), request.id);
   try {
     const opened = openFileBytes(request.file);
     try {

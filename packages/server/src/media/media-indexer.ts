@@ -12,6 +12,7 @@ import { Worker } from 'node:worker_threads';
 import { RECORD_BYTES, SHA256_HEX, headerLength, parseHeader } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { temporaryName } from './index-temporary.ts';
 
 export interface IndexRequest {
   id: number;
@@ -82,8 +83,9 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let nextId = 1;
 
-  /** Where the worker writes an index before it renames it (see `index-worker.ts`). */
-  const temporaryOf = (out: string): string => `${out}.${process.pid}.tmp`;
+  /** Where the worker writes the index of `request` before it renames it (see `index-worker.ts`). */
+  const temporaryOf = (request: IndexRequest & { out: string }): string =>
+    temporaryName(request.out, request.id);
   let tidied: Promise<void> | null = null;
 
   /** Removes the half-written indexes a crash or an exit left; once, before the first one is made. */
@@ -120,8 +122,8 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     old?.on('error', () => {});
     const ended = old?.terminate() ?? Promise.resolve(0);
     if (job?.request.out) {
-      const { out } = job.request;
-      void ended.then(() => rm(temporaryOf(out), { force: true })).catch(() => undefined);
+      const request = job.request as IndexRequest & { out: string };
+      void ended.then(() => rm(temporaryOf(request), { force: true })).catch(() => undefined);
     }
   }
 

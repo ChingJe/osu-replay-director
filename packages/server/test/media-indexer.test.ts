@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
+import { temporaryName } from '../src/media/index-temporary.ts';
 import { createMediaIndexer, indexTimeoutMs } from '../src/media/media-indexer.ts';
 import type { MediaIndexer } from '../src/media/media-indexer.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
@@ -182,6 +183,12 @@ describe('media indexer', () => {
       status: 422,
       reason: expect.stringMatching(/not an MP4|no video/),
     });
+  });
+
+  it('writes each request to a file of its own, so a retry is not under the clean-up of a timeout', () => {
+    const out = path.join(root, 'x.ordidx');
+    expect(temporaryName(out, 1)).not.toBe(temporaryName(out, 2));
+    expect(temporaryName(out, 1).endsWith('.tmp')).toBe(true);
   });
 
   it('gives a file more time the larger it is', () => {
