@@ -63,6 +63,8 @@ export class LoudnessTracker {
   private busy = false;
   /** The next measure ignores the cache ("Analyze now"). */
   private fresh = false;
+  /** The loudness of the project could not be found, and nothing better than not normalising is to be had. */
+  private gaveUp = false;
   /** The gain the sound was last told. */
   private told = 1;
   private disposed = false;
@@ -82,6 +84,16 @@ export class LoudnessTracker {
   /** The loudness normalisation's gain the sound was last told (1: none). */
   get gain(): number {
     return this.told;
+  }
+
+  /**
+   * Whether the gain the sound is played with is known: the mix is not normalised, or there is a
+   * measure to take it from (the project file's, a measure of the mix or the guess made of the
+   * song), or the loudness could not be found at all. Before that the sound would play as it is,
+   * and be brought down when the guess arrives.
+   */
+  get gainKnown(): boolean {
+    return this.target() === null || this.known !== null || this.estimated !== null || this.gaveUp;
   }
 
   /** Whether a measure of the mix as it is now is being got ready or made. */
@@ -169,6 +181,7 @@ export class LoudnessTracker {
     const mine = { timeline: project.timeline, layout: project.layout, offline };
     this.latest = mine;
     this.busy = true;
+    this.gaveUp = false;
     this.targetChanged();
     return mine;
   }
@@ -233,6 +246,7 @@ export class LoudnessTracker {
       if (this.preparing !== null && this.preparing === this.preparedBy.get(claim)) {
         this.preparing = null;
         this.busy = false;
+        this.gaveUp = true;
         this.effects.show({ state: 'failed' });
         this.latest = null;
       }
@@ -241,6 +255,7 @@ export class LoudnessTracker {
     this.latest = null;
     this.preparing = null;
     this.busy = false;
+    this.gaveUp = true;
     this.effects.show({ state: 'failed' });
   }
 
@@ -259,6 +274,7 @@ export class LoudnessTracker {
     this.progressNow = null;
     this.busy = false;
     if (result === null) {
+      this.gaveUp = true;
       this.effects.show({ state: 'failed' });
       return;
     }

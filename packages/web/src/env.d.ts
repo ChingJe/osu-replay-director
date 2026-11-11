@@ -123,6 +123,8 @@ interface OrdPreviewSnapshot {
   readonly dropped: number;
   /** How far the exact frame being drawn is, 0–1; null when none is (or it is a short wait). */
   readonly exactProgress: number | null;
+  /** Whether play waits for the loudness gain of the sound to be known. */
+  readonly loudnessWait: boolean;
   /** The playbacks the preview holds. */
   readonly sessions: number;
   /**

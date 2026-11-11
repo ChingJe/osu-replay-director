@@ -287,6 +287,11 @@ export class PreviewMix {
     return this.tracker.gain;
   }
 
+  /** Whether the gain the sound is played with is known (see `LoudnessTracker.gainKnown`). */
+  get gainKnown(): boolean {
+    return this.tracker.gainKnown;
+  }
+
   /**
    * Takes the loudness target up now: the sound is brought to it from the measure of the mix (or,
    * until there is one, from the guess made of the song), and the mixer shows the gain. Not a

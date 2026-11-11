@@ -83,6 +83,8 @@ function fakePicture(clock: { t: number }, cost = { ms: 0 }) {
 }
 
 function setUp(options: { sound?: boolean } = {}) {
+  /** Whether the sound's loudness gain is known. */
+  const gain = { known: true };
   const clock = { t: 1000 };
   const sound = options.sound === false ? null : fakeSound();
   const picture = fakePicture(clock);
@@ -104,6 +106,7 @@ function setUp(options: { sound?: boolean } = {}) {
       },
     },
     sound: sound as PreviewSound | null,
+    gainKnown: () => gain.known,
     now: () => clock.t,
     duration: () => DURATION,
     frameMs: () => FRAME_MS,
@@ -129,6 +132,7 @@ function setUp(options: { sound?: boolean } = {}) {
     failures,
     mixFails,
     held,
+    gain,
     changes: () => changes,
   };
 }
@@ -305,6 +309,70 @@ describe('the preview transport', () => {
     transport.seek(2000);
     await frame();
     expect(picture.drawn.at(-1)!.how).toMatchObject({ jump: 'restart', quick: true });
+  });
+
+  it('does not start the sound until its loudness gain is known, then plays from where the playhead is', async () => {
+    const { transport, sound, begun, gain, frame } = setUp();
+    gain.known = false;
+    transport.seek(5000);
+    transport.play();
+    // Asked for: it shows as playing, but nothing is mixed, nothing sounds and the clock stays.
+    expect(transport.playing).toBe(true);
+    expect(transport.waitingForGain).toBe(true);
+    await frame(500);
+    await frame(500);
+    expect(begun).toEqual([]);
+    expect(sound!.events).not.toContain('play');
+    expect(sound!.playing).toBe(false);
+    expect(transport.time).toBe(5000);
+    // A move while it waits moves where it will play from.
+    transport.seek(7000);
+    await frame();
+    expect(begun).toEqual([]);
+    // The gain is known: the sound starts by itself, from the playhead, with nothing before.
+    gain.known = true;
+    await frame();
+    expect(transport.waitingForGain).toBe(false);
+    expect(begun.map((entry) => [entry.ms, entry.mode])).toEqual([[7000, 'seek']]);
+    expect(sound!.events.slice(-2)).toEqual(['discard', 'play']);
+    expect(sound!.playing).toBe(true);
+  });
+
+  it('cancels a play that waits for the gain when paused, and starts nothing after', async () => {
+    const { transport, sound, begun, gain, frame } = setUp();
+    gain.known = false;
+    transport.play();
+    await frame();
+    transport.pause();
+    expect(transport.playing).toBe(false);
+    expect(transport.waitingForGain).toBe(false);
+    gain.known = true;
+    await frame();
+    await frame();
+    expect(begun).toEqual([]);
+    expect(sound!.playing).toBe(false);
+  });
+
+  it('draws the frame at the position while it waits for the gain, as a paused preview does', async () => {
+    const { transport, picture, gain, frame } = setUp();
+    gain.known = false;
+    transport.seek(2000);
+    transport.play();
+    await frame();
+    await frame(SETTLE_MS);
+    expect(picture.drawn.map((entry) => entry.index)).toEqual([120, 120]);
+    expect(picture.drawn.at(-1)!.how).toMatchObject({ quick: false, full: true });
+  });
+
+  it('plays at once when the gain is known, and without a sound there is nothing to wait for', async () => {
+    const a = setUp();
+    a.transport.play();
+    await a.frame();
+    expect(a.begun).toHaveLength(1);
+    const b = setUp({ sound: false });
+    b.gain.known = false;
+    b.transport.play();
+    expect(b.transport.waitingForGain).toBe(false);
   });
 
   it('plays on the sound’s clock: each frame is the one the sound is at', async () => {

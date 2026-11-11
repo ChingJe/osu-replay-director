@@ -333,6 +333,7 @@ export class Studio {
       plan: this.plans.at(this.playhead.time),
       dropped: this.preview.dropped,
       exactProgress: this.preview.exactProgress,
+      loudnessWait: this.preview.loudnessWait,
       solo: this.timeline.soloed.size > 0,
     });
   }

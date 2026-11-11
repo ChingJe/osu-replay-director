@@ -28,8 +28,18 @@ export interface HeaderMarks {
   readonly dropped: number;
   /** How far the exact frame being drawn is, 0–1; null when none is. */
   readonly exactProgress: number | null;
+  /** While play waits for the loudness gain: how far the measure is (null: unknown); null when it does not wait. */
+  readonly loudnessWait: { readonly progress: number | null } | null;
   /** Whether any audio track is soloed. */
   readonly solo: boolean;
+}
+
+/** The readout of play waiting for the loudness gain ("Measuring loudness… 43 %"); empty when it does not wait. */
+export function loudnessWaitText(wait: { readonly progress: number | null } | null): string {
+  if (wait === null) return '';
+  const progress =
+    wait.progress === null ? '' : ` ${Math.min(99, Math.floor(wait.progress * 100))} %`;
+  return `Measuring loudness…${progress}`;
 }
 
 /** The readout of an exact frame being drawn ("Exact frame… 43 %"); empty when none is. */
@@ -45,6 +55,7 @@ export class MonitorHeader {
   private readonly loop: HTMLElement;
   private readonly dropped: HTMLElement;
   private readonly exact: HTMLElement;
+  private readonly loudness: HTMLElement;
   private readonly badges: HTMLElement;
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
@@ -95,6 +106,15 @@ export class MonitorHeader {
       },
     });
     this.exact.hidden = true;
+    this.loudness = el('span', {
+      class: 'studio-readout studio-readout--warn',
+      attrs: {
+        'data-studio': 'loudness-wait',
+        'data-tip':
+          'The sound starts once its loudness is known, so that it does not play loud and drop. Play goes on by itself; pause cancels it.',
+      },
+    });
+    this.loudness.hidden = true;
     this.zoomMenu = new Select<string>({
       label: 'Zoom the picture',
       options: this.zoomOptions(),
@@ -133,6 +153,7 @@ export class MonitorHeader {
       this.loop,
       this.dropped,
       this.exact,
+      this.loudness,
       this.badges,
       safe,
     ]);
@@ -191,6 +212,9 @@ export class MonitorHeader {
     const exact = exactText(marks.exactProgress);
     this.exact.hidden = exact === '';
     if (this.exact.textContent !== exact) this.exact.textContent = exact;
+    const wait = loudnessWaitText(marks.loudnessWait);
+    this.loudness.hidden = wait === '';
+    if (this.loudness.textContent !== wait) this.loudness.textContent = wait;
     const badges = monitorBadges(marks.timeline, marks.plan, marks.solo);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
     if (this.badges.dataset.marks === shown) return;

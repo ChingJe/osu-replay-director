@@ -61,6 +61,12 @@ export interface TransportConfig {
   readonly mixing: PreviewMixing;
   /** The sound; null when there is none (no audio device): the picture then runs on the real clock. */
   readonly sound: PreviewSound | null;
+  /**
+   * Whether the gain the sound is played with is known (the loudness normalisation's). Playing
+   * waits for it, so that the sound does not come out as it is and drop when the gain arrives;
+   * without it the gain is always known.
+   */
+  gainKnown?(): boolean;
   /** Real time, ms. */
   now(): number;
   /** The video's length now, ms. */
@@ -115,6 +121,8 @@ export class PreviewTransport {
   private readonly config: TransportConfig;
   private position = 0;
   private isPlaying = false;
+  /** Play was asked for, but the sound waits for its gain: nothing moves and nothing sounds yet. */
+  private holding = false;
   private loop: MixLoop | null = null;
   /** The clock of a transport with no sound, and what it counts from. */
   private wall: { from: number; at: number } | null = null;
@@ -141,8 +149,19 @@ export class PreviewTransport {
     this.changedAt = config.now();
   }
 
+  /** Whether play was asked for (and not paused since), even while the sound waits for its gain. */
   get playing(): boolean {
     return this.isPlaying;
+  }
+
+  /** Whether play waits for the sound's loudness gain to be known. */
+  get waitingForGain(): boolean {
+    return this.holding;
+  }
+
+  /** Whether the preview moves on: it plays, and is not held. */
+  private get running(): boolean {
+    return this.isPlaying && !this.holding;
   }
 
   /** Where the preview is, video ms: the sound's clock while it plays. */
@@ -158,7 +177,7 @@ export class PreviewTransport {
   /** Whether the picture is exactly the video's frame at the position: it is paused and drawn in full. */
   get exact(): boolean {
     return (
-      !this.isPlaying &&
+      !this.running &&
       !this.busy &&
       this.drawn?.exact === true &&
       this.drawn.index === this.targetIndex()
@@ -192,7 +211,7 @@ export class PreviewTransport {
 
   /** The time line, the volumes or the files changed what sounds: the sound is mixed again soon. */
   edited(): void {
-    if (this.isPlaying) this.replanAt = this.config.now() + REPLAN_MS;
+    if (this.running) this.replanAt = this.config.now() + REPLAN_MS;
   }
 
   /** What the picture shows changed (the layout, a file): the frame is drawn again. */
@@ -213,11 +232,21 @@ export class PreviewTransport {
     this.isPlaying = true;
     this.soundLost = false;
     this.lastClock = this.position;
+    if (this.config.sound !== null && this.config.gainKnown?.() === false) {
+      // Nothing sounds, and the clock stays, until the gain is known (`tick` goes on then).
+      this.holding = true;
+      this.config.changed();
+      return;
+    }
+    this.startSound();
+    this.config.changed();
+  }
+
+  private startSound(): void {
     // What the sound holds is from where the playhead was when it was paused (it may have been moved since).
     this.config.sound?.discard();
     this.startMixing();
     this.config.sound?.setPlaying(true);
-    this.config.changed();
   }
 
   private startMixing(): void {
@@ -242,6 +271,7 @@ export class PreviewTransport {
     if (!this.isPlaying) return;
     this.position = this.lastClock;
     this.isPlaying = false;
+    this.holding = false;
     this.replanAt = null;
     this.config.sound?.setPlaying(false);
     this.changedAt = this.config.now();
@@ -255,14 +285,14 @@ export class PreviewTransport {
     // The next frame after the exact one on show is drawn by going on (the playbacks do not start over).
     const drawn = this.drawn;
     const next =
-      !this.isPlaying &&
+      !this.running &&
       !this.busy &&
       drawn?.exact === true &&
       drawn.seeks === this.seeks &&
       this.targetIndex() === drawn.index + 1;
     if (!next) this.seeks++;
     this.changedAt = this.config.now();
-    if (this.isPlaying) this.startMixing();
+    if (this.running) this.startMixing();
     this.config.changed();
   }
 
@@ -294,9 +324,16 @@ export class PreviewTransport {
    */
   tick(): void {
     if (this.disposed) return;
+    if (this.holding && this.config.gainKnown?.() !== false) {
+      // The gain is known: the sound starts from where the playhead is now.
+      this.holding = false;
+      this.lastClock = this.position;
+      this.startSound();
+      this.config.changed();
+    }
     const now = this.config.now();
     const duration = this.config.duration();
-    if (this.isPlaying) this.advance(now, duration);
+    if (this.running) this.advance(now, duration);
     if (this.busy) return;
     const index = this.targetIndex();
     const drawn = this.drawn;
@@ -304,7 +341,7 @@ export class PreviewTransport {
     const fps = 1000 / frameMs;
     const moved = drawn === null || drawn.seeks !== this.seeks;
     const redrawn = drawn !== null && drawn.redraws !== this.redraws;
-    if (this.isPlaying) {
+    if (this.running) {
       if (moved || index < drawn.index || index - drawn.index > FOLLOW_SECONDS * fps) {
         this.draw(index, 'restart', true);
       } else if (index !== drawn.index || redrawn) {
@@ -360,12 +397,9 @@ export class PreviewTransport {
     // Going on from an exact frame to the next keeps it exact; the same frame drawn again does not
     // (the playbacks take it in a second time), and nor does one with frames skipped.
     const continues =
-      wanted === 'follow' &&
-      !this.isPlaying &&
-      before?.exact === true &&
-      index === before.index + 1;
+      wanted === 'follow' && !this.running && before?.exact === true && index === before.index + 1;
     // What is drawn exactly is drawn as the export draws it; what is played, quickly.
-    const full = !this.isPlaying && (wanted === 'restart' ? !quick : continues);
+    const full = !this.running && (wanted === 'restart' ? !quick : continues);
     // The playbacks of the other kind of picture are not where this one goes on from.
     const jump = wanted === 'follow' && before?.full !== full ? 'restart' : wanted;
     const exactDraw =
@@ -378,15 +412,14 @@ export class PreviewTransport {
       jump,
       quick: jump === 'restart' && wanted === 'follow' ? true : quick,
       full,
-      wait: !this.isPlaying,
+      wait: !this.running,
       // A moved-to frame is not finished when the caller has moved on; an exact one gives way to any change.
-      abandon: () =>
-        this.seeks !== seeks || (!quick && (this.isPlaying || this.redraws !== redraws)),
+      abandon: () => this.seeks !== seeks || (!quick && (this.running || this.redraws !== redraws)),
     };
     // Frames the clock passed without drawing them.
     // (Not those a move or a long start took the time of: only frames passed while it went on.)
     const skipped = jump === 'follow' && before?.jump === 'follow' ? index - before.index - 1 : 0;
-    if (skipped > 0 && this.isPlaying) this.drops.push({ at: this.config.now(), count: skipped });
+    if (skipped > 0 && this.running) this.drops.push({ at: this.config.now(), count: skipped });
     this.busy = true;
     const finished = (): void => {
       this.busy = false;

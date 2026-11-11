@@ -167,6 +167,16 @@ export class PreviewHost {
     return this.transport?.playing ?? false;
   }
 
+  /**
+   * While play waits for the loudness gain of the sound to be known: how far the measure of the
+   * mix is, 0–1 (null while that is not known); null when play does not wait.
+   */
+  get loudnessWait(): { readonly progress: number | null } | null {
+    if (this.transport?.waitingForGain !== true) return null;
+    const reading = this.config.loudness.reading;
+    return { progress: reading.state === 'measuring' ? reading.progress : null };
+  }
+
   /** Where the preview is, video ms. */
   get time(): number {
     return this.transport?.time ?? 0;
@@ -345,6 +355,7 @@ export class PreviewHost {
           },
         },
         sound,
+        gainKnown: () => mix?.gainKnown ?? true,
         now: () => performance.now(),
         duration: () => timelineEnd(this.config.state.timeline),
         frameMs: () => 1000 / this.config.prefs().export.video.fps,
@@ -363,7 +374,7 @@ export class PreviewHost {
       renderer.onViews = () => transport.invalidate();
       // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
       this.unsubscribeMedia = windowAssetMedia().subscribe(() => {
-        if (!transport.playing) transport.invalidate();
+        if (!transport.playing || transport.waitingForGain) transport.invalidate();
       });
       renderer.onNeedScenes = () => this.askScenes();
       this.renderer = renderer;

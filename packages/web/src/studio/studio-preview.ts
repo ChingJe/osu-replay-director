@@ -121,6 +121,11 @@ export class StudioPreview {
     return this.host.dropped;
   }
 
+  /** While play waits for the loudness gain: how far the measure is (null: unknown); null when it does not wait. */
+  get loudnessWait(): { readonly progress: number | null } | null {
+    return this.host.loudnessWait;
+  }
+
   /** How far the exact frame being drawn is, 0–1; null when none is. */
   get exactProgress(): number | null {
     return this.host.exactProgress;

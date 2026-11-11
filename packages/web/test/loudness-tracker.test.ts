@@ -288,6 +288,39 @@ describe('the gain', () => {
     expect(t.tracker.gain).toBeCloseTo(gainFor(M30, -14));
   });
 
+  it('is not known while the mix is normalised and nothing says what it sounds like, and is once something does', () => {
+    const t = setUp();
+    expect(t.tracker.gainKnown).toBe(false);
+    measure(t, 'K', 1);
+    expect(t.tracker.gainKnown).toBe(false);
+    t.tracker.estimate({ integratedLufs: -18, samplePeak: 0.1 });
+    expect(t.tracker.gainKnown).toBe(true);
+    const measured = setUp();
+    measure(measured, 'K', 1);
+    measured.tracker.answer(M20, 1);
+    expect(measured.tracker.gainKnown).toBe(true);
+    expect(setUp({ provisional: M20 }).tracker.gainKnown).toBe(true);
+  });
+
+  it('is known when the mix is not normalised, and when the loudness could not be found (nothing to wait for)', () => {
+    const off = setUp({ target: null });
+    expect(off.tracker.gainKnown).toBe(true);
+    const failed = setUp();
+    measure(failed, 'K', 1);
+    expect(failed.tracker.gainKnown).toBe(false);
+    failed.tracker.answer(null, 1);
+    expect(failed.tracker.gainKnown).toBe(true);
+    // A new project is waited for again.
+    failed.tracker.claim(project());
+    expect(failed.tracker.gainKnown).toBe(false);
+    const broken = setUp();
+    broken.tracker.failed(broken.tracker.claim(project())!);
+    expect(broken.tracker.gainKnown).toBe(true);
+    // Switched on from off, with nothing to take it from, it is waited for.
+    off.state.target = -14;
+    expect(off.tracker.gainKnown).toBe(false);
+  });
+
   it('is never taken from the guess once a measure is known', () => {
     const t = setUp({ provisional: M20 });
     t.tracker.estimate({ integratedLufs: -5, samplePeak: 0.1 });
