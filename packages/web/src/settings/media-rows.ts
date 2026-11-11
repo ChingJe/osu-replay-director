@@ -17,7 +17,7 @@ function setMedia(ctx: SettingsContext, change: Partial<MediaPrefs>): void {
 
 export function mediaLinkControl(ctx: SettingsContext): HTMLElement {
   const current = ctx.prefs().media.linkAboveBytes;
-  // A value the list does not have (an older choice) is shown as the nearest size it offers.
+  // A value the list does not have is shown as the default, 1 GB, until the user picks one.
   const known = LINK_THRESHOLDS.find((entry) => entry.bytes === current) ?? LINK_THRESHOLDS[2]!;
   return new Select<string>({
     label: 'Link files larger than',
