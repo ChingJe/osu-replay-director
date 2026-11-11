@@ -262,7 +262,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await job.waitFor({ timeout: 20_000 });
       await until(
         async () => (await job.locator('[data-job-text]').textContent()) ?? '',
-        (text) => text.startsWith('Converting…'),
+        (text) => text.startsWith('Converting'),
         { timeoutMs: 20_000 },
       );
       await shot('progress');
