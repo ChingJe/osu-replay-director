@@ -9,9 +9,11 @@
 
 import { declareReorder, decodeStarts, readVideo } from '@ord/core';
 import type { VideoTrack } from '@ord/core';
+import { toBase64 } from '@ord/core';
 import { assetBytes } from './asset-bytes.ts';
 import { hashBytes } from './hash-bytes.ts';
 import { MediaFile } from './media-file.ts';
+import { SoundWindows, audioDecoderConfig, soundProblem } from './sound-windows.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import type { FrameSource } from './track-decoder.ts';
 import { BROWSER_VIDEO_BACKEND, videoReorder } from './video-clip.ts';
@@ -105,8 +107,43 @@ async function frameHashes(
   return hashes;
 }
 
+/** Window `w` of sound track `track` of the file `sha256`: its first sample on the track's clock, its length, and each channel's samples as base64 of 32-bit floats. */
+async function soundWindow(sha256: string, track: number, w: number) {
+  const file = await MediaFile.open(sha256);
+  if (file === null) throw new Error('No such file.');
+  try {
+    const found = await new SoundWindows(file, track).window(w);
+    if (found === null) return null;
+    return {
+      first: found.first,
+      length: found.channels[0]?.length ?? 0,
+      channels: found.channels.map((c) =>
+        toBase64(new Uint8Array(c.buffer, c.byteOffset, c.byteLength)),
+      ),
+    };
+  } finally {
+    file.close();
+  }
+}
+
+/** Whether this computer's decoder takes sound track `track` of the file `sha256` as its index describes it, and the settings it was asked. */
+async function soundSupport(sha256: string, track: number) {
+  const file = await MediaFile.open(sha256);
+  if (file === null) throw new Error('No such file.');
+  try {
+    const sound = file.header.sounds[track]!;
+    return {
+      codec: sound.codecString,
+      problem: await soundProblem(sound),
+      config: { ...audioDecoderConfig(sound), description: sound.description },
+    };
+  } finally {
+    file.close();
+  }
+}
+
 /** Exposes the hook. Does nothing outside test builds. */
 export function installMediaHook(): void {
   if (!__ORD_TEST_HOOKS__) return;
-  window.__ordTestMedia = { frameHashes };
+  window.__ordTestMedia = { frameHashes, soundWindow, soundSupport };
 }

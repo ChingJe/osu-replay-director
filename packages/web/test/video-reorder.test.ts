@@ -4,6 +4,7 @@
  * without one as it is).
  */
 import { describe, expect, it } from 'vitest';
+import { toBase64 } from '@ord/core';
 import type { VideoIndexTrack, VideoTrack } from '@ord/core';
 import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
 import { wholeFileSource } from '../src/render/media/test-hook.ts';
@@ -11,8 +12,6 @@ import { TrackDecoder } from '../src/render/media/track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decoder.ts';
 import { videoDecoderConfig, videoReorder } from '../src/render/media/video-clip.ts';
 import { sleep } from '../../../test-support/timing.ts';
-
-const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 
 const SPS = buildSps();
 const IDR = Uint8Array.of(0x65, 1, 2, 3);

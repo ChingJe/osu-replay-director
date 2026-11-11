@@ -1,0 +1,184 @@
+/**
+ * The windows of a sound track: where each starts, the samples dropped for a codec's delay, the
+ * silence before a track that starts late, the packets a decoder is started at (the preroll), and
+ * that a window is the same whatever was decoded before it. A fake decoder stands for
+ * WebCodecs: each packet decodes to `PACKET` samples whose value is the packet's number, so a
+ * sample says which packet it came from and where.
+ */
+import { describe, expect, it } from 'vitest';
+import { writeMediaIndex } from '../../core/src/media/index-file/file.ts';
+import { FLAG_KEY } from '../../core/src/media/index-file/format.ts';
+import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
+import { SoundWindows, pcmSamples } from '../src/render/media/sound-windows.ts';
+import type { CodecMaker } from '../src/render/media/sound-windows.ts';
+import { openWritten } from './media-memory.ts';
+
+const PACKET = 1024;
+const RATE = 48_000;
+
+interface Made {
+  fed: number[][];
+  make: CodecMaker;
+}
+
+/** A decoder whose packets (of `PACKET` samples, valued by their number) are the file's bytes: one byte each, the number mod 256 and a 4-byte index. */
+function fake(): Made {
+  const fed: number[][] = [];
+  const make: CodecMaker = (_track, output) => {
+    const run: number[] = [];
+    fed.push(run);
+    return {
+      decode: ({ data }) => {
+        const number = new DataView(data.buffer, data.byteOffset, 4).getUint32(0);
+        run.push(number);
+        output([new Float32Array(PACKET).fill(number)]);
+      },
+      flush: async () => {},
+      close: () => {},
+    };
+  };
+  return { fed, make };
+}
+
+/** A file of `packets` packets of 4 bytes (their numbers) and the index of its one sound track. */
+async function file(options: {
+  packets: number;
+  priming?: number;
+  startUs?: number;
+  codec?: 'aac' | 'flac' | 'opus';
+}) {
+  const { packets } = options;
+  const media = new Uint8Array(packets * 4);
+  const view = new DataView(media.buffer);
+  for (let i = 0; i < packets; i++) view.setUint32(i * 4, i);
+  const parts = writeMediaIndex({
+    key: 'f'.repeat(64),
+    fileBytes: media.length,
+    fingerprint: 'x',
+    video: null,
+    sounds: [
+      {
+        codec: options.codec ?? 'aac',
+        codecString: 'mp4a.40.2',
+        description: null,
+        sampleRate: RATE,
+        channels: 1,
+        primingFrames: options.priming ?? 0,
+        startUs: options.startUs ?? 0,
+        outputFrames: packets * PACKET,
+        prerollUs: 0,
+        pcm: null,
+        index: 0,
+        table: {
+          offsets: Array.from({ length: packets }, (_, i) => i * 4),
+          sizes: Array.from({ length: packets }, () => 4),
+          times: Array.from({ length: packets }, (_, i) => i * PACKET),
+          flags: new Uint8Array(packets).fill(FLAG_KEY),
+        },
+      },
+    ],
+  });
+  return openWritten(parts, media);
+}
+
+const PER_WINDOW = WINDOW_FRAMES / PACKET;
+
+describe('sound windows', () => {
+  it('hold the track from its first sample, window after window', async () => {
+    const opened = await file({ packets: PER_WINDOW * 2 + 5 });
+    const { make } = fake();
+    const windows = new SoundWindows(opened, 0, make);
+    expect(windows.windows).toBe(3);
+    const first = (await windows.window(0))!;
+    expect(first.first).toBe(0);
+    expect(first.channels[0]!.length).toBe(WINDOW_FRAMES);
+    expect(first.channels[0]![0]).toBe(0);
+    expect(first.channels[0]![PACKET * 3 + 7]).toBe(3);
+    const second = (await windows.window(1))!;
+    expect(second.first).toBe(WINDOW_FRAMES);
+    expect(second.channels[0]![0]).toBe(PER_WINDOW);
+    const last = (await windows.window(2))!;
+    expect(last.channels[0]!.length).toBe(5 * PACKET);
+    expect(last.channels[0]!.at(-1)).toBe(PER_WINDOW * 2 + 4);
+    expect(await windows.window(3)).toBeNull();
+  });
+
+  it('are the same whatever was decoded before them', async () => {
+    const opened = await file({ packets: PER_WINDOW * 3 });
+    const a = new SoundWindows(opened, 0, fake().make);
+    const b = new SoundWindows(opened, 0, fake().make);
+    await a.window(0);
+    await a.window(1);
+    const viaA = (await a.window(2))!;
+    const viaB = (await b.window(2))!;
+    expect([...viaA.channels[0]!]).toEqual([...viaB.channels[0]!]);
+  });
+
+  it('start the decoder two packets before the first sample they keep (AAC), and at the start for the first', async () => {
+    const opened = await file({ packets: PER_WINDOW * 2 });
+    const made = fake();
+    const windows = new SoundWindows(opened, 0, made.make);
+    await windows.window(0);
+    expect(made.fed[0]![0]).toBe(0);
+    await windows.window(1);
+    expect(made.fed[1]![0]).toBe(PER_WINDOW - 2);
+    // What is decoded stops where the window ends.
+    expect(made.fed[1]!.at(-1)).toBe(PER_WINDOW * 2 - 1);
+    expect(made.fed[0]!.at(-1)).toBe(PER_WINDOW - 1);
+  });
+
+  it('drop the codec delay, so the track plays from its first kept sample', async () => {
+    const opened = await file({ packets: 8, priming: 1500 });
+    const windows = new SoundWindows(opened, 0, fake().make);
+    const window = (await windows.window(0))!;
+    // The first kept sample is the decoder's 1500th: in packet 1, 476 samples in.
+    expect(window.channels[0]![0]).toBe(1);
+    expect(window.channels[0]![PACKET - (1500 % PACKET)]).toBe(2);
+    expect(window.channels[0]!.length).toBe(8 * PACKET - 1500);
+  });
+
+  it('start a track that the file starts after time 0 with silence, and cut one the file starts before it', async () => {
+    const late = await file({ packets: 4, startUs: 10_000 });
+    const lateWindow = (await new SoundWindows(late, 0, fake().make).window(0))!;
+    const gap = Math.round((10_000 * RATE) / 1e6);
+    expect(lateWindow.channels[0]!.slice(0, gap).every((value) => value === 0)).toBe(true);
+    expect(lateWindow.channels[0]![gap]).toBe(0);
+    expect(lateWindow.channels[0]![gap + PACKET]).toBe(1);
+    const early = await file({ packets: 4, startUs: -21_333 });
+    const earlyWindow = (await new SoundWindows(early, 0, fake().make).window(0))!;
+    // 1024 samples before time 0 are cut: the window starts in the second packet.
+    expect(earlyWindow.channels[0]![0]).toBe(1);
+    expect(earlyWindow.channels[0]!.length).toBe(3 * PACKET);
+  });
+});
+
+describe('PCM samples', () => {
+  it('are read in every layout the files have', () => {
+    const bytes = Uint8Array.from([0x00, 0x80, 0xff, 0x7f, 0x00, 0x00, 0x01, 0x00]);
+    const s16 = pcmSamples(bytes, { format: 's16', bigEndian: false }, 2);
+    expect([...s16[0]!]).toEqual([-1, 0]);
+    expect(s16[1]![0]).toBeCloseTo(32767 / 32768);
+    expect(s16[1]![1]).toBeCloseTo(1 / 32768);
+    const big = pcmSamples(
+      Uint8Array.from([0x80, 0x00, 0x7f, 0xff]),
+      { format: 's16', bigEndian: true },
+      1,
+    );
+    expect(big[0]![0]).toBe(-1);
+    const s24 = pcmSamples(
+      Uint8Array.from([0x00, 0x00, 0x80, 0xff, 0xff, 0x7f]),
+      { format: 's24', bigEndian: false },
+      1,
+    );
+    expect(s24[0]![0]).toBe(-1);
+    expect(s24[0]![1]).toBeCloseTo(8388607 / 8388608);
+    const u8 = pcmSamples(Uint8Array.from([0, 128, 255]), { format: 'u8', bigEndian: false }, 1);
+    expect([...u8[0]!]).toEqual([-1, 0, 127 / 128]);
+    const f32 = pcmSamples(
+      new Uint8Array(new Float32Array([0.5, -0.25]).buffer),
+      { format: 'f32', bigEndian: false },
+      1,
+    );
+    expect([...f32[0]!]).toEqual([0.5, -0.25]);
+  });
+});

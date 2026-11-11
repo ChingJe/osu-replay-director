@@ -1,0 +1,386 @@
+/**
+ * The sound of a sound track of a media file, decoded a window at a time. A track's decoded
+ * sound is cut into windows of {@link WINDOW_FRAMES} samples at fixed places: window `w` is the
+ * samples `w * N` to `(w + 1) * N` of the track's clock (the file's clock; sample 0 is time 0 of
+ * the file). The preview and the export ask for the same windows and get the same samples: a
+ * window is a function of the file, the track and `w` alone, whatever was decoded before it.
+ *
+ * To make window `w`, a decoder is started at the packet a codec-dependent number of packets
+ * (or milliseconds) before the first sample it needs, so that what the codec remembers from the
+ * packets before (AAC's overlap, Opus' and Vorbis' windows, MP3's bit reservoir) is there, and
+ * what comes out before the window is dropped. The codec's own delay (`primingFrames`) is not
+ * part of the sound, and a track that the file starts before time 0 is cut there; one that the
+ * file starts after it has silence before it.
+ *
+ * The decoder is WebCodecs' `AudioDecoder`; PCM is converted here. The samples are planar
+ * floats at the track's own rate, with the channels the file has.
+ */
+
+import { fromBase64, soundEndFrame, soundFirstFrame, soundWindowCount } from '@ord/core';
+import type { RecordPage, SoundIndexTrack } from '@ord/core';
+import type { MediaFile } from './media-file.ts';
+import { WINDOW_FRAMES } from './sparse-pcm.ts';
+
+/** How many windows of a track are kept (about 128 MB for stereo). */
+export const KEPT_WINDOWS = 32;
+
+/** A decoded window: its first sample on the track's clock, and its samples by channel. */
+export interface SoundWindow {
+  readonly first: number;
+  readonly channels: readonly Float32Array[];
+}
+
+/** The part of WebCodecs' `AudioDecoder` used. */
+export interface SampleCodec {
+  decode(chunk: { timestamp: number; data: Uint8Array }): void;
+  flush(): Promise<void>;
+  close(): void;
+}
+
+/** Makes a decoder of `track`'s codec; `output` gets each decoded block as planar samples. */
+export type CodecMaker = (
+  track: SoundIndexTrack,
+  output: (channels: Float32Array[]) => void,
+  error: (error: unknown) => void,
+) => SampleCodec;
+
+/** The decoders of the browser. */
+export const BROWSER_CODEC_MAKER: CodecMaker = (track, output, error) => {
+  const decoder = new AudioDecoder({
+    output: (data) => {
+      const channels: Float32Array[] = [];
+      for (let c = 0; c < data.numberOfChannels; c++) {
+        const plane = new Float32Array(data.numberOfFrames);
+        data.copyTo(plane, { planeIndex: c, format: 'f32-planar' });
+        channels.push(plane);
+      }
+      data.close();
+      output(channels);
+    },
+    error,
+  });
+  decoder.configure(audioDecoderConfig(track));
+  return {
+    decode: (chunk) =>
+      decoder.decode(
+        new EncodedAudioChunk({
+          type: 'key',
+          timestamp: chunk.timestamp,
+          data: chunk.data as Uint8Array<ArrayBuffer>,
+        }),
+      ),
+    flush: () => decoder.flush(),
+    close: () => {
+      if (decoder.state !== 'closed') decoder.close();
+    },
+  };
+};
+
+/** WebCodecs' `AudioDecoderConfig` of `track`. */
+export function audioDecoderConfig(track: SoundIndexTrack): AudioDecoderConfig {
+  return {
+    codec: track.codecString,
+    sampleRate: track.sampleRate,
+    numberOfChannels: track.channels,
+    ...(track.description === null
+      ? {}
+      : { description: fromBase64(track.description) as Uint8Array<ArrayBuffer> }),
+  };
+}
+
+/** Why this computer cannot decode `track`; null when it can (PCM always can). */
+export async function soundProblem(track: SoundIndexTrack): Promise<string | null> {
+  if (track.codec === 'pcm') return null;
+  if (typeof AudioDecoder === 'undefined') return 'Sound cannot be decoded here.';
+  try {
+    const { supported } = await AudioDecoder.isConfigSupported(audioDecoderConfig(track));
+    return supported === true
+      ? null
+      : `This computer cannot decode the sound's codec (${track.codecString}).`;
+  } catch {
+    return `This computer cannot decode the sound's codec (${track.codecString}).`;
+  }
+}
+
+/**
+ * The samples Chromium's decoder drops itself from the start of a stream it is given: an Opus
+ * stream's pre-skip, which its `OpusHead` (the description) says. Every decoder started for a
+ * window is such a stream, so what it gives begins that many samples after its first packet.
+ */
+function droppedByDecoder(track: SoundIndexTrack): number {
+  if (track.codec !== 'opus' || track.description === null) return 0;
+  const head = fromBase64(track.description);
+  return head.length >= 12 ? head[10]! | (head[11]! << 8) : 0;
+}
+
+/** The samples of preroll a codec needs before a window, as packets, or as milliseconds for Opus. */
+function prerollOf(track: SoundIndexTrack): { packets: number; frames: number } {
+  switch (track.codec) {
+    case 'aac':
+    case 'vorbis':
+    case 'mp3':
+      return { packets: 2, frames: 0 };
+    case 'opus':
+      // The file's seek pre-roll, 80 ms when it gives none.
+      return {
+        packets: 0,
+        frames: Math.ceil(
+          ((track.prerollUs > 0 ? track.prerollUs : 80_000) * track.sampleRate) / 1e6,
+        ),
+      };
+    default:
+      return { packets: 0, frames: 0 };
+  }
+}
+
+/** The bytes of one sample of a PCM format. */
+const PCM_WIDTH = { u8: 1, s16: 2, s24: 3, s32: 4, f32: 4, f64: 8 } as const;
+
+/** The samples of PCM `bytes` (whole sample frames), planar floats. */
+export function pcmSamples(
+  bytes: Uint8Array,
+  layout: NonNullable<SoundIndexTrack['pcm']>,
+  channels: number,
+): Float32Array[] {
+  const width = PCM_WIDTH[layout.format];
+  const frames = Math.floor(bytes.length / (width * channels));
+  const out = Array.from({ length: channels }, () => new Float32Array(frames));
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const little = !layout.bigEndian;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < channels; c++) {
+      const at = (i * channels + c) * width;
+      let value: number;
+      switch (layout.format) {
+        case 'u8':
+          value = (view.getUint8(at) - 128) / 128;
+          break;
+        case 's16':
+          value = view.getInt16(at, little) / 32768;
+          break;
+        case 's24': {
+          const b0 = view.getUint8(at);
+          const b1 = view.getUint8(at + 1);
+          const b2 = view.getUint8(at + 2);
+          const raw = little ? b0 | (b1 << 8) | (b2 << 16) : b2 | (b1 << 8) | (b0 << 16);
+          value = ((raw << 8) >> 8) / 8388608;
+          break;
+        }
+        case 's32':
+          value = view.getInt32(at, little) / 2147483648;
+          break;
+        case 'f32':
+          value = view.getFloat32(at, little);
+          break;
+        case 'f64':
+          value = view.getFloat64(at, little);
+          break;
+      }
+      out[c]![i] = value;
+    }
+  }
+  return out;
+}
+
+/** The packet (decode index) the decoded sample `n` is in: the last whose first sample is at or before it. */
+async function packetOf(file: MediaFile, track: number, n: number): Promise<number> {
+  const { pages } = file.header.sounds[track]!;
+  let low = 0;
+  let high = pages.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (pages[middle]!.minUs <= n) low = middle;
+    else high = middle - 1;
+  }
+  const page: RecordPage = await file.soundPage(track, low);
+  let a = 0;
+  let b = page.count - 1;
+  while (a < b) {
+    const middle = (a + b + 1) >> 1;
+    if (page.times[middle]! <= n) a = middle;
+    else b = middle - 1;
+  }
+  return page.first + a;
+}
+
+/** One sound track's windows. */
+export class SoundWindows {
+  readonly track: SoundIndexTrack;
+  private readonly file: MediaFile;
+  private readonly index: number;
+  private readonly make: CodecMaker;
+  private readonly kept = new Map<number, Promise<SoundWindow | null>>();
+
+  constructor(file: MediaFile, index: number, make: CodecMaker = BROWSER_CODEC_MAKER) {
+    this.file = file;
+    this.index = index;
+    this.track = file.header.sounds[index]!;
+    this.make = make;
+  }
+
+  /** The track's clock at which its first kept sample plays: samples before it are silence. */
+  get firstFrame(): number {
+    return soundFirstFrame(this.track);
+  }
+
+  /** How many samples the track has on its clock: where its last kept sample ends. */
+  get endFrame(): number {
+    return soundEndFrame(this.track);
+  }
+
+  /** The number of windows that hold sound. */
+  get windows(): number {
+    return soundWindowCount(this.track);
+  }
+
+  /** Window `w` (null when the track has no sound in it); kept for the next time, the oldest let go past `KEPT_WINDOWS`. */
+  window(w: number): Promise<SoundWindow | null> {
+    let pending = this.kept.get(w);
+    if (pending !== undefined) {
+      // Most recently used last.
+      this.kept.delete(w);
+      this.kept.set(w, pending);
+      return pending;
+    }
+    pending = this.decode(w);
+    pending.catch(() => this.kept.delete(w));
+    this.kept.set(w, pending);
+    for (const key of this.kept.keys()) {
+      if (this.kept.size <= KEPT_WINDOWS) break;
+      if (key !== w) this.kept.delete(key);
+    }
+    return pending;
+  }
+
+  /** Whether window `w` is kept already. */
+  has(w: number): boolean {
+    return this.kept.has(w);
+  }
+
+  private async decode(w: number): Promise<SoundWindow | null> {
+    const { track } = this;
+    const start = Math.max(w * WINDOW_FRAMES, this.firstFrame);
+    const end = Math.min((w + 1) * WINDOW_FRAMES, this.endFrame);
+    if (end <= start) return null;
+    // The decoded samples (the decoder's own numbering) the window keeps.
+    const n0 = start - this.firstFrame + track.primingFrames;
+    const n1 = end - this.firstFrame + track.primingFrames;
+    const kept = track.codec === 'pcm' ? await this.pcm(n0, n1) : await this.codec(n0, n1);
+    // The window's own samples, with silence where the track has none yet.
+    const first = w * WINDOW_FRAMES;
+    const length = end - first;
+    const channels = kept.map((samples) => {
+      const out = new Float32Array(length);
+      out.set(samples.subarray(0, Math.min(samples.length, end - start)), start - first);
+      return out;
+    });
+    return { first, channels };
+  }
+
+  /** PCM's samples `n0` to `n1` of the track. */
+  private async pcm(n0: number, n1: number): Promise<Float32Array[]> {
+    const { track } = this;
+    const layout = track.pcm!;
+    const frameBytes = PCM_WIDTH[layout.format] * track.channels;
+    const parts: Float32Array[][] = [];
+    let n = n0;
+    let packet = await packetOf(this.file, this.index, n0);
+    while (n < n1 && packet < track.packets) {
+      const page = await this.file.soundPage(this.index, this.pageOf(packet));
+      const i = packet - page.first;
+      const first = page.times[i]!;
+      const frames = Math.floor(page.sizes[i]! / frameBytes);
+      const from = Math.max(n, first);
+      const to = Math.min(n1, first + frames);
+      if (to > from) {
+        const bytes = await this.file.read(
+          page.offsets[i]! + (from - first) * frameBytes,
+          (to - from) * frameBytes,
+        );
+        parts.push(pcmSamples(bytes, layout, track.channels));
+        n = to;
+      }
+      packet++;
+    }
+    return join(parts, track.channels);
+  }
+
+  private pageOf(packet: number): number {
+    const { pages } = this.track;
+    let low = 0;
+    let high = pages.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (pages[middle]!.first <= packet) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  }
+
+  /** The decoded samples `n0` to `n1` of the track, by decoding from a few packets before. */
+  private async codec(n0: number, n1: number): Promise<Float32Array[]> {
+    const { track } = this;
+    const preroll = prerollOf(track);
+    let packet = await packetOf(this.file, this.index, Math.max(0, n0 - preroll.frames));
+    packet = Math.max(0, packet - preroll.packets);
+    const blocks: Float32Array[][] = [];
+    let failure: unknown = null;
+    const codec = this.make(
+      track,
+      (channels) => blocks.push(channels),
+      (error) => {
+        failure ??= error;
+      },
+    );
+    let decodedFrom = -1;
+    try {
+      for (let fed = packet; fed < track.packets;) {
+        const page = await this.file.soundPage(this.index, this.pageOf(fed));
+        const last = Math.min(page.first + page.count, track.packets);
+        const lastIndex = last - 1 - page.first;
+        if (page.times[fed - page.first]! >= n1) break;
+        const low = page.offsets[fed - page.first]!;
+        const high = page.offsets[lastIndex]! + page.sizes[lastIndex]!;
+        if (high > low && high - low <= 16 * 1024 * 1024) await this.file.prepare(low, high - low);
+        for (; fed < last; fed++) {
+          const i = fed - page.first;
+          if (page.times[i]! >= n1) {
+            fed = track.packets;
+            break;
+          }
+          if (decodedFrom < 0) decodedFrom = page.times[i]!;
+          if (failure !== null) throw failure;
+          codec.decode({
+            timestamp: Math.round((page.times[i]! * 1e6) / track.sampleRate),
+            data: await this.file.read(page.offsets[i]!, page.sizes[i]!),
+          });
+        }
+      }
+      await codec.flush();
+      if (failure !== null) throw failure;
+    } finally {
+      codec.close();
+    }
+    if (decodedFrom < 0) return Array.from({ length: track.channels }, () => new Float32Array(0));
+    // The blocks are in order: the decoder's samples, counted from the first packet fed.
+    const all = join(blocks, blocks[0]?.length ?? track.channels);
+    const from = n0 - (decodedFrom + droppedByDecoder(track));
+    return all.map((samples) => samples.subarray(from, from + (n1 - n0)));
+  }
+}
+
+/** Planar blocks joined, channel by channel. */
+function join(blocks: readonly Float32Array[][], channels: number): Float32Array[] {
+  return Array.from({ length: channels }, (_, c) => {
+    const total = blocks.reduce((sum, block) => sum + (block[c]?.length ?? 0), 0);
+    const out = new Float32Array(total);
+    let at = 0;
+    for (const block of blocks) {
+      const part = block[c];
+      if (part === undefined) continue;
+      out.set(part, at);
+      at += part.length;
+    }
+    return out;
+  });
+}

@@ -48,3 +48,13 @@ export async function openMemoryFile(media: Uint8Array, served = { bytes: 0 }): 
   if (file === null) throw new Error('The file did not open.');
   return file;
 }
+
+/** A file opened from an index written by hand and the bytes it describes. */
+export async function openWritten(
+  parts: readonly Uint8Array[],
+  media: Uint8Array,
+): Promise<MediaFile> {
+  const file = await MediaFile.open(TEST_KEY, memorySource(joined(parts), media));
+  if (file === null) throw new Error('The file did not open.');
+  return file;
+}

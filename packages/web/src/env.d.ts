@@ -165,6 +165,17 @@ declare global {
         way: 'index' | 'whole',
         order: readonly number[] | null,
       ): Promise<string[]>;
+      /** Window `window` of sound track `track` of the file `sha256`: null when it holds no sound. */
+      soundWindow(
+        sha256: string,
+        track: number,
+        window: number,
+      ): Promise<{ first: number; length: number; channels: string[] } | null>;
+      /** What this computer's decoder says of sound track `track` of the file `sha256`. */
+      soundSupport(
+        sha256: string,
+        track: number,
+      ): Promise<{ codec: string; problem: string | null; config: unknown }>;
     };
     __ordTestPreview?: {
       snapshot(): OrdPreviewSnapshot;

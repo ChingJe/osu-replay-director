@@ -262,12 +262,23 @@ export { readVideo } from './media/probe.ts';
 export { inspectMedia } from './media/inspect.ts';
 export { groupD8Of, orientationMatrix, swapsSides } from './media/orientation.ts';
 export { buildMediaIndex } from './media/index-file/build.ts';
+export {
+  SOUND_WINDOW_FRAMES,
+  soundEndFrame,
+  soundFirstFrame,
+  soundWindowCount,
+} from './media/index-file/window-size.ts';
 export { frameInPage, frameLocation, headerLength, parseHeader } from './media/index-file/file.ts';
 export { FLAG_START, RECORD_BYTES } from './media/index-file/format.ts';
-export type { MediaIndexHeader, PageEntry, VideoIndexTrack } from './media/index-file/format.ts';
+export type {
+  MediaIndexHeader,
+  PageEntry,
+  SoundIndexTrack,
+  VideoIndexTrack,
+} from './media/index-file/format.ts';
 export { parseRecords, videoPageOf } from './media/index-file/pages.ts';
 export type { RecordPage, VideoPage } from './media/index-file/pages.ts';
-export { fromBase64 } from './media/index-file/base64.ts';
+export { fromBase64, toBase64 } from './media/index-file/base64.ts';
 export { judgeMedia } from './media/judge.ts';
 export type { JudgeEnv } from './media/judge.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
