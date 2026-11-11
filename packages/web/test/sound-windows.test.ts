@@ -26,6 +26,10 @@ function fake(
   options: {
     /** Gives nothing for its first packet, and for each later one the samples that end at its number (a Vorbis decoder). */
     overlap?: boolean;
+    rate?: number;
+    channels?: number;
+    /** Gives this many samples fewer for each packet. */
+    short?: number;
   } = {},
 ): Made {
   const fed: number[][] = [];
@@ -38,7 +42,12 @@ function fake(
         run.push(number);
         const samples = options.overlap === true ? (run.length === 1 ? 0 : PACKET) : PACKET;
         const value = options.overlap === true ? number - 1 : number;
-        output([new Float32Array(samples).fill(value)]);
+        output(
+          Array.from({ length: options.channels ?? 1 }, () =>
+            new Float32Array(samples - (options.short ?? 0)).fill(value),
+          ),
+          options.rate ?? RATE,
+        );
       },
       flush: async () => {},
       close: () => {},
@@ -178,6 +187,21 @@ describe('sound windows of a codec that numbers a packet by where its output end
         expect(samples[at]).toBe(Math.floor((w * WINDOW_FRAMES + at) / PACKET));
       }
     }
+  });
+});
+
+describe('sound windows against what the decoder gives', () => {
+  it('fail when the decoder gives another rate, another channel count or too few samples', async () => {
+    const opened = await file({ packets: 8 });
+    await expect(
+      new SoundWindows(opened, 0, fake({ rate: 44_100 }).make).window(0),
+    ).rejects.toThrow(/44100 Hz/);
+    await expect(new SoundWindows(opened, 0, fake({ channels: 2 }).make).window(0)).rejects.toThrow(
+      /2 channels/,
+    );
+    await expect(new SoundWindows(opened, 0, fake({ short: 512 }).make).window(0)).rejects.toThrow(
+      /samples where the file says/,
+    );
   });
 });
 

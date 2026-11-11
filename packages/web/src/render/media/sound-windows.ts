@@ -37,10 +37,10 @@ export interface SampleCodec {
   close(): void;
 }
 
-/** Makes a decoder of `track`'s codec; `output` gets each decoded block as planar samples. */
+/** Makes a decoder of `track`'s codec; `output` gets each decoded block as planar samples and their rate. */
 export type CodecMaker = (
   track: SoundIndexTrack,
-  output: (channels: Float32Array[]) => void,
+  output: (channels: Float32Array[], sampleRate: number) => void,
   error: (error: unknown) => void,
 ) => SampleCodec;
 
@@ -54,8 +54,9 @@ export const BROWSER_CODEC_MAKER: CodecMaker = (track, output, error) => {
         data.copyTo(plane, { planeIndex: c, format: 'f32-planar' });
         channels.push(plane);
       }
+      const rate = data.sampleRate;
       data.close();
-      output(channels);
+      output(channels, rate);
     },
     error,
   });
@@ -341,7 +342,16 @@ export class SoundWindows {
     let failure: unknown = null;
     const codec = this.make(
       track,
-      (channels) => blocks.push(channels),
+      (channels, rate) => {
+        // The window code counts samples at the track's rate in the track's channels; a decoder
+        // that gives anything else (a core rate for an HE-AAC stream, say) would play it wrong.
+        if (rate !== track.sampleRate || channels.length !== track.channels) {
+          failure ??= new Error(
+            `The sound decodes to ${channels.length} channels at ${rate} Hz, not the ${track.channels} channels at ${track.sampleRate} Hz the file says.`,
+          );
+        }
+        blocks.push(channels);
+      },
       (error) => {
         failure ??= error;
       },
@@ -388,6 +398,12 @@ export class SoundWindows {
     // The blocks are in order: the decoder's samples, counted from the first packet fed.
     const all = join(blocks, blocks[0]?.length ?? track.channels);
     const from = n0 - (decodedFrom + droppedByDecoder(track));
+    // Less than the window needs would play as silence; say so instead.
+    if ((all[0]?.length ?? 0) < from + (n1 - n0)) {
+      throw new Error(
+        `The sound decodes to ${all[0]?.length ?? 0} samples where the file says ${from + (n1 - n0)} are there.`,
+      );
+    }
     return all.map((samples) => samples.subarray(from, from + (n1 - n0)));
   }
 }
