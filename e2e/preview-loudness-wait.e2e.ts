@@ -134,10 +134,10 @@ describe('the sound of the preview and its loudness gain', () => {
       expect(before.some((sample) => sample.waiting)).toBe(true);
       // The header is drawn a few times a second, so the hint follows the wait a moment late.
       expect(before.some((sample) => sample.waiting && sample.hint)).toBe(true);
-      // The sound never played at full level: the gain was told before it started, and kept.
-      const gain = samples[started]!.gain;
-      expect(gain).not.toBe(1);
-      expect(samples.slice(started).every((sample) => sample.gain === gain)).toBe(true);
+      // The sound never played at full level: the gain was told before it started. (It may change
+      // when the measure of the whole mix replaces the guess, so only 1 is ruled out.)
+      expect(samples[started]!.gain).not.toBe(1);
+      expect(samples.slice(started).every((sample) => sample.gain !== 1)).toBe(true);
       // And the hint is gone once it plays.
       expect(samples.slice(started + 2).some((sample) => sample.hint)).toBe(false);
       await page.evaluate(() => window.__ordTestPreview!.pause());
@@ -161,8 +161,15 @@ describe('the sound of the preview and its loudness gain', () => {
       const now = await page.evaluate(() => window.__ordTestPreview!.snapshot());
       expect(now.playing).toBe(false);
       expect(now.loudnessWait).toBe(false);
-      // Long enough for the gain to come: the sound must not start by itself.
-      await sleep(4000);
+      // The gain comes (it is the guess that tells it; a play that was not cancelled would be
+      // released then), and then long enough for a mixing that is late by `SONG_LATE_MS` to have
+      // begun: the sound must not start by itself.
+      await until(
+        () => page.evaluate(() => window.__ordTestPreview!.snapshot().audio.normalization),
+        (gain) => gain !== 1,
+        { timeoutMs: 60_000, intervalMs: 50 },
+      );
+      await sleep(SONG_LATE_MS + 1500);
       const samples = await stopSampling();
       expect(samples.every((sample) => sample.soundMs === null)).toBe(true);
       expect(samples.at(-1)!.hint).toBe(false);
