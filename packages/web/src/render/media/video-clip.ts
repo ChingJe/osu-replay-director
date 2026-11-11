@@ -14,11 +14,12 @@
  * stops asking for it, an export fails naming the file.
  */
 
-import { ImageSource, Texture } from 'pixi.js';
-import { declareReorderFor, fromBase64 } from '@ord/core';
-import type { VideoIndexTrack } from '@ord/core';
+import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import { declareReorderFor, fromBase64, groupD8Of } from '@ord/core';
+import type { Orientation, VideoIndexTrack } from '@ord/core';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
+import { shownSize } from './orient.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
 
@@ -30,8 +31,8 @@ export interface VideoBackend {
   unsupported(video: VideoIndexTrack): Promise<string | null>;
   /** The decoder of `video`. */
   codec(video: VideoIndexTrack): CodecFactory;
-  /** A frame as a texture (the frame is closed). */
-  texture(frame: DecodedFrame): Promise<Texture>;
+  /** A frame of `video` as a texture, turned upright as the file's tag asks (the frame is closed). */
+  texture(frame: DecodedFrame, video: VideoIndexTrack): Promise<Texture>;
 }
 
 /** The reordering an H.264 `video` needs declared, with its configuration record; null for another stream. */
@@ -97,16 +98,23 @@ export const BROWSER_VIDEO_BACKEND: VideoBackend = {
       };
     };
   },
-  async texture(frame) {
+  async texture(frame, video) {
     try {
       const bitmap = await createImageBitmap(frame as VideoFrame);
+      const source = new ImageSource({
+        resource: bitmap,
+        alphaMode: 'premultiply-alpha-on-upload',
+        scaleMode: 'linear',
+        autoGarbageCollect: false,
+      });
+      if (video.orientation === 0) return new Texture({ source });
+      // The picture is stored as it was coded; the texture shows it turned, at the turned size.
+      const shown = shownSize(video.orientation as Orientation, bitmap.width, bitmap.height);
       return new Texture({
-        source: new ImageSource({
-          resource: bitmap,
-          alphaMode: 'premultiply-alpha-on-upload',
-          scaleMode: 'linear',
-          autoGarbageCollect: false,
-        }),
+        source,
+        frame: new Rectangle(0, 0, bitmap.width, bitmap.height),
+        orig: new Rectangle(0, 0, shown.width, shown.height),
+        rotate: groupD8Of(video.orientation as Orientation),
       });
     } finally {
       frame.close();
@@ -255,7 +263,7 @@ export class VideoClip implements FrameOwner {
       frame.close();
       return;
     }
-    const pending = this.backend.texture(frame).then((texture) => {
+    const pending = this.backend.texture(frame, this.info!).then((texture) => {
       this.converting.delete(index);
       if (this.closed) {
         texture.destroy(true);

@@ -45,6 +45,13 @@ export function multiplyMatrices(
   return [a1 * a2 + b1 * c2, a1 * b2 + b1 * d2, c1 * a2 + d1 * c2, c1 * b2 + d1 * d2];
 }
 
+/** The matrix `[a, b, c, d]` of an orientation (see {@link orientationOfMatrix}). */
+export function orientationMatrix(
+  orientation: Orientation,
+): readonly [number, number, number, number] {
+  return MATRICES[orientation]!;
+}
+
 /** Whether the pictures of an orientation are shown with width and height swapped. */
 export function swapsSides(orientation: Orientation): boolean {
   return orientation >= 4;
@@ -60,7 +67,6 @@ const GROUP_D8_OF_ORIENTATION: readonly number[] = Object.freeze([0, 12, 4, 8, 1
 
 /**
  * The `groupD8` value that draws a picture of `orientation` upright (see the note above).
- * @internal Used by the drawing of videos by their turn tag, which comes next.
  */
 export function groupD8Of(orientation: Orientation): number {
   return GROUP_D8_OF_ORIENTATION[orientation]!;

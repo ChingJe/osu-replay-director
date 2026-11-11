@@ -6,9 +6,10 @@
  * a video that passes here is one the video element can draw.
  */
 
-import type { VideoIndexTrack } from '@ord/core';
+import type { Orientation, VideoIndexTrack } from '@ord/core';
 import { BROWSER_VIDEO_BACKEND, videoReorder } from '../render/media/video-clip.ts';
 import type { MediaFile } from '../render/media/media-file.ts';
+import { orientTransform, shownSize } from '../render/media/orient.ts';
 import { TrackDecoder } from '../render/media/track-decoder.ts';
 
 /** The video `sha256` opened; a sentence for the user when it cannot be. */
@@ -41,10 +42,16 @@ export async function videoProblem(sha256: string): Promise<string | null> {
   }
 }
 
-const thumbnails = new Map<string, Promise<ImageBitmap | null>>();
+/** The first frame of a video, as it was coded, and the turn its file asks for. */
+interface FirstFrame {
+  readonly bitmap: ImageBitmap;
+  readonly orientation: Orientation;
+}
+
+const thumbnails = new Map<string, Promise<FirstFrame | null>>();
 
 /** The first frame of the video `sha256` (kept once per page); null when it cannot be decoded. */
-function firstFrame(sha256: string): Promise<ImageBitmap | null> {
+function firstFrame(sha256: string): Promise<FirstFrame | null> {
   let pending = thumbnails.get(sha256);
   if (pending === undefined) {
     pending = (async () => {
@@ -65,7 +72,9 @@ function firstFrame(sha256: string): Promise<ImageBitmap | null> {
         );
         try {
           await decoder.decode(0, 1);
-          return bitmap === null ? null : await bitmap;
+          return bitmap === null
+            ? null
+            : { bitmap: await bitmap, orientation: video.orientation as Orientation };
         } finally {
           decoder.close();
         }
@@ -83,14 +92,18 @@ export function videoThumbnail(sha256: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = 'studio-file__video';
   canvas.dataset.thumb = 'loading';
-  void firstFrame(sha256).then((bitmap) => {
-    if (bitmap === null) {
+  void firstFrame(sha256).then((first) => {
+    if (first === null) {
       canvas.dataset.thumb = 'failed';
       return;
     }
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+    const { bitmap, orientation } = first;
+    const shown = shownSize(orientation, bitmap.width, bitmap.height);
+    canvas.width = shown.width;
+    canvas.height = shown.height;
+    const context = canvas.getContext('2d');
+    context?.setTransform(...orientTransform(orientation, bitmap.width, bitmap.height));
+    context?.drawImage(bitmap, 0, 0);
     canvas.dataset.thumb = 'ready';
   });
   return canvas;
