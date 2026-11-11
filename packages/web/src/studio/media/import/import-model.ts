@@ -12,6 +12,7 @@ import type {
   MediaInspection,
   SoundChoice,
 } from '@ord/core';
+import { spaceMargin } from '@ord/core';
 import { countOf, formatBytes } from '../../../messages.ts';
 
 /** What the user chose for one file. */
@@ -42,9 +43,30 @@ export function isLibraryFile(inspection: MediaInspection): boolean {
   return inspection.kind === 'library';
 }
 
-/** What is done with the file: a file that has to be converted is always kept as the converted copy. */
+/** How much more room than its estimated size a conversion asks for (the main process asks the same). */
+const CONVERTED_ROOM = 1.5;
+
+/**
+ * Whether the disk of the library has room for what a copy writes (the file, or the converted
+ * file with room to spare, and the margin the main process keeps); true when the room is not known.
+ */
+export function copyFits(inspection: MediaInspection, choice: ImportChoice): boolean {
+  if (inspection.freeBytes <= 0) return true;
+  const written =
+    inspection.outcome === 'convert'
+      ? (estimateOf(inspection, choice)?.bytes ?? inspection.bytes) * CONVERTED_ROOM
+      : inspection.bytes;
+  return written + spaceMargin(written) <= inspection.freeBytes;
+}
+
+/**
+ * What is done with the file: a file that has to be converted is always kept as the converted
+ * copy; a file that cannot be copied for lack of room is linked when it can be.
+ */
 export function effectiveStore(inspection: MediaInspection, choice: ImportChoice): 'copy' | 'link' {
-  return choice.store === 'link' && inspection.linkable ? 'link' : 'copy';
+  if (!inspection.linkable) return 'copy';
+  if (choice.store === 'link') return 'link';
+  return inspection.outcome === 'ready' && !copyFits(inspection, choice) ? 'link' : 'copy';
 }
 
 /** The label of the main button for one file. */

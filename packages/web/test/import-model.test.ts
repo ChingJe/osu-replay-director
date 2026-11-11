@@ -2,6 +2,7 @@ import type { MediaInspection } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import {
   aboutTime,
+  copyFits,
   effectiveStore,
   estimateOf,
   factLabel,
@@ -200,5 +201,35 @@ describe('what is imported', () => {
       '1 ready · 1 to convert (about 1 min 8 s in all) · 1 cannot be imported · 1 not media',
     );
     expect(summaryOf([ready], choices)).toBe('1 ready');
+  });
+});
+
+describe('the room for a copy', () => {
+  it('counts the margin the main process keeps, and links a file that cannot be copied when it can be', () => {
+    const MB = 1024 * 1024;
+    const big = inspection({ bytes: 1000 * MB, freeBytes: 1040 * MB });
+    const choice: ImportChoice = { ...initialChoice(big), store: 'copy' };
+    // 1000 MB and a margin of 100 MB do not fit in 1040 MB (the file alone would).
+    expect(copyFits(big, choice)).toBe(false);
+    expect(effectiveStore(big, choice)).toBe('link');
+    expect(primaryLabel(big, choice)).toBe('Link file');
+    expect(copyFits({ ...big, freeBytes: 1100 * MB }, choice)).toBe(true);
+    expect(effectiveStore({ ...big, freeBytes: 1100 * MB }, choice)).toBe('copy');
+    // A file that cannot be linked stays a copy (and fails with the disk's own message), and the room unknown fits.
+    expect(effectiveStore({ ...big, linkable: false }, choice)).toBe('copy');
+    expect(copyFits({ ...big, freeBytes: 0 }, choice)).toBe(true);
+  });
+
+  it('asks a conversion for one and a half times its estimated size', () => {
+    const converting = inspection({
+      outcome: 'convert',
+      linkable: false,
+      conversion: { label: 'x', also: [], estimates: ESTIMATES },
+      freeBytes: 62e6 * 1.5 + 100 * 1024 * 1024 - 1,
+    });
+    expect(copyFits(converting, initialChoice(converting))).toBe(false);
+    expect(
+      copyFits({ ...converting, freeBytes: converting.freeBytes + 2 }, initialChoice(converting)),
+    ).toBe(true);
   });
 });

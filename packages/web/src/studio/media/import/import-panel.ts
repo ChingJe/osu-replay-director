@@ -23,6 +23,10 @@ import type { ImportChoice } from './import-model.ts';
 import { soundsBlock, storageOptions, verdictCard, whatIsInTheFile } from './import-parts.ts';
 import type { PartsHost } from './import-parts.ts';
 
+/** What the foot of the panel of a file that can be imported says. */
+const NOTE_WHILE_IMPORTING =
+  'You can keep editing while it runs, and cancel at any time. The original file is never modified.';
+
 /** What the panel needs of the rest of the page. */
 export interface ImportPanelHost {
   /** The user's ffmpeg now (shown as the converter); null when it cannot be asked. */
@@ -96,10 +100,7 @@ export function openImportPanel(
       size: 'lg',
       onClose: () => resolve(result),
     });
-    const note = el('span', {
-      class: 'ip-foot__note',
-      text: 'You can keep editing while it runs, and cancel at any time. The original file is never modified.',
-    });
+    const note = el('span', { class: 'ip-foot__note', text: NOTE_WHILE_IMPORTING });
     const cancel = el('button', {
       class: 'btn',
       text: 'Cancel',
@@ -122,10 +123,14 @@ export function openImportPanel(
       },
       openSettings: () => host.openSettings(),
       recheck: () => {
-        void host.recheck(inspections.map((inspection) => inspection.token)).then((next) => {
-          inspections = next;
-          draw();
-        });
+        void host
+          .recheck(inspections.map((inspection) => inspection.token))
+          .then((next) => {
+            inspections = next;
+            draw();
+          })
+          // A check that failed leaves the panel as it was.
+          .catch(() => undefined);
       },
     };
 
@@ -157,6 +162,7 @@ export function openImportPanel(
           : 'Import';
         summary.textContent = '';
         note.hidden = false;
+        note.textContent = importable(one) ? NOTE_WHILE_IMPORTING : 'Nothing has been imported.';
         cancel.textContent = importable(one) ? 'Cancel' : 'Close';
       }
       if (focus !== null) body.querySelector<HTMLElement>(focus)?.focus();

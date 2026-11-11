@@ -120,7 +120,6 @@ function soundColumn(
 function row(
   inspection: MediaInspection,
   choice: ImportChoice,
-  host: PartsHost,
   expanded: Set<string>,
   change: () => void,
   redraw: () => void,
@@ -173,7 +172,6 @@ function row(
       soundsBlock(inspection, choice, change) ?? el('div'),
     ]),
   );
-  void host;
   return main;
 }
 
@@ -230,12 +228,12 @@ export function manyBody(
     ]),
   );
   for (const inspection of media) {
-    parts.push(row(inspection, choices.get(inspection.token)!, host, expanded, change, redraw));
+    parts.push(row(inspection, choices.get(inspection.token)!, expanded, change, redraw));
   }
   if (library.length > 0) {
     parts.push(el('div', { class: 'ip-group', text: `Not media · ${library.length}` }));
     for (const inspection of library) {
-      parts.push(row(inspection, choices.get(inspection.token)!, host, expanded, change, redraw));
+      parts.push(row(inspection, choices.get(inspection.token)!, expanded, change, redraw));
     }
   }
   return parts;

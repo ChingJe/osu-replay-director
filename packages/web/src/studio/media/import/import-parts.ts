@@ -9,7 +9,15 @@ import { el } from '../../../dom.ts';
 import { formatBytes } from '../../../messages.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
-import { aboutTime, estimateOf, factLabel, isLibraryFile, trackDetail } from './import-model.ts';
+import {
+  aboutTime,
+  copyFits,
+  effectiveStore,
+  estimateOf,
+  factLabel,
+  isLibraryFile,
+  trackDetail,
+} from './import-model.ts';
 import type { ImportChoice } from './import-model.ts';
 
 /** What the parts need of the rest of the page. */
@@ -29,9 +37,9 @@ const DOT_CLASS: Readonly<Record<Verdict, string>> = {
 };
 
 /** A fact's row of the list of what is in the file. */
-function factRows(fact: MediaFact): HTMLElement[] {
+function factRows(fact: MediaFact, verdict: Verdict = fact.verdict): HTMLElement[] {
   return [
-    el('i', { class: DOT_CLASS[fact.verdict], attrs: { 'data-verdict': fact.verdict } }),
+    el('i', { class: DOT_CLASS[verdict], attrs: { 'data-verdict': verdict } }),
     el('span', { class: 'ip-fact__key', text: factLabel(fact) }),
     el('span', { class: 'ip-fact__value' }, [
       fact.value,
@@ -42,9 +50,20 @@ function factRows(fact: MediaFact): HTMLElement[] {
 
 /** "What is in this file": the properties with their dots, the legend and the file's size. */
 export function whatIsInTheFile(inspection: MediaInspection): HTMLElement {
+  // A variable frame rate is read as it is, but a file that is converted anyway has it made constant: its dot says so.
+  const verdictOf = (fact: MediaFact): Verdict =>
+    fact.property === 'frameRate' &&
+    fact.value.includes('variable') &&
+    inspection.outcome === 'convert'
+      ? 'convert'
+      : fact.verdict;
   const rows = inspection.facts
-    .filter((fact) => fact.property !== 'sound')
-    .flatMap((fact) => factRows(fact));
+    // The scan is told only when it is not the usual one (interlaced).
+    .filter(
+      (fact) =>
+        fact.property !== 'sound' && !(fact.property === 'picture' && fact.verdict === 'direct'),
+    )
+    .flatMap((fact) => factRows(fact, verdictOf(fact)));
   rows.push(
     ...factRows({
       property: 'length',
@@ -59,7 +78,7 @@ export function whatIsInTheFile(inspection: MediaInspection): HTMLElement {
   );
   const legend = el('p', { class: 'ip-legend' }, [
     el('span', {}, [el('i', { class: 'ip-dot' }), ' read as it is']),
-    inspection.facts.some((fact) => fact.verdict === 'convert')
+    inspection.facts.some((fact) => verdictOf(fact) === 'convert')
       ? el('span', {}, [el('i', { class: 'ip-dot ip-dot--convert' }), ' will be converted'])
       : null,
     inspection.facts.some((fact) => fact.verdict === 'blocked')
@@ -369,11 +388,7 @@ export function storageOptions(
   change: () => void,
 ): HTMLElement {
   const converts = inspection.outcome === 'convert';
-  const store = converts
-    ? 'copy'
-    : choice.store === 'link' && inspection.linkable
-      ? 'link'
-      : 'copy';
+  const store = effectiveStore(inspection, choice);
   const copyTitle = converts ? 'Keep the converted copy in the library' : 'Copy into library';
   const option = (
     value: 'copy' | 'link',
@@ -435,7 +450,7 @@ export function storageOptions(
             'The original can move or be deleted',
             'Goes along in layout presets and project files up to 300 MB',
           ],
-      inspection.freeBytes > 0 && !converts && inspection.bytes > inspection.freeBytes
+      !converts && !copyFits(inspection, choice)
         ? 'Not enough free space on the disk of the library. Link the file instead.'
         : null,
     ),
