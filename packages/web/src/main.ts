@@ -66,6 +66,8 @@ import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-types.ts';
 import { applyAppearance } from './ui/appearance.ts';
+import { askAboutImports, noImportsRunning } from './close-imports.ts';
+import type { ImportsAtClose } from './close-imports.ts';
 import { answerCloseRequest } from './close-request.ts';
 import { listenToImports, runningImports } from './studio/media/import/import-jobs.ts';
 import type { CloseRequestDeps } from './close-request.ts';
@@ -127,9 +129,29 @@ function dispose(): void {
   void flushProjects();
 }
 
+/** The imports the main process runs; what this page knows of is the fallback when it cannot be asked. */
+const importsAtClose: ImportsAtClose = {
+  count: () =>
+    call('media.importCount', {}).then(
+      ({ count }) => count,
+      () => runningImports().length,
+    ),
+  confirm: (count) =>
+    confirmDialog({
+      title: count === 1 ? '1 import will be cancelled' : `${count} imports will be cancelled`,
+      name: 'quit-imports',
+      body: [
+        el('p', {
+          text: 'Files are still being copied, linked or converted. Closing now stops them, and nothing of them is added to the library.',
+        }),
+      ],
+      confirmLabel: 'Quit anyway',
+    }),
+};
+
 const closeRequestDeps: CloseRequestDeps = {
   // Imports under way are ended by closing: the user is asked first.
-  settle: async () => (await settleSaves()) && runningImports().length === 0,
+  settle: async () => (await settleSaves()) && (await noImportsRunning(importsAtClose)),
   ask: async () => {
     if (!(await settleSaves())) {
       return askUnsaved({
@@ -139,17 +161,7 @@ const closeRequestDeps: CloseRequestDeps = {
         goOn: 'Quit anyway',
       });
     }
-    const count = runningImports().length;
-    return confirmDialog({
-      title: count === 1 ? '1 import will be cancelled' : `${count} imports will be cancelled`,
-      name: 'quit-imports',
-      body: [
-        el('p', {
-          text: 'Files are still being copied, linked or converted. Closing now stops them, and nothing of them is added to the library.',
-        }),
-      ],
-      confirmLabel: 'Quit anyway',
-    });
+    return askAboutImports(importsAtClose);
   },
   answer: (answer) => call('window.closeAnswer', { answer }),
 };
