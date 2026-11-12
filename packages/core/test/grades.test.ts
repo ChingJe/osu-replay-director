@@ -50,11 +50,11 @@ describe('replay accuracy', () => {
 });
 
 describe('formatAccuracy', () => {
-  /** The sample play: 1144 300s, 36 100s and 3 misses, 97.7176…%. */
-  const samplePlay = (1144 * 300 + 36 * 100) / (1183 * 300);
+  /** A stable play with 1144 300s, 36 100s, no 50s and 3 misses: 97.7176…%. */
+  const longPlay = (1144 * 300 + 36 * 100) / (1183 * 300);
 
   it('shows stable’s value to the nearest hundredth', () => {
-    expect(formatAccuracy(samplePlay, 'stable')).toBe('97.72');
+    expect(formatAccuracy(longPlay, 'stable')).toBe('97.72');
     expect(formatAccuracy(0.99996, 'stable')).toBe('100.00');
     expect(formatAccuracy(0.98765, 'stable')).toBe('98.77');
     expect(formatAccuracy(0.98764, 'stable')).toBe('98.76');
@@ -71,7 +71,7 @@ describe('formatAccuracy', () => {
   });
 
   it('shows lazer’s value rounded down, as FormatAccuracy does', () => {
-    expect(formatAccuracy(samplePlay, 'lazer')).toBe('97.71');
+    expect(formatAccuracy(longPlay, 'lazer')).toBe('97.71');
     expect(formatAccuracy(0.99999, 'lazer')).toBe('99.99');
     expect(formatAccuracy(0.99996, 'lazer')).toBe('99.99');
     expect(formatAccuracy(0.99995, 'lazer')).toBe('99.99');

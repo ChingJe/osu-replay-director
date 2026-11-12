@@ -4,7 +4,7 @@ import { playFileNameValues } from '../src/export/play-file-name.ts';
 
 const DIFFICULTY = { artist: 'Artist', title: 'Title', version: 'Insane' };
 
-/** A replay of 1144 300s, 36 100s and 3 misses: 97.7176…% accuracy. */
+/** A replay with 1144/36/0/3 judgements: 97.7176…% accuracy. */
 function replay(client: 'stable' | 'lazer', accuracy?: number): ReplayInfo {
   return {
     id: 'imported:abc',

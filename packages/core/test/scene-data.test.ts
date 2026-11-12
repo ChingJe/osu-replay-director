@@ -176,14 +176,14 @@ describe('sceneText', () => {
   });
 
   it('writes the accuracies as the play’s client does', () => {
-    // 1144 300s, 36 100s and 3 misses: 97.7176…%.
-    const samplePlay = (1144 * 300 + 36 * 100) / (1183 * 300);
+    // A stable play with 1144/36/0/3 judgements: 97.7176…%.
+    const longPlay = (1144 * 300 + 36 * 100) / (1183 * 300);
     const accuracyIn = (client: 'stable' | 'lazer', field: 'play.accuracy' | 'player.accuracy') =>
       sceneText(
         edited(ONLINE, (copy) => {
           copy.play.client = client;
-          copy.play.accuracy = samplePlay;
-          if (copy.player.online) copy.player.online.accuracy = samplePlay;
+          copy.play.accuracy = longPlay;
+          if (copy.player.online) copy.player.online.accuracy = longPlay;
         }),
         field,
       );
