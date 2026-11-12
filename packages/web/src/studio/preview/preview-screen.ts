@@ -19,6 +19,14 @@ import { PreviewRenderer } from './preview-renderer.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 import type { DrawHow, DrawOutcome, PreviewPicture } from './preview-transport.ts';
 
+/**
+ * The class of the canvas on show. A renderer puts its canvas into the monitor's holder when it
+ * is made, at its own pixel size; the stylesheet shows only the canvas with this class, so the
+ * one made for the exact frames takes no room in the holder (it would move the picture on show)
+ * until `show` fits it to the monitor and gives it the class.
+ */
+const SHOWN_CLASS = 'preview-canvas--on';
+
 export interface PreviewScreenInput extends Omit<PreviewRendererInput, 'size' | 'motionBlur'> {
   /** The size the preview plays at. */
   readonly size: { readonly width: number; readonly height: number };
@@ -51,7 +59,7 @@ export class PreviewScreen implements PreviewPicture {
       input.motionBlur.enabled ||
       input.videoSize.width !== input.size.width ||
       input.videoSize.height !== input.size.height;
-    quick.canvas.classList.add('preview-canvas');
+    quick.canvas.classList.add('preview-canvas', SHOWN_CLASS);
     this.hook(quick);
   }
 
@@ -156,7 +164,7 @@ export class PreviewScreen implements PreviewPicture {
     renderer.canvas.style.width = width;
     renderer.canvas.style.height = height;
     for (const other of this.renderers()) {
-      other.canvas.style.display = other === renderer ? '' : 'none';
+      other.canvas.classList.toggle(SHOWN_CLASS, other === renderer);
     }
   }
 

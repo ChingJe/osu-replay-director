@@ -59,7 +59,7 @@ async function startReading(): Promise<void> {
     ([box, bits]) => {
       const canvas = [
         ...document.querySelectorAll<HTMLCanvasElement>('canvas.preview-canvas'),
-      ].find((candidate) => candidate.style.display !== 'none')!;
+      ].find((candidate) => getComputedStyle(candidate).display !== 'none')!;
       const scale = canvas.width / 1920;
       const strip = document.createElement('canvas');
       strip.width = box.width * scale;

@@ -313,6 +313,8 @@ export class PreviewHost {
         renderer.dispose();
         return;
       }
+      // Fitted before anything is awaited: the canvas is on show at its own pixel size until then.
+      this.fitCanvas(renderer.canvas);
       const sound = await this.makeSound();
       made.sound = sound;
       if (this.disposed) {
@@ -640,7 +642,10 @@ export class PreviewHost {
   /** Fits the canvas into the stage: as large as fits, in the video's shape. */
   fit(): void {
     const canvas = this.canvas;
-    if (canvas === null) return;
+    if (canvas !== null) this.fitCanvas(canvas);
+  }
+
+  private fitCanvas(canvas: HTMLCanvasElement): void {
     const box = this.config.stage.getBoundingClientRect();
     if (!(box.width > 0 && box.height > 0)) return;
     const scale = Math.min(box.width / canvas.width, box.height / canvas.height);

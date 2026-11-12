@@ -17,7 +17,7 @@ vi.mock('../src/studio/preview/preview-screen.ts', () => ({
   PreviewScreen: {
     create: async () => ({
       dispose: () => {},
-      canvas: null,
+      canvas: document.createElement('canvas'),
       sync: (_project: unknown, scenes: unknown) => screen.synced.push(scenes),
       draw: async () => {
         screen.draws++;
@@ -54,7 +54,12 @@ async function started(kinds: string[], answer: unknown = null) {
   screen.synced.length = 0;
   const scenes = vi.fn(async () => answer);
   const config = {
-    stage: { append: () => {}, toggleAttribute: () => {}, removeAttribute: () => {} },
+    stage: {
+      append: () => {},
+      toggleAttribute: () => {},
+      removeAttribute: () => {},
+      getBoundingClientRect: () => ({ width: 0, height: 0 }),
+    },
     state: { timeline: { video: [], audio: [], groups: [], clockRate: 1 } },
     facts: {},
     playback: () => ({

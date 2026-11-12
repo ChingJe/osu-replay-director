@@ -69,7 +69,7 @@ async function readBox(
       const before = window.__ordTestPreview!.time();
       const canvas = [
         ...document.querySelectorAll<HTMLCanvasElement>('canvas.preview-canvas'),
-      ].find((candidate) => candidate.style.display !== 'none')!;
+      ].find((candidate) => getComputedStyle(candidate).display !== 'none')!;
       const probe = document.createElement('canvas');
       probe.width = 8;
       probe.height = 8;

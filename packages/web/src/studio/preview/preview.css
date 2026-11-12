@@ -13,6 +13,11 @@
 .preview-canvas {
   display: block;
 }
+/* Only the canvas on show takes room: another renderer's canvas is in the holder from the moment
+   it is made, at its own pixel size, and would push the picture aside. */
+.preview-holder > canvas:not(.preview-canvas--on) {
+  display: none;
+}
 /* The player's own canvas is not shown while the preview's is. */
 .playback-stage[data-preview-on] > canvas {
   display: none;

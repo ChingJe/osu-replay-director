@@ -19,7 +19,9 @@ const sound = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/studio/preview/preview-screen.ts', () => ({
-  PreviewScreen: { create: async () => ({ dispose: () => {}, canvas: null }) },
+  PreviewScreen: {
+    create: async () => ({ dispose: () => {}, canvas: document.createElement('canvas') }),
+  },
 }));
 vi.mock('../src/studio/preview/preview-audio.ts', () => ({
   PreviewAudio: {
@@ -47,7 +49,12 @@ function gate(): NonNullable<typeof sound.gate> {
 function setUp() {
   const loudness = new LoudnessStatus();
   const config = {
-    stage: { append: () => {}, toggleAttribute: () => {}, removeAttribute: () => {} },
+    stage: {
+      append: () => {},
+      toggleAttribute: () => {},
+      removeAttribute: () => {},
+      getBoundingClientRect: () => ({ width: 0, height: 0 }),
+    },
     state: {},
     facts: {},
     playback: () => ({
