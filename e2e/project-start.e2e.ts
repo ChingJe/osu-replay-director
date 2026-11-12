@@ -21,8 +21,13 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { waitForPlayback } from './player.ts';
-import { addElement, choosePicture, placeElement, selectElement } from './studio-elements.ts';
+import {
+  addElement,
+  choosePicture,
+  openReplayStudio,
+  placeElement,
+  selectElement,
+} from './studio-elements.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { flushSaves, savedPrefs, layoutPresetNamed } from './saved.ts';
@@ -50,21 +55,6 @@ async function shot(name: string): Promise<void> {
     await saveShot(page, `${name}-${size.width}x${size.height}`);
   }
   await page.setViewportSize(SIZES[0]);
-}
-
-/** Returns to the library and opens the studio of `play`'s replay, paused. */
-async function openStudio(play: ImportedPlay): Promise<void> {
-  if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
-  await page.waitForSelector('#beatmap-sets');
-  await page.click(`#beatmap-sets [data-set-id="${play.beatmap.setId}"]`);
-  await page.click(`#detail [data-md5="${play.beatmap.md5}"]`);
-  await page.click(`#detail [data-replay="${play.replay.id}"] [data-action="play-replay"]`);
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 90_000 });
-  await waitForPlayback(page, (now) => now.playing, 90_000);
-  await page.keyboard.press('Space');
-  await waitForPlayback(page, (now) => !now.playing);
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
 }
 
 interface Stored {
@@ -151,7 +141,7 @@ describeWithLocalData(
           ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'],
           ['-c:a', 'aac'],
         );
-        await openStudio(first);
+        await openReplayStudio(page, first);
         video = await addElement(page, 'video');
         await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
         await page.click('[data-select="option-audio"] .select__btn');
@@ -203,7 +193,7 @@ describeWithLocalData(
       });
 
       it('lays a play never opened out as the layout preset was saved, not as the first one was edited', async () => {
-        await openStudio(second);
+        await openReplayStudio(page, second);
         const project = await keptProject(second);
         expect(project.layoutPresetId).toBe(`layoutPreset:${base.id}`);
         expect(textOf(project.layout.elements, text).rect).toEqual(inPreset(text).rect);
@@ -222,7 +212,7 @@ describeWithLocalData(
       });
 
       it('keeps the first play as it was edited when it is opened again', async () => {
-        await openStudio(first);
+        await openReplayStudio(page, first);
         const project = await stored(first);
         expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
         expect(await page.textContent('[data-studio="status"]')).toContain('edited');
@@ -243,7 +233,7 @@ describeWithLocalData(
         await shot('project-start-deleted');
         expect(await invoke(page, 'layoutPresets.list', {})).toEqual([]);
         // Out of the studio and in again: the look, the time line and the media are as they were.
-        await openStudio(first);
+        await openReplayStudio(page, first);
         await page.click('[data-tab="layouts"]');
         await page.waitForSelector('[data-studio="layout-preset-unavailable"]');
         expect(await stored(first)).toEqual(before);
@@ -259,7 +249,7 @@ describeWithLocalData(
       });
 
       it('starts a play never opened from Default, telling the layout preset is gone', async () => {
-        await openStudio(third);
+        await openReplayStudio(page, third);
         const project = await keptProject(third);
         expect(project.layoutPresetId).toBeNull();
         expect(project.layout.elements.some((element) => element.id === text)).toBe(false);

@@ -5,7 +5,7 @@
  */
 
 import { hashBytes } from '../render/media/hash-bytes.ts';
-import type { Pcm } from './audio/mix-types.ts';
+import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import type { LoadedExport } from './export-load.ts';
 
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
@@ -100,6 +100,16 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
     snapshot.pictures ??= {};
     snapshot.pictures[index] = canvas.toDataURL('image/png');
   }
+}
+
+/**
+ * Keeps the mix plan of job `id` (a copy: the plan is plain data, so a test can store it as
+ * JSON). Does nothing outside test builds.
+ */
+export function recordMixPlan(id: string, plan: MixPlan): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  const snapshot = window.__ordTestExports?.exports[id];
+  if (snapshot) snapshot.mixPlan = structuredClone(plan);
 }
 
 /**

@@ -9,6 +9,7 @@ import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import type { ImportedPlay } from './export-run.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
@@ -54,6 +55,21 @@ export async function openAutoStudio(
   await openAutoPlay(app, osu);
   await app.page.keyboard.press('KeyE');
   await app.page.waitForSelector('.playback[data-studio]');
+}
+
+/** Returns to the library and opens the studio of `play`'s replay, paused. */
+export async function openReplayStudio(page: Page, play: ImportedPlay): Promise<void> {
+  if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets');
+  await page.click(`#beatmap-sets [data-set-id="${play.beatmap.setId}"]`);
+  await page.click(`#detail [data-md5="${play.beatmap.md5}"]`);
+  await page.click(`#detail [data-replay="${play.replay.id}"] [data-action="play-replay"]`);
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 90_000 });
+  await waitForPlayback(page, (now) => now.playing, 90_000);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
 }
 
 /** The layout the page keeps for the play (its storage), as the studio last saved it. */

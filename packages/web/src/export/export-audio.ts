@@ -112,6 +112,8 @@ export interface ExportAudioOptions {
   signal?: AbortSignal;
   /** Told the sound each media file handed to the mixer, by the file's hash, once the mix is done (the tests' baselines). */
   onMediaSound?: (hash: string, sound: Pcm) => void;
+  /** Told the plan of the mix once it is made, before anything is mixed (the tests' baselines). */
+  onPlan?: (plan: MixPlan) => void;
   /** Told what normalising did to the mix, when the peak ceiling kept it from the target loudness. */
   onPeakLimited?: (limited: PeakLimitedLoudness) => void;
 }
@@ -146,6 +148,7 @@ export async function exportAudio(
       solo: { preview: false, tracks: new Set() },
       range: job.output.range,
     });
+    options.onPlan?.(plan);
     const samples = new Map<string, MixSound>(await decodeSamples(plan));
     for (const [key, sound] of mixed.sounds) samples.set(key, sound);
     options.signal?.throwIfAborted();

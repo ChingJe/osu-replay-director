@@ -390,6 +390,18 @@ export const LOCAL_FILES = {
     false,
     'beatmap-skins',
   ),
+  /**
+   * The cases of the frame baselines (`frame-baselines/cases.json`): which plays are exported
+   * as default projects and how, for `e2e/default-frames.e2e.ts`. The baselines are written
+   * beside it. Nothing of it is in this repository.
+   */
+  frameBaselineCases: localFile(
+    '.json',
+    'cases',
+    'The frame baseline cases (frame-baselines/cases.json)',
+    false,
+    'frame-baselines',
+  ),
   /** The osu! API's records of r1's beatmaps, with their max combo (`r1/api/beatmap`). */
   beatmapRecordsR1: localFolder(
     'r1/api/beatmap',

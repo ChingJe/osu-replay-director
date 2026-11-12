@@ -24,8 +24,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { waitForPlayback } from './player.ts';
-import { addElement, choosePicture } from './studio-elements.ts';
+import { addElement, choosePicture, openReplayStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
@@ -62,21 +61,6 @@ async function shotTimeline(name: string): Promise<void> {
     await shot(name, size);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
-}
-
-/** Returns to the library and opens the studio of `play`'s replay, paused. */
-async function openStudio(play: ImportedPlay): Promise<void> {
-  if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
-  await page.waitForSelector('#beatmap-sets');
-  await page.click(`#beatmap-sets [data-set-id="${play.beatmap.setId}"]`);
-  await page.click(`#detail [data-md5="${play.beatmap.md5}"]`);
-  await page.click(`#detail [data-replay="${play.replay.id}"] [data-action="play-replay"]`);
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 90_000 });
-  await waitForPlayback(page, (now) => now.playing, 90_000);
-  await page.keyboard.press('Space');
-  await waitForPlayback(page, (now) => !now.playing);
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
 }
 
 const tracksOf = (timeline: EditTimeline) => [...timeline.video, ...timeline.audio];
@@ -177,7 +161,7 @@ describeWithLocalData(
           ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'],
           ['-c:a', 'aac'],
         );
-        await openStudio(first);
+        await openReplayStudio(page, first);
         // A video element that mixes its sound in, and two texts.
         video = await addElement(page, 'video');
         await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
@@ -422,7 +406,7 @@ describeWithLocalData(
        */
       async function applyFull(play: ImportedPlay, shotName: string): Promise<EditTimeline> {
         await choose(partial);
-        await openStudio(play);
+        await openReplayStudio(page, play);
         await page.click('[data-tab="layouts"]');
         const before = await savedTimeline(page);
         await page.click(`[data-layout-preset-menu="${full.id}"]`);
@@ -496,7 +480,7 @@ describeWithLocalData(
         // The layout preset is chosen (in the studio open now) and not applied to the play that opens:
         // the project of that play is new, made from the layout preset chosen last.
         await choose(full);
-        await openStudio(other);
+        await openReplayStudio(page, other);
         const after = await savedWhen(page, (timeline) =>
           timeline.video.some((track) => track.id === 'late'),
         );

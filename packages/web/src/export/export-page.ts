@@ -39,7 +39,7 @@ import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
-import { exposeExportHook, recordAudioHash, recordFrameHash } from './test-hook.ts';
+import { exposeExportHook, recordAudioHash, recordFrameHash, recordMixPlan } from './test-hook.ts';
 
 declare global {
   interface Window {
@@ -131,7 +131,9 @@ async function runJob(work: ExportWork): Promise<void> {
         void report().catch(() => {});
       },
       // Only a test build looks at the sound each file handed to the mixer.
-      ...(__ORD_TEST_HOOKS__ ? { onMediaSound: mediaSoundRecorder(id) } : {}),
+      ...(__ORD_TEST_HOOKS__
+        ? { onMediaSound: mediaSoundRecorder(id), onPlan: (plan) => recordMixPlan(id, plan) }
+        : {}),
     });
     recordAudioHash(id, 'mix', pcm);
     renderer = await createFrameRenderer(loaded);

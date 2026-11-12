@@ -289,7 +289,7 @@ export function extractFrame(file: string, seconds: number, png: string): void {
 }
 
 /** The hidden render window that draws the exports of `page`'s app. */
-function renderWindowOf(page: Page): Page {
+export function renderWindowOf(page: Page): Page {
   const renderWindow = page
     .context()
     .pages()

@@ -105,6 +105,8 @@ interface OrdExportSnapshot {
   >;
   /** The samples of those stages, when `__ordTestKeepAudio` asked for them. */
   audioPcm?: Record<string, { sampleRate: number; channels: Float32Array[] }>;
+  /** The mix plan of the export (what sounds when in the video; plain data), once it is made. */
+  mixPlan?: unknown;
 }
 
 /** The studio's preview as the test build's hook reports it (see `studio/preview/test-hook.ts`). */

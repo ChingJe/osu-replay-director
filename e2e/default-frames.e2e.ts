@@ -1,0 +1,445 @@
+// The pictures of default projects, frame by frame, recorded once and compared later.
+//
+// Each case (`frame-baselines/cases.json` in the local data folder) is a real replay (or Auto)
+// opened in the studio as the app makes its project, and exported through the export dialog's own
+// job. A few stretches of the video are drawn (the head up to a few seconds into the play, around
+// the failure, a regular sample of the play, and the tail with the results) and the hash of every
+// frame's pixels, read back before encoding, is kept; so is the mix plan of the whole video.
+//
+//   ORD_FRAME_BASELINE=record    writes `frame-baselines/<case>.json` and `<case>.mixplan.json`
+//   ORD_FRAME_BASELINE=compare   draws the same stretches and compares; every frame must be the
+//                                same, except those in the spans `ORD_FRAME_ALLOW=baseline` lets
+//                                differ (the joins and the cards' entrances and exits of the
+//                                recorded project)
+//   ORD_FRAME_CASES=a,b          only these cases
+//   ORD_FRAME_MIXPLAN=strict     a different mix plan fails the comparison (it is only told)
+//
+// Without ORD_FRAME_BASELINE the suite is skipped. The hashes depend on the renderer that drew
+// them, so a baseline is only compared where it was recorded (run both with ORD_E2E_GPU=1 or both
+// without). The pictures of the frames that differ go to `test-results/e2e/default-frames`.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, describe, expect, it } from 'vitest';
+import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { playReplayPath, stableSongsFolder } from '../test-support/plays-manifest.ts';
+import {
+  drawnFrameHashes,
+  exportEnd,
+  exportedExtent,
+  exportedPicture,
+  importRealPlays,
+  keepExportFrames,
+  renderWindowOf,
+  runExport,
+  videoFile,
+  watchRenderWindow,
+} from './export-run.ts';
+import {
+  compareWindow,
+  firstDifference,
+  frameWindows,
+  landmarksOf,
+  mixPlanFile,
+  readBaseline,
+  readCases,
+  volatileSpans,
+  windowRange,
+  writeBaseline,
+} from './frame-baseline.ts';
+import type {
+  CaseBaseline,
+  FrameCase,
+  FrameWindow,
+  HashedWindow,
+  Span,
+  WindowDifference,
+} from './frame-baseline.ts';
+import { invoke, launchApp, screenshotDir, sleep, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
+import { savedWhen, xOfTime } from './timeline-parts.ts';
+
+const MODE = process.env.ORD_FRAME_BASELINE;
+const ALLOW_BASELINE_SPANS = process.env.ORD_FRAME_ALLOW === 'baseline';
+const STRICT_MIX_PLAN = process.env.ORD_FRAME_MIXPLAN === 'strict';
+const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
+
+/** Drawing a case's stretches takes minutes on a software renderer. */
+const CASE_TIMEOUT = 1_800_000;
+/** How many frames of each stretch that differs have their picture kept. */
+const PICTURES_PER_WINDOW = 3;
+const OUT_DIR = path.join(screenshotDir, 'default-frames');
+
+const DIALOG = 'dialog[data-dialog="export"][open]';
+
+/** What the render window's test hook holds of an export that has got as far as its audio. */
+interface PlanFacts {
+  readonly mixPlan: unknown;
+  readonly durationMs: number;
+}
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+let videos: string;
+/** The WebGL renderer the render window draws with (read once an export has run). */
+let renderer = '';
+
+function selectedCases(): FrameCase[] {
+  const file = LOCAL_FILES.frameBaselineCases.path;
+  if (file === null) return [];
+  return readCases(file).cases.filter((c) => ONLY === undefined || ONLY.includes(c.id));
+}
+
+/** The WebGL renderer string of the render window (the picture of a frame depends on it). */
+async function rendererOf(): Promise<string> {
+  return renderWindowOf(page).evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return 'no WebGL 2';
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(
+      info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+  });
+}
+
+/** Queues the dialog's job for the open studio, cancels it at once, and returns the job. */
+async function jobOfStudio(name: string): Promise<ExportJob> {
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector(DIALOG);
+  await page.fill('[data-export-name]', name);
+  await page.click('#export-start');
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const item = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+  await invoke(page, 'export.cancel', { id: item.id });
+  await exportEnd(page, item.id);
+  await invoke(page, 'export.remove', { ids: [item.id] });
+  return structuredClone(item.job);
+}
+
+/** `job` as the case wants it exported: its size, rate and blur, its failure effect, a fresh name. */
+function caseJob(job: ExportJob, c: FrameCase): ExportJob {
+  const copy = structuredClone(job);
+  const { width, height, fps, motionBlur } = c.video;
+  copy.video = {
+    ...copy.video,
+    width,
+    height,
+    fps,
+    motionBlur: motionBlur
+      ? { enabled: true, ...motionBlur }
+      : { ...copy.video.motionBlur, enabled: false },
+  };
+  copy.output = { folder: videos, fileNameTemplate: c.id, range: null };
+  if (c.failureStyle) {
+    for (const track of copy.timeline.video) {
+      for (const clip of track.clips) if (clip.kind === 'fail') clip.style = c.failureStyle;
+    }
+  }
+  return copy;
+}
+
+/**
+ * Queues `job` (the whole video) and waits until the render window has planned its sound; then
+ * cancels it: the plan and the video's length are all this wants, and the pictures take longer.
+ */
+async function planOf(
+  job: ExportJob,
+): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
+  const queued = await invoke(page, 'export.enqueue', { job });
+  const until = Date.now() + 300_000;
+  for (;;) {
+    const state = (await invoke(page, 'export.queue', {})).items.find((i) => i.id === queued.id);
+    if (!state || state.state === 'failed') throw new Error(`The plan run failed: ${state?.error}`);
+    const found = await planFactsOf(queued.id);
+    if (found !== null) {
+      const item = await cancel(queued.id);
+      const extent = await exportedExtent(page, item);
+      return { ...found, extent };
+    }
+    if (Date.now() > until) throw new Error('The render window made no mix plan in time');
+    await sleep(250);
+  }
+}
+
+async function planFactsOf(id: string): Promise<PlanFacts | null> {
+  try {
+    return await renderWindowOf(page).evaluate((job) => {
+      const found = window.__ordTestExports?.exports[job];
+      return found?.mixPlan === undefined
+        ? null
+        : { mixPlan: found.mixPlan, durationMs: found.durationMs };
+    }, id);
+  } catch {
+    // The render window is not there yet.
+    return null;
+  }
+}
+
+async function cancel(id: string): Promise<ExportQueueItem> {
+  await invoke(page, 'export.cancel', { id });
+  return exportEnd(page, id);
+}
+
+/** Draws `window` of `job`'s video; resolves to the hash of each frame and the item. */
+async function drawWindow(
+  job: ExportJob,
+  window: FrameWindow,
+  name: string,
+): Promise<{ hashes: string[]; item: ExportQueueItem }> {
+  const range = windowRange(window, job.video.fps);
+  const item = await runExport(page, {
+    ...job,
+    output: { ...job.output, fileNameTemplate: name, range: { ...range, fadeMs: 0 } },
+  });
+  expect(item.error, `${name} failed`).toBeNull();
+  const hashes = await drawnFrameHashes(page, item);
+  await rm(videoFile(videos, item), { force: true });
+  expect(hashes.length, `${name}: frames drawn`).toBe(window.end - window.first);
+  return { hashes, item };
+}
+
+/** The gameplay clips of the main track. */
+const gameplayClips = (timeline: EditTimeline) =>
+  timeline.video.find((track) => track.id === 'main')!.clips.filter((c) => c.kind === 'gameplay');
+
+/** Cuts the video time `[startMs, endMs)` out of the studio's play with the razor and a ripple delete. */
+async function cutOut(startMs: number, endMs: number): Promise<void> {
+  await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('KeyC');
+  const lane = page.locator('[data-lane="main"]');
+  for (const [i, ms] of [endMs, startMs].entries()) {
+    // The time line is drawn again after each cut: the lane is asked for its box until it has one.
+    const box = (await until(
+      () => lane.boundingBox(),
+      (found) => found !== null,
+    ))!;
+    await page.mouse.click(await xOfTime(page, ms), box.y + box.height / 2);
+    await savedWhen(page, (timeline) => gameplayClips(timeline).length === i + 2);
+  }
+  await page.keyboard.press('KeyV');
+  const middle = gameplayClips(
+    await savedWhen(page, (timeline) => gameplayClips(timeline).length === 3),
+  )[1]!;
+  await page.click(`[data-lane="main"] [data-clip="${middle.id}"]`);
+  await page.keyboard.press('Shift+Delete');
+  await savedWhen(page, (timeline) => gameplayClips(timeline).length === 2);
+}
+
+/** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
+async function prepareStudio(c: FrameCase): Promise<void> {
+  if (c.play.kind === 'auto') {
+    await openAutoStudio(launched);
+  } else {
+    const [imported] = await importRealPlays(launched, [
+      {
+        replayFile: playReplayPath(c.play.replayFile),
+        beatmapFile: path.join(stableSongsFolder(), c.play.osuPath),
+      },
+    ]);
+    await openReplayStudio(page, imported!);
+  }
+  if (c.layoutPreset) {
+    await page.click('[data-tab="layouts"]');
+    await page.click(`[data-layout-preset="${c.layoutPreset}"]`);
+    await page.waitForSelector(`[data-layout-preset="${c.layoutPreset}"][aria-pressed="true"]`);
+  }
+  if (c.cut) await cutOut(c.cut.startMs, c.cut.endMs);
+}
+
+/** What one case did, for the report. */
+interface CaseReport {
+  readonly id: string;
+  readonly frames: number;
+  readonly hashedFrames: number;
+  readonly seconds: number;
+  readonly differing: number;
+  readonly outside: number;
+  readonly mixPlan: string;
+}
+
+const reports: CaseReport[] = [];
+
+/** Records `c` (the hashes of its windows and its mix plan) in the baseline folder. */
+async function record(
+  c: FrameCase,
+  job: ExportJob,
+  plan: PlanFacts & { extent: CaseBaseline['extent'] },
+) {
+  const landmarks = landmarksOf(job, plan.durationMs);
+  const windows: HashedWindow[] = [];
+  for (const window of frameWindows(landmarks, c.video.fps, c.windows)) {
+    const { hashes } = await drawWindow(job, window, `${c.id}-${window.first}`);
+    windows.push({ why: window.why, first: window.first, hashes });
+  }
+  renderer = await rendererOf();
+  const baseline: CaseBaseline = {
+    format: 'osu-replay-director/frame-baseline',
+    version: 1,
+    id: c.id,
+    renderer,
+    video: c.video,
+    durationMs: plan.durationMs,
+    frameCount: Math.ceil((plan.durationMs * c.video.fps) / 1000 - 1e-9),
+    extent: plan.extent,
+    volatile: volatileSpans(job),
+    windows,
+  };
+  await writeBaseline(baseline, plan.mixPlan);
+  return { baseline, differing: 0, outside: 0, mixPlan: 'recorded' };
+}
+
+/** Draws the windows of `baseline` again and compares; keeps the pictures of the frames that differ. */
+async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) {
+  renderer = await rendererOf();
+  expect(renderer, 'the renderer the baseline was recorded with').toBe(baseline.renderer);
+  const fps = baseline.video.fps;
+  expect(plan.durationMs, 'the video length').toBe(baseline.durationMs);
+  const allowed: Span[] = ALLOW_BASELINE_SPANS ? [...baseline.volatile] : [];
+  const differences: WindowDifference[] = [];
+  for (const recorded of baseline.windows) {
+    const window: FrameWindow = {
+      why: recorded.why,
+      first: recorded.first,
+      end: recorded.first + recorded.hashes.length,
+    };
+    const { hashes } = await drawWindow(job, window, `${baseline.id}-${window.first}`);
+    const difference = compareWindow(recorded, hashes, fps, allowed);
+    differences.push(difference);
+    if (difference.frames.length > 0) await keepPictures(job, window, difference, baseline.id);
+  }
+  const old = JSON.parse(await readFile(mixPlanFile(baseline.id), 'utf8')) as unknown;
+  const planDifference = firstDifference(old, plan.mixPlan);
+  if (planDifference !== null) {
+    await mkdir(OUT_DIR, { recursive: true });
+    await writeFile(
+      path.join(OUT_DIR, `${baseline.id}.mixplan.json`),
+      JSON.stringify(plan.mixPlan),
+    );
+  }
+  const differing = differences.reduce((sum, d) => sum + d.frames.length, 0);
+  const outside = differences.reduce((sum, d) => sum + d.outside.length, 0);
+  for (const d of differences) {
+    if (d.frames.length > 0) {
+      console.info(
+        `${baseline.id} ${d.why}: ${d.frames.length} frames differ ` +
+          `(${d.outside.length} outside the allowed spans), from frame ${d.frames[0]}`,
+      );
+    }
+  }
+  expect(
+    differences.flatMap((d) => d.outside.map((frame) => `${d.why}:${frame}`)),
+    `${baseline.id}: frames that differ outside the allowed spans`,
+  ).toEqual([]);
+  if (STRICT_MIX_PLAN) expect(planDifference, `${baseline.id}: mix plan`).toBeNull();
+  return {
+    baseline,
+    differing,
+    outside,
+    mixPlan: planDifference === null ? 'same' : `differs at ${planDifference}`,
+  };
+}
+
+/** Draws the window again with the first frames that differ kept, and writes their pictures. */
+async function keepPictures(
+  job: ExportJob,
+  window: FrameWindow,
+  difference: WindowDifference,
+  id: string,
+): Promise<void> {
+  const frames = difference.frames.slice(0, PICTURES_PER_WINDOW);
+  await keepExportFrames(
+    page,
+    frames.map((frame) => frame - window.first),
+  );
+  const { item } = await drawWindow(job, window, `${id}-pictures`);
+  await keepExportFrames(page, []);
+  await mkdir(OUT_DIR, { recursive: true });
+  for (const frame of frames) {
+    const picture = await exportedPicture(page, item, frame - window.first);
+    await writeFile(
+      path.join(OUT_DIR, `${id}-${window.why.replace(/\W+/g, '_')}-f${frame}.png`),
+      picture,
+    );
+  }
+}
+
+/** One case: its studio, its job, the plan, then the windows. */
+async function runCase(c: FrameCase): Promise<void> {
+  const started = Date.now();
+  await prepareStudio(c);
+  const job = caseJob(await jobOfStudio(c.id), c);
+  const plan = await planOf(job);
+  const done =
+    MODE === 'record'
+      ? await record(c, job, plan)
+      : await compare(job, plan, await readBaseline(c.id));
+  const hashed = done.baseline?.windows.reduce((sum, w) => sum + w.hashes.length, 0) ?? 0;
+  const seconds = (Date.now() - started) / 1000;
+  reports.push({
+    id: c.id,
+    frames: Math.ceil((plan.durationMs * c.video.fps) / 1000 - 1e-9),
+    hashedFrames: hashed,
+    seconds,
+    differing: done.differing,
+    outside: done.outside,
+    mixPlan: done.mixPlan,
+  });
+  console.info(
+    `${c.id}: ${MODE}: ${hashed} frames hashed of ${reports.at(-1)!.frames}, ${seconds.toFixed(0)} s, mix plan ${done.mixPlan}`,
+  );
+}
+
+/** The summary of the run, written beside the pictures. */
+async function writeSummary(): Promise<void> {
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(
+    path.join(OUT_DIR, `summary-${MODE}.json`),
+    `${JSON.stringify({ mode: MODE, renderer, reports }, null, 1)}\n`,
+  );
+}
+
+/**
+ * One test for each case, each in an app of its own: what the app remembers between projects (the
+ * layout preset chosen last, the library) would make a case depend on those before it.
+ */
+function suite(): void {
+  afterAll(writeSummary);
+  for (const c of selectedCases()) {
+    it(
+      `${MODE === 'record' ? 'records' : 'compares'} ${c.id}`,
+      async () => {
+        launched = await launchApp();
+        try {
+          page = launched.page;
+          render = watchRenderWindow(launched);
+          videos = path.join(launched.tempDir, 'out');
+          await runCase(c);
+          expect(render.errors).toEqual([]);
+        } finally {
+          await launched.close();
+        }
+      },
+      CASE_TIMEOUT,
+    );
+  }
+}
+
+if (MODE === undefined) {
+  describe.skip('Frame hashes of default projects (ORD_FRAME_BASELINE=record|compare)', () => {
+    it('is skipped', () => {});
+  });
+} else if (MODE !== 'record' && MODE !== 'compare') {
+  throw new Error(`ORD_FRAME_BASELINE is "${MODE}", not record or compare`);
+} else {
+  describeWithLocalData(
+    'Frame hashes of default projects (local data)',
+    [LOCAL_FILES.frameBaselineCases, LOCAL_FILES.stableInstall],
+    () => {
+      suite();
+    },
+  );
+}
