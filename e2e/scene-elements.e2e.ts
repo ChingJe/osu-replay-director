@@ -8,8 +8,8 @@
 // - The preview of the whole video draws them over its scenes, as the export does.
 // - The job the player queues draws them the same in two exports, frame by frame, and only in
 //   their scenes: without them, the gameplay and the beatmap card draw the same pixels. In their
-//   scenes they fade in and out with the scene's card: a picture's pixels are those of the frame
-//   without it blended with the picture by the card's opacity, frame by frame.
+//   scenes they are whole from the card's first frame to its last, whatever the card's own
+//   entrance and exit do: a picture's pixels are the picture's colour, frame by frame.
 // - A video shown in the results only shows the frames of its time in the results' clip, and its
 //   sound, mixed in, is heard there and not in the gameplay.
 // - The tokens of the date, the skin, the status and the beatmap's page have values in the
@@ -25,11 +25,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
-import { cardMix } from '../packages/core/src/edit/plan/card-mix.ts';
-import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { ExportJob, ExportQueueItem, PlacedElement, SceneKind } from '@ord/core';
-import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
 import { makeZip } from '../test-support/archives.ts';
 import { withLayout } from './edit-timeline.ts';
@@ -46,7 +43,6 @@ import {
   exportedExtent,
   extractFrame,
   runExport,
-  transitionWindows,
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -293,8 +289,7 @@ function clipName(clip: ProgramClip | null): string {
 
 /**
  * How many frames of each clip (by `clipName`) the drawn hashes `drawn` have, and how many of them
- * differ from `plain`'s. The frames in a transition's window are counted apart, as `transition`:
- * in a crossfade the elements of a card show over the clip next to it.
+ * differ from `plain`'s.
  */
 function tally(
   item: ExportQueueItem,
@@ -302,13 +297,9 @@ function tally(
   plain: readonly string[],
 ): (name: string) => { frames: number; differing: number } {
   const clips = exportedClips(item);
-  const windows = transitionWindows(item.job);
   const counts = new Map<string, { frames: number; differing: number }>();
   for (const [n, hash] of drawn.entries()) {
-    const time = frameTime(n, FPS);
-    const name = windows.some(([start, end]) => start <= time && time < end)
-      ? 'transition'
-      : clipName(clipOfFrame(clips, n));
+    const name = clipName(clipOfFrame(clips, n));
     const count = counts.get(name) ?? { frames: 0, differing: 0 };
     count.frames++;
     if (hash !== plain[n]) count.differing++;
@@ -317,61 +308,29 @@ function tally(
   return (name) => counts.get(name) ?? { frames: 0, differing: 0 };
 }
 
-/**
- * How much of the card of `clip` shows at video time `t`: its own entrance and exit (the side a
- * transition takes over is at rest) times the share of it that the transitions at its joins leave.
- */
-function cardOpacityAt(
-  job: ExportJob,
-  clip: Extract<VideoClip, { kind: 'scene' }>,
-  t: number,
-): number {
-  const { timeline } = job;
-  const track = timeline.video.find((candidate) => candidate.clips.includes(clip))!;
-  const joins = trackJoins(track, timeline.clockRate, 1000 / FPS);
-  const next = track.clips[track.clips.indexOf(clip) + 1];
-  const into = joins.get(clip.id);
-  const out = next === undefined ? undefined : joins.get(next.id);
-  const duration = clip.inPoint + clip.duration;
-  const sceneTime = clip.inPoint + (t - clip.start);
-  const edges = {
-    entrance: into === undefined || into.kind === 'cut',
-    exit: out === undefined || out.kind === 'cut',
-  };
-  const own = cardAlpha(job.look.scenes[clip.scene].template, sceneTime, duration, edges);
-  // The card is the right clip of the join into it and the left clip of the join out of it.
-  const entering = into === undefined ? 1 : cardMix(into, t).right;
-  const leaving = out === undefined ? 1 : cardMix(out, t).left;
-  return own * entering * leaving;
-}
-
-/** The frames of scene `scene` in the job, each with its time in the scene and its card's opacity. */
-function sceneFrames(
-  job: ExportJob,
-  scene: SceneKind,
-): { n: number; sceneTime: number; alpha: number }[] {
+/** The frames of scene `scene` in the job, each with its time in the scene. */
+function sceneFrames(job: ExportJob, scene: SceneKind): { n: number; sceneTime: number }[] {
   const clip = job.timeline.video
     .flatMap((track) => track.clips)
     .find((entry): entry is Extract<VideoClip, { kind: 'scene' }> => {
       return entry.kind === 'scene' && entry.scene === scene;
     })!;
-  const frames: { n: number; sceneTime: number; alpha: number }[] = [];
+  const frames: { n: number; sceneTime: number }[] = [];
   for (let n = Math.ceil((clip.start * FPS) / 1000) - 1; ; n++) {
     const time = frameTime(n, FPS);
     if (time < clip.start) continue;
     if (time >= clip.start + clip.duration) break;
-    frames.push({ n, sceneTime: time - clip.start, alpha: cardOpacityAt(job, clip, time) });
+    frames.push({ n, sceneTime: time - clip.start });
   }
   return frames;
 }
 
 /**
- * Checks that in the frames of `scene` the elements fade with the card: a frame where the card is
- * not there at all is the frame without them; one where it is, is not; and at the middle of the
- * picture `rect` of colour `rgb`, the pixels are those without it blended with it by the card's
- * opacity, at the first frames, half way in, in the middle and half way out.
+ * Checks that in the frames of `scene` the elements are whole whatever the card does: every frame
+ * differs from the one without them, and at the middle of the picture `rect` of colour `rgb`, the
+ * pixels are that colour, at the first frames, half way in, in the middle and half way out.
  */
-function expectFadingWithCard(parts: {
+function expectWholeOnCard(parts: {
   job: ExportJob;
   scene: SceneKind;
   drawn: readonly string[];
@@ -382,10 +341,7 @@ function expectFadingWithCard(parts: {
 }): void {
   const frames = sceneFrames(parts.job, parts.scene);
   expect(frames.length).toBeGreaterThan(FPS);
-  for (const { n, alpha } of frames) {
-    if (alpha === 0) expect(parts.drawn[n]).toBe(parts.plain[n]);
-    else if (alpha > 0.05) expect(parts.drawn[n]).not.toBe(parts.plain[n]);
-  }
+  for (const { n } of frames) expect(parts.drawn[n]).not.toBe(parts.plain[n]);
   const template = parts.job.look.scenes[parts.scene].template;
   const nearest = (sceneTime: number) =>
     frames.reduce((best, frame) =>
@@ -400,16 +356,10 @@ function expectFadingWithCard(parts: {
     nearest(last - template.outMs / 2),
   ];
   const [x, y] = middleOf(parts.rect);
-  for (const { n, alpha } of picked) {
-    const seconds = frameSeconds(n);
-    const under = pixelAt(parts.files.without, seconds, x, y);
-    const shown = pixelAt(parts.files.with, seconds, x, y);
-    const expected = under.map((value, i) => value * (1 - alpha) + parts.rgb[i]! * alpha);
+  for (const { n } of picked) {
+    const shown = pixelAt(parts.files.with, frameSeconds(n), x, y);
     for (let i = 0; i < 3; i++) {
-      expect(
-        Math.abs(shown[i]! - expected[i]!),
-        `${parts.scene} frame ${n} at ${alpha}`,
-      ).toBeLessThan(20);
+      expect(Math.abs(shown[i]! - parts.rgb[i]!), `${parts.scene} frame ${n}`).toBeLessThan(20);
     }
   }
 }
@@ -582,7 +532,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
       expect(of(name).frames).toBeGreaterThan(FPS);
       expect(of(name).differing).toBe(0);
     }
-    // …and in them, faded in and out with the card.
+    // …and in them, whole from the card's first frame to its last.
     const files = {
       with: path.join(out, first.fileName),
       without: path.join(out, without.fileName),
@@ -591,7 +541,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
       (element) =>
         added.includes(element.id) && element.type === 'image' && element.scenes[0] === 'results',
     )!.rect!;
-    expectFadingWithCard({
+    expectWholeOnCard({
       job,
       scene: 'results',
       drawn,
@@ -600,7 +550,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
       rect: results,
       rgb: RESULTS_RGB,
     });
-    expectFadingWithCard({
+    expectWholeOnCard({
       job,
       scene: 'playerCard',
       drawn,
@@ -641,10 +591,6 @@ describeWithFfmpeg('the elements of the scenes', () => {
     // No fade in: the results' first frame shows the video at full opacity.
     const results = shown.look.scenes.results;
     results.template = { ...results.template, inMs: 0 };
-    // Nor a crossfade into the results: its first frame is the gameplay alone.
-    for (const clip of shown.timeline.video.flatMap((track) => track.clips)) {
-      if (clip.kind === 'scene' && clip.scene === 'results') clip.transitionIn = { kind: 'cut' };
-    }
     const plain = withLayout(shown, (layout) => {
       layout.elements = layout.elements.filter((entry) => entry.id !== id);
     });
@@ -679,8 +625,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     ].filter((_, index) => index % 3 === 0);
     expect(picked.length).toBeGreaterThan(4);
     const [x, y] = middleOf(rect);
-    for (const { n, sceneTime, alpha } of picked) {
-      expect(alpha).toBe(1);
+    for (const { n, sceneTime } of picked) {
       const colour = COLOURS[Math.floor((sceneTime % VIDEO_MS) / SEGMENT_MS)]![0];
       const rgb = pixelAt(path.join(out, withVideo.fileName), frameSeconds(n), x, y);
       const under = pixelAt(path.join(out, without.fileName), frameSeconds(n), x, y);
@@ -942,7 +887,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       without: path.join(out, without.fileName),
     };
     for (const scene of ['beatmapCard', 'results'] as const) {
-      expectFadingWithCard({
+      expectWholeOnCard({
         job: shown,
         scene,
         drawn,

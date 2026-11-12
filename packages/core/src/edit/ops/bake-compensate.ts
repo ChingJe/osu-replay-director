@@ -38,7 +38,7 @@ export function planCompensation(
 ): Animated<Vec2> | null {
   if (remaining.length === 0 || env.group.adjust.pivot !== null) return null;
   if (hasConstantTurn(env) && isIdentityTurn(env.scale.value, env.rotation.value)) return null;
-  const kept = new PivotSampler(remaining, null, env.clockRate, env.frameMs, env.rects);
+  const kept = new PivotSampler(remaining, null, env.clockRate, env.rects);
   if (kept.windows.length === 0) return null;
   return hasConstantTurn(env) && env.position.keys.length === 0 && pivotStepsOnly(env)
     ? stepCompensation(env, kept)

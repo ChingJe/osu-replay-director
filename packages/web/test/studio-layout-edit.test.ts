@@ -227,7 +227,7 @@ describe('the studio’s state', () => {
 
   it('marks the default look edited after a change of the look, not of the time line', () => {
     const state = newState({ ...project(), layoutPresetId: null });
-    state.commit({ timeline: { ...state.timeline, hudContinuity: 'hide' } }, 'HUD', false);
+    state.commit({ timeline: { ...state.timeline, clockRate: 1.5 } }, 'Rate', false);
     expect(state.project.edited).toBe(false);
     state.commit({ layout: updateElement(state.layout, 'pp', { opacity: 0.5 }) }, 'Opacity');
     expect(state.project.edited).toBe(true);

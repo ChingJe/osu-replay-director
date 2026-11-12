@@ -2,7 +2,6 @@
  * What a video's look changed of the layout preset it was made with, for the studio's line
  * "Modified from <layout preset>": each change in words, by part, with the value as saved and as it
  * is. Only the parts the layout preset has count: a part it lacks was never the layout preset's to change.
- * The transition new cuts start with is left out (a video has no such setting of its own).
  */
 
 import type { CardRule } from '../edit/rules.ts';
@@ -158,7 +157,6 @@ export function layoutPresetChanges(
     if (before.failure.effectMs !== after.failure.effectMs) {
       changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
     }
-    push('timeline', 'HUD across cuts', before.hudContinuity, after.hudContinuity);
     const level = (db: number): string => `${db} dB`;
     const { gameplay: playBefore, master: masterBefore } = before.mix;
     const { gameplay: playAfter, master: masterAfter } = after.mix;

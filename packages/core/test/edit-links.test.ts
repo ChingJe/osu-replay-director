@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, GameplayClip } from '../src/edit/edit-timeline.ts';
-import {
-  clipOrigin,
-  fadeLinkOf,
-  gameplayAudioPair,
-  isNaturalPair,
-  linkOffset,
-} from '../src/edit/links.ts';
+import { clipOrigin, fadeLinkOf, isNaturalPair, linkOffset } from '../src/edit/links.ts';
 import {
   audioTrack,
   element,
@@ -105,38 +99,6 @@ describe('linkOffset', () => {
     expect(
       isNaturalPair(e, media('m', 0, 4000, { source: { kind: 'element', elementId: 'other' } })),
     ).toBe(false);
-  });
-});
-
-describe('gameplayAudioPair', () => {
-  function paired(): EditTimeline {
-    return timeline({
-      video: [videoTrack('v', [gameplay('g', 2000, 1000, 5000)])],
-      audio: [audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)])],
-      links: [{ id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true }],
-    });
-  }
-
-  it('pairs linked gameplay audio in sync with the same range', () => {
-    expect(gameplayAudioPair(paired(), 'ga', FRAME)).toBe('g');
-  });
-
-  it('does not pair audio unlinked, out of sync, or of another range', () => {
-    const unlinked = paired();
-    unlinked.links = [];
-    expect(gameplayAudioPair(unlinked, 'ga', FRAME)).toBe(null);
-    const late = paired();
-    late.links[0]!.sync = FRAME;
-    expect(gameplayAudioPair(late, 'ga', FRAME)).toBe(null);
-    // Under half a frame is in sync.
-    const nearly = paired();
-    nearly.links[0]!.sync = FRAME / 4;
-    expect(gameplayAudioPair(nearly, 'ga', FRAME)).toBe('g');
-    const shorter = paired();
-    (shorter.audio[0]!.clips[0] as { outPoint: number }).outPoint = 4000;
-    expect(gameplayAudioPair(shorter, 'ga', FRAME)).toBe(null);
-    expect(gameplayAudioPair(paired(), 's', FRAME)).toBe(null);
-    expect(gameplayAudioPair(paired(), 'missing', FRAME)).toBe(null);
   });
 });
 

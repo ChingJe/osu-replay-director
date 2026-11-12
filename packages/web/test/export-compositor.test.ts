@@ -1,10 +1,9 @@
-// The compositor with a recording draw kit and fakes for the renderer, the elements and the
-// overlays: what it asks the kit to draw (with which map, opacity, crop and target) for the
+// The compositor with a recording draw kit and fakes for the renderer and the elements: what it asks the kit to draw (with which map, opacity, crop and target) for the
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FramePlan, Layer, Placement } from '@ord/core/edit';
 import { IDENTITY, croppedBox, placementMap } from '../src/geometry/affine.ts';
-import { Compositor, GHOSTS } from '../src/export/compose/compositor.ts';
+import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
 
@@ -65,17 +64,6 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
   },
 }));
 
-vi.mock('../src/export/transition-overlays.ts', () => {
-  class Overlay {
-    display = { name: 'overlay' };
-    update(value: unknown) {
-      hoisted.calls.push({ op: 'overlay', value });
-    }
-    destroy() {}
-  }
-  return { FastForwardBadge: Overlay, SkipCard: Overlay };
-});
-
 vi.mock('../src/export/compose/offline-card.ts', () => ({
   OfflineCard: class {
     display = { name: 'offline', scale: { set() {} }, position: { set() {} } };
@@ -134,8 +122,6 @@ function play(extra: Record<string, unknown> = {}): Layer {
     track: 0,
     time: 1000,
     placement: placement(),
-    mix: 1,
-    ghost: null,
     ...extra,
   } as Layer;
 }
@@ -225,7 +211,6 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
       time: Number.NaN,
     }),
     scenes: new Map(),
-    sceneLooks: {},
     sceneData: null,
     theme: {},
     elements,
@@ -305,19 +290,13 @@ describe('the plays', () => {
     expect(callsOf('drawTexture')[0]!.map).toEqual(placementMap(own, [300, 350], PER));
   });
 
-  it('uses a texture, not the canvas, for a half-transparent play or the right side of a crossfade', () => {
+  it('uses a texture, not the canvas, for a half-transparent play', () => {
     const faded = rig();
     frame(faded, planOf(play({ placement: placement({ opacity: 0.5 }) })));
     expect(callsOf('drawTexture')[0]).toMatchObject({
       opacity: 0.5,
       texture: { texture: 'play:0' },
     });
-
-    hoisted.calls.length = 0;
-    const mixed = rig();
-    frame(mixed, planOf(play({ placement: placement({ opacity: 0.5 }), mix: 0.5 })));
-    // The mix multiplies the opacity.
-    expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 0.25 });
   });
 
   it('draws the second play over the first through a texture, whatever its transform', () => {
@@ -348,9 +327,9 @@ describe('the plays', () => {
     // The plan has already multiplied the group's opacity into the placement's.
     const own = placement({ opacity: 0.8, scale: 1.2, group });
     const rigged = rig();
-    frame(rigged, planOf(play({ placement: own, mix: 0.5 })));
+    frame(rigged, planOf(play({ placement: own })));
     const [draw] = callsOf('drawTexture');
-    expect(draw).toMatchObject({ opacity: 0.4, map: placementMap(own, [960, 540], PER) });
+    expect(draw).toMatchObject({ opacity: 0.8, map: placementMap(own, [960, 540], PER) });
     expect(draw!.map).not.toEqual(placementMap({ ...own, group: null }, [960, 540], PER));
   });
 
@@ -360,101 +339,6 @@ describe('the plays', () => {
     expect(hoisted.calls).toEqual([]);
     expect(rigged.stages).toEqual([]);
     expect(rigged.tracked).toHaveLength(1);
-  });
-});
-
-describe('a fast-forward', () => {
-  it('blends the ghosts under the newest picture with fixed opacities, then the badge', () => {
-    const step = 100;
-    const rigged = rig();
-    frame(rigged, planOf(play({ time: 10 * step + 30, ghost: { step, speed: 8 } })));
-    const [blend] = callsOf('blend');
-    expect(GHOSTS).toBe(4);
-    // The oldest ghost opaque, the other ghosts half, the newest picture 0.6.
-    expect(blend!.alphas).toEqual([1, 0.5, 0.5, 0.5, 0.6]);
-    expect((blend!.textures as unknown[]).length).toBe(GHOSTS + 1);
-    expect(blend).toMatchObject({ clear: 'black', target: { texture: 'blend:0' } });
-    expect(callsOf('overlay')[0]).toMatchObject({ value: { speed: 8, time: 10 * step + 30 } });
-    // The badge is drawn over the blend, and the blend is what is laid on the canvas.
-    expect(callsOf('draw')[0]).toMatchObject({
-      display: { name: 'overlay' },
-      target: { texture: 'blend:0' },
-    });
-    expect(callsOf('drawTexture')[0]).toMatchObject({
-      texture: { texture: 'blend:0' },
-      opacity: 1,
-    });
-  });
-
-  it('has fewer ghosts at the start of the fast-forward', () => {
-    const rigged = rig();
-    frame(rigged, planOf(play({ time: 130, ghost: { step: 100, speed: 8 } })));
-    // Multiples 0 and 1 of the step: two pictures, and the newest.
-    expect(callsOf('blend')[0]!.alphas).toEqual([1, 0.5, 0.6]);
-  });
-
-  it('draws each ghost once, into the slot of its multiple, and only the new one in the next frame', () => {
-    const rigged = rig();
-    frame(rigged, planOf(play({ time: 350, ghost: { step: 100, speed: 8 } })));
-    const slots = (): string[] =>
-      rigged.stages.map((stage) => (stage.target as { texture: string }).texture);
-    expect(slots().filter((name) => name.startsWith('ghost:'))).toHaveLength(4);
-    rigged.stages.length = 0;
-    frame(rigged, planOf(play({ time: 380, ghost: { step: 100, speed: 8 } })));
-    expect(slots().filter((name) => name.startsWith('ghost:'))).toEqual([]);
-    frame(rigged, planOf(play({ time: 420, ghost: { step: 100, speed: 8 } })));
-    expect(slots().filter((name) => name.startsWith('ghost:'))).toHaveLength(1);
-  });
-});
-
-describe('covers and cards', () => {
-  const cover = (extra: Record<string, unknown>): Layer =>
-    ({ kind: 'cover', track: 0, placement: placement(), ...extra }) as Layer;
-
-  it('dims with the black at the cover’s opacity and caps it at 1', () => {
-    for (const [opacity, alpha] of [
-      [0.7, 0.7],
-      [3, 1],
-    ] as const) {
-      hoisted.calls.length = 0;
-      const rigged = rig();
-      frame(rigged, planOf(cover({ cover: { kind: 'black', opacity } })));
-      expect(callsOf('drawMapped')).toHaveLength(1);
-      expect(callsOf('drawMapped')[0]).toMatchObject({ alphas: [alpha], opacity: 1 });
-    }
-  });
-
-  it('dims a time skip by its dimming and draws the card over it with the placement’s opacity', () => {
-    const rigged = rig();
-    const own = placement({ opacity: 0.6 });
-    frame(
-      rigged,
-      planOf(
-        cover({
-          placement: own,
-          cover: { kind: 'timeJump', dim: 0.4, skippedFrom: 1000, skippedTo: 5000, progress: 0.5 },
-        }),
-      ),
-    );
-    const drawn = callsOf('drawMapped');
-    expect(drawn.map((call) => (call.contents as string[]).length)).toEqual([1, 1]);
-    expect(drawn[1]!.contents).toEqual(['overlay']);
-    expect(drawn[0]).toMatchObject({ alphas: [0.4], opacity: 0.6 });
-    expect(callsOf('overlay')[0]).toMatchObject({
-      value: { skippedFrom: 1000, skippedTo: 5000, progress: 0.5 },
-    });
-    // On black, first.
-    expect(hoisted.calls[0]).toMatchObject({ op: 'clearBlack' });
-  });
-
-  it('crops a cover and a card by the whole frame', () => {
-    const own = placement({ crop: [0.25, 0, 0, 0.5], scale: 0.5 });
-    const rigged = rig();
-    frame(rigged, planOf(cover({ placement: own, cover: { kind: 'black', opacity: 1 } })));
-    expect(callsOf('drawMapped')[0]).toMatchObject({
-      crop: croppedBox(FRAME, own.crop, PER),
-      map: placementMap(own, [960, 540], PER),
-    });
   });
 });
 
@@ -548,10 +432,7 @@ describe('the elements', () => {
     const rigged = rig({}, ['hud']);
     frame(rigged, planOf(element('hud', { placement: placement({ opacity: 0 }) })));
     // A live element whose play is not in the plan.
-    frame(
-      rigged,
-      planOf(element('hud', { data: { kind: 'live', play: 3, hud: { opacity: 1, carry: null } } })),
-    );
+    frame(rigged, planOf(element('hud', { data: { kind: 'live', play: 3 } })));
     expect(callsOf('drawMapped')).toEqual([]);
   });
 
@@ -595,7 +476,7 @@ describe('the elements', () => {
   it('goes on with an element across a frame that reads the play and one that reads the result', () => {
     const rigged = rig({}, ['hud']);
     const live = element('hud', {
-      data: { kind: 'live', play: 0, hud: { opacity: 1, carry: null } },
+      data: { kind: 'live', play: 0 },
     });
     frame(rigged, planOf(play(), live));
     frame(rigged, planOf(element('hud')));
@@ -651,22 +532,13 @@ describe('the cards', () => {
       sceneTime: 200,
       sceneDuration: 1500,
       placement: own,
-      mix: 0.5,
-      settle: 0.25,
-      edges: { entrance: false, exit: true },
     } as Layer;
     frame(rigged, planOf(layer));
-    // The view is told how far the background has settled, to the play's dimming, and which of
-    // the card's own entrance and exit play.
-    expect(view.update).toHaveBeenCalledWith(200, 1500, {
-      edges: { entrance: false, exit: true },
-      settle: 0.25,
-      playDim: 0.8,
-    });
-    // The card's opacity is the clip's times the transition's.
+    // The view is told the card's own time and length.
+    expect(view.update).toHaveBeenCalledWith(200, 1500);
     expect(callsOf('drawMapped')[0]).toMatchObject({
       contents: ['card'],
-      opacity: 0.9 * 0.5,
+      opacity: 0.9,
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
@@ -711,19 +583,11 @@ describe('the fade to black at the ends of a range', () => {
 });
 
 describe('the clips fades', () => {
-  it('draws a clip faded in its placement’s opacity, a cover or a card as well', () => {
+  it('draws a clip faded in its placement’s opacity, an element as well', () => {
     const rigged = rig({}, ['hud']);
     const faded = placement({ opacity: 0.25 });
-    frame(
-      rigged,
-      planOf(play({ placement: faded }), element('hud', { placement: faded }), {
-        kind: 'cover',
-        track: 0,
-        placement: faded,
-        cover: { kind: 'black', opacity: 1 },
-      } as Layer),
-    );
+    frame(rigged, planOf(play({ placement: faded }), element('hud', { placement: faded })));
     expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 0.25 });
-    expect(callsOf('drawMapped').map((call) => call.opacity)).toEqual([0.25, 0.25]);
+    expect(callsOf('drawMapped').map((call) => call.opacity)).toEqual([0.25]);
   });
 });

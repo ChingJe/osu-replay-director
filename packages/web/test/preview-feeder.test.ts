@@ -53,7 +53,6 @@ function plan(seconds: number, withSong: boolean, from = 0, hits = true): MixPla
       { at: (seconds - 1) * 1000, gain: 1 },
       { at: seconds * 1000, gain: 0 },
     ],
-    whooshes: [],
     media: [],
   };
 }

@@ -1,6 +1,6 @@
 /**
  * Edit time lines for the end-to-end tests of exports: the time line of the studio's choices
- * (`ProgramSettings`: cards, kept parts, transitions, the failure screen) for a play whose facts the
+ * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
 import type { ExportJob } from '../packages/core/src/index.ts';
@@ -75,7 +75,7 @@ export function longPlayFacts(clockRate: number, failTime: number | null = null)
 /**
  * The clips of the main track of `timeline` as the former program had them (scene cards, the
  * kept parts of the play, the failure effect), for the tests that look for what is where in the
- * video. The transitions between parts are not listed.
+ * video.
  */
 export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] {
   const main = timeline.video.find((track) => track.id === 'main');
@@ -173,7 +173,6 @@ export function withLayout(
       style: fail?.kind === 'fail' ? fail.style : DEFAULT_TIMELINE_RULES.failure.style,
       effectMs: fail?.kind === 'fail' ? fail.duration : DEFAULT_TIMELINE_RULES.failure.effectMs,
     },
-    hudContinuity: old.hudContinuity,
     ...options.rules,
   };
   const facts: PlayFacts = options.facts ?? {

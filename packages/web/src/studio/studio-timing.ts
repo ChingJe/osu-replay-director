@@ -5,23 +5,20 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { elementOpacity } from '../geometry/layer-place.ts';
 import type { VideoTiming } from '../playback/video-look.ts';
 import type { ElementShown } from '../render/types.ts';
 import type { PlanSource } from './plan-source.ts';
-import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
-/** What the timing reads: the project, the frame plans and the cards' fades. */
+/** What the timing reads: the project and the frame plans. */
 export interface TimingSources {
   readonly state: StudioState;
   readonly plans: PlanSource;
-  readonly scenes: () => StudioScenes;
 }
 
 /** The timing of the video the studio edits. */
-export function studioTiming({ state, plans, scenes }: TimingSources): VideoTiming {
+export function studioTiming({ state, plans }: TimingSources): VideoTiming {
   return {
     // The element clock: the video time that beatmap time `time` is shown at.
     clock: (time) => videoTimeOfBeatmap(state.timeline, time),
@@ -37,7 +34,7 @@ export function studioTiming({ state, plans, scenes }: TimingSources): VideoTimi
         // Of two layers of an element, the one in front is drawn.
         shown.set(layer.elementId, {
           placement: layer.placement,
-          opacity: elementOpacity(layer, (card) => scenes().fade(card)),
+          opacity: layer.placement.opacity,
         });
       }
       return shown;

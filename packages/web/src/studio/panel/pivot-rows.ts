@@ -25,13 +25,7 @@ const FIELDS = [
 /** The pivot a group has at video time `at` (its auto value included); the frame's centre when it cannot be worked out. */
 function pivotNow(ctx: PanelContext, group: Readonly<VideoGroup>, at: number): Vec2 {
   try {
-    return groupPivot(
-      ctx.state.timeline,
-      group.id,
-      at,
-      ctx.state.editContext().resolvedRects,
-      ctx.frameMs,
-    );
+    return groupPivot(ctx.state.timeline, group.id, at, ctx.state.editContext().resolvedRects);
   } catch {
     return [REFERENCE_FRAME.width / 2, REFERENCE_FRAME.height / 2];
   }

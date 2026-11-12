@@ -9,7 +9,6 @@
 // test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { frameTime } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
@@ -23,7 +22,6 @@ import {
   extractFrame,
   mixedAudioHash,
   runExport,
-  transitionWindows,
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -389,24 +387,12 @@ describeWithFfmpeg('the video element', () => {
       quick(withVideo([whole('custom-91', false), whole('custom-90', true)]), out(), 'open-seek'),
     );
     expect(seeking.error).toBeNull();
-    // The frames in the window of a transition are left out: a crossfade shows what follows the
-    // play (this video, laid over everything) through the card at a partial opacity, and two
-    // videos laid over each other do not blend as one does. Everywhere else the video is
-    // what is drawn, however its frames were reached.
-    const windows = transitionWindows(straight.job);
-    const outside = (hashes: string[]): string[] =>
-      hashes.filter((_, n) => {
-        const time = frameTime(n, straight.job.video.fps);
-        return !windows.some(([start, end]) => start <= time && time < end);
-      });
+    // The video is what is drawn, however its frames were reached.
     const drawn = await drawnFrameHashes(page, straight);
     const sought = await drawnFrameHashes(page, seeking);
-    expect(outside(sought)).toEqual(outside(drawn));
-    // The windows were there to leave out (the default project crosses its cards), and few.
-    expect(outside(drawn).length).toBeLessThan(drawn.length);
-    expect(outside(drawn).length).toBeGreaterThan(drawn.length - 100);
+    expect(sought).toEqual(drawn);
     // The video plays: its frames differ.
-    expect(new Set(outside(drawn)).size).toBeGreaterThan(50);
+    expect(new Set(drawn).size).toBeGreaterThan(50);
   });
 
   it('mixes in its sound only when asked, the same in every export', async () => {

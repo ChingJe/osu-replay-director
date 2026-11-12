@@ -77,7 +77,6 @@ class ExportFrameRenderer implements FrameRenderer {
         timeline: job.timeline,
         layout: job.look.layout,
         theme: job.look.theme,
-        sceneLooks: job.look.scenes,
         assets: job.look.assets,
         absent: loaded.absent,
         offline: loaded.offline.names,

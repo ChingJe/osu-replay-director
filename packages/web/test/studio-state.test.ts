@@ -217,38 +217,6 @@ describe('the project of a replay', () => {
     expect(state.timeline.video.some((t) => t.id === 'main')).toBe(true);
   });
 
-  it('gives a new join the default transition of the rules', () => {
-    const { state } = host(true).attach(FACTS, context);
-    state.edit({ op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false });
-    const second = (): unknown =>
-      state.timeline.video
-        .find((t) => t.id === 'main')!
-        .clips.filter((c) => c.kind === 'gameplay')[1];
-    // A split keeps its cut; a join made again later gets the rules' default.
-    expect(second()).toMatchObject({ transitionIn: { kind: 'cut' } });
-    const first = state.timeline.video
-      .find((t) => t.id === 'main')!
-      .clips.find((c) => c.kind === 'gameplay')!;
-    state.edit({
-      op: 'trim',
-      clips: [first.id],
-      edge: 'end',
-      to: 14_000,
-      push: false,
-      alone: false,
-    });
-    expect(second()).toMatchObject({ transitionIn: null });
-    state.edit({
-      op: 'trim',
-      clips: [first.id],
-      edge: 'end',
-      to: 15_000,
-      push: false,
-      alone: false,
-    });
-    expect(second()).toMatchObject({ transitionIn: { kind: 'fade' } });
-  });
-
   it('keeps the state for a reloaded playback and fits its time line to a longer play', () => {
     const projects = host(false);
     const first = projects.attach(FACTS, context).state;

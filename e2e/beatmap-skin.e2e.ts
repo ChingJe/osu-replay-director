@@ -20,7 +20,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** A time with the first two circles on screen and not yet hit. */
@@ -182,7 +182,7 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
             ...DEFAULT_PROGRAM_SETTINGS.outro,
             results: { enabled: false, durationMs: 2000 },
           },
-          segments: [{ start: 600, end: 1200, transition: { ...DEFAULT_TRANSITION } }],
+          segments: [{ start: 600, end: 1200 }],
         },
         job,
         longPlayFacts(1),

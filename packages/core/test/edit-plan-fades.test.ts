@@ -72,52 +72,11 @@ describe('framePlanAt: the fades of a clip', () => {
     const value = faded({ fadeInMs: 500, fadeOutMs: 1000 });
     const hud = (t: number) => {
       const element = ofKind(layersAt(value, t), 'element')[0]!;
-      return element.data.kind === 'live' ? element.data.hud.opacity : Number.NaN;
+      return element.data.kind === 'live' ? element.placement.opacity : Number.NaN;
     };
     expect(hud(2250)).toBe(0.5);
     expect(hud(6000)).toBe(1);
     expect(hud(11_500)).toBe(0.5);
-  });
-
-  it('keeps the HUD continuous across a crossfade when only the clip before it fades out', () => {
-    const value = input(
-      timeline({
-        video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 10_000, { fadeOutMs: 1000 }),
-            gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: {
-                kind: 'crossfade',
-                durationMs: 1000,
-                align: 'center',
-                fadeGameplaySound: false,
-              },
-            }),
-          ]),
-          videoTrack('hud', [element('h', 'hud-score', 0, 20_000, { follows: 'main' })]),
-        ],
-      }),
-      { elements: ELEMENTS },
-    );
-    const hud = (t: number): number => {
-      const layer = ofKind(layersAt(value, t), 'element')[0]!;
-      return layer.data.kind === 'live' ? layer.data.hud.opacity : Number.NaN;
-    };
-    // The fade of the clip before carries on into the window and gives way to the clip after
-    // (which has none): no jump anywhere, and no collapse to 0 inside the window.
-    let previous = hud(9000);
-    for (let t = 9001; t <= 11_000; t++) {
-      const now = hud(t);
-      expect(Math.abs(now - previous), String(t)).toBeLessThan(0.01);
-      previous = now;
-    }
-    expect(hud(9400)).toBeCloseTo(0.6, 9);
-    expect(hud(10_000)).toBeCloseTo(0.5, 9);
-    for (const t of [9500, 9700, 9999, 10_000, 10_200, 10_499]) {
-      expect(hud(t), String(t)).toBeGreaterThanOrEqual(0.4);
-    }
-    expect(hud(10_500)).toBe(1);
-    expect(hud(12_000)).toBe(1);
   });
 
   it('makes an element that follows a card fade with the card, and with its own fade as well', () => {
@@ -134,33 +93,6 @@ describe('framePlanAt: the fades of a clip', () => {
     );
     expect(ofKind(layersAt(value, 250), 'element')[0]!.placement.opacity).toBe(0.25 * 0.5);
     expect(ofKind(layersAt(value, 2000), 'element')[0]!.placement.opacity).toBe(1);
-  });
-
-  it('keeps the factor between 0 and 1 for a clip drawn past its ends in a crossfade', () => {
-    const value = input(
-      timeline({
-        video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 10_000, { fadeOutMs: 1000 }),
-            gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: {
-                kind: 'crossfade',
-                durationMs: 1000,
-                align: 'center',
-                fadeGameplaySound: false,
-              },
-              fadeInMs: 1000,
-            }),
-          ]),
-        ],
-      }),
-    );
-    for (const t of [9500, 9999, 10_000, 10_400]) {
-      for (const layer of ofKind(layersAt(value, t), 'play')) {
-        expect(layer.placement.opacity).toBeGreaterThanOrEqual(0);
-        expect(layer.placement.opacity).toBeLessThanOrEqual(1);
-      }
-    }
   });
 
   it('is exactly the plan without fades when no clip has any', () => {

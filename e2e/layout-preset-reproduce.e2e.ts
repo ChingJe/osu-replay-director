@@ -20,7 +20,7 @@ import { answerImportDialog, dropLayoutPresetFile, invoke, launchApp } from './l
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -72,7 +72,7 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   job.timeline = editTimelineOf(
     {
       ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+      segments: [{ start: 1600, end: 2600 }],
     },
     job,
     longPlayFacts(1),

@@ -25,7 +25,7 @@ import {
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const FPS = 30;
@@ -66,7 +66,7 @@ beforeAll(async () => {
   base.timeline = editTimelineOf(
     {
       ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [{ start: 500, end: 3500, transition: { ...DEFAULT_TRANSITION } }],
+      segments: [{ start: 500, end: 3500 }],
       intro: {
         ...DEFAULT_PROGRAM_SETTINGS.intro,
         playerCard: { enabled: true, durationMs: 1500 },
@@ -101,7 +101,6 @@ function withPlays(job: ExportJob, plays: number): ExportJob {
         {
           ...structuredClone(gameplay),
           id: `pip-clip-${k}`,
-          transitionIn: null,
           // Later plays start a little later in the same part of the play, so each is its own picture.
           inPoint: gameplay.inPoint + 300 * (k + 1),
           transform: {

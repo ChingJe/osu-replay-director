@@ -13,11 +13,9 @@
  *   on the effects' level. A failure item (`kind: 'fail'`) plays the song only, winding down
  *   when the schedule says so.
  * - **songs** play the song from their `from` at rate 1 (`normal`) or the play's speed.
- * - **one-shots**: the whoosh is synthesised over its window (the part of it a range cut off is
- *   skipped); the failsound plays the skin's file.
- * - **media**: a file's sound from `inPoint`, silent where the schedule says (a fast-forward or a
- *   time skip of the picture it goes with), ramping over 40 ms (`MEDIA_FADE_MS`) at its own start
- *   and stop and at each silent stretch, inside the part that sounds.
+ * - **one-shots**: the failsound plays the skin's file.
+ * - **media**: a file's sound from `inPoint`, ramping over 40 ms (`MEDIA_FADE_MS`) at its own
+ *   start and stop, inside the part that sounds.
  *
  * Volumes: the schedule's levels (the time line's own: clips, tracks, groups, master) × the
  * stems; a sample's own volume for the hit sounds and skin sounds; a video element's sound × its
@@ -31,10 +29,10 @@ import type { AudioSchedule, Level } from '@ord/core/edit';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import type { TimedSound } from '../../playback/sounds.ts';
 import type { LoopSpan } from './loops.ts';
-import type { MediaCue, MixPlan, MusicCue, SoundCue, WhooshCue } from './mix-types.ts';
+import type { MediaCue, MixPlan, MusicCue, SoundCue } from './mix-types.ts';
 import type { MixSoundAction } from './samples.ts';
 
-/** Fade at the edges of a media sound and around its silent stretches, ms. */
+/** Fade at the edges of a media sound, ms. */
 export const MEDIA_FADE_MS = 40;
 
 /** What the plan needs about the play and its audio besides the schedule. */
@@ -156,17 +154,6 @@ function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]
   }
 }
 
-/** The dip to 0 around one silent stretch, ramping over `MEDIA_FADE_MS` outside it. */
-function silentCurve(window: { at: number; duration: number }): GainCurve {
-  const end = window.at + window.duration;
-  return [
-    { at: window.at - MEDIA_FADE_MS, gain: 1 },
-    { at: window.at, gain: 0 },
-    { at: end, gain: 0 },
-    { at: end + MEDIA_FADE_MS, gain: 1 },
-  ];
-}
-
 /** The cue of one media item of the schedule, or null when its file has no sound or nothing sounds. */
 function planMedia(item: AudioSchedule['media'][number], sources: MixSources): MediaCue | null {
   const file = sources.files.get(item.asset.sha256);
@@ -176,11 +163,10 @@ function planMedia(item: AudioSchedule['media'][number], sources: MixSources): M
   if (!item.loop) duration = Math.min(duration, file.durationMs - item.inPoint);
   if (!(duration > 0)) return null;
   const fade = Math.min(MEDIA_FADE_MS, duration / 2);
-  let edges = minCurve(
+  const edges = minCurve(
     rampUp(item.at, item.at + fade),
     rampDown(item.at + duration - fade, item.at + duration),
   );
-  for (const window of item.silentDuring) edges = minCurve(edges, silentCurve(window));
   return {
     track: item.track,
     at: item.at,
@@ -201,7 +187,6 @@ export function planMix(sources: MixSources): MixPlan {
   const { schedule } = sources;
   const music: MusicCue[] = [];
   const sounds: SoundCue[] = [];
-  const whooshes: WhooshCue[] = [];
 
   for (const item of schedule.gameplay) {
     music.push({
@@ -226,15 +211,7 @@ export function planMix(sources: MixSources): MixPlan {
     });
   }
   for (const shot of schedule.oneShots) {
-    if (shot.sample === 'whoosh') {
-      whooshes.push({
-        track: shot.track,
-        at: shot.at,
-        duration: shot.duration,
-        offset: shot.offset,
-        level: scaled(shot.level),
-      });
-    } else if (sources.failSound !== null) {
+    if (sources.failSound !== null) {
       sounds.push({
         track: shot.track,
         at: shot.at,
@@ -254,7 +231,6 @@ export function planMix(sources: MixSources): MixPlan {
     // `Array.prototype.sort` is stable: sounds of the same instant keep their order.
     sounds: sounds.sort((a, b) => a.at - b.at),
     master: schedule.master,
-    whooshes,
     media,
   };
 }

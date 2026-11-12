@@ -7,7 +7,6 @@ import path from 'node:path';
 import type { ExportJob, FrameRate, PlayExtent } from '@ord/core';
 import { clipEnd } from '../packages/core/src/edit/clips.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
-import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import { LOCAL_DIR } from '../test-support/local-data.ts';
 
 /** The folder of the baselines and of the case list. */
@@ -294,18 +293,14 @@ export function windowRange(window: FrameWindow, fps: number): { start: number; 
 // ---- What changes by design ----------------------------------------------------------------
 
 /**
- * Where the project's picture changes by design in the steps that follow: the windows of its
- * joins (a card crossfading with the play, say) and the entrance and exit of its cards.
+ * Where the project's picture changes by design in the steps that follow: the entrance and exit
+ * of its cards. (The recording of the baselines also kept the windows of the joins the project
+ * had then; the time line has no joins now, and a recording is only made once.)
  */
 export function volatileSpans(job: ExportJob): Span[] {
   const { timeline } = job;
   const spans: Span[] = [];
   for (const track of timeline.video) {
-    for (const join of trackJoins(track, timeline.clockRate, 1000 / job.video.fps).values()) {
-      if (join.kind !== 'cut') {
-        spans.push({ startMs: join.start, endMs: join.end, why: `join ${join.kind}` });
-      }
-    }
     for (const clip of track.clips) {
       if (clip.kind !== 'scene' || clip.disabled) continue;
       const { inMs, outMs } = job.look.scenes[clip.scene].template;

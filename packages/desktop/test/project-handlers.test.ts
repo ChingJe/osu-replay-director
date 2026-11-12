@@ -227,7 +227,7 @@ describe('project files', () => {
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     const file = path.join(root, 'projects', `${ID}.json`);
     const text = await readFile(file, 'utf-8');
-    await writeFile(file, text.replace('"version":1', '"version":2'));
+    await writeFile(file, text.replace('"version":2', '"version":3'));
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     await writeFile(file, text.replace(`"id":"${ID}"`, `"id":"${idOf(4)}"`));

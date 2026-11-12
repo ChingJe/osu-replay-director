@@ -406,8 +406,6 @@ describe('the studio', () => {
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'gameplay');
     expect(gameplay).toHaveLength(2);
-    const joined = gameplay[1];
-    expect(joined?.kind === 'gameplay' && joined.transitionIn?.kind).toBe('fade');
     // The sound is cut with the picture: its clips on the gameplay audio track follow.
     const sound = job.timeline.audio
       .flatMap((track) => track.clips)

@@ -50,7 +50,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // it), and is kept as a file of the library after every change.
   // The project's frame length, read from the settings when they change (edits ask for it often).
   let frameMs = 1000 / loadPrefs().export.video.fps;
-  // The rules a new join and a new project follow, read again when the settings change.
+  // The rules a new project follows, read again when the settings change.
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
   const project = new ProjectHost(

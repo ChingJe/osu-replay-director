@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import { trackJoins } from '../packages/core/src/edit/transition.ts';
 import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
@@ -343,21 +342,6 @@ export async function exportedExtent(page: Page, item: ExportQueueItem): Promise
   if (extent === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
   return extent;
-}
-
-/**
- * The stretches of video time where a transition at a join is under way in `job`, as `[start,
- * end)` ms: a card is drawn over its neighbour there, and what follows the card with it.
- */
-export function transitionWindows(job: ExportJob): [number, number][] {
-  const { timeline } = job;
-  const windows: [number, number][] = [];
-  for (const track of timeline.video) {
-    for (const join of trackJoins(track, timeline.clockRate, 1000 / job.video.fps).values()) {
-      if (join.kind !== 'cut') windows.push([join.start, join.end]);
-    }
-  }
-  return windows;
 }
 
 /** The clips of the main track of export `item`'s time line, as the former program had them. */

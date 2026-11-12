@@ -1,6 +1,6 @@
 /**
  * Time line rules on an existing time line: `applyTimelineRules` brings the cards, the failure
- * effect, the music of the cards and the HUD across cuts to what the rules say (the clips the user
+ * effect and the music of the cards to what the rules say (the clips the user
  * cut stay as they are), and `timelineRulesOf` reads the rules a time line comes to, for keeping
  * them in a layout preset.
  */
@@ -9,14 +9,7 @@ import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd, clipPlaces } from './clips.ts';
-import type {
-  AudioTrack,
-  EditTimeline,
-  GameplayAudioClip,
-  SceneClip,
-  Transition,
-} from './edit-timeline.ts';
-import { joinKind } from './join-kind.ts';
+import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
@@ -56,8 +49,7 @@ function songOf(timeline: Readonly<EditTimeline>, video: string): string | null 
 }
 
 /**
- * `timeline` with the cards, the failure effect, the music of the cards and the HUD across cuts of
- * `rules`: a card that exists gets the rule's length (the clips after it on its track move with
+ * `timeline` with the cards, the failure effect and the music of the cards of `rules`: a card that exists gets the rule's length (the clips after it on its track move with
  * their partners) and is enabled or disabled (its music with it, when the rules give music);
  * the failure effect gets the style and length. Cards or effects the time line has no clip for
  * are not added. A disabled card keeps its place: its time stays blank. Refused as an edit is
@@ -162,7 +154,6 @@ export function applyTimelineRules(
 
   const next: EditTimeline = {
     ...current,
-    hudContinuity: rules.hudContinuity,
     audio: withMix(current, rules.mix),
     master: { ...rules.mix.master },
   };
@@ -198,34 +189,11 @@ function firstGameSound(timeline: Readonly<EditTimeline>): GameplayAudioClip | u
 }
 
 /**
- * The transition of the first enabled join between a card and a play (or a failure effect) of the
- * time line: those with the card first, in the order of the time line, then those with the card
- * last. Null when there is none (joins between two cards say nothing: they are the card
- * transition made to fit).
- */
-function firstCardJoin(timeline: Readonly<EditTimeline>): Transition | null {
-  const found: Record<'left' | 'right', Transition | null> = { left: null, right: null };
-  for (const track of timeline.video) {
-    track.clips.forEach((clip, index) => {
-      const before = track.clips[index - 1];
-      if (before === undefined || clip.kind === 'element' || clip.kind === 'fail') return;
-      if (clip.transitionIn === null || clip.disabled || before.disabled) return;
-      const join = joinKind(before, clip);
-      if (join?.kind !== 'card' || join.card === 'both') return;
-      found[join.card] ??= clip.transitionIn;
-    });
-  }
-  return found.left ?? found.right;
-}
-
-/**
  * The rules `timeline` comes to: each card's switch and length, the failure effect's style and
- * length, the music of the cards and the HUD across cuts. What the time line has no clip for
- * (a card a play without a failure never had) is `base`'s, as are the transitions new joins start
- * with. The mix is the time line's own: the faders of the gameplay audio and the cards' music
+ * length and the music of the cards. What the time line has no clip for
+ * (a card a play without a failure never had) is `base`'s. The mix is the time line's own: the faders of the gameplay audio and the cards' music
  * tracks (`base`'s for a track the time line lacks), the stems of its first game sound clip
- * (`base`'s without one) and the master bus. The card transition is that of the first join of a
- * card with a play in the time line (see `firstCardJoin`), `base`'s without one.
+ * (`base`'s without one) and the master bus.
  */
 export function timelineRulesOf(
   timeline: Readonly<EditTimeline>,
@@ -260,9 +228,6 @@ export function timelineRulesOf(
   if (intro !== null) rules.intro.music = intro ? 'preview' : 'none';
   const outro = musicOn('results');
   if (outro !== null) rules.outro.music = outro ? 'continue' : 'none';
-  rules.hudContinuity = timeline.hudContinuity;
-  const joined = firstCardJoin(timeline);
-  if (joined !== null) rules.cardTransition = copyData(joined);
   const structure = structureTracks(timeline);
   const faderOf = (id: string | null, fallback: number): number =>
     timeline.audio.find((track) => track.id === id)?.volumeDb ?? fallback;

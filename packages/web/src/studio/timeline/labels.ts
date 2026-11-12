@@ -3,10 +3,9 @@
  * transitions (their label as they play).
  */
 
-import type { AudioClip, EffectiveTransition, Transition, VideoClip } from '@ord/core/edit';
+import type { AudioClip, VideoClip } from '@ord/core/edit';
 import type { PlacedElement, SceneKind, VideoLayout } from '@ord/core';
 import { ELEMENT_TYPE_INFO } from '@ord/core';
-import { TRANSITION_INFO } from '../../ui/transition-choices.ts';
 
 const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
   playerCard: 'Player card',
@@ -80,56 +79,4 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>, elements: Elemen
         ? elementLabel(elements.get(clip.source.elementId))
         : 'Sound file';
   }
-}
-
-function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(1)} s`;
-}
-
-/** The short label of a join on the timeline, as it plays. */
-export function joinLabel(join: Readonly<EffectiveTransition>, transition: Transition): string {
-  let label: string;
-  switch (join.kind) {
-    case 'cut':
-      label = transition.kind === 'cut' ? 'Cut' : 'Cut (too short)';
-      break;
-    case 'fade':
-      label = `Fade ${seconds(join.duration)}`;
-      break;
-    case 'crossfade':
-      label = `Crossfade ${seconds(join.duration)}`;
-      break;
-    case 'fastForward':
-      label = `${transition.kind === 'fastForward' ? transition.speed : ''}× ${seconds(join.duration)}`;
-      break;
-    case 'timeJump':
-      label = `Card ${seconds(join.duration)}`;
-      break;
-  }
-  if (join.shortened && join.kind !== 'cut') label += ' (shortened)';
-  return label;
-}
-
-/**
- * What a transition at a join does, as the note under the Inspector's rows and the chip's tip say
- * it: the kind's own description, and at a join with a card what the card and the held frame do.
- */
-export function joinDescription(
-  join: Readonly<EffectiveTransition>,
-  transition: Transition,
-): string {
-  if (join.join.kind !== 'card') return TRANSITION_INFO[transition.kind].description;
-  if (transition.kind === 'cut') return 'Cuts straight between the card and the next part.';
-  const side = join.join.kind === 'card' ? join.join.card : 'both';
-  const fade =
-    transition.kind === 'crossfade'
-      ? 'Crossfade: the blurred card background sharpens into the gameplay background, the card text fades out and the HUD fades in. It never goes through black.'
-      : 'Fade through black: the first part fades to black, the other fades in from it.';
-  if (side === 'both') return `${fade} Between two cards the window is centred on the cut.`;
-  const held = side === 'left' ? 'first' : 'last';
-  return `${fade} The gameplay side holds its ${held} frame${
-    join.align === 'card'
-      ? ' for the whole window, so no gameplay time is lost'
-      : ' where it has no more'
-  }.`;
 }

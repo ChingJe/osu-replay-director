@@ -23,7 +23,6 @@ import { timelineRows } from './model.ts';
 import type { Span } from './regions.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import type { ViewModel } from './view-model.ts';
-import { joinNodes } from './join-view.ts';
 import { button, place } from './view-parts.ts';
 
 /** The width of the headers, px. */
@@ -240,11 +239,6 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   const locked = track.locked || (row.group?.locked ?? false);
   for (const clip of track.clips) {
     lane.append(clipNode(model, clip, { partners, offsets, locked }));
-  }
-  if (track.kind === 'video') {
-    for (const clip of track.clips) {
-      if (clip.kind === 'gameplay' || clip.kind === 'scene') lane.append(...joinNodes(model, clip));
-    }
   }
   return lane;
 }

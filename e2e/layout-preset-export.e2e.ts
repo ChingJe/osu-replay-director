@@ -29,7 +29,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -80,7 +80,7 @@ beforeAll(async () => {
         beatmapCard: { enabled: true, durationMs: 2000 },
       },
       outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
-      segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+      segments: [{ start: 1600, end: 2600 }],
     },
     job,
     longPlayFacts(1),

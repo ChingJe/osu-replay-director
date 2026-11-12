@@ -101,8 +101,8 @@ export function scenario(): EditTimeline {
     video: [
       videoTrack('main', [
         gameplay('g1', 0, 1000, 21_000),
-        gameplay('g2', 20_000, 21_000, 41_000, { transitionIn: { kind: 'cut' } }),
-        scene('card', 40_000, 5000, { transitionIn: { kind: 'cut' } }),
+        gameplay('g2', 20_000, 21_000, 41_000),
+        scene('card', 40_000, 5000),
       ]),
       videoTrack('over', [
         element('e1', 'custom-text', 5000, 3000),

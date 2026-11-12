@@ -33,9 +33,8 @@ function advance(rate: number, windDown: WindDown | null, moved: number): number
 /**
  * `schedule` cut to the video time `[from, to)`, which starts at 0 in the result. The sounds that
  * start before `from` begin part-way through (their source position advances at their own
- * speed); those that end after `to` are cut off; one-shots after the span are dropped (a whoosh
- * the span cuts into stays, trimmed; a sample that started before it stays, both with `offset`
- * the part gone). The gain curves
+ * speed); those that end after `to` are cut off; one-shots after the span are dropped (a sample
+ * that started before it stays, with `offset` the part gone). The gain curves
  * are kept as they were, shifted. The result's length is `to − from` and its `master` is the
  * given curve (already in the result's time).
  */
@@ -85,21 +84,15 @@ export function cutSchedule(
     });
   }
   for (const shot of schedule.oneShots) {
-    // A whoosh is trimmed like any sound. A sample plays whole, and its length is not known
-    // here: one that started before the span goes on in it, `offset` ms of it already gone (the
-    // mixer drops it when the sample has ended by then).
-    const span =
-      shot.duration > 0
-        ? trim(shot.at, shot.duration)
-        : shot.at < to
-          ? { start: Math.max(shot.at, from), length: 0, moved: Math.max(0, from - shot.at) }
-          : null;
-    if (span === null) continue;
+    // A sample plays whole, and its length is not known here: one that started before the span
+    // goes on in it, `offset` ms of it already gone (the mixer drops it when the sample has
+    // ended by then).
+    if (!(shot.at < to)) continue;
     result.oneShots.push({
       ...shot,
-      at: span.start - from,
-      duration: span.length,
-      offset: shot.offset + span.moved,
+      at: Math.max(shot.at, from) - from,
+      duration: 0,
+      offset: shot.offset + Math.max(0, from - shot.at),
       level: shiftLevel(shot.level, from),
     });
   }
@@ -118,24 +111,12 @@ export function cutSchedule(
   for (const sound of schedule.media) {
     const span = trim(sound.at, sound.duration);
     if (span === null) continue;
-    const silentDuring: { at: number; duration: number }[] = [];
-    for (const silent of sound.silentDuring) {
-      const part = trim(silent.at, silent.duration);
-      if (
-        part !== null &&
-        part.start < span.start + span.length &&
-        part.start + part.length > span.start
-      ) {
-        silentDuring.push({ at: part.start - from, duration: part.length });
-      }
-    }
     result.media.push({
       ...sound,
       at: span.start - from,
       duration: span.length,
       inPoint: sound.inPoint + span.moved,
       level: shiftLevel(sound.level, from),
-      silentDuring,
     });
   }
   return result;

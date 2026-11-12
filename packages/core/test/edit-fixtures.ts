@@ -63,7 +63,6 @@ export function gameplay(
     ...CLIP,
     inPoint,
     outPoint,
-    transitionIn: null,
     followsPlay: { start: false, end: false },
     transform: transform(),
     ...extra,
@@ -84,7 +83,6 @@ export function scene(
     scene: 'playerCard',
     duration,
     inPoint: 0,
-    transitionIn: null,
   };
   return { ...base, transform: transform(), ...extra } as SceneClip;
 }
@@ -212,7 +210,6 @@ export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
     audio: [],
     groups: [],
     links: [],
-    hudContinuity: 'continue',
     master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     ...extra,
   };

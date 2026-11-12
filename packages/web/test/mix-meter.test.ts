@@ -45,6 +45,7 @@ function plan(): MixPlan {
     sounds.push({ track: 'a2', at, sample: 'hit', level: level(0.6) });
   }
   sounds.push({ track: 'a2', at: 500, sample: 'hit', level: level(0.3), loopUntil: 900, rate: 1 });
+  sounds.push({ track: 'a4', at: 2000, sample: 'voice', level: level(0.5) });
   return {
     durationMs: 3000,
     music: [
@@ -59,7 +60,6 @@ function plan(): MixPlan {
     ],
     sounds,
     master: [],
-    whooshes: [{ track: 'a4', at: 2000, duration: 400, offset: 0, level: level(0.5) }],
     media: [
       { track: 'a3', at: 1500, duration: 500, sample: 'voice', from: 0, level: level(0.7) },
       // A cue that belongs to no track still sounds.

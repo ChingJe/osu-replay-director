@@ -10,7 +10,6 @@ import {
   groupIn,
   keyed,
   RECTS,
-  FRAME,
 } from './edit-bake-fixtures.ts';
 import type { Look } from './edit-bake-fixtures.ts';
 import { ok, refused } from './edit-ops-fixtures.ts';
@@ -44,7 +43,7 @@ function expectSame(a: readonly Look[], b: readonly Look[]): void {
 }
 
 const autoPivot = (timeline: EditTimeline, at = AT): Vec2 =>
-  groupPivot(timeline, 'cam-group', at, RECTS, FRAME);
+  groupPivot(timeline, 'cam-group', at, RECTS);
 
 describe('set the pivot of a group', () => {
   it('fixing the pivot at the auto value changes nothing at all', () => {

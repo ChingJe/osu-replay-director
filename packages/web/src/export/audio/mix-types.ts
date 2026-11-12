@@ -65,14 +65,6 @@ export interface SoundCue extends Metered {
   readonly rate?: number | GainCurve;
 }
 
-/** A fast-forward's whoosh: `duration` ms of it from `at`, the first `offset` ms of it already gone. */
-export interface WhooshCue extends Metered {
-  readonly at: number;
-  readonly duration: number;
-  readonly offset: number;
-  readonly level: Level;
-}
-
 /** A stretch of a file's sound in the video (a video element's sound, a sound clip). */
 export interface MediaCue extends Metered {
   /** Where it starts and how long it plays, video ms. */
@@ -94,6 +86,5 @@ export interface MixPlan {
   readonly sounds: readonly SoundCue[];
   /** The whole mix's fade in and out. */
   readonly master: GainCurve;
-  readonly whooshes: readonly WhooshCue[];
   readonly media: readonly MediaCue[];
 }

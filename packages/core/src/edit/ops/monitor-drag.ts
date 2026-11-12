@@ -132,7 +132,6 @@ function dragInGroup(
     tracks,
     adjust.pivot,
     draft.tl.clockRate,
-    draft.ctx.frameMs,
     draft.ctx.resolvedRects,
   );
   const shift = vec2At(adjust.position, at);

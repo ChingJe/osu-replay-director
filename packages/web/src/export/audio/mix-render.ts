@@ -2,7 +2,7 @@
  * The renderer behind `mix`: produces a plan's samples block after block, in blocks of any size.
  * Every output sample is the sum of the cues over it, added in the same order whatever the blocks
  * are (music cues, then sounds, each in the order they start and in plan order among those that
- * start together, then the sound of video elements and the whooshes in plan order), and every
+ * start together, then the sound of video elements in plan order), and every
  * gain is a function of the sample's own time, so rendering in one go or in blocks gives the same
  * bits.
  */
@@ -20,7 +20,6 @@ import type { MediaCue, MixPlan, MixSound, MusicCue, Pcm, SoundCue } from './mix
 import type { MixAssets } from './mixer.ts';
 import { TrackBuses } from './mix-meter.ts';
 import type { RenderLevels } from './mix-meter.ts';
-import { whoosh } from './whoosh.ts';
 
 const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
 
@@ -282,15 +281,6 @@ export class MixRenderer {
   }[];
   private nextSound = 0;
   private soundVoices: SoundVoice[] = [];
-  private readonly whooshes: {
-    track: string | undefined;
-    first: number;
-    end: number;
-    /** The frames of the whoosh already gone when the cue starts. */
-    offset: number;
-    level: Level;
-    samples: Float32Array | null;
-  }[];
   private readonly mediaCues: MediaEntry[];
   private gainBuffer = new Float32Array(0);
   /** One curve's gains while `fillLevel` multiplies a level's curves. */
@@ -330,13 +320,6 @@ export class MixRenderer {
       })
       .filter((entry) => entry.end > entry.first)
       .sort((a, b) => a.first - b.first || a.index - b.index);
-    this.whooshes = plan.whooshes.map((entry) => ({
-      track: entry.track,
-      ...span(entry.at, entry.duration),
-      offset: frameAt(entry.offset),
-      level: entry.level,
-      samples: null,
-    }));
     this.mediaCues = plan.media
       .map((cue) => ({
         cue,
@@ -365,7 +348,6 @@ export class MixRenderer {
     this.renderMusic(out, first, end);
     this.renderSounds(out, first, end);
     this.renderMedia(out, first, end);
-    this.renderWhooshes(out, first, end);
     // The master fade, over everything.
     fillGains(this.plan.master, first, MS_PER_FRAME, this.gainBuffer, size);
     for (let i = 0; i < size; i++) {
@@ -597,30 +579,6 @@ export class MixRenderer {
       if (bus !== null) {
         bus[0][offset + i]! += frame[0] * g;
         bus[1][offset + i]! += frame[1] * g;
-      }
-    }
-  }
-
-  private renderWhooshes(out: Stereo, first: number, end: number): void {
-    const { gainBuffer } = this;
-    for (const entry of this.whooshes) {
-      const from = Math.max(first, entry.first);
-      const to = Math.min(end, entry.end);
-      if (to <= from) continue;
-      // The whole whoosh is made, so that a cut into its start or end keeps the rest as it was.
-      entry.samples ??= whoosh((entry.end - entry.first + entry.offset) * MS_PER_FRAME);
-      const samples = entry.samples;
-      fillLevel(entry.level, from, gainBuffer, this.levelScratch, to - from);
-      const bus = this.buses?.of(entry.track) ?? null;
-      for (let frame = from; frame < to; frame++) {
-        const value =
-          (samples[entry.offset + frame - entry.first] ?? 0) * gainBuffer[frame - from]!;
-        out[0][frame - first]! += value;
-        out[1][frame - first]! += value;
-        if (bus !== null) {
-          bus[0][frame - first]! += value;
-          bus[1][frame - first]! += value;
-        }
       }
     }
   }

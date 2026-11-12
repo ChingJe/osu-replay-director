@@ -7,7 +7,6 @@
 import { copyData } from '../field-checks.ts';
 import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
-import { joinKind, startingTransition } from './join-kind.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
@@ -71,7 +70,7 @@ function refitRange(clip: Readonly<GameplayClip>, facts: Readonly<PlayFacts>) {
  *   and the fit cannot tell a clip it disabled from one the user did.
  * - The clock rate becomes the facts', so gameplay clips last their range over the new rate. On
  *   a track with gameplay clips, every later clip moves by how much the gameplay clips before it
- *   grew or shrank (a ripple: touching clips stay touching, so the joins stay).
+ *   grew or shrank (a ripple: touching clips stay touching).
  * - An element clip following a track with gameplay clips is mapped through that track's times:
  *   an edge on a gameplay clip's edge stays on it, one inside a gameplay clip stays at the same
  *   beatmap time (clamped to what is left of the clip), one elsewhere moves with the ripple.
@@ -193,11 +192,7 @@ function moveLinkedAudio(
   }
 }
 
-/**
- * A track after its clips moved: none overlapping the one before it (a later one starts where
- * the earlier one ends), and a join exactly where two clips that make one touch (a new one starts
- * as `startingTransition` gives, a cut here, as the fit knows no defaults). The clips keep their kinds, so a join that stays keeps its transition as it fits.
- */
+/** A track after its clips moved: none overlapping the one before it (a later one starts where the earlier one ends). */
 function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
   clips.sort((a, b) => a.start - b.start);
   let previous: VideoClip | AudioClip | null = null;
@@ -205,13 +200,6 @@ function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
     if (previous !== null) {
       const end = clipEnd(previous, rate);
       if (clip.start < end - TIME_EPSILON) clip.start = end;
-    }
-    if (clip.kind === 'gameplay' || clip.kind === 'scene') {
-      const touching =
-        previous !== null && Math.abs(clipEnd(previous, rate) - clip.start) <= TIME_EPSILON;
-      const join = touching ? joinKind(previous as VideoClip, clip) : null;
-      if (join === null) clip.transitionIn = null;
-      else if (clip.transitionIn === null) clip.transitionIn = startingTransition(join);
     }
     previous = clip;
   }

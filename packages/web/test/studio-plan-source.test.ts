@@ -30,7 +30,6 @@ function source(state: ReturnType<typeof newState>, boxes: () => Map<string, Lay
     facts: FACTS,
     frameMs: () => 1000 / 60,
     boxes,
-    cardFade: () => 1,
   });
 }
 

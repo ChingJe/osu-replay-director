@@ -164,77 +164,36 @@ describe('groupPivot', () => {
   it('returns a fixed pivot as it is', () => {
     const value = pivoted();
     value.groups[0] = videoGroup('g', { adjust: { ...videoGroup('g').adjust, pivot: [12, 34] } });
-    expect(groupPivot(value, 'g', 700, NO_RECTS, FRAME)).toEqual([12, 34]);
-    expect(groupPivot(value, 'g', 99_999, NO_RECTS, FRAME)).toEqual([12, 34]);
+    expect(groupPivot(value, 'g', 700, NO_RECTS)).toEqual([12, 34]);
+    expect(groupPivot(value, 'g', 99_999, NO_RECTS)).toEqual([12, 34]);
   });
 
   it('is the centre of the union of the members’ own boxes', () => {
     const value = pivoted();
     // Only c1: its box's centre.
-    expect(groupPivot(value, 'g', 100, NO_RECTS, FRAME)).toEqual([260, 190]);
+    expect(groupPivot(value, 'g', 100, NO_RECTS)).toEqual([260, 190]);
     // Both: from (100, 100) to (1200, 700).
-    expect(groupPivot(value, 'g', 700, NO_RECTS, FRAME)).toEqual([650, 400]);
+    expect(groupPivot(value, 'g', 700, NO_RECTS)).toEqual([650, 400]);
     // Only c2.
-    expect(groupPivot(value, 'g', 1200, NO_RECTS, FRAME)).toEqual([1100, 650]);
-  });
-
-  it('counts a play as a member through the whole window of a card join on the card side', () => {
-    const crossfade = {
-      kind: 'crossfade',
-      durationMs: 400,
-      align: 'card',
-      fadeGameplaySound: false,
-    } as const;
-    const card = scene('k', 0, 1000, { transform: transform(box(0, 0, 100, 100)) });
-    const play = gameplay('p', 1000, 0, 1000, {
-      transitionIn: crossfade,
-      transform: transform(box(500, 500, 100, 100)),
-    });
-    const value = timeline({
-      video: [videoTrack('a', [card, play], { group: 'g' })],
-      groups: [videoGroup('g')],
-    });
-    // The window is [600, 1000): the play is drawn from 600 (held), before its own start.
-    expect(groupPivot(value, 'g', 500, NO_RECTS, FRAME)).toEqual([50, 50]);
-    expect(groupPivot(value, 'g', 700, NO_RECTS, FRAME)).toEqual([300, 300]);
-    expect(groupPivot(value, 'g', 1100, NO_RECTS, FRAME)).toEqual([550, 550]);
-    // A card after the play: the play is a member through the window on the card.
-    const after = timeline({
-      video: [
-        videoTrack(
-          'a',
-          [
-            gameplay('p', 0, 0, 1000, { transform: transform(box(500, 500, 100, 100)) }),
-            scene('k', 1000, 1000, {
-              transitionIn: crossfade,
-              transform: transform(box(0, 0, 100, 100)),
-            }),
-          ],
-          { group: 'g' },
-        ),
-      ],
-      groups: [videoGroup('g')],
-    });
-    expect(groupPivot(after, 'g', 1200, NO_RECTS, FRAME)).toEqual([300, 300]);
-    expect(groupPivot(after, 'g', 1500, NO_RECTS, FRAME)).toEqual([50, 50]);
+    expect(groupPivot(value, 'g', 1200, NO_RECTS)).toEqual([1100, 650]);
   });
 
   it('is the frame’s centre with no member on the picture', () => {
-    expect(groupPivot(pivoted(), 'g', 5000, NO_RECTS, FRAME)).toEqual([960, 540]);
+    expect(groupPivot(pivoted(), 'g', 5000, NO_RECTS)).toEqual([960, 540]);
     const disabled = pivoted();
     disabled.groups[0] = videoGroup('g', { disabled: true });
-    expect(groupPivot(disabled, 'g', 700, NO_RECTS, FRAME)).toEqual([960, 540]);
+    expect(groupPivot(disabled, 'g', 700, NO_RECTS)).toEqual([960, 540]);
   });
 
   it('leaves out disabled tracks and clips, but not hidden ones', () => {
-    expect(groupPivot(pivoted({ disabled: true }), 'g', 700, NO_RECTS, FRAME)).toEqual([1100, 650]);
+    expect(groupPivot(pivoted({ disabled: true }), 'g', 700, NO_RECTS)).toEqual([1100, 650]);
     const clip = pivoted();
     clip.video[1]!.clips[0]!.disabled = true;
-    expect(groupPivot(clip, 'g', 700, NO_RECTS, FRAME)).toEqual([1100, 650]);
-    expect(groupPivot(pivoted({ hidden: true }), 'g', 700, NO_RECTS, FRAME)).toEqual([650, 400]);
+    expect(groupPivot(clip, 'g', 700, NO_RECTS)).toEqual([1100, 650]);
+    expect(groupPivot(pivoted({ hidden: true }), 'g', 700, NO_RECTS)).toEqual([650, 400]);
     const hiddenGroup = pivoted();
     hiddenGroup.groups[0] = videoGroup('g', { hidden: true });
-    expect(groupPivot(hiddenGroup, 'g', 700, NO_RECTS, FRAME)).toEqual([650, 400]);
+    expect(groupPivot(hiddenGroup, 'g', 700, NO_RECTS)).toEqual([650, 400]);
   });
 
   it('takes the members’ own position and scale, not their rotation, crop or opacity', () => {
@@ -246,7 +205,7 @@ describe('groupPivot', () => {
     own.opacity = { value: 0, keys: [] };
     own.crop = { value: [0.4, 0.4, 0.4, 0.4], keys: [] };
     // Centre (270, 210), half size (320, 180).
-    expect(groupPivot(value, 'g', 100, NO_RECTS, FRAME)).toEqual([270, 210]);
+    expect(groupPivot(value, 'g', 100, NO_RECTS)).toEqual([270, 210]);
     // Keyed: read at the clip's own time.
     own.position = {
       value: [0, 0],
@@ -255,7 +214,7 @@ describe('groupPivot', () => {
         { id: 'b', at: 200, value: [100, 0], curve: 'hold' },
       ],
     };
-    expect(groupPivot(value, 'g', 100, NO_RECTS, FRAME)).toEqual([310, 190]);
+    expect(groupPivot(value, 'g', 100, NO_RECTS)).toEqual([310, 190]);
   });
 
   it('reads the boxes drawn of clips without a rect; cards and failure effects fill the frame', () => {
@@ -270,60 +229,38 @@ describe('groupPivot', () => {
       ['playfield', box(200, 100, 800, 600)],
       ['skinScore', box(1500, 0, 400, 100)],
     ]);
-    expect(groupPivot(value, 'g', 10, rects, FRAME)).toEqual([1050, 350]);
-    expect(() =>
-      groupPivot(value, 'g', 10, new Map([['playfield', box(0, 0, 1, 1)]]), FRAME),
-    ).toThrow(RangeError);
+    expect(groupPivot(value, 'g', 10, rects)).toEqual([1050, 350]);
+    expect(() => groupPivot(value, 'g', 10, new Map([['playfield', box(0, 0, 1, 1)]]))).toThrow(
+      RangeError,
+    );
     const effect = timeline({
       video: [videoTrack('a', [fail('f', 0)], { group: 'g' })],
       groups: [videoGroup('g')],
     });
-    expect(groupPivot(effect, 'g', 10, NO_RECTS, FRAME)).toEqual([960, 540]);
+    expect(groupPivot(effect, 'g', 10, NO_RECTS)).toEqual([960, 540]);
     const card = timeline({
       video: [videoTrack('a', [scene('s', 0, 2000)], { group: 'g' })],
       groups: [videoGroup('g')],
     });
-    expect(groupPivot(card, 'g', 10, NO_RECTS, FRAME)).toEqual([960, 540]);
+    expect(groupPivot(card, 'g', 10, NO_RECTS)).toEqual([960, 540]);
   });
 
-  it('counts both clips of a transition’s window', () => {
+  it('counts a clip from its start to its end, and not before or after', () => {
     const left = gameplay('a', 0, 0, 1000, { transform: transform(box(0, 0, 100, 100)) });
     const right = gameplay('b', 1000, 5000, 6000, {
       transform: transform(box(1000, 0, 100, 100)),
-      transitionIn: {
-        kind: 'crossfade',
-        durationMs: 400,
-        align: 'center',
-        fadeGameplaySound: false,
-      },
     });
     const value = timeline({
       video: [videoTrack('v', [left, right], { group: 'g' })],
       groups: [videoGroup('g')],
     });
-    expect(groupPivot(value, 'g', 700, NO_RECTS, FRAME)).toEqual([50, 50]);
-    expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([550, 50]);
-    expect(groupPivot(value, 'g', 1100, NO_RECTS, FRAME)).toEqual([550, 50]);
-    expect(groupPivot(value, 'g', 1200, NO_RECTS, FRAME)).toEqual([1050, 50]);
-    // A fade's window counts both too; a cut has none.
-    right.transitionIn = {
-      kind: 'fade',
-      durationMs: 400,
-      align: 'center',
-      fadeGameplaySound: false,
-    };
-    expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([550, 50]);
-    right.transitionIn = { kind: 'cut' };
-    expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([50, 50]);
-    // A disabled clip has no window.
-    right.transitionIn = {
-      kind: 'crossfade',
-      durationMs: 400,
-      align: 'center',
-      fadeGameplaySound: false,
-    };
+    expect(groupPivot(value, 'g', 700, NO_RECTS)).toEqual([50, 50]);
+    expect(groupPivot(value, 'g', 999, NO_RECTS)).toEqual([50, 50]);
+    expect(groupPivot(value, 'g', 1000, NO_RECTS)).toEqual([1050, 50]);
+    expect(groupPivot(value, 'g', 1200, NO_RECTS)).toEqual([1050, 50]);
+    // A disabled clip has no part in it.
     left.disabled = true;
-    expect(groupPivot(value, 'g', 900, NO_RECTS, FRAME)).toEqual([960, 540]);
+    expect(groupPivot(value, 'g', 900, NO_RECTS)).toEqual([960, 540]);
   });
 
   it('does not depend on the order of the tracks, the groups or the members', () => {
@@ -331,15 +268,15 @@ describe('groupPivot', () => {
     const reordered = { ...value, video: [value.video[0]!, value.video[2]!, value.video[1]!] };
     const more = { ...value, groups: [videoGroup('other'), ...value.groups] };
     for (const t of [100, 700, 1200]) {
-      const once = groupPivot(value, 'g', t, NO_RECTS, FRAME);
-      expect(groupPivot(reordered, 'g', t, NO_RECTS, FRAME)).toEqual(once);
-      expect(groupPivot(more, 'g', t, NO_RECTS, FRAME)).toEqual(once);
+      const once = groupPivot(value, 'g', t, NO_RECTS);
+      expect(groupPivot(reordered, 'g', t, NO_RECTS)).toEqual(once);
+      expect(groupPivot(more, 'g', t, NO_RECTS)).toEqual(once);
     }
   });
 
   it('refuses an unknown group and an audio group', () => {
     const value = pivoted();
-    expect(() => groupPivot(value, 'nothing', 0, NO_RECTS, FRAME)).toThrow(RangeError);
+    expect(() => groupPivot(value, 'nothing', 0, NO_RECTS)).toThrow(RangeError);
     value.groups.push({
       id: 'h',
       kind: 'audio',
@@ -349,6 +286,6 @@ describe('groupPivot', () => {
       muted: false,
       adjust: { volumeDb: { value: 0, keys: [] } },
     });
-    expect(() => groupPivot(value, 'h', 0, NO_RECTS, FRAME)).toThrow(RangeError);
+    expect(() => groupPivot(value, 'h', 0, NO_RECTS)).toThrow(RangeError);
   });
 });

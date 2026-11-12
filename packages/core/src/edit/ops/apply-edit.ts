@@ -1,6 +1,6 @@
 /**
  * `applyEdit`: the one entry to the edits of a time line. It works on a copy, runs the edit,
- * keeps the tracks sorted and the joins right, and checks the result, so what it returns is
+ * keeps the tracks sorted, and checks the result, so what it returns is
  * always a valid time line.
  */
 
@@ -15,13 +15,12 @@ import type { Draft } from './draft.ts';
 import { setGroupPivot } from './group-pivot.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
-import { linkClips, moveIntoSync, setTransition, unlinkClip } from './links.ts';
+import { linkClips, moveIntoSync, unlinkClip } from './links.ts';
 import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster, setStems } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
-import { settleJoins } from './settle.ts';
 import { splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
@@ -63,8 +62,6 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return unlinkClip(draft, edit.clip);
     case 'moveIntoSync':
       return moveIntoSync(draft, edit.clips);
-    case 'setTransition':
-      return setTransition(draft, edit.clip, edit.transition);
     case 'addTrack':
       return addTrack(draft, edit);
     case 'removeTrack':
@@ -123,7 +120,6 @@ export function applyEdit(
   try {
     const outcome = run(draft, edit);
     verifyTracks(draft);
-    settleJoins(draft);
     const problem = editTimelineProblem(draft.tl, { layout, assets: assetsOf(draft.tl) });
     if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
     return {

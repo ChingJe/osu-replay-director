@@ -1,8 +1,8 @@
 // The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
-// layer points at a play layer, and the HUD agrees with `hudBlendAt`.
+// layer points at a play layer.
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import { framePlanAt, hudBlendAt } from '../src/edit/frame-plan.ts';
+import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { LayoutRect } from '../src/layout/resolution.ts';
@@ -46,13 +46,6 @@ describe('framePlanAt over a built time line', () => {
           if (layer.kind === 'play') plays++;
           if (layer.kind !== 'element' || layer.data.kind !== 'live') continue;
           expect(plan.layers[layer.data.play]?.kind).toBe('play');
-          // A HUD element follows main: its blend is the main track's.
-          const clip = value.timeline.video[layer.track]!.clips.find((c) => c.id === layer.clipId)!;
-          if (clip.kind === 'element' && clip.follows === 'main') {
-            expect(layer.data.hud).toStrictEqual(
-              hudBlendAt(value.timeline, 0, t, { facts: playFacts, frameMs: FRAME }),
-            );
-          }
         }
       }
       expect(plays).toBeGreaterThan(0);

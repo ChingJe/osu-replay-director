@@ -37,7 +37,6 @@ export interface Context {
   groups: Map<string, AudioGroup>;
   /** Whether the preview's solo is on (some soloed track exists). */
   soloOn: boolean;
-  silent: Map<string, { at: number; duration: number }[]>;
   /** The mixed failure sounds of a known style: where the gameplay sound that ends there joins them. */
   failJoins: FailJoin[];
   /** Where the mixed gameplay sounds end (video ms): a failure sound that starts there follows one. */

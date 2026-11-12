@@ -250,30 +250,6 @@ describe('planMix', () => {
     expect(plan.sounds.length).toBeGreaterThan(0);
     expect(plan.sounds.every((cue) => cue.track !== undefined && game.has(cue.track))).toBe(true);
   });
-
-  it('carries the whoosh of a fast-forward with its window, offset and effects volume', () => {
-    const schedule: AudioSchedule = {
-      durationMs: 10_000,
-      master: [],
-      gameplay: [],
-      songs: [],
-      media: [],
-      oneShots: [
-        {
-          track: 'game',
-          at: 0,
-          duration: 400,
-          offset: 600,
-          sample: 'whoosh',
-          level: { constant: 0.5, curves: [] },
-        },
-      ],
-    };
-    const plan = planMix(sources(schedule));
-    expect(plan.whooshes).toEqual([
-      { track: 'game', at: 0, duration: 400, offset: 600, level: { constant: 0.5, curves: [] } },
-    ]);
-  });
 });
 
 describe('planMix media', () => {
@@ -296,7 +272,6 @@ describe('planMix media', () => {
           inPoint: 2000,
           loop: false,
           level: { constant: 0.5, curves: [] },
-          silentDuring: [],
           ...extra,
         },
       ],
@@ -335,20 +310,6 @@ describe('planMix media', () => {
 
   it('is silent for a file with no decoded sound', () => {
     expect(planMix(sources(mediaSchedule(), { files: new Map() })).media).toEqual([]);
-  });
-
-  it('ramps down into each silent stretch and up out of it, 40 ms either side', () => {
-    const plan = planMix(
-      sources(mediaSchedule({ silentDuring: [{ at: 8000, duration: 2000 }] }), { files }),
-    );
-    const { level } = plan.media[0]!;
-    expect(levelAt(level, 7900)).toBe(0.5);
-    expect(levelAt(level, 8000 - MEDIA_FADE_MS)).toBe(0.5);
-    expect(levelAt(level, 8000 - MEDIA_FADE_MS / 2)).toBeCloseTo(0.25, 12);
-    expect(levelAt(level, 8000)).toBe(0);
-    expect(levelAt(level, 9000)).toBe(0);
-    expect(levelAt(level, 10_000)).toBe(0);
-    expect(levelAt(level, 10_000 + MEDIA_FADE_MS)).toBe(0.5);
   });
 
   it('keeps the clip’s own fades and volume line in its level', () => {

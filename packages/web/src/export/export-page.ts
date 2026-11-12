@@ -243,8 +243,6 @@ export async function startExportPage(): Promise<void> {
           ...projectFromParts(layoutPreset.parts, project, basePrefs, {
             facts,
             frameMs: 1000 / prefs.export.video.fps,
-            defaultTransition: prefs.export.timeline.transition,
-            defaultCardTransition: prefs.export.timeline.cardTransition,
             mediaLengths: new Map(),
             resolvedRects: new Map(),
           }),

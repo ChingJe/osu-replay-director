@@ -4,7 +4,7 @@
  * which gameplay clip.
  */
 
-import { clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
+import { clipEnd, clipPlaces } from './clips.ts';
 import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.ts';
 
 /**
@@ -93,42 +93,6 @@ function linkedClips(
 }
 
 /**
- * The gameplay clip a gameplay audio clip of the play belongs to: the one it is linked to, when
- * they are in sync (offset under half a frame of `frameMs`) and have the same `start`, `inPoint`
- * and `outPoint` (within `TIME_EPSILON`). Such a pair is mixed across the gameplay clip's
- * transitions (crossfades, fast-forward silence…); audio without one plays as a clip of its own.
- * Null for any other audio clip, or one that does not belong. A caller that asks for many clips
- * passes the time line's `places` (`clipPlaces`) so that they are not built again for each.
- */
-export function gameplayAudioPair(
-  timeline: Readonly<EditTimeline>,
-  audioClipId: string,
-  frameMs: number,
-  places: ReturnType<typeof clipPlaces> = clipPlaces(timeline),
-): string | null {
-  const link = timeline.links.find((candidate) => candidate.audio === audioClipId);
-  if (link === undefined) return null;
-  const audio = places.get(audioClipId);
-  const video = places.get(link.video);
-  if (audio?.kind !== 'audio' || video?.kind !== 'video') return null;
-  const sound = audio.clip;
-  const picture = video.clip;
-  if (sound.kind !== 'gameplayAudio' || sound.part !== 'play' || picture.kind !== 'gameplay') {
-    return null;
-  }
-  const same = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
-  if (
-    !same(sound.start, picture.start) ||
-    !same(sound.inPoint, picture.inPoint) ||
-    !same(sound.outPoint, picture.outPoint)
-  ) {
-    return null;
-  }
-  const offset = pairOffset(picture, sound, link.sync, timeline.clockRate);
-  return Math.abs(offset) < frameMs / 2 ? picture.id : null;
-}
-
-/**
  * The clips linked to those of `ids` that `ids` does not list: what an edit that is not `alone`
  * takes along. The interface uses it to show what moves with a clip and to leave it out of the
  * snap targets.
@@ -155,7 +119,7 @@ export function linkedPartners(
  */
 export type FadeLink = { kind: 'partner' | 'apart'; clip: string; link: string };
 
-/** The `FadeLink` of clip `clipId`; `places` as for `gameplayAudioPair`. */
+/** The `FadeLink` of clip `clipId`; `places` are the time line's (`clipPlaces`), built here when not given. */
 export function fadeLinkOf(
   timeline: Readonly<EditTimeline>,
   clipId: string,

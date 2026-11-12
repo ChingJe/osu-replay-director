@@ -3,8 +3,6 @@
  * the edit operations refuse an edit that would go beyond them.
  */
 
-import { MIN_FAST_FORWARD_MS } from './play-facts.ts';
-
 /** How many of each a time line holds at most. */
 export const EDIT_LIMITS = Object.freeze({
   videoTracks: 64,
@@ -23,8 +21,8 @@ export const MAX_KEYS_PER_PROPERTY = 500;
 export const MAX_VOLUME_POINTS = 500;
 
 /**
- * Gameplay clips drawn at the same instant, over every track (a crossfade's window counts both of
- * its clips): each is a playback of its own, rendered every frame.
+ * Gameplay clips drawn at the same instant, over every track: each is a playback of its own,
+ * rendered every frame.
  */
 export const MAX_SIMULTANEOUS_PLAYS = 4;
 
@@ -42,15 +40,6 @@ export const MIN_CLIP_MS = 100;
 export const SCENE_CLIP_LIMITS = Object.freeze({ min: 1000, max: 60_000 });
 /** A failure effect's length (and its audio's). */
 export const FAIL_CLIP_LIMITS = Object.freeze({ min: 500, max: 3000 });
-
-/** The lengths a transition can be set to, ms (a fast-forward's follows from its speed). */
-export const TRANSITION_LIMITS = Object.freeze({
-  fade: { min: 200, max: 3000 },
-  crossfade: { min: 200, max: 3000 },
-  timeJump: { min: 500, max: 5000 },
-});
-/** A fast-forward's length, ms, before the clips around it shorten it. */
-export const FAST_FORWARD_LIMITS = Object.freeze({ min: MIN_FAST_FORWARD_MS, max: 3000 });
 
 /**
  * The play's clock rate (DT 1.5, HT 0.75, custom speeds): beatmap ms per video ms. Bounded so that

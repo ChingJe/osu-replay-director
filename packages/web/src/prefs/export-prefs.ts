@@ -28,12 +28,10 @@ import {
   DEFAULT_TIMELINE_RULES,
   FAILURE_STYLES,
   FAIL_CLIP_LIMITS,
-  HUD_CONTINUITY,
   RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   VOLUME_LIMITS,
-  checkTimelineRules,
 } from '@ord/core/edit';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
 
@@ -316,23 +314,9 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
         fallback.failure.effectMs,
       ),
     },
-    hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
-    transition: fallback.transition,
-    cardTransition: fallback.cardTransition,
     mix: parseMix(source.mix),
   };
-  try {
-    const withTransitions = {
-      ...parsed,
-      // One that is not stored is the default (the files hold only what was changed).
-      transition: source.transition ?? fallback.transition,
-      cardTransition: source.cardTransition ?? fallback.cardTransition,
-    };
-    checkTimelineRules(withTransitions, 'timeline');
-    return withTransitions as TimelineRules;
-  } catch {
-    return parsed;
-  }
+  return parsed;
 }
 
 function parseSceneStyle(value: unknown): SceneStyle {

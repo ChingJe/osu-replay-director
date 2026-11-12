@@ -1,16 +1,15 @@
 /**
  * Snapping on the timeline: the times a dragged edge or clip is pulled to (the playhead, the
- * markers, the edges of every clip, the edges of the transitions' windows, the In and Out
- * marks), and the pull.
+ * markers, the edges of every clip, the In and Out marks), and the pull.
  */
 
-import { clipEnd, effectiveTransition } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { clipEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 
 export interface SnapTarget {
   at: number;
   /** What the guide says it is. */
-  what: 'playhead' | 'edge' | 'marker' | 'window' | 'in' | 'out' | 'key';
+  what: 'playhead' | 'edge' | 'marker' | 'in' | 'out' | 'key';
 }
 
 /** How near (CSS pixels) an edge comes to a target to land on it. */
@@ -18,8 +17,6 @@ export const SNAP_PX = 7;
 
 export interface SnapSources {
   timeline: Readonly<EditTimeline>;
-  facts: Readonly<PlayFacts>;
-  frameMs: number;
   playhead: number;
   /** Misses, breaks' edges and the like, video ms. */
   markers: readonly number[];
@@ -67,11 +64,6 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
         { at: clip.start, what: 'edge' },
         { at: clipEnd(clip, timeline.clockRate), what: 'edge' },
       );
-      if ((clip.kind !== 'gameplay' && clip.kind !== 'scene') || clip.transitionIn === null)
-        continue;
-      const join = effectiveTransition(timeline, clip.id, sources);
-      if (join === null || join.kind === 'cut') continue;
-      targets.push({ at: join.start, what: 'window' }, { at: join.end, what: 'window' });
     }
   }
   return targets;

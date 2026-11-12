@@ -1,12 +1,8 @@
 /**
- * The edits of links and of a join's transition: link two clips, unlink, move linked clips into
- * sync, and set a transition.
+ * The edits of links: link two clips, unlink, and move linked clips into sync.
  */
 
-import { checkJoinTransition } from '../check-clips.ts';
-import type { AudioClip, Transition, VideoClip } from '../edit-timeline.ts';
-import { firstProblem, copyData } from '../../field-checks.ts';
-import { joinKind } from '../join-kind.ts';
+import type { AudioClip, VideoClip } from '../edit-timeline.ts';
 import { clipOrigin, isNaturalPair, pairOffset } from '../links.ts';
 import { EDIT_LIMITS } from '../limits.ts';
 import { listed, newId, partnerOf, placeOf, quoted, refuse, sortLinks, touch } from './draft.ts';
@@ -84,27 +80,4 @@ export function moveIntoSync(draft: Draft, ids: readonly string[]): Outcome {
     label: moved.length === 1 ? `Move ${name}` : `Move ${moved.length} clips into sync`,
     select: moved,
   };
-}
-
-/**
- * Sets the transition into a gameplay clip or a card that makes a join with the clip on its left
- * (`joinKind`); it must be one that join can hold.
- */
-export function setTransition(draft: Draft, clipId: string, transition: Transition): Outcome {
-  const place = placeOf(draft, clipId);
-  const { clip } = place;
-  if (place.kind !== 'video' || (clip.kind !== 'gameplay' && clip.kind !== 'scene')) {
-    refuse(`${quoted(draft, clip)} has no cut on its left to put a transition on`);
-  }
-  const before = place.track.clips[place.track.clips.indexOf(clip) - 1];
-  const join = clip.transitionIn === null || before === undefined ? null : joinKind(before, clip);
-  if (join === null) {
-    refuse(`${quoted(draft, clip)} has no cut on its left to put a transition on`);
-  }
-  const problem = firstProblem(() => checkJoinTransition(transition, 'transition', join));
-  if (problem !== null) refuse(`That transition is not valid: ${problem}`);
-  touch(draft, clipId, 'own');
-  clip.transitionIn = copyData(transition) as Transition;
-  const kind = transition.kind === 'fastForward' ? 'fast-forward' : transition.kind;
-  return { label: `Set ${kind} transition on ${quoted(draft, clip)}`, select: [clipId] };
 }

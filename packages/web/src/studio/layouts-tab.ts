@@ -114,14 +114,15 @@ export class LayoutsTab {
     }
   }
 
-  /** The parts of the look as it is now; `base` gives what the application keeps no setting of. */
-  private nowParts(base?: LayoutPresetParts): LayoutPresetParts {
+  /** The parts of the look as it is now. */
+  private nowParts(): LayoutPresetParts {
     const prefs = this.config.prefs();
     const skin = this.skins.find((entry) => entry.id === prefs.skinId);
-    return currentParts(
-      { project: this.config.state.project, prefs, skinName: skin?.name ?? null },
-      base,
-    );
+    return currentParts({
+      project: this.config.state.project,
+      prefs,
+      skinName: skin?.name ?? null,
+    });
   }
 
   /** The layout preset the project was made with, and what changed since; null when none. */
@@ -143,7 +144,7 @@ export class LayoutsTab {
       return { stored, changes: last.changes };
     }
     const saved = stored.layoutPreset.parts;
-    const changes = layoutPresetChanges(saved, this.nowParts(saved));
+    const changes = layoutPresetChanges(saved, this.nowParts());
     this.lastChanges = { project, stored, skins: this.skins, prefs, changes };
     return { stored, changes };
   }
@@ -494,13 +495,12 @@ export class LayoutsTab {
   private async saveAsNew(): Promise<void> {
     try {
       const { state } = this.config;
-      const base = this.config.layoutPresets.find(state.project.layoutPresetId)?.layoutPreset.parts;
       const chosen = await chooseLookToSave({
         title: 'Save as layout preset',
         action: 'Save',
         name: '',
         project: state.project,
-        now: this.nowParts(base),
+        now: this.nowParts(),
         context: state.editContext(),
       });
       if (chosen === null) return;
@@ -543,7 +543,7 @@ export class LayoutsTab {
   /** Saves the look in place of the parts `stored` has. */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
-      const now = this.nowParts(stored.layoutPreset.parts);
+      const now = this.nowParts();
       let layoutPreset: LayoutPreset;
       if (stored.layoutPreset.parts.tracks === undefined) {
         layoutPreset = layoutPresetSavedTo(stored.layoutPreset, now, await this.packedFiles(now));

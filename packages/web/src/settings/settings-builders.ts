@@ -55,7 +55,6 @@ import {
   resolutionControl,
   usesFfmpeg,
 } from './video-rows.ts';
-import { cardTransitionControl } from './transition-rows.ts';
 import { mediaLinkControl, mediaQualityControl, mediaSoundsControl } from './media-rows.ts';
 
 export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
@@ -125,7 +124,6 @@ export const BUILDERS: Readonly<
   quality: { build: qualityControl },
   'motion-blur': { build: motionBlurControl },
   'audio-codec': { build: audioCodecControl },
-  'card-transition': { build: cardTransitionControl },
   loudness: { build: loudnessControl },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },

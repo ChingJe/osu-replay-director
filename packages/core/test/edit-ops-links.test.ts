@@ -118,49 +118,6 @@ describe('move into sync', () => {
   });
 });
 
-describe('transition', () => {
-  it('sets the transition into a gameplay clip that has a cut on its left', () => {
-    const result = ok(scenario(), {
-      op: 'setTransition',
-      clip: 'g2',
-      transition: { kind: 'crossfade', durationMs: 600, align: 'center', fadeGameplaySound: false },
-    });
-    expect((clipOf(result.timeline, 'g2') as GameplayClip).transitionIn).toEqual({
-      kind: 'crossfade',
-      durationMs: 600,
-      align: 'center',
-      fadeGameplaySound: false,
-    });
-    expect(result.label).toBe('Set crossfade transition on ‘Gameplay’');
-    const fast = ok(scenario(), {
-      op: 'setTransition',
-      clip: 'g2',
-      transition: { kind: 'fastForward', speed: 8 },
-    });
-    expect(fast.label).toBe('Set fast-forward transition on ‘Gameplay’');
-  });
-
-  it('refuses a clip without a cut, a bad transition and a locked track', () => {
-    const cut = { kind: 'cut' } as const;
-    expect(refused(scenario(), { op: 'setTransition', clip: 'g1', transition: cut })).toContain(
-      'no cut on its left',
-    );
-    expect(refused(scenario(), { op: 'setTransition', clip: 'e1', transition: cut })).toContain(
-      'no cut on its left',
-    );
-    expect(
-      refused(scenario(), {
-        op: 'setTransition',
-        clip: 'g2',
-        transition: { kind: 'fade', durationMs: 10, align: 'center', fadeGameplaySound: false },
-      }),
-    ).toContain('not valid');
-    expect(
-      refused(locked(scenario(), 'main'), { op: 'setTransition', clip: 'g2', transition: cut }),
-    ).toBe('V1 is locked');
-  });
-});
-
 describe('slip', () => {
   const slip = (clip: string, inPoint: number, alone = false): TimelineEdit => ({
     op: 'setClip',

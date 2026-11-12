@@ -203,23 +203,8 @@ export function scenarioTimeline(
   run({ op: 'split', clips: [play()[1]!.id], at: start + 7000, alone: false });
   run({ op: 'split', clips: [play()[2]!.id], at: start + 10_000, alone: false });
   run({ op: 'split', clips: [play()[3]!.id], at: start + 12_500, alone: false });
-  run({
-    op: 'setTransition',
-    clip: play()[1]!.id,
-    transition: { kind: 'crossfade', durationMs: 1500, align: 'center', fadeGameplaySound: false },
-  });
-  run({
-    op: 'setTransition',
-    clip: play()[2]!.id,
-    transition: { kind: 'fade', durationMs: 1200, align: 'center', fadeGameplaySound: false },
-  });
-  // The part between 10 s and 12.5 s is cut out, and the join skips ahead: the time skip card has something to say.
+  // The part between 10 s and 12.5 s is cut out.
   run({ op: 'rippleDelete', clips: [play()[3]!.id], alone: false });
-  run({
-    op: 'setTransition',
-    clip: play()[3]!.id,
-    transition: { kind: 'timeJump', durationMs: 1500 },
-  });
   // A play of its own in a group of two tracks, above the main track.
   const tracks = timeline.video.length;
   run({ op: 'addTrack', kind: 'video', index: tracks, group: null });
@@ -238,7 +223,6 @@ export function scenarioTimeline(
       fadeOutMs: 0,
       inPoint: source.inPoint + 12_000,
       outPoint: source.inPoint + 16_000,
-      transitionIn: null,
       followsPlay: { start: false, end: false },
       transform: structuredClone(source.transform),
     },

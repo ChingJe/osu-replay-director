@@ -1,14 +1,12 @@
 /**
  * The property panel when nothing is selected: the project. A summary of how the time line is cut
- * (the cards, the failure, the music, as they are now), the HUD across cuts, the In and Out marks,
+ * (the cards, the failure, the music, as they are now), the In and Out marks,
  * what the export mixes, and the keys the studio answers to.
  */
 
 import { DEFAULT_TIMELINE_RULES, timelineEnd, timelineRulesOf } from '@ord/core/edit';
 import type { CardRule, MasterBus } from '@ord/core/edit';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
-import { Select } from '../../ui/select.ts';
-import { formRow } from '../../ui/options-form.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import { trackLabel } from '../timeline/model.ts';
@@ -77,21 +75,6 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     infoRow(
       'Music',
       `${rules.intro.music === 'preview' ? 'preview under the cards' : 'none under the cards'}, ${rules.outro.music === 'continue' ? 'plays on under the results of a passed play' : 'stops at the results'}`,
-    ),
-    formRow(
-      'HUD at cuts',
-      new Select<'continue' | 'hide'>({
-        label: 'HUD across cuts',
-        name: 'project-hud',
-        small: true,
-        options: [
-          { value: 'continue', label: 'Continues' },
-          { value: 'hide', label: 'Hides' },
-        ],
-        value: timeline.hudContinuity,
-        onChange: (value) =>
-          state.commit({ timeline: { ...timeline, hudContinuity: value } }, 'HUD at cuts', false),
-      }).element,
     ),
     note(
       'Select a clip, a group or a track to change them. The cards, the failure and the music are clips on the timeline.',

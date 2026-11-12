@@ -1,7 +1,7 @@
 /**
  * The timeline's toolbar, on one line: each button is an icon (with its name and key in the tip)
  * and, when there is room, its name beside it. When the line is too narrow the names go first,
- * then the less used buttons move into the "⋯" menu, one by one: the HUD at cuts, Draw order,
+ * then the less used buttons move into the "⋯" menu, one by one: Draw order,
  * Into sync, Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
  * Redo, Split, Snap and the zoom always stay. The video's length is at the right end. The menu
  * also has the height of the tracks (compact or regular).
@@ -39,8 +39,6 @@ export interface StudioTools {
   readonly undo: HTMLButtonElement;
   readonly redo: HTMLButtonElement;
   readonly preview: HTMLButtonElement;
-  /** The HUD-at-cuts select, with what its menu entry says and does. */
-  readonly hud: { readonly element: HTMLElement; label(): string; toggle(): void };
   readonly length: HTMLElement;
 }
 
@@ -123,17 +121,6 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
   more.append(icon('ellipsis', 'sm'));
   const spacer = el('span', { class: 'tl-spacer' });
   extra.length.classList.add('tl-length');
-  const hud: Fitting = {
-    node: extra.hud.element,
-    order: 1,
-    menu: () => ({
-      name: 'hud-at-cuts',
-      label: `HUD at cuts: ${extra.hud.label()}`,
-      icon: 'eye',
-      run: () => extra.hud.toggle(),
-    }),
-  };
-  fitting.push(hud);
   const element = el('div', { class: 'studio-tl__tools' }, [
     extra.undo,
     extra.redo,
@@ -216,7 +203,6 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
       { order: 2 },
     ),
     extra.preview,
-    extra.hud.element,
     more,
     spacer,
     extra.length,

@@ -5,7 +5,7 @@
  * (layouts, elements, layers) at the left, the inspector at the right and the timeline below; the
  * player's controls stay under the monitor and play the video in video time.
  * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
- * the edit time line (its tracks, groups, clips, links and transitions, on the timeline panel).
+ * the edit time line (its tracks, groups, clips, links, on the timeline panel).
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 

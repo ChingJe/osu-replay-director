@@ -29,7 +29,7 @@ import {
 } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 import type { ProgramSettings } from '../test-support/program-settings.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
@@ -81,7 +81,7 @@ describeWithLocalData(
       // 12 s of the play, from 20 s in, between a player card and the results.
       program = {
         ...DEFAULT_PROGRAM_SETTINGS,
-        segments: [{ start: 20_000, end: 32_000, transition: { ...DEFAULT_TRANSITION } }],
+        segments: [{ start: 20_000, end: 32_000 }],
         intro: {
           ...DEFAULT_PROGRAM_SETTINGS.intro,
           playerCard: { enabled: true, durationMs: 3000 },

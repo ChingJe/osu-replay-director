@@ -11,20 +11,10 @@ import {
   failAudio,
   key,
   levelAt,
-  link,
   playTimeline,
   schedule,
 } from './edit-audio-fixtures.ts';
-import {
-  audioTrack,
-  element,
-  facts,
-  fail,
-  media,
-  scene,
-  song,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { audioTrack, facts, fail, scene, song, videoTrack } from './edit-fixtures.ts';
 
 const near = (value: number, expected: number, digits = 3): void =>
   expect(value).toBeCloseTo(expected, digits);
@@ -114,7 +104,7 @@ describe('audioSchedule: volume line', () => {
   });
 
   it('reads the points of a song at the play speed in the play speed', () => {
-    const value = playTimeline([[0, 30_000]], [], 1.5, {}, {});
+    const value = playTimeline([[0, 30_000]], 1.5, {}, {});
     value.audio = [
       audioTrack('m', [
         {
@@ -253,13 +243,10 @@ describe('volumeLineGain', () => {
 
 describe('audioSchedule: range', () => {
   const base = () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [5000, 9000],
-      ],
-      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
-    );
+    const value = playTimeline([
+      [0, 2000],
+      [5000, 9000],
+    ]);
     value.audio.push(audioTrack('m', [{ ...song('song', 500, 30_000, 4000), fadeInMs: 1000 }]));
     return value;
   };
@@ -300,102 +287,20 @@ describe('audioSchedule: range', () => {
     expect(part.durationMs).toBe(500);
   });
 
-  it('keeps the one-shots that start in the range and trims a whoosh it cuts into', () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [40_000, 44_000],
-      ],
-      [{ kind: 'fastForward', speed: 16 }],
+  it('keeps the failsound that starts in the range and the rest of one that started before it', () => {
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    const at = schedule(value).oneShots[0]!.at;
+    expect(at).toBe(5000);
+    expect(schedule(value, { range: { start: 0, end: at, fadeMs: 0 } }).oneShots).toEqual([]);
+    expect(schedule(value, { range: { start: 0, end: at + 1, fadeMs: 0 } }).oneShots).toHaveLength(
+      1,
     );
-    const whole = schedule(value);
-    const at = whole.oneShots[0]!.at;
-    const length = whole.oneShots[0]!.duration;
-    const part = schedule(value, { range: { start: at, end: 5000, fadeMs: 0 } });
-    expect(part.oneShots).toHaveLength(1);
-    expect(part.oneShots[0]).toMatchObject({ at: 0, offset: 0 });
-    near(part.oneShots[0]!.duration, length, 9);
-    // Starting 300 ms into the whoosh keeps the rest of it, 300 ms gone.
-    const cut = schedule(value, { range: { start: at + 300, end: 5000, fadeMs: 0 } }).oneShots[0]!;
-    expect(cut.at).toBe(0);
-    near(cut.offset, 300, 9);
-    near(cut.duration, length - 300, 9);
-    // Ending 300 ms into it keeps the first 300 ms.
-    const head = schedule(value, { range: { start: 0, end: at + 300, fadeMs: 0 } }).oneShots[0]!;
-    near(head.at, at, 9);
-    near(head.duration, 300, 9);
-    expect(head.offset).toBe(0);
-    // Starting after the whoosh leaves it out.
-    expect(
-      schedule(value, { range: { start: at + length, end: 5000, fadeMs: 0 } }).oneShots,
-    ).toEqual([]);
-  });
-
-  it('cuts silent windows of media to the range', () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [40_000, 44_000],
-      ],
-      [{ kind: 'timeJump', durationMs: 1000 }],
-    );
-    value.video.push({
-      ...value.video[0]!,
-      id: 'ev',
-      clips: [
-        {
-          id: 'e1',
-          kind: 'element',
-          start: 0,
-          disabled: false,
-          name: null,
-          fadeInMs: 0,
-          fadeOutMs: 0,
-          elementId: 'custom-video',
-          duration: 6000,
-          follows: 'v',
-          media: { inPoint: 0 },
-          transform: value.video[0]!.clips[0]!.transform,
-        },
-      ],
-    });
-    value.audio.push(
-      audioTrack('m', [
-        {
-          id: 'm1',
-          kind: 'media',
-          start: 0,
-          disabled: false,
-          name: null,
-          gainDb: 0,
-          fadeInMs: 0,
-          fadeOutMs: 0,
-          volume: [],
-          source: { kind: 'element', elementId: 'custom-video' },
-          inPoint: 0,
-          duration: 6000,
-          loop: false,
-        },
-      ]),
-    );
-    value.links.push({ id: 'link-e1', video: 'e1', audio: 'm1', sync: 0, fadesLinked: true });
-    const elements = new Map([
-      [
-        'custom-video',
-        {
-          type: 'video' as const,
-          asset: { sha256: 'd'.repeat(64), type: 'mp4' as const, name: 'x' },
-        },
-      ],
-    ]);
-    const whole = schedule(value, { elements }).media[0]!;
-    expect(whole.silentDuring).toEqual([{ at: 1500, duration: 1000 }]);
-    const part = schedule(value, { elements, range: { start: 2000, end: 5000, fadeMs: 0 } })
-      .media[0]!;
-    expect(part.silentDuring).toEqual([{ at: 0, duration: 500 }]);
-    expect(part.at).toBe(0);
-    expect(part.inPoint).toBe(2000);
-    expect(part.duration).toBe(3000);
+    const later = schedule(value, { range: { start: at + 300, end: 6500, fadeMs: 0 } }).oneShots;
+    expect(later).toHaveLength(1);
+    expect(later[0]).toMatchObject({ at: 0, duration: 0 });
+    near(later[0]!.offset, 300, 9);
   });
 
   it('clamps the range to the video and refuses an empty or malformed one', () => {
@@ -497,7 +402,7 @@ describe('audioSchedule: details that numbers pin down', () => {
   });
 
   it('reads the volume line of a gameplay sound in beatmap time at the clock rate', () => {
-    const value = playTimeline([[3000, 9000]], [], 1.5);
+    const value = playTimeline([[3000, 9000]], 1.5);
     const sound = value.audio[0]!.clips[0]!;
     sound.volume = [
       { id: 'p', at: 3000, db: 0 },
@@ -510,7 +415,7 @@ describe('audioSchedule: details that numbers pin down', () => {
   });
 
   it('reads the volume line of a song at the play speed in video time', () => {
-    const value = playTimeline([[0, 30_000]], [], 1.5);
+    const value = playTimeline([[0, 30_000]], 1.5);
     value.audio = [
       audioTrack('m', [
         {
@@ -528,55 +433,16 @@ describe('audioSchedule: details that numbers pin down', () => {
   });
 
   it('moves the source of a trimmed sound at its own rate', () => {
-    const value = playTimeline([[3000, 9000]], [], 1.5);
+    const value = playTimeline([[3000, 9000]], 1.5);
     value.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000, 'play')]));
     const play = facts({ start: 0, end: 100_000, clockRate: 1.5 });
     const part = schedule(value, { range: { start: 1000, end: 3000, fadeMs: 0 } }, play);
     expect(part.gameplay[0]!.source.from).toBe(3000 + 1000 * 1.5);
     expect(part.songs[0]!.from).toBe(10_000 + 1000 * 1.5);
-    const normal = playTimeline([[3000, 9000]], [], 1.5);
+    const normal = playTimeline([[3000, 9000]], 1.5);
     normal.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000)]));
     expect(
       schedule(normal, { range: { start: 1000, end: 3000, fadeMs: 0 } }, play).songs[0]!.from,
     ).toBe(11_000);
-  });
-
-  it('does not include a one-shot at the end of the range', () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [40_000, 44_000],
-      ],
-      [{ kind: 'fastForward', speed: 16 }],
-    );
-    const at = schedule(value).oneShots[0]!.at;
-    expect(schedule(value, { range: { start: 0, end: at, fadeMs: 0 } }).oneShots).toEqual([]);
-    expect(schedule(value, { range: { start: 0, end: at + 1, fadeMs: 0 } }).oneShots).toHaveLength(
-      1,
-    );
-  });
-
-  it('lists only the silent windows that meet a media clip', () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [40_000, 44_000],
-      ],
-      [{ kind: 'timeJump', durationMs: 1000 }],
-    );
-    value.video.push(videoTrack('ev', [element('e1', 'custom-video', 0, 6000, { follows: 'v' })]));
-    value.audio.push(audioTrack('m', [media('m1', 3000, 2000)]));
-    value.links.push(link('e1', 'm1'));
-    const elements = new Map([
-      [
-        'custom-video',
-        {
-          type: 'video' as const,
-          asset: { sha256: 'f'.repeat(64), type: 'mp4' as const, name: 'x' },
-        },
-      ],
-    ]);
-    // The window is 1,500–2,500; the clip is 3,000–5,000.
-    expect(schedule(value, { elements }).media[0]!.silentDuring).toEqual([]);
   });
 });

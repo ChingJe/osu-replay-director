@@ -7,7 +7,6 @@ import type {
   AudioTrack,
   EditTimeline,
   Link,
-  Transition,
   VideoTrack,
 } from '../src/edit/edit-timeline.ts';
 import { gainAt } from '../src/edit/gain-curve.ts';
@@ -49,12 +48,11 @@ export function link(video: string, audio: string, sync = 0): Link {
 }
 
 /**
- * Gameplay clips `c0`, `c1`… touching on the track `v` (ranges `[inPoint, outPoint]`, with
- * `joins[i]` into clip i + 1) and the sound `s0`, `s1`… of each on the track `a`, linked.
+ * Gameplay clips `c0`, `c1`… touching on the track `v` (ranges `[inPoint, outPoint]`) and the
+ * sound `s0`, `s1`… of each, touching on the track `a`, linked.
  */
 export function playTimeline(
   ranges: [number, number][],
-  joins: Transition[] = [],
   clockRate = 1,
   extra: Partial<EditTimeline> = {},
   audioExtra: Partial<AudioTrack> = {},
@@ -64,11 +62,7 @@ export function playTimeline(
   const sounds = [];
   const links = [];
   for (const [index, [inPoint, outPoint]] of ranges.entries()) {
-    pictures.push(
-      gameplay(`c${index}`, at, inPoint, outPoint, {
-        transitionIn: index === 0 ? null : (joins[index - 1] ?? { kind: 'cut' }),
-      }),
-    );
+    pictures.push(gameplay(`c${index}`, at, inPoint, outPoint));
     sounds.push(playAudio(`s${index}`, at, inPoint, outPoint));
     links.push(link(`c${index}`, `s${index}`));
     at += (outPoint - inPoint) / clockRate;

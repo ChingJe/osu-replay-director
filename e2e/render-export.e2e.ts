@@ -41,7 +41,6 @@ import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
-import { DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 import type { ProgramSettings } from '../test-support/program-settings.ts';
 import { savedProject } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
@@ -61,13 +60,12 @@ let videos: string;
 /** The pixels drawn by the export with the built-in encoder (`PROGRAM`), frame by frame. */
 let builtInDrawn: string[] = [];
 
-/** A player card, two segments joined by a crossfade, and the results. */
+/** A player card, two segments cut one after the other, and the results. */
 const PROGRAM: ProgramSettings = {
   segments: [
-    { start: 500, end: 3000, transition: { ...DEFAULT_TRANSITION, kind: 'crossfade' } },
-    { start: 4400, end: 6800, transition: { ...DEFAULT_TRANSITION } },
+    { start: 500, end: 3000 },
+    { start: 4400, end: 6800 },
   ],
-  hudContinuity: 'continue',
   intro: {
     playerCard: { enabled: true, durationMs: 2000 },
     beatmapCard: { enabled: false, durationMs: 2000 },
@@ -201,7 +199,7 @@ describeWithFfmpeg('Exporting real videos', () => {
           ...copy.program,
           intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
           outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [{ start: 500, end: 5500, transition: { ...DEFAULT_TRANSITION } }],
+          segments: [{ start: 500, end: 5500 }],
         };
       }),
     });
@@ -240,9 +238,9 @@ describeWithFfmpeg('Exporting real videos', () => {
           intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
           outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
           segments: [
-            { start: 1800, end: 2700, transition: { ...DEFAULT_TRANSITION, kind: 'crossfade' } },
-            { start: 2900, end: 3800, transition: { ...DEFAULT_TRANSITION, kind: 'fade' } },
-            { start: 4500, end: 5200, transition: { ...DEFAULT_TRANSITION } },
+            { start: 1800, end: 2700 },
+            { start: 2900, end: 3800 },
+            { start: 4500, end: 5200 },
           ],
         };
       });
@@ -263,11 +261,11 @@ describeWithFfmpeg('Exporting real videos', () => {
     console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
   });
 
-  it('exports the other transitions and a failed replay', async () => {
-    const transitions = await runExport(
+  it('exports cuts between parts and a failed replay', async () => {
+    const cuts = await runExport(
       page,
       variant((copy) => {
-        copy.output.fileNameTemplate = 'transitions';
+        copy.output.fileNameTemplate = 'cuts';
         copy.program = {
           ...copy.program,
           intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
@@ -276,16 +274,15 @@ describeWithFfmpeg('Exporting real videos', () => {
             {
               start: 500,
               end: 1400,
-              transition: { ...DEFAULT_TRANSITION, kind: 'fastForward', speed: 8 },
             },
-            { start: 3000, end: 3500, transition: { ...DEFAULT_TRANSITION, kind: 'card' } },
-            { start: 4600, end: 5100, transition: { ...DEFAULT_TRANSITION, kind: 'fade' } },
-            { start: 5400, end: 6200, transition: { ...DEFAULT_TRANSITION } },
+            { start: 3000, end: 3500 },
+            { start: 4600, end: 5100 },
+            { start: 5400, end: 6200 },
           ],
         };
       }),
     );
-    expect(transitions.error).toBeNull();
+    expect(cuts.error).toBeNull();
     const replays = await invoke(page, 'library.listReplays', {});
     const fails = replays.find((replay) => replay.playerName === 'Synthetic Player');
     if (!fails) throw new Error('The failing replay was not imported');
@@ -321,7 +318,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(failed.error).toBeNull();
     await mkdir(framesDir, { recursive: true });
     for (const [item, seconds] of [
-      [transitions, [1.05, 1.2, 2.4, 4.0]],
+      [cuts, [1.05, 1.2, 2.4, 4.0]],
       [failed, [2.5, 3.6, 4.3, 6.5]],
     ] as const) {
       const file = videoFile(videos, item);
@@ -350,7 +347,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         ...copy.program,
         intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
         outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-        segments: [{ start: 2000, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+        segments: [{ start: 2000, end: 2600 }],
       };
     });
     const edited = structuredClone(plain);
@@ -471,7 +468,6 @@ describeWithFfmpeg('Exporting real videos', () => {
           video: portableVideo,
           output: { fileNameTemplate: 'player-segments' },
           timeline: {
-            hudContinuity: 'continue',
             intro: {
               playerCard: { enabled: false, duration: 2000 },
               beatmapCard: { enabled: false, duration: 2000 },
@@ -561,7 +557,6 @@ describeWithFfmpeg('Exporting real videos', () => {
     const segment = { start: kept[0]!.inPoint, end: kept[0]!.outPoint };
     expect(segment.start).toBeGreaterThan(1300);
     expect(segment.end).toBeLessThan(4700);
-    expect(item.job.timeline.hudContinuity).toBe('hide');
     const shown = item.job.look.layout.elements.filter((element) => element.visible);
     expect(shown.map((element) => element.id)).toEqual(['playfield']);
     // The video is the segment alone (no cards, a single part), to within a frame.

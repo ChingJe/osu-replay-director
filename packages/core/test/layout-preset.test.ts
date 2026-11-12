@@ -248,7 +248,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 1', edited((p) => Object.assign(p, { version: 4 }))],
+      ['layoutPreset.version must be 2', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -333,8 +333,8 @@ describe('checkLayoutPreset', () => {
         }),
       ],
       [
-        'parts.timeline.transition.speed must be one of',
-        edited((p) => (p.parts.timeline!.transition = { kind: 'fastForward', speed: 64 as never })),
+        'parts.timeline.failure.effectMs must be a number from',
+        edited((p) => (p.parts.timeline!.failure.effectMs = 99_999)),
       ],
       [
         'parts.youtube.description must be a text of 0 to 10000',
@@ -642,14 +642,14 @@ describe('reading layout preset JSON', () => {
   });
 
   it('refuses a layout preset of any other version, saying which version it is', () => {
-    for (const version of [2, 3, 4, 99]) {
+    for (const version of [1, 3, 4, 99]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
         error: `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
       });
     }
     // Whatever else it holds, an old layout preset is not read, not even to say what is wrong with it.
-    expect(read({ ...sampleLayoutPreset(), version: 2, parts: { skin: 7 } })).toEqual({
-      error: `This layout preset was made by another version (format 2); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
+    expect(read({ ...sampleLayoutPreset(), version: 1, parts: { skin: 7 } })).toEqual({
+      error: `This layout preset was made by another version (format 1); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
     });
   });
 

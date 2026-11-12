@@ -1,7 +1,7 @@
 /**
  * What a video is cut from, as far as the time line needs it: the facts of one play that are known
  * only once its replay (or Auto) is loaded, and the few rules of the play every time line model
- * shares (the shortest gameplay clip, the failure styles, what the HUD does across a cut).
+ * shares (the shortest gameplay clip, the failure styles).
  *
  * Two clocks: **beatmap time** (ms of the `.osu` file and of the song, as the engine counts) and
  * **video time** (ms from the first frame of the video). Gameplay advances `clockRate` beatmap ms
@@ -69,36 +69,9 @@ export function playEnd(play: Readonly<PlayExtent>): number {
 }
 
 /**
- * What the HUD does across a transition: `continue` keeps it and its numbers run to their new
- * values (450 ms after a cut, over the transition otherwise); `hide` fades it out for the
- * transition and back in (300 ms) after.
- */
-export const HUD_CONTINUITY = ['continue', 'hide'] as const;
-export type HudContinuity = (typeof HUD_CONTINUITY)[number];
-
-/**
- * How the HUD shows on a frame: its opacity (0–1), and, while its numbers run to new values
- * after a transition, the beatmap time whose values they come from and how far they are
- * (0 = those values, 1 = the frame's own).
- */
-export interface HudBlend {
-  opacity: number;
-  carry: { from: number; amount: number } | null;
-}
-
-/**
  * The failure effect of a failed play: `classic`, as the game: it slows down, the playfield sinks
  * and fades with a red tint, the music winds down; or `freeze`: the frame freezes and loses its
  * colour, a FAILED stamp lands, the music fades out.
  */
 export const FAILURE_STYLES = ['classic', 'freeze'] as const;
 export type FailureStyle = (typeof FAILURE_STYLES)[number];
-
-/** The fast-forward speeds offered: how many times the play's rate the skipped part plays at. */
-export const FAST_FORWARD_SPEEDS = [8, 16, 32] as const;
-export type FastForwardSpeed = (typeof FAST_FORWARD_SPEEDS)[number];
-
-/** A gap shorter than this (video ms: the skipped beatmap time over the clock rate) is cut instead of fast-forwarded. */
-export const MIN_FAST_FORWARD_GAP_MS = 1000;
-/** The shortest fast-forward, video ms. */
-export const MIN_FAST_FORWARD_MS = 400;

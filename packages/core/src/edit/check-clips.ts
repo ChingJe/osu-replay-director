@@ -1,6 +1,5 @@
 /**
- * The strict checks of the parts of an edit time line: clips, transforms, animated values,
- * transitions. Each throws `Invalid` at the first wrong field (see `field-checks.ts`); the time
+ * The strict checks of the parts of an edit time line: clips, transforms, animated values. Each throws `Invalid` at the first wrong field (see `field-checks.ts`); the time
  * line's own check (`check-edit-timeline.ts`) checks how the parts fit together.
  */
 
@@ -21,9 +20,7 @@ import { checkLayoutRect } from '../layout/check-layout.ts';
 import { ELEMENT_ID } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
-import type { AudioClip, Transition, VideoClip } from './edit-timeline.ts';
-import { transitionFits } from './join-kind.ts';
-import type { JoinKind } from './join-kind.ts';
+import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
@@ -36,10 +33,9 @@ import {
   PRIORITY_LIMITS,
   SCENE_CLIP_LIMITS,
   TRANSFORM_LIMITS,
-  TRANSITION_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
-import { FAILURE_STYLES, FAST_FORWARD_SPEEDS, MIN_SEGMENT_MS } from './play-facts.ts';
+import { FAILURE_STYLES, MIN_SEGMENT_MS } from './play-facts.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
@@ -148,64 +144,11 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
   checkAnimated(fields.crop, `${path}.crop`, checkCrop, counts, CLIP_KEY_TIMES);
 }
 
-export function checkTransition(value: unknown, path: string): void {
-  if (typeof value !== 'object' || value === null) fail(path, 'a transition');
-  const kind = (value as { kind?: unknown }).kind;
-  switch (kind) {
-    case 'cut':
-      object(value, path, ['kind']);
-      return;
-    case 'fade':
-    case 'crossfade': {
-      const fields = object(value, path, ['kind', 'durationMs', 'align', 'fadeGameplaySound']);
-      const limits = TRANSITION_LIMITS[kind];
-      number(fields.durationMs, `${path}.durationMs`, limits.min, limits.max);
-      oneOf(fields.align, `${path}.align`, ['center', 'card']);
-      boolean(fields.fadeGameplaySound, `${path}.fadeGameplaySound`);
-      return;
-    }
-    case 'timeJump': {
-      const fields = object(value, path, ['kind', 'durationMs']);
-      const limits = TRANSITION_LIMITS[kind];
-      number(fields.durationMs, `${path}.durationMs`, limits.min, limits.max);
-      return;
-    }
-    case 'fastForward': {
-      const fields = object(value, path, ['kind', 'speed']);
-      oneOf(fields.speed, `${path}.speed`, FAST_FORWARD_SPEEDS);
-      return;
-    }
-    default:
-      fail(`${path}.kind`, 'one of cut, fade, crossfade, fastForward, timeJump');
-  }
-}
-
-/**
- * A transition that sits on a join of kind `join`: a valid transition (`checkTransition`) that
- * the join can hold. A play join takes any kind but with the window centred and the gameplay
- * sound alone; a card join takes only a cut, fade or crossfade, and between two cards the window
- * is centred too and there is no gameplay sound to fade.
- */
-export function checkJoinTransition(value: unknown, path: string, join: JoinKind): void {
-  checkTransition(value, path);
-  const transition = value as Transition;
-  if (transitionFits(transition, join)) return;
-  if (transition.kind === 'fade' || transition.kind === 'crossfade') {
-    const where = join.kind === 'play' ? 'a join between plays' : 'a join between cards';
-    if (transition.align !== 'center') fail(`${path}.align`, `center at ${where}`);
-    fail(`${path}.fadeGameplaySound`, `false at ${where}`);
-  }
-  fail(
-    `${path}.kind`,
-    'cut, fade or crossfade at a card (a fast-forward or time skip needs two plays)',
-  );
-}
-
 /** The keys every clip has, and those of each kind. */
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
-  gameplay: ['inPoint', 'outPoint', 'transitionIn', 'followsPlay', 'transform'],
-  scene: ['scene', 'duration', 'inPoint', 'transitionIn', 'transform'],
+  gameplay: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
+  scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
   element: ['elementId', 'duration', 'follows', 'media', 'transform'],
 } as const;
@@ -270,8 +213,6 @@ export function checkVideoClip(
     case 'gameplay': {
       checkSourceRange(fields, path);
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
-      if (fields.transitionIn !== null)
-        checkTransition(fields.transitionIn, `${path}.transitionIn`);
       const follows = object(fields.followsPlay, `${path}.followsPlay`, ['start', 'end']);
       boolean(follows.start, `${path}.followsPlay.start`);
       boolean(follows.end, `${path}.followsPlay.end`);
@@ -286,8 +227,6 @@ export function checkVideoClip(
         SCENE_CLIP_LIMITS.max,
       );
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
-      if (fields.transitionIn !== null)
-        checkTransition(fields.transitionIn, `${path}.transitionIn`);
       break;
     case 'fail':
       oneOf(fields.style, `${path}.style`, FAILURE_STYLES);

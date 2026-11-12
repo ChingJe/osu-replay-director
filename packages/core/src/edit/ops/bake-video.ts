@@ -71,7 +71,7 @@ export function bakeEnv(draft: Draft, group: VideoGroup): BakeEnv {
   const frameMs = draft.ctx.frameMs;
   const clockRate = draft.tl.clockRate;
   const tracks = draft.tl.video.filter((track) => track.group === group.id);
-  const pivot = new PivotSampler(tracks, adjust.pivot, clockRate, frameMs, draft.ctx.resolvedRects);
+  const pivot = new PivotSampler(tracks, adjust.pivot, clockRate, draft.ctx.resolvedRects);
   const env: BakeEnv = {
     draft,
     group,

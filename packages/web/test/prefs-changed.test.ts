@@ -69,12 +69,6 @@ describe('the settings written', () => {
           timeline: {
             ...p.export.timeline,
             failure: { ...p.export.timeline.failure, style: 'freeze' },
-            cardTransition: {
-              kind: 'crossfade',
-              durationMs: 400,
-              align: 'card',
-              fadeGameplaySound: true,
-            },
           },
         },
       })),

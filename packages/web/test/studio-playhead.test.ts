@@ -27,7 +27,6 @@ function setUp(inOut: { in: number | null; out: number | null }, layout = defaul
       facts: FACTS,
       frameMs: () => 1000 / 60,
       boxes: () => new Map(),
-      cardFade: () => 1,
     }),
     scenes: () =>
       ({ settled: () => 500 }) as unknown as ReturnType<

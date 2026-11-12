@@ -13,7 +13,7 @@ import type {
 import type { ElementType } from '../styles/element-types.ts';
 
 /**
- * Two times closer than this (ms) are the same instant: clips touch, a join exists, an edge is
+ * Two times closer than this (ms) are the same instant: clips touch, an edge is
  * aligned. Edits keep times on the project's frame grid, so real differences are far larger.
  */
 export const TIME_EPSILON = 1e-6;

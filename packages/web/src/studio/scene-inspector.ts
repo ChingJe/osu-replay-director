@@ -7,7 +7,6 @@
 
 import { BUILTIN_STYLES, defaultOptions, resolveOptions } from '@ord/core';
 import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
-import type { EffectiveTransition } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { sceneName } from './timeline/labels.ts';
 import { optionRows } from '../ui/options-form.ts';
@@ -84,22 +83,4 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
  */
 export function settledTime(template: Pick<SceneTemplate, 'outMs'>, duration: number): number {
   return Math.max(0, duration - template.outMs - 1);
-}
-
-/**
- * The moment of a card clip (ms from its start) that the monitor shows it at: its settled moment
- * (`settledTime`), kept out of the windows of the transitions into it and out of it, where the
- * card is partly faded and its background not its own. A window that leaves no such moment puts
- * it just after the window into the card.
- */
-export function shownTime(
-  template: Pick<SceneTemplate, 'outMs'>,
-  clip: { start: number; duration: number },
-  joins: { into: EffectiveTransition | null; out: EffectiveTransition | null },
-): number {
-  const { into, out } = joins;
-  // One millisecond past the window in, one before the window out: the windows are half open.
-  const first = into === null || into.kind === 'cut' ? 0 : into.end - clip.start + 1;
-  const last = out === null || out.kind === 'cut' ? clip.duration : out.start - clip.start - 1;
-  return Math.max(first, Math.min(settledTime(template, clip.duration), last));
 }

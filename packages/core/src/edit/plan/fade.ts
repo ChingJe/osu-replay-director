@@ -12,7 +12,7 @@ import { clampMaxWins } from './window-math.ts';
  * The factor a clip's fades give its opacity at video time `t`: 1 outside the fades, rising
  * linearly from 0 over the fade in and falling to 0 over the fade out (the product when both
  * apply, as when the clip is shorter than the two together would suggest). A clip without fades
- * always gives exactly 1. `t` may lie outside the clip (a crossfade draws a clip past its ends):
+ * always gives exactly 1. `t` may lie outside the clip (a subframe a little past its ends):
  * the factor then stays within 0 to 1.
  */
 export function clipFade(clip: Readonly<VideoClip>, clockRate: number, t: number): number {

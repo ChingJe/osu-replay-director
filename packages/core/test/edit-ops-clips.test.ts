@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { linkOffset } from '../src/edit/links.ts';
-import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { EDIT_LIMITS } from '../src/edit/limits.ts';
-import { audioTrack, element, gameplay, media, videoGroup } from './edit-fixtures.ts';
-import { clipOf, CTX, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
+import { audioTrack, element, media, videoGroup } from './edit-fixtures.ts';
+import { clipOf, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function locked(timeline: EditTimeline, trackId: string): EditTimeline {
   const copy = structuredClone(timeline);
@@ -192,44 +192,6 @@ describe('move', () => {
       refused(scenario(), { op: 'move', clips: ['nope'], delta: 100, alone: false }),
     ).toContain('no clip nope');
   });
-
-  it('makes a join when a gameplay clip comes to touch another, with the default transition', () => {
-    const base = scenario();
-    base.video[0]!.clips = base.video[0]!.clips.filter((clip) => clip.id !== 'card');
-    base.video[0]!.clips.push(gameplay('g3', 50_000, 41_000, 51_000));
-    const touching = ok(base, { op: 'move', clips: ['g3'], delta: -10_000, alone: true }).timeline;
-    const g3 = clipOf(touching, 'g3') as VideoClip & { kind: 'gameplay' };
-    expect(g3.start).toBe(40_000);
-    expect(g3.transitionIn).toEqual({ kind: 'cut' });
-    const crossfade = ok(
-      base,
-      { op: 'move', clips: ['g3'], delta: -10_000, alone: true },
-      {
-        ...CTX,
-        defaultTransition: {
-          kind: 'crossfade',
-          durationMs: 500,
-          align: 'center',
-          fadeGameplaySound: false,
-        },
-      },
-    ).timeline;
-    expect((clipOf(crossfade, 'g3') as { transitionIn: unknown }).transitionIn).toEqual({
-      kind: 'crossfade',
-      durationMs: 500,
-      align: 'center',
-      fadeGameplaySound: false,
-    });
-    const away = ok(touching, { op: 'move', clips: ['g3'], delta: 2000, alone: true }).timeline;
-    expect((clipOf(away, 'g3') as { transitionIn: unknown }).transitionIn).toBeNull();
-  });
-
-  it('breaks the join of a clip that moves away from its left neighbour', () => {
-    const base = scenario();
-    base.video[0]!.clips = base.video[0]!.clips.filter((clip) => clip.id !== 'card');
-    const result = ok(base, { op: 'move', clips: ['g2'], delta: 20, alone: false });
-    expect((clipOf(result.timeline, 'g2') as { transitionIn: unknown }).transitionIn).toBeNull();
-  });
 });
 
 describe('nudge', () => {
@@ -304,11 +266,6 @@ describe('delete', () => {
     expect(clipOf(result.timeline, 'm1')).toBeUndefined();
     expect(clipOf(result.timeline, 'v1')).toBeDefined();
     expect(result.timeline.links.map((link) => link.id)).toEqual(['link-g1', 'link-g2']);
-  });
-
-  it('removes the join of a gameplay clip whose left neighbour goes', () => {
-    const result = ok(scenario(), { op: 'delete', clips: ['g1'], alone: false });
-    expect((clipOf(result.timeline, 'g2') as { transitionIn: unknown }).transitionIn).toBeNull();
   });
 
   it('is refused on a locked track or a locked partner', () => {

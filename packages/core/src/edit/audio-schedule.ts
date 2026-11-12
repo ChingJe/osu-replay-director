@@ -10,10 +10,9 @@ import { audible } from './audio-context.ts';
 import type { Context } from './audio-context.ts';
 import { collectFailJoins, addFail } from './audio-fail.ts';
 import { addMedia } from './audio-media.ts';
-import { addPlay, pairedJoins, pairsOf } from './audio-play.ts';
+import { addPlay, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
-import { addWhoosh } from './audio-whoosh.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
 import type { AudioGroup, EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
@@ -38,7 +37,7 @@ export interface AudioScheduleOptions {
    * and its type, which the time line does not hold. `asset` is null for an element without a file.
    */
   elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
-  /** The project's frame length, ms (a transition under two frames is a cut). */
+  /** The project's frame length, ms. */
   frameMs: number;
 }
 
@@ -72,7 +71,7 @@ export interface AudioSchedule {
    * normalisation is the mixer's.
    */
   master: GainCurve;
-  /** Gameplay sound: each a source range played at a steady rate (or muted, in a fast-forward) at a time of the video, with its gains. */
+  /** Gameplay sound: each a source range played at a steady rate at a time of the video, with its gains. */
   gameplay: {
     clipId: string;
     track: string;
@@ -86,18 +85,17 @@ export interface AudioSchedule {
     stems: { music: Level; hitsounds: Level; effects: Level };
   }[];
   /**
-   * One-off sounds: a fast-forward's whoosh, the skin's failsound. The whoosh is synthesised over
-   * its `duration` (the fast-forward's window); a sample such as the failsound has `duration` 0
-   * (it plays whole, to its own end, past the clip it belongs to). `offset`: ms of the sound
-   * already gone before `at` (a `range` cut into it), else 0 — the mixer starts the sound that far in.
+   * One-off sounds: the skin's failsound. A sample has `duration` 0 (it plays whole, to its own
+   * end, past the clip it belongs to). `offset`: ms of the sound already gone before `at` (a
+   * `range` cut into it), else 0 — the mixer starts the sound that far in.
    */
   oneShots: {
-    /** The audio track whose clip or join the sound belongs to (the mixer's meters add it to that track). */
+    /** The audio track whose clip the sound belongs to (the mixer's meters add it to that track). */
     track: string;
     at: number;
     duration: number;
     offset: number;
-    sample: 'whoosh' | 'failsound';
+    sample: 'failsound';
     level: Level;
   }[];
   songs: {
@@ -118,12 +116,6 @@ export interface AudioSchedule {
     inPoint: number;
     loop: boolean;
     level: Level;
-    /**
-     * Where it is silent with its picture: the fast-forwards and time skips of the track its
-     * linked video clip follows. The mixer ramps rather than cutting hard (the export's media
-     * sound fades 40 ms, `MEDIA_FADE_MS`, inside the part that sounds at each stop and start).
-     */
-    silentDuring: { at: number; duration: number }[];
   }[];
 }
 
@@ -143,24 +135,12 @@ function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: 
  * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
  * mixed, in the order of the tracks, then by time.
  *
- * - **Gameplay sound** of a clip paired with a gameplay clip (linked, in sync, same range)
- *   follows that picture's joins with a neighbour whose sound is paired too: a cut crosses over
- *   20 ms either side in equal power; a fade fades the left sound out over the window's first
- *   half and the right one in over its second; a crossfade crosses both in equal power across the
- *   window (a part past the play's extent is silent); a fast-forward and a time skip leave the
- *   window silent (the sounds end and start 40 ms ramps outside it), the fast-forward adds a
- *   whoosh and the time skip fades the right sound in over the window's last 500 ms or half of
- *   it. Any other gameplay sound plays alone with 20 ms fades.
- * - **Gameplay sound at a card** (a paired gameplay sound next to a card) follows its picture's
- *   window. Where the picture plays on into its handle (a crossfade centred on the cut) the sound
- *   borrows the same part, so the two start (or end) together; where the picture holds one frame
- *   (a window on the card's side, a fade through black) the sound starts at the cut (or ends
- *   there), 20 ms fades at its ends. With `fadeGameplaySound` it also rises (or falls) over the
- *   time the picture's window does: the whole window of a crossfade, the half of a fade that
- *   shows the play. A cut is no window.
- * - **Card music**: a song linked to a card falls over the part of a window with a play that lies
- *   on the card where the card fades out, rises where it fades in (a fade through black: over
- *   the half that shows the card). Between two cards nothing is faded.
+ * - **Gameplay sound**: a play sound touching another on its audio track continues it
+ *   seamlessly when they are stretches of one source (the same origin), and crosses over from it
+ *   20 ms either side of the cut in equal power otherwise (a side with no sound left is silent
+ *   there, with a 10 ms fade). One with no neighbour has 20 ms fades at its ends. The pictures
+ *   play no part: what the video shows does not shape the sound.
+ * - **Card music**: a song plays as its clip says.
  * - **Failure**: a gameplay sound that ends where a mixed failure sound (of a known style) starts
  *   flows into it without a gap or a click. `freeze`: it ends without a fade and the failure's
  *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on
@@ -171,8 +151,7 @@ function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: 
  * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
- * - **Media sound** whose linked picture is an element following a track is silent in that
- *   track's fast-forwards and time skips; one whose file is missing (`options.offline`) is left out.
+ * - **Media sound** whose file is missing (`options.offline`) is left out.
  * - **Master**: with a `range` that has a `fadeMs`, the whole mix fades in and out at both ends of
  *   that span; nothing else fades it.
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
@@ -204,14 +183,10 @@ export function audioSchedule(
     places: clipPlaces(timeline),
     groups,
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
-    silent: new Map(),
     failJoins: [],
     playEnds: [],
   };
   collectFailJoins(ctx);
-  const pairs = pairsOf(ctx);
-  const joins = pairedJoins(ctx, pairs);
-  const audioOfPicture = new Map([...pairs].map(([picture, sound]) => [sound, picture]));
   const out: AudioSchedule = {
     durationMs: total,
     master: [],
@@ -221,22 +196,22 @@ export function audioSchedule(
     media: [],
   };
 
-  for (const join of new Set(joins.into.values())) {
-    if (join.kind === 'fastForward') addWhoosh(ctx, out, join, pairs);
-  }
   for (const track of timeline.audio) {
     if (!audible(ctx, track)) continue;
+    const neighbours = playNeighbours(track, timeline.clockRate);
     for (const clip of track.clips) {
       if (clip.disabled) continue;
       switch (clip.kind) {
         case 'gameplayAudio':
           if (clip.part === 'fail') addFail(ctx, out, track, clip);
           else {
-            const picture = audioOfPicture.get(clip.id);
-            addPlay(ctx, out, track, clip, {
-              into: picture === undefined ? null : (joins.into.get(picture) ?? null),
-              outOf: picture === undefined ? null : (joins.outOf.get(picture) ?? null),
-            });
+            addPlay(
+              ctx,
+              out,
+              track,
+              clip,
+              neighbours.get(clip.id) ?? { into: 'none', outOf: 'none' },
+            );
           }
           break;
         case 'song':

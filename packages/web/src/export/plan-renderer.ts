@@ -30,7 +30,6 @@ import type {
   MotionBlurSettings,
   SceneData,
   SceneKind,
-  SceneLook,
   VideoLayout,
 } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
@@ -84,7 +83,6 @@ export interface PlanProject {
   readonly timeline: EditTimeline;
   readonly layout: VideoLayout;
   readonly theme: Readonly<ComponentTheme>;
-  readonly sceneLooks: Readonly<Record<SceneKind, SceneLook>>;
   /** The files of the layout's elements (names the elements' files by hash). */
   readonly assets: readonly AssetRef[];
   /** The hashes of the files the library does not have: their elements draw the placeholder. */
@@ -176,7 +174,6 @@ export class PlanRenderer {
       size: setup.size,
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
-      sceneLooks: project.sceneLooks,
       sceneData: project.sceneData,
       theme: project.theme,
       elements,
@@ -317,16 +314,11 @@ export class PlanRenderer {
    */
   warmScenes(): void {
     if (this.disposed || this.scenes.size === 0) return;
-    const { game } = this.setup;
     const kit = this.compositor.drawing;
     const target = kit.texture('warm');
     for (const view of this.scenes.values()) {
       // As a card on its own, whole: its entrance and exit play, nothing of the play behind it.
-      view.update(WARM_SCENE_MS, 2 * WARM_SCENE_MS, {
-        edges: { entrance: true, exit: true },
-        settle: null,
-        playDim: game.backgroundDim,
-      });
+      view.update(WARM_SCENE_MS, 2 * WARM_SCENE_MS);
       kit.drawMapped([view.display], IDENTITY, 1, null, target);
     }
   }

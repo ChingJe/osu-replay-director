@@ -9,7 +9,7 @@ import type { LayoutRect } from '@ord/core';
 import type { FramePlan, Layer } from '@ord/core/edit';
 import { isRest, placedBox } from './affine.ts';
 
-/** The frame in reference pixels: the box of what has none of its own (cards, covers, a play's picture). */
+/** The frame in reference pixels: the box of what has none of its own (cards, a play's picture). */
 export const REFERENCE_FRAME: Readonly<LayoutRect> = Object.freeze({
   x: 0,
   y: 0,
@@ -23,7 +23,7 @@ export function centreOf(box: Readonly<LayoutRect>): [number, number] {
 }
 
 /**
- * The box a play-like layer (a play, a failure effect, a cover) turns and scales about: its clip's
+ * The box a play-like layer (a play, a failure effect) turns and scales about: its clip's
  * rectangle, else the playfield's, else the frame.
  */
 export function boxOfPlay(
@@ -33,26 +33,10 @@ export function boxOfPlay(
   return rect ?? resolvedRects.get('playfield') ?? REFERENCE_FRAME;
 }
 
-/** The card an element follows. */
-export type FollowedCard = NonNullable<Extract<Layer, { kind: 'element' }>['card']>;
-
-/**
- * An element layer's opacity as drawn: its placement's, the HUD blend's (a live element's) and the
- * fade of the card it follows (`cardFade` says how much of a card shows).
- */
-export function elementOpacity(
-  layer: Extract<Layer, { kind: 'element' }>,
-  cardFade: (card: FollowedCard) => number,
-): number {
-  const blend = layer.data.kind === 'live' ? layer.data.hud.opacity : 1;
-  const opacity = layer.placement.opacity * blend;
-  return layer.card === null ? opacity : opacity * cardFade(layer.card);
-}
-
 /**
  * Where a frame's play puts the playfield (a rectangle of the reference frame): the play's box
  * (its clip's rectangle, else the playfield's) moved, scaled and grouped as the compositor draws
- * its picture. Of two plays (a crossfade) the front one. Null where the layout's playfield is
+ * its picture. Of several plays the front one. Null where the layout's playfield is
  * where it is drawn: no play, a play at rest without a rectangle of its own, or no playfield known.
  * A turn and a crop of the play are not drawn by the live player, so they are not in the result.
  */

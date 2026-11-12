@@ -31,7 +31,6 @@ import {
   videoTrack,
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
-import { joinKind, startingTransition } from './join-kind.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -76,7 +75,6 @@ function mainClips(
       scene,
       duration: rule.duration,
       inPoint: 0,
-      transitionIn: null,
       transform,
     });
     at += rule.duration;
@@ -93,7 +91,6 @@ function mainClips(
     ...CLIP_DEFAULTS,
     inPoint,
     outPoint,
-    transitionIn: null,
     followsPlay: { start: true, end: true },
     transform: restingTransform(
       playfield?.rect ?? null,
@@ -118,16 +115,6 @@ function mainClips(
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);
-  // The clips touch, so every card join (the plays are one clip) starts with the rules' transition.
-  for (let index = 1; index < clips.length; index++) {
-    const join = joinKind(clips[index - 1]!, clips[index]!);
-    const clip = clips[index]!;
-    if (join === null || (clip.kind !== 'scene' && clip.kind !== 'gameplay')) continue;
-    clip.transitionIn = startingTransition(join, {
-      play: rules.transition,
-      card: rules.cardTransition,
-    });
-  }
   return clips;
 }
 
@@ -299,7 +286,6 @@ export function buildEditTimeline(
     ],
     groups,
     links,
-    hudContinuity: rules.hudContinuity,
     master: { ...mix.master },
   };
   if (input.tracks === null) return built;

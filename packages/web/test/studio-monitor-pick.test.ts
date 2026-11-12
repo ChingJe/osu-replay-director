@@ -1,17 +1,10 @@
-/**
- * What a click on the monitor picks: the layers of the frame plan in their real draw order, the
- * box each one's transform and its group's give it, the shape that counts, the opacity floor, the
- * locked tracks, and the way a repeated click goes deeper.
- */
-import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
-import { ALWAYS_SEEN, drawOrder, framePlanAt, reconcileElementClips } from '@ord/core/edit';
+import { drawOrder, framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, FramePlan, Layer, VideoClip } from '@ord/core/edit';
-import type { FollowedCard } from '../src/geometry/layer-place.ts';
 import { describe, expect, it } from 'vitest';
-import { chooseHit, hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
-import type { LastPick, PickSurface, PickTarget } from '../src/studio/monitor/monitor-pick.ts';
+import { hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
+import type { PickSurface, PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
@@ -60,17 +53,6 @@ function world(): World {
   return { layout, timeline: newTimeline(layout, FACTS) };
 }
 
-/** A world with a custom element of `type` (and its clip, on a track of its own above the rest). */
-function withElement(type: 'image' | 'text' | 'video', rect: LayoutRect): World & { id: string } {
-  const base = world();
-  const added = addCustomElement(base.layout, type)!;
-  const layout = setOption(added.layout, added.id, 'file', 'a'.repeat(64));
-  const timeline = reconcileElementClips(base.timeline, layout, base.layout, ALWAYS_SEEN);
-  const found = clipOfElement(timeline, added.id);
-  found.transform.rect = rect;
-  return { layout, timeline, id: added.id };
-}
-
 function clipOfElement(timeline: EditTimeline, id: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
@@ -86,14 +68,12 @@ function targetsOf(
   at = T,
   preview = true,
   edit: (plan: FramePlan) => FramePlan = (plan) => plan,
-  cardFade: (card: FollowedCard) => number = () => 1,
 ): PickTarget[] {
   return pickTargets({
     plan: edit(planOf(w, at, preview)),
     timeline: w.timeline,
     names: elementNames(w.layout),
     resolvedRects: rectsOf(w.layout),
-    cardFade,
   });
 }
 
@@ -309,189 +289,22 @@ describe('the layers as the compositor draws them', () => {
     expect(corners(target)[0]).toEqual([1500, -420]);
   });
 
-  it('takes the opacity of a crossfade, the HUD’s blend and the fade of a followed card', () => {
+  it('takes the opacity the plan gives a layer, and leaves out what is under 0.5 %', () => {
     const w = world();
     const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
     const pp = clipOfElement(w.timeline, 'pp');
     const has = (targets: readonly PickTarget[], id: string) => ids(targets).includes(id);
-    // A crossfade's incoming play at under 0.5 %.
-    const mixed = (mix: number) =>
+    const faded = (id: string, opacity: number) =>
       targetsOf(w, T, true, (plan) =>
-        withLayer(plan, play.id, (layer) => (layer.kind === 'play' ? { ...layer, mix } : layer)),
+        withLayer(plan, id, (layer) => ({
+          ...layer,
+          placement: { ...layer.placement, opacity },
+        })),
       );
-    expect(has(mixed(0.004), play.id)).toBe(false);
-    expect(has(mixed(0.5), play.id)).toBe(true);
-    // The HUD's blend (fade, hide) for a live element.
-    const blended = (opacity: number) =>
-      targetsOf(w, T, true, (plan) =>
-        withLayer(plan, pp.id, (layer) =>
-          layer.kind === 'element' && layer.data.kind === 'live'
-            ? { ...layer, data: { ...layer.data, hud: { ...layer.data.hud, opacity } } }
-            : layer,
-        ),
-      );
-    expect(has(blended(0.004), pp.id)).toBe(false);
-    expect(has(blended(0.01), pp.id)).toBe(true);
-    // The card an element follows, as the compositor fades it.
-    const card = {
-      scene: 'results',
-      sceneTime: 10,
-      sceneDuration: 5000,
-      edges: { entrance: true, exit: true },
-    } as const;
-    const following = (fade: number) =>
-      targetsOf(
-        w,
-        T,
-        true,
-        (plan) =>
-          withLayer(plan, pp.id, (layer) =>
-            layer.kind === 'element' ? { ...layer, card } : layer,
-          ),
-        (given) => {
-          expect(given).toEqual(card);
-          return fade;
-        },
-      );
-    expect(has(following(0.004), pp.id)).toBe(false);
-    expect(has(following(0.5), pp.id)).toBe(true);
-    // Own opacity, group and card multiply: 0.1 × 0.04 is under the floor.
-    pp.transform.opacity.value = 0.1;
-    expect(has(following(0.04), pp.id)).toBe(false);
-    expect(has(following(0.1), pp.id)).toBe(true);
-  });
-});
-
-describe('the shape that counts as being on a layer', () => {
-  const frame: LayoutRect = { x: 100, y: 100, width: 400, height: 300 };
-
-  it('is the content for a picture: a border-only one is empty inside', () => {
-    const w = withElement('image', frame);
-    const border: PickSurface = {
-      alphaAt: ({ x, y, width, height }) => {
-        const [u, v] = [x / width, y / height];
-        return u < 0.1 || u > 0.9 || v < 0.1 || v > 0.9 ? 1 : 0;
-      },
-      textLines: () => null,
-    };
-    const targets = targetsOf(w);
-    const pick = (x: number, y: number) => ids(hitsAt(targets, { x, y }, border));
-    // The middle goes to the play beneath; the edge is the picture.
-    expect(pick(300, 250)).not.toContain(w.id);
-    expect(pick(300, 250)).toContain('gameplay-1');
-    const edge = pick(110, 250);
-    expect(edge[0]).toBe(clipOfElement(w.timeline, w.id).id);
-    // A picture that is not loaded counts as its whole box.
-    expect(ids(hitsAt(targets, { x: 300, y: 250 }, NO_SURFACE))[0]).toBe(
-      clipOfElement(w.timeline, w.id).id,
-    );
-    // 10 % of opacity counts, less does not.
-    const faint = (alpha: number): PickSurface => ({
-      alphaAt: () => alpha,
-      textLines: () => null,
-    });
-    expect(ids(hitsAt(targets, { x: 300, y: 250 }, faint(0.1)))[0]).toBe(
-      clipOfElement(w.timeline, w.id).id,
-    );
-    expect(ids(hitsAt(targets, { x: 300, y: 250 }, faint(0.09)))[0]).not.toBe(
-      clipOfElement(w.timeline, w.id).id,
-    );
-  });
-
-  it('asks the picture at the point of its own box, whatever its transform does to it', () => {
-    const w = withElement('video', frame);
-    const clip = clipOfElement(w.timeline, w.id);
-    clip.transform.scale.value = 2;
-    const asked: [number, number][] = [];
-    const surface: PickSurface = {
-      alphaAt: ({ x, y, width, height }) => {
-        asked.push([x / width, y / height]);
-        return 1;
-      },
-      textLines: () => null,
-    };
-    // The box is 800×600 drawn about (300, 250): its top left is at (-100, -50).
-    hitsAt(targetsOf(w), { x: 300, y: 250 }, surface);
-    expect(asked.at(-1)![0]).toBeCloseTo(0.5, 9);
-    expect(asked.at(-1)![1]).toBeCloseTo(0.5, 9);
-    asked.length = 0;
-    hitsAt(targetsOf(w), { x: -100 + 80, y: -50 + 60 }, surface);
-    expect(asked.at(-1)![0]).toBeCloseTo(0.1, 9);
-    expect(asked.at(-1)![1]).toBeCloseTo(0.1, 9);
-  });
-
-  it('is the union of the lines of a text, 4 pixels out, between the words too', () => {
-    const w = withElement('text', frame);
-    const lines: LayoutRect[] = [
-      { x: 20, y: 100, width: 100, height: 40 },
-      { x: 20, y: 140, width: 60, height: 40 },
-    ];
-    const surface: PickSurface = { alphaAt: () => null, textLines: () => lines };
-    const textId = clipOfElement(w.timeline, w.id).id;
-    const targets = targetsOf(w);
-    const pick = (x: number, y: number) => ids(hitsAt(targets, { x, y }, surface))[0];
-    // Box top left (100, 100): the first line spans x 120–220, y 200–240.
-    expect(pick(170, 220)).toBe(textId);
-    expect(pick(120 - 4, 220)).toBe(textId);
-    expect(pick(120 - 5, 220)).not.toBe(textId);
-    expect(pick(220 + 4, 220)).toBe(textId);
-    expect(pick(220 + 5, 220)).not.toBe(textId);
-    expect(pick(170, 200 - 4)).toBe(textId);
-    expect(pick(170, 200 - 5)).not.toBe(textId);
-    // Beside the shorter second line, within 4 of the longer one above, is still the text.
-    expect(pick(215, 250)).not.toBe(textId);
-    expect(pick(145, 250)).toBe(textId);
-  });
-});
-
-describe('going deeper on the same spot', () => {
-  const targetsAt = (): PickTarget[] => hitsAt(targetsOf(world()), { x: 1800, y: 150 }, NO_SURFACE);
-
-  it('picks the front-most, then the next, and wraps after the last', () => {
-    const hits = targetsAt();
-    expect(hits.length).toBeGreaterThanOrEqual(2);
-    const click = { x: 500, y: 300, alt: false, ctrl: false };
-    let last: LastPick | null = null;
-    let selected: string[] = [];
-    const seen: number[] = [];
-    for (let n = 0; n <= hits.length; n++) {
-      const index = chooseHit(hits, click, selected, last);
-      seen.push(index);
-      selected = [hits[index]!.clipId];
-      last = { x: click.x, y: click.y, ids: hits.map((h) => h.clipId), index };
-    }
-    expect(seen).toEqual([...hits.keys(), 0]);
-  });
-
-  it('starts again at the front when the pointer is more than 4 pixels away', () => {
-    const hits = targetsAt();
-    const last: LastPick = { x: 500, y: 300, ids: hits.map((h) => h.clipId), index: 0 };
-    const selected = [hits[0]!.clipId];
-    const near = { x: 503, y: 302, alt: false, ctrl: false };
-    expect(chooseHit(hits, near, selected, last)).toBe(1);
-    const far = { x: 503, y: 303, alt: false, ctrl: false };
-    expect(chooseHit(hits, far, selected, last)).toBe(0);
-  });
-
-  it('does not cycle when something else is selected, for Ctrl, or over other layers', () => {
-    const hits = targetsAt();
-    const ids2 = hits.map((h) => h.clipId);
-    const last: LastPick = { x: 500, y: 300, ids: ids2, index: 0 };
-    const spot = { x: 500, y: 300, alt: false, ctrl: false };
-    expect(chooseHit(hits, spot, [hits[0]!.clipId, hits[1]!.clipId], last)).toBe(0);
-    expect(chooseHit(hits, spot, ['elsewhere'], last)).toBe(0);
-    expect(chooseHit(hits, { ...spot, ctrl: true }, [hits[0]!.clipId], last)).toBe(0);
-    expect(chooseHit(hits.slice(1), spot, [hits[0]!.clipId], last)).toBe(0);
-    expect(chooseHit([], spot, [], last)).toBe(-1);
-  });
-
-  it('with Alt picks the layer directly beneath the selected one', () => {
-    const hits = targetsAt();
-    const alt = { x: 0, y: 0, alt: true, ctrl: false };
-    expect(chooseHit(hits, alt, [hits[1]!.clipId], null)).toBe(2 % hits.length);
-    expect(chooseHit(hits, alt, [hits.at(-1)!.clipId], null)).toBe(0);
-    // Nothing selected, or a clip not under the pointer: the front-most.
-    expect(chooseHit(hits, alt, [], null)).toBe(0);
-    expect(chooseHit(hits, alt, ['elsewhere'], null)).toBe(0);
+    expect(has(faded(play.id, 0.004), play.id)).toBe(false);
+    expect(has(faded(play.id, 0.5), play.id)).toBe(true);
+    // An element's fades are in its placement's opacity.
+    expect(has(faded(pp.id, 0.004), pp.id)).toBe(false);
+    expect(has(faded(pp.id, 0.01), pp.id)).toBe(true);
   });
 });

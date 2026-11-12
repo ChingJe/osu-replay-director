@@ -21,7 +21,6 @@ import { attachLibraryDrop } from './library-drop.ts';
 import { KeyController } from './key-controller.ts';
 import { Renaming } from './renaming.ts';
 import type { MenuHost } from './menus.ts';
-import { CardDefaultOffer } from './card-default-offer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
@@ -82,7 +81,6 @@ export interface TimelineParts {
   readonly router: PointerRouter;
   readonly menus: MenuHost;
   readonly waveStore: ReturnType<typeof createWaveformStore>;
-  readonly defaultOffer: CardDefaultOffer;
   readonly cleanup: AbortController;
 }
 
@@ -172,7 +170,6 @@ function listenToTimeline(
 export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks): TimelineParts {
   const { state } = config;
   const waveStore = createWaveformStore();
-  const defaultOffer = new CardDefaultOffer();
   const cleanup = new AbortController();
   const scrubDrag = new TimelineDrag({
     scrubStart: () => config.scrub.start(),
@@ -290,7 +287,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     dropLine,
     scrub: scrubDrag,
     pointer,
-    defaultOffer,
     razor: () => hooks.razor(),
     focus: () => element.focus({ preventScroll: true }),
     keys,
@@ -335,7 +331,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     router,
     menus,
     waveStore,
-    defaultOffer,
     cleanup,
   };
 }

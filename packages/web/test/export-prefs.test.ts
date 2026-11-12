@@ -73,7 +73,6 @@ describe('reading stored settings', () => {
       },
       output: { folder: '', fileNameTemplate: 'x'.repeat(201) },
       timeline: {
-        hudContinuity: 'hide',
         intro: { playerCard: { enabled: false, duration: 1 }, music: 'none' },
         failure: { style: 'classic', effectMs: 99_999 },
         mix: {
@@ -99,7 +98,6 @@ describe('reading stored settings', () => {
       master: { volumeDb: 2, normalize: false, targetLufs: -14 },
     });
     expect(prefs.output).toEqual(DEFAULT_EXPORT_PREFS.output);
-    expect(prefs.timeline.hudContinuity).toBe('hide');
     expect(prefs.timeline.intro).toEqual({
       playerCard: { enabled: false, duration: 5000 },
       beatmapCard: DEFAULT_TIMELINE_RULES.intro.beatmapCard,

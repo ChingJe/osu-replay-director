@@ -4,18 +4,14 @@
  * this only draws it.
  *
  * - **A play** is a session's picture (`Shot`, one per session key). A play that is the first
- *   thing drawn and has no transform, mix or group is drawn straight onto the target; any other
- *   (a picture in picture, a crossfade's right side, a play above something) is drawn into a
- *   texture of its own and laid on the target after its map, crop and opacity.
- * - **A fast-forward's ghosts**: the last pictures at multiples of the play's ghost step, each
- *   drawn once from a playback of its own, blended under the newest.
- * - **Covers** (a fade's black, a time skip's dimming and card), **failure effects** and **cards**
- *   are drawn with the same map as the play they belong to.
+ *   thing drawn and has no transform or group is drawn straight onto the target; any other
+ *   (a picture in picture, a play above something) is drawn into a texture of its own and laid on
+ *   the target after its map, crop and opacity.
+ * - **Failure effects** and **cards** are drawn with the same map as the play they belong to.
  * - **The fade to black** at the ends of an exported range is a black layer over the finished
  *   frame (`FramePlan.fadeToBlack`); a clip's own fade is in its placement's opacity.
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
- *   reads (the HUD's numbers, carried from the earlier clip when the plan says so) or of the
- *   play's result, and drawn under its clip's transform. An element whose file is missing is
+ *   reads or of the play's result, and drawn under its clip's transform. An element whose file is missing is
  *   replaced by the "Media offline" card.
  * - **Going on and starting over**: a session or an element that was in the previous frame goes
  *   on; any other starts fresh (see `ShotPool`). `dry` goes through a frame doing only what
@@ -25,52 +21,30 @@
 
 import { playEnd } from '@ord/core/edit';
 import { referenceScale } from '@ord/core';
-import type {
-  Anchor,
-  ComponentTheme,
-  LayoutRect,
-  SceneData,
-  SceneKind,
-  SceneLook,
-} from '@ord/core';
+import type { Anchor, ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
 import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
-import { cardAlpha } from '../../scenes/scene-timing.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers } from '../../render/hud/element-layers.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
-import { carryHud, hudNumbers } from '../hud-carry.ts';
-import type { HudNumbers } from '../hud-carry.ts';
 import { capturedFrame } from '../shot-capture.ts';
-import { FastForwardBadge, SkipCard } from '../transition-overlays.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
-import {
-  REFERENCE_FRAME,
-  boxOfPlay,
-  centreOf,
-  elementOpacity,
-} from '../../geometry/layer-place.ts';
+import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { DrawKit } from './draw-kit.ts';
 import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
 
 type PlayLayer = Extract<Layer, { kind: 'play' }>;
-type CoverLayer = Extract<Layer, { kind: 'cover' }>;
 type FailLayer = Extract<Layer, { kind: 'fail' }>;
 type SceneLayer = Extract<Layer, { kind: 'scene' }>;
 type ElementLayer = Extract<Layer, { kind: 'element' }>;
 
-/** How many ghosts (earlier pictures) a fast-forward blends under the newest. */
-export const GHOSTS = 4;
-/** How much of what is below each newer ghost covers, and the newest picture. */
-const GHOST_ALPHA = 0.5;
-const NEWEST_ALPHA = 0.6;
 /** What the compositor draws from (all made once for an export, then kept). */
 export interface CompositorInput {
   readonly game: GameRenderer;
@@ -81,7 +55,6 @@ export interface CompositorInput {
   readonly makeShot: (index: number) => Shot;
   /** The scenes' views by kind (none without scene data). */
   readonly scenes: ReadonlyMap<SceneKind, SceneView>;
-  readonly sceneLooks: Readonly<Record<SceneKind, SceneLook>>;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   readonly theme: Readonly<ComponentTheme>;
@@ -99,25 +72,15 @@ interface Canvas {
   cleared: boolean;
 }
 
-function mod(value: number, by: number): number {
-  return ((value % by) + by) % by;
-}
-
 export class Compositor {
   private input: CompositorInput;
   private readonly kit: DrawKit;
   private readonly pool: ShotPool;
   private readonly perReference: number;
-  private readonly badge: FastForwardBadge;
-  private readonly card: SkipCard;
   private readonly offline = new OfflineCard();
   private readonly black = new Graphics();
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
-  /** The ghost pictures of each session: the multiple of the step each of the slots holds. */
-  private ghostsNow = new Map<string, number[]>();
-  private ghostsBefore = new Map<string, number[]>();
-  private readonly numbers = new Map<number, HudNumbers>();
   /** The elements drawn in the frame being drawn and in the one before. */
   private elementsNow = new Set<string>();
   private elementsBefore = new Set<string>();
@@ -131,8 +94,6 @@ export class Compositor {
     this.kit = new DrawKit(input.game.pixiRenderer, size);
     this.pool = new ShotPool(input.makeShot);
     this.perReference = referenceScale(size.height);
-    this.badge = new FastForwardBadge(size);
-    this.card = new SkipCard(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.readFailures(input.timeline);
   }
@@ -172,14 +133,12 @@ export class Compositor {
   beginFrame(): void {
     this.pool.beginFrame();
     this.elementsNow = new Set();
-    this.ghostsNow = new Map();
   }
 
   /** Ends the frame: what it did not use starts fresh next time. */
   endFrame(): void {
     this.pool.endFrame();
     this.elementsBefore = this.elementsNow;
-    this.ghostsBefore = this.ghostsNow;
   }
 
   /** Forgets that any frame was drawn: everything starts fresh. */
@@ -187,8 +146,6 @@ export class Compositor {
     this.pool.restart();
     this.elementsBefore = new Set();
     this.elementsNow = new Set();
-    this.ghostsBefore = new Map();
-    this.ghostsNow = new Map();
   }
 
   /**
@@ -225,9 +182,6 @@ export class Compositor {
         case 'play':
           this.drawPlay(layer, this.shotsOfPlan.get(index)!, time, target, dry, canvas);
           break;
-        case 'cover':
-          if (!dry) this.drawCover(layer, target, canvas);
-          break;
         case 'fail':
           this.drawFail(layer, time, target, dry, canvas);
           break;
@@ -263,17 +217,6 @@ export class Compositor {
     shot.time = time;
     shot.session.update();
     return shot;
-  }
-
-  /** The HUD's numbers at beatmap time `from` (what a carry runs from), from a playback of its own. */
-  private numbersAt(from: number): HudNumbers {
-    const known = this.numbers.get(from);
-    if (known !== undefined) return known;
-    const shot = this.advance(this.pool.use('numbers'), from);
-    const numbers = hudNumbers(capturedFrame(shot.captured, 0).hud);
-    if (this.numbers.size >= 16) this.numbers.delete(this.numbers.keys().next().value!);
-    this.numbers.set(from, numbers);
-    return numbers;
   }
 
   // ---- the target ----------------------------------------------------------------------------
@@ -329,17 +272,11 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     const { placement } = layer;
-    if (layer.ghost !== null) this.drawGhosts(layer, time);
     if (dry) {
       this.trackStage(shot, placement.rect, time);
       return;
     }
-    const direct =
-      !canvas.cleared &&
-      layer.ghost === null &&
-      layer.mix === 1 &&
-      placement.opacity === 1 &&
-      isRest(placement);
+    const direct = !canvas.cleared && placement.opacity === 1 && isRest(placement);
     if (direct) {
       canvas.cleared = true;
       this.drawStage(shot, placement.rect, time, target);
@@ -347,7 +284,6 @@ export class Compositor {
     }
     const picture = this.kit.texture(`play:${shot.index}`);
     this.drawStage(shot, placement.rect, time, picture);
-    const source = layer.ghost === null ? picture : this.blendGhosts(layer, shot, picture);
     this.ensureBase(target, canvas);
     const map = placementMap(
       placement,
@@ -358,90 +294,20 @@ export class Compositor {
     // places the playfield inside it. So the crop is of the whole frame, not of the rectangle
     // (cropping by the rectangle would hide the background as soon as anything is cropped).
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    this.kit.drawTexture(source, map, placement.opacity * layer.mix, crop, target);
+    this.kit.drawTexture(picture, map, placement.opacity, crop, target);
   }
 
-  // ---- a fast-forward's ghosts ------------------------------------------------------------------
-
-  /**
-   * Draws the ghosts of `layer` that are not drawn yet: the pictures at the last `GHOSTS`
-   * multiples of its step up to its time, each into the slot of its multiple (the same slot a
-   * multiple `GHOSTS` later takes), from a playback of their own that only goes forward.
-   */
-  private drawGhosts(layer: PlayLayer, time: number): void {
-    const { step } = layer.ghost!;
-    const newest = Math.floor(layer.time / step);
-    const slots = this.ghostsBefore.get(layer.session) ?? Array.from({ length: GHOSTS }, () => -1);
-    this.ghostsNow.set(layer.session, slots);
-    // Kept for this frame whether or not a new ghost is due: the playback goes on from here.
-    const used = this.pool.use(`${layer.session}#ghost`);
-    for (let multiple = Math.max(0, newest - GHOSTS + 1); multiple <= newest; multiple++) {
-      const slot = mod(multiple, GHOSTS);
-      if (slots[slot] === multiple) continue;
-      const ghostShot = this.advance(used, multiple * step);
-      const texture = this.kit.texture(`ghost:${ghostShot.index}:${slot}`);
-      this.drawStage(ghostShot, layer.placement.rect, time, texture);
-      slots[slot] = multiple;
-    }
-  }
-
-  /** The newest picture over its ghosts, with the speed badge, in a texture of its own. */
-  private blendGhosts(layer: PlayLayer, shot: Shot, newest: RenderTexture): RenderTexture {
-    const { step, speed } = layer.ghost!;
-    const last = Math.floor(layer.time / step);
-    const ghostIndex = this.pool.use(`${layer.session}#ghost`).shot.index;
-    const textures: RenderTexture[] = [];
-    for (let multiple = Math.max(0, last - GHOSTS + 1); multiple <= last; multiple++) {
-      textures.push(this.kit.texture(`ghost:${ghostIndex}:${mod(multiple, GHOSTS)}`));
-    }
-    textures.push(newest);
-    const alphas = textures.map((_, i) =>
-      i === 0 ? 1 : i === textures.length - 1 ? NEWEST_ALPHA : GHOST_ALPHA,
-    );
-    const out = this.kit.texture(`blend:${shot.index}`);
-    this.kit.blend(textures, alphas, out, 'black');
-    this.badge.update({ speed, time: layer.time });
-    this.kit.draw(this.badge.display, out);
-    return out;
-  }
-
-  // ---- covers, cards ---------------------------------------------------------------------------
-
-  private drawCover(layer: CoverLayer, target: RenderTexture | null, canvas: Canvas): void {
-    this.ensureBase(target, canvas);
-    const { placement, cover } = layer;
-    const map = placementMap(
-      placement,
-      centreOf(this.boxOfPlay(placement.rect)),
-      this.perReference,
-    );
-    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    this.black.alpha = Math.min(1, cover.kind === 'black' ? cover.opacity : cover.dim);
-    this.kit.drawMapped([this.black], map, placement.opacity, crop, target);
-    if (cover.kind === 'timeJump') {
-      this.card.update({
-        skippedFrom: cover.skippedFrom,
-        skippedTo: cover.skippedTo,
-        progress: cover.progress,
-      });
-      this.kit.drawMapped([this.card.display], map, placement.opacity, crop, target);
-    }
-  }
+  // ---- cards ------------------------------------------------------------------------------------
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
     this.ensureBase(target, canvas);
     const view = this.input.scenes.get(layer.scene);
     if (view === undefined) return;
-    // The card settles into the play's background: the play's own dimming is the one it settles to.
-    view.update(layer.sceneTime, layer.sceneDuration, {
-      edges: layer.edges,
-      settle: layer.settle,
-      playDim: this.input.game.backgroundDim,
-    });
+    view.update(layer.sceneTime, layer.sceneDuration);
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    this.kit.drawMapped([view.display], map, placement.opacity * layer.mix, crop, target);
+    this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
   }
 
   // ---- the failure effect ------------------------------------------------------------------------
@@ -531,15 +397,7 @@ export class Compositor {
     const shot = this.shotsOfPlan.get(data.play);
     const play = layers[data.play];
     if (shot === undefined || play?.kind !== 'play') return null;
-    const base = capturedFrame(shot.captured, time).hud;
-    const { carry } = data.hud;
-    let state: Readonly<HudState> = base;
-    if (carry !== null) {
-      const carried = { ...base };
-      carryHud(carried, this.numbersAt(carry.from), carry.amount);
-      state = carried;
-    }
-    return { state, beatmapTime: play.time };
+    return { state: capturedFrame(shot.captured, time).hud, beatmapTime: play.time };
   }
 
   private drawElement(
@@ -555,9 +413,7 @@ export class Compositor {
     const { placement, elementId } = layer;
     const data = this.dataOf(layer, layers, time);
     if (data === null) return;
-    const opacity = elementOpacity(layer, ({ scene, sceneTime, sceneDuration, edges }) =>
-      cardAlpha(this.input.sceneLooks[scene].template, sceneTime, sceneDuration, edges),
-    );
+    const opacity = placement.opacity;
     if (!(opacity > 0)) return;
     const { elements, resolvedRects } = this.input;
     const rect = placement.rect;
@@ -605,8 +461,6 @@ export class Compositor {
     for (const shot of this.pool.shots()) shot.session.stop();
     for (const effect of this.effects.values()) effect.destroy();
     this.effects.clear();
-    this.badge.destroy();
-    this.card.destroy();
     this.offline.destroy();
     this.black.destroy();
     this.kit.destroy();

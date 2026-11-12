@@ -54,7 +54,7 @@ import {
 import type { ImportedPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 import type { ProgramSettings, ProgramClip } from '../test-support/program-settings.ts';
 
 const TIMEOUT = 900_000;
@@ -413,7 +413,7 @@ describeWithLocalData(
     function programOf(start: number, end: number): ProgramSettings {
       return {
         ...DEFAULT_PROGRAM_SETTINGS,
-        segments: [{ start, end, transition: { ...DEFAULT_TRANSITION } }],
+        segments: [{ start, end }],
         intro: {
           ...DEFAULT_PROGRAM_SETTINGS.intro,
           playerCard: { enabled: false, durationMs: 3000 },

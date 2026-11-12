@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { gainAt } from '../src/edit/gain-curve.ts';
-import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { failAudio, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { media, scene, song, audioTrack, videoTrack } from './edit-fixtures.ts';
 
 /** A 4 s video of gameplay, or of a card first and then the gameplay. */
@@ -11,15 +11,13 @@ function video(cardFirst = false): EditTimeline {
   return value;
 }
 
-/** A video with a gameplay sound, a song and a fast-forward's whoosh, mixed through `master`. */
+/** A video with a gameplay sound, a failure's sound with the failsound, a song and a file, mixed through `master`. */
 function everything(master: Partial<EditTimeline['master']>): EditTimeline {
-  const value = playTimeline(
-    [
-      [1000, 3000],
-      [40_000, 42_000],
-    ],
-    [{ kind: 'fastForward', speed: 16 }],
-  );
+  const value = playTimeline([
+    [1000, 3000],
+    [40_000, 42_000],
+  ]);
+  value.audio[0]!.clips.push(failAudio('fs', 4000, 1500));
   value.audio.push(audioTrack('m', [song('song', 0, 0, 2000), media('file', 500, 1000)]));
   value.master = { ...value.master, ...master };
   return value;
@@ -38,11 +36,11 @@ function levels(value: ReturnType<typeof schedule>) {
 describe('audioSchedule: the master volume', () => {
   const off = { normalize: false };
 
-  it('multiplies the level of every sound, whoosh included, by the master volume', () => {
+  it('multiplies the level of every sound, the failsound included, by the master volume', () => {
     const plain = schedule(everything({ ...off, volumeDb: 0 }));
     const quieter = schedule(everything({ ...off, volumeDb: -6 }));
     expect(levels(plain)).toHaveLength(levels(quieter).length);
-    expect(plain.oneShots.some((shot) => shot.sample === 'whoosh')).toBe(true);
+    expect(plain.oneShots.some((shot) => shot.sample === 'failsound')).toBe(true);
     expect(plain.songs).toHaveLength(1);
     levels(quieter).forEach((level, index) => {
       expect(level.constant).toBeCloseTo(levels(plain)[index]!.constant * 10 ** (-6 / 20), 12);
@@ -133,7 +131,7 @@ describe('audioSchedule: the fades of a range', () => {
 
   it('does not change the sounds’ levels', () => {
     const plain = schedule(everything({}));
-    const faded = schedule(everything({}), { range: { start: 0, end: 4000, fadeMs: 500 } });
+    const faded = schedule(everything({}), { range: { start: 0, end: 5500, fadeMs: 500 } });
     expect(faded.gameplay.map((entry) => levelAt(entry.level, 1000))).toEqual(
       plain.gameplay.map((entry) => levelAt(entry.level, 1000)),
     );
@@ -141,7 +139,7 @@ describe('audioSchedule: the fades of a range', () => {
 });
 
 describe('audioSchedule: the track of every sound', () => {
-  it('names the audio track of the gameplay sound, the song, the media sound and the whoosh', () => {
+  it('names the audio track of the gameplay sound, the song, the media sound and the failsound', () => {
     const value = schedule(everything({}), {
       elements: new Map([
         [
@@ -155,9 +153,9 @@ describe('audioSchedule: the track of every sound', () => {
     expect(value.gameplay.every((entry) => entry.track === game)).toBe(true);
     expect(value.songs.map((entry) => entry.track)).toEqual(['m']);
     expect(value.media.map((entry) => entry.track)).toEqual(['m']);
-    // The whoosh is the track's whose sound it goes with (the gameplay sound's).
-    const whoosh = value.oneShots.find((shot) => shot.sample === 'whoosh')!;
-    expect(whoosh.track).toBe(game);
+    // The failsound is the track's whose sound it goes with (the failure's).
+    const failsound = value.oneShots.find((shot) => shot.sample === 'failsound')!;
+    expect(failsound.track).toBe(game);
   });
 
   it('keeps the track when the schedule is cut to a range', () => {

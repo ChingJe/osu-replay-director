@@ -22,32 +22,7 @@ import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
 import { parseColour, scenePalette } from './scene-style.ts';
 import type { ElementView } from './scene-style.ts';
-import {
-  cardLook,
-  motionLook,
-  motionProgress,
-  settledBackground,
-  templateTime,
-} from './scene-timing.ts';
-import type { CardEdges } from './scene-timing.ts';
-
-/**
- * How a scene is shown beyond its time: which of the card's own entrance and exit play, and how
- * far its background has settled into the play's (`settle`, 0 to 1, null when it has not; `playDim`
- * is the play's background dim, 0 to 1, which the background dims to).
- */
-export interface SceneShow {
-  readonly edges: CardEdges;
-  readonly settle: number | null;
-  readonly playDim: number;
-}
-
-/** A scene on its own: its entrance and exit play, its background is its template's. */
-export const SCENE_AT_REST: SceneShow = {
-  edges: { entrance: true, exit: true },
-  settle: null,
-  playDim: 0,
-};
+import { cardLook, motionLook, motionProgress, templateTime } from './scene-timing.ts';
 
 export interface SceneView {
   /** What the scene draws, in the frame's pixels; the caller puts it on its stage. */
@@ -55,7 +30,7 @@ export interface SceneView {
   /** Lays the scene out for an output frame of this size. */
   layout(frame: { width: number; height: number }): void;
   /** Shows the scene at `sceneTime` (ms since its start) of a scene lasting `duration` ms. */
-  update(sceneTime: number, duration: number, show?: SceneShow): void;
+  update(sceneTime: number, duration: number): void;
   destroy(): void;
 }
 
@@ -166,12 +141,8 @@ export class PixiSceneView implements SceneView {
     }
   }
 
-  update(sceneTime: number, duration: number, show: SceneShow = SCENE_AT_REST): void {
-    if (this.solid === null) {
-      const background = settledBackground(this.template.background, show.settle, show.playDim);
-      this.drawBackground(background.blur, background.dim);
-    }
-    const look = cardLook(this.template, sceneTime, duration, show.edges);
+  update(sceneTime: number, duration: number): void {
+    const look = cardLook(this.template, sceneTime, duration);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
     const time = templateTime(sceneTime, duration, this.template.idealMs);

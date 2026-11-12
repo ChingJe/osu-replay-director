@@ -13,9 +13,8 @@ import { clipEnd } from '../clips.ts';
 import type { Vec2, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { staticBox } from '../groups.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
-import { trackJoins } from '../transition.ts';
 
-/** A clip and the video time it is on the picture for: its own span plus its transition windows. */
+/** A clip and the video time it is on the picture for: its own span. */
 export interface MemberWindow {
   clip: VideoClip;
   /** Video ms; the clip is a member for `from <= t < to`. */
@@ -23,27 +22,13 @@ export interface MemberWindow {
   to: number;
 }
 
-/**
- * The windows of the clips of `track`: a clip's span, widened by half the window of the
- * transition into it on the left and of the one out of it on the right (a cut has no window; a
- * transition next to a disabled clip does not exist). In the track's order.
- */
-export function allWindows(
-  track: Readonly<VideoTrack>,
-  clockRate: number,
-  frameMs: number,
-): MemberWindow[] {
-  const joins = trackJoins(track, clockRate, frameMs);
-  const after = new Map<string, number>();
-  for (const join of joins.values()) after.set(join.left, join.end - join.cut);
-  return track.clips.map((clip) => {
-    const join = joins.get(clip.id);
-    return {
-      clip,
-      from: join === undefined ? clip.start : Math.min(clip.start, join.start),
-      to: clipEnd(clip, clockRate) + (after.get(clip.id) ?? 0),
-    };
-  });
+/** The windows of the clips of `track`: each clip's span, in the track's order. */
+export function allWindows(track: Readonly<VideoTrack>, clockRate: number): MemberWindow[] {
+  return track.clips.map((clip) => ({
+    clip,
+    from: clip.start,
+    to: clipEnd(clip, clockRate),
+  }));
 }
 
 /** The box a clip's own transform gives it at `t`, axis-aligned (no rotation, no crop). */
@@ -115,7 +100,6 @@ export class PivotSampler {
     tracks: readonly Readonly<VideoTrack>[],
     fixed: Readonly<Vec2> | null,
     clockRate: number,
-    frameMs: number,
     rects: ReadonlyMap<string, LayoutRect>,
   ) {
     this.fixed = fixed;
@@ -123,9 +107,7 @@ export class PivotSampler {
     this.windows = [];
     for (const track of tracks) {
       if (track.disabled) continue;
-      this.windows.push(
-        ...allWindows(track, clockRate, frameMs).filter((window) => !window.clip.disabled),
-      );
+      this.windows.push(...allWindows(track, clockRate).filter((window) => !window.clip.disabled));
     }
     const edges = new Set<number>();
     for (const window of this.windows) {

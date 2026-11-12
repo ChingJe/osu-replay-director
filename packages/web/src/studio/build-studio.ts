@@ -39,7 +39,6 @@ import { createPickSurface } from './monitor/pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
-import { makeCardDefault } from './card-default.ts';
 import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
@@ -233,9 +232,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     facts: config.facts,
     frameMs: () => config.frameMs(),
     boxes: () => preview.boxes(),
-    cardFade: (card) => scenes.fade(card),
   });
-  const timing = studioTiming({ state, plans, scenes: () => scenes });
+  const timing = studioTiming({ state, plans });
   const playhead = new StudioPlayhead({
     state,
     plans,
@@ -352,7 +350,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       hooks.updateMarks();
     },
     keysChanged: () => inspector.update(),
-    makeCardDefault: (clip) => makeCardDefault(config, clip),
     drop: (item, target) => hooks.dropItem(item, target),
     seek: (ms) => hooks.seekVideo(ms),
     songUrl: config.songUrl,

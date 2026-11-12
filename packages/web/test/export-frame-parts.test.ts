@@ -1,6 +1,6 @@
 /**
- * The pure parts of drawing an export: the progress it reports, the HUD's numbers running on
- * across a cut, and whether an export asks for pp at all.
+ * The pure parts of drawing an export: the progress it reports, and whether an export asks for
+ * pp at all.
  */
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
@@ -8,9 +8,7 @@ import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
-import { carryHud, hudNumbers } from '../src/export/hud-carry.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
-import type { HudState } from '../src/render/types.ts';
 
 describe('ProgressMeter', () => {
   it('reports at most 4 times a second, and at once on a new phase', () => {
@@ -51,82 +49,6 @@ describe('ProgressMeter', () => {
     expect(progress.frame).toBe(200);
     expect(progress.renderFps).toBeCloseTo(50, 0);
     expect(progress.etaSeconds).toBeCloseTo(800 / 50, 0);
-  });
-});
-
-function hud(
-  score: number,
-  combo: number,
-  accuracy: number,
-  misses: number,
-  pp: number | null = null,
-): HudState {
-  return {
-    score,
-    combo,
-    accuracy,
-    client: 'lazer',
-    health: misses > 2 ? 0.5 : 1,
-    widgets:
-      pp === null
-        ? null
-        : {
-            time: 0,
-            progress: { fraction: 0.5, elapsedMs: 1000, totalMs: 2000, intro: false },
-            bpm: 180,
-            stars: pp / 100,
-            pp: { current: pp, fc: 500, ss: 600 },
-            health: misses > 2 ? 0.5 : 1,
-            grade: 'A',
-            strainPosition: 0.5,
-            leaderboard: null,
-            failed: false,
-          },
-    showSkip: false,
-    countdown: null,
-    songProgress: null,
-    keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
-    hitError: { unstableRate: null, marks: [] },
-    judgements: { count300: 10, count100: 2, count50: 0, countMiss: misses },
-  };
-}
-
-describe('carryHud', () => {
-  it('runs the numbers from where the cut was to their values', () => {
-    const from = hudNumbers(hud(1000, 10, 0.9, 1));
-    const at = hud(3001, 30, 0.95, 3);
-    carryHud(at, from, 0.5);
-    expect(at).toMatchObject({ score: 2001, combo: 20, accuracy: 0.925 });
-    expect(at.judgements).toEqual({ count300: 10, count100: 2, count50: 0, countMiss: 2 });
-    expect(at.health).toBe(0.75);
-  });
-
-  it('runs the widgets’ numbers too, but not where the play is', () => {
-    const from = hudNumbers(hud(1000, 10, 0.9, 1, 100));
-    const at = hud(3000, 30, 0.95, 3, 300);
-    carryHud(at, from, 0.25);
-    expect(at.widgets).toMatchObject({
-      stars: 1.5,
-      pp: { current: 150, fc: 500, ss: 600 },
-      health: 0.875,
-      progress: { fraction: 0.5 },
-      bpm: 180,
-      strainPosition: 0.5,
-    });
-    // Unknown before the cut: the value as it is.
-    const unknown = hud(3000, 30, 0.95, 3, 300);
-    carryHud(unknown, { ...from, widgets: { stars: null, pp: null, health: 1 } }, 0.25);
-    expect(unknown.widgets).toMatchObject({ stars: 3, pp: { current: 300 } });
-  });
-
-  it('leaves them at 0 of the way at the cut and alone once caught up', () => {
-    const from = hudNumbers(hud(1000, 10, 0.9, 1));
-    const start = hud(3000, 30, 0.95, 3);
-    carryHud(start, from, 0);
-    expect(start).toMatchObject({ score: 1000, combo: 10, accuracy: 0.9 });
-    const end = hud(3000, 30, 0.95, 3);
-    carryHud(end, from, 1);
-    expect(end).toEqual(hud(3000, 30, 0.95, 3));
   });
 });
 

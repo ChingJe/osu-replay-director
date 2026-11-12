@@ -1,6 +1,5 @@
 /**
- * What a press on the timeline starts: the In and Out flags, the grips of the track list, a join's
- * chip, the unit of a group row, a clip (moved, trimmed from its edge, or cut by the razor), a gap,
+ * What a press on the timeline starts: the In and Out flags, the grips of the track list, the unit of a group row, a clip (moved, trimmed from its edge, or cut by the razor), a gap,
  * a header or the lanes (the playhead goes there). The router selects as it should and hands the
  * timeline the drag that follows.
  */
@@ -13,8 +12,6 @@ import { crossing } from './actions.ts';
 import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { fadeDrag, fadeField } from './fade-drag.ts';
-import { joinEdgeDrag } from './join-drag.ts';
-import type { CardDefaultOffer } from './card-default-offer.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { marqueeDrag, marqueeMode } from './marquee.ts';
@@ -44,8 +41,6 @@ export interface RouterHost {
   readonly keys: Pick<KeyController, 'select' | 'clear' | 'selectionOf'>;
   /** The volume points' selection: a press on a point selects it, any other press drops it. */
   readonly audio: Pick<AudioController, 'select' | 'clear'>;
-  /** The card join whose length was just dragged, to offer as the default. */
-  readonly defaultOffer: CardDefaultOffer;
   /** Whether the razor is the tool. */
   razor(): boolean;
   /** Takes the keyboard focus (the timeline's keys work while it has it). */
@@ -57,12 +52,6 @@ export interface RouterHost {
 /** The edge (`start` or `end`) of the handle a press is on; undefined for none. */
 function edgeOf(target: HTMLElement): 'start' | 'end' | undefined {
   return target.closest<HTMLElement>('[data-edge]')?.dataset.edge as 'start' | 'end' | undefined;
-}
-
-/** The edge of a join chip's handle a press is on; undefined for none. */
-function edgeOfChip(target: HTMLElement): 'start' | 'end' | undefined {
-  return target.closest<HTMLElement>('[data-join-edge]')?.dataset.joinEdge as
-    'start' | 'end' | undefined;
 }
 
 export class PointerRouter {
@@ -97,8 +86,8 @@ export class PointerRouter {
     // A field (the name being typed) keeps the focus and acts on its own.
     if (target.closest('input')) return;
     this.host.focus();
-    // Buttons act on their own (the join chips are the exception: they select the join).
-    if (target.closest('button:not([data-join-chip])')) return;
+    // Buttons act on their own.
+    if (target.closest('button')) return;
     const alone = event.altKey;
     const additive = event.ctrlKey || event.metaKey;
     const key = target.closest<HTMLElement>('.tl-key');
@@ -135,15 +124,6 @@ export class PointerRouter {
           group !== undefined,
         ),
       );
-      return;
-    }
-    const chip = target.closest<HTMLElement>('[data-join-chip]');
-    if (chip) {
-      const id = chip.dataset.joinChip!;
-      state.select({ clips: [id] });
-      const edge = edgeOfChip(target);
-      if (edge !== undefined)
-        this.host.setDrag(joinEdgeDrag(pointer, event, id, edge, this.host.defaultOffer));
       return;
     }
     const unitNode = target.closest<HTMLElement>('.tl-unit');

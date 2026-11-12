@@ -157,7 +157,7 @@ export function lookOf(timeline: EditTimeline, clipId: string, t: number): Look 
   const group =
     track.group === null ? undefined : timeline.groups.find((g) => g.id === track.group);
   if (group !== undefined && group.kind === 'video') {
-    const pivot = groupPivot(timeline, group.id, t, RECTS, FRAME);
+    const pivot = groupPivot(timeline, group.id, t, RECTS);
     const shift = vec2At(group.adjust.position, t);
     const groupScale = numberAt(group.adjust.scale, t);
     const groupAngle = numberAt(group.adjust.rotation, t);
@@ -181,7 +181,7 @@ export function framesOfClip(timeline: EditTimeline, clipId: string): number[] {
   const track = timeline.video.find((candidate) =>
     candidate.clips.some((clip) => clip.id === clipId),
   )!;
-  const window = allWindows(track, timeline.clockRate, FRAME).find((w) => w.clip.id === clipId)!;
+  const window = allWindows(track, timeline.clockRate).find((w) => w.clip.id === clipId)!;
   const times: number[] = [];
   for (let k = Math.ceil(window.from / FRAME); k * FRAME < window.to; k++) times.push(k * FRAME);
   return times;

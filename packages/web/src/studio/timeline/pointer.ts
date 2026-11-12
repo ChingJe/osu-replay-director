@@ -74,8 +74,6 @@ function targetsFor(
   return snapTargets({
     ...(skipKeys === undefined ? {} : { skipKeys }),
     timeline: host.state.committed.timeline as EditTimeline,
-    facts: host.facts(),
-    frameMs: host.frameMs(),
     playhead: host.playhead(),
     markers: host.markers(),
     inOut: host.state.committed.inOut,

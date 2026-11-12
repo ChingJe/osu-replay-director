@@ -1,7 +1,6 @@
 // Random sequences of edits, from two starting time lines: whatever is accepted is a valid time
 // line; whatever is refused leaves the input as it was; edits without Alt keep every link's offset;
-// a single clip's ripple moves only its own track and the partners of what it moved; joins exist
-// exactly where gameplay clips touch; the tracks of a group stay together; clips on locked tracks
+// a single clip's ripple moves only its own track and the partners of what it moved; the tracks of a group stay together; clips on locked tracks
 // never change; a split keeps the time a track covers; a move keeps lengths; a trim changes only
 // the edge it names (and what it pushes); clips an edit does not name, pair with or push stay put;
 // no edit throws.
@@ -10,9 +9,8 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
 import { isLocked } from '../src/edit/ops/draft.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
-import type { EditTimeline, Transition } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { unitEdgeMembers, unitsOf } from '../src/edit/groups.ts';
-import { joinKind } from '../src/edit/join-kind.ts';
 import { linkOffset } from '../src/edit/links.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -44,14 +42,6 @@ function clipsOf(
     track.clips.map((clip) => ({ clip: clip as AnyClip, track: track.id, kind: track.kind })),
   );
 }
-
-const TRANSITIONS: Transition[] = [
-  { kind: 'cut' },
-  { kind: 'fade', durationMs: 500, align: 'center', fadeGameplaySound: false },
-  { kind: 'crossfade', durationMs: 600, align: 'center', fadeGameplaySound: false },
-  { kind: 'fastForward', speed: 8 },
-  { kind: 'timeJump', durationMs: 1000 },
-];
 
 /** An edit that has a fair chance of being accepted, from the time line as it is. */
 function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
@@ -140,7 +130,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
     case 14:
       return { op: 'moveIntoSync', clips: list };
     case 15:
-      return { op: 'setTransition', clip: some(), transition: pick(r, TRANSITIONS) };
+      return { op: 'nudge', clips: list, frames: r() < 0.5 ? -1 : 1, alone };
     case 16:
       return {
         op: 'addTrack',
@@ -275,17 +265,6 @@ function offsets(timeline: EditTimeline): Map<string, number> {
 /** Checks what holds after every accepted edit, whatever the edit. */
 function checkInvariants(timeline: EditTimeline): void {
   expect(problemOf(timeline)).toBeNull();
-  for (const track of timeline.video) {
-    track.clips.forEach((clip, index) => {
-      if (clip.kind !== 'gameplay' && clip.kind !== 'scene') return;
-      const before = index > 0 ? track.clips[index - 1]! : null;
-      const touching =
-        before !== null &&
-        Math.abs(clipEnd(before, timeline.clockRate) - clip.start) <= TIME_EPSILON &&
-        joinKind(before, clip) !== null;
-      expect(clip.transitionIn !== null).toBe(touching);
-    });
-  }
   const linked = new Set<string>();
   for (const link of timeline.links) {
     expect(linked.has(link.video) || linked.has(link.audio)).toBe(false);
@@ -562,7 +541,6 @@ describe('random sequences of edits', () => {
       'addClip',
       'nudge',
       'moveIntoSync',
-      'setTransition',
       'removeTrack',
       'ungroup',
       'removeGroup',

@@ -76,7 +76,7 @@ function bakeVideo(
     for (const id of leaving) {
       const track = findTrack(draft, id);
       if (track.kind !== 'video') continue;
-      for (const window of allWindows(track, env.clockRate, env.frameMs)) {
+      for (const window of allWindows(track, env.clockRate)) {
         const baked = planClip(env, window.clip, window);
         if (Object.keys(baked).length > 0) plans.push({ clip: window.clip, baked });
       }

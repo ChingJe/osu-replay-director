@@ -40,8 +40,7 @@ function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
     at,
   );
   const layer = plan.layers.find((l) => 'clipId' in l && l.clipId === id)!;
-  if (layer.kind === 'element' || layer.kind === 'cover')
-    throw new Error('whole-frame layer expected');
+  if (layer.kind === 'element') throw new Error('whole-frame layer expected');
   const { placement } = layer;
   const box =
     layer.kind === 'scene'

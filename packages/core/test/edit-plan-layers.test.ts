@@ -15,7 +15,7 @@ import {
   videoTrack,
   audioTrack,
 } from './edit-fixtures.ts';
-import { FRAME, input, kinds, layersAt, ofKind, planAt, RECT } from './edit-plan-fixtures.ts';
+import { input, kinds, layersAt, ofKind, planAt, RECT } from './edit-plan-fixtures.ts';
 
 describe('framePlanAt: one track', () => {
   const value = input(
@@ -48,8 +48,6 @@ describe('framePlanAt: one track', () => {
       session: 'g',
       track: 0,
       time: 1000,
-      mix: 1,
-      ghost: null,
     });
     expect(ofKind(layersAt(value, 5500), 'play')[0]!.time).toBe(3500);
     // The first frame at or after the end is the next clip's.
@@ -235,17 +233,7 @@ describe('framePlanAt: determinism', () => {
     const value = input(
       timeline({
         video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 10_000),
-            gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: {
-                kind: 'crossfade',
-                durationMs: 1000,
-                align: 'center',
-                fadeGameplaySound: false,
-              },
-            }),
-          ]),
+          videoTrack('main', [gameplay('a', 0, 0, 10_000), gameplay('b', 10_000, 20_000, 30_000)]),
         ],
       }),
     );
@@ -282,10 +270,7 @@ describe('framePlanAt: the frame time picks the clips', () => {
     const value = input(
       timeline({
         video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 999.9999995),
-            gameplay('b', 1000, 5000, 9000, { transitionIn: { kind: 'cut' } }),
-          ]),
+          videoTrack('main', [gameplay('a', 0, 0, 999.9999995), gameplay('b', 1000, 5000, 9000)]),
         ],
       }),
     );
@@ -296,12 +281,7 @@ describe('framePlanAt: the frame time picks the clips', () => {
   it('draws a subframe past a cut with the clip of its frame, reading beyond that clip', () => {
     const value = input(
       timeline({
-        video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 1000),
-            gameplay('b', 1000, 5000, 9000, { transitionIn: { kind: 'cut' } }),
-          ]),
-        ],
+        video: [videoTrack('main', [gameplay('a', 0, 0, 1000), gameplay('b', 1000, 5000, 9000)])],
       }),
     );
     // The frame starts in b; its first subframe is 2 ms before the cut.
@@ -318,10 +298,7 @@ describe('framePlanAt: the frame time picks the clips', () => {
       input(
         timeline({
           video: [
-            videoTrack('main', [
-              gameplay('a', 0, 0, 1000.5),
-              gameplay('b', 1000.5, 5000, 9000, { transitionIn: { kind: 'cut' } }),
-            ]),
+            videoTrack('main', [gameplay('a', 0, 0, 1000.5), gameplay('b', 1000.5, 5000, 9000)]),
           ],
         }),
         { frameMs },
@@ -343,63 +320,24 @@ describe('framePlanAt: the frame time picks the clips', () => {
       }
     }
   });
-
-  it("keeps the layer count of a window across the frame's subframes", () => {
-    const value = input(
-      timeline({
-        video: [
-          videoTrack('main', [
-            gameplay('a', 0, 0, 10_000),
-            gameplay('b', 10_000, 20_000, 30_000, {
-              transitionIn: {
-                kind: 'fade',
-                durationMs: 1000,
-                align: 'center',
-                fadeGameplaySound: false,
-              },
-            }),
-          ]),
-        ],
-      }),
-    );
-    // A frame whose first subframe is before the window starts still draws the window, held at u = 0.
-    const plan = framePlanAt(value, 9500 - 3, 9500);
-    expect(kinds(plan.layers)).toEqual(['play', 'cover']);
-    expect(plan.layers[1]).toMatchObject({ cover: { kind: 'black', opacity: 0 } });
-    // And the window's end, held at u = 1.
-    const end = framePlanAt(value, 10_500 + 3, 10_500 - FRAME);
-    expect(kinds(end.layers)).toEqual(['play', 'cover']);
-    expect(end.layers[1]).toMatchObject({ cover: { kind: 'black', opacity: 0 } });
-  });
 });
 
 describe('framePlanAt: sharing nothing with the input', () => {
-  it("copies the clip's box, and gives a cover a placement of its own", () => {
+  it("copies the clip's box", () => {
     const rect = { ...RECT };
-    const clip = gameplay('b', 10_000, 0, 10_000, {
-      transitionIn: { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-      transform: transform(rect),
-    });
+    const clip = gameplay('b', 10_000, 0, 10_000, { transform: transform(rect) });
     const value = input(
       timeline({
         video: [videoTrack('main', [gameplay('a', 0, 0, 10_000), clip])],
       }),
     );
-    const [play, cover] = framePlanAt(value, 10_100, 10_100).layers as [
-      Extract<Layer, { kind: 'play' }>,
-      Extract<Layer, { kind: 'cover' }>,
-    ];
+    const [play] = framePlanAt(value, 10_100, 10_100).layers as [Extract<Layer, { kind: 'play' }>];
     expect(play.placement.rect).toEqual(RECT);
     expect(play.placement.rect).not.toBe(rect);
-    expect(cover.placement).toEqual(play.placement);
-    expect(cover.placement).not.toBe(play.placement);
     play.placement.rect!.width = 1;
     play.placement.position[0] = 9;
-    cover.placement.rect!.x = 5;
     expect(rect).toEqual(RECT);
     expect(clip.transform.position.value).toEqual([0, 0]);
-    expect(cover.placement.rect!.width).toBe(RECT.width);
-    expect(cover.placement.position[0]).toBe(0);
   });
 });
 
@@ -412,7 +350,6 @@ describe('framePlanAt: an element without a play', () => {
     expect(layersAt(value, 100)[0]).toMatchObject({
       kind: 'element',
       data: { kind: 'result' },
-      card: null,
     });
   });
 

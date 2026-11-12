@@ -36,7 +36,6 @@ import './studio/studio-project.css';
 import './studio/preview/preview.css';
 import './studio/timeline.css';
 import './studio/timeline-clips.css';
-import './studio/timeline-joins.css';
 import './studio/timeline-keys.css';
 import './studio/timeline-audio.css';
 import './studio/mixer/mixer.css';

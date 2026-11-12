@@ -58,7 +58,7 @@ describe('a layout preset applied, and the look saved again', () => {
     const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBeNull();
     expect(prefs.skinId).toBe('imported:some');
-    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' }, layoutPreset.parts);
+    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     for (const part of LAYOUT_PRESET_PARTS) {
       expect(now[part], part).toEqual(layoutPreset.parts[part]);
     }
@@ -185,7 +185,7 @@ describe('the look saved to a layout preset', () => {
     // option (the element falls back to its type's default style).
     const layoutPreset = layoutPresetWithAsset();
     const { project: next, prefs } = applied(layoutPreset);
-    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' }, layoutPreset.parts);
+    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     const saved = layoutPresetSavedTo(layoutPreset, now);
     expect(saved.assets).toEqual([]);
     expect(checkLayoutPreset(saved)).toBeNull();
@@ -214,10 +214,11 @@ describe('the difference from a layout preset', () => {
     };
     const changes = layoutPresetChanges(
       layoutPreset.parts,
-      currentParts(
-        { project: edited, prefs: { ...prefs, showHit300: true }, skinName: 'Some Skin' },
-        layoutPreset.parts,
-      ),
+      currentParts({
+        project: edited,
+        prefs: { ...prefs, showHit300: true },
+        skinName: 'Some Skin',
+      }),
     );
     expect(changes.map((change) => [change.label, change.to])).toEqual([
       ['Layout', '1 element taken out'],

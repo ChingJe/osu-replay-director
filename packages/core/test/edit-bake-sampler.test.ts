@@ -3,7 +3,7 @@ import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { groupPivot } from '../src/edit/groups.ts';
 import { frameTimes, PivotSampler } from '../src/edit/ops/group-members.ts';
 import { findJumps, keptSamples, sampledProperty } from '../src/edit/ops/simplify.ts';
-import { RECTS, FRAME, keyed } from './edit-bake-fixtures.ts';
+import { RECTS, keyed } from './edit-bake-fixtures.ts';
 import { element, gameplay, scene, timeline, videoGroup, videoTrack } from './edit-fixtures.ts';
 
 /** A small deterministic generator (mulberry32). */
@@ -31,12 +31,7 @@ function randomGroup(seed: number) {
       const kind = pick(0, 3);
       let clip: VideoClip;
       if (kind === 0) {
-        clip = gameplay(id, at, 1000, 1000 + length, {
-          transitionIn:
-            clips.length > 0 && clips[clips.length - 1]!.kind === 'gameplay'
-              ? { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }
-              : null,
-        });
+        clip = gameplay(id, at, 1000, 1000 + length);
       } else if (kind === 1) clip = scene(id, at, Math.max(1000, length));
       else
         clip = element(id, r() < 0.5 ? 'custom-video' : 'custom-text', at, Math.max(100, length));
@@ -59,11 +54,10 @@ function randomGroup(seed: number) {
       }
       if (r() < 0.2) clip.disabled = true;
       if (clip.kind === 'gameplay' && clips.length > 0) {
-        // Touching the clip before it is what makes a join.
+        // Touching the gameplay clip before it.
         const before = clips[clips.length - 1]!;
         if (before.kind === 'gameplay')
           clip.start = before.start + (before.outPoint - before.inPoint);
-        else clip.transitionIn = null;
       }
       clips.push(clip);
       at = clip.start + length + pick(0, 3) * 250;
@@ -85,11 +79,9 @@ describe('PivotSampler', () => {
       group.adjust.pivot = fixed;
       // gameplay clips whose ranges do not fit the clips' own rule are fine here: no check is run.
       const line = timeline({ video: tracks, groups: [group] });
-      const sampler = new PivotSampler(tracks, fixed, line.clockRate, FRAME, RECTS);
+      const sampler = new PivotSampler(tracks, fixed, line.clockRate, RECTS);
       for (let t = -500; t < 14_000; t += 130) {
-        expect(sampler.at(t), `seed ${seed} t ${t}`).toStrictEqual(
-          groupPivot(line, 'g', t, RECTS, FRAME),
-        );
+        expect(sampler.at(t), `seed ${seed} t ${t}`).toStrictEqual(groupPivot(line, 'g', t, RECTS));
         compared++;
       }
     }
@@ -101,7 +93,7 @@ describe('PivotSampler', () => {
       element('a', 'custom-text', 1000, 2000),
       element('b', 'custom-text', 3000, 1000),
     ]);
-    const sampler = new PivotSampler([track], null, 1, FRAME, RECTS);
+    const sampler = new PivotSampler([track], null, 1, RECTS);
     expect(sampler.edges).toStrictEqual([1000, 3000, 4000]);
     expect(sampler.membersAt(3000).map((clip) => clip.id)).toStrictEqual(['b']);
     expect(sampler.membersAt(999)).toStrictEqual([]);

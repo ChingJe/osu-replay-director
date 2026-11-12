@@ -31,7 +31,7 @@ export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
  * The version of the layout preset format (not of the application). Only this version is read
  * (`readLayoutPresetJson`); any other is refused.
  */
-export const LAYOUT_PRESET_FORMAT_VERSION = 1;
+export const LAYOUT_PRESET_FORMAT_VERSION = 2;
 
 /**
  * The parts a layout preset can have:
@@ -39,8 +39,7 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 1;
  * - `theme`: the component theme (widget look, accent colour, fonts).
  * - `scenes`: each scene's style and its card (template), as edited.
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
- *   failure screen, the HUD across cuts, the music of the intro and outro, the default
- *   transition.
+ *   failure screen and the music of the intro and outro.
  * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (timed
  *   against the structure of a play, so that they fit another), and the links between them. It
  *   needs the `layout` (its clips show the layout's elements) and is read with it.

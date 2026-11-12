@@ -43,7 +43,6 @@ export function targetsOf(layout: VideoLayout, timeline: EditTimeline, at = T): 
     timeline,
     names: elementNames(layout),
     resolvedRects: rects,
-    cardFade: () => 1,
   });
 }
 

@@ -1,6 +1,6 @@
 /**
  * The failure sound of the audio schedule: the style of the failure effect it goes with, the
- * joins from the gameplay sound before it, and the entry of the sound and of the skin's
+ * join from the gameplay sound before it, and the entry of the sound and of the skin's
  * failsound. See `audio-schedule.ts`.
  */
 

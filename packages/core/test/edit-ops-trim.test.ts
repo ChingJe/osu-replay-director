@@ -91,7 +91,6 @@ describe('trim', () => {
     expect([g2.start, g2.inPoint, g2.outPoint]).toEqual([22_000, 23_000, 41_000]);
     expect([pa2.start, pa2.inPoint, pa2.outPoint]).toEqual([22_000, 23_000, 41_000]);
     expect(g2.followsPlay.start).toBe(false);
-    expect(g2.transitionIn).toBeNull();
     expect(linkOffset(result.timeline, 'link-g2')).toBeCloseTo(0, 6);
   });
 
@@ -136,7 +135,6 @@ describe('trim', () => {
     // Other tracks stay where they are.
     expect(clipOf(result.timeline, 'v1')!.start).toBe(30_000);
     expect(linkOffset(result.timeline, 'link-g2')).toBeCloseTo(0, 6);
-    expect((clipOf(result.timeline, 'g2') as GameplayClip).transitionIn).toEqual({ kind: 'cut' });
   });
 
   it('extends a start into a touching clip: the clip keeps its start and the rest is pushed', () => {
@@ -265,7 +263,6 @@ describe('split', () => {
     expect([left.outPoint, right.inPoint, right.start, right.outPoint]).toEqual([
       11_000, 11_000, 10_000, 21_000,
     ]);
-    expect(right.transitionIn).toEqual({ kind: 'cut' });
     expect(left.followsPlay.end).toBe(false);
     expect(right.followsPlay.start).toBe(false);
     expect(result.timeline.links).toHaveLength(4);
@@ -366,7 +363,6 @@ describe('ripple delete', () => {
     expect(clipOf(result.timeline, 'card')!.start).toBe(20_000);
     expect(clipOf(result.timeline, 'pa2')!.start).toBe(0);
     expect(clipOf(result.timeline, 'v1')!.start).toBe(30_000);
-    expect((clipOf(result.timeline, 'g2') as GameplayClip).transitionIn).toBeNull();
     expect(result.label).toBe('Ripple delete Gameplay');
   });
 
@@ -403,15 +399,6 @@ describe('close gap', () => {
     expect([clipOf(result.timeline, 'e1')!.start, clipOf(result.timeline, 'e2')!.start]).toEqual([
       0, 7000,
     ]);
-  });
-
-  it('makes a join when it brings two gameplay clips together', () => {
-    const base = scenario();
-    base.video[0]!.clips = base.video[0]!.clips.filter((clip) => clip.id !== 'card');
-    const apart = ok(base, { op: 'move', clips: ['g2'], delta: 2000, alone: false }).timeline;
-    expect((clipOf(apart, 'g2') as GameplayClip).transitionIn).toBeNull();
-    const result = ok(apart, { op: 'closeGap', track: 'main', at: 21_000 });
-    expect((clipOf(result.timeline, 'g2') as GameplayClip).transitionIn).toEqual({ kind: 'cut' });
   });
 
   it('refuses inside a clip, after the last clip, on a locked track, and unknown tracks', () => {

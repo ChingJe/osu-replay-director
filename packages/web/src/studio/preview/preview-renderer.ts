@@ -256,7 +256,6 @@ export class PreviewRenderer {
       timeline: project.timeline,
       layout: project.layout,
       theme: project.theme,
-      sceneLooks: project.sceneLooks,
       assets: project.assets,
       absent: project.absent,
       offline: project.offline,

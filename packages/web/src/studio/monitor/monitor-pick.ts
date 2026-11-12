@@ -13,13 +13,7 @@ import type { ElementType, LayoutRect } from '@ord/core';
 import type { EditTimeline, FramePlan, Layer, Placement, VideoClip } from '@ord/core/edit';
 import { apply, invert, placementMap } from '../../geometry/affine.ts';
 import type { Affine } from '../../geometry/affine.ts';
-import {
-  REFERENCE_FRAME,
-  boxOfPlay,
-  centreOf,
-  elementOpacity,
-} from '../../geometry/layer-place.ts';
-import type { FollowedCard } from '../../geometry/layer-place.ts';
+import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { clipName, clipTag } from '../timeline/labels.ts';
 import type { ElementNames } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
@@ -163,8 +157,6 @@ export interface PickInput {
   readonly names: ElementNames;
   /** The boxes of the layers whose clip has no `rect` (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
-  /** How much of a card shows at an instant: what the elements that follow it fade with. */
-  readonly cardFade: (card: FollowedCard) => number;
 }
 
 /**
@@ -173,7 +165,7 @@ export interface PickInput {
  */
 function boxOfLayer(
   layer: Layer,
-  input: Pick<PickInput, 'resolvedRects' | 'cardFade'>,
+  input: Pick<PickInput, 'resolvedRects'>,
 ): { box: LayoutRect; centre: [number, number]; opacity: number } | null {
   const { resolvedRects } = input;
   switch (layer.kind) {
@@ -182,22 +174,19 @@ function boxOfLayer(
       // The picture is the whole frame; its clip's rectangle (the playfield's by default) only
       // says what it turns and scales about.
       const about = centreOf(boxOfPlay(layer.placement.rect, resolvedRects));
-      const mix = layer.kind === 'play' ? layer.mix : 1;
-      return { box: REFERENCE_FRAME, centre: about, opacity: layer.placement.opacity * mix };
+      return { box: REFERENCE_FRAME, centre: about, opacity: layer.placement.opacity };
     }
     case 'scene':
       return {
         box: REFERENCE_FRAME,
         centre: centreOf(REFERENCE_FRAME),
-        opacity: layer.placement.opacity * layer.mix,
+        opacity: layer.placement.opacity,
       };
     case 'element': {
       const box = layer.placement.rect ?? resolvedRects.get(layer.elementId);
       if (box === undefined) return null;
-      return { box, centre: centreOf(box), opacity: elementOpacity(layer, input.cardFade) };
+      return { box, centre: centreOf(box), opacity: layer.placement.opacity };
     }
-    case 'cover':
-      return null;
   }
 }
 
@@ -221,7 +210,6 @@ export function pickTargets(input: PickInput): PickTarget[] {
   const targets: PickTarget[] = [];
   for (let index = plan.layers.length - 1; index >= 0; index--) {
     const layer = plan.layers[index]!;
-    if (layer.kind === 'cover') continue;
     const placed = boxOfLayer(layer, input);
     const clip = clips.get(layer.clipId);
     const track = timeline.video[layer.track];
@@ -231,8 +219,7 @@ export function pickTargets(input: PickInput): PickTarget[] {
     const map = placementMap(placement, placed.centre, 1);
     const shown = croppedRect(placed.box, placement.crop);
     const elementId = layer.kind === 'element' ? layer.elementId : null;
-    const onCard =
-      layer.kind === 'element' && (layer.card !== null || layer.data.kind === 'result');
+    const onCard = layer.kind === 'element' && layer.data.kind === 'result';
     const type = elementId === null ? undefined : names.get(elementId)?.type;
     targets.push({
       clipId: layer.clipId,

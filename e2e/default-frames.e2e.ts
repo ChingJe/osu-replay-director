@@ -14,7 +14,7 @@
 //                                the sound cues and media cues of the mix plan, except that
 //                                frames in an allowed span may differ: ORD_FRAME_ALLOW=baseline
 //                                allows the spans recorded with the baseline (the joins and the
-//                                cards' entrances and exits of the recorded project), and
+//                                cards' entrances and exits of the project as it was then), and
 //                                ORD_FRAME_ALLOW_FILE=<json> adds spans (see `parseExtraSpans`)
 //   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
 //   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades, the whooshes) must

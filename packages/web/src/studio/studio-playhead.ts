@@ -172,8 +172,7 @@ export class StudioPlayhead {
         : state.timeline.video.flatMap((track) => track.clips).find((entry) => entry.id === id);
     if (clip?.kind === 'scene') {
       this.before ??= this.videoTime;
-      const joins = this.config.plans.joinsAround(clip.id);
-      this.moveTo(clip.start + this.config.scenes().settled(clip, joins));
+      this.moveTo(clip.start + this.config.scenes().settled(clip));
       return;
     }
     const shown = this.card();

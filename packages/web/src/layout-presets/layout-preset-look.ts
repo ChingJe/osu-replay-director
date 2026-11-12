@@ -53,28 +53,15 @@ export interface LookSources {
 }
 
 /**
- * Every part of the look as it is now (the skin only when its name is known). `base`, the
- * layout preset the look is saved to, gives what the application keeps no setting of: the default
- * transition.
+ * Every part of the look as it is now (the skin only when its name is known).
  */
-export function currentParts(
-  sources: LookSources,
-  base: LayoutPresetParts = {},
-): LayoutPresetParts {
+export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   const parts: LayoutPresetParts = structuredClone({
     layout: project.layout,
     theme: projectTheme(project, prefs),
     scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
-    timeline: timelineRulesOf(project.timeline, {
-      ...prefs.export.timeline,
-      ...(base.timeline === undefined
-        ? {}
-        : {
-            transition: base.timeline.transition,
-            cardTransition: base.timeline.cardTransition,
-          }),
-    }),
+    timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     cursor: { auto: prefs.auto.cursor },
     export: {
       video: prefs.export.video,

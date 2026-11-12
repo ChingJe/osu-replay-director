@@ -15,7 +15,6 @@ import type {
   EditTimeline,
   PlayFacts,
   TimelineEdit,
-  Transition,
   Vec2,
 } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
@@ -33,10 +32,9 @@ describe('@ord/core/edit', () => {
     const timeline: EditTimeline = buildEditTimeline(input);
     const context: EditCheckContext = { layout, assets: [] };
     expect(editTimelineProblem(timeline, context)).toBeNull();
-    // Names that the root entry also uses (`Transition`, `Vec2`) are the edit time line's here.
-    const cut: Transition = { kind: 'cut' };
+    // Names that the root entry also uses (`Vec2`) are the edit time line's here.
     const origin: Vec2 = [0, 0];
-    expect([cut.kind, origin]).toEqual(['cut', [0, 0]]);
+    expect(origin).toEqual([0, 0]);
   });
 
   it('applies an edit and gives back a time line that passes its own check', () => {

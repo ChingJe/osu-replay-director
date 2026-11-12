@@ -2,11 +2,9 @@ import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts'
 import { describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, checkExportJob, defaultLayout } from '@ord/core';
 import type { ExportSource, VideoLayout } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_TRANSITION,
   programTimeline,
 } from '../../../test-support/program-settings.ts';
 import type { ProgramSettings, Segment } from '../../../test-support/program-settings.ts';
@@ -40,7 +38,6 @@ const auto: ExportSource = {
 function project(
   segments: Segment[] = [],
   layout: VideoLayout = defaultLayout(),
-  hudContinuity: ProgramSettings['hudContinuity'] = 'continue',
   program: Partial<ProgramSettings> = {},
   frameMs = 1000 / 60,
   facts: PlayFacts = FACTS,
@@ -50,7 +47,7 @@ function project(
     theme: null,
     scenes: settingsScenes(DEFAULT_PREFS.export),
     timeline: programTimeline(
-      { ...DEFAULT_PROGRAM_SETTINGS, ...program, hudContinuity, segments },
+      { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
       { layout, facts, frameMs },
     ),
   };
@@ -132,8 +129,8 @@ describe('buildExportJob', () => {
       },
     };
     const segments = [
-      { start: 1000, end: 5000, transition: { ...DEFAULT_TRANSITION, kind: 'fade' as const } },
-      { start: 9000, end: 12_000, transition: { ...DEFAULT_TRANSITION } },
+      { start: 1000, end: 5000 },
+      { start: 9000, end: 12_000 },
     ];
     const layout = defaultLayout();
     layout.elements.find((element) => element.id === 'pp')!.visible = false;
@@ -145,7 +142,7 @@ describe('buildExportJob', () => {
     };
     // A project made with these settings has their scenes.
     const made = {
-      ...project(segments, layout, 'continue', {}, 1000 / 120),
+      ...project(segments, layout, {}, 1000 / 120),
       scenes: settingsScenes(prefs.export),
     };
     const job = buildExportJob({ source: auto, prefs, project: made });
@@ -203,7 +200,7 @@ describe('buildExportJob', () => {
   });
 
   it('shares nothing with its input', () => {
-    const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
+    const segments = [{ start: 0, end: 1000 }];
     const input = project(segments);
     const job = buildExportJob({
       source: replay,
@@ -222,18 +219,6 @@ describe('buildExportJob', () => {
     expect(before.kind === 'gameplay' && before.outPoint).not.toBe(2);
     expect(input.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
-  });
-
-  it('takes the HUD across cuts from the project’s time line', () => {
-    const base = {
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: project([], defaultLayout(), 'hide'),
-    };
-    const job = buildExportJob(base);
-    expect(checkExportJob(job)).toBeNull();
-    expect(job.timeline.hudContinuity).toBe('hide');
-    expect(timelineEnd(job.timeline)).toBeGreaterThan(60_000);
   });
 
   it('hides the HUD in the video while the player hides it', () => {

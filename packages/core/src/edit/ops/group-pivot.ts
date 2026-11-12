@@ -21,7 +21,7 @@ type PivotEdit = Extract<TimelineEdit, { op: 'groupPivot' }>;
 /** The group's pivot at `t`; a member whose box has no place on the picture is a refusal. */
 function pivotAt(draft: Draft, group: Readonly<VideoGroup>, t: number): Vec2 {
   try {
-    return groupPivot(draft.tl, group.id, t, draft.ctx.resolvedRects, draft.ctx.frameMs);
+    return groupPivot(draft.tl, group.id, t, draft.ctx.resolvedRects);
   } catch (error) {
     if (error instanceof RangeError)
       refuse(`‘${group.name}’ has a member with no place on the picture`);
@@ -33,13 +33,7 @@ function pivotAt(draft: Draft, group: Readonly<VideoGroup>, t: number): Vec2 {
 function hasMembers(draft: Draft, group: Readonly<VideoGroup>, t: number): boolean {
   if (group.disabled) return false;
   const tracks = draft.tl.video.filter((track) => track.group === group.id);
-  const sampler = new PivotSampler(
-    tracks,
-    null,
-    draft.tl.clockRate,
-    draft.ctx.frameMs,
-    draft.ctx.resolvedRects,
-  );
+  const sampler = new PivotSampler(tracks, null, draft.tl.clockRate, draft.ctx.resolvedRects);
   return sampler.membersAt(t).length > 0;
 }
 

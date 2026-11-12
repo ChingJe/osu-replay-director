@@ -40,7 +40,6 @@ function setup(): {
     facts: FACTS,
     frameMs: () => 1000 / 60,
     boxes: () => new Map([[playfield.id, PLAYFIELD]]),
-    cardFade: () => 1,
   });
   const clips = state.timeline.video
     .flatMap((track) => track.clips)

@@ -4,7 +4,6 @@ import type { Level } from '@ord/core/edit';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { mix } from '../src/export/audio/mixer.ts';
-import { whoosh } from '../src/export/audio/whoosh.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
 
 const OUT = 48_000;
@@ -66,10 +65,10 @@ const FADE_OUT_AT_2000: GainCurve = [
 
 /** A plan with the cues given, 1 s of master fade at both ends. */
 function plan(parts: Partial<MixPlan> & { durationMs: number }): MixPlan {
-  return { music: [], sounds: [], master: [], whooshes: [], media: [], ...parts };
+  return { music: [], sounds: [], master: [], media: [], ...parts };
 }
 
-/** Every kind of cue: DT (stretched music), hit sounds with a fade, loops, a whoosh, a classic failure. */
+/** Every kind of cue: DT (stretched music), hit sounds with a fade, loops, a classic failure. */
 function busyPlan(): MixPlan {
   const hits = Array.from({ length: 40 }, (_, i) => ({
     at: 50 + i * 100,
@@ -121,7 +120,6 @@ function busyPlan(): MixPlan {
       { at: 4000, gain: 1 },
       { at: 6000, gain: 0 },
     ],
-    whooshes: [{ at: 2000, duration: 1000, offset: 0, level: level(0.7) }],
   });
 }
 
@@ -212,21 +210,6 @@ describe('mix', () => {
       onProgress: () => controller.abort(reason),
     });
     await expect(aborted).rejects.toBe(reason);
-  });
-
-  it('plays only the whoosh in a window with nothing else', async () => {
-    const mixed = busyPlan();
-    const ff = mixed.whooshes[0]!;
-    const pcm = await mix(mixed, { music: ASSETS.music, samples: new Map() });
-    // The whoosh is at most -18 dBFS times its level (and the master's, here 1).
-    const inside = peak(pcm.channels[0]!, ff.at + 1, ff.at + ff.duration - 1);
-    expect(inside).toBeGreaterThan(0);
-    expect(inside).toBeLessThanOrEqual(10 ** (-18 / 20) * 0.7 + 1e-6);
-    const without = await mix(
-      { ...mixed, whooshes: [] },
-      { music: ASSETS.music, samples: new Map() },
-    );
-    expect(peak(without.channels[0]!, ff.at, ff.at + ff.duration)).toBe(0);
   });
 
   it('plays the rest of a sample that a range cut into, and nothing once it has ended', async () => {
@@ -351,20 +334,6 @@ describe('the levels of a mix', () => {
     expect(peak(pcm.channels[0]!, 0, 40)).toBeGreaterThan(0.5);
     expect(peak(pcm.channels[0]!, 100, 600)).toBe(0);
   });
-
-  it('starts a whoosh part-way in and keeps the rest as it was', async () => {
-    const whole = await mix(
-      plan({ durationMs: 1000, whooshes: [{ at: 0, duration: 1000, offset: 0, level: level(1) }] }),
-      tone,
-    );
-    const cut = await mix(
-      plan({ durationMs: 600, whooshes: [{ at: 0, duration: 600, offset: 400, level: level(1) }] }),
-      tone,
-    );
-    const from = Math.round(0.4 * OUT);
-    for (let i = 0; i < 600; i += 37)
-      expect(cut.channels[0]![i]).toBe(whole.channels[0]![from + i]);
-  });
 });
 
 const FADE_OUT_AT_2000_SHORT: GainCurve = [
@@ -433,23 +402,7 @@ describe('the samples of a mix', () => {
   it('plays nothing for a missing sample or a missing song', async () => {
     const mixed = busyPlan();
     const pcm = await mix(mixed, { music: null, samples: new Map() });
-    // Only the whoosh is left.
-    const ff = mixed.whooshes[0]!;
-    expect(peak(pcm.channels[0]!, 0, ff.at)).toBe(0);
-    expect(peak(pcm.channels[0]!, ff.at + ff.duration, mixed.durationMs)).toBe(0);
-  });
-});
-
-describe('whoosh', () => {
-  it('peaks at -18 dBFS and is the same every time', () => {
-    const a = whoosh(800);
-    expect(a).toHaveLength(Math.round(0.8 * OUT));
-    expect(Math.max(...a.map(Math.abs))).toBeCloseTo(10 ** (-18 / 20), 6);
-    expect(sameBits(a, whoosh(800))).toBe(true);
-    // A swell: quiet at both ends.
-    expect(Math.abs(a[0]!)).toBeLessThan(0.001);
-    expect(Math.abs(a.at(-1)!)).toBeLessThan(0.001);
-    expect(whoosh(0)).toHaveLength(0);
+    expect(peak(pcm.channels[0]!, 0, mixed.durationMs)).toBe(0);
   });
 });
 

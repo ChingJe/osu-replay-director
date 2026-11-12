@@ -16,7 +16,6 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { numberAt, vec2At } from './keyframes.ts';
-import { trackJoins } from './transition.ts';
 
 /** The tracks of `group`, in their list's order. */
 function groupTracks(
@@ -152,8 +151,7 @@ export function staticBox(
  * A fixed pivot (`adjust.pivot`) is returned as it is. Otherwise (auto) it is the centre of the
  * union of the members' own boxes at `t`. The members are, track by track in `video`'s order, the
  * clips on the picture at `t`: track and group not disabled, clip not disabled, `t` within the
- * clip, or within a transition's window on either side of its cut (both clips count there, the
- * left one first). `hidden` does not matter (it hides only in the preview, and the preview and
+ * clip. `hidden` does not matter (it hides only in the preview, and the preview and
  * the export must turn about the same point); a member at opacity 0 counts. A member's own box is
  * its box (`rect`, else `resolvedRects` by element id or `playfield`; cards and failure effects
  * fill the frame) moved by its own position and scaled about its centre by its own scale (at
@@ -161,15 +159,13 @@ export function staticBox(
  * drift while a member turns. No member: the frame's centre. Only additions, multiplications,
  * min, max and halving in a fixed order, so every computer gets the same point.
  *
- * `frameMs` is the project's frame length (a transition under two frames is a cut). Throws a
- * `RangeError` when the group is unknown or not a video group, or a member's box is not resolved.
+ * Throws a `RangeError` when the group is unknown or not a video group, or a member's box is not resolved.
  */
 export function groupPivot(
   timeline: Readonly<EditTimeline>,
   groupId: string,
   t: number,
   resolvedRects: ReadonlyMap<string, LayoutRect>,
-  frameMs: number,
 ): Vec2 {
   const group = findGroup(timeline, groupId);
   if (group.kind !== 'video') throw new RangeError(`Group ${groupId} is not a video group`);
@@ -181,7 +177,7 @@ export function groupPivot(
   if (!group.disabled) {
     for (const track of timeline.video) {
       if (track.group !== group.id || track.disabled) continue;
-      for (const clip of membersAt(track, t, timeline.clockRate, frameMs)) {
+      for (const clip of membersAt(track, t, timeline.clockRate)) {
         const box = staticBox(clip, resolvedRects);
         const rel = t - clip.start;
         const [dx, dy] = vec2At(clip.transform.position, rel);
@@ -201,23 +197,9 @@ export function groupPivot(
   return [(left + right) / 2, (top + bottom) / 2];
 }
 
-/** The enabled clips of `track` on the picture at `t`, transition windows included, in track order. */
-function membersAt(
-  track: Readonly<VideoTrack>,
-  t: number,
-  clockRate: number,
-  frameMs: number,
-): VideoClip[] {
-  const joins = trackJoins(track, clockRate, frameMs);
-  const windowAfter = new Map<string, number>();
-  for (const join of joins.values()) windowAfter.set(join.left, join.end - join.cut);
-  const members: VideoClip[] = [];
-  for (const clip of track.clips) {
-    if (clip.disabled) continue;
-    const join = joins.get(clip.id);
-    const from = join === undefined ? clip.start : Math.min(clip.start, join.start);
-    const to = clipEnd(clip, clockRate) + (windowAfter.get(clip.id) ?? 0);
-    if (t >= from && t < to) members.push(clip);
-  }
-  return members;
+/** The enabled clips of `track` on the picture at `t`, in track order. */
+function membersAt(track: Readonly<VideoTrack>, t: number, clockRate: number): VideoClip[] {
+  return track.clips.filter(
+    (clip) => !clip.disabled && t >= clip.start && t < clipEnd(clip, clockRate),
+  );
 }

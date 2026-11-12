@@ -7,7 +7,6 @@ import type { FailAudioClip } from './edit-audio-fixtures.ts';
 import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import {
   audioTrack,
-  element,
   FACTS,
   facts,
   fail,
@@ -57,7 +56,7 @@ describe('audioSchedule: gameplay sound alone', () => {
 
   it('plays a double time clip over its video length', () => {
     const value = schedule(
-      playTimeline([[3000, 6000]], [], 1.5),
+      playTimeline([[3000, 6000]], 1.5),
       {},
       facts({ start: 0, end: 90_000, clockRate: 1.5 }),
     );
@@ -69,32 +68,23 @@ describe('audioSchedule: gameplay sound alone', () => {
     expect(value.durationMs).toBe(2000);
   });
 
-  it('plays a sound without a link, out of sync or of another range as a clip of its own', () => {
-    const base = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
-    const unlinked = { ...base, links: base.links.filter((l) => l.audio !== 's1') };
+  it('shapes a sound by its neighbour on the track, whatever it is linked to', () => {
+    const base = playTimeline(RANGES);
+    const unlinked = { ...base, links: [] };
     const outOfSync = {
       ...base,
       links: [base.links[0]!, { ...base.links[1]!, sync: 300, fadesLinked: true }],
     };
-    const otherRange = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
-    otherRange.audio[0]!.clips[1] = playAudio('s1', 2000, 5000, 8500);
-    for (const value of [unlinked, outOfSync, otherRange]) {
+    for (const value of [base, unlinked, outOfSync]) {
       const [a, b] = schedule(value).gameplay;
-      // Neither side is shaped by the crossfade: each keeps its range and fades 20 ms at its ends.
-      expect(a).toMatchObject({ clipId: 's0', at: 0, duration: 2000 });
-      expect(b!.at).toBe(2000);
-      expect(levelAt(b!.level, 2000)).toBe(0);
-      expect(levelAt(a!.level, 1999.99) < 0.01).toBe(true);
+      expect([a!.at, a!.duration]).toEqual([0, 2020]);
+      expect([b!.at, b!.duration]).toEqual([1980, 4020]);
     }
   });
 
   it('keeps the ends of a clip shorter than 40 ms from fading past each other', () => {
     const value = schedule(
-      playTimeline([[0, 500]], [], 10),
+      playTimeline([[0, 500]], 10),
       {},
       facts({ start: 0, end: 90_000, clockRate: 10 }),
     );
@@ -140,205 +130,62 @@ describe('audioSchedule: cut', () => {
     const [a] = schedule(playTimeline(RANGES), {}, play).gameplay;
     expect(a!.at + a!.duration).toBe(2005);
   });
-
-  it('crosses over a transition set shorter than two frames as a cut', () => {
-    const value = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 200, align: 'center', fadeGameplaySound: false },
-    ]);
-    const [a] = schedule(value, { frameMs: 150 }).gameplay;
-    expect(a!.at + a!.duration).toBe(2020);
-  });
 });
 
-describe('audioSchedule: fade', () => {
-  it('fades the left sound out over the first half and the right in over the second', () => {
+describe('audioSchedule: sounds that touch', () => {
+  it('continues a sound seamlessly into the next stretch of the same source', () => {
     const [a, b] = schedule(
-      playTimeline(RANGES, [
-        { kind: 'fade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-      ]),
-    ).gameplay;
-    // Neither sound plays past the cut.
-    expect(a!.at + a!.duration).toBe(2000);
-    expect(b!.at).toBe(2000);
-    expect(b!.source.from).toBe(5000);
-    expect(levelAt(a!.level, 1400)).toBe(1);
-    near(levelAt(a!.level, 1750), 0.5);
-    expect(levelAt(a!.level, 2000)).toBe(0);
-    expect(levelAt(b!.level, 2000)).toBe(0);
-    near(levelAt(b!.level, 2250), 0.5);
-    expect(levelAt(b!.level, 2500)).toBe(1);
-  });
-});
-
-describe('audioSchedule: crossfade', () => {
-  it('plays both sounds across the window in equal power', () => {
-    const [a, b] = schedule(
-      playTimeline(RANGES, [
-        { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-      ]),
-    ).gameplay;
-    expect(a!.at + a!.duration).toBe(2500);
-    expect(b!.at).toBe(1500);
-    expect(b!.source.from).toBe(4500);
-    near(levelAt(a!.level, 1500), 1);
-    near(levelAt(a!.level, 2000), HALF_POWER);
-    expect(levelAt(a!.level, 2500)).toBeCloseTo(0, 6);
-    expect(levelAt(b!.level, 1500)).toBeCloseTo(0, 6);
-    near(levelAt(b!.level, 2000), HALF_POWER);
-    near(levelAt(b!.level, 2500), 1);
-  });
-
-  it('is silent where the picture holds a frame past the play', () => {
-    // The first clip ends where the play does: the whole second half of the window is held.
-    const play = facts({ start: 0, end: 2000 });
-    const [a, b] = schedule(
-      playTimeline(RANGES, [
-        { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-      ]),
-      {},
-      play,
-    ).gameplay;
-    expect(a!.at + a!.duration).toBe(2000);
-    expect(b!.at).toBe(1500);
-    expect(levelAt(a!.level, 2000)).toBe(0);
-  });
-
-  it('is silent where the right picture holds before the play starts', () => {
-    // The second clip starts 200 ms into the play: 300 of its 500 ms of lead are held.
-    const value = playTimeline(
-      [
+      playTimeline([
         [0, 2000],
-        [200, 4200],
-      ],
-      [{ kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false }],
-    );
-    const [a, b] = schedule(value, {}, facts({ start: 0, end: 100_000 })).gameplay;
-    expect(a!.at + a!.duration).toBe(2500);
-    expect(b!.at).toBe(1800);
-    expect(b!.source.from).toBe(0);
-    expect(levelAt(b!.level, 1800)).toBe(0);
+        [2000, 5000],
+      ]),
+    ).gameplay;
+    expect([a!.at, a!.duration]).toEqual([0, 2000]);
+    expect([b!.at, b!.duration]).toEqual([2000, 3000]);
+    expect(b!.source.from).toBe(2000);
+    // No fade between them: the gain is 1 up to the join and from it.
+    expect(levelAt(a!.level, 1999.9)).toBe(1);
+    expect(levelAt(b!.level, 2000)).toBe(1);
+    // The outer ends keep their 20 ms fades.
+    expect(levelAt(a!.level, 0)).toBe(0);
+    expect(levelAt(b!.level, 5000)).toBe(0);
   });
 
-  it('shapes a sound by a join even when its neighbour is muted', () => {
-    const value = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
+  it('crosses over sounds on different tracks as if each were alone', () => {
+    const value = playTimeline(RANGES);
     const [track] = value.audio;
     const [first, second] = track!.clips;
     value.audio = [
-      { ...track!, id: 'a0', muted: true, clips: [first!] },
-      { ...track!, id: 'a1', clips: [second!] },
+      { ...track!, clips: [first!] },
+      { ...track!, id: 'a2', clips: [second!] },
     ];
-    const sounds = schedule(value).gameplay;
-    expect(sounds.map((s) => s.clipId)).toEqual(['s1']);
-    expect(sounds[0]!.at).toBe(1500);
+    const [a, b] = schedule(value).gameplay;
+    expect([a!.at, a!.duration]).toEqual([0, 2000]);
+    expect([b!.at, b!.duration]).toEqual([2000, 4000]);
+    expect(levelAt(a!.level, 2000)).toBe(0);
+    expect(levelAt(b!.level, 2000)).toBe(0);
   });
 
-  it('shapes only sounds whose neighbour is also paired', () => {
-    const value = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
-    value.links = value.links.filter((l) => l.audio !== 's1');
+  it('plays sounds with a gap between them alone', () => {
+    const value = playTimeline(RANGES);
+    value.audio[0]!.clips[1]!.start = 2500;
     const [a, b] = schedule(value).gameplay;
     expect(a!.at + a!.duration).toBe(2000);
-    expect(b!.at).toBe(2000);
-  });
-});
-
-describe('audioSchedule: fast-forward', () => {
-  const FAR: [number, number][] = [
-    [0, 2000],
-    [40_000, 44_000],
-  ];
-
-  it('leaves the window silent, ramps 40 ms outside it and adds a whoosh', () => {
-    const value = playTimeline(FAR, [{ kind: 'fastForward', speed: 16 }]);
-    const sounds = schedule(value);
-    const [a, b] = sounds.gameplay;
-    // 38,000 ms at 16× fast: 38000 / 15 = 2533.3 ms, centred on 2000.
-    const half = 38_000 / 15 / 2;
-    near(a!.at + a!.duration, 2000 - half, 6);
-    near(b!.at, 2000 + half, 6);
-    // The right sound goes on as if it had played through the window.
-    near(b!.source.from, 40_000 + half, 6);
-    near(levelAt(a!.level, a!.at + a!.duration - 40), 1);
-    expect(levelAt(a!.level, a!.at + a!.duration)).toBe(0);
-    expect(levelAt(b!.level, b!.at)).toBe(0);
-    near(levelAt(b!.level, b!.at + 40), 1);
-    expect(sounds.oneShots).toHaveLength(1);
-    expect(sounds.oneShots[0]).toMatchObject({
-      sample: 'whoosh',
-      offset: 0,
-      level: { constant: 1, curves: [] },
-    });
-    near(sounds.oneShots[0]!.at, 2000 - half, 6);
-    // The whoosh lasts as long as the window.
-    near(sounds.oneShots[0]!.duration, 2 * half, 6);
-  });
-
-  it('plays a fast-forward over too short a gap as a cut', () => {
-    const value = playTimeline(
-      [
-        [0, 2000],
-        [2500, 4500],
-      ],
-      [{ kind: 'fastForward', speed: 8 }],
-    );
-    const sounds = schedule(value);
-    expect(sounds.oneShots).toEqual([]);
-    expect(sounds.gameplay[0]!.at + sounds.gameplay[0]!.duration).toBe(2020);
-  });
-
-  it('puts the whoosh on the track of the right sound when the left one is muted', () => {
-    const value = playTimeline(FAR, [{ kind: 'fastForward', speed: 16 }]);
-    const [track] = value.audio;
-    value.audio = [
-      { ...track!, id: 'a0', muted: true, clips: [track!.clips[0]!] },
-      { ...track!, id: 'a1', volumeDb: -6, clips: [track!.clips[1]!] },
-    ];
-    const { oneShots } = schedule(value);
-    expect(oneShots).toHaveLength(1);
-    near(oneShots[0]!.level.constant, 10 ** (-6 / 20), 9);
-  });
-
-  it('has no whoosh when no sound of the join is mixed', () => {
-    const value = playTimeline(FAR, [{ kind: 'fastForward', speed: 16 }], 1, {}, { muted: true });
-    expect(schedule(value).oneShots).toEqual([]);
-  });
-});
-
-describe('audioSchedule: time skip', () => {
-  it('leaves the window silent and fades the right sound in over the last 500 ms of it', () => {
-    const value = playTimeline(RANGES, [{ kind: 'timeJump', durationMs: 2000 }]);
-    const [a, b] = schedule(value).gameplay;
-    expect(a!.at + a!.duration).toBe(1000);
-    expect(levelAt(a!.level, 1000)).toBe(0);
-    near(levelAt(a!.level, 960), 1);
-    // The window is [1000, 3000]; the right sound comes in from 2500, with the source where it would be.
     expect(b!.at).toBe(2500);
-    expect(b!.source.from).toBe(5000 + 500);
-    expect(levelAt(b!.level, 2500)).toBe(0);
-    near(levelAt(b!.level, 2750), 0.5);
-    expect(levelAt(b!.level, 3000)).toBe(1);
   });
 
-  it('fades in over half of a window shorter than a second', () => {
-    const value = playTimeline(RANGES, [{ kind: 'timeJump', durationMs: 600 }]);
-    const [, b] = schedule(value).gameplay;
-    expect(b!.at).toBe(2000);
-    expect(levelAt(b!.level, 2300)).toBe(1);
-  });
-
-  it('does not add a whoosh', () => {
-    const value = playTimeline(RANGES, [{ kind: 'timeJump', durationMs: 2000 }]);
-    expect(schedule(value).oneShots).toEqual([]);
+  it('does not cross over a neighbour that is disabled', () => {
+    const value = playTimeline(RANGES);
+    value.audio[0]!.clips[1]!.disabled = true;
+    const [a] = schedule(value).gameplay;
+    expect(a!.at + a!.duration).toBe(2000);
   });
 });
 
 describe('audioSchedule: failure', () => {
   function failing(style: 'classic' | 'freeze') {
     const sound: FailAudioClip = failAudio('fs', 5000, 1500);
-    const value = playTimeline([[0, 5000]], [], 1, {
+    const value = playTimeline([[0, 5000]], 1, {
       video: [videoTrack('v', [fail('f', 5000)])],
     });
     value.video[0]!.clips = [
@@ -487,7 +334,7 @@ describe('audioSchedule: songs and media', () => {
   const ELEMENTS = new Map([['custom-video', { type: 'video' as const, asset: ASSET }]]);
 
   it('lists songs with their source position, speed and fades', () => {
-    const value = playTimeline(RANGES, [], 1, {}, {});
+    const value = playTimeline(RANGES, 1, {}, {});
     value.audio.push(
       audioTrack('m', [
         {
@@ -535,7 +382,6 @@ describe('audioSchedule: songs and media', () => {
       duration: 3000,
       inPoint: 700,
       loop: true,
-      silentDuring: [],
     });
     expect(sounds[1]).toMatchObject({ asset: ASSET, loop: false });
   });
@@ -555,44 +401,6 @@ describe('audioSchedule: songs and media', () => {
     expect(
       schedule(value, { elements: ELEMENTS, offline: new Set([ASSET.sha256]) }).gameplay,
     ).toHaveLength(2);
-  });
-
-  it('silences media in the fast-forwards and time skips of the track its picture follows', () => {
-    const far: [number, number][] = [
-      [0, 2000],
-      [40_000, 44_000],
-      [50_000, 54_000],
-    ];
-    const value = playTimeline(far, [
-      { kind: 'fastForward', speed: 16 },
-      { kind: 'timeJump', durationMs: 1000 },
-    ]);
-    value.video.push(
-      videoTrack('ev', [element('e1', 'custom-video', 0, 10_000, { follows: 'v' })]),
-    );
-    value.video.push(
-      videoTrack('free', [element('e2', 'custom-video', 0, 10_000, { follows: null })]),
-    );
-    value.audio.push(
-      audioTrack('m', [media('m1', 0, 10_000)]),
-      audioTrack('mf', [media('m2', 0, 10_000)]),
-    );
-    value.links.push(link('e1', 'm1'), link('e2', 'm2'));
-    const sounds = schedule(value, { elements: ELEMENTS }).media;
-    const followed = sounds.find((s) => s.clipId === 'm1')!;
-    const half = 38_000 / 15 / 2;
-    expect(followed.silentDuring).toHaveLength(2);
-    near(followed.silentDuring[0]!.at, 2000 - half, 6);
-    near(followed.silentDuring[0]!.duration, half * 2, 6);
-    // The second join is a time skip of 1000 ms at the cut at 6000.
-    expect(followed.silentDuring[1]).toEqual({ at: 5500, duration: 1000 });
-    expect(sounds.find((s) => s.clipId === 'm2')!.silentDuring).toEqual([]);
-  });
-
-  it('does not silence media with no linked picture', () => {
-    const value = playTimeline(RANGES, [{ kind: 'timeJump', durationMs: 1000 }]);
-    value.audio.push(audioTrack('m', [media('m1', 0, 3000)]));
-    expect(schedule(value, { elements: ELEMENTS }).media[0]!.silentDuring).toEqual([]);
   });
 });
 
@@ -658,7 +466,7 @@ describe('audioSchedule: what is mixed', () => {
   });
 
   it('keeps a muted track out even when soloed', () => {
-    const value = playTimeline(RANGES, [], 1, {}, { muted: true });
+    const value = playTimeline(RANGES, 1, {}, { muted: true });
     expect(schedule(value, { preview: true, solo: new Set(['a']) }).gameplay).toEqual([]);
   });
 
@@ -692,18 +500,14 @@ describe('audioSchedule: what is mixed', () => {
   });
 
   it('is the same for the same input', () => {
-    const value = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
+    const value = playTimeline(RANGES);
     const first = schedule(value);
     expect(schedule(structuredClone(value))).toStrictEqual(first);
     expect(JSON.parse(JSON.stringify(first))).toStrictEqual(first);
   });
 
   it('does not change its input', () => {
-    const value = playTimeline(RANGES, [
-      { kind: 'crossfade', durationMs: 1000, align: 'center', fadeGameplaySound: false },
-    ]);
+    const value = playTimeline(RANGES);
     const copy = structuredClone(value);
     schedule(value);
     expect(value).toStrictEqual(copy);

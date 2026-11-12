@@ -160,10 +160,7 @@ describe('fitTimelineToPlay', () => {
   it('disables a gameplay clip left with too little of the play, with its audio', () => {
     const value = timeline({
       video: [
-        videoTrack('v', [
-          gameplay('a', 0, 1000, 11_000),
-          gameplay('b', 10_000, 40_000, 50_000, { transitionIn: { kind: 'cut' } }),
-        ]),
+        videoTrack('v', [gameplay('a', 0, 1000, 11_000), gameplay('b', 10_000, 40_000, 50_000)]),
       ],
       audio: [
         audioTrack('s', [

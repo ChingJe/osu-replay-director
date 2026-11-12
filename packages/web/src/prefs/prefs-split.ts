@@ -85,8 +85,8 @@ export function joinPrefs(portable: unknown, machine: unknown): unknown {
 
 /**
  * Parts of the halves that are kept or left out whole, not value by value: Auto's settings are
- * read by a parser whose defaults are core's, not the program's, a transition or an encoder is a
- * choice among kinds whose fields mean nothing without the kind, and a sort is a key with a
+ * read by a parser whose defaults are core's, not the program's, an encoder is a choice among
+ * kinds whose fields mean nothing without the kind, and a sort is a key with a
  * direction that is only taken as a pair.
  */
 const WHOLE: ReadonlySet<string> = new Set([
@@ -94,8 +94,6 @@ const WHOLE: ReadonlySet<string> = new Set([
   'library.beatmapSort',
   'library.replaySort',
   'export.video.encoder',
-  'export.timeline.transition',
-  'export.timeline.cardTransition',
 ]);
 
 /**

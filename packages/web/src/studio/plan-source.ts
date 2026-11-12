@@ -6,11 +6,10 @@
 
 import { jobElements } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { effectiveTransition, framePlanAt, groupPivot } from '@ord/core/edit';
-import type { EffectiveTransition, FramePlan, PlayFacts } from '@ord/core/edit';
+import { framePlanAt, groupPivot } from '@ord/core/edit';
+import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
-import type { FollowedCard } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor/monitor-pick.ts';
 import type { PickTarget, Point } from './monitor/monitor-pick.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -22,8 +21,6 @@ export interface PlanSourceConfig {
   frameMs(): number;
   /** The boxes of the elements as drawn now, reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
-  /** How much of a card shows at an instant (the fade of the elements that follow it). */
-  cardFade(card: FollowedCard): number;
 }
 
 export class PlanSource {
@@ -98,7 +95,6 @@ export class PlanSource {
       timeline: state.timeline,
       names: elementNames(state.layout),
       resolvedRects: this.resolvedRects(),
-      cardFade: (card) => this.config.cardFade(card),
     });
     return entry.targets;
   }
@@ -106,13 +102,7 @@ export class PlanSource {
   /** The pivot of the video group `id` at video time `ms`; null when it cannot be worked out. */
   pivotAt(id: string, ms: number): Point | null {
     try {
-      const [x, y] = groupPivot(
-        this.config.state.timeline,
-        id,
-        ms,
-        this.resolvedRects(),
-        this.config.frameMs(),
-      );
+      const [x, y] = groupPivot(this.config.state.timeline, id, ms, this.resolvedRects());
       return { x, y };
     } catch {
       return null;
@@ -128,18 +118,6 @@ export class PlanSource {
   playfieldAt(ms: number): LayoutRect | null {
     const plan = this.planned(ms).plan;
     return plan === null ? null : playfieldOfPlan(plan, this.resolvedRects());
-  }
-
-  /** The transitions into the clip `id` and out of it (into the clip after it): null for none. */
-  joinsAround(id: string): { into: EffectiveTransition | null; out: EffectiveTransition | null } {
-    const { state, facts } = this.config;
-    const context = { facts, frameMs: this.config.frameMs() };
-    const track = state.timeline.video.find((entry) => entry.clips.some((clip) => clip.id === id));
-    const next = track?.clips[(track?.clips.findIndex((clip) => clip.id === id) ?? -2) + 1];
-    return {
-      into: effectiveTransition(state.timeline, id, context),
-      out: next === undefined ? null : effectiveTransition(state.timeline, next.id, context),
-    };
   }
 
   private make(ms: number): FramePlan | null {

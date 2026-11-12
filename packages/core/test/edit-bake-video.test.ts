@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ElementClip, GameplayClip, VideoGroup } from '../src/edit/edit-timeline.ts';
+import type { ElementClip, VideoGroup } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   camScenario,
@@ -294,34 +294,6 @@ describe('bake: sampling', () => {
       [8000, 0.6],
     ]);
     expectSameLook(before, result, 'v1', EXACT, [0, 0.5]);
-  });
-
-  it('covers the window of a transition around a cut', () => {
-    const steps = keyed(1, [
-      [19_300, 1],
-      [19_700, 0.3],
-      [20_200, 0.2],
-      [20_450, 0.9],
-      [26_000, 0.5],
-    ]);
-    const before = camScenario({ opacity: steps });
-    before.groups[0]!.id = 'main-group';
-    before.video[1]!.group = null;
-    before.video[2]!.group = null;
-    before.video[0]!.group = 'main-group';
-    (before.video[0]!.clips[1] as GameplayClip).transitionIn = {
-      kind: 'crossfade',
-      durationMs: 1000,
-      align: 'center',
-      fadeGameplaySound: false,
-    };
-    const result = ok(before, { op: 'ungroup', group: 'main-group' }).timeline;
-    // g1 is on the picture until 20.5 s and g2 from 19.5 s, the window being 1 s around the cut.
-    expectSameLook(before, result, 'g1', EXACT, [0, 0.5]);
-    expectSameLook(before, result, 'g2', EXACT, [0, 0.5]);
-    const keysOf = (id: string) => clipIn(result, id).transform.opacity.keys.map((key) => key.at);
-    expect(keysOf('g1')).toStrictEqual([19_300, 19_700, 20_200, 20_450, 26_000]);
-    expect(keysOf('g2')).toStrictEqual([-700, -300, 200, 450, 6000]);
   });
 
   it('gives the same keys every time', () => {

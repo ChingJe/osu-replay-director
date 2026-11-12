@@ -65,21 +65,3 @@ export function placementOf(
           },
   };
 }
-
-/** A copy that shares nothing with `placement`, for a layer drawn at the same place as another. */
-export function copyPlacement(placement: Readonly<Placement>): Placement {
-  return {
-    ...placement,
-    rect: placement.rect === null ? null : { ...placement.rect },
-    position: [...placement.position],
-    crop: [...placement.crop],
-    group:
-      placement.group === null
-        ? null
-        : {
-            ...placement.group,
-            pivot: [...placement.group.pivot],
-            position: [...placement.group.position],
-          },
-  };
-}

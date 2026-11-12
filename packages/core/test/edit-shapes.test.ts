@@ -42,8 +42,6 @@ describe('the shells of later steps', () => {
             crop: [0, 0, 0, 0],
             group: null,
           },
-          mix: 1,
-          ghost: null,
         },
       ],
     };
@@ -70,7 +68,7 @@ describe('the shells of later steps', () => {
         { at: 500, gain: 1 },
       ],
       gameplay: [],
-      oneShots: [{ track: 't', at: 0, duration: 300, offset: 20, sample: 'whoosh', level }],
+      oneShots: [{ track: 't', at: 0, duration: 300, offset: 20, sample: 'failsound', level }],
       songs: [{ clipId: 's', track: 't', at: 0, duration: 1000, from: 0, speed: 'normal', level }],
       media: [],
     };
@@ -127,7 +125,7 @@ describe('the shells of later steps', () => {
       timeline: timeline(),
       output: { ...current.output, range: { start: 10_000, end: 20_000, fadeMs: 0 } },
     };
-    expect(EXPORT_JOB_VERSION).toBe(1);
+    expect(EXPORT_JOB_VERSION).toBe(2);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);
   });
 });

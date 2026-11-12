@@ -1,6 +1,6 @@
 /**
  * The property panel for a clip of the time line: whether it plays, where it lies, what is its
- * own (a card's length and style, a play's range and the transition into it, an element's style,
+ * own (a card's length and style, a play's range, an element's style,
  * options and file, a sound's gain and fades), its link, its group, its place in the drawing
  * order, and, for a picture, its transform with the keyframes and their curve. Every change is an
  * edit of the time line (or, for an element's look and file, of the layout), one step of the
@@ -37,7 +37,6 @@ import { pictureFadeRows } from './clip-fades.ts';
 import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
-import { transitionRows } from './clip-transition.ts';
 import type { PanelContext } from './context.ts';
 import { curveRows } from './curve-rows.ts';
 import { editLayout, styleRows } from './element-rows.ts';
@@ -229,10 +228,9 @@ function lengthRow(
   );
 }
 
-/** The play's own rows: its range of the beatmap, its in-point, what it costs, its transition. */
+/** The play's own rows: its range of the beatmap, its in-point, what it costs. */
 function gameplayRows(
   ctx: PanelContext,
-  place: Extract<ClipPlace, { kind: 'video' }>,
   clip: Extract<VideoClip, { kind: 'gameplay' }>,
 ): HTMLElement[] {
   const { state } = ctx;
@@ -268,7 +266,6 @@ function gameplayRows(
       }),
     ),
     ...(overlap === null ? [] : [note(overlap)]),
-    ...transitionRows(ctx, place),
   ];
 }
 
@@ -283,7 +280,7 @@ function videoRows(
   const rows: HTMLElement[] = [];
   if (clip.kind === 'scene' || clip.kind === 'fail') rows.push(lengthRow(ctx, clip));
   if (clip.kind === 'scene') {
-    rows.push(...transitionRows(ctx, place), ...sceneLookParts(state, clip.scene));
+    rows.push(...sceneLookParts(state, clip.scene));
   }
   if (clip.kind === 'fail') {
     rows.push(
@@ -304,7 +301,7 @@ function videoRows(
       ),
     );
   }
-  if (clip.kind === 'gameplay') rows.push(...gameplayRows(ctx, place, clip));
+  if (clip.kind === 'gameplay') rows.push(...gameplayRows(ctx, clip));
   rows.push(...elementRows(ctx, place, media));
   return rows;
 }

@@ -1,10 +1,9 @@
 /**
- * The buttons and readouts the studio puts in the timeline's toolbar: Undo, Redo, Preview, the
- * HUD-at-cuts select and the video's length.
+ * The buttons and readouts the studio puts in the timeline's toolbar: Undo, Redo, Preview and the
+ * video's length.
  */
 
 import { el } from '../dom.ts';
-import { Select } from '../ui/select.ts';
 import { formatTenths } from '../ui/time-format.ts';
 import type { StudioTools } from './timeline/toolbar.ts';
 import { timelineEnd } from '@ord/core/edit';
@@ -21,7 +20,7 @@ export interface StudioToolActions {
 export interface StudioToolbarParts {
   /** What the timeline's toolbar takes. */
   readonly tools: StudioTools;
-  /** The tools drawn for the state as it is (undo and redo enabled or not, the length, the HUD select). */
+  /** The tools drawn for the state as it is (undo and redo enabled or not, the length). */
   update(): void;
 }
 
@@ -40,30 +39,11 @@ export function createStudioTools(
     'play',
   );
   const length = el('span', { class: 'studio-length', attrs: { 'data-studio': 'length' } });
-  const setHud = (value: 'continue' | 'hide'): void =>
-    state.commit({ timeline: { ...state.timeline, hudContinuity: value } }, 'HUD at cuts', false);
-  const hud = new Select<'continue' | 'hide'>({
-    label: 'HUD across cuts',
-    prefix: 'HUD at cuts',
-    name: 'studio-hud',
-    small: true,
-    options: [
-      { value: 'continue', label: 'Continues' },
-      { value: 'hide', label: 'Hides' },
-    ],
-    value: state.timeline.hudContinuity,
-    onChange: setHud,
-  });
   return {
     tools: {
       undo,
       redo,
       preview,
-      hud: {
-        element: hud.element,
-        label: () => (state.timeline.hudContinuity === 'continue' ? 'Continues' : 'Hides'),
-        toggle: () => setHud(state.timeline.hudContinuity === 'continue' ? 'hide' : 'continue'),
-      },
       length,
     },
     update() {
@@ -74,7 +54,6 @@ export function createStudioTools(
       const end = timelineEnd(state.timeline);
       length.textContent = end <= 0 ? 'No video' : `Video ${formatTenths(end)}`;
       length.dataset.problem = String(end <= 0);
-      hud.setValue(state.timeline.hudContinuity);
     },
   };
 }

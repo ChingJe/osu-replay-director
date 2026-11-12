@@ -1,16 +1,14 @@
 /**
  * Time line rules: how a new time line is laid out from a play (which cards, how long, the
- * failure effect, the music of the cards, the HUD across cuts) and the transition new cuts start
- * with. A layout preset's `timeline` part keeps them; `buildEditTimeline` applies them.
+ * failure effect, the music of the cards). A layout preset's `timeline` part keeps them; `buildEditTimeline` applies them.
  */
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
-import { checkJoinTransition } from './check-clips.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
-import type { MasterBus, Transition } from './edit-timeline.ts';
+import type { MasterBus } from './edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, VOLUME_LIMITS } from './limits.ts';
-import { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
-import type { FailureStyle, HudContinuity } from './play-facts.ts';
+import { FAILURE_STYLES } from './play-facts.ts';
+import type { FailureStyle } from './play-facts.ts';
 
 /** A card: whether a new time line has it, and for how long (`SCENE_CLIP_LIMITS`). */
 export interface CardRule {
@@ -49,14 +47,6 @@ export interface TimelineRules {
   outro: { results: CardRule; music: 'continue' | 'none' };
   /** A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the results. */
   failure: { style: FailureStyle; effectMs: number };
-  hudContinuity: HudContinuity;
-  /** The transition a new cut between two plays starts with (centred, no gameplay sound to fade). */
-  transition: Transition;
-  /**
-   * The transition a new join with a card starts with (a card and a play, a failure effect and the
-   * results, two cards). Between two cards it is used centred and without the gameplay sound.
-   */
-  cardTransition: Transition;
   /** How a new time line is mixed. */
   mix: TimelineMixRules;
 }
@@ -82,14 +72,6 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
     music: 'continue',
   }),
   failure: Object.freeze({ style: 'classic', effectMs: 1500 }),
-  hudContinuity: 'continue',
-  transition: Object.freeze({ kind: 'cut' }),
-  cardTransition: Object.freeze({
-    kind: 'crossfade',
-    durationMs: 800,
-    align: 'card',
-    fadeGameplaySound: false,
-  }),
   mix: DEFAULT_MIX_RULES,
 });
 
@@ -129,15 +111,7 @@ function checkMixRules(value: unknown, path: string): void {
  * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
  */
 export function checkTimelineRules(value: unknown, path: string): void {
-  const fields = object(value, path, [
-    'intro',
-    'outro',
-    'failure',
-    'hudContinuity',
-    'transition',
-    'cardTransition',
-    'mix',
-  ]);
+  const fields = object(value, path, ['intro', 'outro', 'failure', 'mix']);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
   checkCard(intro.playerCard, `${path}.intro.playerCard`);
   checkCard(intro.beatmapCard, `${path}.intro.beatmapCard`);
@@ -148,12 +122,5 @@ export function checkTimelineRules(value: unknown, path: string): void {
   const failure = object(fields.failure, `${path}.failure`, ['style', 'effectMs']);
   oneOf(failure.style, `${path}.failure.style`, FAILURE_STYLES);
   number(failure.effectMs, `${path}.failure.effectMs`, FAIL_CLIP_LIMITS.min, FAIL_CLIP_LIMITS.max);
-  oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
-  checkJoinTransition(fields.transition, `${path}.transition`, { kind: 'play' });
-  // A card join takes the same transitions on either side of the card.
-  checkJoinTransition(fields.cardTransition, `${path}.cardTransition`, {
-    kind: 'card',
-    card: 'left',
-  });
   checkMixRules(fields.mix, `${path}.mix`);
 }

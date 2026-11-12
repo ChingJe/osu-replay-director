@@ -1,8 +1,7 @@
 /**
  * The strict check of an edit time line from outside (a project, an export job, a style
  * layout preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
- * fitting together: ids unique, clips sorted and not overlapping, joins exactly where two clips
- * that make one touch, groups of adjacent tracks of their own kind, links between a video clip and
+ * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of their own kind, links between a video clip and
  * an audio clip, references to the layout's elements and the job's files, and the limits.
  *
  * Only references are checked, never whether a file exists: a missing file draws a placeholder
@@ -15,7 +14,6 @@ import {
   checkAnimated,
   checkAudioClip,
   checkId,
-  checkJoinTransition,
   checkOpacity,
   checkPriority,
   checkRotation,
@@ -44,9 +42,6 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
-import { joinKind } from './join-kind.ts';
-import { HUD_CONTINUITY } from './play-facts.ts';
-import { trackJoins } from './transition.ts';
 
 /** Keys of a group's adjustment: video time, from the video's start to its longest. */
 const GROUP_KEY_TIMES = Object.freeze({ min: 0, max: MAX_VIDEO_MS });
@@ -71,22 +66,13 @@ export function checkMasterBus(value: unknown, path: string): void {
  * `context` (see the module's description).
  */
 export function checkEditTimeline(value: unknown, path: string, context: EditCheckContext): void {
-  const fields = object(value, path, [
-    'clockRate',
-    'video',
-    'audio',
-    'groups',
-    'links',
-    'hudContinuity',
-    'master',
-  ]);
+  const fields = object(value, path, ['clockRate', 'video', 'audio', 'groups', 'links', 'master']);
   const clockRate = number(
     fields.clockRate,
     `${path}.clockRate`,
     CLOCK_RATE_LIMITS.min,
     CLOCK_RATE_LIMITS.max,
   );
-  oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   checkMasterBus(fields.master, `${path}.master`);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
@@ -200,7 +186,7 @@ interface TrackCheck {
   clips: { count: number };
 }
 
-/** A track's own fields and clips: sorted, not overlapping, joins exactly where two clips that make one touch. */
+/** A track's own fields and clips: sorted, not overlapping. */
 function checkTrack(
   value: unknown,
   path: string,
@@ -243,17 +229,6 @@ function checkTrack(
     if (!(clip.start >= previousEnd - TIME_EPSILON)) {
       fail(`${at}.start`, 'at or after the end of the clip before it');
     }
-    if (clip.kind === 'gameplay' || clip.kind === 'scene') {
-      const touching = previous !== null && Math.abs(previousEnd - clip.start) <= TIME_EPSILON;
-      const join = touching ? joinKind(previous as VideoClip, clip) : null;
-      if (join !== null && clip.transitionIn === null) {
-        fail(`${at}.transitionIn`, `a transition: the ${previous?.kind} clip before it joins it`);
-      }
-      if (join === null && clip.transitionIn !== null) {
-        fail(`${at}.transitionIn`, 'null: no clip before it makes a join with it');
-      }
-      if (join !== null) checkJoinTransition(clip.transitionIn, `${at}.transitionIn`, join);
-    }
     previous = clip;
   });
   return fields;
@@ -279,9 +254,7 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
 }
 
 /**
- * At most `MAX_SIMULTANEOUS_PLAYS` gameplay clips drawn at once over the enabled tracks `video`
- * (a crossfade's window draws both of its clips). Counted without the two-frame rule (a window
- * under two frames counts too), which only ever counts more.
+ * At most `MAX_SIMULTANEOUS_PLAYS` gameplay clips drawn at once over the enabled tracks `video`.
  */
 function checkSimultaneousPlays(
   video: readonly VideoTrack[],
@@ -290,29 +263,11 @@ function checkSimultaneousPlays(
 ): void {
   const events: { at: number; change: number }[] = [];
   for (const track of video) {
-    const joins = trackJoins(track, clockRate, 0);
-    const after = new Map<string, number>();
-    const before = new Map<string, number>();
-    for (const join of joins.values()) {
-      // A crossfade draws both clips for the whole of its window, a play next to a card held or
-      // not. A fade through black draws one side at a time, so a play only lies outside its own
-      // time in the half of a window on the card's side that shows it (a centred one never).
-      const drawn = (outside: number): number => {
-        if (join.kind === 'crossfade') return outside;
-        if (join.kind === 'fade' && join.join.kind === 'card') {
-          return join.align === 'card' ? outside / 2 : 0;
-        }
-        return 0;
-      };
-      after.set(join.left, drawn(join.end - join.cut));
-      before.set(join.right, drawn(join.cut - join.start));
-    }
     for (const clip of track.clips) {
       if (clip.kind !== 'gameplay' || clip.disabled) continue;
-      events.push({ at: clip.start - (before.get(clip.id) ?? 0), change: 1 });
+      events.push({ at: clip.start, change: 1 });
       // Touching clips (within the tolerance) are not drawn together.
-      const end = clipEnd(clip, clockRate) + (after.get(clip.id) ?? 0) - TIME_EPSILON;
-      events.push({ at: end, change: -1 });
+      events.push({ at: clipEnd(clip, clockRate) - TIME_EPSILON, change: -1 });
     }
   }
   // Ends before starts at the same instant.

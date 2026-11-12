@@ -38,7 +38,6 @@ import type { Renaming } from './renaming.ts';
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
 import type { MenuHost } from './menus.ts';
-import type { CardDefaultOffer } from './card-default-offer.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './regions.ts';
@@ -75,7 +74,6 @@ export interface StudioTimelineConfig {
   readonly markers: MarkersContent;
   readonly breaks: readonly BreakSpan[];
   /** Makes the transition into the card-join clip `clip` the one new projects start with at their cards. */
-  makeCardDefault(clip: string): void;
   /** A click or drag on the ruler moves the playhead (video ms). */
   readonly scrub: { start(): void; move(ms: number): void; end(): void };
   /** What the studio adds to the toolbar (undo, redo, preview, the HUD at cuts, the video's length). */
@@ -124,7 +122,6 @@ export class StudioTimeline {
   private readonly pointer: PointerHost;
   private readonly menus: MenuHost;
   private readonly solo = new Set<string>();
-  private readonly defaultOffer: CardDefaultOffer;
   private pxPerMs = 0;
   private drag: Drag | null = null;
   private razor = false;
@@ -191,7 +188,6 @@ export class StudioTimeline {
     this.router = parts.router;
     this.menus = parts.menus;
     this.waveStore = parts.waveStore;
-    this.defaultOffer = parts.defaultOffer;
     this.cleanup = parts.cleanup;
   }
 
@@ -423,7 +419,6 @@ export class StudioTimeline {
       },
       selection: state.selected,
       renaming: this.renaming.id,
-      defaultOffer: this.defaultOffer.current(state),
       marks: this.marks,
       inOut: state.project.inOut,
       solo: this.solo,
@@ -591,10 +586,6 @@ export class StudioTimeline {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (button === null || button.dataset.act === undefined) return;
     if (this.keys.click(button)) return;
-    if (button.dataset.act === 'make-default') {
-      this.config.makeCardDefault(button.dataset.joinDefault!);
-      return;
-    }
     if (button.dataset.act === 'solo' && button.dataset.track) {
       this.toggleSolo(button.dataset.track);
       return;

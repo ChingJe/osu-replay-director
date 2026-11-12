@@ -15,7 +15,6 @@ import type {
   EditTimeline,
   FailClip,
   MasterBus,
-  Transition,
   Vec2,
   VideoClip,
 } from '../edit-timeline.ts';
@@ -119,7 +118,6 @@ export type TimelineEdit =
   | { op: 'link'; video: string; audio: string }
   | { op: 'unlink'; clip: string }
   | { op: 'moveIntoSync'; clips: string[] }
-  | { op: 'setTransition'; clip: string; transition: Transition }
   | { op: 'addTrack'; kind: 'video' | 'audio'; index: number; group: string | null }
   | { op: 'removeTrack'; track: string }
   /**
@@ -200,13 +198,6 @@ export interface EditContext {
   mediaLengths: ReadonlyMap<string, number>;
   /** The boxes drawn of clips whose `rect` is null (as `PlanInput.resolvedRects`). */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
-  /** The transition a new join between touching gameplay clips starts with; a cut when left out. */
-  defaultTransition?: Transition;
-  /**
-   * The transition a new join with a card starts with (see `joinKind`); a cut when left out. At a
-   * join between two cards it is used as `fitTransition` makes it fit.
-   */
-  defaultCardTransition?: Transition;
 }
 
 /**

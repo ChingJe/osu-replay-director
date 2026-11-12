@@ -1,131 +1,82 @@
 import { describe, expect, it } from 'vitest';
-import { leadEdge, tailEdge } from '../src/edit/audio-edges.ts';
+import { failTailEdge, leadEdge, tailEdge } from '../src/edit/audio-edges.ts';
 import type { Edge } from '../src/edit/audio-edges.ts';
 import { gainAt } from '../src/edit/gain-curve.ts';
-import type { EffectiveTransition } from '../src/edit/transition.ts';
-
-/** A crossfade at a join with a card (or between plays) centred on `cut`, `duration` long. */
-function crossfade(
-  join: EffectiveTransition['join'],
-  cut: number,
-  duration: number,
-  extra: Partial<EffectiveTransition> = {},
-): EffectiveTransition {
-  return {
-    left: 'l',
-    right: 'r',
-    join,
-    cut,
-    kind: 'crossfade',
-    align: 'center',
-    duration,
-    start: cut - duration / 2,
-    end: cut + duration / 2,
-    requested: duration,
-    shortened: false,
-    speed: null,
-    fadeGameplaySound: false,
-    hold: { left: 0, right: 0 },
-    ...extra,
-  };
-}
 
 const gain = (edge: Edge, t: number): number =>
   edge.curves.reduce((product, curve) => product * gainAt(curve, t), 1);
 
-const CARD_RIGHT = { kind: 'card', card: 'right' } as const;
-const CARD_LEFT = { kind: 'card', card: 'left' } as const;
-
-describe('the sound borrowed across a join', () => {
-  it('stops at the start of the sound there is before a play joined to a card', () => {
-    // The picture borrows 500 ms before its start; the sound has only 200 ms.
-    const join = crossfade(CARD_LEFT, 5000, 1000);
-    const edge = leadEdge(5000, 10_000, join, 200);
-    expect(edge.at).toBe(4800);
-    expect(gain(edge, 4799)).toBe(0);
+describe('a sound with no neighbour', () => {
+  it('fades in and out over 20 ms at its ends', () => {
+    const lead = leadEdge(5000, 10_000, 'none', 9000);
+    expect(lead.at).toBe(5000);
+    expect(gain(lead, 5000)).toBe(0);
+    expect(gain(lead, 5010)).toBeCloseTo(0.5, 9);
+    expect(gain(lead, 5020)).toBe(1);
+    const tail = tailEdge(15_000, 10_000, 'none', 9000);
+    expect(tail.at).toBe(15_000);
+    expect(gain(tail, 14_980)).toBe(1);
+    expect(gain(tail, 14_990)).toBeCloseTo(0.5, 9);
+    expect(gain(tail, 15_000)).toBe(0);
   });
 
-  it('stops at the end of the sound there is after a play joined to a card', () => {
-    const join = crossfade(CARD_RIGHT, 15_000, 1000);
-    const edge = tailEdge(15_000, 10_000, join, 150);
-    expect(edge.at).toBe(15_150);
-  });
-
-  it('borrows no more than the picture does when the sound reaches further', () => {
-    expect(leadEdge(5000, 10_000, crossfade(CARD_LEFT, 5000, 1000), 9000).at).toBe(4500);
-    expect(tailEdge(15_000, 10_000, crossfade(CARD_RIGHT, 15_000, 1000), 9000).at).toBe(15_500);
-  });
-
-  it('stops at the sound there is across a crossfade between two plays too', () => {
-    const lead = leadEdge(5000, 10_000, crossfade({ kind: 'play' }, 5000, 1000), 100);
-    expect(lead.at).toBe(4900);
-    // Cut short where the sound ends, it rises over a few ms rather than starting with a click.
-    expect(gain(lead, 4900)).toBe(0);
-    expect(gain(lead, 4905)).toBeGreaterThan(0);
-    expect(gain(lead, 4905)).toBeLessThan(gain(lead, 4925));
-    const tail = tailEdge(15_000, 10_000, crossfade({ kind: 'play' }, 15_000, 1000), 100);
-    expect(tail.at).toBe(15_100);
+  it('keeps the two fades of a sound shorter than 40 ms from passing each other', () => {
+    expect(gain(leadEdge(0, 30, 'none', 0), 15)).toBe(1);
+    expect(gain(tailEdge(30, 30, 'none', 0), 15)).toBe(1);
   });
 });
 
-describe('the fades of a sound at a join with a card', () => {
-  // The sound lies 100 ms later than the picture it follows: the fades keep to the picture's window.
-  it('rises over the window of the picture, from the cut, not from where the sound starts', () => {
-    const join = crossfade(CARD_LEFT, 5000, 800, {
-      align: 'card',
-      start: 4200,
-      end: 5000,
-      fadeGameplaySound: true,
-    });
-    const edge = leadEdge(5100, 10_000, join, 0);
-    // The rise spans the 800 ms from the cut (5000-5800), though the sound begins at 5100.
-    expect(gain(edge, 5000)).toBe(0);
-    expect(gain(edge, 5400)).toBeCloseTo(0.5, 2);
-    expect(gain(edge, 5800)).toBeCloseTo(1, 2);
+describe('a sound that continues into the next stretch of its source', () => {
+  it('has no fade at the join', () => {
+    expect(leadEdge(5000, 10_000, 'continuous', 0)).toEqual({ at: 5000, curves: [] });
+    expect(tailEdge(15_000, 10_000, 'continuous', 0)).toEqual({ at: 15_000, curves: [] });
+  });
+});
+
+describe('a sound crossed over with another stretch of the play', () => {
+  it('borrows 20 ms from the other side of the cut in equal power', () => {
+    const lead = leadEdge(5000, 10_000, 'cut', 9000);
+    expect(lead.at).toBe(4980);
+    expect(gain(lead, 4980)).toBeCloseTo(0, 6);
+    expect(gain(lead, 5000)).toBeCloseTo(Math.SQRT1_2, 9);
+    expect(gain(lead, 5020)).toBeCloseTo(1, 9);
+    const tail = tailEdge(15_000, 10_000, 'cut', 9000);
+    expect(tail.at).toBe(15_020);
+    expect(gain(tail, 14_980)).toBeCloseTo(1, 9);
+    expect(gain(tail, 15_000)).toBeCloseTo(Math.SQRT1_2, 9);
+    expect(gain(tail, 15_020)).toBeCloseTo(0, 6);
   });
 
-  it('falls over the window of the picture, ending at the cut', () => {
-    const join = crossfade(CARD_RIGHT, 15_000, 800, {
-      align: 'card',
-      start: 15_000,
-      end: 15_800,
-      fadeGameplaySound: true,
-    });
-    const edge = tailEdge(14_900, 10_000, join, 0);
-    expect(gain(edge, 14_200)).toBeCloseTo(1, 2);
-    expect(gain(edge, 14_600)).toBeCloseTo(0.5, 2);
-    expect(gain(edge, 15_000)).toBe(0);
+  it('stops at the start of the sound there is before the clip', () => {
+    const edge = leadEdge(5000, 10_000, 'cut', 5);
+    expect(edge.at).toBe(4995);
+    expect(gain(edge, 4995)).toBe(0);
+    // Cut short where the sound begins, it rises over a few ms rather than starting with a click.
+    expect(gain(edge, 4999)).toBeLessThan(gain(edge, 5000));
   });
 
-  it('keeps to the cut for a fade through black as well', () => {
-    const lead = leadEdge(
-      5100,
-      10_000,
-      crossfade(CARD_LEFT, 5000, 800, {
-        kind: 'fade',
-        align: 'card',
-        start: 4200,
-        end: 5000,
-        fadeGameplaySound: true,
-      }),
-      0,
-    );
-    expect(gain(lead, 5200)).toBeCloseTo(0.5, 2);
-    expect(gain(lead, 5400)).toBeCloseTo(1, 2);
-    const tail = tailEdge(
-      14_900,
-      10_000,
-      crossfade(CARD_RIGHT, 15_000, 800, {
-        kind: 'fade',
-        align: 'card',
-        start: 15_000,
-        end: 15_800,
-        fadeGameplaySound: true,
-      }),
-      0,
-    );
-    expect(gain(tail, 14_600)).toBeCloseTo(1, 2);
-    expect(gain(tail, 14_800)).toBeCloseTo(0.5, 2);
-    expect(gain(tail, 15_000)).toBe(0);
+  it('stops at the end of the sound there is after the clip', () => {
+    const edge = tailEdge(15_000, 10_000, 'cut', 8);
+    expect(edge.at).toBe(15_008);
+    expect(gain(edge, 15_008)).toBe(0);
+  });
+
+  it('borrows nothing where the play has nothing before or after', () => {
+    expect(leadEdge(5000, 10_000, 'cut', 0).at).toBe(5000);
+    expect(tailEdge(15_000, 10_000, 'cut', 0).at).toBe(15_000);
+  });
+});
+
+describe('a sound that flows into the failure effect', () => {
+  it('goes straight on for a freeze', () => {
+    expect(failTailEdge(5000, 'freeze', 40)).toEqual({ at: 5000, curves: [] });
+  });
+
+  it('plays on 40 ms into a classic failure, falling linearly', () => {
+    const edge = failTailEdge(5000, 'classic', 40);
+    expect(edge.at).toBe(5040);
+    expect(gain(edge, 5000)).toBe(1);
+    expect(gain(edge, 5020)).toBeCloseTo(0.5, 9);
+    expect(gain(edge, 5040)).toBe(0);
   });
 });
