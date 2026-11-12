@@ -5,7 +5,7 @@
  */
 
 import { beatmapTempo, circleRadius, clockRate, lastObjectEnd, rankOfGrade } from '@ord/core';
-import type { Game, SceneData } from '@ord/core';
+import type { Game, Replay, SceneData } from '@ord/core';
 import type { SceneDataInput } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
 
@@ -45,7 +45,7 @@ export function playSceneInput(loaded: {
       lengthMs: (last - first) / rate,
       backgroundUrl: data.backgroundUrl,
     },
-    play: playResult(result, {
+    play: playResult(result, replay, {
       client: rules.client,
       mods: [...rules.mods],
       failed:
@@ -60,14 +60,28 @@ export function playSceneInput(loaded: {
   };
 }
 
+/**
+ * The score the results show: the one the replay's header records, as the game that played it
+ * showed it, when the file has one; else the run's own total. The run's total can differ from the
+ * game's by a few points in a long play (the HUD's running total is the run's); the header is the
+ * play's own score.
+ */
+export function resultScore(
+  replay: Pick<Replay, 'score'> | null,
+  game: Pick<Game, 'score'>,
+): number {
+  return replay !== null && replay.score > 0 ? replay.score : game.score;
+}
+
 /** The result of the run (`game` at its end). */
 function playResult(
   game: Game,
+  replay: Pick<Replay, 'score'> | null,
   rest: Pick<SceneData['play'], 'client' | 'mods' | 'failed'>,
 ): SceneDataInput['play'] {
   return {
     ...rest,
-    score: game.score,
+    score: resultScore(replay, game),
     accuracy: game.accuracy,
     maxCombo: game.maxCombo,
     counts: game.counts,
