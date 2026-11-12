@@ -8,12 +8,13 @@ import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { PANEL, confirmImportPanel, openImportPanel } from './media-panel.ts';
+import { canToneMap, withFfmpegFound, withoutZscale } from './ffmpeg-tools.ts';
+import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -101,6 +102,14 @@ beforeAll(async () => {
   await page.click('[data-tab="media"]');
 }, 120_000);
 
+// A test that failed must not leave the import panel over the page, or ffmpeg hidden from the
+// app, for the tests after it.
+afterEach(async () => {
+  if (!page) return;
+  await closeOpenDialogs(page);
+  await withFfmpegFound(page);
+});
+
 afterAll(async () => {
   await launched?.close();
 });
@@ -156,13 +165,23 @@ describeWithFfmpeg('Add file and the import panel', () => {
     });
 
     it("explains why a phone's HDR movie is converted, and converts it with the choices made", async () => {
+      // ORD_E2E_NO_ZSCALE=1 runs this on a build without tone mapping, as on a computer whose
+      // ffmpeg lacks zscale.
+      const forced = process.env.ORD_E2E_NO_ZSCALE === '1';
+      if (forced) {
+        expect(await withoutZscale(launched, path.join(launched.tempDir, 'no-zscale'))).toBe(true);
+      }
+      const toneMaps = await canToneMap(page);
+      if (forced) expect(toneMaps).toBe(false);
       await openImportPanel(launched, [sample('iphone-hlg.mov')]);
       const card = page.locator(`${PANEL} [data-verdict-card]`);
       expect(await card.getAttribute('data-verdict-card')).toBe('convert');
       const text = (await card.textContent()) ?? '';
       expect(text).toContain('Needs conversion');
       expect(text).toContain('HEVC');
-      expect(text).toContain('tone mapped');
+      // The card says what this ffmpeg can do with the colors of an HDR movie.
+      if (toneMaps) expect(text).toContain('tone mapped');
+      else expect(text).toContain('cannot tone map HDR');
       expect(text).toContain('Rotation applied');
       expect(text).toContain('Frame rate made constant');
       expect(text).toContain('H.264 SDR MP4');
@@ -184,6 +203,25 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="converted"]`);
       await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="copied"]`);
     });
+
+    it.skipIf(process.platform === 'win32')(
+      'warns that the colors will look washed out when this ffmpeg cannot tone map',
+      async () => {
+        expect(
+          await withoutZscale(launched, path.join(launched.tempDir, 'no-zscale-warning')),
+        ).toBe(true);
+        try {
+          await openImportPanel(launched, [sample('hevc-pq.mp4')]);
+          const card = page.locator(`${PANEL} [data-verdict-card]`);
+          expect(await card.getAttribute('data-verdict-card')).toBe('convert');
+          expect(await card.textContent()).toContain(
+            'This ffmpeg cannot tone map HDR, so the colors will look washed out after the conversion.',
+          );
+        } finally {
+          await closeOpenDialogs(page);
+        }
+      },
+    );
 
     it('says what stops a file that has to be converted when there is no ffmpeg, and checks again', async () => {
       await withoutFfmpeg();
