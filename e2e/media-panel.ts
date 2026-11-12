@@ -34,3 +34,24 @@ export async function putRowOnTimeline(page: Page, name: string): Promise<void> 
   await row.hover();
   await row.locator('[data-media-use]').click();
 }
+
+/**
+ * Closes every dialog still open (the import panel, a relink or removal question…), so a test
+ * that failed halfway cannot leave one over the page for the tests after it. Escape is tried
+ * first, then the dialog's own close button; a dialog that refuses to close is left alone.
+ */
+export async function closeOpenDialogs(page: Page): Promise<void> {
+  const open = page.locator('dialog[open]');
+  for (let attempt = 0; attempt < 6 && (await open.count()) > 0; attempt++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    if ((await open.count()) === 0) return;
+    await open
+      .last()
+      .locator('.dialog__head button')
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(150);
+  }
+}

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { frameTime } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { withLayout } from './edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -27,6 +27,7 @@ import {
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { closeOpenDialogs } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -189,6 +190,11 @@ beforeAll(async () => {
   );
   await openStudio(launched);
 }, 180_000);
+
+// A test that failed must not leave a dialog over the page for the tests after it.
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
 
 afterAll(async () => {
   await launched?.close();

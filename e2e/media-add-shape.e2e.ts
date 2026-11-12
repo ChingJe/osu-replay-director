@@ -7,11 +7,12 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { closeOpenDialogs } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -74,6 +75,11 @@ beforeAll(async () => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.click('[data-tab="media"]');
 }, 120_000);
+
+// A test that failed must not leave a dialog over the page for the tests after it.
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
 
 afterAll(async () => {
   await launched?.close();

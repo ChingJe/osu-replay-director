@@ -10,10 +10,11 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { closeOpenDialogs } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
@@ -113,6 +114,11 @@ beforeAll(async () => {
   );
   await page.click('[data-tab="media"]');
 }, 120_000);
+
+// A test that failed must not leave a dialog over the page for the tests after it.
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
 
 afterAll(async () => {
   // Already closed when the real-trash test ran (only one Electron is open at a time).

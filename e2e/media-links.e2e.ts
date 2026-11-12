@@ -8,11 +8,17 @@
 import { copyFile, mkdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { PANEL, confirmImportPanel, openImportPanel, putRowOnTimeline } from './media-panel.ts';
+import {
+  PANEL,
+  closeOpenDialogs,
+  confirmImportPanel,
+  openImportPanel,
+  putRowOnTimeline,
+} from './media-panel.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
@@ -67,6 +73,11 @@ beforeAll(async () => {
   await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'), original);
   await aged(original);
 }, 120_000);
+
+// A test that failed must not leave a dialog over the page for the tests after it.
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
 
 afterAll(async () => {
   await launched?.close();
