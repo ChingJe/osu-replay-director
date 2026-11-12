@@ -12,13 +12,7 @@
  */
 
 import { CanvasTextMetrics, Text } from 'pixi.js';
-import {
-  FONT_ROLES,
-  formatAccuracyFloor,
-  formatTemplate,
-  gradeLetter,
-  statusToken,
-} from '@ord/core';
+import { FONT_ROLES, formatAccuracy, formatTemplate, gradeLetter, statusToken } from '@ord/core';
 import type { ComponentTheme, FontId, LayoutRect, OptionValues, TextValues } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { videoFontFamily } from './font.ts';
@@ -30,7 +24,7 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   const sources = state.widgetSources ?? null;
   const frame = state.widgets ?? null;
   const values: Record<string, string> = { ...sources?.playText };
-  values.acc = formatAccuracyFloor(state.accuracy);
+  values.acc = formatAccuracy(state.accuracy, state.client);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);
   // As the thumbnail's: FC, or the misses so far.

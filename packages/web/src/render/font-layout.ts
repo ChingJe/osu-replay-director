@@ -1,5 +1,8 @@
 /** Layout of text made of skin font sprites (`default-0`, `score-comma`, ...). */
 
+import { formatAccuracy } from '@ord/core';
+import type { RulesClient } from '@ord/core';
+
 /** File name suffix of a character in a skin font, or null when fonts cannot show it. */
 export function glyphSuffix(char: string): string | null {
   if (char >= '0' && char <= '9') return char;
@@ -53,13 +56,11 @@ export function layoutGlyphs(
 const SCORE_DIGITS = 8;
 
 /**
- * Formats the accuracy as stable's HUD does: two decimals and a percent sign, rounded to the
- * nearest hundredth (stable formats the value as `0.00`, so 99.996% shows as 100.00%). This is
- * the skin's counter, so it follows stable on purpose; the app's own text rounds down as
- * osu!lazer does (`formatAccuracyFloor` in core).
+ * Formats the accuracy of the skin's counter: two decimals and a percent sign, written as the
+ * play's client writes it (stable to the nearest hundredth, lazer rounded down).
  */
-export function formatAccuracy(accuracy: number): string {
-  return `${(Math.min(1, Math.max(0, accuracy)) * 100).toFixed(2)}%`;
+export function formatSkinAccuracy(accuracy: number, client: RulesClient): string {
+  return `${formatAccuracy(accuracy, client)}%`;
 }
 
 /** Formats the score zero-padded to eight digits. */

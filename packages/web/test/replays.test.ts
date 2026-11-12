@@ -3,7 +3,7 @@ import { clockRate } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/playback/replay-source.ts';
 import { importSummary } from '../src/messages.ts';
-import { formatAccuracy } from '../src/shell/library-parts.ts';
+import { formatAccuracyPercent } from '../src/shell/library-parts.ts';
 import {
   formatReplayDate,
   modsWithSpeed,
@@ -35,10 +35,12 @@ function replay(overrides: Partial<ReplayInfo> = {}): ReplayInfo {
 describe('describing a replay', () => {
   it('formats the accuracy as the game does', () => {
     // (300*90 + 100*6 + 50*2) / (300*100) = 27700 / 30000
-    expect(formatAccuracy(27_700 / 30_000)).toBe('92.33%');
-    expect(formatAccuracy(1)).toBe('100.00%');
-    // Rounded down, never up to a better accuracy.
-    expect(formatAccuracy(0.99999)).toBe('99.99%');
+    expect(formatAccuracyPercent(27_700 / 30_000, 'lazer')).toBe('92.33%');
+    expect(formatAccuracyPercent(1, 'stable')).toBe('100.00%');
+    // Lazer rounds down, never up to a better accuracy; stable to the nearest hundredth.
+    expect(formatAccuracyPercent(0.99999, 'lazer')).toBe('99.99%');
+    expect(formatAccuracyPercent(0.97718, 'stable')).toBe('97.72%');
+    expect(formatAccuracyPercent(0.97718, 'lazer')).toBe('97.71%');
   });
 
   it('shows the mods without Classic, NM for none', () => {

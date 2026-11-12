@@ -19,6 +19,7 @@ import type {
   LayoutRect,
   ProcessedBeatmap,
   Rgb,
+  RulesClient,
   SliderState,
   VideoLayout,
   WidgetFrame,
@@ -117,6 +118,11 @@ export interface HudState {
   videoTime?: number;
   /** 0-1; shown as a percentage with two decimals. */
   accuracy: number;
+  /**
+   * The client of the play: the one whose way of writing an accuracy (stable rounds to the nearest
+   * hundredth, lazer down) every accuracy the HUD shows follows, the play's and the leaderboard's.
+   */
+  client: RulesClient;
   /** 0-1. */
   health: number;
   /** Whether the skip button is shown. */

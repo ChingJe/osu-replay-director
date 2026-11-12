@@ -497,6 +497,7 @@ describe('the video element', () => {
     combo: 0,
     maxCombo: 0,
     accuracy: 1,
+    client: 'lazer',
     health: 1,
     showSkip: false,
     countdown: null,

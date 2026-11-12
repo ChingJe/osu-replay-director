@@ -25,7 +25,7 @@ import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
-import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
+import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 
@@ -410,7 +410,8 @@ export class LeaderboardTab {
             : el('span', { class: 'leaderboard__country faint', text: score.user.countryCode }),
         ]),
         modBadges(score.mods),
-        el('span', { class: 'r', text: formatAccuracy(score.accuracy) }),
+        // The website's accuracies are lazer's (its statistics count slider ticks and ends).
+        el('span', { class: 'r', text: formatAccuracyPercent(score.accuracy, 'lazer') }),
         el('span', { class: 'r combo', text: `${score.maxCombo.toLocaleString('en-US')}x` }),
         el('span', {
           class: `r miss${statistics.miss > 0 ? ' bad' : ''}`,

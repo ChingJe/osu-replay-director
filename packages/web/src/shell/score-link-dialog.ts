@@ -19,7 +19,7 @@ import { icon } from '../ui/icons.ts';
 import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
 import { statusText, websiteLink } from './leaderboard-tab.ts';
-import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
+import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 
@@ -232,7 +232,7 @@ function scoreCard({ score, beatmap }: ScoreLinkPreview): HTMLElement {
       text: `mapped by ${beatmap.creator} · ${statusText(beatmap.status)}`,
     }),
     el('div', { class: 'detail__stats score-link__stats' }, [
-      fact('Accuracy', formatAccuracy(score.accuracy)),
+      fact('Accuracy', formatAccuracyPercent(score.accuracy, 'lazer')),
       fact('Combo', `${score.maxCombo.toLocaleString('en-US')}x`),
       fact('Miss', String(score.statistics.miss)),
       fact('pp', formatPp(score.pp)),

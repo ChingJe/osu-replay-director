@@ -6,7 +6,7 @@
 
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { AppliedMod } from '../mods.ts';
-import { formatAccuracyFloor, replayAccuracy } from '../grades.ts';
+import { formatAccuracy, replayAccuracy } from '../grades.ts';
 import { localDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
@@ -64,7 +64,7 @@ export function playFileNameValues(
     player: replay.playerName ?? 'Unknown player',
     ...beatmap,
     mods: modsToken(replay.mods),
-    acc: formatAccuracyFloor(replayAccuracy(replay)),
+    acc: formatAccuracy(replayAccuracy(replay), replay.client),
     pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
     date: localDateToken(replay.timestamp),
     range: '',

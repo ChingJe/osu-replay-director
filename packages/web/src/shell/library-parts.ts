@@ -4,8 +4,8 @@
  * (a star rating still being computed, a pp value) show as "—".
  */
 
-import { formatAccuracyFloor, gradeLetter } from '@ord/core';
-import type { AppliedMod, ReplayRank } from '@ord/core';
+import { formatAccuracy, gradeLetter } from '@ord/core';
+import type { AppliedMod, ReplayRank, RulesClient } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { icon } from '../ui/icons.ts';
@@ -97,9 +97,9 @@ export function modBadges(mods: readonly AppliedMod[]): HTMLElement {
   );
 }
 
-/** `98.76%`: two decimals, rounded down as the game shows it. */
-export function formatAccuracy(accuracy: number): string {
-  return `${formatAccuracyFloor(accuracy)}%`;
+/** `98.76%`: two decimals, written as the game of `client` shows it (see `formatAccuracy` in core). */
+export function formatAccuracyPercent(accuracy: number, client: RulesClient): string {
+  return `${formatAccuracy(accuracy, client)}%`;
 }
 
 /** `312.4` pp, or "—". */

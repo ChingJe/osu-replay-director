@@ -166,6 +166,7 @@ const BASE: HudState = {
   score: 6_412_830,
   combo: 412,
   accuracy: 0.9842,
+  client: 'lazer',
   health: 1,
   showSkip: false,
   countdown: null,

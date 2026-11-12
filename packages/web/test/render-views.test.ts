@@ -89,6 +89,7 @@ describe('the HUD', () => {
     score: 1000,
     combo: 12,
     accuracy: 1,
+    client: 'lazer',
     health: 1,
     showSkip: true,
     countdown: { remainingSeconds: 3, progress: 0.5, alpha: 1 },

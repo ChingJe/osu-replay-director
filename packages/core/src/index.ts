@@ -133,7 +133,7 @@ export { approximateMods, createRules, unsupportedMods, unverifiedMods } from '.
 export { computeGrade } from './rules/stable/scoring.ts';
 export {
   REPLAY_RANKS,
-  formatAccuracyFloor,
+  formatAccuracy,
   gradeLetter,
   isReplayRank,
   rankOfGrade,

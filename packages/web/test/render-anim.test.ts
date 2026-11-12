@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HitObject } from '@ord/core';
 import type { PointJudgement } from '../src/render/types.ts';
-import { formatAccuracy, formatScore } from '../src/render/font-layout.ts';
+import { formatScore, formatSkinAccuracy } from '../src/render/font-layout.ts';
 import {
   VIEW_LEAD_TIME,
   aliveRange,
@@ -680,9 +680,10 @@ describe('HUD text', () => {
     expect(formatScore(1234.6)).toBe('00001235');
     expect(formatScore(123456789)).toBe('123456789');
     expect(formatScore(-5)).toBe('00000000');
-    expect(formatAccuracy(1)).toBe('100.00%');
-    expect(formatAccuracy(0.98765)).toBe('98.77%');
-    expect(formatAccuracy(0)).toBe('0.00%');
-    expect(formatAccuracy(2)).toBe('100.00%');
+    expect(formatSkinAccuracy(1, 'stable')).toBe('100.00%');
+    expect(formatSkinAccuracy(0.98765, 'stable')).toBe('98.77%');
+    expect(formatSkinAccuracy(0.98765, 'lazer')).toBe('98.76%');
+    expect(formatSkinAccuracy(0, 'stable')).toBe('0.00%');
+    expect(formatSkinAccuracy(2, 'lazer')).toBe('100.00%');
   });
 });

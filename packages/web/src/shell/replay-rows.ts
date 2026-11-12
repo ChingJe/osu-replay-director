@@ -9,7 +9,13 @@ import type { IndexedReplay } from '../library/library-index.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
-import { failedTag, formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
+import {
+  failedTag,
+  formatAccuracyPercent,
+  formatPp,
+  gradeBadge,
+  modBadges,
+} from './library-parts.ts';
 import { formatReplayDate, playerLabel } from '../library/replay-model.ts';
 import { replayBadges } from './source-badges.ts';
 
@@ -82,7 +88,7 @@ export function replayRows(
           failedTag(replay),
         ]),
         modBadges(info.mods),
-        el('span', { class: 'r', text: formatAccuracy(replay.accuracy) }),
+        el('span', { class: 'r', text: formatAccuracyPercent(replay.accuracy, info.client) }),
         el('span', { class: 'r combo', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
         el('span', { class: `r miss${miss > 0 ? ' bad' : ''}`, text: String(miss) }),
         withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,

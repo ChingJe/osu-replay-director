@@ -146,7 +146,7 @@ describe('sceneText', () => {
     expect(bpm(200, 180, 270)).toBe('180–270');
   });
 
-  it('rounds numbers and keeps accuracy rounded down', () => {
+  it('rounds numbers and rounds a lazer accuracy down', () => {
     const data = edited(ONLINE, (copy) => {
       copy.play.score = 999.5;
       copy.play.pp = 0.4;
@@ -154,6 +154,7 @@ describe('sceneText', () => {
       copy.beatmap.cs = 9.5;
       copy.beatmap.ar = 10;
       copy.beatmap.od = 8.125;
+      copy.play.client = 'lazer';
       copy.play.accuracy = 0.29;
     });
     expect(sceneText(data, 'play.score')).toBe('1,000');
@@ -166,11 +167,30 @@ describe('sceneText', () => {
     expect(
       sceneText(
         edited(ONLINE, (copy) => {
+          copy.play.client = 'lazer';
           copy.play.accuracy = 0.99999;
         }),
         'play.accuracy',
       ),
     ).toBe('99.99%');
+  });
+
+  it('writes the accuracies as the play’s client does', () => {
+    // 1144 300s, 36 100s and 3 misses: 97.7176…%.
+    const samplePlay = (1144 * 300 + 36 * 100) / (1183 * 300);
+    const accuracyIn = (client: 'stable' | 'lazer', field: 'play.accuracy' | 'player.accuracy') =>
+      sceneText(
+        edited(ONLINE, (copy) => {
+          copy.play.client = client;
+          copy.play.accuracy = samplePlay;
+          if (copy.player.online) copy.player.online.accuracy = samplePlay;
+        }),
+        field,
+      );
+    expect(accuracyIn('stable', 'play.accuracy')).toBe('97.72%');
+    expect(accuracyIn('lazer', 'play.accuracy')).toBe('97.71%');
+    expect(accuracyIn('stable', 'player.accuracy')).toBe('97.72%');
+    expect(accuracyIn('lazer', 'player.accuracy')).toBe('97.71%');
   });
 
   it('has no text for missing values', () => {

@@ -47,6 +47,7 @@ const STATE: HudState = {
   score: 123456,
   combo: 12,
   accuracy: 0.98765,
+  client: 'lazer',
   health: 1,
   showSkip: false,
   countdown: null,
@@ -255,12 +256,13 @@ describe("the widgets' score, accuracy and combo", () => {
     expect(formatWidgetScore(123_456_789)).toBe('123456789');
   });
 
-  it('rounds the accuracy down to two decimals', () => {
-    expect(formatWidgetAccuracy(1)).toBe('100.00%');
-    expect(formatWidgetAccuracy(0.99999)).toBe('99.99%');
-    expect(formatWidgetAccuracy(0.98765)).toBe('98.76%');
-    expect(formatWidgetAccuracy(0.29)).toBe('29.00%');
-    expect(formatWidgetAccuracy(0)).toBe('0.00%');
+  it('writes the accuracy with two decimals as the play’s client does', () => {
+    expect(formatWidgetAccuracy(1, 'lazer')).toBe('100.00%');
+    expect(formatWidgetAccuracy(0.99999, 'lazer')).toBe('99.99%');
+    expect(formatWidgetAccuracy(0.98765, 'lazer')).toBe('98.76%');
+    expect(formatWidgetAccuracy(0.98765, 'stable')).toBe('98.77%');
+    expect(formatWidgetAccuracy(0.29, 'lazer')).toBe('29.00%');
+    expect(formatWidgetAccuracy(0, 'stable')).toBe('0.00%');
   });
 
   it('puts the x of the combo after its digits', () => {

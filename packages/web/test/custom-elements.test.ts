@@ -98,6 +98,7 @@ const STATE: HudState = {
   combo: 12,
   maxCombo: 345,
   accuracy: 0.98765,
+  client: 'lazer',
   health: 1,
   showSkip: false,
   countdown: null,
@@ -334,6 +335,8 @@ describe('the text the user adds', () => {
     expect(
       liveTextValues({ ...state, judgements: { ...state.judgements, countMiss: 0 } }).status,
     ).toBe('FC');
+    // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
+    expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
     const text = new CustomText(CLASSIC_THEME, {
       text: '{player} | {acc}% {{pp}} {unknown} {date}{beatmap_url}',
       size: 40,

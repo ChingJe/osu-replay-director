@@ -8,6 +8,7 @@ import type { ReplayInfo, ReplayRank } from './api-library.ts';
 import type { HitCounts } from './rules/results.ts';
 import { accuracy } from './rules/stable/scoring.ts';
 import type { Grade } from './rules/types.ts';
+import type { RulesClient } from './types.ts';
 
 /** Every grade, best first: XH and SH are the silver SS and S (with HD or FL); F is a failed play. */
 export const REPLAY_RANKS: readonly ReplayRank[] = Object.freeze([
@@ -81,11 +82,24 @@ export function replayAccuracy(info: Pick<ReplayInfo, 'counts' | 'accuracy'>): n
 const FLOOR_SLACK = 1e-9;
 
 /**
- * A 0–1 accuracy as a percentage with two decimals, rounded down as osu!lazer shows it (99.999%
- * is `99.99`, never `100.00`), without the percent sign: `98.76`. Values outside 0–1 are
- * clamped.
+ * A 0–1 accuracy as a percentage with two decimals, without the percent sign (`98.76`), the way
+ * the game of the play's `client` shows it. Values outside 0–1 are clamped.
+ *
+ * - osu!lazer rounds down, so that 99.999% never reads 100.00% beside a grade that needs the
+ *   whole number: this follows `FormatUtils.FormatAccuracy` of osu!lazer
+ *   (osu.Game/Utils/FormatUtils.cs, MIT licence, Copyright (c) ppy Pty Ltd), which floors the
+ *   fraction to four decimal digits.
+ * - osu! stable shows the value to the nearest hundredth (its results screen and its counter
+ *   format the percentage as `0.00`), so 97.718% is `97.72`, and 99.996% is `100.00`. A tie
+ *   (99.995%) goes up: the value is taken to 15 significant digits first, as .NET's custom
+ *   number formats do, so floating-point error does not decide it.
  */
-export function formatAccuracyFloor(value: number): string {
-  const hundredths = Math.floor(Math.min(1, Math.max(0, value)) * 10_000 + FLOOR_SLACK);
+export function formatAccuracy(value: number, client: RulesClient): string {
+  const clamped = Math.min(1, Math.max(0, value));
+  if (client === 'stable') {
+    const hundredths = Math.round(Number((clamped * 10_000).toPrecision(15)));
+    return (hundredths / 100).toFixed(2);
+  }
+  const hundredths = Math.floor(clamped * 10_000 + FLOOR_SLACK);
   return (hundredths / 100).toFixed(2);
 }

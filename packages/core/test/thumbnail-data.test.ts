@@ -168,7 +168,7 @@ describe('the data of the library', () => {
       mapper: 'Kaelin',
       stars: '6.18',
       mods: 'HR',
-      acc: '99.00',
+      acc: '99.01',
       pp: '612',
       combo: '77',
       misses: '1',

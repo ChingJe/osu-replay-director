@@ -1,8 +1,7 @@
 /** The accuracy, below the score. */
 
 import { Container } from 'pixi.js';
-import { clamp01 } from '../anim/easing.ts';
-import { formatAccuracy } from '../font-layout.ts';
+import { formatSkinAccuracy } from '../font-layout.ts';
 import type { GlyphMap } from '../skin-textures.ts';
 import { SpriteText, spriteTextSize } from '../sprite-text.ts';
 import type { SpriteTextOptions } from '../sprite-text.ts';
@@ -16,8 +15,8 @@ export class AccuracyCounter implements HudElement {
   readonly display = new Container();
   private readonly text: SpriteText;
   private readonly scoreFont: GlyphMap;
-  /** Accuracy in hundredths of a percent, as last shown. */
-  private shown = -1;
+  /** The text last shown. */
+  private shown = '';
   /** The score the accuracy was placed below. */
   private placedFor = -1;
   private frameWidth = 0;
@@ -35,7 +34,7 @@ export class AccuracyCounter implements HudElement {
       fixedWidthDigits: true,
     };
     this.text = new SpriteText(options);
-    const size = spriteTextSize(options, formatAccuracy(1));
+    const size = spriteTextSize(options, formatSkinAccuracy(1, 'lazer'));
     this.size = { width: size.width * ACCURACY_SCALE, height: size.height * ACCURACY_SCALE };
     this.text.container.scale.set(ACCURACY_SCALE);
     this.display.addChild(this.text.container);
@@ -57,10 +56,10 @@ export class AccuracyCounter implements HudElement {
   update(state: Readonly<HudState>): void {
     const score = shownScore(state.score);
     if (score !== this.placedFor) this.place(score);
-    const accuracy = Math.round(clamp01(state.accuracy) * 10000);
-    if (accuracy === this.shown) return;
-    this.shown = accuracy;
-    this.text.setText(formatAccuracy(state.accuracy));
+    const text = formatSkinAccuracy(state.accuracy, state.client);
+    if (text === this.shown) return;
+    this.shown = text;
+    this.text.setText(text);
   }
 
   /** Below the score: how far down depends on the digits the score shows. */

@@ -84,7 +84,7 @@ export class AccuracySmall extends SmallText {
   }
 
   protected content(state: Readonly<HudState>): string {
-    return formatWidgetAccuracy(state.accuracy);
+    return formatWidgetAccuracy(state.accuracy, state.client);
   }
 }
 

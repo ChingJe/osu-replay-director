@@ -229,6 +229,7 @@ export class PlaybackSession {
         score: 0,
         combo: 0,
         accuracy: 1,
+        client: this.engine.rules.client,
         health: 1,
         showSkip: false,
         countdown: null,

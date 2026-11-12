@@ -103,6 +103,7 @@ const BASE: HudState = {
   score: 0,
   combo: 0,
   accuracy: 1,
+  client: 'lazer',
   health: 1,
   showSkip: false,
   countdown: null,

@@ -10,7 +10,7 @@
 
 import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
-import { formatAccuracyFloor, gradeLetter } from '@ord/core';
+import { formatAccuracy, gradeLetter } from '@ord/core';
 import type { ComponentTheme, LeaderboardRow, WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { gradeColour } from '../grade-colors.ts';
@@ -110,7 +110,7 @@ export class CardBoard extends InfoWidget {
       setText(view.name, shortName(row.username));
       setText(
         view.detail,
-        labelCase(this.look, `#${row.rank} · ${formatAccuracyFloor(row.accuracy)}%`),
+        labelCase(this.look, `#${row.rank} · ${formatAccuracy(row.accuracy, state.client)}%`),
       );
       showBoardValue(view.value, view.unit, row, order, 3);
     });

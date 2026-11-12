@@ -111,6 +111,7 @@ const STATE: HudState = {
   score: 1000,
   combo: 10,
   accuracy: 0.98,
+  client: 'lazer',
   health: 1,
   showSkip: false,
   countdown: null,

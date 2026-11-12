@@ -9,7 +9,7 @@
 
 import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js';
 import { clamp01 } from '../anim/easing.ts';
-import { formatAccuracy } from '../font-layout.ts';
+import { formatSkinAccuracy } from '../font-layout.ts';
 import type { GlyphMap } from '../skin-textures.ts';
 import { SpriteText } from '../sprite-text.ts';
 import type { HudState, SongProgressState } from '../types.ts';
@@ -115,7 +115,7 @@ export class SongProgressPie implements HudElement {
       originY: 0,
       fixedWidthDigits: true,
     });
-    reference.setText(formatAccuracy(PIE_REFERENCE_ACCURACY));
+    reference.setText(formatSkinAccuracy(PIE_REFERENCE_ACCURACY, 'lazer'));
     this.reference = { width: reference.width, height: reference.height };
     reference.container.destroy({ children: true });
     this.frame.anchor.set(0.5);

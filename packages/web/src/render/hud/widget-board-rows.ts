@@ -15,7 +15,8 @@
 
 import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
-import { formatAccuracyFloor, gradeLetter } from '@ord/core';
+import { formatAccuracy, gradeLetter } from '@ord/core';
+import type { RulesClient } from '@ord/core';
 import type { ComponentTheme, LeaderboardOrder, LeaderboardRow, WidgetFrame } from '@ord/core';
 import type { AssetMedia } from '../media/asset-media.ts';
 import type { HudState } from '../types.ts';
@@ -275,7 +276,7 @@ export class AvatarBoard extends RowBoard {
       const row = board.rows[index];
       view.box.visible = row !== undefined;
       if (row === undefined) return;
-      this.showRow(view, row, board.order);
+      this.showRow(view, row, board.order, state.client);
       // The picture in place of the stand-in, when the player has one.
       const shown = view.picture?.show(this.pictures.textureOf(state, row.userId, time)) ?? false;
       if (view.avatar !== null) view.avatar.visible = !shown;
@@ -289,7 +290,12 @@ export class AvatarBoard extends RowBoard {
     super.destroy();
   }
 
-  private showRow(view: AvatarRow, row: LeaderboardRow, order: LeaderboardOrder): void {
+  private showRow(
+    view: AvatarRow,
+    row: LeaderboardRow,
+    order: LeaderboardOrder,
+    client: RulesClient,
+  ): void {
     view.live.visible = row.live;
     setText(view.rank, String(row.rank).padStart(2, '0'));
     if (view.avatar !== null) view.avatar.tint = placeholderTone(row.username);
@@ -307,6 +313,6 @@ export class AvatarBoard extends RowBoard {
       );
     }
     showBoardValue(view.value, view.unit, row, order, 3);
-    setText(view.accuracy, `${formatAccuracyFloor(row.accuracy)}%`);
+    setText(view.accuracy, `${formatAccuracy(row.accuracy, client)}%`);
   }
 }

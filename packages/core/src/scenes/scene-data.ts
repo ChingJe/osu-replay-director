@@ -16,7 +16,7 @@ import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
-import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
+import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
 import { formatClockTime, localDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
@@ -181,7 +181,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.pp':
       return user ? formatPp(user.pp) : null;
     case 'player.accuracy':
-      return user ? `${formatAccuracyFloor(user.accuracy)}%` : null;
+      return user ? `${formatAccuracy(user.accuracy, play.client)}%` : null;
     case 'player.playCount':
       return user ? formatCount(user.playCount) : null;
     case 'player.playTime':
@@ -235,7 +235,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.score':
       return formatCount(play.score);
     case 'play.accuracy':
-      return `${formatAccuracyFloor(play.accuracy)}%`;
+      return `${formatAccuracy(play.accuracy, play.client)}%`;
     case 'play.maxCombo':
       return formatCombo(play.maxCombo);
     case 'play.grade':

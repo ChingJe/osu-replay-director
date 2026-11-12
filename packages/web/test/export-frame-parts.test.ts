@@ -65,6 +65,7 @@ function hud(
     score,
     combo,
     accuracy,
+    client: 'lazer',
     health: misses > 2 ? 0.5 : 1,
     widgets:
       pp === null

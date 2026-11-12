@@ -74,7 +74,7 @@ describe('the settings search', () => {
 describe('the file name preview', () => {
   it('fills the default template with the made-up play', () => {
     expect(fileNamePreview('{player} - {artist} - {title} [{diff}] {mods} {acc}%').fileName).toBe(
-      'SamplePlayer - Sample Artist - Sample Song [Insane] HDDT 98.30%.mp4',
+      'SamplePlayer - Sample Artist - Sample Song [Insane] HDDT 98.31%.mp4',
     );
     for (const token of FILE_NAME_TOKENS) expect(SAMPLE_FILE_NAME_VALUES[token]).not.toBe('');
     expect(fileNamePreview('{pp}pp {date}').fileName).toBe('412pp 2026-10-18.mp4');

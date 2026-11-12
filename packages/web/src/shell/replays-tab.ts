@@ -18,7 +18,7 @@ import type { BeatmapLookup } from './beatmap-lookup.ts';
 import {
   UNKNOWN,
   failedTag,
-  formatAccuracy,
+  formatAccuracyPercent,
   formatPp,
   gradeBadge,
   modBadges,
@@ -225,7 +225,7 @@ export class ReplaysTab {
         difficulty === null ? UNKNOWN : starBadge(replay.starRating),
       ]),
       el('span', { class: 'c-mods' }, [modBadges(info.mods)]),
-      el('span', { class: 'c-acc r', text: formatAccuracy(replay.accuracy) }),
+      el('span', { class: 'c-acc r', text: formatAccuracyPercent(replay.accuracy, info.client) }),
       el('span', { class: 'c-combo r', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
       el('span', {
         class: `c-miss r${info.counts.miss > 0 ? ' bad' : ''}`,
@@ -296,7 +296,7 @@ export class ReplaysTab {
     };
     const values: [string, string][] = [
       ['Score', info.score.toLocaleString('en-US')],
-      ['Accuracy', formatAccuracy(replay.accuracy)],
+      ['Accuracy', formatAccuracyPercent(replay.accuracy, info.client)],
       ['Max combo', `${info.maxCombo.toLocaleString('en-US')}x`],
       [
         'Mods',

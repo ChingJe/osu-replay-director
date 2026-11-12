@@ -6,7 +6,8 @@
  */
 
 import type { Text } from 'pixi.js';
-import { formatAccuracyFloor } from '@ord/core';
+import { formatAccuracy } from '@ord/core';
+import type { RulesClient } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { HUD_FONT_METRICS } from './font.ts';
 import { Widget, setText, widgetText } from './widget.ts';
@@ -18,11 +19,11 @@ export function formatWidgetScore(score: number): string {
 }
 
 /**
- * The accuracy as a percentage with two decimals, rounded down as lazer
- * shows it (99.999 % is not 100.00 %).
+ * The accuracy as a percentage with two decimals, written as the play's client writes it: lazer
+ * rounds down (99.999 % is not 100.00 %), stable to the nearest hundredth.
  */
-export function formatWidgetAccuracy(accuracy: number): string {
-  return `${formatAccuracyFloor(accuracy)}%`;
+export function formatWidgetAccuracy(accuracy: number, client: RulesClient): string {
+  return `${formatAccuracy(accuracy, client)}%`;
 }
 
 /** The small uppercase label above a value. */
@@ -68,7 +69,7 @@ export class WidgetAccuracy extends Widget {
   }
 
   update(state: Readonly<HudState>): void {
-    setText(this.value, formatWidgetAccuracy(state.accuracy));
+    setText(this.value, formatWidgetAccuracy(state.accuracy, state.client));
   }
 }
 

@@ -8,7 +8,7 @@
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken, playFileNameValues, zonedDateToken } from '../export/play-file-name.ts';
-import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
+import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
@@ -212,7 +212,7 @@ export function sceneFacts(
       mapper: beatmap.creator,
       stars: beatmap.stars === null ? '' : beatmap.stars.toFixed(2),
       mods: modsToken(play.mods),
-      acc: formatAccuracyFloor(play.accuracy),
+      acc: formatAccuracy(play.accuracy, play.client),
       pp: play.pp === null ? '' : String(Math.round(play.pp)),
       combo: String(play.maxCombo),
       maxcombo: beatmap.maxCombo === null ? '' : String(beatmap.maxCombo),

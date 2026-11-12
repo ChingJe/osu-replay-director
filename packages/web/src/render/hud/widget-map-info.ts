@@ -13,7 +13,7 @@
 
 import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
-import { formatAccuracyFloor, gradeLetter } from '@ord/core';
+import { formatAccuracy, gradeLetter } from '@ord/core';
 import type { ComponentTheme, WidgetFrame } from '@ord/core';
 import type { AssetMedia } from '../media/asset-media.ts';
 import type { HudState } from '../types.ts';
@@ -156,7 +156,7 @@ export class MapInfoBar extends InfoWidget {
     setText(this.score.value, groupDigits(Math.max(0, state.score)));
     setText(this.grade, gradeLetter(values.grade));
     this.grade.tint = gradeColour(values.grade);
-    setText(this.accuracy.value, `${formatAccuracyFloor(state.accuracy)}%`);
+    setText(this.accuracy.value, `${formatAccuracy(state.accuracy, state.client)}%`);
     this.accuracy.value.x = this.grade.x - this.grade.width - 10;
     const name = sources?.playerName ?? '';
     this.picture.tint = placeholderTone(name);

@@ -32,6 +32,7 @@ export function resultHud(
     combo: live.combo,
     maxCombo: live.maxCombo,
     accuracy: live.accuracy,
+    client: result.rules.client,
     health: live.health,
     showSkip: false,
     countdown: null,
