@@ -33,7 +33,7 @@ interface Watched {
  */
 async function startWatching(): Promise<void> {
   await page.evaluate(() => {
-    const found = { looked: 0, canvases: 0, wrong: [] as string[] };
+    const found = { looked: 0, canvases: 0, stage: '', wrong: [] as string[] };
     (window as unknown as { __monitorWatch: typeof found }).__monitorWatch = found;
     const near = (a: number, b: number) => Math.abs(a - b) <= 2;
     const look = () => {
@@ -49,6 +49,15 @@ async function startWatching(): Promise<void> {
         found.canvases = Math.max(found.canvases, all.length);
         const shown = all.filter((canvas) => getComputedStyle(canvas).display !== 'none');
         const stage = holder.getBoundingClientRect();
+        // The canvas and the frame follow a new stage from a ResizeObserver, which runs after
+        // this callback in the same frame: a stage that has just changed is looked at next time.
+        const size = `${stage.width}x${stage.height}`;
+        const changed = size !== found.stage;
+        found.stage = size;
+        if (changed) {
+          requestAnimationFrame(look);
+          return;
+        }
         found.looked += 1;
         const problem = (text: string) => {
           if (found.wrong.length < 8) found.wrong.push(text);
