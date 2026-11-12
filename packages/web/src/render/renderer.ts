@@ -36,15 +36,9 @@
  *   cursor trail, cursor (frame pixels)
  */
 
-import {
-  Container,
-  Graphics,
-  type RenderTexture,
-  Sprite,
-  type Texture,
-  WebGLRenderer,
-} from 'pixi.js';
+import { Container, type RenderTexture, type Texture, WebGLRenderer } from 'pixi.js';
 import type { Anchor, HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
+import { BackgroundView } from './background-view.ts';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
@@ -54,7 +48,7 @@ import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
 import type { DrawnElement } from './hud/hud.ts';
-import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame, playfieldBox } from './layout.ts';
+import { OUTPUT_FRAME, computeLayout, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
 import type { IndexRange, LifetimeWindows } from './lifetime.ts';
@@ -103,9 +97,8 @@ export class GameRenderer {
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
   private readonly root: Container;
-  private readonly background: Sprite | null;
+  private readonly backgroundView: BackgroundView;
   private overlay: Container | null = null;
-  private readonly dim = new Graphics();
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
@@ -255,9 +248,8 @@ export class GameRenderer {
     if (backgroundTexture) renderer.texture.initSource(backgroundTexture.source);
 
     // Scene.
-    this.background = backgroundTexture ? new Sprite(backgroundTexture) : null;
-    if (this.background) this.stage.addChild(this.background);
-    this.stage.addChild(this.dim);
+    this.backgroundView = new BackgroundView(backgroundTexture);
+    this.stage.addChild(this.backgroundView.display);
 
     const followPoints = new Container();
     const objectLayer = new Container();
@@ -397,17 +389,18 @@ export class GameRenderer {
     this.placeLayout(resolution, fit.scale, resolutionChanged);
   }
 
+  /** Draws the beatmap's background (covering the frame, no blur) under the current dimming. */
+  private drawBackground(): void {
+    this.backgroundView.update(
+      { width: this.layout.width, height: this.layout.height },
+      { blur: 0, dim: this.dimAmount },
+    );
+  }
+
   /** Puts the contents of the frame where `this.layout` says (the part of `resize` that follows the layout). */
   private placeLayout(resolution: number, fitScale: number, resolutionChanged: boolean): void {
     const layout = this.layout;
-    if (this.background && this.backgroundTexture) {
-      const cover = coverFit(layout, this.backgroundTexture.width, this.backgroundTexture.height);
-      this.background.scale.set(cover.scale);
-      this.background.position.set(cover.x, cover.y);
-    }
-    this.dim.clear().rect(0, 0, layout.width, layout.height).fill(0x000000);
-    this.dim.alpha = this.dimAmount;
-    this.dim.visible = this.dimAmount > 0;
+    this.drawBackground();
     this.playfield.position.set(layout.playfieldX, layout.playfieldY);
     this.playfield.scale.set(layout.scale);
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
@@ -705,8 +698,7 @@ export class GameRenderer {
   setLook(look: LookOptions): void {
     if (this.destroyed || this.lost) return;
     this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
-    this.dim.alpha = this.dimAmount;
-    this.dim.visible = this.dimAmount > 0;
+    this.drawBackground();
     this.shots.setCursorSize(this.cursorSize(look));
   }
 

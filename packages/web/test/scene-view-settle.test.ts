@@ -42,12 +42,17 @@ function view() {
     { background: Texture.WHITE, avatar: null },
   );
   scene.layout({ width: 1920, height: 1080 });
-  const inner = scene as unknown as {
-    backdrop: { scale: { x: number }; filters: unknown };
-    blur: { strength: number };
-    dimDrawn: number;
-  };
-  return { scene, inner };
+  // The parts of the card's background view: its picture, its blur filter and its dimming layer.
+  const { picture, blur, dimming } = (
+    scene as unknown as {
+      background: {
+        picture: { scale: { x: number }; filters: unknown };
+        blur: { strength: number };
+        dimming: { alpha: number };
+      };
+    }
+  ).background;
+  return { scene, inner: { backdrop: picture, blur, dimming } };
 }
 
 const settle = (progress: number | null) => ({
@@ -61,19 +66,19 @@ describe('a card’s background settling into the play’s', () => {
     const { scene, inner } = view();
     scene.update(1000, 5000, settle(null));
     expect(inner.blur.strength).toBe(40);
-    expect(inner.dimDrawn).toBe(0.5);
+    expect(inner.dimming.alpha).toBe(0.5);
     // Room for the blur at the edges of the frame: the one-pixel picture is scaled to cover it.
     expect(inner.backdrop.scale.x).toBe(1920 + 160);
     scene.update(1000, 5000, settle(0));
     expect(inner.blur.strength).toBe(40);
-    expect(inner.dimDrawn).toBe(0.5);
+    expect(inner.dimming.alpha).toBe(0.5);
     scene.update(1000, 5000, settle(0.5));
     expect(inner.blur.strength).toBe(20);
-    expect(inner.dimDrawn).toBeCloseTo(0.7, 12);
+    expect(inner.dimming.alpha).toBeCloseTo(0.7, 12);
     expect(inner.backdrop.scale.x).toBe(1920 + 80);
     expect(inner.backdrop.filters).not.toBeNull();
     scene.update(1000, 5000, settle(1));
-    expect(inner.dimDrawn).toBeCloseTo(0.9, 12);
+    expect(inner.dimming.alpha).toBeCloseTo(0.9, 12);
     // No blur is no filter, and the picture covers the frame exactly.
     expect(inner.backdrop.filters).toBeNull();
     expect(inner.backdrop.scale.x).toBe(1920);

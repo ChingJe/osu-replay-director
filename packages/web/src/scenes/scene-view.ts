@@ -12,9 +12,10 @@
  * card at the frame's height, centred.
  */
 
-import { BlurFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Text, Texture } from 'pixi.js';
 import type { ComponentTheme, SceneData, SceneLook, SceneRect, SceneTemplate } from '@ord/core';
 import { fetchOk } from '../fetch.ts';
+import { BackgroundView } from '../render/background-view.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
 import { arrangeScene } from './scene-layout.ts';
@@ -93,18 +94,12 @@ interface PlacedElement {
 /** The scene as PixiJS draws it; made by `createSceneView` once its images are loaded (exported for the tests). */
 export class PixiSceneView implements SceneView {
   readonly display = new Container();
-  private readonly background = new Container();
+  private readonly background: BackgroundView;
+  /** The colour of a template background with no picture (none, or the picture is missing). */
+  private readonly solid: number | null;
   private readonly card = new Container();
   private readonly placed: PlacedElement[] = [];
   private readonly textures: Texture[];
-  private readonly backdrop: Sprite | null = null;
-  private readonly blur: BlurFilter | null = null;
-  /** The dimming over the background, and the level it is drawn at. */
-  private readonly dim = new Graphics();
-  private dimDrawn = Number.NaN;
-  /** Whether the blur filter is on the background, and the strength it was last given (NaN before the first). */
-  private blurred = true;
-  private blurDrawn = Number.NaN;
   /** The output frame, in pixels (set by `layout`). */
   private frame: { width: number; height: number } = FRAME;
   /** Frame pixels per template pixel. */
@@ -120,18 +115,11 @@ export class PixiSceneView implements SceneView {
   ) {
     this.template = template;
     this.textures = [images.background, images.avatar].filter((t): t is Texture => t !== null);
-    this.display.addChild(this.background, this.card);
     const { background } = template;
-    if (background.kind === 'beatmap' && images.background) {
-      this.backdrop = new Sprite(images.background);
-      this.backdrop.anchor.set(0.5);
-      if (background.blur > 0) {
-        this.blur = new BlurFilter({ strength: background.blur, quality: 4 });
-        this.backdrop.filters = [this.blur];
-      }
-      this.background.addChild(this.backdrop);
-    }
-    this.background.addChild(this.dim);
+    const picture = background.kind === 'beatmap' ? images.background : null;
+    this.background = new BackgroundView(picture);
+    this.solid = picture ? null : parseColour(background.colour, 0x000000);
+    this.display.addChild(this.background.display, this.card);
 
     const context = { data, palette: scenePalette(theme), avatar: images.avatar };
     const shown = new Set(
@@ -154,12 +142,7 @@ export class PixiSceneView implements SceneView {
     this.frame = { width: frame.width, height: frame.height };
     this.frameScale = scale;
     const { background } = this.template;
-    this.dimDrawn = Number.NaN;
-    if (this.backdrop) this.setBackground(this.backdrop, background.blur, background.dim);
-    else {
-      const solid = parseColour(background.colour, 0x000000);
-      this.dim.clear().rect(0, 0, frame.width, frame.height).fill(solid);
-    }
+    this.drawBackground(background.blur, background.dim);
     this.card.scale.set(scale);
     this.card.pivot.set(FRAME.width / 2, FRAME.height / 2);
     this.card.position.set(frame.width / 2, frame.height / 2);
@@ -172,43 +155,21 @@ export class PixiSceneView implements SceneView {
   }
 
   /**
-   * Draws the beatmap background with `blur` (template pixels) and `dim` (0 to 1). The picture
-   * covers the frame with room for the blur at its edges (none left when there is no blur), so
-   * the edges of the picture are never in view.
+   * Draws the background with `blur` (template pixels) and `dim` (0 to 1): the beatmap picture
+   * under its dimming, or the template's colour when there is no picture.
    */
-  private setBackground(backdrop: Sprite, blur: number, dim: number): void {
-    const { width, height } = this.frame;
-    if (dim !== this.dimDrawn) {
-      this.dim.clear().rect(0, 0, width, height).fill({ color: 0x000000, alpha: dim });
-      this.dimDrawn = dim;
-    }
-    const strength = blur * this.frameScale;
-    const margin = strength * 2;
-    const { texture } = backdrop;
-    const cover = Math.max(
-      (width + margin * 2) / texture.width,
-      (height + margin * 2) / texture.height,
-    );
-    backdrop.scale.set(cover);
-    backdrop.position.set(width / 2, height / 2);
-    if (this.blur) {
-      if (strength !== this.blurDrawn) {
-        this.blur.strength = strength;
-        this.blurDrawn = strength;
-      }
-      // A blur of nothing is no filter: the picture is drawn as it is.
-      const filtered = strength > 0;
-      if (filtered !== this.blurred) {
-        backdrop.filters = filtered ? [this.blur] : null;
-        this.blurred = filtered;
-      }
+  private drawBackground(blur: number, dim: number): void {
+    if (this.solid !== null) {
+      this.background.update(this.frame, { blur: 0, dim: 1, colour: this.solid });
+    } else {
+      this.background.update(this.frame, { blur: blur * this.frameScale, dim });
     }
   }
 
   update(sceneTime: number, duration: number, show: SceneShow = SCENE_AT_REST): void {
-    if (this.backdrop) {
+    if (this.solid === null) {
       const background = settledBackground(this.template.background, show.settle, show.playDim);
-      this.setBackground(this.backdrop, background.blur, background.dim);
+      this.drawBackground(background.blur, background.dim);
     }
     const look = cardLook(this.template, sceneTime, duration, show.edges);
     this.card.alpha = look.alpha;
@@ -233,8 +194,8 @@ export class PixiSceneView implements SceneView {
 
   destroy(): void {
     this.display.destroy({ children: true });
-    // A filter is not a child: it goes with the view, not with the sprite it was set on.
-    this.blur?.destroy();
+    // The background's filter is not a child: it goes with its view.
+    this.background.destroy();
     for (const texture of this.textures) texture.destroy(true);
   }
 }

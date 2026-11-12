@@ -1,0 +1,91 @@
+/**
+ * The beatmap background's view: the picture covers the frame, centred, with nothing off its
+ * edges; with blur it is enlarged by twice the strength on every side and carries the blur
+ * filter, which a blur of nothing takes off; the dimming layer's opacity and visibility; and a
+ * background without a picture is only the colour.
+ */
+import { Texture, TextureSource } from 'pixi.js';
+import type { Container, Graphics, Sprite } from 'pixi.js';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BackgroundView } from '../src/render/background-view.ts';
+
+/** A picture of a given size; nothing is drawn with it. */
+function picture(width: number, height: number): Texture {
+  return new Texture({ source: new TextureSource({ width, height }) });
+}
+
+/** The parts of a view's display: the picture (when it has one) and the dimming. */
+function partsOf(view: BackgroundView): { sprite: Sprite | null; dimming: Graphics } {
+  const [first, second] = view.display.children as Container[];
+  return second === undefined
+    ? { sprite: null, dimming: first as Graphics }
+    : { sprite: first as Sprite, dimming: second as Graphics };
+}
+
+const FRAME = { width: 1600, height: 900 };
+
+// PixiJS asks a canvas for a WebGL context to learn the shader precision the first time a filter is
+// made; there is no page here, so it is given one that answers.
+beforeAll(() => {
+  const gl = { getShaderPrecisionFormat: () => ({ precision: 23 }), getExtension: () => null };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) });
+});
+afterAll(() => vi.unstubAllGlobals());
+
+describe('BackgroundView', () => {
+  it('covers the frame without blur, centred, with nothing off its edges', () => {
+    const view = new BackgroundView(picture(1000, 1000));
+    view.update(FRAME, { blur: 0, dim: 0.5 });
+    const { sprite } = partsOf(view);
+    // A square picture is scaled to the frame's width and its middle shows.
+    expect(sprite!.scale.x).toBeCloseTo(1.6);
+    expect(sprite!.position.x).toBeCloseTo(0);
+    expect(sprite!.position.y).toBeCloseTo((900 - 1600) / 2);
+    expect(sprite!.filters).toBeFalsy();
+    view.destroy();
+  });
+
+  it('is enlarged by twice the strength on every side with blur, and filtered', () => {
+    const view = new BackgroundView(picture(1600, 900));
+    view.update(FRAME, { blur: 20, dim: 0 });
+    const { sprite } = partsOf(view);
+    // Room for the blur on every side: the height needs more of it than the width does.
+    expect(sprite!.scale.x).toBeCloseTo((900 + 80) / 900);
+    expect(sprite!.position.x).toBeCloseTo(800);
+    expect(sprite!.position.y).toBeCloseTo(450);
+    expect(sprite!.filters).toHaveLength(1);
+    view.destroy();
+  });
+
+  it('takes the filter off when the blur goes to nothing and puts it back', () => {
+    const view = new BackgroundView(picture(1600, 900));
+    const { sprite } = partsOf(view);
+    view.update(FRAME, { blur: 12, dim: 0 });
+    const filters = sprite!.filters;
+    view.update(FRAME, { blur: 0, dim: 0 });
+    expect(sprite!.filters).toBeNull();
+    view.update(FRAME, { blur: 12, dim: 0 });
+    expect(sprite!.filters).toEqual(filters);
+    view.destroy();
+  });
+
+  it('darkens by the dimming layer’s opacity, and hides the layer when there is none', () => {
+    const view = new BackgroundView(picture(100, 100));
+    const { dimming } = partsOf(view);
+    view.update(FRAME, { blur: 0, dim: 0.7 });
+    expect(dimming.alpha).toBeCloseTo(0.7);
+    expect(dimming.visible).toBe(true);
+    view.update(FRAME, { blur: 0, dim: 0 });
+    expect(dimming.visible).toBe(false);
+    view.destroy();
+  });
+
+  it('without a picture is the colour of its dimming layer', () => {
+    const view = new BackgroundView(null);
+    view.update(FRAME, { blur: 0, dim: 1, colour: 0x112233 });
+    const { sprite, dimming } = partsOf(view);
+    expect(sprite).toBeNull();
+    expect(dimming.visible).toBe(true);
+    view.destroy();
+  });
+});

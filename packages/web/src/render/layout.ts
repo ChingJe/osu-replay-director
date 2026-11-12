@@ -189,7 +189,7 @@ export function osuToScreenY(layout: Layout, y: number): number {
  * frame while keeping its aspect ratio, centred (the background image).
  */
 export function coverFit(
-  layout: Layout,
+  layout: Pick<Layout, 'width' | 'height'>,
   sourceWidth: number,
   sourceHeight: number,
 ): { scale: number; x: number; y: number } {
