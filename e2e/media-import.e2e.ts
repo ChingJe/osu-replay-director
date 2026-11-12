@@ -89,11 +89,6 @@ async function withoutFfmpeg(): Promise<void> {
   expect(info.found).toBe(false);
 }
 
-/** Lets the app search for ffmpeg itself again. */
-async function withFfmpeg(): Promise<void> {
-  expect((await invoke(page, 'ffmpeg.configure', { token: null })).found).toBe(true);
-}
-
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
@@ -106,8 +101,11 @@ beforeAll(async () => {
 // app, for the tests after it.
 afterEach(async () => {
   if (!page) return;
-  await closeOpenDialogs(page);
-  await withFfmpegFound(page);
+  try {
+    await closeOpenDialogs(page);
+  } finally {
+    await withFfmpegFound(page);
+  }
 });
 
 afterAll(async () => {
@@ -240,7 +238,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       ).toBeGreaterThan(0);
       await shot('cannot-import');
       // The user installs it, and checks again: the card turns into the conversion's.
-      await withFfmpeg();
+      await withFfmpegFound(page);
       await page.click(`${PANEL} [data-action="recheck"]`);
       await page.waitForSelector(`${PANEL} [data-verdict-card="convert"]`);
       expect(await page.locator(`${PANEL} [data-action="confirm"]`).isDisabled()).toBe(false);
