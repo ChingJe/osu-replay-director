@@ -19,7 +19,8 @@ import { screenshotDir } from './launch.ts';
 const LAST_MS = 12 * 60_000;
 const RESULT = '[data-mixer="loudness-result"]';
 const MIXER = '[data-studio="mixer"]';
-const MEASURED = /^Measured (-?\d+\.\d) LUFS · ([+-]?\d+\.\d) dB$/;
+const MEASURED =
+  /^Measured (-?\d+\.\d) LUFS · ([+-]?\d+\.\d) dB(?: → -?\d+\.\d LUFS \(peak-limited\))?$/;
 
 let launched: LaunchedApp;
 let page: Page;

@@ -271,7 +271,8 @@ describe('the master', () => {
 });
 
 const RESULT = '[data-mixer="loudness-result"]';
-const MEASURED = /^Measured (-?\d+\.\d) LUFS · ([+-]?\d+\.\d) dB$/;
+const MEASURED =
+  /^Measured (-?\d+\.\d) LUFS · ([+-]?\d+\.\d) dB(?: → -?\d+\.\d LUFS \(peak-limited\))?$/;
 
 /** What the Loudness section says of the measure, once it says "Measured". */
 async function measured(): Promise<{ lufs: number; gainDb: number }> {

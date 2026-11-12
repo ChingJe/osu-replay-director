@@ -4,7 +4,7 @@
  * the target). The mix worker measures; the mixer shows this and asks for a new measure.
  */
 
-import { normalizationGain } from '../../export/audio/loudness.ts';
+import { normalizationResult } from '../../export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 
 export type LoudnessReading =
@@ -14,14 +14,30 @@ export type LoudnessReading =
   | { readonly state: 'unavailable' }
   /** `progress`: how much of the mix is measured, 0–1; null before the first block. */
   | { readonly state: 'measuring'; readonly progress: number | null }
-  /** `lufs` is -Infinity for a silent mix; `gainDb` is what the export multiplies the mix by. */
-  | { readonly state: 'measured'; readonly lufs: number; readonly gainDb: number }
+  /**
+   * `lufs` is -Infinity for a silent mix; `gainDb` is what the export multiplies the mix by;
+   * `reachedLufs` is the level after that gain, and `limited` says the peak ceiling kept it from
+   * the target.
+   */
+  | {
+      readonly state: 'measured';
+      readonly lufs: number;
+      readonly gainDb: number;
+      readonly reachedLufs: number;
+      readonly limited: boolean;
+    }
   | { readonly state: 'failed' };
 
 /** The reading of a mix measured as `measure`, normalised to `target` LUFS (as the export does). */
 export function measuredReading(measure: LoudnessMeasurement, target: number): LoudnessReading {
-  const gain = normalizationGain(measure, target);
-  return { state: 'measured', lufs: measure.integratedLufs, gainDb: 20 * Math.log10(gain) };
+  const { gain, reachedLufs, limited } = normalizationResult(measure, target);
+  return {
+    state: 'measured',
+    lufs: measure.integratedLufs,
+    gainDb: 20 * Math.log10(gain),
+    reachedLufs,
+    limited,
+  };
 }
 
 /** The loudness reading, kept for whoever shows it; `subscribe` is called on every change. */

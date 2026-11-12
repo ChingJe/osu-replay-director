@@ -104,7 +104,8 @@ export function analyzeEnabled(normalize: boolean, reading: LoudnessReading): bo
 
 /**
  * The Loudness section's line for `reading`: "Measuring…", or the loudness of the whole mix and
- * the gain that takes it to the target ("Measured -17.3 LUFS · +3.3 dB").
+ * the gain that takes it to the target ("Measured -17.3 LUFS · +3.3 dB"). When the peak ceiling
+ * holds the gain back, it adds the level actually reached ("… · +1.2 dB → -16.1 LUFS (peak-limited)").
  */
 export function loudnessText(reading: LoudnessReading): string {
   switch (reading.state) {
@@ -121,7 +122,10 @@ export function loudnessText(reading: LoudnessReading): string {
     case 'measured': {
       const gain = formatDb(reading.gainDb);
       if (!Number.isFinite(reading.lufs)) return `Measured silence · ${gain} dB`;
-      return `Measured ${reading.lufs.toFixed(1)} LUFS · ${gain} dB`;
+      const line = `Measured ${reading.lufs.toFixed(1)} LUFS · ${gain} dB`;
+      return reading.limited
+        ? `${line} → ${reading.reachedLufs.toFixed(1)} LUFS (peak-limited)`
+        : line;
     }
   }
 }

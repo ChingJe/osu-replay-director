@@ -210,6 +210,14 @@ describe('the keys of a focused fader', () => {
   });
 });
 
+const MEASURED_20 = {
+  state: 'measured',
+  lufs: -20,
+  gainDb: 6,
+  reachedLufs: -14,
+  limited: false,
+} as const;
+
 describe('the loudness line', () => {
   it('says what is known of the loudness of the whole mix', () => {
     expect(loudnessText({ state: 'measuring', progress: null })).toBe('Measuring…');
@@ -232,11 +240,33 @@ describe('the loudness line', () => {
     );
   });
 
+  it('adds the level reached when the peak ceiling holds the gain back', () => {
+    // A 0.776 peak leaves 1.2 dB up to -1 dBFS, so -17.3 LUFS can only get to -16.1.
+    const held = measuredReading({ integratedLufs: -17.3, samplePeak: 0.776 }, -14);
+    expect(held).toMatchObject({ limited: true });
+    expect(loudnessText(held)).toBe('Measured -17.3 LUFS · +1.2 dB → -16.1 LUFS (peak-limited)');
+    // Within a tenth of the target it is not called limited.
+    const near = measuredReading({ integratedLufs: -14.04, samplePeak: 0.8 }, -14);
+    expect(loudnessText(near)).toBe('Measured -14.0 LUFS · 0.0 dB');
+  });
+
   it('works the gain out from the target at once, and keeps the peak under the ceiling', () => {
     const measure = { integratedLufs: -20, samplePeak: 0.4 };
     const at = (target: number) => measuredReading(measure, target);
-    expect(at(-14)).toEqual({ state: 'measured', lufs: -20, gainDb: expect.closeTo(6, 6) });
-    expect(at(-23)).toEqual({ state: 'measured', lufs: -20, gainDb: expect.closeTo(-3, 3) });
+    expect(at(-14)).toEqual({
+      state: 'measured',
+      lufs: -20,
+      gainDb: expect.closeTo(6, 6),
+      reachedLufs: expect.closeTo(-14, 6),
+      limited: false,
+    });
+    expect(at(-23)).toEqual({
+      state: 'measured',
+      lufs: -20,
+      gainDb: expect.closeTo(-3, 3),
+      reachedLufs: expect.closeTo(-23, 6),
+      limited: false,
+    });
     // 12 dB up would put the 0.4 peak over -1 dBFS: the gain stops at the ceiling.
     const loud = at(-8) as { gainDb: number };
     expect(loud.gainDb).toBeCloseTo(20 * Math.log10(10 ** (-1 / 20) / 0.4), 6);
@@ -249,9 +279,9 @@ describe('the loudness line', () => {
     status.set({ state: 'measuring', progress: null });
     status.set({ state: 'measuring', progress: null });
     status.set({ state: 'measuring', progress: 0.5 });
-    status.set({ state: 'measured', lufs: -20, gainDb: 6 });
-    status.set({ state: 'measured', lufs: -20, gainDb: 6 });
-    status.set({ state: 'measured', lufs: -19, gainDb: 5 });
+    status.set({ ...MEASURED_20, gainDb: 6 });
+    status.set({ ...MEASURED_20, gainDb: 6 });
+    status.set({ ...MEASURED_20, lufs: -19, gainDb: 5 });
     stop();
     status.set({ state: 'none' });
     expect(calls).toEqual(['measuring', 'measuring', 'measured', 'measured']);
@@ -261,7 +291,7 @@ describe('the loudness line', () => {
 describe('Analyze now', () => {
   it('can be pressed unless the mix is not normalised, is being measured or has no preview to measure it', () => {
     expect(analyzeEnabled(true, { state: 'none' })).toBe(true);
-    expect(analyzeEnabled(true, { state: 'measured', lufs: -20, gainDb: 6 })).toBe(true);
+    expect(analyzeEnabled(true, { ...MEASURED_20, gainDb: 6 })).toBe(true);
     // A measure that failed can be tried again.
     expect(analyzeEnabled(true, { state: 'failed' })).toBe(true);
     expect(analyzeEnabled(true, { state: 'measuring', progress: null })).toBe(false);

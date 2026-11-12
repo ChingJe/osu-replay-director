@@ -202,37 +202,76 @@ export async function estimateLoudnessAsync(
   }
 }
 
+/** What normalising a measured mix to a target does: the gain, and the level it reaches. */
+export interface NormalizationResult {
+  /** The linear gain: the one that reaches the target, lowered if the peak would pass the ceiling. */
+  gain: number;
+  /** The loudness after the gain, LUFS; `-Infinity` for silence. */
+  reachedLufs: number;
+  /** The peak ceiling held the gain back: the target is not reached. */
+  limited: boolean;
+}
+
+/** Below this many LU short of the target, the level counts as not reached (shown to a tenth). */
+const REACHED_TOLERANCE_LU = 0.05;
+
 /**
- * The linear gain that brings `measure` to `targetLufs`, lowered so that the sample peak stays
- * at or below `ceilingDbfs` (-1 by default); 1 for silence. A mix that is louder than the
- * target is turned down the same way.
+ * The gain that brings `measure` to `targetLufs`, lowered so that the sample peak stays at or
+ * below `ceilingDbfs` (-1 by default), with the level it reaches (the measured loudness plus the
+ * gain; nothing is measured again). 1 for silence. A mix that is louder than the target is turned
+ * down the same way.
  */
+export function normalizationResult(
+  measure: LoudnessMeasurement,
+  targetLufs: number,
+  ceilingDbfs: number = DEFAULT_CEILING_DBFS,
+): NormalizationResult {
+  if (!Number.isFinite(measure.integratedLufs)) {
+    return { gain: 1, reachedLufs: measure.integratedLufs, limited: false };
+  }
+  const wanted = 10 ** ((targetLufs - measure.integratedLufs) / 20);
+  const ceiling = 10 ** (ceilingDbfs / 20);
+  const gain = measure.samplePeak > 0 ? Math.min(wanted, ceiling / measure.samplePeak) : wanted;
+  const reachedLufs = measure.integratedLufs + 20 * Math.log10(gain);
+  return { gain, reachedLufs, limited: reachedLufs < targetLufs - REACHED_TOLERANCE_LU };
+}
+
+/** The linear gain of `normalizationResult`. */
 export function normalizationGain(
   measure: LoudnessMeasurement,
   targetLufs: number,
   ceilingDbfs: number = DEFAULT_CEILING_DBFS,
 ): number {
-  if (!Number.isFinite(measure.integratedLufs)) return 1;
-  const gain = 10 ** ((targetLufs - measure.integratedLufs) / 20);
-  const ceiling = 10 ** (ceilingDbfs / 20);
-  return measure.samplePeak > 0 ? Math.min(gain, ceiling / measure.samplePeak) : gain;
+  return normalizationResult(measure, targetLufs, ceilingDbfs).gain;
+}
+
+/** The line that says a finished mix fell short of its target because of the peak ceiling. */
+export function peakLimitedNote(reachedLufs: number, targetLufs: number): string {
+  return `Loudness reached ${formatLufs(reachedLufs)} LUFS, not ${formatLufs(targetLufs)}: limited by the ${formatLufs(DEFAULT_CEILING_DBFS)} dBFS peak ceiling.`;
+}
+
+function formatLufs(value: number): string {
+  return Number(value.toFixed(1)).toString();
 }
 
 /**
  * Finishes a mix by the master bus, in place: scaled to the bus's target loudness when it
  * normalises (never so far that the peak goes over the ceiling), written as it is otherwise.
  * `known` is the mix's loudness when it is known already (the preview measured it): the mix is
- * not measured again then.
+ * not measured again then. Returns what the normalising did (null when the bus does not
+ * normalise).
  */
 export function finishMix(
   pcm: Pcm,
   master: Pick<MasterBus, 'normalize' | 'targetLufs'>,
   known: LoudnessMeasurement | null = null,
-): void {
-  if (!master.normalize) return;
-  const gain = normalizationGain(known ?? measureLoudness(pcm), master.targetLufs);
-  if (gain === 1) return;
+): NormalizationResult | null {
+  if (!master.normalize) return null;
+  const result = normalizationResult(known ?? measureLoudness(pcm), master.targetLufs);
+  const { gain } = result;
+  if (gain === 1) return result;
   for (const channel of pcm.channels) {
     for (let i = 0; i < channel.length; i++) channel[i]! *= gain;
   }
+  return result;
 }

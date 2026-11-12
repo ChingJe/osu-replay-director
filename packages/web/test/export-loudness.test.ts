@@ -5,6 +5,8 @@ import {
   kWeightingFilters,
   measureLoudness,
   normalizationGain,
+  normalizationResult,
+  peakLimitedNote,
 } from '../src/export/audio/loudness.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 
@@ -159,6 +161,45 @@ describe('normalizationGain', () => {
     expect(
       normalizationGain({ integratedLufs: Number.NEGATIVE_INFINITY, samplePeak: 0 }, -14),
     ).toBe(1);
+  });
+});
+
+describe('normalizationResult', () => {
+  it('reaches the target when the peak allows', () => {
+    const result = normalizationResult({ integratedLufs: -20, samplePeak: 0.1 }, -14);
+    expect(result.reachedLufs).toBeCloseTo(-14, 9);
+    expect(result.limited).toBe(false);
+    expect(result.gain).toBeCloseTo(10 ** (6 / 20), 9);
+  });
+
+  it('reports the level reached when the ceiling holds the gain back', () => {
+    // Peak 0.8 (-1.94 dBFS) leaves 0.94 dB up to -1 dBFS.
+    const result = normalizationResult({ integratedLufs: -17.3, samplePeak: 0.8 }, -14);
+    expect(result.limited).toBe(true);
+    expect(result.reachedLufs).toBeCloseTo(-17.3 + 20 * Math.log10(10 ** (-1 / 20) / 0.8), 9);
+    expect(result.reachedLufs).toBeLessThan(-14);
+  });
+
+  it('is not limited for silence or a mix turned down', () => {
+    const silent = normalizationResult({ integratedLufs: -Infinity, samplePeak: 0 }, -14);
+    expect(silent).toEqual({ gain: 1, reachedLufs: -Infinity, limited: false });
+    expect(normalizationResult({ integratedLufs: -8, samplePeak: 1 }, -14).limited).toBe(false);
+  });
+
+  it('words the note', () => {
+    expect(peakLimitedNote(-16.14, -14)).toBe(
+      'Loudness reached -16.1 LUFS, not -14: limited by the -1 dBFS peak ceiling.',
+    );
+  });
+
+  it('is what finishMix returns', () => {
+    const channel = sine(10, -40);
+    channel[RATE] = 0.5;
+    const pcm = stereo(channel);
+    const result = finishMix(pcm, { normalize: true, targetLufs: -14 });
+    expect(result?.limited).toBe(true);
+    expect(measureLoudness(pcm).integratedLufs).toBeCloseTo(result!.reachedLufs, 1);
+    expect(finishMix(stereo(sine(1, -20)), { normalize: false, targetLufs: -14 })).toBeNull();
   });
 });
 
