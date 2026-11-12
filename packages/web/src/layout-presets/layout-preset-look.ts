@@ -6,8 +6,7 @@
  * A project keeps the layout, the theme, the scenes, the time line, the thumbnail and the YouTube
  * text; the skin and how the gameplay looks, Auto's cursor and the video export settings are the
  * player's settings, so applying a layout preset sets those there, as the player's own menus do.
- * No volume the user listens at is among them: the mix is the project's (the time line rules). What of a layout preset's part the application has no place for yet (the
- * default transition) is kept with the layout preset when the look is saved back to it.
+ * No volume the user listens at is among them: the mix is the project's (the time line rules).
  */
 
 import {

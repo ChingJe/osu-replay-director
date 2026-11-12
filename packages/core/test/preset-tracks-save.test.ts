@@ -113,11 +113,12 @@ describe('savableTree', () => {
 
   it('leaves out a track that holds a clip of the play, which is the user’s cut', () => {
     const cut = base();
+    const main = cut.video.find((track) => track.id === 'main')!;
     cut.video.push({
-      ...cut.video[0]!,
+      ...main,
       id: 'pip',
       group: null,
-      clips: [cut.video[0]!.clips.find((clip) => clip.kind === 'gameplay')!],
+      clips: [main.clips.find((clip) => clip.kind === 'gameplay')!],
     });
     expect(
       savableTree(cut, LAYOUT).flatMap((entry) => entry.tracks.map((track) => track.id)),

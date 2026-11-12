@@ -49,12 +49,20 @@ import type {
 } from '@ord/core';
 import {
   buildEditTimeline,
+  DEFAULT_BACKGROUNDS,
   editTimelineProblem,
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
+import type {
+  BackgroundDefaults,
+  BackgroundLook,
+  EditTimeline,
+  PlayFacts,
+  LayoutPresetTracks,
+  TimelineRules,
+} from '@ord/core/edit';
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -412,6 +420,20 @@ function storedTimelineProblem(
   return editTimelineProblem(stored, { layout, assets });
 }
 
+/** The background clips of a new time line start as the cards' templates and the player's dimming say. */
+function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
+  const looks = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes;
+  const card = (kind: SceneKind): BackgroundLook => ({ ...looks[kind].template.background });
+  return {
+    gameplay: { dim: gameplayDim, blur: 0 },
+    cards: {
+      playerCard: card('playerCard'),
+      beatmapCard: card('beatmapCard'),
+      results: card('results'),
+    },
+  };
+}
+
 /** What laying a layout preset's tracks could not do as the layout preset has it, in words. */
 export function layingNotes(laid: { unplaced: number; dropped: number }): string[] {
   const notes: string[] = [];
@@ -436,19 +458,31 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
  * layout preset it starts from (else `rules`) with that layout preset's tracks. A stored time line that does
  * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
  * and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
+ * A new time line's background clips start with the dimming and blur of the cards' templates and,
+ * under the gameplay, `gameplayDim` (0–1; the player's usual dimming when left out).
  * Throws a `PlayLoadError` when no time line can be made for the play.
  */
 export function projectOf(
   opened: OpenedProject,
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
+  gameplayDim: number = DEFAULT_BACKGROUNDS.gameplay.dim,
 ): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
   const { look, kept, tracks: laidTracks } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
     const build = (tracks: LayoutPresetTracks | null): EditTimeline =>
-      buildEditTimeline({ rules: opened.rules ?? rules, layout: look.layout, tracks, facts }, laid);
+      buildEditTimeline(
+        {
+          rules: opened.rules ?? rules,
+          layout: look.layout,
+          tracks,
+          facts,
+          backgrounds: backgroundsOf(look.scenes, gameplayDim),
+        },
+        laid,
+      );
     try {
       let timeline: EditTimeline;
       try {

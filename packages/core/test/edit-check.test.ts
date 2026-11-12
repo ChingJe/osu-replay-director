@@ -219,7 +219,7 @@ describe('checkEditTimeline', () => {
 
   it('refuses wrong kinds', () => {
     expect(problem((v) => (v.video[0].clips[0].kind = 'song'))).toMatch(
-      /clips\[0\]\.kind must be one of gameplay, scene, fail, element/,
+      /clips\[0\]\.kind must be one of background, gameplay, scene, fail, element/,
     );
     expect(problem((v) => (v.audio[0].clips[0].kind = 'gameplay'))).toMatch(
       /kind must be one of gameplayAudio, song, media/,

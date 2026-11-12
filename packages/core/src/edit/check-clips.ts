@@ -22,6 +22,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import {
+  BACKGROUND_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
   MAX_KEYS_PER_PROPERTY,
@@ -147,6 +148,7 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 /** The keys every clip has, and those of each kind. */
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
+  background: ['duration', 'dim', 'blur', 'transform'],
   gameplay: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
@@ -210,6 +212,11 @@ export function checkVideoClip(
   checkClipBase(fields, path);
   let length: number;
   switch (kind) {
+    case 'background':
+      length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
+      number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
+      number(fields.blur, `${path}.blur`, BACKGROUND_LIMITS.blur.min, BACKGROUND_LIMITS.blur.max);
+      break;
     case 'gameplay': {
       checkSourceRange(fields, path);
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;

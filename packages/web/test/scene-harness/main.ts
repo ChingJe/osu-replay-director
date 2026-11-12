@@ -2,7 +2,7 @@
 // A page that draws the scenes and the failure effects with made-up data, for the scene
 // screenshots (`scenes.e2e.ts`). It is built with Vite and opened in Electron; the test calls
 // `window.__sceneHarness` and saves the PNGs it returns.
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text, Texture } from 'pixi.js';
 import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
@@ -13,6 +13,7 @@ import {
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
+import { BackgroundView } from '../../src/render/background-view.ts';
 import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
@@ -34,7 +35,10 @@ export interface SceneShot {
   width: number;
   height: number;
   accent?: string;
-  /** Whether the beatmap has a background image (a made-up gradient). */
+  /**
+   * Whether a background image (a made-up gradient) is drawn behind the card, blurred and dimmed
+   * as the template's background says: a card draws none itself, a background clip does.
+   */
   background: boolean;
   /**
    * A scene style to draw instead of the built-in template of `kind` (with `options`, in the
@@ -229,15 +233,31 @@ window.__sceneHarness = {
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
     const view = await createSceneView(look, data, theme, {
-      background: shot.background ? await pictureUrl(1280, 720, [320, 200, 30]) : null,
       avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
     });
+    let behind: BackgroundView | null = null;
+    let picture: Texture | null = null;
+    if (shot.background) {
+      const image = new Image();
+      image.src = await pictureUrl(1280, 720, [320, 200, 30]);
+      await image.decode();
+      picture = Texture.from(await createImageBitmap(image));
+      behind = new BackgroundView(picture);
+      const { blur, dim } = look.template.background;
+      behind.update(
+        { width: shot.width, height: shot.height },
+        { blur: (blur * shot.height) / 1080, dim },
+      );
+      app.stage.addChild(behind.display);
+    }
     app.stage.addChild(view.display);
     view.layout({ width: shot.width, height: shot.height });
     view.update(shot.sceneTime, shot.duration);
     const url = await snapshot(app);
     app.stage.removeChild(view.display);
     view.destroy();
+    behind?.destroy();
+    picture?.destroy(true);
     app.destroy(true, { children: true });
     return url;
   },

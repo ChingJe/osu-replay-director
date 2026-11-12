@@ -1,6 +1,6 @@
 /**
- * The tracks every time line has: the main track (the cards, the play and the failure), the
- * gameplay audio and the cards' music. Their clips belong to one play and are laid out by the
+ * The tracks every time line has: the background (the beatmap's picture under each scene), the
+ * main track (the cards, the play and the failure), the gameplay audio and the cards' music. Their clips belong to one play and are laid out by the
  * time line rules; a layout preset saves only their place among the other tracks. Every other
  * track holds what the user added (element clips, sound files), and those a layout preset can carry
  * (`replaceableTrack`).
@@ -10,6 +10,7 @@ import type { AudioTrack, EditTimeline, VideoTrack } from './edit-timeline.ts';
 
 /** The ids of the structure every new time line has. */
 export const STRUCTURE_IDS = Object.freeze({
+  background: 'background',
   main: 'main',
   gameplayAudio: 'gameplay-audio',
   cardMusic: 'card-music',
@@ -17,6 +18,7 @@ export const STRUCTURE_IDS = Object.freeze({
 
 /** The ids of the structure tracks a time line has; null for one it lacks (the user deleted it). */
 export interface StructureTracks {
+  background: string | null;
   main: string | null;
   gameplayAudio: string | null;
   cardMusic: string | null;
@@ -24,7 +26,7 @@ export interface StructureTracks {
 
 /**
  * The structure tracks of `timeline`: the main track is the one called `main`, else the first
- * with a gameplay clip; the two sound tracks are found by their ids.
+ * with a gameplay clip; the background and the two sound tracks are found by their ids.
  */
 export function structureTracks(timeline: Readonly<EditTimeline>): StructureTracks {
   const main =
@@ -34,6 +36,9 @@ export function structureTracks(timeline: Readonly<EditTimeline>): StructureTrac
   const sound = (id: string): string | null =>
     timeline.audio.some((track) => track.id === id) ? id : null;
   return {
+    background: timeline.video.some((track) => track.id === STRUCTURE_IDS.background)
+      ? STRUCTURE_IDS.background
+      : null,
     main: main?.id ?? null,
     gameplayAudio: sound(STRUCTURE_IDS.gameplayAudio),
     cardMusic: sound(STRUCTURE_IDS.cardMusic),
@@ -51,6 +56,7 @@ export function replaceableTrack(
   structure: Readonly<StructureTracks>,
 ): boolean {
   if (
+    track.id === structure.background ||
     track.id === structure.main ||
     track.id === structure.gameplayAudio ||
     track.id === structure.cardMusic

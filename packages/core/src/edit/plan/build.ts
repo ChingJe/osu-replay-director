@@ -97,6 +97,16 @@ export function buildFramePlan(
     if (state === null || state.clip === null) continue;
     const { clip } = state;
     switch (clip.kind) {
+      case 'background':
+        state.layers.push({
+          kind: 'background',
+          clipId: clip.id,
+          track: state.index,
+          placement: place(state, clip),
+          dim: clip.dim,
+          blur: clip.blur,
+        });
+        break;
       case 'gameplay': {
         const layer: PlayLayer = {
           kind: 'play',

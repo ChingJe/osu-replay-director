@@ -75,6 +75,10 @@
   --clip: var(--color-group-gameplay);
   background: #26292b;
 }
+.tl-clip--bg {
+  --clip: #b39ad0;
+  background: #2a2533;
+}
 .tl-clip--scene {
   --clip: var(--color-group-scene);
   background: #2a2822;

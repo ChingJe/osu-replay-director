@@ -13,7 +13,7 @@ import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.t
  * - cards, media audio and element clips: `start − inPoint` (an element's `media.inPoint`, which
  *   moves with trims and splits even for elements that draw nothing from a file);
  * - songs: `start − inPoint` at their own speed, `start − inPoint / clockRate` at the play's;
- * - failure effects and their audio: `start`.
+ * - failure effects, background clips and the failure's audio: `start`.
  * Trimming and splitting move `start` and `inPoint` together, so they never change an origin.
  */
 export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
@@ -30,6 +30,7 @@ export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: num
     case 'song':
       return clip.start - (clip.speed === 'play' ? clip.inPoint / clockRate : clip.inPoint);
     case 'fail':
+    case 'background':
       return clip.start;
   }
 }
@@ -52,6 +53,7 @@ export function isNaturalPair(video: Readonly<VideoClip>, audio: Readonly<AudioC
         audio.source.elementId === video.elementId
       );
     case 'scene':
+    case 'background':
       return false;
   }
 }

@@ -119,6 +119,8 @@ export function clipName(draft: Draft, clip: Readonly<AnyClip>): string {
   if (clip.name !== null && clip.name !== '') return clip.name;
   const element = (id: string) => draft.layout.elements.find((e) => e.id === id);
   switch (clip.kind) {
+    case 'background':
+      return 'Background';
     case 'gameplay':
       return 'Gameplay';
     case 'scene':

@@ -31,6 +31,12 @@ import { easeOut } from './scene-timing.ts';
 export interface FailureEffect {
   readonly display: Container;
   /**
+   * A filter for the picture drawn so far, below the effect (everything of the frame that lies
+   * under the failure effect's layer); set by `update` with `FailureEffectOptions.colour:
+   * 'below'`, else null.
+   */
+  readonly filterBelow: Filter | null;
+  /**
    * The beatmap time the gameplay should be drawn at for `progress` (classic: slowing down from
    * `at`; freeze: `at`).
    */
@@ -49,6 +55,13 @@ export interface FailureEffectOptions {
   data: SceneData | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
+  /**
+   * Where the freeze takes the colour away: `stage`, from the renderer's picture (the player's:
+   * its stage holds the background too); `below`, from everything drawn under the effect's
+   * layer (`FailureEffect.filterBelow`, for a composed frame whose background is a clip of its
+   * own). `stage` when absent.
+   */
+  colour?: 'stage' | 'below';
 }
 
 /** How far the classic effect sinks the playfield (of the frame's height) and its red at most. */
@@ -132,6 +145,7 @@ type Filtered = StageLook['stage'];
 
 abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
+  filterBelow: Filter | null = null;
   private readonly saved = new Map<LookTarget, Saved>();
   protected effectMs: number = DEFAULT_TIMELINE_RULES.failure.effectMs;
 
@@ -225,9 +239,11 @@ class FreezeEffect extends BaseEffect {
   private readonly palette: ScenePalette;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
+  private readonly below: boolean;
 
   constructor(options: FailureEffectOptions) {
     super();
+    this.below = options.colour === 'below';
     this.display.addChild(this.stamp);
     const { data } = options;
     this.data = data;
@@ -265,12 +281,16 @@ class FreezeEffect extends BaseEffect {
   }
 
   update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
-    const stage = gameplay.stage;
-    const saved = this.original(stage);
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
-    stage.filters = [...(saved.filters ?? []), this.filter];
+    if (this.below) {
+      this.filterBelow = this.filter;
+    } else {
+      const stage = gameplay.stage;
+      const saved = this.original(stage);
+      stage.filters = [...(saved.filters ?? []), this.filter];
+    }
 
     const scale = frame.height / FRAME_HEIGHT;
     if (!this.stampDrawn) {

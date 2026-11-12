@@ -129,7 +129,7 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted)).toBe(null);
     // An edge the user trimmed stays where it was.
     const trimmed = built();
-    const play = trimmed.video[0]!.clips[2] as GameplayClip;
+    const play = trimmed.video.find((track) => track.id === 'main')!.clips[2] as GameplayClip;
     expect(play.id).toBe('gameplay-1');
     play.followsPlay = { start: false, end: true };
     play.inPoint = 3000;

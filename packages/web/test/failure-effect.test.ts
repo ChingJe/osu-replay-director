@@ -3,7 +3,7 @@
  * fade and tint, and the freeze's loss of colour; both put the gameplay back as it was.
  */
 import { Container } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
 import { createFailureEffect, freezeMatrix, slowedTime } from '../src/scenes/failure-effect.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
@@ -13,6 +13,14 @@ const OPTIONS = {
   data: sampleSceneData({ online: false, failed: true }),
   theme: CLASSIC_THEME,
 };
+
+// PixiJS asks a canvas for a WebGL context to learn the shader precision the first time a filter is
+// made; there is no page here, so it is given one that answers.
+beforeAll(() => {
+  const gl = { getShaderPrecisionFormat: () => ({ precision: 23 }), getExtension: () => null };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) });
+});
+afterAll(() => vi.unstubAllGlobals());
 
 describe('failure effects', () => {
   it('slows the classic effect down to a stop', () => {
@@ -82,5 +90,20 @@ describe('failure effects', () => {
     expect(grey[18]).toBe(1);
 
     // Applying it to the gameplay needs WebGL: see the end-to-end screenshots.
+  });
+
+  it('has no filter for what is below it until it is asked to take the colour out there', () => {
+    // Drawing the freeze needs a canvas for the stamp: see the end-to-end screenshots.
+    const player = createFailureEffect('freeze', OPTIONS);
+    const composed = createFailureEffect('freeze', { ...OPTIONS, colour: 'below' });
+    expect(player.filterBelow).toBeNull();
+    expect(composed.filterBelow).toBeNull();
+    // The classic effect has no colour to take away, in either mode.
+    const classic = createFailureEffect('classic', { ...OPTIONS, colour: 'below' });
+    classic.update({ stage: new Container(), play: new Container() }, 0.5, FRAME);
+    expect(classic.filterBelow).toBeNull();
+    player.destroy();
+    composed.destroy();
+    classic.destroy();
   });
 });

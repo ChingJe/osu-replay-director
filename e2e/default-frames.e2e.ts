@@ -238,27 +238,88 @@ async function drawWindow(
 const gameplayClips = (timeline: EditTimeline) =>
   timeline.video.find((track) => track.id === 'main')!.clips.filter((c) => c.kind === 'gameplay');
 
-/** Cuts the video time `[startMs, endMs)` out of the studio's play with the razor and a ripple delete. */
-async function cutOut(startMs: number, endMs: number): Promise<void> {
+/** The clips of the background track. */
+const backgroundClips = (timeline: EditTimeline) =>
+  timeline.video.find((track) => track.id === 'background')!.clips;
+
+/**
+ * Cuts the video time `[startMs, endMs)` out of one track of the studio's play with the razor and
+ * a ripple delete. `clipsOf` lists the clips of the track that the cut splits (the track's
+ * gameplay, or all of the background's), `lane` is the track's lane.
+ */
+async function cutLane(
+  lane: string,
+  clipsOf: (timeline: EditTimeline) => readonly { id: string; start: number }[],
+  startMs: number,
+  endMs: number,
+): Promise<void> {
   await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('KeyC');
-  const lane = page.locator('[data-lane="main"]');
+  const laneBox = page.locator(`[data-lane="${lane}"]`);
+  await laneBox.scrollIntoViewIfNeeded();
+  const before = clipsOf(await savedWhen(page, () => true)).length;
   for (const [i, ms] of [endMs, startMs].entries()) {
     // The time line is drawn again after each cut: the lane is asked for its box until it has one.
     const box = (await until(
-      () => lane.boundingBox(),
+      () => laneBox.boundingBox(),
       (found) => found !== null,
     ))!;
     await page.mouse.click(await xOfTime(page, ms), box.y + box.height / 2);
-    await savedWhen(page, (timeline) => gameplayClips(timeline).length === i + 2);
+    await savedWhen(page, (timeline) => clipsOf(timeline).length === before + i + 1);
   }
   await page.keyboard.press('KeyV');
-  const middle = gameplayClips(
-    await savedWhen(page, (timeline) => gameplayClips(timeline).length === 3),
-  )[1]!;
-  await page.click(`[data-lane="main"] [data-clip="${middle.id}"]`);
+  const cut = await savedWhen(page, (timeline) => clipsOf(timeline).length === before + 2);
+  // The piece between the two cuts starts at the first of them, snapped to a frame.
+  const middle = clipsOf(cut).reduce((best, clip) =>
+    Math.abs(clip.start - startMs) < Math.abs(best.start - startMs) ? clip : best,
+  );
+  await page.click(`[data-lane="${lane}"] [data-clip="${middle.id}"]`);
   await page.keyboard.press('Shift+Delete');
-  await savedWhen(page, (timeline) => gameplayClips(timeline).length === 2);
+  await savedWhen(page, (timeline) => clipsOf(timeline).length === before + 1);
+}
+
+/**
+ * Cuts the video time `[startMs, endMs)` out of the studio's play as the user would: the main
+ * track and the background under it (the tracks are independent, so each is cut).
+ */
+async function cutOut(startMs: number, endMs: number): Promise<void> {
+  await cutLane('main', gameplayClips, startMs, endMs);
+  await cutLane('background', backgroundClips, startMs, endMs);
+}
+
+/**
+ * What the background clip under each card starts with in a new project in the style of a layout
+ * preset (its card templates' blur and dim). Applying the preset to an open project keeps the
+ * clips' values, so a case that stands for a new project sets them, in percent and px.
+ */
+const CARD_BACKGROUND: Readonly<Record<string, { dim: number; blur: number }>> = {
+  'builtin:showcase': { dim: 82, blur: 32 },
+};
+
+/** Sets the background clips under the cards to what a new project in `preset`'s style has. */
+async function setCardBackgrounds(preset: string): Promise<void> {
+  const look = CARD_BACKGROUND[preset];
+  if (look === undefined) return;
+  for (const card of ['player-card', 'beatmap-card', 'results']) {
+    const id = `background-${card}`;
+    await page.locator(`[data-clip="${id}"]`).click();
+    for (const [field, value] of [
+      ['dim', look.dim],
+      ['blur', look.blur],
+    ] as const) {
+      const input = page.locator(`[data-studio="inspector"] [data-field="background-${field}"]`);
+      await input.waitFor({ state: 'visible' });
+      await input.fill(String(value));
+      await input.press('Enter');
+      // One step at a time: the panel is drawn again after each, and a value typed meanwhile is lost.
+      const wanted = field === 'dim' ? value / 100 : value;
+      await savedWhen(page, (timeline) =>
+        backgroundClips(timeline).some(
+          (clip) => clip.kind === 'background' && clip.id === id && clip[field] === wanted,
+        ),
+      );
+    }
+  }
 }
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
@@ -278,6 +339,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await page.click('[data-tab="layouts"]');
     await page.click(`[data-layout-preset="${c.layoutPreset}"]`);
     await page.waitForSelector(`[data-layout-preset="${c.layoutPreset}"][aria-pressed="true"]`);
+    await setCardBackgrounds(c.layoutPreset);
   }
   if (c.cut) await cutOut(c.cut.startMs, c.cut.endMs);
 }

@@ -3,11 +3,14 @@
  * the layers back to front, each where and how its placement says. The plan decides what shows;
  * this only draws it.
  *
- * - **A play** is a session's picture (`Shot`, one per session key). A play that is the first
- *   thing drawn and has no transform or group is drawn straight onto the target; any other
- *   (a picture in picture, a play above something) is drawn into a texture of its own and laid on
- *   the target after its map, crop and opacity.
- * - **Failure effects** and **cards** are drawn with the same map as the play they belong to.
+ * - **The background** is the beatmap's picture (`BackgroundView`, from the renderer's texture)
+ *   under a clip's blur and dimming; the plays and the cards draw none of their own.
+ * - **A play** is a session's picture (`Shot`, one per session key) without a background. A play
+ *   with no transform or group is drawn straight onto what is there; any other (a picture in
+ *   picture) is drawn into a transparent texture of its own and laid on the target after its map,
+ *   crop and opacity.
+ * - **Failure effects** are drawn like the play; the one that takes the colour out (freeze) takes
+ *   it from everything drawn so far (`DrawKit.filterBelow`). **Cards** are transparent.
  * - **The fade to black** at the ends of an exported range is a black layer over the finished
  *   frame (`FramePlan.fadeToBlack`); a clip's own fade is in its placement's opacity.
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
@@ -25,6 +28,7 @@ import type { Anchor, ComponentTheme, LayoutRect, SceneData, SceneKind } from '@
 import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
+import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
@@ -40,6 +44,7 @@ import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
 
+type BackgroundLayer = Extract<Layer, { kind: 'background' }>;
 type PlayLayer = Extract<Layer, { kind: 'play' }>;
 type FailLayer = Extract<Layer, { kind: 'fail' }>;
 type SceneLayer = Extract<Layer, { kind: 'scene' }>;
@@ -79,6 +84,8 @@ export class Compositor {
   private readonly perReference: number;
   private readonly offline = new OfflineCard();
   private readonly black = new Graphics();
+  /** The beatmap's picture as the background clips draw it; made on the first one. */
+  private background: BackgroundView | null = null;
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
   /** The elements drawn in the frame being drawn and in the one before. */
@@ -155,11 +162,15 @@ export class Compositor {
   compose(
     plan: Readonly<FramePlan>,
     time: number,
-    target: RenderTexture | null,
+    output: RenderTexture | null,
     dry: boolean,
   ): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
     const { layers } = plan;
+    // A failure effect that takes the colour out of everything below it needs a texture to read
+    // the picture from, which the canvas is not: the frame is composed in one and copied over.
+    const frozen = layers.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
+    const target = !dry && output === null && frozen ? this.kit.texture('canvas') : output;
     this.shotsOfPlan = new Map();
     layers.forEach((layer, index) => {
       if (layer.kind !== 'play') return;
@@ -179,6 +190,9 @@ export class Compositor {
     const waiting: (() => void)[] = [];
     layers.forEach((layer, index) => {
       switch (layer.kind) {
+        case 'background':
+          if (!dry) this.drawBackground(layer, target, canvas);
+          break;
         case 'play':
           this.drawPlay(layer, this.shotsOfPlan.get(index)!, time, target, dry, canvas);
           break;
@@ -196,6 +210,7 @@ export class Compositor {
     for (const draw of waiting.splice(0)) draw();
     this.ensureBase(target, canvas, dry);
     if (!dry && plan.fadeToBlack > 0) this.drawFadeToBlack(plan.fadeToBlack, target);
+    if (target !== output && target !== null) this.kit.present(target);
   }
 
   /** Lays black over the whole finished frame, `amount` (0 to 1) of the way to all black. */
@@ -235,7 +250,10 @@ export class Compositor {
     return boxOfPlay(rect, this.input.resolvedRects);
   }
 
-  /** Draws `shot`'s play at its time into `target` with the playfield in `rect`. */
+  /**
+   * Draws `shot`'s play at its time over what is in `target` with the playfield in `rect`: the
+   * background is a clip of its own, so the play is drawn without one and clears nothing.
+   */
   private drawStage(
     shot: Shot,
     rect: LayoutRect | null,
@@ -248,6 +266,7 @@ export class Compositor {
       hud: 'hidden',
       hudOpacity: 0,
       shot: shot.index,
+      clear: false,
     });
     if (game.contextLost) {
       throw new Error(
@@ -276,28 +295,48 @@ export class Compositor {
       this.trackStage(shot, placement.rect, time);
       return;
     }
-    const direct = !canvas.cleared && placement.opacity === 1 && isRest(placement);
-    if (direct) {
-      canvas.cleared = true;
+    this.ensureBase(target, canvas);
+    // A play at rest goes straight onto what is drawn; any other is drawn apart and laid on it.
+    if (placement.opacity === 1 && isRest(placement)) {
       this.drawStage(shot, placement.rect, time, target);
       return;
     }
     const picture = this.kit.texture(`play:${shot.index}`);
+    this.kit.clearTransparent(picture);
     this.drawStage(shot, placement.rect, time, picture);
-    this.ensureBase(target, canvas);
     const map = placementMap(
       placement,
       centreOf(this.boxOfPlay(placement.rect)),
       this.perReference,
     );
-    // A play's picture is the whole rendered frame, background and dimming included: `rect` only
-    // places the playfield inside it. So the crop is of the whole frame, not of the rectangle
-    // (cropping by the rectangle would hide the background as soon as anything is cropped).
+    // A play's picture is the whole rendered frame: `rect` only places the playfield inside it.
+    // So the crop is of the whole frame, not of the rectangle (cropping by the rectangle would
+    // hide the rest of the frame as soon as anything is cropped).
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
     this.kit.drawTexture(picture, map, placement.opacity, crop, target);
   }
 
-  // ---- cards ------------------------------------------------------------------------------------
+  // ---- background, cards ------------------------------------------------------------------------
+
+  /** The beatmap's picture over the whole frame, as the background clip says (nothing without a picture). */
+  private drawBackground(
+    layer: BackgroundLayer,
+    target: RenderTexture | null,
+    canvas: Canvas,
+  ): void {
+    this.ensureBase(target, canvas);
+    const picture = this.input.game.backgroundPicture;
+    if (picture === null) return;
+    this.background ??= new BackgroundView(picture);
+    this.background.update(this.input.size, {
+      blur: layer.blur * this.perReference,
+      dim: layer.dim,
+    });
+    const { placement } = layer;
+    const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
+    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    this.kit.drawMapped([this.background.display], map, placement.opacity, crop, target);
+  }
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
     this.ensureBase(target, canvas);
@@ -317,7 +356,7 @@ export class Compositor {
     if (sceneData === null) return null;
     let effect = this.effects.get(style);
     if (effect === undefined) {
-      effect = createFailureEffect(style, { data: sceneData, theme });
+      effect = createFailureEffect(style, { data: sceneData, theme, colour: 'below' });
       this.effects.set(style, effect);
     }
     return effect;
@@ -355,16 +394,19 @@ export class Compositor {
     // The effect changes the gameplay picture (the play sinks and fades, the colour goes).
     effect?.update(look, layer.progress, size);
     try {
-      if (!canvas.cleared && placement.opacity === 1 && isRest(placement)) {
-        canvas.cleared = true;
+      this.ensureBase(target, canvas);
+      // The colour the effect takes away is that of everything drawn so far, the play included.
+      const below = effect?.filterBelow ?? null;
+      if (placement.opacity === 1 && isRest(placement)) {
         this.drawStage(shot, placement.rect, time, target);
+        if (below !== null && target !== null) this.kit.filterBelow(target, below);
         if (effect !== null) this.kit.draw(effect.display, target);
         return;
       }
       const picture = this.kit.texture(`play:${shot.index}`);
+      this.kit.clearTransparent(picture);
       this.drawStage(shot, placement.rect, time, picture);
-      if (effect !== null) this.kit.draw(effect.display, picture);
-      this.ensureBase(target, canvas);
+      if (effect !== null && below === null) this.kit.draw(effect.display, picture);
       const map = placementMap(
         placement,
         centreOf(this.boxOfPlay(placement.rect)),
@@ -373,6 +415,12 @@ export class Compositor {
       // The whole frame, as for a play (see `drawPlay`).
       const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
+      if (below !== null && target !== null) {
+        this.kit.filterBelow(target, below);
+        if (effect !== null) {
+          this.kit.drawMapped([effect.display], map, placement.opacity, crop, target);
+        }
+      }
     } finally {
       stage.y = before.stage.y;
       stage.alpha = before.stage.alpha;
@@ -463,6 +511,7 @@ export class Compositor {
     this.effects.clear();
     this.offline.destroy();
     this.black.destroy();
+    this.background?.destroy();
     this.kit.destroy();
   }
 }

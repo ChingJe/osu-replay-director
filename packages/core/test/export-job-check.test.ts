@@ -321,9 +321,9 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'timeline.video[1].clips[0].elementId must be an element of the layout',
+        'timeline.video[2].clips[0].elementId must be an element of the layout',
         edited((job) => {
-          const clip = job.timeline.video[1]!.clips[0]!;
+          const clip = job.timeline.video[2]!.clips[0]!;
           if (clip.kind === 'element') clip.elementId = 'nowhere';
         }),
       ],

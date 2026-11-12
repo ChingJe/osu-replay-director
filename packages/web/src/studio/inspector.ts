@@ -60,7 +60,7 @@ export interface InspectorConfig {
   readonly state: StudioState;
   /** The boxes of the elements drawn (`GameRenderer.elementBoxes`), reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
-  /** The play's facts and the project's frame length, for the clips' transitions. */
+  /** The play's facts and the project's frame length, for the panel's frame-sized steps. */
   facts(): PlayFacts;
   frameMs(): number;
   /** How pictures are chosen for the elements the user adds. */

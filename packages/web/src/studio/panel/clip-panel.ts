@@ -9,7 +9,7 @@
 
 import { BUILTIN_STYLES } from '@ord/core';
 import type { OptionSpec, PlacedElement } from '@ord/core';
-import { clipEnd, clipPlaces } from '@ord/core/edit';
+import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
 import type { ClipPlace, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import {
@@ -192,10 +192,71 @@ function elementRows(
   return rows;
 }
 
-/** The length field of a card or a failure effect. */
+/** The dimming and blur of a background clip: a number each, dragged live and set as one step. */
+function backgroundRows(
+  ctx: PanelContext,
+  clip: Extract<VideoClip, { kind: 'background' }>,
+): HTMLElement[] {
+  const { state } = ctx;
+  const patch = (field: 'dim' | 'blur', value: number): TimelineEdit => ({
+    op: 'setClip',
+    clip: clip.id,
+    patch: { [field]: value },
+    alone: false,
+  });
+  const dim = BACKGROUND_LIMITS.dim;
+  const blur = BACKGROUND_LIMITS.blur;
+  return [
+    note("The beatmap's picture under the scene. A card or the gameplay draws none of its own."),
+    formRow(
+      'Dim',
+      numberField({
+        value: clip.dim * 100,
+        name: 'background-dim',
+        unit: '%',
+        step: 1,
+        scrub: {
+          perPixel: 0.5,
+          min: dim.min * 100,
+          max: dim.max * 100,
+          decimals: 0,
+          live: (percent) => state.previewEdit(patch('dim', percent / 100)),
+          end: () => {
+            state.finish('Dim the background');
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (percent) => state.edit(patch('dim', percent / 100)),
+      }),
+    ),
+    formRow(
+      'Blur',
+      numberField({
+        value: clip.blur,
+        name: 'background-blur',
+        unit: 'px',
+        step: 1,
+        scrub: {
+          perPixel: 0.25,
+          min: blur.min,
+          max: blur.max,
+          decimals: 0,
+          live: (pixels) => state.previewEdit(patch('blur', pixels)),
+          end: () => {
+            state.finish('Blur the background');
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (pixels) => state.edit(patch('blur', pixels)),
+      }),
+    ),
+  ];
+}
+
+/** The length field of a card, a failure effect or a background clip. */
 function lengthRow(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'scene' | 'fail' }>,
+  clip: Extract<VideoClip, { kind: 'scene' | 'fail' | 'background' }>,
 ): HTMLElement {
   const { state } = ctx;
   const trim = (seconds: number): TimelineEdit => ({
@@ -278,7 +339,10 @@ function videoRows(
   const { state } = ctx;
   const clip = place.clip;
   const rows: HTMLElement[] = [];
-  if (clip.kind === 'scene' || clip.kind === 'fail') rows.push(lengthRow(ctx, clip));
+  if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
+    rows.push(lengthRow(ctx, clip));
+  }
+  if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
   if (clip.kind === 'scene') {
     rows.push(...sceneLookParts(state, clip.scene));
   }

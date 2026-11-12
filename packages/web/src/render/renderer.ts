@@ -97,7 +97,8 @@ export class GameRenderer {
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
   private readonly root: Container;
-  private readonly backgroundView: BackgroundView;
+  /** The background under the play; null when the time line draws it (`RendererConfig.drawBackground`). */
+  private readonly backgroundView: BackgroundView | null;
   private overlay: Container | null = null;
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
@@ -248,8 +249,9 @@ export class GameRenderer {
     if (backgroundTexture) renderer.texture.initSource(backgroundTexture.source);
 
     // Scene.
-    this.backgroundView = new BackgroundView(backgroundTexture);
-    this.stage.addChild(this.backgroundView.display);
+    this.backgroundView =
+      config.drawBackground === false ? null : new BackgroundView(backgroundTexture);
+    if (this.backgroundView) this.stage.addChild(this.backgroundView.display);
 
     const followPoints = new Container();
     const objectLayer = new Container();
@@ -391,7 +393,7 @@ export class GameRenderer {
 
   /** Draws the beatmap's background (covering the frame, no blur) under the current dimming. */
   private drawBackground(): void {
-    this.backgroundView.update(
+    this.backgroundView?.update(
       { width: this.layout.width, height: this.layout.height },
       { blur: 0, dim: this.dimAmount },
     );
@@ -483,10 +485,10 @@ export class GameRenderer {
   /**
    * Draws one frame into `target` (a render texture of the frame's size), or onto the canvas
    * when null, for the export's composition. `hud`: `shown` draws the HUD at `hudOpacity`;
-   * `hidden` leaves it out and as it was (the outgoing side of a crossfade: its numbers do not
-   * disturb the incoming side's animations); `apart` brings it up to the frame without drawing
-   * it, for `drawHud` to draw over a blend of pictures. `shot` picks the cursor: each side of a
-   * crossfade has its own trail and shakes. Fixed-size renderers only.
+   * `hidden` leaves it out and as it was; `apart` brings it up to the frame without drawing it.
+   * `shot` picks the cursor trail and shakes. `clear`: whether the target is cleared first (to
+   * black); false draws over what is in it, as a renderer without a background does over the
+   * background clip. Fixed-size renderers only.
    */
   drawTo(
     frame: RenderFrame,
@@ -495,6 +497,7 @@ export class GameRenderer {
       hud: 'shown' | 'hidden' | 'apart';
       hudOpacity: number;
       shot: ShotIndex;
+      clear: boolean;
     },
   ): void {
     if (this.destroyed || this.lost) return;
@@ -507,8 +510,8 @@ export class GameRenderer {
       layer.visible = shown && options.hud === 'shown' && options.hudOpacity > 0;
       layer.alpha = options.hudOpacity;
     }
-    if (target === null) this.renderer.render(this.root);
-    else this.renderer.render({ container: this.root, target, clear: true });
+    if (target === null) this.renderer.render({ container: this.root, clear: options.clear });
+    else this.renderer.render({ container: this.root, target, clear: options.clear });
     for (const layer of layers) {
       layer.visible = shown;
       layer.alpha = 1;
@@ -555,14 +558,14 @@ export class GameRenderer {
     return this.renderer;
   }
 
-  /** How dark the background is under the play, 0 (none) to 1 (black). */
-  get backgroundDim(): number {
-    return this.dimAmount;
+  /** The beatmap's background picture as loaded (the time line's background clip draws it); null without one. */
+  get backgroundPicture(): Texture | null {
+    return this.backgroundTexture;
   }
 
   /**
    * The gameplay picture as an effect drawn over a play may change it: the whole picture (the
-   * export's failure effect takes its colour away) and the play alone, without the background
+   * player's failure effect takes its colour away) and the play alone, without the background
    * (which the failure effect sinks and fades); nothing else of the scene.
    */
   get stageLook(): StageLook {
@@ -758,7 +761,7 @@ export class GameRenderer {
     this.shots.destroy();
     this.root.destroy({ children: true });
     // The view's display went with the root; what is not a child of it (a blur filter) goes here.
-    this.backgroundView.destroy();
+    this.backgroundView?.destroy();
     this.sliderBodies.destroy();
     this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);

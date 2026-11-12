@@ -272,7 +272,7 @@ describe('placing clips', () => {
       })),
     };
     return {
-      video: [{ role: 'main', id: 'main' }, track],
+      video: [{ role: 'main', id: 'main' }, track, { role: 'background', id: 'background' }],
       audio: [
         { role: 'gameplayAudio', id: 'gameplay-audio' },
         { role: 'cardMusic', id: 'card-music' },
@@ -338,7 +338,7 @@ describe('placing clips', () => {
       ),
     );
     const list = laid.timeline.video.map((track) => track.id);
-    expect(list).toEqual(['main', 'extra', 'extra-2']);
+    expect(list).toEqual(['main', 'extra', 'extra-2', 'background']);
     const second = videoTrack(laid.timeline, 'extra-2');
     expect(second.name).toBe('Extra');
     expect((second.clips[0] as ElementClip).start).toBe(11_000);

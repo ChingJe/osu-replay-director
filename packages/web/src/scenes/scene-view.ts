@@ -2,25 +2,24 @@
  * Draws a scene (`SceneTemplate` with its `SceneData`) with PixiJS at any instant of the scene,
  * for the player's preview and the export alike: a pure function of the scene time (no real-time
  * animation), laid out in the 1920x1080 frame and scaled to the output's height like the
- * widgets. Text and colours follow the video's component theme; images are the
- * beatmap's background (blurred and dimmed per the template) and the player's avatar (a blob URL
- * of `osuApi.avatar`). Elements whose data is missing are not drawn.
+ * widgets. Text and colours follow the video's component theme; the one image is the player's
+ * avatar (a blob URL of `osuApi.avatar`). Elements whose data is missing are not drawn.
  *
- * The background fills the whole frame and stays for the whole scene; the card (everything the
- * template places) fades and grows in over `inMs` and fades out over the last `outMs`, and each
- * element appears by its own motion (see `scene-timing.ts`). A frame of another shape keeps the
- * card at the frame's height, centred.
+ * The card is transparent: it draws no background, so whatever lies under it shows (the beatmap's
+ * picture is a clip of its own on the time line). The card (everything the template places) fades
+ * and grows in over `inMs` and fades out over the last `outMs`, and each element appears by its
+ * own motion (see `scene-timing.ts`). A frame of another shape keeps the card at the frame's
+ * height, centred.
  */
 
 import { Container, Text, Texture } from 'pixi.js';
 import type { ComponentTheme, SceneData, SceneLook, SceneRect, SceneTemplate } from '@ord/core';
 import { fetchOk } from '../fetch.ts';
-import { BackgroundView } from '../render/background-view.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
 import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
-import { parseColour, scenePalette } from './scene-style.ts';
+import { scenePalette } from './scene-style.ts';
 import type { ElementView } from './scene-style.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from './scene-timing.ts';
 
@@ -69,14 +68,9 @@ interface PlacedElement {
 /** The scene as PixiJS draws it; made by `createSceneView` once its images are loaded (exported for the tests). */
 export class PixiSceneView implements SceneView {
   readonly display = new Container();
-  private readonly background: BackgroundView;
-  /** The colour of a template background with no picture (none, or the picture is missing). */
-  private readonly solid: number | null;
   private readonly card = new Container();
   private readonly placed: PlacedElement[] = [];
   private readonly textures: Texture[];
-  /** The output frame, in pixels (set by `layout`). */
-  private frame: { width: number; height: number } = FRAME;
   /** Frame pixels per template pixel. */
   private frameScale = 1;
 
@@ -86,15 +80,11 @@ export class PixiSceneView implements SceneView {
     { template, options }: Pick<SceneLook, 'template' | 'options'>,
     data: SceneData,
     theme: Readonly<ComponentTheme>,
-    images: { background: Texture | null; avatar: Texture | null },
+    images: { avatar: Texture | null },
   ) {
     this.template = template;
-    this.textures = [images.background, images.avatar].filter((t): t is Texture => t !== null);
-    const { background } = template;
-    const picture = background.kind === 'beatmap' ? images.background : null;
-    this.background = new BackgroundView(picture);
-    this.solid = picture ? null : parseColour(background.colour, 0x000000);
-    this.display.addChild(this.background.display, this.card);
+    this.textures = images.avatar === null ? [] : [images.avatar];
+    this.display.addChild(this.card);
 
     const context = { data, palette: scenePalette(theme), avatar: images.avatar };
     const shown = new Set(
@@ -114,10 +104,7 @@ export class PixiSceneView implements SceneView {
 
   layout(frame: { width: number; height: number }): void {
     const scale = frame.height / FRAME.height;
-    this.frame = { width: frame.width, height: frame.height };
     this.frameScale = scale;
-    const { background } = this.template;
-    this.drawBackground(background.blur, background.dim);
     this.card.scale.set(scale);
     this.card.pivot.set(FRAME.width / 2, FRAME.height / 2);
     this.card.position.set(frame.width / 2, frame.height / 2);
@@ -127,18 +114,6 @@ export class PixiSceneView implements SceneView {
       for (const child of node.children) sharpen(child as Container);
     };
     sharpen(this.card);
-  }
-
-  /**
-   * Draws the background with `blur` (template pixels) and `dim` (0 to 1): the beatmap picture
-   * under its dimming, or the template's colour when there is no picture.
-   */
-  private drawBackground(blur: number, dim: number): void {
-    if (this.solid !== null) {
-      this.background.update(this.frame, { blur: 0, dim: 1, colour: this.solid });
-    } else {
-      this.background.update(this.frame, { blur: blur * this.frameScale, dim });
-    }
   }
 
   update(sceneTime: number, duration: number): void {
@@ -165,8 +140,6 @@ export class PixiSceneView implements SceneView {
 
   destroy(): void {
     this.display.destroy({ children: true });
-    // The background's filter is not a child: it goes with its view.
-    this.background.destroy();
     for (const texture of this.textures) texture.destroy(true);
   }
 }
@@ -179,20 +152,12 @@ export async function createSceneView(
   look: Pick<SceneLook, 'template' | 'options'>,
   data: SceneData,
   theme: Readonly<ComponentTheme>,
-  images: { background: string | null; avatar: string | null },
+  images: { avatar: string | null },
 ): Promise<SceneView> {
-  const [background, avatar, fonts] = await Promise.allSettled([
-    look.template.background.kind === 'beatmap' ? loadTexture(images.background) : null,
-    loadTexture(images.avatar),
-    loadSceneFonts(),
-  ]);
-  // The images never fail to load (a missing one is null); the fonts can.
-  const loaded = {
-    background: background.status === 'fulfilled' ? background.value : null,
-    avatar: avatar.status === 'fulfilled' ? avatar.value : null,
-  };
+  const [avatar, fonts] = await Promise.allSettled([loadTexture(images.avatar), loadSceneFonts()]);
+  // The image never fails to load (a missing one is null); the fonts can.
+  const loaded = { avatar: avatar.status === 'fulfilled' ? avatar.value : null };
   if (fonts.status === 'rejected') {
-    loaded.background?.destroy(true);
     loaded.avatar?.destroy(true);
     throw fonts.reason;
   }

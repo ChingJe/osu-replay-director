@@ -34,7 +34,7 @@ import {
 /** Offsets of anchors and the saved groups' key times: within the longest video either way. */
 const OFFSETS = Object.freeze({ min: -MAX_VIDEO_MS, max: MAX_VIDEO_MS });
 
-const ROLES = { video: ['main'], audio: ['gameplayAudio', 'cardMusic'] } as const;
+const ROLES = { video: ['background', 'main'], audio: ['gameplayAudio', 'cardMusic'] } as const;
 
 function checkAnchor(value: unknown, path: string): void {
   if (typeof value !== 'object' || value === null) fail(path, 'an anchor');

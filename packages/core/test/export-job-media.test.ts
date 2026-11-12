@@ -187,7 +187,7 @@ describe('checkExportJob', () => {
 
   it('refuses clips of the time line that name what the job does not have', () => {
     const job = jobWithMedia();
-    (job.timeline.video[1]!.clips[0] as { elementId: string }).elementId = 'nothing';
+    (job.timeline.video[2]!.clips[0] as { elementId: string }).elementId = 'nothing';
     expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.elementId must be/);
   });
 });

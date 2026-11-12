@@ -58,7 +58,12 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
     blend(textures: unknown[], alphas: number[], target: unknown, clear: string) {
       hoisted.calls.push({ op: 'blend', textures, alphas, target, clear });
     }
-    present() {}
+    filterBelow(target: unknown, filter: unknown) {
+      hoisted.calls.push({ op: 'filterBelow', target, filter });
+    }
+    present(texture: unknown) {
+      hoisted.calls.push({ op: 'present', texture });
+    }
     addInto() {}
     destroy() {}
   },
@@ -74,9 +79,25 @@ vi.mock('../src/export/compose/offline-card.ts', () => ({
   },
 }));
 
+vi.mock('../src/render/background-view.ts', () => ({
+  BackgroundView: class {
+    display = { name: 'background' };
+    readonly picture: unknown;
+    constructor(picture: unknown) {
+      this.picture = picture;
+    }
+    update(frame: unknown, look: unknown) {
+      hoisted.calls.push({ op: 'backgroundUpdate', picture: this.picture, frame, look });
+    }
+    destroy() {}
+  },
+}));
+
 vi.mock('../src/scenes/failure-effect.ts', () => ({
-  createFailureEffect: () => ({
+  createFailureEffect: (style: string) => ({
     display: { name: 'effect' },
+    // The freeze takes the colour from what is below it, the classic effect does not.
+    filterBelow: style === 'freeze' ? { name: 'desaturate' } : null,
     gameplayTime: (at: number) => at,
     update(
       look: {
@@ -175,7 +196,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     contextLost: false,
     pixiRenderer: {},
     stageLook: { stage, play: playLook },
-    backgroundDim: 0.8,
+    backgroundPicture: { name: 'picture' },
     setPlayfield() {},
     trackShot() {
       tracked.push(1);
@@ -239,11 +260,11 @@ beforeEach(() => {
 });
 
 describe('the plays', () => {
-  it('draws a play at rest straight onto the canvas, with no texture and no black below', () => {
+  it('draws a play at rest straight onto the canvas, on black and with no texture', () => {
     const rigged = rig();
     frame(rigged, planOf(play()));
     expect(rigged.stages).toEqual([{ rect: null, target: null, shot: 0 }]);
-    expect(hoisted.calls).toEqual([]);
+    expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
   });
 
   it('draws a play with a transform into a texture and lays it on black, after its map and crop', () => {
@@ -256,7 +277,12 @@ describe('the plays', () => {
     const rigged = rig();
     frame(rigged, planOf(play({ placement: own })));
     expect(rigged.stages).toEqual([{ rect: null, target: { texture: 'play:0' }, shot: 0 }]);
-    expect(hoisted.calls.map((call) => call.op)).toEqual(['clearBlack', 'drawTexture']);
+    // The play is drawn apart on a transparent texture, which is laid on the black.
+    expect(hoisted.calls.map((call) => call.op)).toEqual([
+      'clearBlack',
+      'clearTransparent',
+      'drawTexture',
+    ]);
     const [draw] = callsOf('drawTexture');
     expect(draw).toMatchObject({
       texture: { texture: 'play:0' },
@@ -306,15 +332,15 @@ describe('the plays', () => {
       planOf(play(), play({ clipId: 'b', session: 'b', placement: placement({ scale: 0.4 }) })),
     );
     expect(rigged.stages.map((stage) => stage.target)).toEqual([null, { texture: 'play:1' }]);
-    expect(callsOf('clearBlack')).toEqual([]);
+    expect(callsOf('clearBlack')).toHaveLength(1);
     expect(callsOf('drawTexture')).toHaveLength(1);
   });
 
-  it('does not draw a play at rest straight onto a canvas that already has something', () => {
+  it('draws a second play at rest straight too: they have no background to cover each other', () => {
     const rigged = rig();
     frame(rigged, planOf(play(), play({ clipId: 'b', session: 'b' })));
-    expect(rigged.stages.map((stage) => stage.target)).toEqual([null, { texture: 'play:1' }]);
-    expect(callsOf('drawTexture')).toHaveLength(1);
+    expect(rigged.stages.map((stage) => stage.target)).toEqual([null, null]);
+    expect(callsOf('drawTexture')).toEqual([]);
   });
 
   it('puts the group’s map after the clip’s own and draws a grouped play through a texture', () => {
@@ -339,6 +365,66 @@ describe('the plays', () => {
     expect(hoisted.calls).toEqual([]);
     expect(rigged.stages).toEqual([]);
     expect(rigged.tracked).toHaveLength(1);
+  });
+});
+
+const backgroundLayer = (extra: Record<string, unknown> = {}): Layer =>
+  ({
+    kind: 'background',
+    clipId: 'bg',
+    track: 0,
+    placement: placement(),
+    dim: 0.6,
+    blur: 20,
+    ...extra,
+  }) as Layer;
+
+describe('the background', () => {
+  it('draws the renderer’s picture, blurred and dimmed as the clip says, on black, under the play', () => {
+    const rigged = rig();
+    frame(rigged, planOf(backgroundLayer(), play()));
+    expect(hoisted.calls.map((call) => call.op)).toEqual([
+      'clearBlack',
+      'backgroundUpdate',
+      'drawMapped',
+    ]);
+    // The blur is in pixels of the 1080 high reference frame: 20 of them are 10 at this size.
+    expect(callsOf('backgroundUpdate')[0]).toMatchObject({
+      picture: { name: 'picture' },
+      frame: SIZE,
+      look: { blur: 10, dim: 0.6 },
+    });
+    expect(callsOf('drawMapped')[0]).toMatchObject({
+      contents: ['background'],
+      opacity: 1,
+      map: placementMap(placement(), [960, 540], PER),
+      crop: croppedBox(FRAME, placement().crop, PER),
+    });
+    // The play is drawn over it, straight onto the canvas, without clearing it again.
+    expect(rigged.stages).toEqual([{ rect: null, target: null, shot: 0 }]);
+  });
+
+  it('is laid under a placement’s opacity and crop', () => {
+    const own = placement({ opacity: 0.4, crop: [0.1, 0, 0, 0.2] });
+    const rigged = rig();
+    frame(rigged, planOf(backgroundLayer({ placement: own })));
+    expect(callsOf('drawMapped')[0]).toMatchObject({
+      opacity: 0.4,
+      crop: croppedBox(FRAME, own.crop, PER),
+    });
+  });
+
+  it('is only the black of the frame when the beatmap has no picture', () => {
+    const rigged = rig();
+    (rigged.game as unknown as { backgroundPicture: unknown }).backgroundPicture = null;
+    frame(rigged, planOf(backgroundLayer()));
+    expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
+  });
+
+  it('is not drawn in a dry frame', () => {
+    const rigged = rig();
+    frame(rigged, planOf(backgroundLayer()), true);
+    expect(hoisted.calls).toEqual([]);
   });
 });
 
@@ -399,6 +485,51 @@ describe('the failure effect', () => {
     const rigged = withEffect();
     frame(rigged, planOf(fail({ placement: own })));
     expect(callsOf('drawTexture')[0]).toMatchObject({ crop: croppedBox(FRAME, own.crop, PER) });
+  });
+
+  it('takes the colour out of everything drawn so far, with a freeze', () => {
+    const rigged = withEffect();
+    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze' })));
+    // The frame is composed in a texture, which the filter can read, and copied to the canvas.
+    const composed = { texture: 'canvas' };
+    expect(callsOf('filterBelow')).toEqual([
+      { op: 'filterBelow', target: composed, filter: { name: 'desaturate' } },
+    ]);
+    expect(hoisted.calls.map((call) => call.op)).toEqual([
+      'clearBlack',
+      'backgroundUpdate',
+      'drawMapped',
+      'filterBelow',
+      'draw',
+      'present',
+    ]);
+    expect(callsOf('clearBlack')[0]).toMatchObject({ target: composed });
+    expect(callsOf('present')[0]).toMatchObject({ texture: composed });
+    expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: composed });
+  });
+
+  it('filters the frame before the effect’s overlay and not at all for the classic effect', () => {
+    const classic = withEffect();
+    frame(classic, planOf(backgroundLayer(), fail()));
+    expect(callsOf('filterBelow')).toEqual([]);
+    expect(callsOf('present')).toEqual([]);
+  });
+
+  it('takes the colour out below a transformed freeze too, and lays the overlay with the clip’s map', () => {
+    const rigged = withEffect();
+    const own = placement({ opacity: 0.5 });
+    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze', placement: own })));
+    expect(callsOf('drawTexture')[0]).toMatchObject({
+      opacity: 0.5,
+      texture: { texture: 'play:0' },
+    });
+    expect(hoisted.calls.map((call) => call.op).slice(-4)).toEqual([
+      'drawTexture',
+      'filterBelow',
+      'drawMapped',
+      'present',
+    ]);
+    expect(callsOf('drawMapped').at(-1)).toMatchObject({ contents: ['effect'], opacity: 0.5 });
   });
 
   it('draws just the play when the job has no scene data', () => {
@@ -575,7 +706,9 @@ describe('the fade to black at the ends of a range', () => {
   it('draws nothing without a fade, and nothing in a frame that is only gone through', () => {
     const none = rig();
     frame(none, planOf(play()));
-    expect(hoisted.calls).toEqual([]);
+    // Only the black the play is drawn on.
+    expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
+    hoisted.calls.length = 0;
     const dry = rig();
     frame(dry, fadingPlan(0.5, play()), true);
     expect(hoisted.calls).toEqual([]);

@@ -180,6 +180,7 @@ describe('checkLayoutPresetTracks', () => {
             },
           ],
         },
+        { role: 'background', id: 'background' },
       ],
       audio: [
         { role: 'gameplayAudio', id: 'ga' },
@@ -261,7 +262,7 @@ describe('checkLayoutPresetTracks', () => {
       /role must be a place not given before/,
     );
     expect(problem((v) => (v.video[0].role = 'cardMusic'))).toMatch(
-      /video\[0\]\.role must be one of main/,
+      /video\[0\]\.role must be one of background, main/,
     );
     expect(problem((v) => (v.video[0].group = 'g'))).toMatch(
       /video\[0\] must be an object with the fields role, id/,

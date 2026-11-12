@@ -60,6 +60,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     () => frameMs,
     (opened) => startStudioProject(opened, { scenes: options.scenes, prefs: loadPrefs() }),
     play.describe,
+    () => loadPrefs().playback.backgroundDim / 100,
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);

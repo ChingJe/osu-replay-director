@@ -235,7 +235,23 @@ interface ClipBase {
 
 // ---- Video clips --------------------------------------------------------------------------
 
-export type VideoClip = GameplayClip | SceneClip | FailClip | ElementClip;
+export type VideoClip = BackgroundClip | GameplayClip | SceneClip | FailClip | ElementClip;
+
+/**
+ * The beatmap's background picture, covering the whole frame, with a blur and a dimming of its
+ * own. A beatmap without a picture draws nothing here (transparent). A new project has one such
+ * clip under each scene; the gameplay and the cards draw no background themselves.
+ */
+export interface BackgroundClip extends ClipBase {
+  kind: 'background';
+  /** At least `MIN_CLIP_MS`; the picture is still, so there is no source range. */
+  duration: number;
+  /** 0–1: how dark the picture is under black. */
+  dim: number;
+  /** 0–100: the blur's strength in pixels of the 1080 high reference frame; 0 draws it sharp. */
+  blur: number;
+  transform: ClipTransform;
+}
 
 export interface GameplayClip extends ClipBase {
   kind: 'gameplay';

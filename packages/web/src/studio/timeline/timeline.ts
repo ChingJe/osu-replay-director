@@ -67,16 +67,15 @@ interface BreakSpan {
 
 export interface StudioTimelineConfig {
   readonly state: StudioState;
-  /** The play's facts now (the edits and the transitions read them). */
+  /** The play's facts now (the edits read them). */
   facts(): PlayFacts;
   /** The project's frame length, ms. */
   frameMs(): number;
   readonly markers: MarkersContent;
   readonly breaks: readonly BreakSpan[];
-  /** Makes the transition into the card-join clip `clip` the one new projects start with at their cards. */
   /** A click or drag on the ruler moves the playhead (video ms). */
   readonly scrub: { start(): void; move(ms: number): void; end(): void };
-  /** What the studio adds to the toolbar (undo, redo, preview, the HUD at cuts, the video's length). */
+  /** What the studio adds to the toolbar (undo, redo, preview, the video's length). */
   readonly tools: StudioTools;
   /** The tracks' height: whether they are compact, and switching it. */
   readonly density: { compact(): boolean; set(compact: boolean): void };

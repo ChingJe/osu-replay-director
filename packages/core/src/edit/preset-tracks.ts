@@ -46,12 +46,12 @@ export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> &
 };
 
 /**
- * Where one of the tracks every time line has is, among the saved ones: the main track, the
- * gameplay audio, the cards' music. Their clips are not saved; `id` is what saved clips refer to
+ * Where one of the tracks every time line has is, among the saved ones: the background, the main
+ * track, the gameplay audio, the cards' music. Their clips are not saved; `id` is what saved clips refer to
  * (an element clip following the main track).
  */
 export interface LayoutPresetTrackPlace {
-  role: 'main' | 'gameplayAudio' | 'cardMusic';
+  role: 'background' | 'main' | 'gameplayAudio' | 'cardMusic';
   id: string;
 }
 
@@ -67,7 +67,8 @@ export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: Layout
 export type LayoutPresetGroup = Group & { keysFrom: ClipAnchor | null };
 
 /**
- * The tracks part: video tracks bottom to top with the main track's place (exactly once), audio
+ * The tracks part: video tracks bottom to top with the background's and the main track's places
+ * (each exactly once), audio
  * tracks with the gameplay audio's and the cards' music's places (each exactly once), the groups,
  * and the links whose two clips are both saved (sorted by id).
  */

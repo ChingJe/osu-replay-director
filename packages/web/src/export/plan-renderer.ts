@@ -406,6 +406,8 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
     sliderBorder: colours.sliderBorder,
     sliderTrackOverride: colours.sliderTrackOverride,
     backgroundUrl: data.backgroundUrl,
+    // The background is a clip of the time line (`BackgroundClip`), drawn by the compositor.
+    drawBackground: false,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
       backgroundDim: look.backgroundDim,

@@ -1,8 +1,9 @@
 /**
  * The beatmap's background as the video draws it: the picture covering the frame, blurred when
- * asked, under a dimming layer. The player's gameplay picture and the scene cards draw it the
- * same way, so it has a view of its own; each lays its frame out and says how blurred and how dark
- * the picture is. The texture is borrowed: whoever loaded it destroys it.
+ * asked, under a dimming layer. The player's gameplay picture and the background clips of a
+ * composed video draw it the same way, so it has a view of its own; each lays its frame out and
+ * says how blurred and how dark the picture is. The texture is borrowed: whoever loaded it
+ * destroys it.
  *
  * Without blur the picture covers the frame exactly. With blur it is enlarged by twice the blur
  * strength on every side, so that the blur never reaches the edge of the picture and the
@@ -19,8 +20,6 @@ export interface BackgroundLook {
   readonly blur: number;
   /** How dark the picture is under black, 0 (none) to 1. */
   readonly dim: number;
-  /** The colour the dimming layer is filled with; black when absent (a solid background uses it). */
-  readonly colour?: number;
 }
 
 /** The frame a background is laid out in. */
@@ -29,7 +28,7 @@ export interface BackgroundFrame {
   readonly height: number;
 }
 
-/** The filter's quality: the scene cards' backgrounds were always blurred at this level. */
+/** The filter's quality. */
 const BLUR_QUALITY = 4;
 
 export class BackgroundView {
@@ -41,9 +40,8 @@ export class BackgroundView {
   private blur: BlurFilter | null = null;
   private blurred = false;
   private drawnFrame: BackgroundFrame | null = null;
-  private drawnColour = Number.NaN;
 
-  /** `texture` is the picture, or null for a background that is only the colour of its dimming layer. */
+  /** `texture` is the picture, or null for a background that is only black under its dimming layer. */
   constructor(texture: Texture | null) {
     this.texture = texture;
     this.picture = texture ? new Sprite(texture) : null;
@@ -53,15 +51,9 @@ export class BackgroundView {
 
   /** Lays the background out in `frame` and draws it as `look` says. */
   update(frame: BackgroundFrame, look: BackgroundLook): void {
-    const colour = look.colour ?? 0x000000;
-    if (
-      this.drawnFrame?.width !== frame.width ||
-      this.drawnFrame.height !== frame.height ||
-      this.drawnColour !== colour
-    ) {
-      this.dimming.clear().rect(0, 0, frame.width, frame.height).fill(colour);
+    if (this.drawnFrame?.width !== frame.width || this.drawnFrame.height !== frame.height) {
+      this.dimming.clear().rect(0, 0, frame.width, frame.height).fill(0x000000);
       this.drawnFrame = { width: frame.width, height: frame.height };
-      this.drawnColour = colour;
     }
     this.dimming.alpha = look.dim;
     this.dimming.visible = look.dim > 0;

@@ -3,7 +3,7 @@
  * size, frame rate, quality, motion blur, folder, name, which Settings › Video export edits too:
  * queueing a job keeps what was chosen there) with this job's range and the fade at its ends, the
  * loudness the project's master bus sets (shown, not set here), the
- * file name preview, the video's length (with intro, outro and transitions) and the estimated
+ * file name preview, the video's length (with intro and outro) and the estimated
  * render time; "Export" queues the job (`export.enqueue`) and "Save job file…" writes it as JSON
  * for the command line. The queue panel (`queue-panel.ts`) then shows its progress.
  */

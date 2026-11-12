@@ -1,5 +1,5 @@
 /**
- * The export dialog's summary of the video: its length with the intro, outro and transitions,
+ * The export dialog's summary of the video: its length with the intro and outro,
  * its frame count, and how much longer motion blur makes the rendering. The play's extent is
  * estimated from the library's listing (the difficulty's length and the mods' clock rate), so
  * the length is "about": the player's exact start and a failed replay's end are not known here.

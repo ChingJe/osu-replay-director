@@ -55,14 +55,18 @@ describe('framePlanAt over a built time line', () => {
   it('draws the cards, the play and the failure effect of Main in order', () => {
     const value = built(facts({ failTime: 30_000 }));
     const seen = new Set<string>();
-    const main = value.timeline.video.find((track) => track.id === 'main')!;
+    const mainIndex = value.timeline.video.findIndex((track) => track.id === 'main');
+    const main = value.timeline.video[mainIndex]!;
     for (const clip of main.clips) {
       const t = clip.start + 1;
       for (const layer of framePlanAt(value, t, t).layers) {
-        if (layer.track === 0) seen.add(layer.kind);
+        if (layer.track === mainIndex) seen.add(layer.kind);
       }
     }
     expect([...seen].sort()).toEqual(['fail', 'play', 'scene']);
+    // The background under each of them is a layer of its own, on the track below.
+    const t = main.clips[0]!.start + 1;
+    expect(framePlanAt(value, t, t).layers[0]).toMatchObject({ kind: 'background', track: 0 });
   });
 
   it('plans the same twice', () => {

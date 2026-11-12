@@ -5,6 +5,7 @@ import type { LayoutRect } from '../src/layout/resolution.ts';
 import type {
   AudioClip,
   AudioTrack,
+  BackgroundClip,
   ClipTransform,
   EditTimeline,
   ElementClip,
@@ -64,6 +65,25 @@ export function gameplay(
     inPoint,
     outPoint,
     followsPlay: { start: false, end: false },
+    transform: transform(),
+    ...extra,
+  };
+}
+
+export function background(
+  id: string,
+  start: number,
+  duration: number,
+  extra: Partial<BackgroundClip> = {},
+): BackgroundClip {
+  return {
+    id,
+    kind: 'background',
+    start,
+    ...CLIP,
+    duration,
+    dim: 0.7,
+    blur: 0,
     transform: transform(),
     ...extra,
   };

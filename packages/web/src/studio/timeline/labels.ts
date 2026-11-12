@@ -1,6 +1,5 @@
 /**
- * How the timeline names and marks what it shows: the clips (a short kind tag and a name), the
- * transitions (their label as they play).
+ * How the timeline names and marks what it shows: the clips (a short kind tag and a name).
  */
 
 import type { AudioClip, VideoClip } from '@ord/core/edit';
@@ -26,9 +25,11 @@ export function elementNames(layout: Readonly<VideoLayout>): ElementNames {
   return new Map(layout.elements.map((element) => [element.id, element]));
 }
 
-/** The short tag of a clip's kind on the timeline (GAME, CARD, VID…). */
+/** The short tag of a clip's kind on the timeline (BG, GAME, CARD, VID…). */
 export function clipTag(clip: Readonly<VideoClip | AudioClip>, elements: ElementNames): string {
   switch (clip.kind) {
+    case 'background':
+      return 'BG';
     case 'gameplay':
       return 'GAME';
     case 'scene':
@@ -62,6 +63,8 @@ export function elementLabel(element: Readonly<PlacedElement> | undefined): stri
 export function clipName(clip: Readonly<VideoClip | AudioClip>, elements: ElementNames): string {
   if (clip.name !== null) return clip.name;
   switch (clip.kind) {
+    case 'background':
+      return 'Background';
     case 'gameplay':
       return 'Gameplay';
     case 'scene':

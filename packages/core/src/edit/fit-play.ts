@@ -71,6 +71,8 @@ function refitRange(clip: Readonly<GameplayClip>, facts: Readonly<PlayFacts>) {
  * - The clock rate becomes the facts', so gameplay clips last their range over the new rate. On
  *   a track with gameplay clips, every later clip moves by how much the gameplay clips before it
  *   grew or shrank (a ripple: touching clips stay touching).
+ * - A background clip is mapped through the times of the lowest track with gameplay clips, as an
+ *   element clip is through the track it follows.
  * - An element clip following a track with gameplay clips is mapped through that track's times:
  *   an edge on a gameplay clip's edge stays on it, one inside a gameplay clip stays at the same
  *   beatmap time (clamped to what is left of the clip), one elsewhere moves with the ripple.
@@ -130,10 +132,20 @@ export function fitTimelineToPlay(
     maps.set(track.id, new TrackMap(refits, rates));
   });
 
+  // The background clips lie under the scenes of the lowest track with a play: they keep to its
+  // times (a scene's picture ends where the scene does).
+  const lowest = after.video.find((track) => maps.has(track.id));
   after.video.forEach((track, index) => {
     if (maps.has(track.id)) return;
     track.clips.forEach((clip, n) => {
       const old = before.video[index]!.clips[n]!;
+      if (clip.kind === 'background' && lowest !== undefined) {
+        const map = maps.get(lowest.id)!;
+        clip.start = map.map(old.start);
+        clip.duration = Math.max(MIN_CLIP_MS, map.map(clipEnd(old, rates.from)) - clip.start);
+        moved.set(clip.id, { from: old, to: clip });
+        return;
+      }
       if (clip.kind !== 'element' || clip.follows === null) return;
       const map = maps.get(clip.follows);
       if (map === undefined) return;

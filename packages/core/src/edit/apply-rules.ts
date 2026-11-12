@@ -10,6 +10,7 @@ import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd, clipPlaces } from './clips.ts';
 import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
+import { backgroundsOfCards, retimeBackground } from './follow-structure.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
@@ -99,6 +100,7 @@ export function applyTimelineRules(
 
   // The cards in the order of the time line, so that the clips after each move in turn.
   const cards = [...sceneClips(current).values()].sort((a, b) => a.start - b.start);
+  const pictures = backgroundsOfCards(timeline);
   for (const card of cards) {
     const rule = cardRule(rules, card.scene);
     if (rule === null) continue;
@@ -106,9 +108,11 @@ export function applyTimelineRules(
     if (problem !== null) return { ok: false, reason: problem };
     const now = clipPlaces(current).get(card.id);
     if (now?.kind === 'video' && now.clip.disabled === rule.enabled) {
+      // The card's background goes on and off with it.
+      const picture = pictures.get(card.id);
       const toggled = run({
         op: 'setEnabled',
-        clips: [card.id],
+        clips: picture === undefined ? [card.id] : [card.id, picture],
         enabled: rule.enabled,
         alone: false,
       });
@@ -153,7 +157,7 @@ export function applyTimelineRules(
   }
 
   const next: EditTimeline = {
-    ...current,
+    ...retimeBackground(timeline, current),
     audio: withMix(current, rules.mix),
     master: { ...rules.mix.master },
   };

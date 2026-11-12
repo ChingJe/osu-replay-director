@@ -58,7 +58,6 @@ export interface PreviewScenes {
   readonly data: SceneData;
   /** Where the player's avatar is (`ord://avatar/…`); null without one. */
   readonly avatarUrl: string | null;
-  readonly background: string | null;
 }
 
 export interface PreviewRendererInput {
@@ -174,7 +173,6 @@ export class PreviewRenderer {
       const key = this.viewKey(kind, look, project.theme);
       if (this.sceneViews.has(key) || this.making.has(key)) continue;
       const making = createSceneView(look, scenes.data, project.theme, {
-        background: scenes.background,
         avatar: scenes.avatarUrl,
       }).then(
         (view) => {

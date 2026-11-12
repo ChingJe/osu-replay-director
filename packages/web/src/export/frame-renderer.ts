@@ -136,7 +136,6 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
   try {
     for (const kind of kinds) {
       const view = await createSceneView(job.look.scenes[kind], data, job.look.theme, {
-        background: loaded.play.play.data.backgroundUrl,
         avatar: loaded.avatarUrl,
       });
       view.layout({ width: job.video.width, height: job.video.height });

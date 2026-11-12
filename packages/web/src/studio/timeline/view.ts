@@ -1,8 +1,7 @@
 /**
  * The timeline's DOM, built from a view model: the ruler and the marker lane, a header and a lane
  * for each row of the track list (the section rows, the group rows with the units of their
- * members, the tracks with their clips, the gaps between clips, the transitions on the cuts of
- * the plays), the playhead and the In and Out marks. It only draws; the pointer handlers read
+ * members, the tracks with their clips, the gaps between clips), the playhead and the In and Out marks. It only draws; the pointer handlers read
  * what the nodes say (`data-*`) and edit through the studio state.
  */
 
@@ -57,6 +56,8 @@ export function laneWidth(model: Pick<ViewModel, 'axis' | 'end'>): number {
 /** The tag colour class of a clip. */
 function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
   switch (clip.kind) {
+    case 'background':
+      return 'bg';
     case 'gameplay':
     case 'gameplayAudio':
       return 'game';

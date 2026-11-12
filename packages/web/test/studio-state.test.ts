@@ -3,9 +3,10 @@
  * refusal leaves, collapsing that is no step, and what an edit selects.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
+import { DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
+import { settingsScenes } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
@@ -191,16 +192,11 @@ describe('the edits of the time line', () => {
 });
 
 describe('the project of a replay', () => {
-  const host = (fade: boolean) =>
+  const host = () =>
     new ProjectHost(
       { play: { kind: 'replay', hash: 'a'.repeat(32) } },
-      {} as never,
-      () => ({
-        ...DEFAULT_TIMELINE_RULES,
-        transition: fade
-          ? { kind: 'fade', durationMs: 600, align: 'center', fadeGameplaySound: false }
-          : { kind: 'cut' },
-      }),
+      settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
+      () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),
       () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
@@ -208,7 +204,7 @@ describe('the project of a replay', () => {
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
   it('makes the state when the play is known, from the rules', () => {
-    const projects = host(false);
+    const projects = host();
     expect(projects.state).toBeNull();
     expect(projects.video.timeline).toBeNull();
     const { state, origin } = projects.attach(FACTS, context);
@@ -218,7 +214,7 @@ describe('the project of a replay', () => {
   });
 
   it('keeps the state for a reloaded playback and fits its time line to a longer play', () => {
-    const projects = host(false);
+    const projects = host();
     const first = projects.attach(FACTS, context).state;
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } };
     const again = projects.attach(longer, context);

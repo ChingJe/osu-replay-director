@@ -138,6 +138,9 @@ export function trimClip(
       }
       break;
     }
+    case 'background':
+      clip.duration = length;
+      break;
     case 'scene':
       if (edge === 'start') {
         if (clip.inPoint + dv < 0) fail('cannot start earlier: the card begins there');
@@ -196,6 +199,7 @@ export function inPointOf(draft: Draft, clip: Readonly<AnyClip>): number | undef
     case 'element':
       return hasMedia(draft, clip.elementId) ? clip.media.inPoint : undefined;
     case 'fail':
+    case 'background':
       return undefined;
   }
 }
@@ -238,6 +242,7 @@ export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role)
       clip.media.inPoint += delta;
       break;
     case 'fail':
+    case 'background':
       fail('has no content to slip');
   }
 }

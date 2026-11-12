@@ -1,13 +1,13 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, the
  * track an element follows, the in-point (a slip), its fades, an audio clip's gain and stems, a
- * sound's loop, a failure effect's style.
+ * sound's loop, a failure effect's style, a background clip's dimming and blur.
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
 import { clipDuration, fitFades } from '../clips.ts';
-import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
+import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import {
@@ -172,6 +172,14 @@ export function setClip(
         only('a failure effect', clip.kind === 'fail', 'style');
         if (clip.kind === 'fail')
           clip.style = valid('style', () => oneOf(value, 'style', FAILURE_STYLES));
+        break;
+      case 'dim':
+      case 'blur':
+        only('a background clip', clip.kind === 'background', fieldName(field));
+        if (clip.kind === 'background') {
+          const limits = BACKGROUND_LIMITS[field];
+          clip[field] = valid(field, () => number(value, fieldName(field), limits.min, limits.max));
+        }
         break;
       default:
         refuse(`A clip has no ${fieldName(field)} to set`);

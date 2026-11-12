@@ -104,6 +104,8 @@ function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<Video
       return clip.source.kind === 'asset'
         ? clip.source.asset.name
         : `${elementName(layout, clip.source.elementId)} sound`;
+    case 'background':
+      return 'Background';
     case 'gameplay':
       return 'Gameplay';
     case 'scene':
@@ -361,6 +363,10 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   });
   const video: LayoutPresetTracks['video'] = [];
   for (const track of work.video) {
+    if (track.id === structure.background) {
+      video.push(placeOf('background', structure.background));
+      continue;
+    }
     if (track.id === structure.main) {
       video.push(placeOf('main', structure.main));
       continue;
@@ -394,6 +400,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     video.push(out);
   }
   if (structure.main === null) video.unshift(placeOf('main', null));
+  if (structure.background === null) video.unshift(placeOf('background', null));
 
   const audio: LayoutPresetTracks['audio'] = [];
   for (const track of work.audio) {

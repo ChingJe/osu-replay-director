@@ -138,7 +138,9 @@ export function staticBox(
   resolvedRects: ReadonlyMap<string, LayoutRect>,
 ) {
   if (clip.transform.rect !== null) return clip.transform.rect;
-  if (clip.kind === 'scene' || clip.kind === 'fail') return FULL_FRAME;
+  if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
+    return FULL_FRAME;
+  }
   const key = clip.kind === 'gameplay' ? 'playfield' : clip.elementId;
   const rect = resolvedRects.get(key);
   if (rect === undefined) throw new RangeError(`No resolved box for ${key}`);

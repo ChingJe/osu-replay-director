@@ -6,7 +6,7 @@
  */
 
 import { Container, Graphics, Matrix, RenderTexture, Sprite } from 'pixi.js';
-import type { WebGLRenderer } from 'pixi.js';
+import type { Filter, WebGLRenderer } from 'pixi.js';
 import type { Affine } from '../../geometry/affine.ts';
 
 /** A box in frame pixels. */
@@ -26,6 +26,9 @@ export class DrawKit {
   private readonly inner = new Container();
   private readonly mask = new Graphics();
   private readonly sprite = new Sprite();
+  /** The sprite and its holder that pass a target through a filter (`filterBelow`). */
+  private readonly copier = new Sprite();
+  private readonly copyHolder = new Container({ children: [this.copier] });
   private readonly textures = new Map<string, RenderTexture>();
   private floatWarned = false;
 
@@ -154,6 +157,27 @@ export class DrawKit {
     stack.destroy({ children: true });
   }
 
+  /**
+   * Passes what is in `target` through `filter`: the picture drawn so far, below whatever is drawn
+   * next. A render cannot read the texture it draws to, so the picture goes through a texture of
+   * its own and is drawn back over a cleared (opaque black) target, filtered.
+   */
+  filterBelow(target: RenderTexture, filter: Filter): void {
+    const copy = this.texture('below');
+    this.copier.texture = target;
+    this.copier.filters = null;
+    this.pixi.render({
+      container: this.copyHolder,
+      target: copy,
+      clear: true,
+      clearColor: [0, 0, 0, 0],
+    });
+    this.copier.texture = copy;
+    this.copier.filters = [filter];
+    this.pixi.render({ container: this.copyHolder, target, clear: true });
+    this.copier.filters = null;
+  }
+
   /** Copies `texture` to the canvas. */
   present(texture: RenderTexture): void {
     const out = new Sprite(texture);
@@ -180,5 +204,6 @@ export class DrawKit {
     this.empty.destroy();
     this.mask.destroy();
     this.sprite.destroy();
+    this.copyHolder.destroy({ children: true });
   }
 }

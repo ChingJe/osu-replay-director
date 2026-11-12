@@ -2,7 +2,7 @@
  * The beatmap background's view: the picture covers the frame, centred, with nothing off its
  * edges; with blur it is enlarged by twice the strength on every side and carries the blur
  * filter, which a blur of nothing takes off; the dimming layer's opacity and visibility; and a
- * background without a picture is only the colour.
+ * background without a picture is only black under its dimming.
  */
 import { Texture, TextureSource } from 'pixi.js';
 import type { Container, Graphics, Sprite } from 'pixi.js';
@@ -80,9 +80,9 @@ describe('BackgroundView', () => {
     view.destroy();
   });
 
-  it('without a picture is the colour of its dimming layer', () => {
+  it('without a picture is black under its dimming layer', () => {
     const view = new BackgroundView(null);
-    view.update(FRAME, { blur: 0, dim: 1, colour: 0x112233 });
+    view.update(FRAME, { blur: 0, dim: 1 });
     const { sprite, dimming } = partsOf(view);
     expect(sprite).toBeNull();
     expect(dimming.visible).toBe(true);

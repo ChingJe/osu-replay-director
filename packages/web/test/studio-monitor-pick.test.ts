@@ -48,9 +48,12 @@ interface World {
   timeline: EditTimeline;
 }
 
+/** The default time line without its background track (the picks of the other layers are tested here). */
 function world(): World {
   const layout = defaultLayout();
-  return { layout, timeline: newTimeline(layout, FACTS) };
+  const timeline = newTimeline(layout, FACTS);
+  timeline.video = timeline.video.filter((track) => track.id !== 'background');
+  return { layout, timeline };
 }
 
 function clipOfElement(timeline: EditTimeline, id: string): VideoClip & { kind: 'element' } {

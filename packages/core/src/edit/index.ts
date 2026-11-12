@@ -9,7 +9,8 @@ export type * from './audio-schedule.ts';
 export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
-export { buildEditTimeline } from './build-timeline.ts';
+export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
+export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { layoutAfterClipsLeft, placeElementClip, reconcileElementClips } from './reconcile.ts';
 export {
   withCategoryFolders,
@@ -31,6 +32,7 @@ export { editTimelineProblem } from './check-edit-timeline.ts';
 export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
+  BACKGROUND_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
   MIN_CLIP_MS,

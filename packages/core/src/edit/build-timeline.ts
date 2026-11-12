@@ -1,6 +1,7 @@
 /**
  * A new project's time line, laid out from a play, the time line rules and the layout
- * (`buildEditTimeline`): the main track with the cards, the play and the failure; a track for each
+ * (`buildEditTimeline`): the background track with one clip of the beatmap's picture under each
+ * scene; the main track with the cards, the play and the failure; a track for each
  * shown element over the clips of its scenes, in folders by category; the gameplay audio, the
  * cards' music and the video elements' sounds; and the links between each picture and its sound.
  */
@@ -11,6 +12,7 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type {
   AudioClip,
   AudioTrack,
+  BackgroundClip,
   EditTimeline,
   GameplayAudioClip,
   Link,
@@ -31,6 +33,7 @@ import {
   videoTrack,
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
+import { clipEnd } from './clips.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -39,8 +42,35 @@ import { withLayoutPresetTracks } from './preset-tracks-place.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
+/** How a background clip starts out: how dark (0–1) and how blurred (reference pixels). */
+export interface BackgroundLook {
+  dim: number;
+  blur: number;
+}
+
+/**
+ * What the background clips of a new time line start with: under the gameplay (the play's
+ * background dimming and no blur) and under each kind of card (what its template gives).
+ */
+export interface BackgroundDefaults {
+  gameplay: BackgroundLook;
+  cards: Record<SceneKind, BackgroundLook>;
+}
+
+/** The background of a new time line when the caller gives none: the player's usual dimming and the built-in cards' blur. */
+export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
+  gameplay: Object.freeze({ dim: 0.7, blur: 0 }),
+  cards: Object.freeze({
+    playerCard: Object.freeze({ dim: 0.7, blur: 28 }),
+    beatmapCard: Object.freeze({ dim: 0.7, blur: 28 }),
+    results: Object.freeze({ dim: 0.7, blur: 28 }),
+  }),
+});
+
 export interface BuildInput {
   rules: Readonly<TimelineRules>;
+  /** The background clips' starting look; the defaults when left out. */
+  backgrounds?: Readonly<BackgroundDefaults>;
   /** The look's layout: which elements show, in which scenes, where. */
   layout: Readonly<VideoLayout>;
   /**
@@ -115,6 +145,40 @@ function mainClips(
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);
+  return clips;
+}
+
+/**
+ * The background track's clips: one under each scene, from where the scene starts to where it
+ * ends (the gameplay's, to the end of the failure effect when there is one).
+ */
+function backgroundClips(
+  main: readonly VideoClip[],
+  looks: Readonly<BackgroundDefaults>,
+  rate: number,
+): BackgroundClip[] {
+  const clips: BackgroundClip[] = [];
+  const add = (id: string, start: number, duration: number, look: Readonly<BackgroundLook>) => {
+    clips.push({
+      id,
+      kind: 'background',
+      start,
+      ...CLIP_DEFAULTS,
+      duration,
+      dim: look.dim,
+      blur: look.blur,
+      transform: restingTransform(null, 0, 1),
+    });
+  };
+  for (const clip of main) {
+    if (clip.kind === 'scene') {
+      add(`background-${clip.id}`, clip.start, clip.duration, looks.cards[clip.scene]);
+    } else if (clip.kind === 'gameplay') {
+      const failure = main.find((other) => other.kind === 'fail');
+      const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);
+      add('background-gameplay', clip.start, end - clip.start, looks.gameplay);
+    }
+  }
   return clips;
 }
 
@@ -273,7 +337,16 @@ export function buildEditTimeline(
   links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const built: EditTimeline = {
     clockRate: rate,
-    video: [...below, videoTrack(STRUCTURE_IDS.main, 'Main', main), ...over],
+    video: [
+      videoTrack(
+        STRUCTURE_IDS.background,
+        'Background',
+        backgroundClips(main, input.backgrounds ?? DEFAULT_BACKGROUNDS, rate),
+      ),
+      ...below,
+      videoTrack(STRUCTURE_IDS.main, 'Main', main),
+      ...over,
+    ],
     audio: [
       audioTrack(
         STRUCTURE_IDS.gameplayAudio,

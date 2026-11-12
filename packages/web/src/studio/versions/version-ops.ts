@@ -40,6 +40,8 @@ export interface VersionOpsHost {
   readonly ident: FileIdentity;
   readonly scenes: SceneDefaults;
   rules(): Readonly<TimelineRules>;
+  /** How dark a new project's background under the gameplay is, 0–1. */
+  backgroundDim(): number;
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
   facts(): Readonly<PlayFacts> | null;
@@ -193,7 +195,7 @@ export class VersionOps {
         this.h.queueWrite(state);
         await flushProjects();
       }
-      const { project, origin } = projectOf(opened, this.h.rules(), facts);
+      const { project, origin } = projectOf(opened, this.h.rules(), facts, this.h.backgroundDim());
       // A time line that cannot be used is made again, and its file set aside before that is written.
       if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
       this.h.asFitting(() => state.reset(project));

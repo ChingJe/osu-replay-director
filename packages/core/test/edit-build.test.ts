@@ -337,10 +337,11 @@ describe('buildEditTimeline', () => {
     const layout = defaultLayout();
     const value = build(layout);
     const shown = layout.elements.filter((e) => e.visible && e.type !== 'playfield');
-    const tracks = value.video.filter((track) => track.id !== 'main');
+    const tracks = value.video.filter((track) => !['background', 'main'].includes(track.id));
     expect(tracks).toHaveLength(shown.length);
-    // The main track is at the bottom: the playfield is the layout's first element.
-    expect(value.video[0]!.id).toBe('main');
+    // The background is at the bottom and the main track over it: the playfield is the layout's
+    // first element.
+    expect(value.video.slice(0, 2).map((track) => track.id)).toEqual(['background', 'main']);
     for (const track of tracks) {
       expect(track.clips).toHaveLength(1);
       expect(track.clips[0]).toMatchObject({
@@ -385,13 +386,14 @@ describe('buildEditTimeline', () => {
       addedElement('custom-back2', 'image'),
     );
     const value = build(layout);
-    expect(value.video.map((track) => track.id).slice(0, 3)).toEqual([
+    expect(value.video.map((track) => track.id).slice(0, 4)).toEqual([
+      'background',
       'element-1',
       'element-2',
       'main',
     ]);
-    expect(value.video[0]!.group).toBe(null);
     expect(value.video[1]!.group).toBe(null);
+    expect(value.video[2]!.group).toBe(null);
     // Two overlays, but both under the main track: no overlays group.
     expect(value.groups.some((group) => group.id === 'overlays')).toBe(false);
   });

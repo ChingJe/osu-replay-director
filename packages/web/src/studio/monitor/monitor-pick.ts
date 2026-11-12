@@ -83,7 +83,7 @@ export interface PickTarget {
   /** Where the box's points go, and the way back (null for a layer flattened to nothing). */
   readonly map: Affine;
   readonly inverse: Affine | null;
-  /** Its opacity as drawn: its own, its group's, a transition's and the HUD's. */
+  /** Its opacity as drawn: its own, its group's and the clip's fades. */
   readonly opacity: number;
   /** On a locked track (or in a locked group): drawn, but it cannot be picked. */
   readonly locked: boolean;
@@ -177,6 +177,7 @@ function boxOfLayer(
       return { box: REFERENCE_FRAME, centre: about, opacity: layer.placement.opacity };
     }
     case 'scene':
+    case 'background':
       return {
         box: REFERENCE_FRAME,
         centre: centreOf(REFERENCE_FRAME),

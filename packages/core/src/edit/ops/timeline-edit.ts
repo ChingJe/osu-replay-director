@@ -53,7 +53,8 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
  * The fields of a clip the properties panel sets: its name, the track it follows, its in-point
  * (a slip: the content moves, the clip stays; the partner slips the same video time), its fades
  * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
- * clip's gain and stems, a looping sound, a failure effect's style.
+ * clip's gain and stems, a looping sound, a failure effect's style, a background clip's dimming
+ * and blur.
  */
 export interface ClipPatch {
   name?: string | null;
@@ -65,6 +66,8 @@ export interface ClipPatch {
   stems?: { musicDb: number; hitsoundsDb: number; effectsDb: number };
   loop?: boolean;
   style?: FailClip['style'];
+  dim?: number;
+  blur?: number;
 }
 
 /**

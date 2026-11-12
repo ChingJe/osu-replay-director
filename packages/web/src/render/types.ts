@@ -319,6 +319,12 @@ export interface RendererConfig {
   sliderTrackOverride?: Rgb | null;
   /** Background image, null for a plain black background. */
   backgroundUrl: string | null;
+  /**
+   * Whether the picture includes the background (under its dimming). False for the export and the
+   * studio's preview, whose time line draws the background as a clip of its own
+   * (`GameRenderer.backgroundPicture` is the loaded texture it draws). True when absent.
+   */
+  drawBackground?: boolean;
   options: RendererOptions;
   /** The video's layout and theme; the default layout in the classic theme when absent. */
   video?: VideoLook;

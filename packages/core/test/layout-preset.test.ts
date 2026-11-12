@@ -89,6 +89,7 @@ function sampleTracks(): LayoutPresetTracks {
           },
         ],
       },
+      { role: 'background', id: 'background' },
     ],
     audio: [
       { role: 'gameplayAudio', id: 'gameplay-audio' },

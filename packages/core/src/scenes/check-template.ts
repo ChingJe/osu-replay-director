@@ -3,17 +3,7 @@
  * fields of `SceneTemplate`, each in range, or the first wrong field's path (`field-checks.ts`).
  */
 
-import {
-  boolean,
-  fail,
-  hexColour,
-  list,
-  number,
-  object,
-  oneOf,
-  pattern,
-  text,
-} from '../field-checks.ts';
+import { boolean, fail, list, number, object, oneOf, pattern, text } from '../field-checks.ts';
 import { checkLayoutRect } from '../layout/check-layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { OPTION_KEY, checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
@@ -115,16 +105,9 @@ export function checkSceneTemplate(value: unknown, path: string): void {
   pattern(fields.id, `${path}.id`, TEMPLATE_ID, 'a template id');
   oneOf(fields.kind, `${path}.kind`, SCENE_KINDS);
   text(fields.name, `${path}.name`, limits.name);
-  const background = object(fields.background, `${path}.background`, [
-    'kind',
-    'blur',
-    'dim',
-    'colour',
-  ]);
-  oneOf(background.kind, `${path}.background.kind`, ['beatmap', 'solid']);
+  const background = object(fields.background, `${path}.background`, ['blur', 'dim']);
   number(background.blur, `${path}.background.blur`, 0, 100);
   number(background.dim, `${path}.background.dim`, 0, 1);
-  hexColour(background.colour, `${path}.background.colour`);
   number(fields.inMs, `${path}.inMs`, 0, limits.ms);
   number(fields.outMs, `${path}.outMs`, 0, limits.ms);
   number(fields.idealMs, `${path}.idealMs`, 1, limits.ms);

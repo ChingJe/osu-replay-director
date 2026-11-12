@@ -236,7 +236,12 @@ export async function startExportPage(): Promise<void> {
         look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
       });
       const facts = exportPlayFacts(played);
-      let { project } = projectOf(opened, prefs.export.timeline, facts);
+      let { project } = projectOf(
+        opened,
+        prefs.export.timeline,
+        facts,
+        prefs.playback.backgroundDim / 100,
+      );
       if (layoutPreset !== undefined) {
         project = {
           ...project,
