@@ -182,6 +182,13 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     await page.waitForSelector('.queue-item[data-state="done"] [data-queue-warnings]');
     expect(await page.textContent('[data-queue-warnings]')).toContain('banner.png');
     await shot('export-queue-warning');
+    // The loudness note is information, kept out of the warnings and shown apart from them.
+    expect(item.warnings.join(' ')).not.toContain('Loudness');
+    expect(item.peakLimited).not.toBeNull();
+    expect(await page.textContent('[data-queue-note="loudness"]')).toMatch(
+      /^Loudness reached -?\d+(\.\d)? LUFS, not -14: limited by the -1 dBFS peak ceiling\.$/,
+    );
+    expect(await page.locator('[data-queue-warnings] li').count()).toBe(item.warnings.length);
     expect(render.errors).toEqual([]);
   });
 
