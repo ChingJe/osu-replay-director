@@ -757,6 +757,8 @@ export class GameRenderer {
     this.hud.destroy();
     this.shots.destroy();
     this.root.destroy({ children: true });
+    // The view's display went with the root; what is not a child of it (a blur filter) goes here.
+    this.backgroundView.destroy();
     this.sliderBodies.destroy();
     this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);
