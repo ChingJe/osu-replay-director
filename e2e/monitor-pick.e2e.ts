@@ -248,7 +248,9 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const notes = await rows.locator('.shortcut').allTextContents();
     expect(notes[0]).toMatch(/IMG$/);
     expect(notes[1]).toMatch(/VID$/);
-    expect(notes.at(-1)).toMatch(/GAME$/);
+    // The background is the last of them, the play above it.
+    expect(notes.at(-1)).toMatch(/BG$/);
+    expect(notes.at(-2)).toMatch(/GAME$/);
     await rows.nth(1).hover();
     await page.waitForFunction(
       (id) =>

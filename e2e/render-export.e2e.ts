@@ -3,11 +3,10 @@
 // count, size, audio) for both the built-in encoder (WebCodecs) and ffmpeg (libx264), and the
 // pixels the two drew (read back before encoding) must be the same in every frame. A longer
 // 1080p export with ffmpeg checks that the frames do not pile up in the main process on their way
-// to ffmpeg. The same short job with motion blur and transitions is then exported twice with
-// ffmpeg, and the pixels drawn must be the same in every frame. Last, the other transitions
-// (fade, fast-forward, time skip card) and a replay that fails (its failure effect and results)
-// are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
-// (`ORD_EXPORT_FRAMES_DIR` names another folder). A layout that moves, scales, turns and hides
+// to ffmpeg. The same short job with motion blur is then exported twice with ffmpeg, and the
+// pixels drawn must be the same in every frame. Last, cuts between parts and a replay that fails
+// (its failure effect and results) are exported; frames of them are written as PNGs to
+// `test-results/e2e/render-export` (`ORD_EXPORT_FRAMES_DIR` names another folder). A layout that moves, scales, turns and hides
 // elements is exported and compared with the default one, region by region. A running export is
 // cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -170,7 +169,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(probed.audio).toMatchObject({ codec: 'aac', sampleRate: 48_000, channels: 2 });
     // The sound lasts as long as the pictures, to within a frame.
     expect(Math.abs(probed.audio!.durationSeconds - frames / 30)).toBeLessThanOrEqual(1 / 30);
-    // The same job, another encoder: the cards, the crossfade and the results are drawn the same,
+    // The same job, another encoder: the cards and the results are drawn the same,
     // pixel for pixel, in every frame.
     const drawn = await drawnFrameHashes(page, item);
     expect(builtInDrawn.length).toBe(frames);
@@ -478,7 +477,6 @@ describeWithFfmpeg('Exporting real videos', () => {
               style: failure.style,
               effectMs: failure.effectMs,
             },
-            transition: { kind: 'cut' },
           },
         },
       },
@@ -495,13 +493,13 @@ describeWithFfmpeg('Exporting real videos', () => {
     const { range } = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
-    // One gameplay clip trimmed from its edges in the studio, the HUD across cuts hidden, and the
-    // HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
+    // One gameplay clip trimmed from its edges in the studio, and the HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
     await clickTimeline(page, 1500, range);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.click('[data-studio="snap"]');
-    // The play's clip, trimmed from its edges on the timeline to 1.5 s and 4.5 s of the beatmap.
+    // The play's clip, trimmed from its edges on the timeline to 1.5 s and 4.5 s of the beatmap,
+    // and the background clip under it to the same video times (it is a clip of its own).
     const trimEdge = async (edge: 'start' | 'end', time: number): Promise<void> => {
       const play = (await savedProject(page)).project.timeline.video
         .flatMap((track) => track.clips)
@@ -514,26 +512,32 @@ describeWithFfmpeg('Exporting real videos', () => {
       const scale = Number(
         await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
       );
-      const handle = (await page
-        .locator(`[data-lane="main"] [data-kind="gameplay"] [data-edge="${edge}"]`)
-        .first()
-        .boundingBox())!;
       const toX = ruler.x + (play.start + (time - play.inPoint)) * scale;
-      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });
-      await page.mouse.up();
+      for (const [lane, kind] of [
+        ['main', 'gameplay'],
+        ['background', 'background'],
+      ] as const) {
+        const handle = (await page
+          .locator(`[data-lane="${lane}"] [data-kind="${kind}"] [data-edge="${edge}"]`)
+          .first()
+          .boundingBox())!;
+        await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });
+        await page.mouse.up();
+      }
     };
     await trimEdge('start', 1500);
     await trimEdge('end', 4500);
-    // The time before the trimmed clip is closed up, so that the video is the clip alone.
-    await page.locator('[data-lane="main"] [data-gap]').first().dblclick();
-    await page.keyboard.press('Delete');
-    await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-gap]').length === 0,
-    );
-    await page.click('[data-select="studio-hud"] .select__btn');
-    await page.click('[data-select="studio-hud"] [role="option"][data-value="hide"]');
+    // The time before the trimmed clips is closed up, so that the video is the clip alone.
+    for (const lane of ['main', 'background']) {
+      await page.locator(`[data-lane="${lane}"] [data-gap]`).first().dblclick();
+      await page.keyboard.press('Delete');
+      await page.waitForFunction(
+        (id) => document.querySelectorAll(`[data-lane="${id}"] [data-gap]`).length === 0,
+        lane,
+      );
+    }
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.keyboard.press('KeyH');

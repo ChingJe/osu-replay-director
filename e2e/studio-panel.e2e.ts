@@ -221,6 +221,54 @@ describe('the property panel', () => {
     );
     await shot('panel-clip-keys');
   });
+
+  it('shows a background clip with its dim and blur, and sets them as one step each', async () => {
+    // The Background track runs under the cards and the gameplay, a clip under each scene.
+    const tracks = (await savedTimeline(page)).video;
+    expect(tracks[0]!.id).toBe('background');
+    expect(tracks[0]!.clips.map((clip) => clip.id)).toEqual(
+      expect.arrayContaining(['background-gameplay']),
+    );
+    expect(tracks[0]!.clips.length).toBeGreaterThanOrEqual(2);
+    // A card is transparent: the monitor shows it over its background clip's picture.
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, 2500), ruler.y + ruler.height / 2);
+    await shot('monitor-card-over-background');
+    await page.locator('[data-clip="background-gameplay"]').first().click();
+    await page.waitForSelector('[data-field="background-dim"]');
+    expect(await page.inputValue('[data-field="background-dim"]')).toBe('70');
+    expect(await page.inputValue('[data-field="background-blur"]')).toBe('0');
+    const set = async (name: string, value: string): Promise<void> => {
+      const input = page.locator(`[data-field="${name}"]`);
+      await input.fill(value);
+      await input.press('Enter');
+    };
+    const backgroundOf = (timeline: EditTimeline) =>
+      timeline.video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.id === 'background-gameplay') as
+        { dim: number; blur: number } | undefined;
+    await set('background-dim', '40');
+    await savedWhen(page, (t) => backgroundOf(t)?.dim === 0.4);
+    await set('background-blur', '12');
+    const saved = await savedWhen(page, (t) => backgroundOf(t)?.blur === 12);
+    expect(backgroundOf(saved)).toEqual(expect.objectContaining({ dim: 0.4, blur: 12 }));
+    await shot('panel-background-clip');
+    // Each is its own step of the history.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => backgroundOf(t)?.blur === 0);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => backgroundOf(t)?.dim === 0.7);
+    // Out of range values are refused and the field shows the clip's value again.
+    await set('background-dim', '150');
+    await page.waitForFunction(
+      () =>
+        (document.querySelector('[data-field="background-dim"]') as HTMLInputElement).value ===
+        '70',
+    );
+    // The play's clip is selected again, as the tests before left it.
+    await page.locator('[data-clip="gameplay-1"]').click();
+  });
 });
 
 describe('the library', () => {

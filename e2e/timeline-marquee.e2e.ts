@@ -97,7 +97,13 @@ describe('the box dragged from empty space', () => {
     await shot('timeline-marquee-drag');
     await page.mouse.up();
     expect(await page.locator('.tl-marquee').count()).toBe(0);
-    expect((await selected()).sort()).toEqual(['beatmap-card', 'player-card']);
+    // The Background lane lies between the music lane and the main one: its two clips are touched.
+    expect((await selected()).sort()).toEqual([
+      'background-beatmap-card',
+      'background-player-card',
+      'beatmap-card',
+      'player-card',
+    ]);
     await page.setViewportSize({ width: 1280, height: 720 });
     await shot('timeline-marquee-selected-720');
     await page.setViewportSize({ width: 1920, height: 1080 });
@@ -205,7 +211,7 @@ describe('the box dragged from empty space', () => {
       [],
       true,
     );
-    expect(await selected()).toEqual(['beatmap-card']);
+    expect((await selected()).sort()).toEqual(['background-beatmap-card', 'beatmap-card']);
     await page.keyboard.press('Escape');
     await page.mouse.up();
     expect(await page.locator('.tl-marquee').count()).toBe(0);

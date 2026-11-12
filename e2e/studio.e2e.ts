@@ -2,8 +2,7 @@
 // E opens it around the picture (library, inspector, timeline) and closes it again; a clip
 // is selected and moved on the monitor (Esc takes a drag back), nudged with the arrows, given
 // another style and option in the inspector; a preset is applied and marked edited after a
-// change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a transition is
-// chosen, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
+// change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
 // paused with Esc; the Showcase preset is applied with every element in its own style and its
 // key trail selected, and the map info bar, hidden, is added back from the elements. Every step
 // is checked in the export job the player queues (the render window is stood in for, as in
@@ -344,7 +343,7 @@ describe('the studio', () => {
     expect(job.look.scenes.results.template.id).toBe('results-showcase');
   });
 
-  it('splits at the playhead, picks a transition, trims and deletes a clip, and undoes it all', async () => {
+  it('splits at the playhead, trims and deletes a clip, and undoes it all', async () => {
     // Esc drops the selection; with nothing left to cancel it keeps the studio open.
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -362,17 +361,6 @@ describe('the studio', () => {
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
       () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 3,
-    );
-    // The cuts show as joins (the joins with the cards have their own e2e); a transition is chosen for
-    // the first, from the inspector.
-    expect(await page.locator('[data-join-chip][data-join-kind="play"]').count()).toBe(2);
-    await page.locator('[data-join-chip][data-join-kind="play"]').first().click();
-    await page.click('[data-select="clip-transition"] .select__btn');
-    await page.click('[data-select="clip-transition"] [role="option"][data-value="fade"]');
-    await page.waitForFunction(() =>
-      document
-        .querySelector('[data-join-chip][data-join-kind="play"]')
-        ?.textContent?.includes('Fade'),
     );
     // Trim the middle clip's end back to the break's start, from its edge on the timeline.
     const middle = page.locator('[data-lane="main"] [data-kind="gameplay"]').nth(1);
@@ -422,8 +410,8 @@ describe('the studio', () => {
     await page.waitForFunction(
       () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
     );
-    // Back past the delete, the trim, the transition and both splits.
-    for (let i = 0; i < 5; i++) await page.keyboard.press('Control+KeyZ');
+    // Back past the delete, the trim and both splits.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
     await page.waitForFunction(
       () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 1,
     );

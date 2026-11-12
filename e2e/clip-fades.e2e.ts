@@ -209,6 +209,9 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
           }
         }
         link.fadesLinked = true;
+        // The beatmap's picture is a clip of its own and does not fade with the play: it is left
+        // out, so that how dark the picture is while it fades is the play's own.
+        project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
