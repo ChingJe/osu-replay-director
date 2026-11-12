@@ -6,7 +6,7 @@ const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || 4;
 
 export default defineConfig({
   test: {
-    include: ['packages/*/test/**/*.test.ts'],
+    include: ['packages/*/test/**/*.test.ts', 'e2e/**/*.test.ts'],
     environment: 'node',
     globalSetup: ['test-support/global-setup.ts'],
     testTimeout: 60_000,

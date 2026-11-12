@@ -17,6 +17,9 @@ const KEEP_AUDIO_KEY = 'ordTestKeepAudio';
 /** The most bytes of samples kept for one export (a sound over it is only hashed). */
 const KEEP_AUDIO_BYTES = 256 * 1024 * 1024;
 
+/** The storage key a test sets to 1 to have the mix plan of an export kept (a plan is large). */
+const KEEP_MIX_PLAN_KEY = 'ordTestKeepMixPlan';
+
 /** The storage key a test sets to 1 to have ffmpeg's frames read back as `rgba`, not packed as YUV. */
 const RGBA_FRAMES_KEY = 'ordTestRgbaFrames';
 
@@ -103,11 +106,12 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
 }
 
 /**
- * Keeps the mix plan of job `id` (a copy: the plan is plain data, so a test can store it as
- * JSON). Does nothing outside test builds.
+ * Keeps the mix plan of job `id` when the test asked for it (`ordTestKeepMixPlan` in the storage
+ * the two windows share); a copy: the plan is plain data, so a test can store it as JSON. Does
+ * nothing outside test builds.
  */
 export function recordMixPlan(id: string, plan: MixPlan): void {
-  if (!__ORD_TEST_HOOKS__) return;
+  if (!__ORD_TEST_HOOKS__ || localStorage.getItem(KEEP_MIX_PLAN_KEY) !== '1') return;
   const snapshot = window.__ordTestExports?.exports[id];
   if (snapshot) snapshot.mixPlan = structuredClone(plan);
 }

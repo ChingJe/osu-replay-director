@@ -1,7 +1,7 @@
 // The files and the arithmetic of the frame baselines (`default-frames.e2e.ts`): the cases to
 // export, the stretches of each video whose frames are hashed, and the comparison of two sets of
 // hashes. The baselines live in the local data folder (`frame-baselines`), never in the repository.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, FrameRate, PlayExtent } from '@ord/core';
@@ -20,8 +20,12 @@ export interface Span {
   readonly why: string;
 }
 
-/** Which stretches of a video a case hashes: `full` is the whole set, `short` is for slow cases. */
-export type WindowProfile = 'full' | 'short';
+/**
+ * Which stretches of a video a case hashes: `full` is the usual set, `short` is for slow cases,
+ * `whole` is every frame of the video in one stretch (frames drawn in order from the first, as
+ * no ranged window does).
+ */
+export type WindowProfile = 'full' | 'short' | 'whole';
 
 /** One case: a play (or Auto) and how its default project is exported. */
 export interface FrameCase {
@@ -91,11 +95,31 @@ export interface CaseBaseline {
 export function readCases(file: string): FrameCases {
   const cases = JSON.parse(readFileSync(file, 'utf8')) as FrameCases;
   if (cases.version !== 1) throw new Error(`${file}: unknown version ${cases.version}`);
+  const ids = new Set<string>();
+  for (const c of cases.cases) {
+    // The id names the baseline files: two cases with one would overwrite each other.
+    if (ids.has(c.id)) throw new Error(`${file}: the case id "${c.id}" is used twice`);
+    ids.add(c.id);
+  }
   return cases;
 }
 
 const baselineFile = (id: string): string => path.join(BASELINE_DIR, `${id}.json`);
 export const mixPlanFile = (id: string): string => path.join(BASELINE_DIR, `${id}.mixplan.json`);
+
+/**
+ * Whether recording `id` would replace a baseline. A comparison against a baseline that was
+ * silently replaced by the code it should check passes by construction, so recording over one
+ * takes `overwrite` (ORD_FRAME_OVERWRITE=1).
+ */
+export function assertCanRecord(id: string, overwrite: boolean): void {
+  if (!overwrite && (existsSync(baselineFile(id)) || existsSync(mixPlanFile(id)))) {
+    throw new Error(
+      `The baseline of "${id}" exists in ${BASELINE_DIR}; recording replaces it. ` +
+        'Set ORD_FRAME_OVERWRITE=1 to do that on purpose.',
+    );
+  }
+}
 
 export async function writeBaseline(baseline: CaseBaseline, mixPlan: unknown): Promise<void> {
   await mkdir(BASELINE_DIR, { recursive: true });
@@ -122,10 +146,16 @@ export interface VideoLandmarks {
   readonly failure: { readonly startMs: number; readonly endMs: number } | null;
   /** Where the results card starts; null without one. */
   readonly resultsStartMs: number | null;
+  /** The video time the case cuts at, when it cuts; null otherwise. */
+  readonly cutMs: number | null;
 }
 
 /** The landmarks of `job`'s video (the project as the page makes it, before any change). */
-export function landmarksOf(job: ExportJob, durationMs: number): VideoLandmarks {
+export function landmarksOf(
+  job: ExportJob,
+  durationMs: number,
+  cutMs: number | null,
+): VideoLandmarks {
   const { timeline } = job;
   const clips: VideoClip[] = timeline.video.flatMap((track) => track.clips);
   const starts = (kind: VideoClip['kind']): VideoClip[] =>
@@ -142,6 +172,7 @@ export function landmarksOf(job: ExportJob, durationMs: number): VideoLandmarks 
     playStartMs: play?.start ?? null,
     failure: fail ? { startMs: fail.start, endMs: clipEnd(fail, timeline.clockRate) } : null,
     resultsStartMs: results?.start ?? null,
+    cutMs,
   };
 }
 
@@ -160,6 +191,21 @@ const FAIL_AFTER_MS = 3000;
 /** The regular sample between those: this many stretches, each this long. */
 const SAMPLES = 3;
 const SAMPLE_MS = 2000;
+/** Around a cut: this long on each side. */
+const CUT_AROUND_MS = 1500;
+
+/** The number of frames of a video `durationMs` long. */
+export function frameCountOf(durationMs: number, fps: number): number {
+  return Math.max(0, Math.ceil((durationMs * fps) / 1000 - 1e-9));
+}
+
+/** How far two lengths of one video may be apart, ms: float rounding only. */
+const DURATION_TOLERANCE_MS = 1e-6;
+
+/** Whether two video lengths are the same up to float rounding. */
+export function sameDuration(a: number, b: number): boolean {
+  return Math.abs(a - b) <= DURATION_TOLERANCE_MS;
+}
 
 /**
  * The stretches of frames to hash, in order and not overlapping: the head (from the start to a
@@ -172,12 +218,14 @@ export function frameWindows(
   fps: number,
   profile: WindowProfile,
 ): FrameWindow[] {
-  const frames = Math.ceil((landmarks.durationMs * fps) / 1000 - 1e-9);
+  const frames = frameCountOf(landmarks.durationMs, fps);
   const at = (ms: number): number => Math.min(frames, Math.max(0, Math.round((ms * fps) / 1000)));
   const play = landmarks.playStartMs ?? 0;
   const results = landmarks.resultsStartMs ?? landmarks.durationMs;
   const wanted: FrameWindow[] = [];
-  if (profile === 'short') {
+  if (profile === 'whole') {
+    wanted.push({ why: 'whole', first: 0, end: frames });
+  } else if (profile === 'short') {
     wanted.push({ why: 'head', first: at(play - 1000), end: at(play + 2000) });
     if (landmarks.failure) {
       wanted.push({
@@ -197,6 +245,13 @@ export function frameWindows(
       });
     }
     wanted.push({ why: 'tail', first: at(results - TAIL_BEFORE_RESULTS_MS), end: frames });
+    if (landmarks.cutMs !== null) {
+      wanted.push({
+        why: 'cut',
+        first: at(landmarks.cutMs - CUT_AROUND_MS),
+        end: at(landmarks.cutMs + CUT_AROUND_MS),
+      });
+    }
     const from = play + HEAD_AFTER_PLAY_MS;
     const to = (landmarks.failure?.startMs ?? results) - TAIL_BEFORE_RESULTS_MS;
     for (let i = 1; i <= SAMPLES && to > from; i++) {
@@ -224,6 +279,11 @@ function mergeWindows(windows: readonly FrameWindow[]): FrameWindow[] {
     } else merged.push({ ...window });
   }
   return merged;
+}
+
+/** Whether frame `frame` is in one of `windows`. */
+export function windowsContain(windows: readonly FrameWindow[], frame: number): boolean {
+  return windows.some((w) => frame >= w.first && frame < w.end);
 }
 
 /** The range of video time of a window, as the export job takes it. */
@@ -291,10 +351,104 @@ export function compareWindow(
     if (recorded[i] === hash) continue;
     const frame = baseline.first + i;
     frames.push(frame);
-    const ms = (frame * 1000) / fps;
-    if (!allowed.some((span) => ms >= span.startMs - 1e-6 && ms < span.endMs)) outside.push(frame);
+    if (!inSpans(frame, fps, allowed)) outside.push(frame);
   }
   return { why: baseline.why, frames, outside };
+}
+
+/** Whether the start time of `frame` is in one of `spans` (`[start, end)`, to float rounding). */
+function inSpans(frame: number, fps: number, spans: readonly Span[]): boolean {
+  const ms = (frame * 1000) / fps;
+  return spans.some((span) => ms >= span.startMs - 1e-6 && ms < span.endMs);
+}
+
+/**
+ * The frames to keep a picture of: the first differing frame of each allowed span that has any
+ * (to see what the join or the card does there), and the first few outside every span (those fail
+ * the comparison); `max` at most.
+ */
+export function pictureFrames(
+  frames: readonly number[],
+  fps: number,
+  allowed: readonly Span[],
+  max: number,
+): number[] {
+  const kept = new Set<number>();
+  const seen = new Set<number>();
+  let outside = 0;
+  for (const frame of frames) {
+    const ms = (frame * 1000) / fps;
+    const span = allowed.findIndex((s) => ms >= s.startMs - 1e-6 && ms < s.endMs);
+    if (span < 0) {
+      if (outside++ < 3) kept.add(frame);
+    } else if (!seen.has(span)) {
+      seen.add(span);
+      kept.add(frame);
+    }
+  }
+  return [...kept].sort((a, b) => a - b).slice(0, max);
+}
+
+/** The spans a batch lets differ beyond the baseline's: `{ "<case id or *>": [{ startMs, endMs, why }] }`. */
+export function parseExtraSpans(text: string, id: string): Span[] {
+  const parsed = JSON.parse(text) as Record<string, unknown>;
+  const spans: Span[] = [];
+  for (const key of ['*', id]) {
+    const list = parsed[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) throw new Error(`The spans of "${key}" are not a list`);
+    for (const span of list as Partial<Span>[]) {
+      if (
+        typeof span.startMs !== 'number' ||
+        typeof span.endMs !== 'number' ||
+        !(span.endMs > span.startMs) ||
+        typeof span.why !== 'string'
+      ) {
+        throw new Error(
+          `A span of "${key}" needs startMs < endMs and a why: ${JSON.stringify(span)}`,
+        );
+      }
+      spans.push({ startMs: span.startMs, endMs: span.endMs, why: span.why });
+    }
+  }
+  return spans;
+}
+
+/** The parts of a mix plan that must not change: what sounds (the hit sounds, the game's sounds, the media) and how long. */
+const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
+
+/**
+ * How a mix plan compares with the recorded one: `hard` is the first difference in the sound
+ * cues and the media cues, or in the length of the mix (those stay the same through the steps);
+ * `soft` is the first difference anywhere else (the song's cues and fades, the whooshes, the
+ * master), which some steps change by design and which is only reported. The new plan goes through
+ * JSON first, as the recorded one did (so `-0` and `NaN` are not told apart from what a file keeps).
+ */
+export function compareMixPlans(
+  recorded: unknown,
+  plan: unknown,
+): { hard: string | null; soft: string | null } {
+  const now = JSON.parse(JSON.stringify(plan)) as Record<string, unknown>;
+  const before = recorded as Record<string, unknown>;
+  let hard: string | null = null;
+  const lengths = [before.durationMs, now.durationMs];
+  if (
+    typeof lengths[0] !== 'number' ||
+    typeof lengths[1] !== 'number' ||
+    !sameDuration(lengths[0], lengths[1])
+  ) {
+    hard = '$.durationMs';
+  }
+  for (const key of HARD_PLAN_KEYS) {
+    hard ??= firstDifference(before[key], now[key], `$.${key}`);
+  }
+  const rest = (plan: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(plan).filter(
+        ([key]) => key !== 'durationMs' && !(HARD_PLAN_KEYS as readonly string[]).includes(key),
+      ),
+    );
+  return { hard, soft: firstDifference(rest(before), rest(now)) };
 }
 
 /** The first place where two JSON values differ (a path), or null when they are the same. */

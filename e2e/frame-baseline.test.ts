@@ -1,0 +1,273 @@
+/**
+ * The arithmetic of the frame baselines (`frame-baseline.ts`), which every comparison of default
+ * projects rests on: which frames are hashed, which differing frames are excused by a span (the
+ * span's start is in, its end is out), how the mix plans are told apart, and the case file's checks.
+ * No real data and no app.
+ */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  compareMixPlans,
+  compareWindow,
+  firstDifference,
+  frameCountOf,
+  frameWindows,
+  parseExtraSpans,
+  pictureFrames,
+  readCases,
+  sameDuration,
+  windowsContain,
+} from './frame-baseline.ts';
+import type { FrameWindow, HashedWindow, Span, VideoLandmarks } from './frame-baseline.ts';
+
+const LANDMARKS: VideoLandmarks = {
+  durationMs: 60_000,
+  playStartMs: 10_000,
+  failure: null,
+  resultsStartMs: 51_000,
+  cutMs: null,
+};
+
+/** The windows as `first-end` text. */
+const spans = (windows: readonly FrameWindow[]): string[] =>
+  windows.map((w) => `${w.first}-${w.end}`);
+
+describe('frameWindows', () => {
+  it('hashes the head, a regular sample of the play and the tail, in order', () => {
+    const windows = frameWindows(LANDMARKS, 60, 'full');
+    // 3,600 frames; the head ends 3 s after the play starts (frame 780); the tail starts 3 s
+    // before the results (frame 2,880); the samples are 2 s each at a quarter, half and
+    // three quarters of what lies between (13 s to 48 s).
+    expect(spans(windows)).toEqual(['0-780', '1245-1365', '1770-1890', '2295-2415', '2880-3600']);
+    expect(windows.map((w) => w.why)).toEqual(['head', 'sample 1', 'sample 2', 'sample 3', 'tail']);
+  });
+
+  it('makes one window of windows that overlap or touch', () => {
+    const windows = frameWindows(
+      { ...LANDMARKS, durationMs: 20_000, playStartMs: 5000, resultsStartMs: 12_000 },
+      60,
+      'full',
+    );
+    expect(spans(windows)).toEqual(['0-1200']);
+    expect(windows[0]!.why).toContain('head');
+    expect(windows[0]!.why).toContain('tail');
+  });
+
+  it('puts a window around a failure, and moves the samples before it', () => {
+    const windows = frameWindows(
+      {
+        durationMs: 100_000,
+        playStartMs: 10_000,
+        failure: { startMs: 60_000, endMs: 61_500 },
+        resultsStartMs: 61_500,
+        cutMs: null,
+      },
+      60,
+      'full',
+    );
+    expect(windows.some((w) => w.why.includes('fail'))).toBe(true);
+    // The failure window runs from 1 s before the fail to 3 s after the effect.
+    expect(windowsContain(windows, Math.round(59 * 60))).toBe(true);
+    expect(windowsContain(windows, Math.round(64.4 * 60))).toBe(true);
+    // The samples lie between the head and 3 s before the failure.
+    for (const w of windows.filter((w) => w.why.startsWith('sample'))) {
+      expect(w.end).toBeLessThanOrEqual(57 * 60);
+    }
+  });
+
+  it('adds a window around a cut, and every frame in the whole profile', () => {
+    const cut = frameWindows({ ...LANDMARKS, cutMs: 30_000 }, 60, 'full');
+    expect(windowsContain(cut, 30 * 60)).toBe(true);
+    expect(spans(frameWindows(LANDMARKS, 60, 'whole'))).toEqual(['0-3600']);
+  });
+
+  it('has only the seconds around the start, the failure and the results when short', () => {
+    expect(spans(frameWindows(LANDMARKS, 60, 'short'))).toEqual(['540-720', '3000-3180']);
+  });
+
+  it('stays inside the video', () => {
+    const windows = frameWindows({ ...LANDMARKS, resultsStartMs: 59_500 }, 60, 'short');
+    expect(windows.at(-1)!.end).toBe(3600);
+  });
+});
+
+describe('windowsContain', () => {
+  it('includes the first frame of a window and excludes its end', () => {
+    const windows: FrameWindow[] = [{ why: 'a', first: 10, end: 20 }];
+    expect([9, 10, 19, 20].map((frame) => windowsContain(windows, frame))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+});
+
+/** 20 ms to a frame: frame n starts at 20n ms exactly. */
+const FPS = 50;
+const baseline = (first: number, hashes: string[]): HashedWindow => ({ why: 'w', first, hashes });
+const allowed: Span[] = [{ startMs: 100, endMs: 200, why: 'join' }];
+
+describe('compareWindow', () => {
+  it('finds nothing when every hash is the same', () => {
+    expect(compareWindow(baseline(0, ['a', 'b']), ['a', 'b'], FPS, [])).toMatchObject({
+      frames: [],
+      outside: [],
+    });
+  });
+
+  it('lists the frames that differ, by their number in the video', () => {
+    const result = compareWindow(baseline(10, ['a', 'b', 'c']), ['a', 'x', 'y'], FPS, []);
+    expect(result.frames).toEqual([11, 12]);
+    expect(result.outside).toEqual([11, 12]);
+  });
+
+  it('excuses a frame that starts at the first instant of a span, and not the one before', () => {
+    // Frames 4, 5 start at 80 ms and 100 ms: the span [100, 200) starts at frame 5.
+    const result = compareWindow(baseline(4, ['a', 'b']), ['x', 'y'], FPS, allowed);
+    expect(result.frames).toEqual([4, 5]);
+    expect(result.outside).toEqual([4]);
+  });
+
+  it('excuses the last frame inside a span, and not the one that starts where it ends', () => {
+    // Frames 9, 10 start at 180 ms and 200 ms: the span ends at 200 ms (not included).
+    const result = compareWindow(baseline(9, ['a', 'b']), ['x', 'y'], FPS, allowed);
+    expect(result.outside).toEqual([10]);
+  });
+
+  it('reads a frame time a hair below the span start as inside (float rounding)', () => {
+    // 60 fps: frame 1 starts at 16.666666666666668 ms; the span starts 3e-15 ms after that.
+    const near: Span[] = [{ startMs: 16.666666666666671, endMs: 100, why: 'join' }];
+    expect(compareWindow(baseline(1, ['a']), ['x'], 60, near).outside).toEqual([]);
+    // A whole millisecond before the start is not rounding.
+    const far: Span[] = [{ startMs: 17.7, endMs: 100, why: 'join' }];
+    expect(compareWindow(baseline(1, ['a']), ['x'], 60, far).outside).toEqual([1]);
+  });
+
+  it('refuses a different number of frames', () => {
+    expect(() => compareWindow(baseline(0, ['a', 'b']), ['a'], FPS, [])).toThrow(/1 frames/);
+  });
+});
+
+describe('pictureFrames', () => {
+  it('keeps the first differing frame of each span, and the first three outside', () => {
+    const two: Span[] = [
+      { startMs: 100, endMs: 200, why: 'one' },
+      { startMs: 400, endMs: 500, why: 'two' },
+    ];
+    const frames = [1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 23];
+    expect(pictureFrames(frames, FPS, two, 20)).toEqual([1, 2, 3, 5, 20]);
+    expect(pictureFrames(frames, FPS, two, 2)).toEqual([1, 2]);
+  });
+});
+
+describe('firstDifference', () => {
+  it('is null for the same value', () => {
+    expect(firstDifference({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })).toBeNull();
+  });
+
+  it('names the path of the first difference in nested arrays and objects', () => {
+    expect(firstDifference({ a: [1, { b: 2 }] }, { a: [1, { b: 3 }] })).toBe('$.a.1.b');
+  });
+
+  it('sees a missing key and a different length', () => {
+    expect(firstDifference({ a: 1 }, { a: 1, b: 2 })).toBe('$.b');
+    expect(firstDifference([1, 2], [1, 2, 3])).toBe('$.2');
+  });
+
+  it('tells an array from an object', () => {
+    expect(firstDifference([], {})).toBe('$');
+  });
+});
+
+describe('compareMixPlans', () => {
+  const plan = {
+    durationMs: 1000,
+    music: [{ at: 0, fade: 1 }],
+    sounds: [{ at: 10 }, { at: 20 }],
+    media: [],
+    master: { fade: 2 },
+    whooshes: [],
+  };
+
+  it('finds nothing in the same plan', () => {
+    expect(compareMixPlans(plan, structuredClone(plan))).toEqual({ hard: null, soft: null });
+  });
+
+  it('holds the sound cues, the media cues and the length hard', () => {
+    expect(compareMixPlans(plan, { ...plan, sounds: [{ at: 10 }, { at: 21 }] }).hard).toBe(
+      '$.sounds.1.at',
+    );
+    expect(compareMixPlans(plan, { ...plan, media: [{ at: 1 }] }).hard).toBe('$.media.0');
+    expect(compareMixPlans(plan, { ...plan, durationMs: 1001 }).hard).toBe('$.durationMs');
+  });
+
+  it('only reports the rest', () => {
+    const changed = { ...plan, music: [{ at: 0, fade: 2 }], whooshes: [{ at: 5 }] };
+    expect(compareMixPlans(plan, changed)).toEqual({ hard: null, soft: '$.music.0.fade' });
+  });
+
+  it('lets the length move by float rounding only', () => {
+    expect(compareMixPlans(plan, { ...plan, durationMs: 1000 + 1e-9 }).hard).toBeNull();
+  });
+
+  it('reads the new plan as the file the old one came from: -0 and NaN are what JSON makes of them', () => {
+    const recorded = JSON.parse(JSON.stringify({ ...plan, music: [{ at: -0, fade: Number.NaN }] }));
+    const now = { ...plan, music: [{ at: -0, fade: Number.NaN }] };
+    expect(compareMixPlans(recorded, now)).toEqual({ hard: null, soft: null });
+  });
+});
+
+describe('lengths of a video', () => {
+  it('counts the frames whose time is before the end', () => {
+    expect(frameCountOf(1000, 60)).toBe(60);
+    expect(frameCountOf(1000.01, 60)).toBe(61);
+    expect(frameCountOf(0, 60)).toBe(0);
+  });
+
+  it('calls two lengths the same up to float rounding', () => {
+    expect(sameDuration(64_897.666666666664, 64_897.66666666667)).toBe(true);
+    expect(sameDuration(1000, 1000.001)).toBe(false);
+  });
+});
+
+describe('parseExtraSpans', () => {
+  const text = JSON.stringify({
+    '*': [{ startMs: 0, endMs: 1000, why: 'dip' }],
+    one: [{ startMs: 5, endMs: 6, why: 'join' }],
+    other: [{ startMs: 7, endMs: 8, why: 'not this one' }],
+  });
+
+  it('gives the spans of every case and those of the case asked for', () => {
+    expect(parseExtraSpans(text, 'one').map((s) => s.why)).toEqual(['dip', 'join']);
+    expect(parseExtraSpans(text, 'none').map((s) => s.why)).toEqual(['dip']);
+  });
+
+  it('refuses a span that is empty, backwards or unnamed', () => {
+    for (const bad of [
+      { startMs: 5, endMs: 5, why: 'x' },
+      { startMs: 6, endMs: 5, why: 'x' },
+      { startMs: 1, endMs: 2 },
+    ]) {
+      expect(() => parseExtraSpans(JSON.stringify({ '*': [bad] }), 'a')).toThrow(/needs startMs/);
+    }
+  });
+});
+
+describe('readCases', () => {
+  it('refuses two cases with one id: they would write the same baseline files', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'ord-cases-'));
+    try {
+      const file = path.join(dir, 'cases.json');
+      const one = { id: 'a', play: { kind: 'auto' }, video: {}, windows: 'full' };
+      writeFileSync(file, JSON.stringify({ version: 1, cases: [one, one] }));
+      expect(() => readCases(file)).toThrow(/"a" is used twice/);
+      writeFileSync(file, JSON.stringify({ version: 1, cases: [one] }));
+      expect(readCases(file).cases).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

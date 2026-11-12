@@ -6,13 +6,19 @@
 // the failure, a regular sample of the play, and the tail with the results) and the hash of every
 // frame's pixels, read back before encoding, is kept; so is the mix plan of the whole video.
 //
-//   ORD_FRAME_BASELINE=record    writes `frame-baselines/<case>.json` and `<case>.mixplan.json`
+//   ORD_FRAME_BASELINE=record    writes `frame-baselines/<case>.json` and `<case>.mixplan.json`;
+//                                a case that has a baseline is refused unless
+//                                ORD_FRAME_OVERWRITE=1
 //   ORD_FRAME_BASELINE=compare   draws the same stretches and compares; every frame must be the
-//                                same, except those in the spans `ORD_FRAME_ALLOW=baseline` lets
-//                                differ (the joins and the cards' entrances and exits of the
-//                                recorded project)
-//   ORD_FRAME_CASES=a,b          only these cases
-//   ORD_FRAME_MIXPLAN=strict     a different mix plan fails the comparison (it is only told)
+//                                same, and so must the frame count, the length of the video and
+//                                the sound cues and media cues of the mix plan, except that
+//                                frames in an allowed span may differ: ORD_FRAME_ALLOW=baseline
+//                                allows the spans recorded with the baseline (the joins and the
+//                                cards' entrances and exits of the recorded project), and
+//                                ORD_FRAME_ALLOW_FILE=<json> adds spans (see `parseExtraSpans`)
+//   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
+//   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades, the whooshes) must
+//                                be the same too; it is only told otherwise
 //
 // Without ORD_FRAME_BASELINE the suite is skipped. The hashes depend on the renderer that drew
 // them, so a baseline is only compared where it was recorded (run both with ORD_E2E_GPU=1 or both
@@ -38,15 +44,21 @@ import {
   watchRenderWindow,
 } from './export-run.ts';
 import {
+  assertCanRecord,
+  compareMixPlans,
   compareWindow,
-  firstDifference,
+  frameCountOf,
   frameWindows,
   landmarksOf,
   mixPlanFile,
+  parseExtraSpans,
+  pictureFrames,
   readBaseline,
   readCases,
+  sameDuration,
   volatileSpans,
   windowRange,
+  windowsContain,
   writeBaseline,
 } from './frame-baseline.ts';
 import type {
@@ -65,12 +77,14 @@ import { savedWhen, xOfTime } from './timeline-parts.ts';
 const MODE = process.env.ORD_FRAME_BASELINE;
 const ALLOW_BASELINE_SPANS = process.env.ORD_FRAME_ALLOW === 'baseline';
 const STRICT_MIX_PLAN = process.env.ORD_FRAME_MIXPLAN === 'strict';
+const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
+const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
 
 /** Drawing a case's stretches takes minutes on a software renderer. */
 const CASE_TIMEOUT = 1_800_000;
-/** How many frames of each stretch that differs have their picture kept. */
-const PICTURES_PER_WINDOW = 3;
+/** How many pictures of the frames that differ are kept for each stretch. */
+const PICTURES_PER_WINDOW = 12;
 const OUT_DIR = path.join(screenshotDir, 'default-frames');
 
 const DIALOG = 'dialog[data-dialog="export"][open]';
@@ -91,7 +105,13 @@ let renderer = '';
 function selectedCases(): FrameCase[] {
   const file = LOCAL_FILES.frameBaselineCases.path;
   if (file === null) return [];
-  return readCases(file).cases.filter((c) => ONLY === undefined || ONLY.includes(c.id));
+  const { cases } = readCases(file);
+  const unknown = ONLY?.filter((id) => !cases.some((c) => c.id === id)) ?? [];
+  if (unknown.length > 0) throw new Error(`ORD_FRAME_CASES names no case: ${unknown.join(', ')}`);
+  const chosen = cases.filter((c) => ONLY === undefined || ONLY.includes(c.id));
+  // A run that compares nothing must not pass.
+  if (chosen.length === 0) throw new Error(`No case to run in ${file}`);
+  return chosen;
 }
 
 /** The WebGL renderer string of the render window (the picture of a frame depends on it). */
@@ -149,8 +169,20 @@ function caseJob(job: ExportJob, c: FrameCase): ExportJob {
 async function planOf(
   job: ExportJob,
 ): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
+  // The render window keeps the plan only when it is asked to (a plan is large).
+  await page.evaluate(() => localStorage.setItem('ordTestKeepMixPlan', '1'));
+  try {
+    return await planOfQueued(job);
+  } finally {
+    await page.evaluate(() => localStorage.removeItem('ordTestKeepMixPlan'));
+  }
+}
+
+async function planOfQueued(
+  job: ExportJob,
+): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
   const queued = await invoke(page, 'export.enqueue', { job });
-  const until = Date.now() + 300_000;
+  const deadline = Date.now() + 300_000;
   for (;;) {
     const state = (await invoke(page, 'export.queue', {})).items.find((i) => i.id === queued.id);
     if (!state || state.state === 'failed') throw new Error(`The plan run failed: ${state?.error}`);
@@ -160,7 +192,7 @@ async function planOf(
       const extent = await exportedExtent(page, item);
       return { ...found, extent };
     }
-    if (Date.now() > until) throw new Error('The render window made no mix plan in time');
+    if (Date.now() > deadline) throw new Error('The render window made no mix plan in time');
     await sleep(250);
   }
 }
@@ -269,12 +301,19 @@ async function record(
   job: ExportJob,
   plan: PlanFacts & { extent: CaseBaseline['extent'] },
 ) {
-  const landmarks = landmarksOf(job, plan.durationMs);
+  const fps = c.video.fps;
+  const landmarks = landmarksOf(job, plan.durationMs, c.cut?.startMs ?? null);
+  const wanted = frameWindows(landmarks, fps, c.windows);
+  // A cut must lie in frames that are hashed, or the baseline says nothing of what the cut makes.
+  if (c.cut && !windowsContain(wanted, Math.round((c.cut.startMs * fps) / 1000))) {
+    throw new Error(`${c.id}: the cut at ${c.cut.startMs} ms is in no hashed window`);
+  }
   const windows: HashedWindow[] = [];
-  for (const window of frameWindows(landmarks, c.video.fps, c.windows)) {
+  for (const window of wanted) {
     const { hashes } = await drawWindow(job, window, `${c.id}-${window.first}`);
     windows.push({ why: window.why, first: window.first, hashes });
   }
+  expect(windows.length, `${c.id}: windows recorded`).toBeGreaterThan(0);
   renderer = await rendererOf();
   const baseline: CaseBaseline = {
     format: 'osu-replay-director/frame-baseline',
@@ -283,7 +322,7 @@ async function record(
     renderer,
     video: c.video,
     durationMs: plan.durationMs,
-    frameCount: Math.ceil((plan.durationMs * c.video.fps) / 1000 - 1e-9),
+    frameCount: frameCountOf(plan.durationMs, fps),
     extent: plan.extent,
     volatile: volatileSpans(job),
     windows,
@@ -292,13 +331,30 @@ async function record(
   return { baseline, differing: 0, outside: 0, mixPlan: 'recorded' };
 }
 
+/** The spans that may differ: the baseline's when asked, and those of the file when there is one. */
+async function allowedSpans(baseline: CaseBaseline): Promise<Span[]> {
+  const spans: Span[] = ALLOW_BASELINE_SPANS ? [...baseline.volatile] : [];
+  if (ALLOW_FILE) spans.push(...parseExtraSpans(await readFile(ALLOW_FILE, 'utf8'), baseline.id));
+  return spans;
+}
+
 /** Draws the windows of `baseline` again and compares; keeps the pictures of the frames that differ. */
 async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) {
   renderer = await rendererOf();
   expect(renderer, 'the renderer the baseline was recorded with').toBe(baseline.renderer);
   const fps = baseline.video.fps;
-  expect(plan.durationMs, 'the video length').toBe(baseline.durationMs);
-  const allowed: Span[] = ALLOW_BASELINE_SPANS ? [...baseline.volatile] : [];
+  expect(frameCountOf(plan.durationMs, fps), 'the number of frames').toBe(baseline.frameCount);
+  expect(
+    sameDuration(plan.durationMs, baseline.durationMs),
+    `the video length: ${plan.durationMs} ms, recorded ${baseline.durationMs} ms (1e-6 ms allowed)`,
+  ).toBe(true);
+  expect(baseline.windows.length, 'windows in the baseline').toBeGreaterThan(0);
+  const allowed = await allowedSpans(baseline);
+  if (allowed.length > 0) {
+    console.info(
+      `${baseline.id}: frames may differ in: ${allowed.map((s) => `${s.why} [${s.startMs}, ${s.endMs})`).join('; ')}`,
+    );
+  }
   const differences: WindowDifference[] = [];
   for (const recorded of baseline.windows) {
     const window: FrameWindow = {
@@ -309,11 +365,15 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     const { hashes } = await drawWindow(job, window, `${baseline.id}-${window.first}`);
     const difference = compareWindow(recorded, hashes, fps, allowed);
     differences.push(difference);
-    if (difference.frames.length > 0) await keepPictures(job, window, difference, baseline.id);
+    if (difference.frames.length > 0) {
+      await keepPictures(job, window, difference, baseline.id, allowed, fps);
+    }
   }
-  const old = JSON.parse(await readFile(mixPlanFile(baseline.id), 'utf8')) as unknown;
-  const planDifference = firstDifference(old, plan.mixPlan);
-  if (planDifference !== null) {
+  const mixPlan = compareMixPlans(
+    JSON.parse(await readFile(mixPlanFile(baseline.id), 'utf8')) as unknown,
+    plan.mixPlan,
+  );
+  if (mixPlan.hard !== null || mixPlan.soft !== null) {
     await mkdir(OUT_DIR, { recursive: true });
     await writeFile(
       path.join(OUT_DIR, `${baseline.id}.mixplan.json`),
@@ -334,23 +394,29 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     differences.flatMap((d) => d.outside.map((frame) => `${d.why}:${frame}`)),
     `${baseline.id}: frames that differ outside the allowed spans`,
   ).toEqual([]);
-  if (STRICT_MIX_PLAN) expect(planDifference, `${baseline.id}: mix plan`).toBeNull();
+  expect(
+    mixPlan.hard,
+    `${baseline.id}: sound cues, media cues or length of the mix plan`,
+  ).toBeNull();
+  if (STRICT_MIX_PLAN) expect(mixPlan.soft, `${baseline.id}: rest of the mix plan`).toBeNull();
   return {
     baseline,
     differing,
     outside,
-    mixPlan: planDifference === null ? 'same' : `differs at ${planDifference}`,
+    mixPlan: mixPlan.soft === null ? 'same' : `differs at ${mixPlan.soft}`,
   };
 }
 
-/** Draws the window again with the first frames that differ kept, and writes their pictures. */
+/** Draws the window again with the frames to look at kept, and writes their pictures. */
 async function keepPictures(
   job: ExportJob,
   window: FrameWindow,
   difference: WindowDifference,
   id: string,
+  allowed: readonly Span[],
+  fps: number,
 ): Promise<void> {
-  const frames = difference.frames.slice(0, PICTURES_PER_WINDOW);
+  const frames = pictureFrames(difference.frames, fps, allowed, PICTURES_PER_WINDOW);
   await keepExportFrames(
     page,
     frames.map((frame) => frame - window.first),
@@ -370,6 +436,8 @@ async function keepPictures(
 /** One case: its studio, its job, the plan, then the windows. */
 async function runCase(c: FrameCase): Promise<void> {
   const started = Date.now();
+  // Refused before anything is drawn.
+  if (MODE === 'record') assertCanRecord(c.id, OVERWRITE);
   await prepareStudio(c);
   const job = caseJob(await jobOfStudio(c.id), c);
   const plan = await planOf(job);
@@ -377,11 +445,12 @@ async function runCase(c: FrameCase): Promise<void> {
     MODE === 'record'
       ? await record(c, job, plan)
       : await compare(job, plan, await readBaseline(c.id));
-  const hashed = done.baseline?.windows.reduce((sum, w) => sum + w.hashes.length, 0) ?? 0;
+  const hashed = done.baseline.windows.reduce((sum, w) => sum + w.hashes.length, 0);
+  expect(hashed, `${c.id}: frames hashed`).toBeGreaterThan(0);
   const seconds = (Date.now() - started) / 1000;
   reports.push({
     id: c.id,
-    frames: Math.ceil((plan.durationMs * c.video.fps) / 1000 - 1e-9),
+    frames: frameCountOf(plan.durationMs, c.video.fps),
     hashedFrames: hashed,
     seconds,
     differing: done.differing,
