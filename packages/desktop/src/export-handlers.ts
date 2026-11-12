@@ -104,7 +104,8 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       exports.setRenderProfile(id, render);
       return null;
     },
-    'exportWorker.finish': ({ id, warnings }) => exports.finish(id, warnings),
+    'exportWorker.finish': ({ id, warnings, peakLimited }) =>
+      exports.finish(id, warnings, peakLimited),
     'exportWorker.fail': async ({ id, message }) => {
       await exports.fail(id, message);
       return null;

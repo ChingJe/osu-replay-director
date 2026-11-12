@@ -30,6 +30,7 @@ function item(id: string): ExportQueueItem {
     finishedAt: null,
     bytes: null,
     warnings: [],
+    peakLimited: null,
   };
 }
 
@@ -54,6 +55,20 @@ describe('the export queue file', () => {
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['a']);
     expect(read.entries[0]!.item.job).toEqual(sampleExportJob());
+  });
+
+  it('keeps the peak-limited loudness of finished items, and reads none from a damaged one', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const limited = { ...item('a'), peakLimited: { reachedLufs: -21.9, targetLufs: -14 } };
+    const entry = { item: limited, folder: null, partFile: null, audioFile: null };
+    await writeQueue(file, { entries: [entry], paused: false });
+    expect((await readQueue(file)).entries[0]!.item.peakLimited).toEqual(limited.peakLimited);
+    const saved = JSON.parse(await readFile(file, 'utf8')) as {
+      entries: { item: Record<string, unknown> }[];
+    };
+    saved.entries[0]!.item.peakLimited = { reachedLufs: 'x', targetLufs: -14 };
+    await writeFile(file, JSON.stringify(saved));
+    expect((await readQueue(file)).entries[0]!.item.peakLimited).toBeNull();
   });
 
   it('keeps the warnings of finished items, and reads none for items saved without', async () => {

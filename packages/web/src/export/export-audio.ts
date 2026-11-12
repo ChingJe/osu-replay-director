@@ -7,7 +7,7 @@
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
-import type { ExportJob } from '@ord/core';
+import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
 import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
@@ -113,7 +113,7 @@ export interface ExportAudioOptions {
   /** Told the sound each media file handed to the mixer, by the file's hash, once the mix is done (the tests' baselines). */
   onMediaSound?: (hash: string, sound: Pcm) => void;
   /** Told what normalising did to the mix, when the peak ceiling kept it from the target loudness. */
-  onPeakLimited?: (reachedLufs: number, targetLufs: number) => void;
+  onPeakLimited?: (limited: PeakLimitedLoudness) => void;
 }
 
 /** The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as long as the video. */
@@ -184,7 +184,10 @@ export async function exportAudio(
       : null;
     const finished = finishMix(pcm, job.timeline.master, known);
     if (finished?.limited === true) {
-      options.onPeakLimited?.(finished.reachedLufs, job.timeline.master.targetLufs);
+      options.onPeakLimited?.({
+        reachedLufs: finished.reachedLufs,
+        targetLufs: job.timeline.master.targetLufs,
+      });
     }
     return pcm;
   } finally {

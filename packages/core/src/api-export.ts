@@ -75,6 +75,18 @@ export interface ExportQueueItem {
    * {@link MAX_EXPORT_WARNINGS}. Empty unless `done`.
    */
   warnings: string[];
+  /**
+   * Set on a finished item whose loudness normalisation was held back by the peak ceiling: the
+   * level the video reached, and the target it was meant to reach, LUFS. Information about the
+   * result, not a problem with it; null otherwise.
+   */
+  peakLimited: PeakLimitedLoudness | null;
+}
+
+/** What a peak-limited normalisation reached against its target. */
+export interface PeakLimitedLoudness {
+  reachedLufs: number;
+  targetLufs: number;
 }
 
 /** Most warnings a finished export keeps. */
@@ -294,9 +306,13 @@ export interface ExportChannels {
   'exportWorker.profile': { request: { id: string; render: ProfileSide }; response: null };
   /**
    * Render window: everything is written; closes the file (or waits for ffmpeg) and names it.
-   * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item.
+   * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item, and `peakLimited` (null
+   * when the loudness reached its target or is not normalised) with them.
    */
-  'exportWorker.finish': { request: { id: string; warnings: string[] }; response: ExportQueueItem };
+  'exportWorker.finish': {
+    request: { id: string; warnings: string[]; peakLimited: PeakLimitedLoudness | null };
+    response: ExportQueueItem;
+  };
   /**
    * Render window: the job failed or was cancelled; `message` is for the user (no paths). The
    * partial files are deleted.

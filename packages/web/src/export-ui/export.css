@@ -305,6 +305,12 @@
 .queue-item__warnings li {
   margin: 1px 0;
 }
+/* Information about a finished video (loudness held back by the peak ceiling): plain, not a warning. */
+.queue-item__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+}
 .offline-list {
   margin: var(--space-2) 0 0;
   padding: 0;

@@ -31,6 +31,7 @@ import type {
   ExportWork,
   FfmpegInfo,
   FileNameValues,
+  PeakLimitedLoudness,
   ProfileSide,
   RawFrameFormat,
 } from '@ord/core';
@@ -58,7 +59,12 @@ function isRunning(entry: QueueEntry): boolean {
 }
 
 function copyItem(item: ExportQueueItem): ExportQueueItem {
-  return { ...item, progress: item.progress && { ...item.progress }, warnings: [...item.warnings] };
+  return {
+    ...item,
+    progress: item.progress && { ...item.progress },
+    warnings: [...item.warnings],
+    peakLimited: item.peakLimited && { ...item.peakLimited },
+  };
 }
 
 /** The message of a failure for the user: an `OrdError`'s own, else a general one. */
@@ -190,6 +196,7 @@ export class ExportQueue {
         finishedAt: null,
         bytes: null,
         warnings: [],
+        peakLimited: null,
       };
       this.entries.push({ item, folder: null, partFile: null, audioFile: null });
       await this.changed();
@@ -344,9 +351,14 @@ export class ExportQueue {
 
   /**
    * Completes job `id`'s file. `warnings` are what the render window drew otherwise than the
-   * job says; they go on the finished item and into the log.
+   * job says; they go on the finished item and into the log. `peakLimited` goes on the item too
+   * (information, not logged as a warning).
    */
-  async finish(id: string, warnings: readonly string[] = []): Promise<ExportQueueItem> {
+  async finish(
+    id: string,
+    warnings: readonly string[] = [],
+    peakLimited: PeakLimitedLoudness | null = null,
+  ): Promise<ExportQueueItem> {
     const active = this.activeFor(id);
     let bytes: number;
     try {
@@ -370,6 +382,7 @@ export class ExportQueue {
       entry.item.fileName = active.output.fileName;
       entry.item.bytes = bytes;
       entry.item.warnings = [...warnings];
+      entry.item.peakLimited = peakLimited && { ...peakLimited };
       for (const warning of warnings) console.warn(`Export ${id}: ${warning}`);
       entry.item.finishedAt = this.now();
       entry.partFile = null;

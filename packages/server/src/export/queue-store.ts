@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
-import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
+import type { ExportProgress, ExportQueueItem, ExportState, PeakLimitedLoudness } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 
@@ -89,7 +89,17 @@ function readItem(value: unknown): ExportQueueItem | null {
     bytes,
     // A damaged file may lack them or hold something else.
     warnings: readWarnings(value.warnings),
+    peakLimited: readPeakLimited(value.peakLimited),
   };
+}
+
+/** The peak-limited loudness of a stored item; null when absent or damaged. */
+function readPeakLimited(value: unknown): PeakLimitedLoudness | null {
+  if (!isRecord(value)) return null;
+  const { reachedLufs, targetLufs } = value;
+  return isFiniteNumber(reachedLufs) && isFiniteNumber(targetLufs)
+    ? { reachedLufs, targetLufs }
+    : null;
 }
 
 /** The warnings of a stored item: those that are text, at most `MAX_EXPORT_WARNINGS`. */

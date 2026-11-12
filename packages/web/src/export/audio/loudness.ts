@@ -245,15 +245,6 @@ export function normalizationGain(
   return normalizationResult(measure, targetLufs, ceilingDbfs).gain;
 }
 
-/** The line that says a finished mix fell short of its target because of the peak ceiling. */
-export function peakLimitedNote(reachedLufs: number, targetLufs: number): string {
-  return `Loudness reached ${formatLufs(reachedLufs)} LUFS, not ${formatLufs(targetLufs)}: limited by the ${formatLufs(DEFAULT_CEILING_DBFS)} dBFS peak ceiling.`;
-}
-
-function formatLufs(value: number): string {
-  return Number(value.toFixed(1)).toString();
-}
-
 /**
  * Finishes a mix by the master bus, in place: scaled to the bus's target loudness when it
  * normalises (never so far that the peak goes over the ceiling), written as it is otherwise.

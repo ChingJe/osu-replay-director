@@ -14,7 +14,7 @@
  */
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
-import type { ExportOnline, ExportPageApi, ExportWork } from '@ord/core';
+import type { ExportOnline, ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
@@ -29,7 +29,6 @@ import { projectFromParts, prefsFromParts } from '../layout-presets/layout-prese
 import { projectOf } from '../project/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
-import { peakLimitedNote } from './audio/loudness.ts';
 import { exportAudio } from './export-audio.ts';
 import type { ExportAudioOptions } from './export-audio.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -121,9 +120,11 @@ async function runJob(work: ExportWork): Promise<void> {
     );
     meter.enter('audio');
     await report(true);
-    const loudnessWarnings: string[] = [];
+    let peakLimited: PeakLimitedLoudness | null = null;
     const pcm = await exportAudio(loaded, {
-      onPeakLimited: (reached, target) => loudnessWarnings.push(peakLimitedNote(reached, target)),
+      onPeakLimited: (limited) => {
+        peakLimited = limited;
+      },
       // A cancel seen here aborts the mix (through `abort`).
       signal: abort.signal,
       onProgress: () => {
@@ -159,11 +160,8 @@ async function runJob(work: ExportWork): Promise<void> {
     await encoder.finish();
     const rendered = profiler.report();
     if (rendered) await call('exportWorker.profile', { id, render: rendered });
-    const warnings = [...loudnessWarnings, ...loaded.warnings, ...renderer.warnings].slice(
-      0,
-      MAX_EXPORT_WARNINGS,
-    );
-    await call('exportWorker.finish', { id, warnings });
+    const warnings = [...loaded.warnings, ...renderer.warnings].slice(0, MAX_EXPORT_WARNINGS);
+    await call('exportWorker.finish', { id, warnings, peakLimited });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);

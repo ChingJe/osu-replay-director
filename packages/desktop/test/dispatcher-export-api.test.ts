@@ -80,11 +80,13 @@ const VALID: Record<string, unknown[]> = {
     },
   ],
   'exportWorker.finish': [
-    { id: 'a', warnings: [] },
+    { id: 'a', warnings: [], peakLimited: null },
     {
       id: 'a',
       warnings: ['The pp style builtin:pp.neon is not drawn: drawn as builtin:pp.classic.'],
+      peakLimited: null,
     },
+    { id: 'a', warnings: [], peakLimited: { reachedLufs: -21.9, targetLufs: -14 } },
   ],
   'exportWorker.fail': [{ id: 'a', message: 'The encoder stopped.' }],
   'osuApi.status': [{}],
@@ -206,9 +208,12 @@ const INVALID: Record<string, unknown[]> = {
   ],
   'exportWorker.finish': [
     { id: 'a' },
-    { id: 'a', warnings: [''] },
-    { id: 'a', warnings: ['x'.repeat(1001)] },
-    { id: 'a', warnings: Array.from({ length: 21 }, () => 'warning') },
+    { id: 'a', warnings: [] },
+    { id: 'a', warnings: [''], peakLimited: null },
+    { id: 'a', warnings: ['x'.repeat(1001)], peakLimited: null },
+    { id: 'a', warnings: Array.from({ length: 21 }, () => 'warning'), peakLimited: null },
+    { id: 'a', warnings: [], peakLimited: { reachedLufs: 'loud', targetLufs: -14 } },
+    { id: 'a', warnings: [], peakLimited: { reachedLufs: -20 } },
   ],
   'exportWorker.fail': [
     { id: 'a', message: '' },

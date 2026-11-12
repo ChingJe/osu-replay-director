@@ -210,11 +210,15 @@ export const EXPORT_VALIDATORS: {
   'exportWorker.profile': (value) =>
     hasExactKeys(value, ['id', 'render']) && isJobId(value.id) && isProfileSide(value.render),
   'exportWorker.finish': (value) =>
-    hasExactKeys(value, ['id', 'warnings']) &&
+    hasExactKeys(value, ['id', 'warnings', 'peakLimited']) &&
     isJobId(value.id) &&
     Array.isArray(value.warnings) &&
     value.warnings.length <= MAX_EXPORT_WARNINGS &&
-    value.warnings.every((warning) => isText(warning, MAX_MESSAGE_LENGTH)),
+    value.warnings.every((warning) => isText(warning, MAX_MESSAGE_LENGTH)) &&
+    (value.peakLimited === null ||
+      (hasExactKeys(value.peakLimited, ['reachedLufs', 'targetLufs']) &&
+        Number.isFinite(value.peakLimited.reachedLufs) &&
+        Number.isFinite(value.peakLimited.targetLufs))),
   'exportWorker.fail': (value) =>
     hasExactKeys(value, ['id', 'message']) &&
     isJobId(value.id) &&

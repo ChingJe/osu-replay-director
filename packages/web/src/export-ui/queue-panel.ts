@@ -16,6 +16,7 @@ import { showToast } from '../ui/toast.ts';
 import {
   STATE_LABELS,
   itemDetail,
+  loudnessNote,
   progressShare,
   runningItem,
   withProgress,
@@ -172,6 +173,15 @@ export function createQueuePanel(): QueuePanel {
                   { class: 'queue-item__warnings', attrs: { 'data-queue-warnings': '' } },
                   item.warnings.map((warning) => el('li', { text: warning })),
                 ),
+              ]),
+          ...(loudnessNote(item) === null
+            ? []
+            : [
+                el('div', {
+                  class: 'queue-item__note',
+                  text: loudnessNote(item)!,
+                  attrs: { 'data-queue-note': 'loudness' },
+                }),
               ]),
           bar,
         ]),

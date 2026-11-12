@@ -72,6 +72,17 @@ export function itemDetail(item: ExportQueueItem): string {
   }
 }
 
+/**
+ * The line that says a finished video's loudness fell short of its target because of the peak
+ * ceiling; null when it did not. Information, shown apart from the warnings.
+ */
+export function loudnessNote(item: ExportQueueItem): string | null {
+  const { peakLimited } = item;
+  if (item.state !== 'done' || peakLimited === null) return null;
+  const tenth = (lufs: number) => Number(lufs.toFixed(1)).toString();
+  return `Loudness reached ${tenth(peakLimited.reachedLufs)} LUFS, not ${tenth(peakLimited.targetLufs)}: limited by the -1 dBFS peak ceiling.`;
+}
+
 /** The running item (or the one being cancelled), if any. */
 export function runningItem(state: ExportQueueState): ExportQueueItem | null {
   return (

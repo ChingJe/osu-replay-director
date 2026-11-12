@@ -6,7 +6,6 @@ import {
   measureLoudness,
   normalizationGain,
   normalizationResult,
-  peakLimitedNote,
 } from '../src/export/audio/loudness.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 
@@ -184,12 +183,6 @@ describe('normalizationResult', () => {
     const silent = normalizationResult({ integratedLufs: -Infinity, samplePeak: 0 }, -14);
     expect(silent).toEqual({ gain: 1, reachedLufs: -Infinity, limited: false });
     expect(normalizationResult({ integratedLufs: -8, samplePeak: 1 }, -14).limited).toBe(false);
-  });
-
-  it('words the note', () => {
-    expect(peakLimitedNote(-16.14, -14)).toBe(
-      'Loudness reached -16.1 LUFS, not -14: limited by the -1 dBFS peak ceiling.',
-    );
   });
 
   it('is what finishMix returns', () => {

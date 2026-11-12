@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatDuration,
   itemDetail,
+  loudnessNote,
   progressShare,
   progressText,
   runningItem,
@@ -39,6 +40,7 @@ function item(patch: Partial<ExportQueueItem>): ExportQueueItem {
     finishedAt: null,
     bytes: null,
     warnings: [],
+    peakLimited: null,
     ...patch,
   };
 }
@@ -52,6 +54,15 @@ describe('the queue panel’s words', () => {
     expect(progressShare(progress)).toBeCloseTo(1234 / 5678);
     expect(progressShare(null)).toBe(0);
     expect(progressShare({ ...progress, phase: 'finishing' })).toBe(1);
+  });
+
+  it('says when the peak ceiling held the loudness short, only on a finished item', () => {
+    const peakLimited = { reachedLufs: -16.14, targetLufs: -14 };
+    expect(loudnessNote(item({ state: 'done', peakLimited }))).toBe(
+      'Loudness reached -16.1 LUFS, not -14: limited by the -1 dBFS peak ceiling.',
+    );
+    expect(loudnessNote(item({ state: 'done' }))).toBeNull();
+    expect(loudnessNote(item({ state: 'running', peakLimited }))).toBeNull();
   });
 
   it('describe each state', () => {
