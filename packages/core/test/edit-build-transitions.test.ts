@@ -134,7 +134,10 @@ describe('the songs’ fades follow the transitions when the rules are applied',
     if (!result.ok) throw new Error(result.reason);
     expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 2000, fadeOutMs: 0 });
     // The first intro card's song fades in, the last one's out.
-    expect(song(result.timeline, 'player-card-music')).toMatchObject({ fadeInMs: 300, fadeOutMs: 0 });
+    expect(song(result.timeline, 'player-card-music')).toMatchObject({
+      fadeInMs: 300,
+      fadeOutMs: 0,
+    });
     expect(song(result.timeline, 'beatmap-card-music')).toMatchObject({
       fadeInMs: 0,
       fadeOutMs: 600,

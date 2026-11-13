@@ -176,7 +176,12 @@ describe('transitions in the frame plan', () => {
   it('holds the replay at the extent’s edge in the handle of a dissolve out of the play', () => {
     const track = videoTrack('t', [gameplay('a', 0, 90_000, 100_000), scene('c', 10_000, 5000)], {
       transitions: [
-        transition('x', 'crossDissolve', 1000, { edge: 'join', left: 'a', right: 'c', align: 'center' }),
+        transition('x', 'crossDissolve', 1000, {
+          edge: 'join',
+          left: 'a',
+          right: 'c',
+          align: 'center',
+        }),
       ],
     });
     const plan = input(timeline({ video: [track], playExtent: { start: 0, end: 100_000 } }));

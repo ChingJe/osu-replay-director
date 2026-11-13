@@ -48,9 +48,7 @@ function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): F
  * The first intro card (where the video opens) and the last one (the card that leads into the
  * play, the one that ends last); null when the time line has no intro card.
  */
-export function introEnds(
-  timeline: Readonly<EditTimeline>,
-): { first: Found; last: Found } | null {
+export function introEnds(timeline: Readonly<EditTimeline>): { first: Found; last: Found } | null {
   const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
   if (intro.length === 0) return null;
   const rate = timeline.clockRate;

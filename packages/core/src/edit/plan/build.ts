@@ -158,7 +158,9 @@ export function buildFramePlan(
           track: index,
           elementId: clip.elementId,
           placement: place(group, clip),
-          clock: MEDIA_ELEMENT_TYPES.includes(info.type) ? mediaClock(clip, info.loop === true) : null,
+          clock: MEDIA_ELEMENT_TYPES.includes(info.type)
+            ? mediaClock(clip, info.loop === true)
+            : null,
           offline: fileName === undefined ? null : { fileName },
           data,
         };
