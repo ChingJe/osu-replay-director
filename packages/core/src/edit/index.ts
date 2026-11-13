@@ -64,5 +64,7 @@ export type { ClipPlace } from './clips.ts';
 export { fitTimelineToPlay } from './fit-play.ts';
 export { trackTransitions } from './transition-windows.ts';
 export type { TransitionWindow } from './transition-windows.ts';
+export { transitionSlots } from './settle-transitions.ts';
+export type { TransitionSlot } from './settle-transitions.ts';
 export { assetUses, removeAssetUses } from './remove-asset.ts';
 export type { AssetClipUse, AssetUses } from './remove-asset.ts';

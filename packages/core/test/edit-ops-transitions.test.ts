@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { gameplay, timeline, transition, videoTrack } from './edit-fixtures.ts';
+import { transitionSlots } from '../src/edit/settle-transitions.ts';
 import { ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function trackOf(line: EditTimeline, id: string): VideoTrack {
@@ -303,5 +304,38 @@ describe('transitions through other edits', () => {
     const halves = trackOf(result.timeline, 'main').clips.filter((c) => c.kind === 'playfield');
     expect(halves.map((c) => c.id)).toContain('g2');
     expect(halves).toHaveLength(3);
+  });
+});
+
+describe('the places a transition goes', () => {
+  it('lists the first start, every cut and the last end, with what is already there', () => {
+    const line = scenario();
+    const main = trackOf(line, 'main');
+    main.transitions = [
+      transition('xd', 'crossDissolve', 1000, {
+        edge: 'join',
+        left: 'g1',
+        right: 'g2',
+        align: 'center',
+      }),
+    ];
+    const slots = transitionSlots(main, line.clockRate);
+    expect(slots.map((slot) => [slot.at.edge, slot.cut, slot.taken?.id ?? null])).toEqual([
+      ['start', 0, null],
+      ['join', 20_000, 'xd'],
+      ['join', 40_000, null],
+      ['end', 45_000, null],
+    ]);
+  });
+
+  it('gives each clip alone both of its edges', () => {
+    const line = scenario();
+    const slots = transitionSlots(trackOf(line, 'over'), line.clockRate);
+    expect(slots.map((slot) => [slot.at.edge, slot.cut])).toEqual([
+      ['start', 5000],
+      ['end', 8000],
+      ['start', 12_000],
+      ['end', 14_000],
+    ]);
   });
 });

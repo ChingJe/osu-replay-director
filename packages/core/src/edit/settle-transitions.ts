@@ -33,6 +33,48 @@ export function touchesNext(
   );
 }
 
+/** A place on a video track where a transition can be put, with the transition already there. */
+export interface TransitionSlot {
+  /** Where it goes (alignment of a join: the one a new transition gets by default). */
+  at: VideoTransition['at'];
+  /** The cut, or the clip's free edge, video ms. */
+  cut: number;
+  /** The transition a new one would replace; null when the place is free. */
+  taken: VideoTransition | null;
+}
+
+/**
+ * The places of `track` a transition goes (see `addTransition`): the start of a clip nothing
+ * touches before, the end of one nothing touches after, and every cut between touching clips.
+ */
+export function transitionSlots(track: Readonly<VideoTrack>, clockRate: number): TransitionSlot[] {
+  const { clips } = track;
+  const taken = (at: VideoTransition['at']): VideoTransition | null => {
+    const slots = slotsOf(at);
+    return (
+      track.transitions.find((existing) =>
+        slotsOf(existing.at).some((slot) => slots.includes(slot)),
+      ) ?? null
+    );
+  };
+  const slots: TransitionSlot[] = [];
+  clips.forEach((clip, index) => {
+    const before = clips[index - 1];
+    if (before !== undefined && touchesNext(clips, index - 1, clockRate)) {
+      const at = { edge: 'join', left: before.id, right: clip.id, align: 'center' } as const;
+      slots.push({ at, cut: clip.start, taken: taken(at) });
+    } else {
+      const at = { edge: 'start', clip: clip.id } as const;
+      slots.push({ at, cut: clip.start, taken: taken(at) });
+    }
+    if (!touchesNext(clips, index, clockRate)) {
+      const at = { edge: 'end', clip: clip.id } as const;
+      slots.push({ at, cut: clipEnd(clip, clockRate), taken: taken(at) });
+    }
+  });
+  return slots;
+}
+
 /**
  * Keeps the transitions of `track` consistent with its clips (sorted by start, not overlapping):
  * one whose clip is gone, or whose join no longer joins, is dropped; a start or an end that a
