@@ -97,14 +97,23 @@ function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement
   );
 }
 
+/** `data-has-transition`: `none`, `start`, `end` or `both`. */
+function transitionSides(sides: Set<'start' | 'end'> | undefined): string {
+  if (sides === undefined) return 'none';
+  return sides.size === 2 ? 'both' : [...sides][0]!;
+}
+
 function clipNode(
   model: ViewModel,
   clip: Readonly<VideoClip | AudioClip>,
   context: {
     partners: Set<string>;
     locked: boolean;
-    /** The clips a transition sits on: their trim edges shrink, so its block can be reached. */
-    transitioned: Set<string>;
+    /**
+     * The edges of each clip a transition sits on: those trim edges shrink, so the transition's
+     * block can be reached; the other edge keeps its full size.
+     */
+    transitioned: Map<string, Set<'start' | 'end'>>;
   },
 ): HTMLElement {
   const { axis, timeline } = model;
@@ -120,7 +129,7 @@ function clipNode(
         'data-disabled': String(clip.disabled),
         'data-partner': String(context.partners.has(clip.id)),
         'data-locked': String(context.locked),
-        'data-has-transition': String(context.transitioned.has(clip.id)),
+        'data-has-transition': transitionSides(context.transitioned.get(clip.id)),
       },
     }),
     axis.x(clip.start),
@@ -223,11 +232,16 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   lane.append(...gapNodes(model, track));
   const partners = linkedPartners(model.timeline, model.selection.clips);
   const locked = track.locked || (row.group?.locked ?? false);
-  const transitioned = new Set<string>();
+  const transitioned = new Map<string, Set<'start' | 'end'>>();
+  const mark = (id: string, side: 'start' | 'end'): void => {
+    transitioned.set(id, (transitioned.get(id) ?? new Set()).add(side));
+  };
   if (track.kind === 'video') {
     for (const { at } of track.transitions) {
-      if (at.edge === 'join') transitioned.add(at.left).add(at.right);
-      else transitioned.add(at.clip);
+      if (at.edge === 'join') {
+        mark(at.left, 'end');
+        mark(at.right, 'start');
+      } else mark(at.clip, at.edge);
     }
   }
   for (const clip of track.clips) {

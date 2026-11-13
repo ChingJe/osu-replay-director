@@ -181,8 +181,9 @@
   top: 16px;
 }
 /* Where a transition sits the edge keeps a thin band at the cut, so the block stays reachable at any zoom. */
-/* Where a transition sits the edge keeps a thin band at the cut, so the block stays reachable at any zoom. */
-.tl-clip[data-has-transition='true'] .tl-edge {
+.tl-clip[data-has-transition='both'] .tl-edge,
+.tl-clip[data-has-transition='start'] .tl-edge--start,
+.tl-clip[data-has-transition='end'] .tl-edge--end {
   width: 3px;
 }
 .tl-edge--start {
