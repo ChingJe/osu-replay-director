@@ -254,6 +254,24 @@
   );
   pointer-events: none;
 }
+/* The edge of a block that changes its length (the one away from the cut). */
+.tl-transition__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+.tl-transition__handle--left {
+  left: 0;
+}
+.tl-transition__handle--right {
+  right: 0;
+}
+.tl-transition__handle:hover,
+.tl-transition[aria-selected='true'] .tl-transition__handle {
+  background: var(--color-accent);
+}
 /* The window a transition dropped here would play: drawn over the lane while one is dragged. */
 .tl-transition[data-preview] {
   z-index: 6;

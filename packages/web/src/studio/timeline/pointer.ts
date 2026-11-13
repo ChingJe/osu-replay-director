@@ -66,7 +66,7 @@ export function clickDrag(press: PointerEvent, onClick: () => void): Drag {
 }
 
 /** The snap targets while `exclude` moves (their own edges are no targets). */
-function targetsFor(
+export function targetsFor(
   host: PointerHost,
   exclude: ReadonlySet<string>,
   skipKeys?: ReadonlySet<string>,
@@ -74,6 +74,7 @@ function targetsFor(
   return snapTargets({
     ...(skipKeys === undefined ? {} : { skipKeys }),
     timeline: host.state.committed.timeline as EditTimeline,
+    frameMs: host.frameMs(),
     playhead: host.playhead(),
     markers: host.markers(),
     inOut: host.state.committed.inOut,

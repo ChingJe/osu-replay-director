@@ -160,6 +160,22 @@ export function transitionNodes(
       );
     if (window.held.left > 0) node.append(stripe(window.cut, window.cut + window.held.left));
     if (window.held.right > 0) node.append(stripe(window.cut - window.held.right, window.cut));
+    // The edge away from the cut changes the length (a centered one has both, and they mirror).
+    const { at } = transition;
+    const align = at.edge === 'join' ? at.align : null;
+    const sides = [
+      at.edge === 'end' || align === 'end' || align === 'center' ? 'left' : null,
+      at.edge === 'start' || align === 'start' || align === 'center' ? 'right' : null,
+    ];
+    for (const side of sides) {
+      if (side === null) continue;
+      node.append(
+        el('i', {
+          class: `tl-transition__handle tl-transition__handle--${side}`,
+          attrs: { 'data-transition-handle': side },
+        }),
+      );
+    }
     node.append(
       el('span', { class: 'tl-transition__label' }, [
         el('b', { text: TRANSITION_TAGS[transition.kind] }),

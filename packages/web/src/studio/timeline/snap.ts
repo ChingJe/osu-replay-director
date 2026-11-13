@@ -3,7 +3,7 @@
  * markers, the edges of every clip, the In and Out marks), and the pull.
  */
 
-import { clipEnd } from '@ord/core/edit';
+import { clipEnd, trackTransitions } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 
 export interface SnapTarget {
@@ -17,11 +17,13 @@ export const SNAP_PX = 7;
 
 export interface SnapSources {
   timeline: Readonly<EditTimeline>;
+  /** The project's frame length, ms (a transition's window is worked out on it). */
+  frameMs: number;
   playhead: number;
   /** Misses, breaks' edges and the like, video ms. */
   markers: readonly number[];
   inOut: { in: number | null; out: number | null };
-  /** Clips that move (their own edges are no targets). */
+  /** Clips that move, and transitions being dragged (their own edges are no targets). */
   exclude: ReadonlySet<string>;
   /**
    * Keyframes being dragged (`owner:property:key`): no targets. The keyframes of the clips that
@@ -64,6 +66,22 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
         { at: clip.start, what: 'edge' },
         { at: clipEnd(clip, timeline.clockRate), what: 'edge' },
       );
+    }
+  }
+  // The ends of the transitions' windows, except those of a transition being dragged or of one
+  // whose clips move (it moves with them).
+  for (const track of timeline.video) {
+    for (const window of trackTransitions(
+      track,
+      timeline.clockRate,
+      sources.frameMs,
+      timeline.playExtent,
+    )) {
+      const moving = [window.left, window.right].some(
+        (clip) => clip !== null && exclude.has(clip.id),
+      );
+      if (moving || exclude.has(window.transition.id)) continue;
+      targets.push({ at: window.start, what: 'edge' }, { at: window.end, what: 'edge' });
     }
   }
   return targets;

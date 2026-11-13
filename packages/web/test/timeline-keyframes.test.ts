@@ -300,7 +300,8 @@ describe('adding, dragging and deleting keyframes', () => {
   it('does not snap onto another key of its property (the edit would refuse the frame), and builds the targets once', () => {
     const { state, clip, owner } = setUp();
     const first = addKey(state, owner, 'scale', clip.start + 200, FRAME)!;
-    const other = addKey(state, owner, 'scale', clip.start + 1000, FRAME)!;
+    // Away from the ends of the first clip's transition (1 s in), which are targets too.
+    const other = addKey(state, owner, 'scale', clip.start + 1300, FRAME)!;
     const counts = { markers: 0 };
     const drag = keyDrag(
       host(state, 0.1, { snapping: true, counts }),
@@ -309,8 +310,8 @@ describe('adding, dragging and deleting keyframes', () => {
     );
     // Two pixels (20 ms) before the other key: inside the snap distance of it.
     drag.move(at((clip.start + 200) * 0.1 + 20));
-    drag.move(at((clip.start + 980) * 0.1));
-    drag.move(at((clip.start + 985) * 0.1));
+    drag.move(at((clip.start + 1280) * 0.1));
+    drag.move(at((clip.start + 1285) * 0.1));
     expect(state.status ?? '').not.toContain('already a keyframe');
     expect(counts.markers).toBe(1);
     const keys = animatedOf(state.timeline, owner, 'scale')!.keys;

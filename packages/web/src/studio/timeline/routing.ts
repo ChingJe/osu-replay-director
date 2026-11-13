@@ -1,6 +1,7 @@
 /**
  * What a press on the timeline starts: the In and Out flags, the grips of the track list, the unit of a group row, a clip (moved, trimmed from its edge, or cut by the razor), a gap,
- * a header or the lanes (the playhead goes there). The router selects as it should and hands the
+ * a transition (selected, or its length dragged from the edge away from the cut), a header or
+ * the lanes (the playhead goes there). The router selects as it should and hands the
  * timeline the drag that follows.
  */
 
@@ -27,6 +28,7 @@ import {
 } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
+import { transitionDrag } from './transition-drag.ts';
 import { HEAD_W } from './view.ts';
 
 export interface RouterHost {
@@ -132,6 +134,16 @@ export class PointerRouter {
       return;
     }
     const transitionNode = target.closest<HTMLElement>('.tl-transition');
+    const handle = target.closest<HTMLElement>('[data-transition-handle]');
+    if (transitionNode && handle && !this.host.razor()) {
+      // The edge of a block away from the cut: selects the transition and drags its length.
+      const id = transitionNode.dataset.transition!;
+      state.select({ transition: id });
+      this.host.setDrag(
+        transitionDrag(pointer, id, handle.dataset.transitionHandle as 'left' | 'right'),
+      );
+      return;
+    }
     if (transitionNode && !this.host.razor()) {
       // A press on a transition selects it (the clips under it are reached beside it).
       state.select({ transition: transitionNode.dataset.transition! });
