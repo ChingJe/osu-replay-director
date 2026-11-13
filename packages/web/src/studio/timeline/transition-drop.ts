@@ -8,7 +8,7 @@
  * puts it there as one step of the history, replacing what the place had, and selects it.
  */
 
-import { applyEdit, TRANSITION_DEFAULT_MS, transitionSlots } from '@ord/core/edit';
+import { applyEdit, clipEnd, TRANSITION_DEFAULT_MS, transitionSlots } from '@ord/core/edit';
 import type {
   EditTimeline,
   TransitionAlign,
@@ -41,7 +41,7 @@ const KIND_OF_TYPE: Readonly<Record<string, TransitionKind>> = {
 
 /** How wide (px) the zone of a clip's start or end is, at most. */
 const EDGE_ZONE_PX = 22;
-/** How wide (px) each third of a cut's zone is. */
+/** How wide (px) each third of a cut's zone is, at most. */
 const THIRD_PX = 12;
 
 /** The thirds of a cut's zone, from the left, and the alignment each gives. */
@@ -68,6 +68,14 @@ export function dropZoneNodes(
   track: Readonly<VideoTrack>,
   axis: TimeAxis,
 ): HTMLElement[] {
+  // The zones are kept inside their clips, so that at a low zoom they do not overlap and every
+  // place can be reached.
+  const widthOf = (id: string): number => {
+    const clip = track.clips.find((entry) => entry.id === id);
+    return clip === undefined
+      ? Infinity
+      : axis.x(clipEnd(clip, timeline.clockRate)) - axis.x(clip.start);
+  };
   return transitionSlots(track, timeline.clockRate).map((slot) => {
     const { at } = slot;
     const x = axis.x(slot.cut);
@@ -80,7 +88,12 @@ export function dropZoneNodes(
     } else {
       attrs['data-zone-clip'] = at.clip;
     }
-    const width = at.edge === 'join' ? THIRD_PX * THIRDS.length : EDGE_ZONE_PX;
+    // A cut's zone reaches half its width into each clip, a clip edge's reaches half the clip.
+    const width =
+      at.edge === 'join'
+        ? Math.min(THIRD_PX * THIRDS.length, widthOf(at.left), widthOf(at.right))
+        : Math.min(EDGE_ZONE_PX, widthOf(at.clip) / 2);
+    const third = width / THIRDS.length;
     const left = at.edge === 'join' ? x - width / 2 : at.edge === 'start' ? x : x - width;
     const parts =
       at.edge === 'join'
@@ -90,8 +103,8 @@ export function dropZoneNodes(
                 class: 'tl-zone__part',
                 attrs: { 'data-zone-part': 'true', 'data-align': align },
               }),
-              index * THIRD_PX,
-              THIRD_PX,
+              index * third,
+              third,
             ),
           )
         : [el('i', { class: 'tl-zone__part', attrs: { 'data-zone-part': 'true' } })];

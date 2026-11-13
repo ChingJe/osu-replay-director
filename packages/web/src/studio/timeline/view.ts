@@ -112,7 +112,13 @@ function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement
 function clipNode(
   model: ViewModel,
   clip: Readonly<VideoClip | AudioClip>,
-  context: { partners: Set<string>; offsets: Map<string, number>; locked: boolean },
+  context: {
+    partners: Set<string>;
+    offsets: Map<string, number>;
+    locked: boolean;
+    /** The clips a transition sits on: their trim edges shrink, so its block can be reached. */
+    transitioned: Set<string>;
+  },
 ): HTMLElement {
   const { axis, timeline } = model;
   const end = clipEnd(clip, timeline.clockRate);
@@ -127,6 +133,7 @@ function clipNode(
         'data-disabled': String(clip.disabled),
         'data-partner': String(context.partners.has(clip.id)),
         'data-locked': String(context.locked),
+        'data-has-transition': String(context.transitioned.has(clip.id)),
       },
     }),
     axis.x(clip.start),
@@ -240,8 +247,15 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   const partners = linkedPartners(model.timeline, model.selection.clips);
   const offsets = offsetsOf(model.timeline, model.frameMs);
   const locked = track.locked || (row.group?.locked ?? false);
+  const transitioned = new Set<string>();
+  if (track.kind === 'video') {
+    for (const { at } of track.transitions) {
+      if (at.edge === 'join') transitioned.add(at.left).add(at.right);
+      else transitioned.add(at.clip);
+    }
+  }
   for (const clip of track.clips) {
-    lane.append(clipNode(model, clip, { partners, offsets, locked }));
+    lane.append(clipNode(model, clip, { partners, offsets, locked, transitioned }));
   }
   if (track.kind === 'video') {
     lane.append(

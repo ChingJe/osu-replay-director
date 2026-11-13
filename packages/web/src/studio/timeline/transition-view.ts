@@ -21,6 +21,9 @@ import type { ElementNames } from './labels.ts';
 import { trackLabel } from './model.ts';
 import { place } from './view-parts.ts';
 
+/** Under this width (px) a block has no length handles: there is no room for them beside the trim bands. */
+const NARROW_BLOCK_PX = 24;
+
 /** What each kind is called. */
 export const TRANSITION_NAMES: Readonly<Record<TransitionKind, string>> = {
   crossDissolve: 'Cross Dissolve',
@@ -151,6 +154,7 @@ export function transitionNodes(
       axis.x(window.start),
       axis.x(window.end) - axis.x(window.start),
     );
+    node.dataset.narrow = String(axis.x(window.end) - axis.x(window.start) < NARROW_BLOCK_PX);
     // Stripes over what is held: after the cut for the clip before it, before the cut for the one after.
     const stripe = (from: number, to: number): HTMLElement =>
       place(

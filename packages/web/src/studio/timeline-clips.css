@@ -190,6 +190,11 @@
 .tl-clip[data-kind='playfield'] .tl-edge {
   top: 16px;
 }
+/* Where a transition sits the edge keeps a thin band at the cut, so the block stays reachable at any zoom. */
+/* Where a transition sits the edge keeps a thin band at the cut, so the block stays reachable at any zoom. */
+.tl-clip[data-has-transition='true'] .tl-edge {
+  width: 3px;
+}
 .tl-edge--start {
   left: 0;
 }
@@ -205,7 +210,8 @@
   top: 2px;
   bottom: 2px;
   z-index: 3;
-  min-width: 6px;
+  /* Never narrower than the two 3px trim bands of its clips plus a bit to press on. */
+  min-width: 12px;
   overflow: hidden;
   box-sizing: border-box;
   border: 1px solid var(--tr, var(--color-accent));
@@ -261,6 +267,11 @@
   bottom: 0;
   width: 6px;
   cursor: ew-resize;
+}
+/* A block too narrow to have a handle is simply pressed to select it. */
+.tl-transition[data-narrow='true'] .tl-transition__handle,
+.tl-lane[data-locked='true'] .tl-transition__handle {
+  display: none;
 }
 .tl-transition__handle--left {
   left: 0;
