@@ -167,7 +167,11 @@ describe('video conversion arguments', () => {
     });
     const tools = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, zscale: false } };
     const args = convertArguments(request({ facts: pq, tools }));
-    expect(filterOf(args)).toEqual(['scale=out_color_matrix=bt709:out_range=tv', 'format=yuv420p']);
+    expect(filterOf(args)).toEqual([
+      'scale=out_color_matrix=bt709:out_range=tv',
+      'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv',
+      'format=yuv420p',
+    ]);
     expect(after(args, '-color_trc')).toBe('bt709');
   });
 

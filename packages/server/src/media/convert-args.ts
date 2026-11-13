@@ -136,8 +136,13 @@ function scaleFilter(video: VideoFacts | null, half: boolean): string | null {
 /** The filters that map HDR to standard range (ITU-R BT.709) in linear light; the stream is tagged as BT.709 either way. */
 function toneMapFilters(tools: FfmpegMediaSupport): string[] {
   if (!tools.filters.zscale || !tools.filters.tonemap) {
-    // Without them the colors come out washed; the matrix is at least converted to BT.709.
-    return ['scale=out_color_matrix=bt709:out_range=tv'];
+    // Without them the colors come out washed; the matrix is at least converted to BT.709. The
+    // frames are tagged as BT.709 too: newer ffmpeg encoders take the tags from the frames, not
+    // from the output options, and would keep the source's HDR tags on a picture that is not HDR.
+    return [
+      'scale=out_color_matrix=bt709:out_range=tv',
+      'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv',
+    ];
   }
   return [
     'zscale=t=linear:npl=100',
