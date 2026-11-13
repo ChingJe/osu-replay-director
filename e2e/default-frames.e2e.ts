@@ -92,6 +92,11 @@ const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
+/** Frame numbers whose pictures are kept as well, when they lie in a stretch that differs (ORD_FRAME_PICTURES=9041,9042). */
+const EXTRA_PICTURES = (process.env.ORD_FRAME_PICTURES ?? '')
+  .split(',')
+  .map((frame) => Number(frame.trim()))
+  .filter((frame) => Number.isInteger(frame) && frame >= 0);
 
 /** Drawing a case's stretches takes minutes on a software renderer. */
 const CASE_TIMEOUT = 1_800_000;
@@ -561,7 +566,12 @@ async function keepPictures(
   allowed: readonly Span[],
   fps: number,
 ): Promise<void> {
-  const frames = pictureFrames(difference.frames, fps, allowed, PICTURES_PER_WINDOW);
+  const frames = [
+    ...new Set([
+      ...pictureFrames(difference.frames, fps, allowed, PICTURES_PER_WINDOW),
+      ...EXTRA_PICTURES.filter((frame) => frame >= window.first && frame < window.end),
+    ]),
+  ].sort((a, b) => a - b);
   await keepExportFrames(
     page,
     frames.map((frame) => frame - window.first),
