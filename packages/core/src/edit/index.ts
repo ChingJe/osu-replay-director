@@ -51,7 +51,7 @@ export { dbGain, masterGain } from './audio-levels.ts';
 export { framePlanAt } from './frame-plan.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.ts';
-export { readsReplay, replayInPoint } from './replay.ts';
+export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './replay.ts';
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
 export { unitsOf, unitEdgeMembers, drawOrder, groupPivot } from './groups.ts';

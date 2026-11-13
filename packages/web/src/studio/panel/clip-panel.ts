@@ -9,7 +9,14 @@
 
 import { BUILTIN_STYLES } from '@ord/core';
 import type { OptionSpec, PlacedElement } from '@ord/core';
-import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
+import {
+  BACKGROUND_LIMITS,
+  clipEnd,
+  clipPlaces,
+  readsReplay,
+  replayClipOrigin,
+  replayOrigin,
+} from '@ord/core/edit';
 import type { ClipPlace, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import {
@@ -112,26 +119,33 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
   return fileRows(ctx, clip.id, media, replacement);
 }
 
-/** A note on the plays drawn while `clip` is, and what that costs; null when it is alone. */
+/**
+ * A note on the replays playing while `clip` is, and what that costs; null when it is alone. A
+ * replay is a session (`replayClipOrigin`): a playfield and the HUD level with it are one, a clip
+ * read out of step with it is another.
+ */
 function overlapNote(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'playfield' }>,
 ): string | null {
   const { timeline } = ctx.state;
-  const end = clipEnd(clip, timeline.clockRate);
-  let others = 0;
+  const rate = timeline.clockRate;
+  const end = clipEnd(clip, rate);
+  const own = replayOrigin(clip.inPoint, clip.start, rate);
+  const others = new Set<number>();
   for (const track of timeline.video) {
     if (track.disabled) continue;
     for (const other of track.clips) {
-      if (other.kind !== 'playfield' || other.id === clip.id || other.disabled) continue;
-      if (other.start < end - 1e-6 && clipEnd(other, timeline.clockRate) > clip.start + 1e-6) {
-        others++;
+      if (other.id === clip.id || other.disabled || !readsReplay(other)) continue;
+      if (other.start < end - 1e-6 && clipEnd(other, rate) > clip.start + 1e-6) {
+        const origin = replayClipOrigin(other, rate);
+        if (origin !== own) others.add(origin);
       }
     }
   }
-  return others === 0
+  return others.size === 0
     ? null
-    : `${others} other ${others === 1 ? 'play is' : 'plays are'} drawn while this one is. Every play on screen is a playback of its own, drawn every frame (at most 4 at once).`;
+    : `${others.size} other ${others.size === 1 ? 'replay is' : 'replays are'} playing while this one is. Every replay on screen is a playback of its own, drawn every frame (at most 4 at once); a HUD level with the playfield shares its playback.`;
 }
 
 /** The rows of an element clip: what it shows of the replay, the element's look, where it is in its file. */
