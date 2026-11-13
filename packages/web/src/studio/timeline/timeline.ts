@@ -127,6 +127,8 @@ export class StudioTimeline {
   private snap = true;
   private readonly renaming: Renaming;
   private rendering = false;
+  /** Whether a transition is being dragged over the lanes (the drop zones are drawn). */
+  private zones = false;
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
   /** The video times the ruler was drawn for. */
@@ -149,6 +151,10 @@ export class StudioTimeline {
         this.drag = drag;
       },
       render: () => this.render(),
+      showZones: (on) => {
+        this.zones = on;
+        this.render();
+      },
       refreshRuler: () => this.refreshRuler(),
       drawWaves: () => this.drawWaves(),
       viewChanged: (view) => this.viewChanged(view),
@@ -421,6 +427,7 @@ export class StudioTimeline {
       marks: this.marks,
       inOut: state.project.inOut,
       solo: this.solo,
+      zones: this.zones,
       open: this.keys.open,
       pointSel: this.audio.selection,
       keySel: this.keys.selection,

@@ -20,6 +20,7 @@ import { keyHead, keyLane } from './key-view.ts';
 import type { AnyTrack, TimelineRow } from './model.ts';
 import { timelineRows } from './model.ts';
 import type { Span } from './regions.ts';
+import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import type { ViewModel } from './view-model.ts';
@@ -252,6 +253,7 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
         model.selection.transition,
       ),
     );
+    if (model.zones && !locked) lane.append(...dropZoneNodes(model.timeline, track, model.axis));
   }
   return lane;
 }

@@ -254,6 +254,59 @@
   );
   pointer-events: none;
 }
+/* The window a transition dropped here would play: drawn over the lane while one is dragged. */
+.tl-transition[data-preview] {
+  z-index: 6;
+  opacity: 0.8;
+  pointer-events: none;
+}
+/* Where a dragged transition may be dropped: a clip's edge, or a cut in three thirds. */
+.tl-zone {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  z-index: 7;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--color-accent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.tl-zone[data-zone-taken] {
+  border-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+/* A cut's thirds are placed by the view (left and width); a clip's edge has one part filling it. */
+.tl-zone__part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+.tl-zone__part[data-on='true'] {
+  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+.tl-zone[data-zone-taken] .tl-zone__part[data-on='true'] {
+  background: color-mix(in srgb, var(--color-warning) 50%, transparent);
+}
+/* What a drop would do, beside the pointer. */
+.tl-droplabel {
+  position: absolute;
+  z-index: 9;
+  padding: 4px 8px;
+  border: 1px solid var(--color-accent-border, var(--color-accent));
+  border-radius: 4px;
+  background: var(--color-surface-4);
+  color: var(--color-text-2);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-droplabel .lead {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
 .tl-gap {
   position: absolute;
   top: 3px;

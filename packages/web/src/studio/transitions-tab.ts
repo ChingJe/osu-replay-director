@@ -15,8 +15,7 @@ import { startTransitionDrag } from './timeline/transition-drop.ts';
 const DESCRIPTIONS: Readonly<Record<TransitionKind, string>> = {
   crossDissolve:
     'At a cut the two clips blend. On a clip’s start or end the clip fades in or out over whatever is below it.',
-  dipToBlack:
-    'Through black. On a start it fades in from black, on an end it fades out to black.',
+  dipToBlack: 'Through black. On a start it fades in from black, on an end it fades out to black.',
 };
 
 const KINDS: readonly TransitionKind[] = ['crossDissolve', 'dipToBlack'];

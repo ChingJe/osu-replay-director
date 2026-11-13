@@ -41,4 +41,6 @@ export interface ViewModel extends KeyViewModel {
   readonly inOut: { in: number | null; out: number | null };
   /** Tracks soloed in the preview. */
   readonly solo: ReadonlySet<string>;
+  /** A transition is dragged over the timeline: the places it may go are drawn. */
+  readonly zones: boolean;
 }

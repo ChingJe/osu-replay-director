@@ -5,21 +5,21 @@
  */
 
 import { TRANSITION_LIMITS } from '@ord/core/edit';
-import type { TransitionAlign, TransitionKind, VideoClip } from '@ord/core/edit';
+import type { TransitionAlign, TransitionKind } from '@ord/core/edit';
 import { Select } from '../../ui/select.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { formatTenths } from '../../ui/time-format.ts';
-import { clipName } from '../timeline/labels.ts';
-import { trackLabel } from '../timeline/model.ts';
-import { findWindow, heldNotes, seconds, TRANSITION_NAMES } from '../timeline/transition-view.ts';
+import {
+  ALIGN_LABELS,
+  findWindow,
+  heldNotes,
+  seconds,
+  TRANSITION_NAMES,
+  transitionPlace,
+  videoTrackName,
+} from '../timeline/transition-view.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, note } from './parts.ts';
-
-const ALIGN_LABELS: Readonly<Record<TransitionAlign, string>> = {
-  end: 'End at cut',
-  center: 'Center at cut',
-  start: 'Start at cut',
-};
 
 /** A video time to the hundredth of a second: `0:37.50`. */
 function clock(ms: number): string {
@@ -27,19 +27,6 @@ function clock(ms: number): string {
   const minutes = Math.floor(centis / 6000);
   const rest = centis % 6000;
   return `${minutes}:${String(Math.floor(rest / 100)).padStart(2, '0')}.${String(rest % 100).padStart(2, '0')}`;
-}
-
-/** What the transition is on, in words: "cut in Playfield", "start of Beatmap card". */
-function placeText(
-  ctx: PanelContext,
-  at: Readonly<{ edge: 'start' | 'end' | 'join' }>,
-  clips: readonly (VideoClip | null)[],
-  trackName: string,
-): string {
-  const named = (clip: VideoClip | null): string =>
-    clip === null ? '' : clipName(clip, ctx.elements);
-  if (at.edge === 'join') return `cut in ${trackName}`;
-  return `${at.edge} of ${named(clips[0] ?? null)}`;
 }
 
 /** The panel of the selected transition (nothing when it is gone). */
@@ -51,8 +38,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
   if (found === null) return [];
   const { track, trackIndex, window } = found;
   const { transition } = window;
-  const trackName = track.name === '' ? trackLabel('video', trackIndex) : track.name;
-  const where = placeText(ctx, transition.at, [window.left ?? window.right], trackName);
+  const where = transitionPlace(window, videoTrackName(track, trackIndex), ctx.elements);
   const length = window.end - window.start;
 
   const kind = formRow(

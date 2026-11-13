@@ -18,6 +18,8 @@ import { PlayheadView } from './playhead-view.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
 import { attachLibraryDrop } from './library-drop.ts';
+import { elementNames } from './labels.ts';
+import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
 import { Renaming } from './renaming.ts';
 import type { MenuHost } from './menus.ts';
@@ -41,6 +43,7 @@ export interface TimelineHooks {
   drag(): Drag | null;
   setDrag(drag: Drag | null): void;
   render(): void;
+  showZones(on: boolean): void;
   refreshRuler(): void;
   drawWaves(): void;
   viewChanged(view: PanelView): void;
@@ -109,6 +112,14 @@ function listenToTimeline(
     drop: (item, target) => config.drop(item, target),
   });
   signal.addEventListener('abort', detach);
+  const detachTransitions = attachTransitionDrop(grid, {
+    state: config.state,
+    frameMs: () => config.frameMs(),
+    pxPerMs: () => hooks.pxPerMs(),
+    elements: () => elementNames(config.state.layout),
+    showZones: (on) => hooks.showZones(on),
+  });
+  signal.addEventListener('abort', detachTransitions);
   grid.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || hooks.drag() !== null) return;
     // A double press adds a keyframe or a volume point. It is told from the presses (not the

@@ -8,6 +8,7 @@
 import { trackTransitions } from '@ord/core/edit';
 import type {
   EditTimeline,
+  TransitionAlign,
   TransitionKind,
   TransitionWindow,
   VideoClip,
@@ -15,6 +16,9 @@ import type {
 } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { TimeAxis } from './axis.ts';
+import { clipName } from './labels.ts';
+import type { ElementNames } from './labels.ts';
+import { trackLabel } from './model.ts';
 import { place } from './view-parts.ts';
 
 /** What each kind is called. */
@@ -28,6 +32,30 @@ export const TRANSITION_TAGS: Readonly<Record<TransitionKind, string>> = {
   crossDissolve: 'XD',
   dipToBlack: 'DIP',
 };
+
+/** What each alignment on a cut is called. */
+export const ALIGN_LABELS: Readonly<Record<TransitionAlign, string>> = {
+  end: 'End at cut',
+  center: 'Center at cut',
+  start: 'Start at cut',
+};
+
+/** What a transition is on, in words: "cut in Playfield", "start of Beatmap card". */
+export function transitionPlace(
+  window: Readonly<TransitionWindow>,
+  trackName: string,
+  elements: ElementNames,
+): string {
+  const { at } = window.transition;
+  if (at.edge === 'join') return `cut in ${trackName}`;
+  const clip = window.left ?? window.right;
+  return `${at.edge} of ${clip === null ? 'clip' : clipName(clip, elements)}`;
+}
+
+/** The name of the video track at `index`: its own, or V1, V2… */
+export function videoTrackName(track: Readonly<VideoTrack>, index: number): string {
+  return track.name === '' ? trackLabel('video', index) : track.name;
+}
 
 /** A length in seconds to the hundredth: `0.40 s`. */
 export function seconds(ms: number): string {
