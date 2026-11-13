@@ -289,6 +289,14 @@ async function cutOut(startMs: number, endMs: number): Promise<void> {
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
 async function prepareStudio(c: FrameCase): Promise<void> {
+  if (c.introMusic) {
+    // The page reads its settings when it loads: the project is made with the song under the cards.
+    await invoke(page, 'settings.writePortable', {
+      settings: { export: { timeline: { intro: { music: c.introMusic } } } },
+    });
+    await page.reload();
+    await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
+  }
   if (c.play.kind === 'auto') {
     await openAutoStudio(launched);
   } else {

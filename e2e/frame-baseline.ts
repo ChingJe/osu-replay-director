@@ -47,6 +47,8 @@ export interface FrameCase {
   };
   /** A built-in layout preset applied in the studio before exporting (`builtin:showcase`…). */
   readonly layoutPreset?: string;
+  /** The song under the intro cards the project is made with (the setting's `Song preview`). */
+  readonly introMusic?: 'preview';
   /** The failure effect the time line has instead of the project's. */
   readonly failureStyle?: 'classic' | 'freeze';
   /**
