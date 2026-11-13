@@ -270,6 +270,64 @@ describe('a transition that holds a frame', () => {
   }, 600_000);
 });
 
+describe('a clip edge that has a transition', () => {
+  const card = () => page.locator('[data-lane="cards"] [data-clip="beatmap-card"]');
+
+  it('is still trimmed from its handle, which lies over the transition block', async () => {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      () => {},
+    );
+    await page.waitForSelector('.tl-transition');
+    const node = card();
+    await node.scrollIntoViewIfNeeded();
+    const before = (await node.boundingBox())!;
+    const handle = (await node.locator('[data-edge="end"]').boundingBox())!;
+    // The beatmap card ends with a Cross Dissolve: the block lies over this very handle.
+    const block = (await blocks('cards').nth(1).boundingBox())!;
+    expect(handle.x).toBeGreaterThan(block.x);
+    expect(handle.x).toBeLessThan(block.x + block.width);
+    const y = handle.y + handle.height / 2;
+    await page.mouse.move(handle.x + handle.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2 - 60, y, { steps: 8 });
+    await page.mouse.up();
+    await until(
+      async () => (await card().boundingBox())!.width,
+      (width) => width < before.width - 20,
+      { timeoutMs: 30_000, intervalMs: 200 },
+    );
+    // The trim did not select the transition, and the card keeps its transition.
+    expect(await page.locator('[data-select="transition-kind"]').count()).toBe(0);
+    expect(await blocks('cards').count()).toBe(4);
+    await page.keyboard.press('Control+z');
+    await until(
+      async () => (await card().boundingBox())!.width,
+      (width) => Math.abs(width - before.width) < 2,
+      { timeoutMs: 30_000, intervalMs: 200 },
+    );
+  }, 300_000);
+
+  it('selects the transition when its block is pressed away from the handle', async () => {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      () => {},
+    );
+    await page.waitForSelector('.tl-transition');
+    const block = blocks('cards').nth(1);
+    await block.scrollIntoViewIfNeeded();
+    await block.click();
+    await page.waitForSelector('[data-select="transition-kind"]');
+    expect(await page.locator('[data-studio="inspector"] .studio-insp__kind').textContent()).toBe(
+      'Cross Dissolve',
+    );
+  }, 300_000);
+});
+
 describe('changing a transition in the Inspector', () => {
   it('shows the selected transition and changes its kind, length and alignment, one step each', async () => {
     await openStudioWith(

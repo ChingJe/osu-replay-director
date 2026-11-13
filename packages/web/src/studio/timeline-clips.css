@@ -182,7 +182,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 2;
+  /* Above a transition's block (z-index 3): a clip is trimmed at an edge that has a transition. */
+  z-index: 4;
   width: 6px;
   cursor: ew-resize;
 }
