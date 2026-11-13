@@ -24,6 +24,8 @@ import { isLocked } from './ops/draft.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { timelineAssets } from './media-assets.ts';
+import { ruleTransitionsOf, setRuleTransitions } from './rule-transitions.ts';
+import { settleTimelineTransitions } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /** The rule of the card of scene `scene`; null for a scene the rules do not give a card. */
@@ -82,6 +84,7 @@ function rippleAt(timeline: Readonly<EditTimeline>, at: number, delta: number): 
       }
     }
   }
+  settleTimelineTransitions(result);
   return result;
 }
 
@@ -177,11 +180,17 @@ export function applyTimelineRules(
     }
   }
 
-  const next: EditTimeline = {
+  const next = copyData({
     ...current,
     audio: withMix(current, rules.mix),
     master: { ...rules.mix.master },
-  };
+  }) as EditTimeline;
+  // The transitions of the cards, and of the background that changes with them, are the rules'.
+  setRuleTransitions(next, {
+    intro: rules.transitions.intro,
+    results: rules.transitions.results,
+    failureOut: rules.failure.out,
+  });
   return { ok: true, timeline: next, label: 'Apply timeline rules', history: true };
 }
 
@@ -261,5 +270,9 @@ export function timelineRulesOf(
   const game = firstGameSound(timeline);
   if (game !== undefined) rules.mix.gameplay.stems = { ...game.stems };
   rules.mix.master = { ...timeline.master };
+  // The transitions the user has on the cards and the failure effect travel with the rules.
+  const edges = ruleTransitionsOf(timeline, base);
+  rules.transitions = { intro: edges.intro, results: edges.results };
+  rules.failure.out = edges.failureOut;
   return rules;
 }

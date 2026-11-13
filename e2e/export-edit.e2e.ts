@@ -97,6 +97,7 @@ function withPlays(job: ExportJob, plays: number): ExportJob {
       hidden: false,
       disabled: false,
       priority: null,
+      transitions: [],
       clips: [
         {
           ...structuredClone(gameplay),
@@ -280,6 +281,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
       hidden: false,
       disabled: false,
       priority: null,
+      transitions: [],
       clips: [
         {
           id: 'lost-clip',

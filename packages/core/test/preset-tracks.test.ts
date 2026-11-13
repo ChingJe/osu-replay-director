@@ -160,6 +160,7 @@ describe('checkLayoutPresetTracks', () => {
           hidden: false,
           disabled: false,
           priority: 2,
+          transitions: [],
           clips: [
             {
               id: 'e1',

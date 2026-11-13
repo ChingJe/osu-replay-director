@@ -33,7 +33,8 @@ import {
   videoTrack,
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
-import { clipEnd } from './clips.ts';
+import { clipEnd, fitFades } from './clips.ts';
+import { setRuleTransitions } from './rule-transitions.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -70,13 +71,6 @@ export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
     results: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),
   }),
 });
-
-/**
- * How long the music of the card that leads into the play falls, and the music of the results
- * rises, in ms: the time a card used to fade in or out of the play. A new time line has these
- * as the songs' own fades, as the music is not tied to the picture.
- */
-const SONG_FADE_MS = 800;
 
 export interface BuildInput {
   rules: Readonly<TimelineRules>;
@@ -315,6 +309,12 @@ export function buildEditTimeline(
       : 0.4 * facts.songLength;
   let stoppedAt = play.start;
   const failed = play.failTime !== null;
+  // The first and the last of the intro cards, by place in the sequence.
+  const introAt = sequence.flatMap((clip, at) =>
+    clip.kind === 'scene' && clip.scene !== 'results' ? [at] : [],
+  );
+  const firstIntro = introAt[0];
+  const lastIntro = introAt[introAt.length - 1];
   for (const [at, clip] of sequence.entries()) {
     if (clip.kind === 'playfield') {
       const { inPoint, outPoint } = clip;
@@ -342,17 +342,18 @@ export function buildEditTimeline(
       if (intro && rules.intro.music === 'preview') {
         sound = song(`${clip.id}-music`, clip.start, preview, clip.duration, 'normal');
         preview += clip.duration;
-        // The card that leads into the play lets its song fall, as it did when the cards faded
-        // into the play.
-        if (sequence[at + 1]?.kind !== 'scene') {
-          sound.fadeOutMs = Math.min(SONG_FADE_MS, clip.duration);
-        }
+        // The picture's transitions do not touch the sound, so the song follows them with fades of
+        // its own: in with the first card, out with the last (the one that leads into the play).
+        if (at === firstIntro) sound.fadeInMs = rules.transitions.intro.in?.durationMs ?? 0;
+        if (at === lastIntro) sound.fadeOutMs = rules.transitions.intro.out?.durationMs ?? 0;
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
         sound = song(`${clip.id}-music`, clip.start, from, clip.duration, 'play');
-        sound.fadeInMs = Math.min(SONG_FADE_MS, clip.duration);
+        sound.fadeInMs = rules.transitions.results.in?.durationMs ?? 0;
+        sound.fadeOutMs = rules.transitions.results.out?.durationMs ?? 0;
       }
       if (sound !== null) {
+        fitFades(sound, clip.duration);
         music.push(sound);
         link(clip, sound);
       }
@@ -396,6 +397,11 @@ export function buildEditTimeline(
     links,
     master: { ...mix.master },
   };
+  setRuleTransitions(built, {
+    intro: rules.transitions.intro,
+    results: rules.transitions.results,
+    failureOut: rules.failure.out,
+  });
   if (input.tracks === null) return built;
   const laid = withLayoutPresetTracks(built, input.tracks, layout, facts.appears);
   if (report !== undefined) {

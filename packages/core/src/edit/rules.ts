@@ -5,8 +5,8 @@
 
 import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
-import type { MasterBus } from './edit-timeline.ts';
-import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, VOLUME_LIMITS } from './limits.ts';
+import type { MasterBus, TransitionKind } from './edit-timeline.ts';
+import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, TRANSITION_LIMITS, VOLUME_LIMITS } from './limits.ts';
 import { FAILURE_STYLES } from './play-facts.ts';
 import type { FailureStyle } from './play-facts.ts';
 
@@ -45,10 +45,31 @@ export interface TimelineRules {
    * was passed has it (a failed play's results have no music, one can be added under them).
    */
   outro: { results: CardRule; music: 'continue' | 'none' };
-  /** A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the results. */
-  failure: { style: FailureStyle; effectMs: number };
+  /**
+   * A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the
+   * results. `out`: the transition at the end of the effect (null: none).
+   */
+  failure: { style: FailureStyle; effectMs: number; out: TransitionSpec | null };
+  /**
+   * The transitions of the cards of a new time line (null: none). `intro.in` is on the start of
+   * the first intro card and `intro.out` on the end of the last (the background changes with
+   * the latter); `results` are on the two ends of the results card.
+   */
+  transitions: { intro: CardEdgeRules; results: CardEdgeRules };
   /** How a new time line is mixed. */
   mix: TimelineMixRules;
+}
+
+/** A transition to put somewhere: its kind and length (`TRANSITION_LIMITS`). */
+export interface TransitionSpec {
+  kind: TransitionKind;
+  durationMs: number;
+}
+
+/** The transitions on the two ends of a card, or of a row of cards. */
+export interface CardEdgeRules {
+  in: TransitionSpec | null;
+  out: TransitionSpec | null;
 }
 
 /** The mix of a new time line: every fader at 0 dB, the master normalised to YouTube's loudness. */
@@ -71,7 +92,21 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
     results: Object.freeze({ enabled: true, duration: 9000 }),
     music: 'continue',
   }),
-  failure: Object.freeze({ style: 'classic', effectMs: 1500 }),
+  failure: Object.freeze({
+    style: 'classic',
+    effectMs: 1500,
+    out: Object.freeze({ kind: 'crossDissolve', durationMs: 500 }),
+  }),
+  transitions: Object.freeze({
+    intro: Object.freeze({
+      in: Object.freeze({ kind: 'dipToBlack', durationMs: 500 }),
+      out: Object.freeze({ kind: 'crossDissolve', durationMs: 1000 }),
+    }),
+    results: Object.freeze({
+      in: Object.freeze({ kind: 'crossDissolve', durationMs: 1000 }),
+      out: Object.freeze({ kind: 'dipToBlack', durationMs: 1000 }),
+    }),
+  }),
   mix: DEFAULT_MIX_RULES,
 });
 
@@ -79,6 +114,19 @@ function checkCard(value: unknown, path: string): void {
   const fields = object(value, path, ['enabled', 'duration']);
   boolean(fields.enabled, `${path}.enabled`);
   number(fields.duration, `${path}.duration`, SCENE_CLIP_LIMITS.min, SCENE_CLIP_LIMITS.max);
+}
+
+function checkSpec(value: unknown, path: string): void {
+  if (value === null) return;
+  const fields = object(value, path, ['kind', 'durationMs']);
+  oneOf(fields.kind, `${path}.kind`, ['crossDissolve', 'dipToBlack']);
+  number(fields.durationMs, `${path}.durationMs`, TRANSITION_LIMITS.min, TRANSITION_LIMITS.max);
+}
+
+function checkEdges(value: unknown, path: string): void {
+  const fields = object(value, path, ['in', 'out']);
+  checkSpec(fields.in, `${path}.in`);
+  checkSpec(fields.out, `${path}.out`);
 }
 
 function checkFader(value: unknown, path: string): void {
@@ -111,7 +159,7 @@ function checkMixRules(value: unknown, path: string): void {
  * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
  */
 export function checkTimelineRules(value: unknown, path: string): void {
-  const fields = object(value, path, ['intro', 'outro', 'failure', 'mix']);
+  const fields = object(value, path, ['intro', 'outro', 'failure', 'transitions', 'mix']);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
   checkCard(intro.playerCard, `${path}.intro.playerCard`);
   checkCard(intro.beatmapCard, `${path}.intro.beatmapCard`);
@@ -119,8 +167,12 @@ export function checkTimelineRules(value: unknown, path: string): void {
   const outro = object(fields.outro, `${path}.outro`, ['results', 'music']);
   checkCard(outro.results, `${path}.outro.results`);
   oneOf(outro.music, `${path}.outro.music`, ['continue', 'none']);
-  const failure = object(fields.failure, `${path}.failure`, ['style', 'effectMs']);
+  const failure = object(fields.failure, `${path}.failure`, ['style', 'effectMs', 'out']);
   oneOf(failure.style, `${path}.failure.style`, FAILURE_STYLES);
   number(failure.effectMs, `${path}.failure.effectMs`, FAIL_CLIP_LIMITS.min, FAIL_CLIP_LIMITS.max);
+  checkSpec(failure.out, `${path}.failure.out`);
+  const transitions = object(fields.transitions, `${path}.transitions`, ['intro', 'results']);
+  checkEdges(transitions.intro, `${path}.transitions.intro`);
+  checkEdges(transitions.results, `${path}.transitions.results`);
   checkMixRules(fields.mix, `${path}.mix`);
 }

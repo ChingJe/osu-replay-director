@@ -46,6 +46,7 @@ import type {
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
 } from './preset-tracks.ts';
+import { clipsOf } from './settle-transitions.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
 import type { StructureTracks } from './structure-tracks.ts';
 
@@ -432,6 +433,8 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
         },
       ];
     });
+    // The transitions between saved clips only.
+    const keptIds = new Set(clips.map((clip) => clip.id));
     const out: LayoutPresetVideoTrack = {
       ...trackOf(track),
       kind: 'video',
@@ -439,6 +442,9 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
       disabled: track.disabled,
       priority: track.priority,
       clips,
+      transitions: track.transitions.filter((transition) =>
+        clipsOf(transition.at).every((id) => keptIds.has(id)),
+      ),
     };
     video.push(out);
   }

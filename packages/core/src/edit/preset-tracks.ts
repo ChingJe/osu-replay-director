@@ -63,7 +63,8 @@ export interface LayoutPresetTrackPlace {
   id: string;
 }
 
-export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips' | 'transitions'> & {
+/** A saved video track: its transitions are the ones between its saved clips (by their saved ids). */
+export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips'> & {
   clips: LayoutPresetElementClip[];
 };
 export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: LayoutPresetMediaClip[] };

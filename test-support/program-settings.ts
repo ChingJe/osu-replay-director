@@ -87,7 +87,12 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
       results: { enabled: outro.results.enabled, duration: outro.results.durationMs },
       music: outro.music,
     },
-    failure: { style: failure.style, effectMs: failure.effectMs },
+    failure: {
+      style: failure.style,
+      effectMs: failure.effectMs,
+      out: DEFAULT_TIMELINE_RULES.failure.out,
+    },
+    transitions: DEFAULT_TIMELINE_RULES.transitions,
     mix: DEFAULT_TIMELINE_RULES.mix,
   };
 }

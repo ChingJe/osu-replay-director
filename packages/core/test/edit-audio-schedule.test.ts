@@ -515,7 +515,7 @@ describe('audioSchedule: what is mixed', () => {
 });
 
 describe('audioSchedule: a built time line', () => {
-  it('lets the song under the card before the play fall, and the results song rise, over 0.8 s', () => {
+  it('lets the songs follow the transitions of their cards: the first rises, the last falls, the results do both', () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES);
     rules.intro.music = 'preview';
     const built = buildEditTimeline({
@@ -528,21 +528,31 @@ describe('audioSchedule: a built time line', () => {
     const [player, beatmap, results] = ['player-card', 'beatmap-card', 'results'].map((card) =>
       songs.find((song) => song.clipId === `${card}-music`)!,
     );
-    // Cards that lead into another card start and stop at full level: the songs go on.
-    expect(player!.level.curves).toEqual([]);
-    // The one before the play falls over its last 0.8 s, as the card's fade into the play did.
+    // The first card's song rises over the 0.5 s dip at the start and goes on into the next card.
+    expect(player!.level.curves).toEqual([
+      [
+        { at: player!.at, gain: 0 },
+        { at: player!.at + 500, gain: 1 },
+      ],
+    ]);
+    // The one before the play falls over the 1 s the card fades out.
     const end = beatmap!.at + beatmap!.duration;
     expect(beatmap!.level.curves).toEqual([
       [
-        { at: end - 800, gain: 1 },
+        { at: end - 1000, gain: 1 },
         { at: end, gain: 0 },
       ],
     ]);
-    // The results song rises over its first 0.8 s.
+    // The results song rises over the results card's first second and falls over its last.
+    const resultsEnd = results!.at + results!.duration;
     expect(results!.level.curves).toEqual([
       [
         { at: results!.at, gain: 0 },
-        { at: results!.at + 800, gain: 1 },
+        { at: results!.at + 1000, gain: 1 },
+      ],
+      [
+        { at: resultsEnd - 1000, gain: 1 },
+        { at: resultsEnd, gain: 0 },
       ],
     ]);
   });

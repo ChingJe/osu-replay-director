@@ -67,7 +67,8 @@ describe('framePlanAt over a built time line', () => {
       for (const clip of value.timeline.video[index]!.clips) {
         const t = clip.start + 1;
         for (const layer of framePlanAt(value, t, t).layers) {
-          if (layer.track === index) seen.add(layer.kind);
+          // The dip to black on a card's start is a cover of its track.
+          if (layer.track === index && layer.kind !== 'cover') seen.add(layer.kind);
         }
       }
       return [...seen].sort();

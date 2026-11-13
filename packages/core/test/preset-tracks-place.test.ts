@@ -257,6 +257,7 @@ describe('placing clips', () => {
       hidden: false,
       disabled: false,
       priority: null,
+      transitions: [],
       clips: clips.map((clip, n) => ({
         id: `x${n + 1}`,
         kind: 'element',

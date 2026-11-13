@@ -14,6 +14,40 @@ import type { Unique } from './check-refs.ts';
 const KINDS: readonly TransitionKind[] = ['crossDissolve', 'dipToBlack'];
 const ALIGNS: readonly TransitionAlign[] = ['end', 'center', 'start'];
 
+/**
+ * The fields of the transitions a layout preset saves with a track: each names clips among the
+ * track's saved clips (`clipIds`). Where they lie is not known until the clips are placed, so
+ * placing checks the rest.
+ */
+export function checkSavedTransitions(
+  value: unknown,
+  path: string,
+  clipIds: ReadonlySet<string>,
+  unique: Unique,
+): void {
+  const known = (id: unknown, at: string): void => {
+    if (!clipIds.has(checkId(id, at))) fail(at, 'a clip of this track');
+  };
+  list(value, path, EDIT_LIMITS.clips).forEach((entry, position) => {
+    const here = `${path}[${position}]`;
+    const fields = object(entry, here, ['id', 'kind', 'durationMs', 'at']);
+    unique(fields.id, `${here}.id`);
+    oneOf(fields.kind, `${here}.kind`, KINDS);
+    number(fields.durationMs, `${here}.durationMs`, TRANSITION_LIMITS.min, TRANSITION_LIMITS.max);
+    const edge = (fields.at as { edge?: unknown } | null)?.edge;
+    if (edge === 'join') {
+      const at = object(fields.at, `${here}.at`, ['edge', 'left', 'right', 'align']);
+      oneOf(at.align, `${here}.at.align`, ALIGNS);
+      known(at.left, `${here}.at.left`);
+      known(at.right, `${here}.at.right`);
+    } else {
+      const at = object(fields.at, `${here}.at`, ['edge', 'clip']);
+      oneOf(at.edge, `${here}.at.edge`, ['start', 'end']);
+      known(at.clip, `${here}.at.clip`);
+    }
+  });
+}
+
 /** Throws `Invalid` at the first transition of `value` that is not one of a track whose clips are `clips`. */
 export function checkTransitions(
   value: unknown,

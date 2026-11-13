@@ -16,6 +16,11 @@ export function slotsOf(at: VideoTransition['at']): string[] {
   return [`${at.left}:end`, `${at.right}:start`];
 }
 
+/** The ids of the clips a transition is on. */
+export function clipsOf(at: VideoTransition['at']): string[] {
+  return at.edge === 'join' ? [at.left, at.right] : [at.clip];
+}
+
 /** Whether clip `index` of `clips` ends where the next one starts. */
 export function touchesNext(
   clips: readonly VideoClip[],

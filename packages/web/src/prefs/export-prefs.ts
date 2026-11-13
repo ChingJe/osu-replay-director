@@ -31,9 +31,11 @@ import {
   RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
+  TRANSITION_DEFAULT_MS,
+  TRANSITION_LIMITS,
   VOLUME_LIMITS,
 } from '@ord/core/edit';
-import type { CardRule, TimelineRules } from '@ord/core/edit';
+import type { CardEdgeRules, CardRule, TimelineRules, TransitionSpec } from '@ord/core/edit';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
@@ -313,10 +315,42 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
         FAIL_CLIP_LIMITS.max,
         fallback.failure.effectMs,
       ),
+      out: parseSpec(failure.out, fallback.failure.out),
+    },
+    transitions: {
+      intro: parseEdges(record(source.transitions).intro, fallback.transitions.intro),
+      results: parseEdges(record(source.transitions).results, fallback.transitions.results),
     },
     mix: parseMix(source.mix),
   };
   return parsed;
+}
+
+/** A transition to put on a card: `null` for none; the default for anything that is not one. */
+function parseSpec(value: unknown, fallback: TransitionSpec | null): TransitionSpec | null {
+  if (value === null) return null;
+  const source = record(value);
+  return {
+    kind: oneOf(
+      ['crossDissolve', 'dipToBlack'] as const,
+      source.kind,
+      fallback?.kind ?? 'crossDissolve',
+    ),
+    durationMs: inRange(
+      source.durationMs,
+      TRANSITION_LIMITS.min,
+      TRANSITION_LIMITS.max,
+      fallback?.durationMs ?? TRANSITION_DEFAULT_MS,
+    ),
+  };
+}
+
+function parseEdges(value: unknown, fallback: CardEdgeRules): CardEdgeRules {
+  const source = record(value);
+  return {
+    in: parseSpec(source.in, fallback.in),
+    out: parseSpec(source.out, fallback.out),
+  };
 }
 
 function parseSceneStyle(value: unknown): SceneStyle {

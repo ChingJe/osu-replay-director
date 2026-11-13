@@ -66,10 +66,13 @@ describe('buildEditTimeline: the mix and the fades', () => {
       ...value.video.flatMap((track) => track.clips),
       ...value.audio.flatMap((track) => track.clips),
     ];
-    // The song under the card before the play falls over 0.8 s, and the results song rises over it.
+    // The songs follow the transitions of their cards, which do not touch the sound: the first
+    // intro card's rises over the dip at its start, the last's falls over the card's fade out, the
+    // results song rises and falls over the results card's two.
     const faded = new Map([
-      ['beatmap-card-music', [0, 800]],
-      ['results-music', [800, 0]],
+      ['player-card-music', [500, 0]],
+      ['beatmap-card-music', [0, 1000]],
+      ['results-music', [1000, 1000]],
     ]);
     for (const clip of clips) {
       expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([

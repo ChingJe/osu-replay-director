@@ -73,6 +73,7 @@ function sampleTracks(): LayoutPresetTracks {
         hidden: false,
         disabled: false,
         priority: null,
+        transitions: [],
         clips: [
           {
             id: 'logo-1',

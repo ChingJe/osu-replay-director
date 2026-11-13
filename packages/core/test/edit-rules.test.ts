@@ -15,7 +15,31 @@ describe('checkTimelineRules', () => {
   });
 
   it('defaults to the classic failure effect', () => {
-    expect(DEFAULT_TIMELINE_RULES.failure).toEqual({ style: 'classic', effectMs: 1500 });
+    expect(DEFAULT_TIMELINE_RULES.failure).toEqual({
+      style: 'classic',
+      effectMs: 1500,
+      out: { kind: 'crossDissolve', durationMs: 500 },
+    });
+  });
+
+  it('puts the transitions of a new time line on the cards', () => {
+    expect(DEFAULT_TIMELINE_RULES.transitions).toEqual({
+      intro: {
+        in: { kind: 'dipToBlack', durationMs: 500 },
+        out: { kind: 'crossDissolve', durationMs: 1000 },
+      },
+      results: {
+        in: { kind: 'crossDissolve', durationMs: 1000 },
+        out: { kind: 'dipToBlack', durationMs: 1000 },
+      },
+    });
+    expect(problem((v) => (v.transitions.intro.in = null))).toBeNull();
+    expect(
+      problem((v) => (v.transitions.results.out = { kind: 'dipToBlack', durationMs: 100 })),
+    ).toMatch(/results\.out\.durationMs must be a number from 200 to 3000/);
+    expect(problem((v) => (v.failure.out = { kind: 'fade', durationMs: 500 }))).toMatch(
+      /failure\.out\.kind/,
+    );
   });
 
   it('refuses rules out of range or of the wrong shape', () => {

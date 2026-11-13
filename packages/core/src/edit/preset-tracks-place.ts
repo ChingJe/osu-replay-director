@@ -24,8 +24,10 @@ import type {
   Group,
   MediaAudioClip,
   VideoTrack,
+  VideoTransition,
 } from './edit-timeline.ts';
 import { fitFades } from './clips.ts';
+import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { CATEGORY_GROUPS, elementCategory, foldered } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
@@ -213,13 +215,15 @@ export function layLayoutPresetTracks(
   const videoOut: VideoTrack[] = [];
   const audioOut: AudioTrack[] = [];
   const toFill: { track: VideoTrack | AudioTrack; clips: SavedClip[] }[] = [];
+  /** The transitions the saved tracks have, by saved clip ids; put on the tracks the clips land on. */
+  const savedTransitions: VideoTransition[] = [];
   for (const entry of tracks.video) {
     if ('role' in entry) {
       const found = result.video.find((track) => track.id === structure[entry.role]);
       if (found !== undefined) videoOut.push(found);
       continue;
     }
-    const { clips, ...rest } = copyData(entry);
+    const { clips, transitions, ...rest } = copyData(entry);
     const track: VideoTrack = {
       ...rest,
       id: fresh(entry.id),
@@ -227,6 +231,7 @@ export function layLayoutPresetTracks(
       clips: [],
       transitions: [],
     };
+    savedTransitions.push(...transitions);
     videoOut.push(track);
     toFill.push({ track, clips });
   }
@@ -346,6 +351,21 @@ export function layLayoutPresetTracks(
 
   result.video = videoOut;
   result.audio = audioOut;
+  // Transitions go on the track their clips were placed on; one whose clips were left out, or
+  // are no longer where it needs them, is dropped (`settleTimelineTransitions`).
+  for (const saved of savedTransitions) {
+    const ids = clipsOf(saved.at).map((id) => rename.get(id));
+    if (ids.some((id) => id === undefined || !placedClips.has(id))) continue;
+    const owner = videoOut.find((track) => track.clips.some((clip) => clip.id === ids[0]));
+    if (owner === undefined) continue;
+    const at = copyData(saved.at) as VideoTransition['at'];
+    if (at.edge === 'join') {
+      at.left = ids[0]!;
+      at.right = ids[1]!;
+    } else at.clip = ids[0]!;
+    owner.transitions.push({ ...saved, id: fresh(saved.id), at });
+  }
+  settleTimelineTransitions(result);
   result.groups = [...result.groups, ...groups.map((entry) => entry.group)];
   // A link keeps the `sync` it was saved with. The two sides are placed by their own anchors (and
   // one may be moved to a gap), so their offset can differ from the one saved; `sync` is not

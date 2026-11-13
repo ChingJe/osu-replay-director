@@ -12,6 +12,7 @@ import {
 } from '../edit/check-clips.ts';
 import type { CheckCounts } from '../edit/check-clips.ts';
 import { checkGroups, groupHasKeys } from '../edit/check-edit-timeline.ts';
+import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
   checkElementRefs,
   checkLinks,
@@ -151,7 +152,7 @@ function checkTrackList(
     const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
     const fields =
       kind === 'video'
-        ? object(entry, at, [...shared, 'hidden', 'disabled', 'priority'])
+        ? object(entry, at, [...shared, 'hidden', 'disabled', 'priority', 'transitions'])
         : object(entry, at, [...shared, 'muted', 'volumeDb']);
     context.unique(fields.id, `${at}.id`);
     oneOf(fields.kind, `${at}.kind`, [kind]);
@@ -168,18 +169,23 @@ function checkTrackList(
     }
     const clips = list(fields.clips, `${at}.clips`, EDIT_LIMITS.clips - context.clips.count);
     context.clips.count += clips.length;
+    const clipIds = new Set<string>();
     clips.forEach((clip, n) => {
       const clipAt = `${at}.clips[${n}]`;
       if (kind === 'video') {
         const checked = checkElementClip(clip, clipAt, context.counts);
         saved.elementClips.push({ clip: checked, at: clipAt });
         saved.sides.set(context.unique(checked.id, `${clipAt}.id`), 'video');
+        clipIds.add(checked.id);
       } else {
         const checked = checkMediaClip(clip, clipAt);
         saved.sounds.push({ clip: checked, at: clipAt });
         saved.sides.set(context.unique(checked.id, `${clipAt}.id`), 'audio');
       }
     });
+    if (kind === 'video') {
+      checkSavedTransitions(fields.transitions, `${at}.transitions`, clipIds, context.unique);
+    }
     return fields;
   });
   for (const role of roles) if (!seen.has(role)) fail(path, `a list with the place of ${role}`);
