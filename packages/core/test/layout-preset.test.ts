@@ -116,7 +116,7 @@ function sampleTracks(): LayoutPresetTracks {
       },
     ],
     groups: [],
-    links: [{ id: 'link-logo-1', video: 'logo-1', audio: 'voice-1', sync: 0, fadesLinked: true }],
+    links: [{ id: 'link-logo-1', clips: ['logo-1', 'voice-1'], fadesLinked: true }],
   };
 }
 
@@ -251,7 +251,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 2', edited((p) => Object.assign(p, { version: 4 }))],
+      ['layoutPreset.version must be 3', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -645,7 +645,7 @@ describe('reading layout preset JSON', () => {
   });
 
   it('refuses a layout preset of any other version, saying which version it is', () => {
-    for (const version of [1, 3, 4, 99]) {
+    for (const version of [1, 2, 4, 99]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
         error: `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
       });

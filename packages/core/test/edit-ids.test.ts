@@ -34,7 +34,7 @@ describe('takenIds', () => {
       video: [videoTrack('v1', [element('e1', 'custom-text', 0, 1000)])],
       audio: [audioTrack('a1', [])],
       groups: [videoGroup('g1')],
-      links: [{ id: 'l1', video: 'e1', audio: 'x', sync: 0, fadesLinked: true }],
+      links: [{ id: 'l1', clips: ['e1', 'x'], fadesLinked: true }],
     });
     expect([...takenIds(one)].sort()).toEqual(['a1', 'e1', 'g1', 'l1', 'v1']);
   });

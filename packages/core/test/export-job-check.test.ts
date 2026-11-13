@@ -28,8 +28,8 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(2);
-    for (const version of [1, 3, 4, 5, 6, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(3);
+    for (const version of [1, 2, 4, 5, 6, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
@@ -41,7 +41,7 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a version that is not a whole number as a job that has none', () => {
-    for (const version of [undefined, '2', 1.5, null, Number.NaN]) {
+    for (const version of [undefined, '3', 1.5, null, Number.NaN]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `job.version must be ${EXPORT_JOB_VERSION}`,
       });

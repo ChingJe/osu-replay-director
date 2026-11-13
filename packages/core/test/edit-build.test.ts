@@ -5,7 +5,6 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
-import { isNaturalPair, linkOffset } from '../src/edit/links.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -50,10 +49,16 @@ const sequence = (value: EditTimeline): VideoClip[] =>
 const span = (clip: VideoClip, rate = 1) => [clip.start, clipEnd(clip, rate)];
 const audioTrack = (value: EditTimeline, id: string) => value.audio.find((t) => t.id === id)!;
 
-/** Every link is in sync, and natural pairs have sync 0. */
-function expectLinksInSync(value: EditTimeline): void {
+/** Every link joins clips that start together (the default time line is built that way). */
+function expectLinksTogether(value: EditTimeline): void {
+  const starts = new Map(
+    [...value.video, ...value.audio].flatMap((track) =>
+      track.clips.map((clip): [string, number] => [clip.id, clip.start]),
+    ),
+  );
   for (const link of value.links) {
-    expect(Math.abs(linkOffset(value, link.id)), link.id).toBeLessThan(1e-9);
+    expect(link.clips.length, link.id).toBeGreaterThanOrEqual(2);
+    for (const id of link.clips) expect(starts.get(id), link.id).toBe(starts.get(link.clips[0]!));
   }
 }
 
@@ -239,14 +244,12 @@ describe('buildEditTimeline', () => {
     const sounds = audioTrack(value, 'gameplay-audio').clips;
     expect(sounds.map((clip) => clip.id)).toEqual(['gameplay-audio-1', 'fail-audio']);
     expect(sounds[1]).toMatchObject({ part: 'fail', start: 40_000, duration: 1500 });
-    expect(value.links.find((link) => link.video === 'fail')).toEqual({
+    expect(value.links.find((link) => link.clips.includes('fail'))).toEqual({
       id: 'link-fail',
-      video: 'fail',
-      audio: 'fail-audio',
-      sync: 0,
+      clips: ['fail', 'fail-audio'],
       fadesLinked: true,
     });
-    expectLinksInSync(value);
+    expectLinksTogether(value);
   });
 
   it('has no song under the results of a failed play, whatever the rules’ outro music', () => {
@@ -263,7 +266,7 @@ describe('buildEditTimeline', () => {
         'player-card-music',
         'beatmap-card-music',
       ]);
-      expect(value.links.some((link) => link.video === 'results')).toBe(false);
+      expect(value.links.some((link) => link.clips.includes('results'))).toBe(false);
     }
     // The same rules under a passed play do put the song under the results.
     const passed = build(defaultLayout(), { rules: rules(withPreview) });
@@ -289,7 +292,7 @@ describe('buildEditTimeline', () => {
       'fail',
     ]);
     expect(sequence(noResults)[3]).toMatchObject({ style: 'freeze', duration: 2000 });
-    expectLinksInSync(noResults);
+    expectLinksTogether(noResults);
   });
 
   it('lays one song clip per card with music, continuing the preview, and links each to its card', () => {
@@ -304,34 +307,26 @@ describe('buildEditTimeline', () => {
     expect(value.links).toEqual([
       {
         id: 'link-beatmap-card',
-        video: 'beatmap-card',
-        audio: 'beatmap-card-music',
-        sync: 35_000,
+        clips: ['beatmap-card', 'beatmap-card-music'],
         fadesLinked: true,
       },
       {
         id: 'link-player-card',
-        video: 'player-card',
-        audio: 'player-card-music',
-        sync: 30_000,
+        clips: ['player-card', 'player-card-music'],
         fadesLinked: true,
       },
       {
         id: 'link-playfield-1',
-        video: 'playfield-1',
-        audio: 'gameplay-audio-1',
-        sync: 0,
+        clips: ['gameplay-audio-1', 'playfield-1'],
         fadesLinked: true,
       },
       {
         id: 'link-results',
-        video: 'results',
-        audio: 'results-music',
-        sync: 61_000,
+        clips: ['results', 'results-music'],
         fadesLinked: true,
       },
     ]);
-    expectLinksInSync(value);
+    expectLinksTogether(value);
   });
 
   it('starts the preview 40 % into the song when the beatmap has no preview point', () => {
@@ -525,7 +520,7 @@ describe('buildEditTimeline', () => {
     expect(overlays.map((t) => t.name)).toEqual(['Text', 'Text']);
   });
 
-  it('gives a video element with sound a sound track, linked clip by clip in sync', () => {
+  it('gives a video element with sound a sound track, linked clip by clip', () => {
     const layout = layoutWithMedia();
     const value = build(layout);
     const videoAt = layout.elements.findIndex((e) => e.id === 'custom-video') + 1;
@@ -547,32 +542,26 @@ describe('buildEditTimeline', () => {
         source: { kind: 'element', elementId: 'custom-video' },
       },
     ]);
-    const link = value.links.find((l) => l.audio === `element-${videoAt}-audio-1`)!;
+    const link = value.links.find((l) => l.clips.includes(`element-${videoAt}-audio-1`))!;
     expect(link).toEqual({
       id: `link-element-${videoAt}-1`,
-      video: `element-${videoAt}-1`,
-      audio: `element-${videoAt}-audio-1`,
-      sync: 0,
+      clips: [`element-${videoAt}-1`, `element-${videoAt}-audio-1`].sort(),
       fadesLinked: true,
     });
-    const video = value.video.flatMap((t) => t.clips).find((c) => c.id === link.video)!;
-    expect(isNaturalPair(video, sound.clips[0]!)).toBe(true);
     // A video element whose sound is muted gets no sound track.
     const muted = layoutWithMedia();
     muted.elements.find((e) => e.id === 'custom-video')!.options = { audio: 'muted' };
     expect(build(muted).audio).toHaveLength(2);
   });
 
-  it('builds at the play’s rate: gameplay lasts its range over the rate, and links stay in sync', () => {
+  it('builds at the play’s rate: gameplay lasts its range over the rate, and linked clips start together', () => {
     const fast = facts({ clockRate: 1.5 });
     const value = build(defaultLayout(), { facts: fast });
     expect(value.clockRate).toBe(1.5);
     const gameplay = sequence(value)[2]!;
     expect(span(gameplay, 1.5)).toEqual([10_000, 50_000]);
     expect(sequence(value)[3]!.start).toBe(50_000);
-    const results = value.links.find((link) => link.id === 'link-results')!;
-    expect(results.sync).toBeCloseTo(61_000 / 1.5, 9);
-    expectLinksInSync(value);
+    expectLinksTogether(value);
   });
 
   it('leaves hidden elements out', () => {
@@ -597,7 +586,7 @@ describe('buildEditTimeline', () => {
     expect(JSON.parse(JSON.stringify(one))).toStrictEqual(one);
   });
 
-  it('builds a valid, in-sync time line for every combination of rules, and keeps it valid when fitted', () => {
+  it('builds a valid time line for every combination of rules, and keeps it valid when fitted', () => {
     const layouts = [defaultLayout, layoutWithMedia];
     const cards = [true, false];
     const music = ['preview', 'none'] as const;
@@ -631,7 +620,7 @@ describe('buildEditTimeline', () => {
                 const check = (timeline: EditTimeline) =>
                   firstProblem(() => checkEditTimeline(timeline, 'timeline', context));
                 expect(check(value), label).toBe(null);
-                expectLinksInSync(value);
+                expectLinksTogether(value);
                 // The same time line cut for another play: another rate, a later start, and
                 // the failure switched.
                 const other = facts(

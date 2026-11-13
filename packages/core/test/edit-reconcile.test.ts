@@ -112,9 +112,9 @@ describe('reconcileElementClips', () => {
       .find((clip) => clip.kind === 'media' && clip.source.kind === 'element');
     expect(sound).toBeDefined();
     const [video] = elementClips(next, 'custom-v');
-    expect(next.links.some((link) => link.video === video!.id && link.audio === sound!.id)).toBe(
-      true,
-    );
+    expect(
+      next.links.some((link) => link.clips.includes(video!.id) && link.clips.includes(sound!.id)),
+    ).toBe(true);
     // Turning the sound off takes it out again, with its track and link.
     const quiet = withElement(
       before,
@@ -122,7 +122,7 @@ describe('reconcileElementClips', () => {
     );
     const silent = reconcileElementClips(next, quiet, layout, ALWAYS_SEEN);
     valid(silent, quiet);
-    expect(silent.links.some((link) => link.video === video!.id)).toBe(false);
+    expect(silent.links.some((link) => link.clips.includes(video!.id))).toBe(false);
     expect(silent.audio.length).toBe(next.audio.length - 1);
   });
 
@@ -138,14 +138,15 @@ describe('reconcileElementClips', () => {
     const first = elementClips(covering, 'custom-v')[0]!;
     const track = covering.video.find((t) => t.clips.includes(first))!;
     track.clips.push({ ...structuredClone(first), id: 'extra', start: first.start + 90_000 });
-    const link = covering.links.find((l) => l.video === first.id)!;
-    const soundTrack = covering.audio.find((t) => t.clips.some((c) => c.id === link.audio))!;
+    const link = covering.links.find((l) => l.clips.includes(first.id))!;
+    const soundId = link.clips.find((id) => id !== first.id)!;
+    const soundTrack = covering.audio.find((t) => t.clips.some((c) => c.id === soundId))!;
     soundTrack.clips.push({
-      ...structuredClone(soundTrack.clips.find((c) => c.id === link.audio)!),
+      ...structuredClone(soundTrack.clips.find((c) => c.id === soundId)!),
       id: 'extra-sound',
       start: first.start + 90_000,
     });
-    covering.links.push({ ...link, id: 'extra-link', video: 'extra', audio: 'extra-sound' });
+    covering.links.push({ ...link, id: 'extra-link', clips: ['extra', 'extra-sound'] });
     expect(elementClips(covering, 'custom-v')).toHaveLength(2);
     const next = placeElementClip(covering, 'custom-v', 12_345, 4_000);
     valid(next, layout);
@@ -156,9 +157,9 @@ describe('reconcileElementClips', () => {
     const sounds = next.audio.flatMap((track) => track.clips);
     const sound = sounds.find((clip) => clip.kind === 'media' && clip.source.kind === 'element');
     expect(sound).toMatchObject({ start: 12_345, duration: 4_000, inPoint: 0 });
-    // One link joins them, in sync, and no sound is left over from the other clips.
-    const links = next.links.filter((link) => link.video === clips[0]!.id);
-    expect(links).toEqual([expect.objectContaining({ audio: sound!.id, sync: 0 })]);
+    // One link joins them, and no sound is left over from the other clips.
+    const links = next.links.filter((link) => link.clips.includes(clips[0]!.id));
+    expect(links).toEqual([expect.objectContaining({ clips: [clips[0]!.id, sound!.id].sort() })]);
     expect(
       sounds.filter((clip) => clip.kind === 'media' && clip.source.kind === 'element'),
     ).toHaveLength(1);
@@ -283,7 +284,7 @@ describe('reconcileElementClips after the user edited the time line', () => {
         .map((clip) => clip.id),
     );
     silent.audio = silent.audio.filter((track) => !track.clips.some((c) => sounds.has(c.id)));
-    silent.links = silent.links.filter((link) => !sounds.has(link.audio));
+    silent.links = silent.links.filter((link) => !link.clips.some((id) => sounds.has(id)));
     const next = reconcileElementClips(silent, moveOther(base), base, ALWAYS_SEEN);
     expect(next.audio).toHaveLength(silent.audio.length);
     expect(next.links).toHaveLength(silent.links.length);
@@ -521,7 +522,7 @@ describe('the mix rules on a time line', () => {
     const layout = defaultLayout();
     const timeline = build(layout);
     timeline.audio = timeline.audio.filter((track) => track.id !== 'gameplay-audio');
-    timeline.links = timeline.links.filter((link) => link.audio !== 'gameplay-audio-1');
+    timeline.links = timeline.links.filter((link) => !link.clips.includes('gameplay-audio-1'));
     const read = timelineRulesOf(timeline, mixed()).mix;
     expect(read.gameplay).toEqual(mixed().mix.gameplay);
   });

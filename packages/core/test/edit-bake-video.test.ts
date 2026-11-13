@@ -352,7 +352,7 @@ describe('bake: a long clip', () => {
       [1_770_000, 1],
     ]);
     before.audio[1]!.clips = [];
-    before.links = before.links.filter((link) => link.video !== 'v1');
+    before.links = before.links.filter((link) => !link.clips.includes('v1'));
     const result = ok(before, takeOut('cam')).timeline;
     expect(element(result, 'v1').transform.opacity.keys.length).toBeLessThan(60);
     expectSameLook(before, result, 'v1', SAMPLED);
@@ -375,7 +375,7 @@ describe('bake: refusals', () => {
     v1.duration = 20_000;
     v1.transform.opacity = wave(20);
     before.audio[1]!.clips = [];
-    before.links = before.links.filter((link) => link.video !== 'v1');
+    before.links = before.links.filter((link) => !link.clips.includes('v1'));
     expect(refused(before, takeOut('cam'))).toBe(
       'Too many keyframes to bake ‘video’; simplify the group animation first',
     );
@@ -415,7 +415,7 @@ describe('bake: refusals', () => {
     v1.duration = 3_600_000;
     before.video[2]!.clips = [v1];
     before.audio[1]!.clips = [];
-    before.links = before.links.filter((link) => link.video !== 'v1');
+    before.links = before.links.filter((link) => !link.clips.includes('v1'));
     expect(refused(before, takeOut('cam'))).toContain('too long to bake');
   });
 });

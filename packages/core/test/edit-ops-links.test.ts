@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { linkOffset } from '../src/edit/links.ts';
 import type {
   EditTimeline,
   ElementClip,
@@ -19,102 +18,116 @@ function locked(timeline: EditTimeline, trackId: string): EditTimeline {
 
 /** The scenario without the link of the video clip `v1`. */
 function unlinked(): EditTimeline {
-  return ok(scenario(), { op: 'unlink', clip: 'v1' }).timeline;
+  return ok(scenario(), { op: 'unlink', clips: ['v1'] }).timeline;
+}
+
+/** The scenario with the text clips `e1` and `e2`, the camera clip and its sound in one link. */
+function together(): EditTimeline {
+  return ok(unlinked(), { op: 'link', clips: ['e1', 'e2', 'v1', 'm1'] }).timeline;
 }
 
 describe('link and unlink', () => {
   it('unlinks from either side, leaving the clips where they are', () => {
-    const result = ok(scenario(), { op: 'unlink', clip: 'm1' });
+    const result = ok(scenario(), { op: 'unlink', clips: ['m1'] });
     expect(result.timeline.links.map((link) => link.id)).toEqual(['link-g1', 'link-g2']);
-    expect(result.label).toBe('Unlink ‘Video sound’ from ‘video’');
+    expect(result.label).toBe('Unlink ‘Video sound’');
     expect(clipOf(result.timeline, 'm1')!.start).toBe(30_000);
+    expect(result.select).toEqual(['m1']);
   });
 
-  it('refuses to unlink a clip that has no link', () => {
-    expect(refused(scenario(), { op: 'unlink', clip: 'e1' })).toBe('‘text’ is not linked');
+  it('refuses to unlink clips that have no link', () => {
+    expect(refused(scenario(), { op: 'unlink', clips: ['e1'] })).toBe('‘text’ is not linked');
+    expect(refused(scenario(), { op: 'unlink', clips: ['e1', 'e2'] })).toBe(
+      'None of the selected clips is linked',
+    );
   });
 
-  it('links a natural pair with sync 0 and keeps an offset it already has', () => {
-    const apart = ok(unlinked(), { op: 'move', clips: ['m1'], delta: 1000, alone: true }).timeline;
-    const result = ok(apart, { op: 'link', video: 'v1', audio: 'm1' });
-    const link = result.timeline.links.find((candidate) => candidate.video === 'v1')!;
-    expect(link.sync).toBe(0);
-    expect(linkOffset(result.timeline, link.id)).toBeCloseTo(-1000, 6);
-    expect(result.label).toBe('Link ‘video’ and ‘Video sound’ (out of sync by -1.00 s)');
+  it('links two clips, a picture and a sound or any other two', () => {
+    const result = ok(unlinked(), { op: 'link', clips: ['v1', 'm1'] });
+    expect(result.timeline.links.find((link) => link.clips.includes('v1'))).toEqual({
+      id: 'link-m1',
+      clips: ['m1', 'v1'],
+      fadesLinked: true,
+    });
+    expect(result.label).toBe('Link ‘Video sound’ and ‘video’');
+    expect(result.select).toEqual(['m1', 'v1']);
+    const pictures = ok(scenario(), { op: 'link', clips: ['e1', 'e2'] });
+    expect(pictures.timeline.links.find((link) => link.clips.includes('e1'))!.clips).toEqual([
+      'e1',
+      'e2',
+    ]);
   });
 
-  it('links any other pair as in sync as it is now', () => {
-    const result = ok(unlinked(), { op: 'link', video: 'e1', audio: 'm1' });
-    const link = result.timeline.links.find((candidate) => candidate.video === 'e1')!;
-    expect(link.sync).toBe(-25_000);
-    expect(linkOffset(result.timeline, link.id)).toBeCloseTo(0, 6);
-    expect(result.label).toBe('Link ‘text’ and ‘Video sound’');
+  it('links any number of clips, video and audio, in one link with sorted ids', () => {
+    const result = ok(unlinked(), { op: 'link', clips: ['v1', 'e2', 'm1', 'e1'] });
+    const link = result.timeline.links.find((candidate) => candidate.clips.includes('e1'))!;
+    expect(link.clips).toEqual(['e1', 'e2', 'm1', 'v1']);
+    expect(result.label).toBe('Link 4 clips');
     expect(result.timeline.links.map((candidate) => candidate.id)).toEqual(
       [...result.timeline.links.map((candidate) => candidate.id)].sort(),
     );
   });
 
-  it('refuses two clips of one kind and clips that are already linked', () => {
-    expect(refused(unlinked(), { op: 'link', video: 'e1', audio: 'e2' })).toBe(
-      'Select exactly one video clip and one audio clip to link them.',
-    );
-    expect(refused(scenario(), { op: 'link', video: 'v1', audio: 'm1' })).toBe(
-      '‘video’ is already linked; unlink it first.',
-    );
-    expect(refused(unlinked(), { op: 'link', video: 'e1', audio: 'pa1' })).toBe(
-      '‘Game audio’ is already linked; unlink it first.',
-    );
+  it('joins the links of clips that are linked already into the new one', () => {
+    // Linking `e1` and `g1`: `g1` brings `pa1` along, so the new link has all three.
+    const result = ok(scenario(), { op: 'link', clips: ['e1', 'g1'] });
+    const link = result.timeline.links.find((candidate) => candidate.clips.includes('e1'))!;
+    expect(link.clips).toEqual(['e1', 'g1', 'pa1']);
+    // The old link of `g1` is no longer there on its own, and the others stay.
+    expect(result.timeline.links.map((candidate) => candidate.id)).toHaveLength(3);
+    // Two links joined: one link of the four.
+    const joined = ok(scenario(), { op: 'link', clips: ['g1', 'v1'] });
+    expect(
+      joined.timeline.links.find((candidate) => candidate.clips.includes('g1'))!.clips,
+    ).toEqual(['g1', 'm1', 'pa1', 'v1']);
+    expect(joined.timeline.links).toHaveLength(2);
   });
 
-  it('moves with a link that was made while a clip was out of sync, as a pair', () => {
-    const linked = ok(unlinked(), { op: 'link', video: 'e1', audio: 'm1' }).timeline;
-    const result = ok(linked, { op: 'move', clips: ['e1'], delta: 500, alone: false });
-    expect(clipOf(result.timeline, 'm1')!.start).toBe(30_500);
-  });
-});
-
-describe('move into sync', () => {
-  it('moves the sound so that the pair is in sync', () => {
-    const apart = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: true }).timeline;
-    expect(linkOffset(apart, 'link-v1')).toBeCloseTo(1000, 6);
-    const result = ok(apart, { op: 'moveIntoSync', clips: ['v1'] });
-    expect(clipOf(result.timeline, 'm1')!.start).toBe(31_000);
-    expect(linkOffset(result.timeline, 'link-v1')).toBeCloseTo(0, 6);
-    expect(result.label).toBe('Move ‘Video sound’ into sync with ‘video’');
-    expect(result.select).toEqual(['m1']);
-  });
-
-  it('works from the sound’s side and for several pairs', () => {
-    let base = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: true }).timeline;
-    base = ok(base, { op: 'move', clips: ['pa2'], delta: 20, alone: true }).timeline;
-    const result = ok(base, { op: 'moveIntoSync', clips: ['m1', 'g2'] });
-    expect(result.label).toBe('Move 2 clips into sync');
-    expect(linkOffset(result.timeline, 'link-g2')).toBeCloseTo(0, 6);
-    expect(linkOffset(result.timeline, 'link-v1')).toBeCloseTo(0, 6);
-  });
-
-  it('refuses clips that are not linked, or already in sync', () => {
-    expect(refused(scenario(), { op: 'moveIntoSync', clips: ['e1'] })).toContain('is linked');
-    expect(refused(scenario(), { op: 'moveIntoSync', clips: ['v1'] })).toContain('already in sync');
-  });
-
-  it('refuses when the sound would run into a clip, before the start, or sits on a locked track', () => {
-    const apart = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: true }).timeline;
-    const blocked = structuredClone(apart);
-    blocked.audio[1]!.clips.push(media('m2', 38_500, 1000, { name: 'blocker' }));
-    expect(refused(blocked, { op: 'moveIntoSync', clips: ['v1'] })).toBe(
-      '‘Video sound’ would run into ‘blocker’ (on A2)',
+  it('refuses a single clip and a clip that is not on the time line', () => {
+    expect(refused(unlinked(), { op: 'link', clips: ['e1'] })).toBe(
+      'Select two or more clips to link them.',
     );
-    expect(refused(locked(apart, 'voice'), { op: 'moveIntoSync', clips: ['v1'] })).toBe(
-      'A2 is locked',
-    );
-    const early = scenario();
-    (early.video[2]!.clips[0] as ElementClip).media.inPoint = 2000;
-    early.video[2]!.clips[0]!.start = 1000;
-    early.audio[1]!.clips[0]!.start = 1000;
-    expect(refused(early, { op: 'moveIntoSync', clips: ['v1'] })).toBe(
-      '‘Video sound’ would start before the beginning of the video',
-    );
+    expect(refused(unlinked(), { op: 'link', clips: ['e1', 'nothing'] })).toContain('nothing');
+  });
+
+  it('takes some clips out of a link of several, and the others stay linked', () => {
+    const result = ok(together(), { op: 'unlink', clips: ['e1'] });
+    expect(result.timeline.links.find((link) => link.clips.includes('e2'))!.clips).toEqual([
+      'e2',
+      'm1',
+      'v1',
+    ]);
+    expect(result.label).toBe('Unlink ‘text’');
+    const two = ok(together(), { op: 'unlink', clips: ['e1', 'e2'] });
+    expect(two.timeline.links.find((link) => link.clips.includes('v1'))!.clips).toEqual([
+      'm1',
+      'v1',
+    ]);
+    expect(two.label).toBe('Unlink ‘text’ and ‘text’');
+  });
+
+  it('dissolves a link that is left with one clip', () => {
+    const result = ok(together(), { op: 'unlink', clips: ['e1', 'e2', 'v1'] });
+    expect(result.timeline.links.some((link) => link.clips.includes('m1'))).toBe(false);
+    expect(result.label).toBe('Unlink 3 clips');
+    expect(
+      ok(together(), { op: 'unlink', clips: ['e1', 'e2', 'v1', 'm1'] }).timeline.links,
+    ).toHaveLength(2);
+  });
+
+  it('moves a link of several clips together, and Alt moves one alone', () => {
+    const moved = ok(together(), { op: 'move', clips: ['e1'], delta: 500, alone: false });
+    for (const [id, start] of [
+      ['e1', 5500],
+      ['e2', 12_500],
+      ['v1', 30_500],
+      ['m1', 30_500],
+    ] as const) {
+      expect(clipOf(moved.timeline, id)!.start).toBe(start);
+    }
+    const alone = ok(together(), { op: 'move', clips: ['e1'], delta: 500, alone: true });
+    expect(clipOf(alone.timeline, 'e1')!.start).toBe(5500);
+    expect(clipOf(alone.timeline, 'e2')!.start).toBe(12_000);
   });
 });
 
@@ -132,7 +145,6 @@ describe('slip', () => {
     const pa1 = clipOf(result.timeline, 'pa1') as GameplayAudioClip & { part: 'play' };
     expect([g1.start, g1.inPoint, g1.outPoint]).toEqual([0, 2000, 22_000]);
     expect([pa1.start, pa1.inPoint, pa1.outPoint]).toEqual([0, 2000, 22_000]);
-    expect(linkOffset(result.timeline, 'link-g1')).toBeCloseTo(0, 6);
     expect(result.label).toBe('Slip ‘Playfield’');
   });
 
@@ -140,7 +152,14 @@ describe('slip', () => {
     const result = ok(scenario(), slip('v1', 2000));
     expect((clipOf(result.timeline, 'v1') as ElementClip).media.inPoint).toBe(2000);
     expect((clipOf(result.timeline, 'm1') as MediaAudioClip).inPoint).toBe(2000);
-    expect(linkOffset(result.timeline, 'link-v1')).toBeCloseTo(0, 6);
+  });
+
+  it('slips every linked clip that covers the same time and has content, not the others', () => {
+    // `e1` has no content to slip; `v1` and `m1` slip together; `e2` covers other time.
+    const result = ok(together(), slip('v1', 2000));
+    expect((clipOf(result.timeline, 'v1') as ElementClip).media.inPoint).toBe(2000);
+    expect((clipOf(result.timeline, 'm1') as MediaAudioClip).inPoint).toBe(2000);
+    expect(clipOf(result.timeline, 'e1')).toEqual(clipOf(together(), 'e1'));
   });
 
   it('slips the play’s content at the clock rate: a partner moves the same video time', () => {
@@ -150,18 +169,16 @@ describe('slip', () => {
     base.audio[0]!.clips = [
       { ...(base.audio[0]!.clips[0] as GameplayAudioClip & { part: 'play' }), outPoint: 11_000 },
     ];
-    base.links = [{ id: 'link-g1', video: 'g1', audio: 'pa1', sync: 0, fadesLinked: true }];
+    base.links = [{ id: 'link-g1', clips: ['g1', 'pa1'], fadesLinked: true }];
     base.video[2]!.clips = [];
     base.audio[1]!.clips = [];
     const result = ok(base, slip('g1', 3000));
     expect(clipOf(result.timeline, 'pa1')).toMatchObject({ inPoint: 3000, outPoint: 13_000 });
-    expect(linkOffset(result.timeline, 'link-g1')).toBeCloseTo(0, 6);
   });
 
-  it('with alone moves only the clip: the pair goes out of sync', () => {
+  it('with alone moves only the clip', () => {
     const result = ok(scenario(), slip('g1', 2000, true));
     expect(clipOf(result.timeline, 'pa1')).toMatchObject({ inPoint: 1000 });
-    expect(linkOffset(result.timeline, 'link-g1')).toBeCloseTo(-1000, 6);
   });
 
   it('refuses clips without content to slip (a text, a failure effect)', () => {

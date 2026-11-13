@@ -102,14 +102,24 @@ describe('savableTree', () => {
     expect(turning(turned)).toEqual({ overlays: true, widgets: false, 'skin-hud': false });
   });
 
-  it('names the partner of a linked clip', () => {
+  it('names the partners of a linked clip, all of its link', () => {
     const tracks = savableTree(base(), LAYOUT).flatMap((entry) => entry.tracks);
     const video = tracks.find((track) => track.id === 'element-24')!.clips[0]!;
     const sound = tracks.find((track) => track.id === 'element-24-audio')!.clips[0]!;
-    expect(video.partner).toEqual({ id: 'element-24-audio-1', name: 'Video sound' });
+    expect(video.partners).toEqual([{ id: 'element-24-audio-1', name: 'Video sound' }]);
     expect([video.elementId, sound.elementId]).toEqual(['custom-video', 'custom-video']);
-    expect(sound.partner?.id).toBe('element-24-1');
-    expect(tracks.find((track) => track.id === 'element-25')!.clips[0]!.partner).toBeNull();
+    expect(sound.partners.map((partner) => partner.id)).toEqual(['element-24-1']);
+    expect(tracks.find((track) => track.id === 'element-25')!.clips[0]!.partners).toEqual([]);
+    // A link of three: each names the other two.
+    const timeline = base();
+    const link = timeline.links.find((entry) => entry.id === 'link-element-24-1')!;
+    link.clips = [...link.clips, 'element-25-1'].sort();
+    const three = savableTree(timeline, LAYOUT).flatMap((entry) => entry.tracks);
+    const first = three.find((track) => track.id === 'element-24')!.clips[0]!;
+    expect(first.partners.map((partner) => partner.id).sort()).toEqual([
+      'element-24-audio-1',
+      'element-25-1',
+    ]);
   });
 
   it('leaves out a track that holds a clip of the play, which is the user’s cut', () => {

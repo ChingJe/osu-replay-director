@@ -68,7 +68,7 @@ function scenario(): EditTimeline {
         { name: 'Voice' },
       ),
     ],
-    links: [{ id: 'link-v1', video: 'v1', audio: 'm1', sync: 0, fadesLinked: true }],
+    links: [{ id: 'link-v1', clips: ['m1', 'v1'], fadesLinked: true }],
   });
 }
 

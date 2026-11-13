@@ -233,13 +233,25 @@ describe('what a saved group and link keep', () => {
     expect(scaleKeys(built)).toEqual([first, first + 2000]);
   });
 
-  it('keep the sync of a link, as the clips of its two sides are placed on their own', () => {
+  it('keep a link, with its fades setting, as the clips of it are placed on their own', () => {
     const original = build(null);
-    original.links.find((link) => link.id === 'link-element-24-1')!.sync = 350;
+    original.links.find((link) => link.id === 'link-element-24-1')!.fadesLinked = false;
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
-    expect(saved.links.map((link) => link.sync)).toEqual([350]);
+    expect(saved.links.map((link) => link.fadesLinked)).toEqual([false]);
     const built = build(saved, { rules: rules((r) => (r.intro.playerCard.enabled = false)) });
-    expect(built.links.find((link) => link.id === 'link-element-24-1')!.sync).toBe(350);
+    expect(built.links.find((link) => link.id === 'link-element-24-1')!.fadesLinked).toBe(false);
+  });
+
+  it('keep a link of several clips whole', () => {
+    const original = build(null);
+    const link = original.links.find((entry) => entry.id === 'link-element-24-1')!;
+    link.clips = [...link.clips, 'element-25-1'].sort();
+    const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
+    expect(saved.links.map((entry) => entry.clips)).toEqual([link.clips]);
+    const built = build(saved);
+    expect(built.links.find((entry) => entry.id === 'link-element-24-1')!.clips).toEqual(
+      link.clips,
+    );
   });
 });
 

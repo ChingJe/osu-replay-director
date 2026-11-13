@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { linkOffset } from '../src/edit/links.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { EDIT_LIMITS } from '../src/edit/limits.ts';
 import { audioTrack, element, media, videoGroup } from './edit-fixtures.ts';
@@ -12,11 +11,10 @@ function locked(timeline: EditTimeline, trackId: string): EditTimeline {
 }
 
 describe('move', () => {
-  it('moves a clip and its partner by the same time, keeping the link in sync', () => {
+  it('moves a clip and its partner by the same time', () => {
     const result = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: false });
     expect(clipOf(result.timeline, 'v1')!.start).toBe(31_000);
     expect(clipOf(result.timeline, 'm1')!.start).toBe(31_000);
-    expect(linkOffset(result.timeline, 'link-v1')).toBeCloseTo(0, 6);
     expect(result.label).toBe('Move ‘video’');
     expect(result.select).toEqual(['v1']);
   });
@@ -26,17 +24,17 @@ describe('move', () => {
     expect(clipOf(result.timeline, 'v1')!.start).toBe(28_000);
   });
 
-  it('with alone moves only the clip and leaves the pair out of sync', () => {
+  it('with alone moves only the clip and leaves the link as it is', () => {
     const result = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: true });
+    expect(clipOf(result.timeline, 'v1')!.start).toBe(31_000);
     expect(clipOf(result.timeline, 'm1')!.start).toBe(30_000);
-    expect(linkOffset(result.timeline, 'link-v1')).toBeCloseTo(1000, 6);
     expect(result.timeline.links).toHaveLength(3);
   });
 
-  it('keeps an existing offset when a pair moves together', () => {
+  it('keeps the distance of two linked clips that were moved apart when they move together', () => {
     const slipped = ok(scenario(), { op: 'move', clips: ['v1'], delta: 400, alone: true }).timeline;
     const moved = ok(slipped, { op: 'move', clips: ['v1'], delta: 1000, alone: false }).timeline;
-    expect(linkOffset(moved, 'link-v1')).toBeCloseTo(400, 6);
+    expect(clipOf(moved, 'v1')!.start - clipOf(moved, 'm1')!.start).toBe(400);
   });
 
   it('snaps the move to the frame grid', () => {
@@ -139,7 +137,7 @@ describe('move', () => {
     const base = scenario();
     base.video[2]!.clips[0]!.start = 0;
     base.audio[1]!.clips[0]!.start = 0;
-    base.links = [{ id: 'link-v1', video: 'v1', audio: 'm1', sync: 0, fadesLinked: true }];
+    base.links = [{ id: 'link-v1', clips: ['m1', 'v1'], fadesLinked: true }];
     base.video[0]!.clips = [];
     base.audio[0]!.clips = [];
     const shifted = ok(base, { op: 'move', clips: ['m1'], delta: 400, alone: true }).timeline;
@@ -295,9 +293,9 @@ describe('add a clip', () => {
     const added = result.timeline.audio[2]!.clips[0]!;
     expect(added.kind).toBe('media');
     expect(result.timeline.links).toHaveLength(4);
-    const link = result.timeline.links.find((candidate) => candidate.audio === added.id)!;
-    expect(link.sync).toBe(0);
-    expect(linkOffset(result.timeline, link.id)).toBe(0);
+    const link = result.timeline.links.find((candidate) => candidate.clips.includes(added.id))!;
+    expect(link.clips).toHaveLength(2);
+    expect(link.clips).toContain(result.select![0]);
   });
 
   it('gives the sound of a disabled video clip the same state', () => {

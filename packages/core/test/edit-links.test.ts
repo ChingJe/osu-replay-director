@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
-import { clipOrigin, fadeLinkOf, isNaturalPair, linkOffset } from '../src/edit/links.ts';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import { clipPlaces } from '../src/edit/clips.ts';
+import { fadeLinkOf, linkedPartners, linkOf, withoutClips } from '../src/edit/links.ts';
 import {
   audioTrack,
   element,
-  fail,
   gameplay,
   media,
   playAudio,
-  scene,
   song,
   timeline,
   videoTrack,
@@ -16,89 +15,73 @@ import {
 
 const FRAME = 1000 / 60;
 
-describe('clipOrigin', () => {
-  it('is where the source’s time 0 falls, for every kind', () => {
-    expect(clipOrigin(gameplay('g', 5000, 3000, 9000), 1.5)).toBe(5000 - 2000);
-    expect(clipOrigin(playAudio('a', 5000, 3000, 9000), 1.5)).toBe(3000);
-    expect(clipOrigin(scene('s', 5000, 2000, { inPoint: 400 }), 1.5)).toBe(4600);
-    expect(clipOrigin(media('m', 5000, 2000, { inPoint: 700 }), 1.5)).toBe(4300);
-    expect(clipOrigin(element('e', 'x', 5000, 2000, { media: { inPoint: 250 } }), 1.5)).toBe(4750);
-    expect(clipOrigin(song('n', 5000, 3000, 1000), 1.5)).toBe(2000);
-    expect(clipOrigin(song('n', 5000, 3000, 1000, 'play'), 1.5)).toBe(3000);
-    const failSound = { ...playAudio('f', 5000, 0, 1000), part: 'fail', duration: 1500 } as never;
-    expect(clipOrigin(failSound, 1.5)).toBe(5000);
-    expect(clipOrigin(fail('x', 5000), 1.5)).toBe(5000);
+/**
+ * Two links: `l1` joins five clips, four of them covering 2000–6000 ms (a playfield clip, a text
+ * clip, the play's sound and a sound file) and a text clip at 7000 ms; `l2` joins a song and a text clip.
+ */
+function many(): EditTimeline {
+  return timeline({
+    video: [
+      videoTrack('v', [gameplay('g', 2000, 1000, 5000)]),
+      videoTrack('w', [element('e', 'custom-text', 2000, 4000)]),
+      videoTrack('u', [
+        element('q', 'custom-text', 7000, 1000),
+        element('x', 'custom-text', 9000, 1000),
+      ]),
+    ],
+    audio: [
+      audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)]),
+      audioTrack('b', [media('m', 2000, 4000)]),
+    ],
+    links: [
+      { id: 'l1', clips: ['e', 'g', 'ga', 'm', 'q'], fadesLinked: true },
+      { id: 'l2', clips: ['s', 'x'], fadesLinked: false },
+    ],
+  });
+}
+
+describe('linkOf and linkedPartners', () => {
+  it('finds the link of a clip, whichever kind it is, and none for a clip with no link', () => {
+    const value = many();
+    for (const id of ['e', 'g', 'ga', 'm', 'q']) expect(linkOf(value, id)?.id).toBe('l1');
+    expect(linkOf(value, 'x')?.id).toBe('l2');
+    expect(linkOf(value, 'unknown')).toBeUndefined();
   });
 
-  it('does not move when a clip is trimmed on the left', () => {
-    const clip = gameplay('g', 5000, 3000, 9000);
-    const trimmed = { ...clip, start: 6000, inPoint: 3000 + 1000 * 1.5 };
-    expect(clipOrigin(trimmed, 1.5)).toBe(clipOrigin(clip, 1.5));
+  it('lists the clips linked to the listed ones that are not listed', () => {
+    const value = many();
+    expect([...linkedPartners(value, ['g'])].sort()).toEqual(['e', 'ga', 'm', 'q']);
+    expect([...linkedPartners(value, ['g', 'ga'])].sort()).toEqual(['e', 'm', 'q']);
+    expect([...linkedPartners(value, ['e', 'g', 'ga', 'm', 'q'])]).toEqual([]);
+    expect([...linkedPartners(value, ['x'])]).toEqual(['s']);
+    expect([...linkedPartners(value, ['unknown'])]).toEqual([]);
   });
 });
 
-describe('linkOffset', () => {
-  function linked(): EditTimeline {
-    return timeline({
-      video: [
-        videoTrack('v', [gameplay('g', 2000, 1000, 5000), scene('c', 6000, 3000)]),
-        videoTrack('w', [element('e', 'custom-video', 0, 4000)]),
-      ],
-      audio: [
-        audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 6000, 30_000, 3000)]),
-        audioTrack('b', [media('m', 0, 4000)]),
-      ],
-      links: [
-        { id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true },
-        { id: 'l2', video: 'c', audio: 's', sync: 30_000, fadesLinked: true },
-        { id: 'l3', video: 'e', audio: 'm', sync: 0, fadesLinked: true },
-      ],
-    });
-  }
-
-  it('is 0 for natural pairs lined up, and for a card and its song at the sync they were linked at', () => {
-    const value = linked();
-    expect(linkOffset(value, 'l1')).toBe(0);
-    expect(linkOffset(value, 'l2')).toBe(0);
-    expect(linkOffset(value, 'l3')).toBe(0);
+describe('withoutClips', () => {
+  it('takes clips out of a link and keeps it while two or more are left', () => {
+    const { links } = many();
+    const rest = withoutClips(links, new Set(['g']));
+    expect(rest.find((link) => link.id === 'l1')?.clips).toEqual(['e', 'ga', 'm', 'q']);
+    expect(rest.find((link) => link.id === 'l2')?.clips).toEqual(['s', 'x']);
   });
 
-  it('shows how far one side moved alone, with the video’s sign', () => {
-    const value = linked();
-    value.audio[0]!.clips[0]!.start += 350;
-    expect(linkOffset(value, 'l1')).toBe(-350);
-    value.video[1]!.clips[0]!.start += 100;
-    expect(linkOffset(value, 'l3')).toBe(100);
-    // A slip of the sound alone: its content moves, so the pair is out of sync.
-    (value.audio[0]!.clips[1] as { inPoint: number }).inPoint += 200;
-    expect(linkOffset(value, 'l2')).toBe(200);
+  it('dissolves a link that is left with fewer than two clips', () => {
+    const { links } = many();
+    expect(withoutClips(links, new Set(['x'])).map((link) => link.id)).toEqual(['l1']);
+    // `l1` keeps `ga` and `q` while two are left, and goes when one is.
+    expect(withoutClips(links, new Set(['e', 'g', 'm'])).map((link) => link.id)).toEqual([
+      'l1',
+      'l2',
+    ]);
+    expect(withoutClips(links, new Set(['e', 'g', 'm', 'ga'])).map((link) => link.id)).toEqual([
+      'l2',
+    ]);
   });
 
-  it('follows the rate for a gameplay pair: both sides change together', () => {
-    const value = linked();
-    value.clockRate = 1.5;
-    expect(linkOffset(value, 'l1')).toBe(0);
-  });
-
-  it('refuses an unknown link and a link of a missing clip', () => {
-    const value = linked();
-    expect(() => linkOffset(value, 'nothing')).toThrow(RangeError);
-    value.links[0] = { id: 'l1', video: 'gone', audio: 'ga', sync: 0, fadesLinked: true };
-    expect(() => linkOffset(value, 'l1')).toThrow(RangeError);
-  });
-
-  it('knows the natural pairs', () => {
-    const value = linked();
-    const [g, c] = value.video[0]!.clips as [PlayfieldClip, never];
-    const [ga, s] = value.audio[0]!.clips;
-    expect(isNaturalPair(g, ga!)).toBe(true);
-    expect(isNaturalPair(c, s!)).toBe(false);
-    expect(isNaturalPair(g, s!)).toBe(false);
-    const e = value.video[1]!.clips[0]!;
-    expect(isNaturalPair(e, value.audio[1]!.clips[0]!)).toBe(true);
-    expect(
-      isNaturalPair(e, media('m', 0, 4000, { source: { kind: 'element', elementId: 'other' } })),
-    ).toBe(false);
+  it('keeps links that name none of the clips as they are', () => {
+    const { links } = many();
+    expect(withoutClips(links, new Set(['nothing']))).toEqual(links);
   });
 });
 
@@ -107,38 +90,45 @@ describe('fadeLinkOf', () => {
     return timeline({
       video: [videoTrack('v', [gameplay('g', 2000, 1000, 5000)])],
       audio: [audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)])],
-      links: [{ id: 'l1', video: 'g', audio: 'ga', sync: 0, fadesLinked: true }],
+      links: [{ id: 'l1', clips: ['g', 'ga'], fadesLinked: true }],
     });
   }
+  const of = (value: EditTimeline, id: string) => fadeLinkOf(value, id, FRAME, clipPlaces(value));
 
   it('names the partner from either side of a link whose fades are linked', () => {
-    expect(fadeLinkOf(paired(), 'g', FRAME)).toEqual({ kind: 'partner', clip: 'ga', link: 'l1' });
-    expect(fadeLinkOf(paired(), 'ga', FRAME)).toEqual({ kind: 'partner', clip: 'g', link: 'l1' });
+    expect(of(paired(), 'g')).toEqual({ kind: 'partner', clips: ['ga'], link: 'l1' });
+    expect(of(paired(), 'ga')).toEqual({ kind: 'partner', clips: ['g'], link: 'l1' });
   });
 
   it('is null for a clip with no link, an unknown clip and a link whose fades are not linked', () => {
-    expect(fadeLinkOf(paired(), 's', FRAME)).toBe(null);
-    expect(fadeLinkOf(paired(), 'missing', FRAME)).toBe(null);
+    expect(of(paired(), 's')).toBe(null);
+    expect(of(paired(), 'missing')).toBe(null);
     const apart = paired();
     apart.links[0]!.fadesLinked = false;
-    expect(fadeLinkOf(apart, 'g', FRAME)).toBe(null);
+    expect(of(apart, 'g')).toBe(null);
+    expect(of(many(), 'x')).toBe(null);
   });
 
-  it('is apart when the pair is out of sync, or starts or ends apart (half a frame is level)', () => {
-    const late = paired();
-    late.links[0]!.sync = FRAME;
-    expect(fadeLinkOf(late, 'g', FRAME)?.kind).toBe('apart');
-    const nearly = paired();
-    nearly.links[0]!.sync = FRAME / 4;
-    expect(fadeLinkOf(nearly, 'g', FRAME)?.kind).toBe('partner');
-    const shorter = paired();
-    (shorter.audio[0]!.clips[0] as { outPoint: number }).outPoint = 4000;
-    expect(fadeLinkOf(shorter, 'g', FRAME)?.kind).toBe('apart');
+  it('names every member that starts and ends with the clip, and only those', () => {
+    // g, e, ga and m cover 2000–6000 ms; q is at 7000–8000.
+    expect(of(many(), 'e')).toEqual({ kind: 'partner', clips: ['g', 'ga', 'm'], link: 'l1' });
+    expect(of(many(), 'm')).toEqual({ kind: 'partner', clips: ['e', 'g', 'ga'], link: 'l1' });
+    // q covers other time: nothing starts and ends with it.
+    expect(of(many(), 'q')).toEqual({ kind: 'apart', clips: [], link: 'l1' });
+  });
+
+  it('is apart when no member starts or ends with the clip (half a frame is level)', () => {
     const moved = paired();
     moved.audio[0]!.clips[0]!.start = 2000 + FRAME;
-    expect(fadeLinkOf(moved, 'g', FRAME)?.kind).toBe('apart');
+    expect(of(moved, 'g')).toEqual({ kind: 'apart', clips: [], link: 'l1' });
+    const shorter = paired();
+    (shorter.audio[0]!.clips[0] as { outPoint: number }).outPoint = 4000;
+    expect(of(shorter, 'g')?.kind).toBe('apart');
+    const nearly = paired();
+    nearly.audio[0]!.clips[0]!.start = 2000 + FRAME / 4;
+    expect(of(nearly, 'g')?.kind).toBe('partner');
     const trimmed = paired();
     (trimmed.video[0]!.clips[0] as { outPoint: number }).outPoint = 5000 - FRAME / 4;
-    expect(fadeLinkOf(trimmed, 'g', FRAME)?.kind).toBe('partner');
+    expect(of(trimmed, 'g')?.kind).toBe('partner');
   });
 });

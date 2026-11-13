@@ -43,8 +43,8 @@ export function levelAt(level: Level, t: number): number {
   return level.curves.reduce((gain, curve) => gain * gainAt(curve, t), level.constant);
 }
 
-export function link(video: string, audio: string, sync = 0): Link {
-  return { id: `link-${video}`, video, audio, sync, fadesLinked: true };
+export function link(video: string, audio: string): Link {
+  return { id: `link-${video}`, clips: [video, audio].sort(), fadesLinked: true };
 }
 
 /**

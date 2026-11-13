@@ -239,7 +239,7 @@ describe('checkLayoutPresetTracks', () => {
           },
         },
       ],
-      links: [{ id: 'l1', video: 'e1', audio: 'm1', sync: 0, fadesLinked: true }],
+      links: [{ id: 'l1', clips: ['e1', 'm1'], fadesLinked: true }],
     };
   }
 
@@ -307,11 +307,11 @@ describe('checkLayoutPresetTracks', () => {
     expect(problem((v) => (v.audio[1].clips[1].source.asset.sha256 = 'd'.repeat(64)))).toMatch(
       /source\.asset must be a file/,
     );
-    expect(problem((v) => (v.links[0].audio = 'm9'))).toMatch(
-      /links\[0\]\.audio must be a audio clip/,
+    expect(problem((v) => (v.links[0].clips = [v.links[0].clips[0], 'zz-missing']))).toMatch(
+      /links\[0\]\.clips\[1\] must be a clip of the time line/,
     );
-    expect(problem((v) => (v.links[0].video = 'main'))).toMatch(
-      /links\[0\]\.video must be a video clip/,
+    expect(problem((v) => (v.links[0].clips = ['main', v.links[0].clips[1]]))).toMatch(
+      /links\[0\]\.clips\[0\] must be a clip of the time line/,
     );
     expect(problem((v) => (v.video[1].group = 'nothing'))).toMatch(
       /video\[1\]\.group must be a video group/,

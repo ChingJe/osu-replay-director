@@ -4,7 +4,6 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
-import { linkOffset } from '../src/edit/links.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -45,8 +44,6 @@ describe('fitTimelineToPlay', () => {
       outPoint: number;
       disabled: boolean;
     };
-  const allInSync = (value: EditTimeline) =>
-    value.links.every((link) => Math.abs(linkOffset(value, link.id)) < 1e-9);
 
   it('changes nothing when the facts are those the time line was cut for', () => {
     const value = built();
@@ -55,7 +52,7 @@ describe('fitTimelineToPlay', () => {
     expect(fitted).not.toBe(value);
   });
 
-  it('fits a new rate: gameplay lasts its range over it, what follows moves, links stay in sync', () => {
+  it('fits a new rate: gameplay lasts its range over it, what follows moves, linked clips stay together', () => {
     const value = built();
     const before = structuredClone(value);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
@@ -73,14 +70,12 @@ describe('fitTimelineToPlay', () => {
     // The HUD over the whole play still covers it.
     expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 40_000 });
     // The video element's sound stays with its picture.
-    const video = fitted.links.find(
-      (link) => link.video.startsWith('element-') && link.sync === 0,
-    )!;
-    expect(clip(fitted, video.audio)).toMatchObject({ start: 10_000, duration: 40_000 });
-    // The results and their song are not a natural pair: their sync is set again.
-    const results = fitted.links.find((link) => link.id === 'link-results')!;
-    expect(results.sync).toBeCloseTo(61_000 / 1.5, 9);
-    expect(allInSync(fitted)).toBe(true);
+    const video = fitted.links.find((link) => link.clips.some((id) => id.startsWith('element-')))!;
+    for (const id of video.clips) {
+      expect(clip(fitted, id)).toMatchObject({ start: 10_000, duration: 40_000 });
+    }
+    // The results and their song stay together.
+    expect(clip(fitted, 'results-music').start).toBe(clip(fitted, 'results').start);
     expect(valid(fitted)).toBe(null);
   });
 
@@ -101,21 +96,10 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted)).toBe(null);
   });
 
-  it('keeps an offset that was there', () => {
+  it('keeps the links of the clips it fits', () => {
     const value = built();
-    clip(value, 'results-music').start += 500;
-    const offset = linkOffset(value, 'link-results');
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 0.75 }));
-    expect(linkOffset(fitted, 'link-results')).toBeCloseTo(offset, 9);
-  });
-
-  it('keeps a natural pair’s sync at 0, even out of sync', () => {
-    const value = built();
-    // The gameplay audio slipped alone: its content is 300 ms early.
-    clip(value, 'gameplay-audio-1').inPoint += 300;
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
-    expect(fitted.links.find((link) => link.id === 'link-playfield-1')!.sync).toBe(0);
-    expect(linkOffset(fitted, 'link-playfield-1')).toBeCloseTo(300 / 1.5, 9);
+    expect(fitted.links).toStrictEqual(value.links);
   });
 
   it('moves the edges that follow the play with it, and keeps the others within it', () => {
@@ -127,7 +111,6 @@ describe('fitTimelineToPlay', () => {
     });
     expect(clip(fitted, 'results').start).toBe(66_000);
     expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 56_000 });
-    expect(allInSync(fitted)).toBe(true);
     expect(valid(fitted)).toBe(null);
     // An edge the user trimmed stays where it was.
     const trimmed = built();
@@ -170,8 +153,8 @@ describe('fitTimelineToPlay', () => {
         ]),
       ],
       links: [
-        { id: 'la', video: 'a', audio: 'sa', sync: 0, fadesLinked: true },
-        { id: 'lb', video: 'b', audio: 'sb', sync: 0, fadesLinked: true },
+        { id: 'la', clips: ['a', 'sa'], fadesLinked: true },
+        { id: 'lb', clips: ['b', 'sb'], fadesLinked: true },
       ],
     });
     const fitted = fitTimelineToPlay(value, facts({ end: 30_000 }));

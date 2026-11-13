@@ -106,14 +106,14 @@ describe('setMaster', () => {
   });
 });
 
-describe('fades of the clips', () => {
-  const patch = (clip: string, fields: object, alone = false): TimelineEdit =>
-    ({ op: 'setClip', clip, patch: fields, alone }) as TimelineEdit;
-  const fades = (timeline: EditTimeline, id: string) => {
-    const clip = clipOf(timeline, id)!;
-    return [clip.fadeInMs, clip.fadeOutMs];
-  };
+const patch = (clip: string, fields: object, alone = false): TimelineEdit =>
+  ({ op: 'setClip', clip, patch: fields, alone }) as TimelineEdit;
+const fades = (timeline: EditTimeline, id: string) => {
+  const clip = clipOf(timeline, id)!;
+  return [clip.fadeInMs, clip.fadeOutMs];
+};
 
+describe('fades of the clips', () => {
   it('sets the fades of a video clip', () => {
     const result = ok(scenario(), patch('e1', { fadeInMs: 500, fadeOutMs: 250 }));
     expect(fades(result.timeline, 'e1')).toEqual([500, 250]);
@@ -143,14 +143,26 @@ describe('fades of the clips', () => {
     expect(fades(result.timeline, 'pa1')).toEqual([0, 0]);
   });
 
-  it('changes only the clip and says why when the pair is out of sync or of another length', () => {
+  it('sets the fade of every linked clip that starts and ends with the clip, and no other', () => {
+    // `e1` (5–8 s) is linked to `v1` and `m1` (30–38 s): nothing covers its time but itself.
+    const linked = ok(scenario(), { op: 'link', clips: ['e1', 'v1'] }).timeline;
+    const apart = ok(linked, patch('e1', { fadeInMs: 500 }));
+    expect(fades(apart.timeline, 'v1')).toEqual([0, 0]);
+    expect(apart.label).toContain('not linked');
+    // `v1` and `m1` cover the same time: they follow each other, `e1` stays.
+    const result = ok(linked, patch('v1', { fadeInMs: 500 }));
+    expect(fades(result.timeline, 'm1')).toEqual([500, 0]);
+    expect(fades(result.timeline, 'e1')).toEqual([0, 0]);
+  });
+
+  it('changes only the clip and says why when no linked clip covers the same time', () => {
     // v1 and its sound m1 are alone on their tracks, so either can be moved or trimmed apart.
     const shifted = ok(scenario(), { op: 'move', clips: ['m1'], delta: 1000, alone: true });
     const result = ok(shifted.timeline, patch('v1', { fadeInMs: 500 }));
     expect(fades(result.timeline, 'v1')).toEqual([500, 0]);
     expect(fades(result.timeline, 'm1')).toEqual([0, 0]);
     expect(result.label).toBe(
-      'Set fade in of ‘video’ (not linked: ‘Video sound’ is out of sync or has another length)',
+      'Set fade in of ‘video’ (not linked: no linked clip starts and ends with it)',
     );
     const shorter = ok(scenario(), {
       op: 'trim',
@@ -229,10 +241,22 @@ describe('setLinkFades', () => {
     expect([picture.fadeInMs, picture.fadeOutMs]).toEqual([400, 900]);
   });
 
-  it('refuses to link the fades of a pair that is out of sync, and leaves the link as it was', () => {
+  it('refuses to link the fades when no linked clip covers the same time', () => {
     const off = ok(scenario(), link(false, 'v1', 'link-v1')).timeline;
     const shifted = ok(off, { op: 'move', clips: ['m1'], delta: 1000, alone: true }).timeline;
-    expect(refused(shifted, link(true, 'v1', 'link-v1'))).toContain('cannot follow each other');
+    expect(refused(shifted, link(true, 'v1', 'link-v1'))).toContain(
+      'cannot follow the linked clips',
+    );
+  });
+
+  it('copies the fades onto every linked clip that covers the same time', () => {
+    const linked = ok(scenario(), { op: 'link', clips: ['e1', 'v1'] }).timeline;
+    const off = ok(linked, link(false, 'v1', 'link-v1')).timeline;
+    const faded = ok(off, patch('v1', { fadeInMs: 400, fadeOutMs: 900 })).timeline;
+    expect(fades(faded, 'm1')).toEqual([0, 0]);
+    const on = ok(faded, link(true, 'v1', 'link-v1'));
+    expect(fades(on.timeline, 'm1')).toEqual([400, 900]);
+    expect(fades(on.timeline, 'e1')).toEqual([0, 0]);
   });
 
   it('refuses a value that is not on or off', () => {
@@ -252,9 +276,11 @@ describe('setLinkFades', () => {
 
 describe('fades and the other edits', () => {
   it('gives a new link its fades linked', () => {
-    const unlinked = ok(scenario(), { op: 'unlink', clip: 'v1' }).timeline;
-    const result = ok(unlinked, { op: 'link', video: 'v1', audio: 'm1' });
-    expect(result.timeline.links.find((entry) => entry.video === 'v1')!.fadesLinked).toBe(true);
+    const unlinked = ok(scenario(), { op: 'unlink', clips: ['v1'] }).timeline;
+    const result = ok(unlinked, { op: 'link', clips: ['v1', 'm1'] });
+    expect(result.timeline.links.find((entry) => entry.clips.includes('v1'))!.fadesLinked).toBe(
+      true,
+    );
   });
 
   it('splits a video clip with no fade out on the left half or fade in on the right', () => {

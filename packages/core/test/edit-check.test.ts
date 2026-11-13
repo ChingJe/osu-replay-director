@@ -63,9 +63,9 @@ function valid(): EditTimeline {
       },
     ],
     links: [
-      { id: 'l-e1', video: 'e1', audio: 'm2', sync: 0, fadesLinked: true },
-      { id: 'l-g1', video: 'g1', audio: 'ga1', sync: 0, fadesLinked: true },
-      { id: 'l-g2', video: 'g2', audio: 'ga2', sync: 0, fadesLinked: true },
+      { id: 'l-e1', clips: ['e1', 'm2'], fadesLinked: true },
+      { id: 'l-g1', clips: ['g1', 'ga1'], fadesLinked: true },
+      { id: 'l-g2', clips: ['g2', 'ga2'], fadesLinked: true },
     ],
   });
 }
@@ -123,9 +123,6 @@ describe('checkEditTimeline', () => {
     const nan = valid() as Damaged;
     nan.video[0].clips[0].start = Number.NaN;
     expect(editTimelineProblem(nan, CONTEXT)).toMatch(/clips\[0\]\.start must be a number/);
-    const infinite = valid() as Damaged;
-    infinite.links[0].sync = Number.POSITIVE_INFINITY;
-    expect(editTimelineProblem(infinite, CONTEXT)).toMatch(/links\[0\]\.sync/);
     expect(problem((v) => (v.video[0].clips[0].start = -1))).toMatch(/start must be a number/);
     expect(problem((v) => (v.video[1].clips[0].duration = 99))).toMatch(/duration/);
     expect(problem((v) => (v.video[0].clips[0].outPoint = 1499))).toMatch(
@@ -160,9 +157,7 @@ describe('checkEditTimeline', () => {
       problem((v) => {
         v.links = many(EDIT_LIMITS.links + 1, (i) => ({
           id: `l${i}`,
-          video: 'g1',
-          audio: 'ga1',
-          sync: 0,
+          clips: ['g1', 'ga1'],
           fadesLinked: true,
         }));
       }),
@@ -212,7 +207,7 @@ describe('checkEditTimeline', () => {
           own.crop.keys = keys(c).map((k) => ({ ...k, value: [0, 0, 0, 0] }));
           return clip;
         });
-        v.links = v.links.filter((l: { video: string }) => l.video !== 'e1');
+        v.links = v.links.filter((l: { clips: string[] }) => !l.clips.includes('e1'));
       }),
     ).toMatch(/within 20000 keys in all/);
   });
@@ -444,22 +439,32 @@ describe('checkEditTimeline', () => {
     ).toMatch(/volume\[1\]\.at must be later/);
   });
 
-  it('refuses links that do not join an existing video clip and audio clip once each', () => {
-    expect(problem((v) => (v.links[0].video = 'missing'))).toMatch(
-      /links\[0\]\.video must be a video clip/,
+  it('refuses links of fewer than two clips, of clips that are not there, or in an order or twice', () => {
+    expect(problem((v) => (v.links[0].clips = ['e1']))).toMatch(
+      /links\[0\]\.clips must be at least two clips/,
     );
-    expect(problem((v) => (v.links[0].video = 'm1'))).toMatch(
-      /links\[0\]\.video must be a video clip/,
+    expect(problem((v) => (v.links[0].clips = []))).toMatch(/links\[0\]\.clips must be/);
+    expect(problem((v) => (v.links[0].clips = ['e1', 'missing']))).toMatch(
+      /links\[0\]\.clips\[1\] must be a clip of the time line/,
     );
-    expect(problem((v) => (v.links[0].audio = 'e2'))).toMatch(
-      /links\[0\]\.audio must be a audio clip/,
+    // A track or a group is no clip.
+    expect(problem((v) => (v.links[0].clips = ['cam', 'e1']))).toMatch(
+      /links\[0\]\.clips\[0\] must be a clip of the time line/,
     );
-    expect(problem((v) => (v.links[0].video = 'cam'))).toMatch(
-      /links\[0\]\.video must be a video clip/,
+    expect(problem((v) => (v.links[0].clips = ['m2', 'e1']))).toMatch(
+      /links\[0\]\.clips\[1\] must be after the clip before it/,
     );
-    expect(problem((v) => (v.links[1].audio = 'm2'))).toMatch(
-      /links\[1\]\.audio must be a clip in no other link/,
+    expect(problem((v) => (v.links[0].clips = ['e1', 'e1']))).toMatch(
+      /links\[0\]\.clips\[1\] must be after the clip before it/,
     );
+    expect(problem((v) => (v.links[1].clips = ['ga1', 'm2']))).toMatch(
+      /links\[1\]\.clips\[1\] must be a clip in no other link/,
+    );
+    // Any number of clips of either kind is one link.
+    expect(problem((v) => (v.links[0].clips = ['e1', 'e2', 'ga1', 'm2']))).toMatch(
+      /links\[1\]\.clips\[1\] must be a clip in no other link/,
+    );
+    expect(problem((v) => (v.links = [{ ...v.links[0], clips: ['e1', 'e2', 'm2'] }]))).toBe(null);
     expect(problem((v) => v.links.reverse())).toMatch(
       /links\[1\]\.id must be after the link before it/,
     );

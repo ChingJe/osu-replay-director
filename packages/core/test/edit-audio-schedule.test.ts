@@ -71,11 +71,17 @@ describe('audioSchedule: gameplay sound alone', () => {
   it('shapes a sound by its neighbour on the track, whatever it is linked to', () => {
     const base = playTimeline(RANGES);
     const unlinked = { ...base, links: [] };
-    const outOfSync = {
+    // Every clip of the play in one link.
+    const together = {
       ...base,
-      links: [base.links[0]!, { ...base.links[1]!, sync: 300, fadesLinked: true }],
+      links: [
+        {
+          ...base.links[0]!,
+          clips: [...base.links[0]!.clips, ...base.links[1]!.clips].sort(),
+        },
+      ],
     };
-    for (const value of [base, unlinked, outOfSync]) {
+    for (const value of [base, unlinked, together]) {
       const [a, b] = schedule(value).gameplay;
       expect([a!.at, a!.duration]).toEqual([0, 2020]);
       expect([b!.at, b!.duration]).toEqual([1980, 4020]);
