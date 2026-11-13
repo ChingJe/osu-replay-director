@@ -367,8 +367,9 @@ export class PointerRouter {
     }
     const edge = edgeOf(event.target as HTMLElement);
     const current = state.selected.clips;
-    // A linked clip is selected with the clips it is linked to (Alt: it alone).
-    const together = alone ? [id] : [id, ...linkedPartners(state.timeline, [id])];
+    // A linked clip is selected with the clips it is linked to (Alt: it alone); the clicked one is
+    // the clip selected last, which the monitor and the panel show.
+    const together = alone ? [id] : [...linkedPartners(state.timeline, [id]), id];
     let clips: string[];
     if (additive) {
       clips = current.includes(id)

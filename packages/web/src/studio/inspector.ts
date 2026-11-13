@@ -45,14 +45,16 @@ import { transitionPanel } from './panel/transition-panel.ts';
 
 /**
  * The one clip whose panel a selection of clips shows: the clip itself, or for a clip and the
- * single clip it is linked to (a click selects both, the clicked one first) the clicked one.
+ * single clip it is linked to (a click selects both, the clicked one last) the clicked one.
  * Null when the selection is several clips.
  */
 function panelClip(timeline: Readonly<EditTimeline>, clips: readonly string[]): string | null {
   if (clips.length === 1) return clips[0]!;
   if (clips.length !== 2) return null;
   const link = linkOf(timeline, clips[0]!);
-  return link?.clips.length === 2 && clips.every((id) => link.clips.includes(id)) ? clips[0]! : null;
+  return link?.clips.length === 2 && clips.every((id) => link.clips.includes(id))
+    ? clips[1]!
+    : null;
 }
 
 /** The names of the scenes in "Visible in". */

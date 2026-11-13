@@ -42,7 +42,7 @@ export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
   const timeline = state.timeline;
   // A clip that is not selected is selected with the clips it is linked to, as a click does.
   if (!state.selected.clips.includes(id)) {
-    state.select({ clips: [id, ...linkedPartners(timeline, [id])] });
+    state.select({ clips: [...linkedPartners(timeline, [id]), id] });
   }
   const clips = selectedClips(state.selected);
   const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
