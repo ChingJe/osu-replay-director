@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type {
   EditTimeline,
+  VideoTransition,
   ElementClip,
   GameplayAudioClip,
   PlayfieldClip,
 } from '../src/edit/edit-timeline.ts';
-import { element, fail, videoGroup } from './edit-fixtures.ts';
+import { element, fail, transition, videoGroup } from './edit-fixtures.ts';
 import { clipOf, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function locked(timeline: EditTimeline, ...trackIds: string[]): EditTimeline {
@@ -19,7 +20,34 @@ function locked(timeline: EditTimeline, ...trackIds: string[]): EditTimeline {
 /** The scenario with a clip added to a video track. */
 function withClip(clip: ElementClip, track = 'over'): EditTimeline {
   const base = scenario();
-  base.video.find((entry) => entry.id === track)!.clips.push(clip);
+  const clips = base.video.find((entry) => entry.id === track)!.clips;
+  clips.push(clip);
+  clips.sort((a, b) => a.start - b.start);
+  return base;
+}
+
+/** The transitions of the video track `id`, as `kind edge:clip(s)`. */
+function transitionsOf(timeline: EditTimeline, id: string): string[] {
+  const track = timeline.video.find((entry) => entry.id === id)!;
+  return track.transitions.map(({ kind, at }) =>
+    at.edge === 'join' ? `${kind} join:${at.left}+${at.right}` : `${kind} ${at.edge}:${at.clip}`,
+  );
+}
+
+/** V1 with a start transition on g1, a join g1/g2 and an end transition on the card. */
+function withTransitions(): EditTimeline {
+  const base = scenario();
+  const at = (edge: VideoTransition['at']) => edge;
+  base.video[0]!.transitions = [
+    transition('t-start', 'dipToBlack', 500, at({ edge: 'start', clip: 'g1' })),
+    transition(
+      't-join',
+      'crossDissolve',
+      1000,
+      at({ edge: 'join', left: 'g1', right: 'g2', align: 'center' }),
+    ),
+    transition('t-end', 'dipToBlack', 500, at({ edge: 'end', clip: 'card' })),
+  ];
   return base;
 }
 
@@ -115,6 +143,92 @@ describe('splitAll: cut every unlocked track', () => {
       'Cut 1 track at 40.50 s · ‘Player card’ would leave a part shorter than 1.00 s and was left whole',
     );
     expect(idsOf(result.timeline, 'main')).toEqual(['g1', 'g2', 'card']);
+  });
+
+  it('hands the transition on the end of a cut clip to its right half', () => {
+    const result = ok(withTransitions(), cut(6000));
+    const rightG = idsOf(result.timeline, 'main')[1]!;
+    // The start transition stays with the left half; the join moves to the right half, so the
+    // cut itself has none.
+    expect(transitionsOf(result.timeline, 'main')).toEqual([
+      'dipToBlack start:g1',
+      `crossDissolve join:${rightG}+g2`,
+      'dipToBlack end:card',
+    ]);
+    // A cut in the card gives its end transition to the right half too.
+    const card = ok(withTransitions(), cut(42_000));
+    const rightCard = idsOf(card.timeline, 'main')[3]!;
+    expect(transitionsOf(card.timeline, 'main')).toContain(`dipToBlack end:${rightCard}`);
+  });
+
+  it('keeps the link of a clip left whole on the side that overlaps it more, in a link of many', () => {
+    // g1 and its sound are cut at 10 s (0–20 s). `early` (2–8 s) lies in the left part, `late`
+    // (12–19 s) in the right; both are left whole on the locked cam track.
+    const base = withClip(element('early', 'custom-text', 2000, 6000), 'cam');
+    base.video[2]!.clips.splice(1, 0, element('late', 'custom-text', 12_000, 7000));
+    base.links = base.links.filter((link) => link.id !== 'link-g1');
+    base.links.push({ id: 'link-g1', clips: ['early', 'g1', 'late', 'pa1'], fadesLinked: true });
+    const result = ok(locked(base, 'cam'), cut(10_000));
+    const rightG = idsOf(result.timeline, 'main')[1]!;
+    const rightA = idsOf(result.timeline, 'game')[1]!;
+    const left = result.timeline.links.find((link) => link.id === 'link-g1')!;
+    expect(left.clips).toEqual(['early', 'g1', 'pa1']);
+    const right = result.timeline.links.find((link) => link.clips.includes(rightG))!;
+    expect(right.clips).toEqual([rightA, rightG, 'late'].sort());
+  });
+
+  it('puts a clip left whole that overlaps both sides equally on the left, and a hair more on the right', () => {
+    // `mid` is 5–15 s, centred on the cut at 10 s: a tie goes to the left half.
+    const tie = withClip(element('mid', 'custom-text', 5000, 10_000), 'cam');
+    tie.links = tie.links.filter((link) => link.id !== 'link-g1');
+    tie.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
+    const tied = ok(locked(tie, 'cam'), cut(10_000));
+    expect(tied.timeline.links.find((link) => link.id === 'link-g1')!.clips).toEqual([
+      'g1',
+      'mid',
+      'pa1',
+    ]);
+    // Longer on the right by less than the tolerance is still a tie.
+    const hair = withClip(element('mid', 'custom-text', 5000, 10_000.0000005), 'cam');
+    hair.links = hair.links.filter((link) => link.id !== 'link-g1');
+    hair.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
+    const hairy = ok(locked(hair, 'cam'), cut(10_000));
+    expect(hairy.timeline.links.find((link) => link.id === 'link-g1')!.clips).toEqual([
+      'g1',
+      'mid',
+      'pa1',
+    ]);
+    // A real difference goes right.
+    const more = withClip(element('mid', 'custom-text', 5000, 10_100), 'cam');
+    more.links = more.links.filter((link) => link.id !== 'link-g1');
+    more.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
+    const moved = ok(locked(more, 'cam'), cut(10_000));
+    expect(moved.timeline.links.find((link) => link.id === 'link-g1')!.clips).toEqual([
+      'g1',
+      'pa1',
+    ]);
+    expect(moved.timeline.links.find((link) => link.clips.includes('mid'))!.clips).toHaveLength(3);
+  });
+
+  it('links a failure effect left whole to the half that overlaps it more', () => {
+    // The failure effect (8–9.5 s on V2) is crossed by the cut at 8.5 s but cannot be cut.
+    const base = scenario();
+    base.video[1]!.clips.splice(1, 0, fail('f1', 8000));
+    base.links = base.links.filter((link) => link.id !== 'link-g1');
+    base.links.push({ id: 'link-g1', clips: ['f1', 'g1', 'pa1'], fadesLinked: true });
+    const result = ok(base, cut(8500));
+    expect(result.label).toContain('the failure effect is one piece and was left whole');
+    expect(idsOf(result.timeline, 'over')).toContain('f1');
+    const rightG = idsOf(result.timeline, 'main')[1]!;
+    const rightA = idsOf(result.timeline, 'game')[1]!;
+    expect(result.timeline.links.find((link) => link.id === 'link-g1')!.clips).toEqual([
+      'g1',
+      'pa1',
+    ]);
+    // It overlaps the right part (8.5–9.5 s, 1 s) more than the left (8–8.5 s, 0.5 s).
+    expect(result.timeline.links.find((link) => link.clips.includes('f1'))!.clips).toEqual(
+      ['f1', rightA, rightG].sort(),
+    );
   });
 
   it('is refused when no unlocked track has a clip there, or nothing there can be cut', () => {
@@ -215,6 +329,68 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
     expect(idsOf(result.timeline, 'game')).toEqual(['pa1', 'pa2']);
     expect(startsOf(result.timeline, 'g2', 'pa2')).toEqual([0, 20_000]);
     expect(result.label).toBe('Ripple delete · removed 20.00 s from 4 tracks');
+  });
+
+  it('keeps the transitions of the tracks it cuts: the join follows the clip it was on the end of', () => {
+    // The time 5–8 s cuts g1 twice; the join with g2 belongs to the part that is left of g2.
+    const result = ok(withTransitions(), ripple(['e1']));
+    const parts = idsOf(result.timeline, 'main');
+    expect(parts).toHaveLength(4);
+    expect(transitionsOf(result.timeline, 'main')).toEqual([
+      'dipToBlack start:g1',
+      `crossDissolve join:${parts[1]}+g2`,
+      'dipToBlack end:card',
+    ]);
+  });
+
+  it('cuts a clip that both edges cross twice and drops the middle part', () => {
+    // 3–10 s on the cam track crosses e1's 5–8 s at both edges: 3–5 s stays, and 8–10 s moves up.
+    const base = withClip(element('wide', 'custom-text', 3000, 7000), 'cam');
+    const result = ok(base, ripple(['e1']));
+    const parts = idsOf(result.timeline, 'cam').filter((id) => id !== 'v1');
+    expect(parts).toHaveLength(2);
+    expect(parts.map((id) => clipOf(result.timeline, id)!.start)).toEqual([3000, 5000]);
+    expect(
+      parts.map((id) => (clipOf(result.timeline, id) as { duration: number }).duration),
+    ).toEqual([2000, 2000]);
+  });
+
+  it('moves the clips between two separate stretches by the first one, and those after by both', () => {
+    // e1 (5–8 s) and e2 (12–14 s): `between` (9–11 s) moves 3 s, v1 (30 s) moves 5 s.
+    const base = withClip(element('between', 'custom-text', 9000, 2000), 'cam');
+    const result = ok(base, ripple(['e1', 'e2']));
+    expect(startsOf(result.timeline, 'between', 'v1')).toEqual([6000, 25_000]);
+  });
+
+  it('takes touching stretches together, cutting the clip over them at the outer edges only', () => {
+    // e1 (5–8 s) and `next` (8–10 s) touch; g1 (0–20 s) crosses 5 s and 10 s only.
+    const base = withClip(element('next', 'custom-text', 8000, 2000), 'over');
+    base.video[1]!.clips.sort((a, b) => a.start - b.start);
+    const result = ok(base, ripple(['e1', 'next']));
+    expect(result.label).toBe('Ripple delete · removed 5.00 s from 5 tracks');
+    expect(idsOf(result.timeline, 'main')).toHaveLength(4);
+    expect(startsOf(result.timeline, 'g2')).toEqual([15_000]);
+  });
+
+  it('takes a clip inside another one’s time as part of it', () => {
+    // e1 (5–8 s) is inside g1 (0–20 s): the stretch is still 20 s.
+    const result = ok(scenario(), ripple(['g1', 'e1']));
+    expect(result.label).toBe('Ripple delete · removed 20.00 s from 5 tracks');
+    expect(startsOf(result.timeline, 'g2', 'card')).toEqual([0, 20_000]);
+  });
+
+  it('keeps a link whose clips are left on a locked track', () => {
+    // g1, and its sound pa1 and pa2 on the locked sound track: the sounds stay where they are,
+    // linked to each other; the picture goes.
+    const base = locked(scenario(), 'game');
+    base.links = base.links.filter((link) => link.id !== 'link-g1' && link.id !== 'link-g2');
+    base.links.push({ id: 'link-g1', clips: ['g1', 'pa1', 'pa2'], fadesLinked: true });
+    const result = ok(base, ripple(['g1']));
+    expect(startsOf(result.timeline, 'pa1', 'pa2')).toEqual([0, 20_000]);
+    expect(result.timeline.links.find((link) => link.id === 'link-g1')!.clips).toEqual([
+      'pa1',
+      'pa2',
+    ]);
   });
 
   it('refuses a clip on a locked track, naming the track', () => {
