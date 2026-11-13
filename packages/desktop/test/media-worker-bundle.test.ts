@@ -26,7 +26,10 @@ afterAll(() => rm(folder, { recursive: true, force: true }));
  * What the worker answers to `request` (the message with its id): a worker first says it is
  * loaded, with a message of its own, which is not an answer.
  */
-function answer(worker: Worker, request: { id: number }): Promise<unknown> {
+function answer(
+  worker: Worker,
+  request: { id: number; file: string; key?: string; out?: string },
+): Promise<unknown> {
   return new Promise<unknown>((resolve, reject) => {
     worker.on('message', function onMessage(message: { id?: number }) {
       if (message.id !== request.id) return;
