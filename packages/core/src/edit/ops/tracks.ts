@@ -67,7 +67,15 @@ export function addTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'addTra
   const base = { id, name: '', group: edit.group, locked: false };
   const track: AnyTrack =
     edit.kind === 'video'
-      ? { ...base, kind: 'video', hidden: false, disabled: false, priority: null, clips: [] }
+      ? {
+          ...base,
+          kind: 'video',
+          hidden: false,
+          disabled: false,
+          priority: null,
+          clips: [],
+          transitions: [],
+        }
       : { ...base, kind: 'audio', muted: false, volumeDb: 0, clips: [] };
   list.splice(edit.index, 0, track);
   moved(draft);

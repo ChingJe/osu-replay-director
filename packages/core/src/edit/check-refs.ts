@@ -29,7 +29,7 @@ export function uniqueIds(): Unique {
   const ids = new Set<string>();
   return (id, at) => {
     const checked = checkId(id, at);
-    if (ids.has(checked)) fail(at, 'an id no other group, track, clip or link has');
+    if (ids.has(checked)) fail(at, 'an id no other group, track, clip, transition or link has');
     ids.add(checked);
     return checked;
   };

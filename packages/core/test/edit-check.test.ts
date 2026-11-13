@@ -244,7 +244,7 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.video[0].clips[0].id = 'x'.repeat(33)))).toMatch(/must be an id/);
     // Groups, tracks, clips and links share one name space.
     expect(problem((v) => (v.video[1].id = 'g1'))).toMatch(
-      /an id no other group, track, clip or link has/,
+      /an id no other group, track, clip, transition or link has/,
     );
     expect(problem((v) => (v.links[0].id = 'cam'))).toMatch(
       /links\[0\]\.id must be an id no other/,

@@ -225,6 +225,7 @@ export function layLayoutPresetTracks(
       id: fresh(entry.id),
       group: rest.group === null ? null : (rename.get(rest.group) ?? null),
       clips: [],
+      transitions: [],
     };
     videoOut.push(track);
     toFill.push({ track, clips });

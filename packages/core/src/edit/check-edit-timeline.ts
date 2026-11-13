@@ -22,6 +22,7 @@ import {
   checkVideoClip,
 } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
+import { checkTransitions } from './check-transitions.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import { readsReplay, replayClipOrigin, replaySession } from './replay.ts';
 import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
@@ -219,7 +220,7 @@ function checkTrack(
   const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
   const fields =
     kind === 'video'
-      ? object(value, path, [...shared, 'hidden', 'disabled', 'priority'])
+      ? object(value, path, [...shared, 'hidden', 'disabled', 'priority', 'transitions'])
       : object(value, path, [...shared, 'muted', 'volumeDb']);
   check.unique(fields.id, `${path}.id`);
   oneOf(fields.kind, `${path}.kind`, [kind]);
@@ -254,6 +255,15 @@ function checkTrack(
     }
     previous = clip;
   });
+  if (kind === 'video') {
+    checkTransitions(
+      fields.transitions,
+      `${path}.transitions`,
+      clips as VideoClip[],
+      check.clockRate,
+      check.unique,
+    );
+  }
   return fields;
 }
 

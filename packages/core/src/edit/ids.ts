@@ -6,7 +6,7 @@
 import { TRACK_ID_LENGTH } from './edit-timeline.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 
-/** Every id of the time line (groups, tracks, clips, links). */
+/** Every id of the time line (groups, tracks, clips, transitions, links). */
 export function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
   const ids = new Set<string>();
   for (const group of timeline.groups) ids.add(group.id);
@@ -14,6 +14,7 @@ export function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
   for (const track of [...timeline.video, ...timeline.audio]) {
     ids.add(track.id);
     for (const clip of track.clips) ids.add(clip.id);
+    if (track.kind === 'video') for (const transition of track.transitions) ids.add(transition.id);
   }
   return ids;
 }

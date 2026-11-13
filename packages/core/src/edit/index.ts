@@ -41,6 +41,8 @@ export {
   SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSFORM_LIMITS,
+  TRANSITION_DEFAULT_MS,
+  TRANSITION_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
@@ -60,5 +62,7 @@ export { linkOffset, linkedPartners } from './links.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';
 export { fitTimelineToPlay } from './fit-play.ts';
+export { trackTransitions } from './transition-windows.ts';
+export type { TransitionWindow } from './transition-windows.ts';
 export { assetUses, removeAssetUses } from './remove-asset.ts';
 export type { AssetClipUse, AssetUses } from './remove-asset.ts';

@@ -82,6 +82,7 @@ function jobWithMedia(): ExportJob {
       disabled: false,
       priority: null,
       clips: [clip('cam-1', 'cam', 2000), clip('cam-2', 'cam', 9000, { disabled: true })],
+      transitions: [],
     },
     {
       id: 'logo-track',
@@ -93,6 +94,7 @@ function jobWithMedia(): ExportJob {
       disabled: false,
       priority: null,
       clips: [clip('logo-1', 'logo', 3000)],
+      transitions: [],
     },
   );
   const sound: MediaAudioClip = {

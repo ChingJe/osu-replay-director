@@ -207,6 +207,34 @@ export interface VideoTrack extends TrackBase {
   priority: number | null;
   /** Sorted by start, not overlapping (touching is fine); gaps are transparent. */
   clips: VideoClip[];
+  /** The transitions on this track's clips, sorted by where they are (see `VideoTransition`). */
+  transitions: VideoTransition[];
+}
+
+/** A transition: Cross Dissolve mixes two pictures (or fades a clip in or out), Dip to Black goes through black. */
+export type TransitionKind = 'crossDissolve' | 'dipToBlack';
+
+/**
+ * Where a transition on a cut lies relative to it, as a video editor's alignment: `end` has the
+ * whole transition before the cut (End at Cut), `center` half on each side, `start` after it.
+ */
+export type TransitionAlign = 'end' | 'center' | 'start';
+
+/**
+ * A transition of one video track, on a clip's start, on a clip's end, or on the join of two
+ * clips that touch. A clip's edge has at most one. Cross Dissolve and Dip to Black are the only
+ * kinds.
+ */
+export interface VideoTransition {
+  /** Shares the name space of groups, tracks, clips and links. */
+  id: string;
+  kind: TransitionKind;
+  /** The length asked for, video ms, within `TRANSITION_LIMITS`; the window actually played can be shorter. */
+  durationMs: number;
+  at:
+    | { edge: 'start'; clip: string }
+    | { edge: 'end'; clip: string }
+    | { edge: 'join'; left: string; right: string; align: TransitionAlign };
 }
 
 export interface AudioTrack extends TrackBase {

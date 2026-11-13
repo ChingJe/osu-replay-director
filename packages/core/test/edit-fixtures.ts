@@ -18,6 +18,7 @@ import type {
   VideoClip,
   VideoGroup,
   VideoTrack,
+  VideoTransition,
 } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import type { SavableEntry, TracksSelection } from '../src/edit/preset-tracks-save.ts';
@@ -190,7 +191,24 @@ export function videoTrack(
   extra: Partial<VideoTrack> = {},
 ): VideoTrack {
   const base = { id, kind: 'video', name: '', group: null, locked: false, hidden: false };
-  return { ...base, disabled: false, priority: null, clips, ...extra } as VideoTrack;
+  return {
+    ...base,
+    disabled: false,
+    priority: null,
+    clips,
+    transitions: [],
+    ...extra,
+  } as VideoTrack;
+}
+
+/** A transition: on a clip's `edge` (a clip id), or a join (two ids, `align`). */
+export function transition(
+  id: string,
+  kind: VideoTransition['kind'],
+  durationMs: number,
+  at: VideoTransition['at'],
+): VideoTransition {
+  return { id, kind, durationMs, at };
 }
 
 export function audioTrack(

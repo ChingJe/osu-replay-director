@@ -75,6 +75,11 @@ export const VOLUME_LIMITS = Object.freeze({
   gain: { min: -60, max: 24 },
 });
 
+/** A transition's length, ms. */
+export const TRANSITION_LIMITS = Object.freeze({ min: 200, max: 3000 });
+/** The length a transition has when it is put on a clip. */
+export const TRANSITION_DEFAULT_MS = 1000;
+
 /** The lengths of the fade at the ends of an exported range, ms (0 switches it off). */
 export const RANGE_FADE_LIMITS = Object.freeze({ min: 100, max: 10_000 });
 

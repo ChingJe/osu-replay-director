@@ -63,7 +63,7 @@ export interface LayoutPresetTrackPlace {
   id: string;
 }
 
-export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips'> & {
+export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips' | 'transitions'> & {
   clips: LayoutPresetElementClip[];
 };
 export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: LayoutPresetMediaClip[] };

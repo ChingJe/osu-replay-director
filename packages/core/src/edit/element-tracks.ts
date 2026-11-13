@@ -78,7 +78,15 @@ export function trackName(name: string): string {
 
 export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoTrack {
   const shared = { id, name: trackName(name), group: null, locked: false };
-  return { ...shared, kind: 'video', hidden: false, disabled: false, priority: null, clips };
+  return {
+    ...shared,
+    kind: 'video',
+    hidden: false,
+    disabled: false,
+    priority: null,
+    clips,
+    transitions: [],
+  };
 }
 
 export function audioTrack(id: string, name: string, clips: AudioClip[], volumeDb = 0): AudioTrack {
