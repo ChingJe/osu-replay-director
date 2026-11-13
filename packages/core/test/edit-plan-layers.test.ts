@@ -67,15 +67,22 @@ describe('framePlanAt: one track', () => {
   });
 
   it('holds the play at the edges of its extent', () => {
-    const edges = input(timeline({ video: [videoTrack('main', [gameplay('g', 0, 100, 5000)])] }), {
-      facts: facts({ start: 400, end: 4000 }),
-    });
+    // The plan reads the extent from the time line (it is the play's, and a transition holds at it).
+    const edges = input(
+      timeline({
+        video: [videoTrack('main', [gameplay('g', 0, 100, 5000)])],
+        playExtent: { start: 400, end: 4000 },
+      }),
+    );
     expect(ofKind(layersAt(edges, 0), 'play')[0]!.time).toBe(400);
     expect(ofKind(layersAt(edges, 4000), 'play')[0]!.time).toBe(4000);
     expect(ofKind(layersAt(edges, 4800), 'play')[0]!.time).toBe(4000);
+    // A failed play ends where it failed.
     const failing = input(
-      timeline({ video: [videoTrack('main', [gameplay('g', 0, 100, 5000)])] }),
-      { facts: facts({ start: 0, end: 10_000, failTime: 3000 }) },
+      timeline({
+        video: [videoTrack('main', [gameplay('g', 0, 100, 5000)])],
+        playExtent: { start: 0, end: 3000 },
+      }),
     );
     expect(ofKind(layersAt(failing, 4000), 'play')[0]!.time).toBe(3000);
   });

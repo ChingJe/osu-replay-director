@@ -103,6 +103,7 @@ describe('framePlanAt: elements that read the replay', () => {
     const past = input(
       timeline({
         video: [videoTrack('hud', [element('h', 'hud-score', 0, 5000, reads(98_000))])],
+        playExtent: { start: 0, end: 100_000 },
       }),
       { elements: ELEMENTS },
     );

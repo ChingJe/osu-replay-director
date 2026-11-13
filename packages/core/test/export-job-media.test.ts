@@ -228,9 +228,9 @@ describe('jobElements', () => {
   it('gives every element its type and the file its asset option names', () => {
     const job = jobWithMedia();
     const elements = jobElements(job.look.layout, job.look.assets);
-    expect(elements.get('cam')).toEqual({ type: 'video', asset: VIDEO_FILE });
-    expect(elements.get('logo')).toEqual({ type: 'image', asset: PICTURE_FILE });
-    expect(elements.get('playfield')).toEqual({ type: 'playfield', asset: null });
+    expect(elements.get('cam')).toEqual({ type: 'video', asset: VIDEO_FILE, loop: false });
+    expect(elements.get('logo')).toEqual({ type: 'image', asset: PICTURE_FILE, loop: false });
+    expect(elements.get('playfield')).toEqual({ type: 'playfield', asset: null, loop: false });
   });
 });
 
