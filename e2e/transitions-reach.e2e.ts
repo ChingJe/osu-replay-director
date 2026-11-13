@@ -158,8 +158,12 @@ describe('a locked track', () => {
     }
     // The block still selects.
     const block = lane('cards').locator('.tl-transition').first();
+    const id = (await block.getAttribute('data-transition'))!;
     expect(await pressBlock(block)).toBe(true);
-    expect(await block.getAttribute('aria-selected')).toBe('true');
+    // The timeline draws the selection a moment after the press.
+    await page.waitForSelector(`.tl-transition[data-transition="${id}"][aria-selected="true"]`, {
+      timeout: 5000,
+    });
   }, 300_000);
 });
 
