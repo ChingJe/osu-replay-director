@@ -209,7 +209,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
       const copy = structuredClone(job);
       for (const track of copy.timeline.video) {
         const isScore = track.clips.some(
-          (clip) => clip.kind === 'element' && clip.elementId === 'score',
+          (clip) => clip.kind === 'element' && clip.elementId === 'skinScore',
         );
         if (!isScore && track.id !== 'background') track.disabled = true;
       }
@@ -219,7 +219,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     const slipped = scoreOnly(base);
     const score = slipped.timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.elementId === 'score');
+      .find((clip) => clip.kind === 'element' && clip.elementId === 'skinScore');
     if (score?.kind !== 'element' || score.replay === null)
       throw new Error('The score reads no replay');
     // The score reads a second further on in the replay, and is a second shorter so that it still ends with the play.

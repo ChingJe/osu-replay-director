@@ -540,6 +540,10 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
   });
 
   it('makes a picture in picture: split, move to a new track, scale down', async () => {
+    // Taller than the other tests: the playfield track is near the bottom of the lanes, and the
+    // new track at the top, so that both are on screen clear of the lanes' scroll bar.
+    const size = page.viewportSize()!;
+    await setSize(size.width, 1100);
     const play = (await clips()).find((clip) => clip.kind === 'playfield')!;
     await page.locator(`[data-clip="${play.id}"]`).click();
     await seekVideo(play.start + 2000);
@@ -592,6 +596,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       })
       .toBeCloseTo(0.4, 1);
     await shots('pip');
+    await setSize(size.width, size.height);
   });
 
   /** The clip the amber outline names while the pointer is over the reference point `ref`. */

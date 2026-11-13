@@ -212,6 +212,10 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
         // The beatmap's picture is a clip of its own and does not fade with the play: it is left
         // out, so that how dark the picture is while it fades is the play's own.
         project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
+        // The HUD is a layer of its own and does not fade with the play: it is left out too.
+        for (const track of project.timeline.video) {
+          if (track.clips.some((clip) => clip.kind === 'element')) track.disabled = true;
+        }
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);

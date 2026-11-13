@@ -528,7 +528,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     const clips = exportedClips(first);
     // Nothing of them outside their scenes…
     const of = tally(first, drawn, plainDrawn);
-    for (const name of ['beatmapCard', 'gameplay']) {
+    for (const name of ['beatmapCard', 'playfield']) {
       expect(of(name).frames).toBeGreaterThan(FPS);
       expect(of(name).differing).toBe(0);
     }
@@ -607,7 +607,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
       await drawnFrameHashes(page, withVideo),
       await drawnFrameHashes(page, without),
     );
-    for (const name of ['playerCard', 'beatmapCard', 'gameplay']) {
+    for (const name of ['playerCard', 'beatmapCard', 'playfield']) {
       expect(of(name).frames).toBeGreaterThan(FPS);
       expect(of(name).differing).toBe(0);
     }
@@ -878,7 +878,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
     const clips = exportedClips(first);
     expect(clips.map(clipName)).toContain('failEffect');
     const of = tally(first, drawn, plainDrawn);
-    for (const name of ['playerCard', 'gameplay', 'failEffect']) {
+    for (const name of ['playerCard', 'playfield', 'failEffect']) {
       expect(of(name).frames).toBeGreaterThan(FPS / 2);
       expect(of(name).differing).toBe(0);
     }

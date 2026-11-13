@@ -615,7 +615,7 @@ describeWithLocalData(
         if (failEvent) {
           expect(snapshot.extent.failTime).toBe(failEvent.time);
           expect(programClipsOf(item.job.timeline).map((clip) => clip.kind)).toEqual([
-            'gameplay',
+            'playfield',
             'failEffect',
             'scene',
           ]);

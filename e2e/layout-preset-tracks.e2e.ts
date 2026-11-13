@@ -492,9 +492,9 @@ describeWithLocalData(
         );
         // The clip of the results card is on the results of the failed play, after its failure effect.
         const late = after.video.find((track) => track.id === 'late')!.clips[0]!;
-        const results = main.clips.find(
-          (clip) => clip.kind === 'scene' && clip.scene === 'results',
-        )!;
+        const results = after.video
+          .find((track) => track.id === 'cards')!
+          .clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
         const fail = main.clips.find((clip) => clip.kind === 'fail')!;
         expect(late.disabled).toBe(false);
         expect(late.start).toBeCloseTo(results.start + 1000, 6);

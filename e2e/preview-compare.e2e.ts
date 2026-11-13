@@ -149,6 +149,10 @@ describe('the preview of a clip that fades', () => {
         // The beatmap's picture is a clip of its own and does not fade with the play: it is left
         // out, so that how dim the picture is while it fades is the play's own.
         project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
+        // The HUD is a layer of its own and does not fade with the play: it is left out too.
+        for (const track of project.timeline.video) {
+          if (track.clips.some((clip) => clip.kind === 'element')) track.disabled = true;
+        }
         project.inOut = { in: from, out: from + 3000 };
       },
     );
@@ -168,6 +172,15 @@ describe('the preview of a clip that fades', () => {
     expect(fading).toBeGreaterThan(0);
     expect(fading).toBeLessThan(faded * 0.6);
     expect(render.errors).toEqual([]);
+    // The tracks left out for the fade are drawn again for the tests after it.
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        for (const track of project.timeline.video) track.disabled = false;
+      },
+    );
   }, 900_000);
 });
 
@@ -384,7 +397,8 @@ describe('a hidden track', () => {
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     // The HUD is drawn: its elements have boxes in the frame on show.
     const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
-    for (const id of ['score', 'accuracy', 'combo']) expect(rects[id], id).toBeDefined();
+    for (const id of ['skinScore', 'skinAccuracy', 'skinCombo'])
+      expect(rects[id], id).toBeDefined();
     // The picture is not black: the beatmap's background is under the HUD.
     expect(await previewLevel(page, from + 1000)).toBeGreaterThan(5);
     await saveShot(page, 'preview-playfield-hidden-hud-stays');
@@ -421,6 +435,7 @@ describe('a hidden track', () => {
       false,
       () => undefined,
       (project) => {
+        project.timeline.video.find((track) => track.id === 'background')!.hidden = false;
         project.inOut = { in: 1500, out: 1500 + comparison.span };
       },
     );

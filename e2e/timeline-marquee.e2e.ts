@@ -118,13 +118,16 @@ describe('the box dragged from empty space', () => {
     const before = await page.locator('[data-studio="playhead"]').boundingBox();
     const card = await clipBox('player-card');
     const music = await laneBox('card-music');
-    // A box over empty space: it selects nothing and the playhead stays (a click there moves it).
+    // A box over empty space: it selects nothing and the playhead stays in time (a click there
+    // moves it). The lanes may scroll a little under a box at their edge, which moves the line
+    // up or down, not along.
     await drag(
       { x: card.x + 120, y: music.y + music.height / 2 - 2 },
       { x: card.x + 200, y: music.y + music.height / 2 + 2 },
     );
     await expect.poll(selected).toEqual([]);
-    expect(await page.locator('[data-studio="playhead"]').boundingBox()).toEqual(before);
+    const after = await page.locator('[data-studio="playhead"]').boundingBox();
+    expect([after!.x, after!.width]).toEqual([before!.x, before!.width]);
   });
 
   it('adds with Shift: what was selected stays and what the box touches joins it', async () => {
