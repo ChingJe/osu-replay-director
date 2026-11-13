@@ -6,7 +6,8 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import type { FramePlan, Layer } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
+import type { ClipLayer, FramePlan } from '@ord/core/edit';
 import { isRest, placedBox } from './affine.ts';
 
 /** The frame in reference pixels: the box of what has none of its own (cards, a play's picture). */
@@ -44,8 +45,8 @@ export function playfieldOfPlan(
   plan: Readonly<FramePlan>,
   resolvedRects: ReadonlyMap<string, LayoutRect>,
 ): LayoutRect | null {
-  let front: Extract<Layer, { kind: 'play' }> | null = null;
-  for (const layer of plan.layers) if (layer.kind === 'play') front = layer;
+  let front: Extract<ClipLayer, { kind: 'play' }> | null = null;
+  for (const layer of clipLayers(plan.layers)) if (layer.kind === 'play') front = layer;
   if (front === null) return null;
   const { placement } = front;
   const box = placement.rect ?? resolvedRects.get('playfield');

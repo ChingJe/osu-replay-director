@@ -5,6 +5,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
+import { clipLayers } from '@ord/core/edit';
 import type { VideoTiming } from '../playback/video-look.ts';
 import type { ElementShown } from '../render/types.ts';
 import type { PlanSource } from './plan-source.ts';
@@ -29,7 +30,7 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       const plan = at === null ? null : plans.at(at);
       if (plan === null) return null;
       const shown = new Map<string, ElementShown>();
-      for (const layer of plan.layers) {
+      for (const layer of clipLayers(plan.layers)) {
         if (layer.kind !== 'element') continue;
         // Of two layers of an element, the one in front is drawn.
         shown.set(layer.elementId, {

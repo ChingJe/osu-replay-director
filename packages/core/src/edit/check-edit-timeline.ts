@@ -46,6 +46,7 @@ import {
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
+import { trackTransitions } from './transition-windows.ts';
 
 /** Keys of a group's adjustment: video time, from the video's start to its longest. */
 const GROUP_KEY_TIMES = Object.freeze({ min: 0, max: MAX_VIDEO_MS });
@@ -122,6 +123,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     video.filter((track) => !track.disabled && (track.group === null || !off.has(track.group))),
     path,
     clockRate,
+    { start: extentStart, end: extentEnd },
   );
 }
 
@@ -320,15 +322,24 @@ function checkSimultaneousPlays(
   video: readonly VideoTrack[],
   path: string,
   clockRate: number,
+  extent: Readonly<{ start: number; end: number }>,
 ): void {
   const events: { at: number; change: number; session: string }[] = [];
+  /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
+  const draws = (clip: VideoClip, from: number, to: number): void => {
+    if (clip.disabled || !readsReplay(clip) || !(to > from)) return;
+    const session = replaySession(replayClipOrigin(clip, clockRate));
+    events.push({ at: from, change: 1, session });
+    // Touching clips (within the tolerance) are not drawn together.
+    events.push({ at: to - TIME_EPSILON, change: -1, session });
+  };
   for (const track of video) {
-    for (const clip of track.clips) {
-      if (clip.disabled || !readsReplay(clip)) continue;
-      const session = replaySession(replayClipOrigin(clip, clockRate));
-      events.push({ at: clip.start, change: 1, session });
-      // Touching clips (within the tolerance) are not drawn together.
-      events.push({ at: clipEnd(clip, clockRate) - TIME_EPSILON, change: -1, session });
+    for (const clip of track.clips) draws(clip, clip.start, clipEnd(clip, clockRate));
+    // A transition on a join draws each clip past its own span: its handle.
+    for (const window of trackTransitions(track, clockRate, 0, extent)) {
+      if (!window.plays || window.left === null || window.right === null) continue;
+      draws(window.left, clipEnd(window.left, clockRate), window.end);
+      draws(window.right, window.start, window.right.start);
     }
   }
   // Ends before starts at the same instant.

@@ -5,6 +5,7 @@
  * from which every such thing the first drawn frame has was in every frame up to it.
  */
 
+import { clipLayers } from '@ord/core/edit';
 import type { Layer } from '@ord/core/edit';
 
 /**
@@ -15,7 +16,7 @@ import type { Layer } from '@ord/core/edit';
  */
 export function continuingKeys(layers: readonly Layer[]): Set<string> {
   const keys = new Set<string>();
-  for (const layer of layers) {
+  for (const layer of clipLayers(layers)) {
     if (layer.kind === 'play') keys.add(`session:${layer.session}`);
     else if (layer.kind === 'fail') keys.add(`session:fail:${layer.clipId}`);
     else if (layer.kind === 'element') {

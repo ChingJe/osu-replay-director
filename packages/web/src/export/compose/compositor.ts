@@ -25,7 +25,15 @@
 import { playEnd } from '@ord/core/edit';
 import { referenceScale } from '@ord/core';
 import type { Anchor, ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
-import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
+import type {
+  ClipLayer,
+  EditTimeline,
+  FailClip,
+  FramePlan,
+  Layer,
+  PlayFacts,
+} from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { Container, RenderTexture } from 'pixi.js';
 import { BackgroundView } from '../../render/background-view.ts';
@@ -45,11 +53,11 @@ import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
 
-type BackgroundLayer = Extract<Layer, { kind: 'background' }>;
-type PlayLayer = Extract<Layer, { kind: 'play' }>;
-type FailLayer = Extract<Layer, { kind: 'fail' }>;
-type SceneLayer = Extract<Layer, { kind: 'scene' }>;
-type ElementLayer = Extract<Layer, { kind: 'element' }>;
+type BackgroundLayer = Extract<ClipLayer, { kind: 'background' }>;
+type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
+type FailLayer = Extract<ClipLayer, { kind: 'fail' }>;
+type SceneLayer = Extract<ClipLayer, { kind: 'scene' }>;
+type ElementLayer = Extract<ClipLayer, { kind: 'element' }>;
 
 /** What the compositor draws from (all made once for an export, then kept). */
 export interface CompositorInput {
@@ -171,14 +179,15 @@ export class Compositor {
   ): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
     const { layers } = plan;
+    const clips = clipLayers(layers);
     // A failure effect that takes the colour out of everything below it needs a texture to read
     // the picture from, which the canvas is not: the frame is composed in one and copied over.
-    const frozen = layers.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
+    const frozen = clips.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
     const target = !dry && output === null && frozen ? this.kit.texture('canvas') : output;
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
     this.shotsOfSession = new Map();
-    for (const layer of layers) {
+    for (const layer of clips) {
       const read =
         layer.kind === 'play'
           ? { session: layer.session, time: layer.time }
@@ -201,32 +210,83 @@ export class Compositor {
     });
     const waiting: (() => void)[] = [];
     layers.forEach((layer, index) => {
-      switch (layer.kind) {
-        case 'background':
-          if (!dry) this.drawBackground(layer, target, canvas);
-          break;
-        case 'play':
-          this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, dry, canvas);
-          break;
-        case 'fail':
-          this.drawFail(layer, time, target, dry, canvas);
-          break;
-        case 'scene':
-          if (!dry) this.drawScene(layer, target, canvas);
-          break;
-        case 'element':
-          this.drawElement(layer, time, target, dry, canvas, waiting, index < healthAt);
-          break;
+      if (layer.kind === 'cover') {
+        // A dip to black: the whole frame so far goes towards black.
+        if (!dry) {
+          this.ensureBase(target, canvas);
+          this.drawBlack(layer.black, target);
+        }
+      } else if (layer.kind === 'dissolve') {
+        this.drawDissolve(layer, time, target, dry, canvas);
+      } else {
+        this.drawClip(layer, time, target, dry, canvas, waiting, index < healthAt);
       }
     });
     for (const draw of waiting.splice(0)) draw();
     this.ensureBase(target, canvas, dry);
-    if (!dry && plan.fadeToBlack > 0) this.drawFadeToBlack(plan.fadeToBlack, target);
+    if (!dry && plan.fadeToBlack > 0) this.drawBlack(plan.fadeToBlack, target);
     if (target !== output && target !== null) this.kit.present(target);
   }
 
-  /** Lays black over the whole finished frame, `amount` (0 to 1) of the way to all black. */
-  private drawFadeToBlack(amount: number, target: RenderTexture | null): void {
+  /** Draws a clip's layer (the layer's own kind). */
+  private drawClip(
+    layer: ClipLayer,
+    time: number,
+    target: RenderTexture | null,
+    dry: boolean,
+    canvas: Canvas,
+    waiting: (() => void)[],
+    frontWaits: boolean,
+  ): void {
+    switch (layer.kind) {
+      case 'background':
+        if (!dry) this.drawBackground(layer, target, canvas);
+        break;
+      case 'play':
+        this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, dry, canvas);
+        break;
+      case 'fail':
+        this.drawFail(layer, time, target, dry, canvas);
+        break;
+      case 'scene':
+        if (!dry) this.drawScene(layer, target, canvas);
+        break;
+      case 'element':
+        this.drawElement(layer, time, target, dry, canvas, waiting, frontWaits);
+        break;
+    }
+  }
+
+  /**
+   * A cross dissolve on a join: both clips are drawn on a transparent picture of their own, the
+   * two mixed, and the result laid over what is under the track.
+   */
+  private drawDissolve(
+    layer: Extract<Layer, { kind: 'dissolve' }>,
+    time: number,
+    target: RenderTexture | null,
+    dry: boolean,
+    canvas: Canvas,
+  ): void {
+    if (dry) {
+      this.drawClip(layer.from, time, target, true, canvas, [], false);
+      this.drawClip(layer.to, time, target, true, canvas, [], false);
+      return;
+    }
+    this.ensureBase(target, canvas);
+    const sides = [layer.from, layer.to].map((side, index) => {
+      const picture = this.kit.texture(`dissolve:${index}`);
+      this.kit.clearTransparent(picture);
+      this.drawClip(side, time, picture, false, { cleared: true }, [], false);
+      return picture;
+    });
+    const mixed = this.kit.texture('dissolve:mix');
+    this.kit.mix(sides[0]!, sides[1]!, layer.amount, mixed);
+    this.kit.drawTexture(mixed, IDENTITY, 1, null, target);
+  }
+
+  /** Lays black over the whole of `target` so far, `amount` (0 to 1) of the way to all black. */
+  private drawBlack(amount: number, target: RenderTexture | null): void {
     this.black.alpha = Math.min(1, amount);
     this.kit.drawMapped([this.black], IDENTITY, 1, null, target);
   }

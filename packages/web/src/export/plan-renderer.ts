@@ -33,6 +33,7 @@ import type {
   VideoLayout,
 } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
@@ -279,7 +280,7 @@ export class PlanRenderer {
   /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
   private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
     const clocks = new Set<number>();
-    for (const layer of layers) {
+    for (const layer of clipLayers(layers)) {
       if (layer.kind === 'element' && layer.clock !== null && layer.offline === null) {
         clocks.add(layer.clock);
       }

@@ -5,6 +5,7 @@
  * in the preview only. Pure.
  */
 
+import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 
 export interface Badge {
@@ -34,7 +35,7 @@ export function monitorBadges(
   // Each playback of the replay is drawn on its own: a playfield and the HUD over it are one,
   // a HUD slipped against it is another.
   const sessions = new Set<string>();
-  for (const layer of plan?.layers ?? []) {
+  for (const layer of clipLayers(plan?.layers ?? [])) {
     if (layer.kind === 'play') sessions.add(layer.session);
     else if (layer.kind === 'element' && layer.data.kind === 'replay') {
       sessions.add(layer.data.session);

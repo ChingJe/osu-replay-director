@@ -1,7 +1,7 @@
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
 import { drawOrder, framePlanAt } from '@ord/core/edit';
-import type { EditTimeline, FramePlan, Layer, VideoClip } from '@ord/core/edit';
+import type { ClipLayer, EditTimeline, FramePlan, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface, PickTarget } from '../src/studio/monitor/monitor-pick.ts';
@@ -81,7 +81,11 @@ function targetsOf(
 }
 
 /** `plan` with the layer of clip `clipId` made by `change`. */
-function withLayer(plan: FramePlan, clipId: string, change: (layer: Layer) => Layer): FramePlan {
+function withLayer(
+  plan: FramePlan,
+  clipId: string,
+  change: (layer: ClipLayer) => ClipLayer,
+): FramePlan {
   return {
     ...plan,
     layers: plan.layers.map((layer) =>
@@ -259,7 +263,7 @@ describe('the layers as the compositor draws them', () => {
   it('turns a failure effect about its rectangle, or the playfield when it has none', () => {
     const w = world();
     const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
-    const asFail = (placement: Partial<Extract<Layer, { kind: 'fail' }>['placement']>) =>
+    const asFail = (placement: Partial<Extract<ClipLayer, { kind: 'fail' }>['placement']>) =>
       targetsOf(w, T, true, (plan) =>
         withLayer(plan, play.id, (layer) => {
           if (layer.kind !== 'play') return layer;

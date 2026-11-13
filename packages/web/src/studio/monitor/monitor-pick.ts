@@ -10,7 +10,8 @@
  */
 
 import type { ElementType, LayoutRect } from '@ord/core';
-import type { EditTimeline, FramePlan, Layer, Placement, VideoClip } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
+import type { ClipLayer, EditTimeline, FramePlan, Placement, VideoClip } from '@ord/core/edit';
 import { apply, invert, placementMap } from '../../geometry/affine.ts';
 import type { Affine } from '../../geometry/affine.ts';
 import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
@@ -67,7 +68,7 @@ export interface PickTarget {
   readonly name: string;
   readonly trackLabel: string;
   readonly tag: string;
-  readonly kind: Layer['kind'];
+  readonly kind: ClipLayer['kind'];
   readonly elementId: string | null;
   /** Whether it is drawn over a card (else over the gameplay): what a text's lines are asked by. */
   readonly onCard: boolean;
@@ -164,7 +165,7 @@ export interface PickInput {
  * compositor draws it (see `geometry/layer-place.ts`); null when it has none.
  */
 function boxOfLayer(
-  layer: Layer,
+  layer: ClipLayer,
   input: Pick<PickInput, 'resolvedRects'>,
 ): { box: LayoutRect; centre: [number, number]; opacity: number } | null {
   const { resolvedRects } = input;
@@ -209,8 +210,9 @@ export function pickTargets(input: PickInput): PickTarget[] {
   for (const track of timeline.video) for (const clip of track.clips) clips.set(clip.id, clip);
   const lockedGroups = new Set(timeline.groups.filter((g) => g.locked).map((g) => g.id));
   const targets: PickTarget[] = [];
-  for (let index = plan.layers.length - 1; index >= 0; index--) {
-    const layer = plan.layers[index]!;
+  const layers = clipLayers(plan.layers);
+  for (let index = layers.length - 1; index >= 0; index--) {
+    const layer = layers[index]!;
     const placed = boxOfLayer(layer, input);
     const clip = clips.get(layer.clipId);
     const track = timeline.video[layer.track];

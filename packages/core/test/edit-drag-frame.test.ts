@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '../src/layout/resolution.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
 import type { EditTimeline, VideoClip, Vec2 } from '../src/edit/edit-timeline.ts';
-import { framePlanAt } from '../src/edit/frame-plan.ts';
+import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { facts, fail, gameplay, scene, timeline, videoGroup, videoTrack } from './edit-fixtures.ts';
 import { LAYOUT } from './edit-ops-fixtures.ts';
@@ -39,7 +39,7 @@ function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
     at,
     at,
   );
-  const layer = plan.layers.find((l) => 'clipId' in l && l.clipId === id)!;
+  const layer = clipLayers(plan.layers).find((l) => l.clipId === id)!;
   if (layer.kind === 'element') throw new Error('whole-frame layer expected');
   const { placement } = layer;
   const box =

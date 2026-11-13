@@ -86,9 +86,26 @@ export interface Placement {
 
 /**
  * A layer of a frame; `track` is the index of its track in `video` (its position, not its place in
- * the draw order).
+ * the draw order). A clip's layers carry any Cross Dissolve at its start or end in
+ * `placement.opacity`, as they do the clip's fades.
  */
 export type Layer =
+  | ClipLayer
+  /**
+   * A Cross Dissolve on a join of the track: both clips drawn as for their own layers (the one
+   * before the cut past its end, the one after before its start, as far as their source goes: the
+   * plan holds the frame there), mixed by `amount` (0 all `from`, 1 all `to`) and laid over what
+   * is under the track.
+   */
+  | { kind: 'dissolve'; track: number; from: ClipLayer; to: ClipLayer; amount: number }
+  /**
+   * A Dip to Black: the whole frame's black (`black`, 0–1) over this track's layer and every
+   * layer drawn before it, so the tracks above it are not covered.
+   */
+  | { kind: 'cover'; track: number; black: number };
+
+/** A layer of one clip. */
+export type ClipLayer =
   /** The beatmap's background picture covering the frame: how dark and how blurred (reference pixels), and the colour drawn without one. */
   | {
       kind: 'background';
@@ -143,6 +160,19 @@ export type Layer =
        */
       data: { kind: 'replay'; time: number; session: string } | { kind: 'result' };
     };
+
+/**
+ * The layers of clips among `layers`, back to front: the two sides of a dissolve are two layers
+ * (`from` first); covers are left out.
+ */
+export function clipLayers(layers: readonly Layer[]): ClipLayer[] {
+  const clips: ClipLayer[] = [];
+  for (const layer of layers) {
+    if (layer.kind === 'dissolve') clips.push(layer.from, layer.to);
+    else if (layer.kind !== 'cover') clips.push(layer);
+  }
+  return clips;
+}
 
 /**
  * The plan of the frame at `time` (a subframe's time with motion blur); `frameTime` is the whole

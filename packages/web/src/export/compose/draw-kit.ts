@@ -158,6 +158,23 @@ export class DrawKit {
   }
 
   /**
+   * Mixes two pictures into `target` (cleared transparent first): `(1 − amount)` of `from` plus
+   * `amount` of `to`, each premultiplied, so that pictures with transparent parts mix as layers do
+   * and two opaque ones are an ordinary cross dissolve.
+   */
+  mix(from: RenderTexture, to: RenderTexture, amount: number, target: RenderTexture): void {
+    const before = new Sprite(from);
+    before.alpha = 1 - amount;
+    const after = new Sprite(to);
+    after.alpha = amount;
+    after.blendMode = 'add';
+    this.clearTransparent(target);
+    const stack = new Container({ children: [before, after] });
+    this.draw(stack, target);
+    stack.destroy({ children: true });
+  }
+
+  /**
    * Passes what is in `target` through `filter`: the picture drawn so far, below whatever is drawn
    * next. A render cannot read the texture it draws to, so the picture goes through a texture of
    * its own and is drawn back over a cleared (opaque black) target, filtered.

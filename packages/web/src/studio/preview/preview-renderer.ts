@@ -21,6 +21,7 @@ import type {
   SceneLook,
   VideoLayout,
 } from '@ord/core';
+import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -329,7 +330,7 @@ export class PreviewRenderer {
     const plan = this.plan!;
     // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
     // and the views made from it are there, the frame shows a card as missing: it is not final.
-    const shown = plan.planAt((index * 1000) / this.input.fps).layers;
+    const shown = clipLayers(plan.planAt((index * 1000) / this.input.fps).layers);
     const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
     this.showsScene = showsScene;
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);

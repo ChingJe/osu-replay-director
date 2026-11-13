@@ -50,7 +50,7 @@ export { FAILURE_STYLES } from './play-facts.ts';
 export { ALWAYS_SEEN, playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { dbGain, masterGain } from './audio-levels.ts';
-export { framePlanAt } from './frame-plan.ts';
+export { clipLayers, framePlanAt } from './frame-plan.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.ts';
 export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './replay.ts';
