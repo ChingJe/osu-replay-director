@@ -6,7 +6,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, VideoTrack } from '@ord/core/edit';
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -41,6 +41,27 @@ function summary(track: VideoTrack): [string, number, string][] {
 }
 
 const blocks = (lane: string) => page.locator(`.tl-lane[data-lane="${lane}"] .tl-transition`);
+
+/**
+ * Presses a transition block where the block itself is under the pointer, nearest its middle: the
+ * trim handles of the clips lie over it (at a join, in the middle), and a press on one trims.
+ */
+async function pressBlock(block: Locator): Promise<void> {
+  await block.scrollIntoViewIfNeeded();
+  const point = await block.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const y = box.top + box.height / 2;
+    const middle = box.left + box.width / 2;
+    let best: number | null = null;
+    for (let x = box.left + 0.5; x < box.right; x += 1) {
+      const hit = document.elementFromPoint(x, y)?.closest('.tl-transition') === node;
+      if (hit && (best === null || Math.abs(x - middle) < Math.abs(best - middle))) best = x;
+    }
+    return best === null ? null : { x: best, y };
+  });
+  expect(point, 'a part of the block that is not under a trim handle').not.toBeNull();
+  await page.mouse.click(point!.x, point!.y);
+}
 
 /** Opens the play in the studio with the marks In at `from` and Out at `from + span`. */
 async function openMarked(from: number, span: number): Promise<void> {
@@ -252,7 +273,7 @@ describe('a transition that holds a frame', () => {
       const tip = (await block.getAttribute('data-tip')) ?? '';
       expect(tip).toContain('Holds the last frame for 0.50 s · the replay has nothing after');
       expect(tip).toContain('Holds the first frame for 0.50 s · the card has nothing before');
-      await block.click();
+      await pressBlock(block);
       await page.waitForSelector('[data-select="transition-kind"]');
       const notes = await page.locator('[data-studio="inspector"] .studio-note').allTextContents();
       expect(notes.join('\n')).toContain('the replay has nothing after');
@@ -283,7 +304,8 @@ describe('a clip edge that has a transition', () => {
     await page.waitForSelector('.tl-transition');
     const node = card();
     await node.scrollIntoViewIfNeeded();
-    const before = (await node.boundingBox())!;
+    const widthOf = () => card().evaluate((clip) => clip.getBoundingClientRect().width);
+    const before = await widthOf();
     const handle = (await node.locator('[data-edge="end"]').boundingBox())!;
     // The beatmap card ends with a Cross Dissolve: the block lies over this very handle.
     const block = (await blocks('cards').nth(1).boundingBox())!;
@@ -294,20 +316,15 @@ describe('a clip edge that has a transition', () => {
     await page.mouse.down();
     await page.mouse.move(handle.x + handle.width / 2 - 60, y, { steps: 8 });
     await page.mouse.up();
-    await until(
-      async () => (await card().boundingBox())!.width,
-      (width) => width < before.width - 20,
-      { timeoutMs: 30_000, intervalMs: 200 },
-    );
+    await until(widthOf, (width) => width < before - 20, { timeoutMs: 30_000, intervalMs: 200 });
     // The trim did not select the transition, and the card keeps its transition.
     expect(await page.locator('[data-select="transition-kind"]').count()).toBe(0);
     expect(await blocks('cards').count()).toBe(4);
     await page.keyboard.press('Control+z');
-    await until(
-      async () => (await card().boundingBox())!.width,
-      (width) => Math.abs(width - before.width) < 2,
-      { timeoutMs: 30_000, intervalMs: 200 },
-    );
+    await until(widthOf, (width) => Math.abs(width - before) < 2, {
+      timeoutMs: 30_000,
+      intervalMs: 200,
+    });
   }, 300_000);
 
   it('selects the transition when its block is pressed away from the handle', async () => {
@@ -319,8 +336,7 @@ describe('a clip edge that has a transition', () => {
     );
     await page.waitForSelector('.tl-transition');
     const block = blocks('cards').nth(1);
-    await block.scrollIntoViewIfNeeded();
-    await block.click();
+    await pressBlock(block);
     await page.waitForSelector('[data-select="transition-kind"]');
     expect(await page.locator('[data-studio="inspector"] .studio-insp__kind').textContent()).toBe(
       'Cross Dissolve',
@@ -336,7 +352,7 @@ describe('changing a transition in the Inspector', () => {
       () => undefined,
       () => {},
     );
-    await blocks('cards').first().click();
+    await pressBlock(blocks('cards').first());
     const inspector = page.locator('[data-studio="inspector"]');
     await page.waitForSelector('[data-select="transition-kind"]');
     expect(await inspector.locator('.studio-insp__kind').textContent()).toBe('Dip to Black');
@@ -357,7 +373,7 @@ describe('changing a transition in the Inspector', () => {
     );
 
     // On a cut there is an alignment: the background's dissolve into the play ends at the cut.
-    await blocks('background').first().click();
+    await pressBlock(blocks('background').first());
     await page.waitForSelector('[data-select="transition-align"]');
     await page.click('[data-select="transition-align"] .select__btn');
     await page.click('[data-select="transition-align"] [role="option"][data-value="center"]');
@@ -368,7 +384,7 @@ describe('changing a transition in the Inspector', () => {
     expect(trackOf(aligned.project.timeline, 'background').transitions[0]!.durationMs).toBe(1000);
 
     // Delete removes the selected transition; Undo brings it back.
-    await blocks('background').first().click();
+    await pressBlock(blocks('background').first());
     await page.keyboard.press('Delete');
     await savedProjectWhen(
       page,
