@@ -643,6 +643,16 @@ describe('the elements', () => {
     expect(rigged.resets).toEqual(['hud', 'hud']);
   });
 
+  it('counts an element at no opacity as there, so that the next frame does not start it afresh', () => {
+    const rigged = rig({}, ['hud']);
+    frame(rigged, planOf(element('hud', { placement: placement({ opacity: 0 }) })));
+    expect(callsOf('drawMapped')).toEqual([]);
+    expect(rigged.resets).toEqual(['hud']);
+    frame(rigged, planOf(element('hud', { placement: placement({ opacity: 0.2 }) })));
+    expect(rigged.resets).toEqual(['hud']);
+    expect(callsOf('drawMapped')).toHaveLength(1);
+  });
+
   it('goes through an element in a dry frame without drawing it, and counts it as there', () => {
     const rigged = rig({}, ['hud']);
     frame(rigged, planOf(element('hud')), true);

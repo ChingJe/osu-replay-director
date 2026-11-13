@@ -547,11 +547,10 @@ export class Compositor {
     const data = this.dataOf(layer, time);
     if (data === null) return;
     const opacity = placement.opacity;
-    if (!(opacity > 0)) return;
     const { elements, resolvedRects } = this.input;
     const rect = placement.rect;
     if (layer.offline !== null) {
-      if (dry) return;
+      if (dry || !(opacity > 0)) return;
       const box = elements.has(elementId)
         ? elements.box(elementId, rect)
         : (rect ?? resolvedRects.get(elementId) ?? REFERENCE_FRAME);
@@ -572,7 +571,9 @@ export class Compositor {
     }
     const box = elements.box(elementId, rect);
     const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock, dry);
-    if (dry) return;
+    // An element at no opacity (the first frame of a dissolve in) still counts as there, so that
+    // it starts fresh and its media is brought to the frame; it just draws nothing.
+    if (dry || !(opacity > 0)) return;
     this.ensureBase(target, canvas);
     const map = placementMap(placement, centreOf(box), this.perReference);
     const crop = croppedBox(box, placement.crop, this.perReference);
