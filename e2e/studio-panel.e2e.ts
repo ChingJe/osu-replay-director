@@ -308,11 +308,19 @@ describe('the property panel', () => {
     expect(await page.textContent('[data-studio="inspector"]')).toMatch(
       /Shows -?\d+:\d\d\.\d – -?\d+:\d\d\.\d of the replay/,
     );
+    // The playhead into the play, so that the monitor shows the HUD, and the panel from its top.
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, whole!.start + 3000), ruler.y + ruler.height / 2);
+    await page.evaluate(() => {
+      for (const node of document.querySelectorAll(
+        '[data-studio="inspector"], [data-studio="inspector"] *',
+      )) {
+        node.scrollTop = 0;
+      }
+    });
     await shot('panel-hud-clip-replay');
     // The clip is the whole replay, so it has no room to slip: cut it at the playhead, and the
     // right half (selected by the cut) has.
-    const ruler = await rulerBox(page);
-    await page.mouse.click(await xOfTime(page, whole!.start + 3000), ruler.y + ruler.height / 2);
     await page.keyboard.press('Control+KeyK');
     const halves = clipsOf(
       await savedWhen(page, (t) => clipsOf(t, 'skinScore').length === 2),
@@ -354,6 +362,13 @@ describe('the property panel', () => {
     await page.waitForFunction(
       () => document.querySelector('[data-field="clip-in-point"]') === null,
     );
+    await page.evaluate(() => {
+      for (const node of document.querySelectorAll(
+        '[data-studio="inspector"], [data-studio="inspector"] *',
+      )) {
+        node.scrollTop = 0;
+      }
+    });
     await shot('panel-hud-clip-result');
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (t) => byId(t, right.id).replay !== null);
