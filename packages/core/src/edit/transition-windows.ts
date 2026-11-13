@@ -121,8 +121,7 @@ export function trackTransitions(
       before = shareBefore(at.align);
     }
     if ((at.edge !== 'start' && left === null) || (at.edge !== 'end' && right === null)) continue;
-    const cut =
-      right === null ? clipEnd(left!, clockRate) : left === null ? right.start : right.start;
+    const cut = right === null ? clipEnd(left!, clockRate) : right.start;
     // What each clip has left for this transition: the parts of the window on it must fit.
     const share = (clip: VideoClip, fraction: number): number =>
       fraction > 0

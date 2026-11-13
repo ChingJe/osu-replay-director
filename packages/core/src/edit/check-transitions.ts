@@ -10,6 +10,7 @@ import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { TransitionAlign, TransitionKind, VideoClip } from './edit-timeline.ts';
 import { EDIT_LIMITS, TRANSITION_LIMITS } from './limits.ts';
 import type { Unique } from './check-refs.ts';
+import { touchesNext } from './settle-transitions.ts';
 
 const KINDS: readonly TransitionKind[] = ['crossDissolve', 'dipToBlack'];
 const ALIGNS: readonly TransitionAlign[] = ['end', 'center', 'start'];
@@ -59,8 +60,6 @@ export function checkTransitions(
   const index = new Map(clips.map((clip, position) => [clip.id, position]));
   const edges = new Set<string>();
   let previous = Number.NEGATIVE_INFINITY;
-  const touching = (left: number, right: number): boolean =>
-    Math.abs(clipEnd(clips[left]!, clockRate) - clips[right]!.start) <= TIME_EPSILON;
   const clipIndex = (id: unknown, at: string): number => {
     const found = index.get(checkId(id, at));
     if (found === undefined) fail(at, 'a clip of this track');
@@ -84,7 +83,7 @@ export function checkTransitions(
       oneOf(at.align, `${here}.at.align`, ALIGNS);
       const left = clipIndex(at.left, `${here}.at.left`);
       const right = clipIndex(at.right, `${here}.at.right`);
-      if (right !== left + 1 || !touching(left, right)) {
+      if (right !== left + 1 || !touchesNext(clips, left, clockRate)) {
         fail(here, 'a join of two clips that touch, the second after the first');
       }
       takeEdge(left, 'end', `${here}.at`);
@@ -95,13 +94,13 @@ export function checkTransitions(
       oneOf(at.edge, `${here}.at.edge`, ['start', 'end']);
       const clip = clipIndex(at.clip, `${here}.at.clip`);
       if (at.edge === 'start') {
-        if (clip > 0 && touching(clip - 1, clip)) {
+        if (clip > 0 && touchesNext(clips, clip - 1, clockRate)) {
           fail(here, 'a start with no clip touching it (that is a join)');
         }
         takeEdge(clip, 'start', `${here}.at`);
         where = clips[clip]!.start;
       } else {
-        if (clip + 1 < clips.length && touching(clip, clip + 1)) {
+        if (touchesNext(clips, clip, clockRate)) {
           fail(here, 'an end with no clip touching it (that is a join)');
         }
         takeEdge(clip, 'end', `${here}.at`);
