@@ -132,7 +132,8 @@ describe('the box dragged from empty space', () => {
 
   it('adds with Shift: what was selected stays and what the box touches joins it', async () => {
     const first = await clipBox('player-card');
-    await page.mouse.click(first.x + 10, first.y + first.height / 2);
+    // In the middle of the card: its start has the Dip to Black over it, a press there selects that.
+    await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
     expect(await selected()).toEqual(['player-card']);
     // Selecting the card takes the playhead to it, which may scroll and re-render the time line.
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
@@ -190,7 +191,7 @@ describe('the box dragged from empty space', () => {
     );
     expect(await selected()).toEqual([]);
     const card = await clipBox('player-card');
-    await page.mouse.click(card.x + 10, card.y + card.height / 2);
+    await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
     expect(await selected()).toEqual(['player-card']);
     const before = (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
     await page.mouse.click(x, music.y + music.height / 2);
@@ -203,7 +204,7 @@ describe('the box dragged from empty space', () => {
 
   it('Esc takes the box back and leaves the selection as it was', async () => {
     const card = await clipBox('player-card');
-    await page.mouse.click(card.x + 10, card.y + card.height / 2);
+    await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
     expect(await selected()).toEqual(['player-card']);
     const second = await clipBox('beatmap-card');
     const music = await laneBox('card-music');
