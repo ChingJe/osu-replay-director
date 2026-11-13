@@ -108,8 +108,9 @@ function refitRange(
  *   nearest place inside the replay and is disabled. Disabling is one-way: when a later fit gives
  *   the clip room again it stays disabled, and the user enables it. The user may have disabled or
  *   re-enabled it by hand since, and the fit cannot tell a clip it disabled from one the user did.
- * - **Time map.** The clock rate becomes the facts'. Where two tracks read different replay
- *   times at one video time, the lowest video track sets the map, then the sound tracks. A clip
+ * - **Time map.** The clock rate becomes the facts'. Where two clips read different replay
+ *   times at one video time, a playfield sets the map, then an element, then the sound (the lower
+ *   track first among equals). A clip
  *   that reads the replay starts where the map puts its start and lasts its range over the new
  *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
  *   the same beatmap time and a clip after the replay moves as a whole.
@@ -156,28 +157,36 @@ export function fitTimelineToPlay(
     }
   }
 
-  // The map: the reading clips of the lowest tracks that do not overlap one another (in the old
-  // video time), each with its new length.
-  const accepted: Refit[] = [];
+  // The map: the reading clips that do not overlap one another (in the old video time), each
+  // with its new length. The playfield clips come first, then the element clips that read the
+  // replay, then the sound; within each, the lower track first. So a short, broken-up clip of an
+  // element (a skip button) on a track under the playfield does not take the map from it.
+  const rank = (clip: VideoClip | AudioClip): number =>
+    clip.kind === 'playfield' ? 0 : clip.kind === 'element' ? 1 : 2;
+  const candidates: { clip: VideoClip | AudioClip; order: number }[] = [];
   for (const track of tracks) {
     for (const clip of track.clips as (VideoClip | AudioClip)[]) {
-      const old = oldRanges.get(clip.id);
-      const range = ranges.get(clip.id);
-      if (old === undefined || range === undefined) continue;
-      const start = clip.start;
-      const end = clipEnd(clip, rates.from);
-      if (
-        accepted.some(
-          (other) => start < other.from.end - TIME_EPSILON && end > other.from.start + TIME_EPSILON,
-        )
-      ) {
-        continue;
-      }
-      accepted.push({
-        from: { start, end, in: old.in, out: old.out },
-        to: { start, end: start, in: range.in, out: range.out },
-      });
+      if (oldRanges.has(clip.id)) candidates.push({ clip, order: candidates.length });
     }
+  }
+  candidates.sort((a, b) => rank(a.clip) - rank(b.clip) || a.order - b.order);
+  const accepted: Refit[] = [];
+  for (const { clip } of candidates) {
+    const old = oldRanges.get(clip.id)!;
+    const range = ranges.get(clip.id)!;
+    const start = clip.start;
+    const end = clipEnd(clip, rates.from);
+    if (
+      accepted.some(
+        (other) => start < other.from.end - TIME_EPSILON && end > other.from.start + TIME_EPSILON,
+      )
+    ) {
+      continue;
+    }
+    accepted.push({
+      from: { start, end, in: old.in, out: old.out },
+      to: { start, end: start, in: range.in, out: range.out },
+    });
   }
   accepted.sort((a, b) => a.from.start - b.from.start);
   let shift = 0;

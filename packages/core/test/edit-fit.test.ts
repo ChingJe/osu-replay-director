@@ -13,10 +13,12 @@ import {
   FACTS,
   addedElement,
   audioTrack,
+  element,
   facts,
   gameplay,
   layoutWithMedia,
   playAudio,
+  scene,
   timeline,
   videoTrack,
 } from './edit-fixtures.ts';
@@ -217,6 +219,28 @@ describe('fitTimelineToPlay', () => {
     // shorter clip above it would put it.
     expect(clip(fitted, 'lo')).toMatchObject({ start: 0 });
     expect(clip(fitted, 'after').start).toBe(5000);
+    expect(valid(fitted)).toBe(null);
+  });
+
+  it('follows the playfield, not short pieces of an element on a track under it', () => {
+    const value = timeline({
+      video: [
+        videoTrack('pieces', [
+          element('h1', 'custom-text', 2000, 1000, { replay: { inPoint: 3000 } }),
+          element('h2', 'custom-text', 8000, 1000, { replay: { inPoint: 9000 } }),
+        ]),
+        videoTrack('play', [gameplay('g', 0, 1000, 21_000)]),
+        videoTrack('cards', [scene('card', 20_000, 5000)]),
+      ],
+    });
+    expect(valid(value)).toBe(null);
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    // 20 s of replay at twice the speed is 10 s: the card comes after it, and the pieces keep
+    // their beatmap times inside it.
+    expect(clip(fitted, 'g')).toMatchObject({ start: 0 });
+    expect(clip(fitted, 'card').start).toBe(10_000);
+    expect(clip(fitted, 'h1')).toMatchObject({ start: 1000, duration: 500 });
+    expect(clip(fitted, 'h2')).toMatchObject({ start: 4000, duration: 500 });
     expect(valid(fitted)).toBe(null);
   });
 
