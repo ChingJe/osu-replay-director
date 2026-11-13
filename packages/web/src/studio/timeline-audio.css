@@ -54,7 +54,8 @@
 .tl-fade {
   position: absolute;
   top: 0;
-  z-index: 3;
+  /* Above the clip's trim edges (z-index 4): the handle in a corner is not a trim. */
+  z-index: 5;
   width: 9px;
   height: 9px;
   margin-left: -4.5px;
@@ -68,7 +69,7 @@
 }
 .tl-vpoint {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   width: 9px;
   height: 9px;
   margin: -4.5px 0 0 -4.5px;
