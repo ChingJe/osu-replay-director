@@ -84,6 +84,7 @@ export function background(
     duration,
     dim: 0.7,
     blur: 0,
+    colour: null,
     transform: transform(),
     ...extra,
   };

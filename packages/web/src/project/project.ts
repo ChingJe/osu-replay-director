@@ -420,17 +420,22 @@ function storedTimelineProblem(
   return editTimelineProblem(stored, { layout, assets });
 }
 
-/** The background clips of a new time line start as the cards' templates and the player's dimming say. */
-function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
+/** What the background clip under each card starts with: its scene's template says. */
+export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
   const looks = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes;
   const card = (kind: SceneKind): BackgroundLook => ({ ...looks[kind].template.background });
   return {
-    gameplay: { dim: gameplayDim, blur: 0 },
-    cards: {
-      playerCard: card('playerCard'),
-      beatmapCard: card('beatmapCard'),
-      results: card('results'),
-    },
+    playerCard: card('playerCard'),
+    beatmapCard: card('beatmapCard'),
+    results: card('results'),
+  };
+}
+
+/** The background clips of a new time line start as the cards' templates and the player's dimming say. */
+function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
+  return {
+    gameplay: { dim: gameplayDim, blur: 0, colour: null },
+    cards: cardBackgroundLooks(scenes),
   };
 }
 

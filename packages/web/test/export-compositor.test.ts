@@ -376,6 +376,7 @@ const backgroundLayer = (extra: Record<string, unknown> = {}): Layer =>
     placement: placement(),
     dim: 0.6,
     blur: 20,
+    colour: null,
     ...extra,
   }) as Layer;
 
@@ -419,6 +420,18 @@ describe('the background', () => {
     (rigged.game as unknown as { backgroundPicture: unknown }).backgroundPicture = null;
     frame(rigged, planOf(backgroundLayer()));
     expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
+  });
+
+  it('fills the frame with the clip’s colour, undimmed, when the beatmap has no picture', () => {
+    const rigged = rig();
+    (rigged.game as unknown as { backgroundPicture: unknown }).backgroundPicture = null;
+    frame(rigged, planOf(backgroundLayer({ colour: '#0c1220' })));
+    expect(hoisted.calls.map((call) => call.op)).toEqual(['clearBlack', 'drawMapped']);
+    expect(callsOf('drawMapped')[0]).toMatchObject({
+      opacity: 1,
+      map: placementMap(placement(), [960, 540], PER),
+    });
+    expect(callsOf('backgroundUpdate')).toEqual([]);
   });
 
   it('is not drawn in a dry frame', () => {

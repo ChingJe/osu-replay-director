@@ -89,7 +89,7 @@ export interface Placement {
  * the draw order).
  */
 export type Layer =
-  /** The beatmap's background picture covering the frame: how dark and how blurred (reference pixels). */
+  /** The beatmap's background picture covering the frame: how dark and how blurred (reference pixels), and the colour drawn without one. */
   | {
       kind: 'background';
       clipId: string;
@@ -97,6 +97,7 @@ export type Layer =
       placement: Placement;
       dim: number;
       blur: number;
+      colour: string | null;
     }
   /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (the clip's id). */
   | {

@@ -13,12 +13,13 @@ import type { SceneField, SceneRequirement, SceneTemplate } from './scene-data.t
 import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts.ts';
 
 /**
- * The flat scenes' background: the beatmap's, blurred and dark. A card draws none itself; this is
- * what the background clip under it starts with in a new project.
+ * The flat scenes' background: the beatmap's, blurred and dark, or near black without a picture.
+ * A card draws none itself; this is what the background clip under it starts with.
  */
 const FLAT_BACKGROUND: SceneTemplate['background'] = {
   blur: 32,
   dim: 0.82,
+  colour: '#0c0c0e',
 };
 
 /** A caption above a value: small, muted (the theme's labels: capitals with spacing). */

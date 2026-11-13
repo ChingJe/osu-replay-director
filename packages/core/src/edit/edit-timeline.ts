@@ -239,7 +239,8 @@ export type VideoClip = BackgroundClip | GameplayClip | SceneClip | FailClip | E
 
 /**
  * The beatmap's background picture, covering the whole frame, with a blur and a dimming of its
- * own. A beatmap without a picture draws nothing here (transparent). A new project has one such
+ * own. A beatmap without a picture draws `colour` (a card's template colour) over the frame, or
+ * nothing (transparent) when there is none. A new project has one such
  * clip under each scene; the gameplay and the cards draw no background themselves.
  */
 export interface BackgroundClip extends ClipBase {
@@ -250,6 +251,8 @@ export interface BackgroundClip extends ClipBase {
   dim: number;
   /** 0–100: the blur's strength in pixels of the 1080 high reference frame; 0 draws it sharp. */
   blur: number;
+  /** `#rrggbb` filled over the frame, undimmed, when the beatmap has no picture; null: nothing. */
+  colour: string | null;
   transform: ClipTransform;
 }
 

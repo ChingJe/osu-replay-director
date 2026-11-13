@@ -25,6 +25,7 @@ export type {
   TracksSelection,
 } from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
+export { withCardBackgrounds } from './follow-structure.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';

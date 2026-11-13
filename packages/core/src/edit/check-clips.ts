@@ -7,6 +7,7 @@ import { ASSET_KEY, ASSET_TYPES } from '../asset-refs.ts';
 import {
   boolean,
   fail,
+  hexColour,
   integer,
   list,
   number,
@@ -148,7 +149,7 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 /** The keys every clip has, and those of each kind. */
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
-  background: ['duration', 'dim', 'blur', 'transform'],
+  background: ['duration', 'dim', 'blur', 'colour', 'transform'],
   gameplay: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
@@ -216,6 +217,7 @@ export function checkVideoClip(
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
       number(fields.blur, `${path}.blur`, BACKGROUND_LIMITS.blur.min, BACKGROUND_LIMITS.blur.max);
+      if (fields.colour !== null) hexColour(fields.colour, `${path}.colour`);
       break;
     case 'gameplay': {
       checkSourceRange(fields, path);

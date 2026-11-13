@@ -42,10 +42,14 @@ import { withLayoutPresetTracks } from './preset-tracks-place.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
-/** How a background clip starts out: how dark (0–1) and how blurred (reference pixels). */
+/**
+ * How a background clip starts out: how dark (0–1), how blurred (reference pixels), and the colour
+ * it draws when the beatmap has no picture (null: nothing).
+ */
 export interface BackgroundLook {
   dim: number;
   blur: number;
+  colour: string | null;
 }
 
 /**
@@ -59,11 +63,11 @@ export interface BackgroundDefaults {
 
 /** The background of a new time line when the caller gives none: the player's usual dimming and the built-in cards' blur. */
 export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
-  gameplay: Object.freeze({ dim: 0.7, blur: 0 }),
+  gameplay: Object.freeze({ dim: 0.7, blur: 0, colour: null }),
   cards: Object.freeze({
-    playerCard: Object.freeze({ dim: 0.7, blur: 28 }),
-    beatmapCard: Object.freeze({ dim: 0.7, blur: 28 }),
-    results: Object.freeze({ dim: 0.7, blur: 28 }),
+    playerCard: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),
+    beatmapCard: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),
+    results: Object.freeze({ dim: 0.7, blur: 28, colour: '#0c1220' }),
   }),
 });
 
@@ -167,6 +171,7 @@ function backgroundClips(
       duration,
       dim: look.dim,
       blur: look.blur,
+      colour: look.colour,
       transform: restingTransform(null, 0, 1),
     });
   };

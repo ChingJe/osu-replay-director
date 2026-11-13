@@ -18,12 +18,13 @@ import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts
 type Align = 'center' | 'left';
 
 /**
- * The intro cards' background: the beatmap's, blurred and dimmed. A card draws none itself; this
- * is what the background clip under it starts with in a new project.
+ * The intro cards' background: the beatmap's, blurred and dimmed, or a dark blue without a
+ * picture. A card draws none itself; this is what the background clip under it starts with.
  */
 const CARD_BACKGROUND: SceneTemplate['background'] = {
   blur: 28,
   dim: 0.7,
+  colour: '#0c1220',
 };
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,8 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import type { BackgroundLook } from './build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
 import { MIN_CLIP_MS } from './limits.ts';
@@ -95,4 +97,30 @@ export function backgroundsOfCards(timeline: Readonly<EditTimeline>): Map<string
     if (twin !== undefined) found.set(card.id, twin.id);
   }
   return found;
+}
+
+/**
+ * `timeline` with the background clip under each card set to what `looks` says for that card's
+ * scene (dim, blur and colour): what a layout preset's card templates start their backgrounds
+ * with. Cards without a background clip of their own are skipped; nothing else changes.
+ */
+export function withCardBackgrounds(
+  timeline: Readonly<EditTimeline>,
+  looks: Readonly<Record<SceneKind, Readonly<BackgroundLook>>>,
+): EditTimeline {
+  const twins = backgroundsOfCards(timeline);
+  const result = copyData(timeline) as EditTimeline;
+  const main = result.video.find((track) => track.id === structureTracks(result).main);
+  const pictures = result.video.find((track) => track.id === structureTracks(result).background);
+  if (main === undefined || pictures === undefined) return result;
+  for (const card of main.clips) {
+    if (card.kind !== 'scene') continue;
+    const twin = pictures.clips.find((clip) => clip.id === twins.get(card.id));
+    if (twin?.kind !== 'background') continue;
+    const look = looks[card.scene];
+    twin.dim = look.dim;
+    twin.blur = look.blur;
+    twin.colour = look.colour;
+  }
+  return result;
 }

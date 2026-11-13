@@ -27,10 +27,11 @@ import { referenceScale } from '@ord/core';
 import type { Anchor, ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
 import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
-import type { RenderTexture } from 'pixi.js';
+import type { Container, RenderTexture } from 'pixi.js';
 import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
+import { parseColour } from '../../scenes/scene-style.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers } from '../../render/hud/element-layers.ts';
@@ -86,6 +87,9 @@ export class Compositor {
   private readonly black = new Graphics();
   /** The beatmap's picture as the background clips draw it; made on the first one. */
   private background: BackgroundView | null = null;
+  /** The colour a background clip fills the frame with when the beatmap has no picture. */
+  private readonly solid = new Graphics();
+  private solidColour: string | null = null;
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
   /** The elements drawn in the frame being drawn and in the one before. */
@@ -318,7 +322,10 @@ export class Compositor {
 
   // ---- background, cards ------------------------------------------------------------------------
 
-  /** The beatmap's picture over the whole frame, as the background clip says (nothing without a picture). */
+  /**
+   * The beatmap's picture over the whole frame, as the background clip says; without a picture,
+   * the clip's colour (nothing when it has none).
+   */
   private drawBackground(
     layer: BackgroundLayer,
     target: RenderTexture | null,
@@ -326,16 +333,28 @@ export class Compositor {
   ): void {
     this.ensureBase(target, canvas);
     const picture = this.input.game.backgroundPicture;
-    if (picture === null) return;
-    this.background ??= new BackgroundView(picture);
-    this.background.update(this.input.size, {
-      blur: layer.blur * this.perReference,
-      dim: layer.dim,
-    });
+    let shown: Container;
+    if (picture !== null) {
+      this.background ??= new BackgroundView(picture);
+      this.background.update(this.input.size, {
+        blur: layer.blur * this.perReference,
+        dim: layer.dim,
+      });
+      shown = this.background.display;
+    } else if (layer.colour !== null) {
+      if (this.solidColour !== layer.colour) {
+        const { width, height } = this.input.size;
+        this.solid.clear().rect(0, 0, width, height).fill(parseColour(layer.colour, 0x000000));
+        this.solidColour = layer.colour;
+      }
+      shown = this.solid;
+    } else {
+      return;
+    }
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    this.kit.drawMapped([this.background.display], map, placement.opacity, crop, target);
+    this.kit.drawMapped([shown], map, placement.opacity, crop, target);
   }
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
@@ -511,6 +530,7 @@ export class Compositor {
     this.effects.clear();
     this.offline.destroy();
     this.black.destroy();
+    this.solid.destroy();
     this.background?.destroy();
     this.kit.destroy();
   }

@@ -120,6 +120,42 @@ describe('a layout preset applied, and the look saved again', () => {
     ).toBe('builtin:results.showcase');
   });
 
+  it('sets the background clips under the cards from the new card templates', () => {
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const base = project();
+    const picturesOf = (timeline: StudioProject['timeline']) =>
+      timeline.video
+        .find((track) => track.id === 'background')!
+        .clips.flatMap((clip) =>
+          clip.kind === 'background' ? [[clip.id, clip.dim, clip.blur, clip.colour]] : [],
+        );
+    // A project in the classic look: the cards' pictures are blurred 28 and dimmed 0.7.
+    expect(picturesOf(base.timeline)).toContainEqual([
+      'background-player-card',
+      0.7,
+      28,
+      '#0c1220',
+    ]);
+    const next = {
+      ...base,
+      ...projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()),
+    };
+    // The flat templates' values, and the play's picture as it was.
+    const pictures = picturesOf(next.timeline);
+    for (const card of [
+      'background-player-card',
+      'background-beatmap-card',
+      'background-results',
+    ]) {
+      expect(pictures).toContainEqual([card, 0.82, 32, '#0c0c0e']);
+    }
+    expect(pictures).toContainEqual(['background-gameplay', 0.7, 0, null]);
+    // A layout preset without scenes leaves them alone.
+    const only = { layout: structuredClone(showcase.layout) };
+    const kept = projectFromParts(only, base, DEFAULT_PREFS, newState(base).editContext());
+    expect(picturesOf(kept.timeline ?? base.timeline)).toEqual(picturesOf(base.timeline));
+  });
+
   it('puts the element tracks back in their folders when a layout preset with tracks is applied', () => {
     const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
     const widgetsOf = (timeline: StudioProject['timeline']): string[] =>

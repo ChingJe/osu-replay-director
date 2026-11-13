@@ -7,6 +7,7 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { withCardBackgrounds } from '../src/edit/follow-structure.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -90,11 +91,11 @@ describe('buildEditTimeline: the background track', () => {
     const given = backgroundTrack(
       build({
         backgrounds: {
-          gameplay: { dim: 0.4, blur: 0 },
+          gameplay: { dim: 0.4, blur: 0, colour: null },
           cards: {
-            playerCard: { dim: 0.1, blur: 10 },
-            beatmapCard: { dim: 0.2, blur: 20 },
-            results: { dim: 0.3, blur: 30 },
+            playerCard: { dim: 0.1, blur: 10, colour: '#112233' },
+            beatmapCard: { dim: 0.2, blur: 20, colour: '#223344' },
+            results: { dim: 0.3, blur: 30, colour: '#334455' },
           },
         },
       }),
@@ -105,6 +106,10 @@ describe('buildEditTimeline: the background track', () => {
       [0.4, 0],
       [0.3, 30],
     ]);
+    // The cards take their colour for a beatmap without a picture from their templates; the play
+    // draws none.
+    expect(given.map((clip) => clip.colour)).toEqual(['#112233', '#223344', null, '#334455']);
+    expect(plain.map((clip) => clip.colour)).toEqual(['#0c1220', '#0c1220', null, '#0c1220']);
   });
 
   it('passes its own check, with no overlap and no gap between the clips', () => {
@@ -141,6 +146,13 @@ describe('the check of a background clip', () => {
     expect(problem((c) => (c.blur = Number.NaN))).toMatch(/blur/);
   });
 
+  it('takes a colour as #rrggbb, or null for none', () => {
+    expect(problem((c) => (c.colour = '#0c1220'))).toBeNull();
+    expect(problem((c) => (c.colour = null))).toBeNull();
+    expect(problem((c) => (c.colour = 'red'))).toMatch(/colour/);
+    expect(problem((c) => delete c.colour)).toMatch(/colour must be present/);
+  });
+
   it('wants exactly its own fields', () => {
     expect(problem((c) => delete c.dim)).toMatch(/dim must be present/);
     expect(problem((c) => delete c.blur)).toMatch(/blur must be present/);
@@ -154,7 +166,7 @@ describe('framePlanAt: the background layer', () => {
     timeline({
       video: [
         videoTrack('background', [
-          background('b1', 0, 3000, { dim: 0.5, blur: 12 }),
+          background('b1', 0, 3000, { dim: 0.5, blur: 12, colour: '#0c1220' }),
           background('b2', 3000, 3000, { dim: 0.9 }),
         ]),
         videoTrack('main', [scene('card', 0, 3000), gameplay('g', 3000, 1000, 4000)]),
@@ -170,6 +182,7 @@ describe('framePlanAt: the background layer', () => {
       track: 0,
       dim: 0.5,
       blur: 12,
+      colour: '#0c1220',
     });
     const late = layersAt(value, 4000);
     expect(kinds(late)).toEqual(['background', 'play']);
@@ -345,5 +358,44 @@ describe('the background follows its scenes', () => {
       ['background-gameplay', 10_000, 67_000],
       ['background-results', 67_000, 76_000],
     ]);
+  });
+});
+
+describe('withCardBackgrounds', () => {
+  const looks = {
+    playerCard: { dim: 0.1, blur: 10, colour: '#111111' },
+    beatmapCard: { dim: 0.2, blur: 20, colour: '#222222' },
+    results: { dim: 0.3, blur: 30, colour: '#333333' },
+  };
+
+  it('sets the clip under each card from its scene and leaves the play\u2019s alone', () => {
+    const before = build();
+    const after = withCardBackgrounds(before, looks);
+    const clips = backgroundTrack(after).clips as BackgroundClip[];
+    expect(clips.map((clip) => [clip.id, clip.dim, clip.blur, clip.colour])).toEqual([
+      ['background-player-card', 0.1, 10, '#111111'],
+      ['background-beatmap-card', 0.2, 20, '#222222'],
+      ['background-gameplay', 0.7, 0, null],
+      ['background-results', 0.3, 30, '#333333'],
+    ]);
+    // Nothing else changed, and the timeline given is as it was.
+    expect(backgroundTrack(before).clips.map((clip) => (clip as BackgroundClip).dim)).toEqual([
+      0.7, 0.7, 0.7, 0.7,
+    ]);
+    expect(after.video.filter((track) => track.id !== 'background')).toEqual(
+      before.video.filter((track) => track.id !== 'background'),
+    );
+  });
+
+  it('skips a card that has no background clip of its own', () => {
+    const before = build();
+    backgroundTrack(before).clips.splice(0, 1);
+    const after = withCardBackgrounds(before, looks);
+    expect(backgroundTrack(after).clips.map((clip) => clip.id)).toEqual([
+      'background-beatmap-card',
+      'background-gameplay',
+      'background-results',
+    ]);
+    expect((backgroundTrack(after).clips[0] as BackgroundClip).dim).toBe(0.2);
   });
 });

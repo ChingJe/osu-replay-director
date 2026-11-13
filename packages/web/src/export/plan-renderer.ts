@@ -369,7 +369,6 @@ export interface PlanGameInput {
   readonly play: Pick<PlayParts, 'data' | 'rules'>;
   /** How the gameplay looks (the Playback settings that decide it). */
   readonly look: {
-    readonly backgroundDim: number;
     readonly cursorSize: number;
     readonly automaticCursorSize: boolean;
     readonly hideHit300: boolean;
@@ -410,7 +409,8 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
     drawBackground: false,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
-      backgroundDim: look.backgroundDim,
+      // The renderer draws no background here, so its dimming is never used.
+      backgroundDim: 0,
       cursorSize: look.cursorSize,
       automaticCursorSize: look.automaticCursorSize,
       hideHit300: look.hideHit300,

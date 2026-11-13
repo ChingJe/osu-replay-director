@@ -105,6 +105,7 @@ export function buildFramePlan(
           placement: place(state, clip),
           dim: clip.dim,
           blur: clip.blur,
+          colour: clip.colour,
         });
         break;
       case 'gameplay': {

@@ -478,17 +478,17 @@ export interface SceneElement {
 /**
  * A scene's look over time: the elements, and the scene's own entrance and exit (the whole card
  * fades and scales in over `inMs` and fades out over the last `outMs`). The card is transparent;
- * `background` is the blur (1080 high reference pixels) and dimming (0–1) that the beatmap's
- * background clip under a new project's card starts with. When the scene is shorter than `idealMs`, every
- * element's delay and duration are scaled by `duration / idealMs`, so that everything still
- * appears.
+ * `background` is what the beatmap's background clip under the card starts with: the blur
+ * (1080 high reference pixels), the dimming (0–1) and the colour drawn when the beatmap has no
+ * picture. When the scene is shorter than `idealMs`, every element's delay and duration are
+ * scaled by `duration / idealMs`, so that everything still appears.
  */
 export interface SceneTemplate {
   /** e.g. `player-card`; stable, so that style files can refer to it. */
   id: string;
   kind: SceneKind;
   name: string;
-  background: { blur: number; dim: number };
+  background: { blur: number; dim: number; colour: string };
   inMs: number;
   outMs: number;
   idealMs: number;
