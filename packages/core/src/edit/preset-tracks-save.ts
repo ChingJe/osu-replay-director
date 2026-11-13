@@ -18,6 +18,7 @@ import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { clipEnd, clipPlaces } from './clips.ts';
+import { elementCategory } from './element-tracks.ts';
 import type {
   Animated,
   AudioClip,
@@ -46,6 +47,7 @@ import type {
   LayoutPresetVideoTrack,
 } from './preset-tracks.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
+import type { StructureTracks } from './structure-tracks.ts';
 
 /** The video tracks that are places in a layout preset, bottom to top of a new time line. */
 const VIDEO_ROLES = ['background', 'playfield', 'cards'] as const;
@@ -277,6 +279,42 @@ function fail(reason: string): { ok: false; reason: string } {
 }
 
 /**
+ * Puts the places of the structure's video tracks that `video` lacks (`structure` says which)
+ * where a new time line has them, bottom to top: the background first, the playfield over it, the
+ * cards over the playfield and the elements of the skin, the game and the application, under the
+ * user's own (text, pictures, videos, logos).
+ */
+function placeMissingRoles(
+  video: LayoutPresetTracks['video'],
+  structure: Readonly<StructureTracks>,
+  layout: Readonly<VideoLayout>,
+  placeOf: (role: LayoutPresetTrackPlace['role'], id: string | null) => LayoutPresetTrackPlace,
+): void {
+  const categories = new Map(layout.elements.map((el) => [el.id, elementCategory(el)]));
+  const indexOfRole = (role: string): number =>
+    video.findIndex((entry) => 'role' in entry && entry.role === role);
+  /** Whether the entry is a saved track of the user's own elements. */
+  const isOverlay = (entry: LayoutPresetTracks['video'][number]): boolean =>
+    !('role' in entry) &&
+    entry.clips.some(
+      (clip) => clip.kind === 'element' && categories.get(clip.elementId) === 'overlays',
+    );
+  for (const role of VIDEO_ROLES) {
+    if (structure[role] !== null) continue;
+    let at = 0;
+    if (role !== 'background') {
+      const below = indexOfRole(role === 'cards' ? 'playfield' : 'background');
+      const fallback = indexOfRole('background');
+      at = (below >= 0 ? below : fallback) + 1;
+      if (role === 'cards') {
+        while (at < video.length && !('role' in video[at]!) && !isOverlay(video[at]!)) at++;
+      }
+    }
+    video.splice(at, 0, placeOf(role, null));
+  }
+}
+
+/**
  * The tracks part of a layout preset from `input.timeline`: see the module's notes. Fails (with the
  * reason) when a track that leaves a group cannot be taken out the way an edit would (a group
  * animation too long to bake, a box not known for a clip).
@@ -404,10 +442,9 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     };
     video.push(out);
   }
-  // A structure track the time line lacks keeps its place at the bottom, in the order of the roles.
-  for (const role of [...VIDEO_ROLES].reverse()) {
-    if (structure[role] === null) video.unshift(placeOf(role, null));
-  }
+  // A structure track the time line lacks goes where a new time line has it, never at the bottom
+  // (cards under the background would be hidden by it).
+  placeMissingRoles(video, structure, layout, placeOf);
 
   const audio: LayoutPresetTracks['audio'] = [];
   for (const track of work.audio) {

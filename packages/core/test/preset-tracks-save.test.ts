@@ -246,6 +246,35 @@ describe('layoutPresetTracksOf', () => {
     ).toEqual([-3, true]);
   });
 
+  it('puts the place of a structure track the project lacks where a new time line has it', () => {
+    const roles = (timeline: EditTimeline) =>
+      save(timeline).tracks.video.map((track) => ('role' in track ? track.role : track.id));
+    // No Cards track (the user turned the cards off and deleted it): the cards go over the
+    // HUD and the widgets and under the user's own tracks, not under the background.
+    const noCards = base();
+    noCards.video = noCards.video.filter((track) => track.id !== 'cards');
+    const list = roles(noCards);
+    const cards = list.indexOf('cards');
+    expect(cards).toBeGreaterThan(list.indexOf('playfield'));
+    expect(cards).toBeGreaterThan(list.indexOf('background'));
+    const overlay = list.indexOf('element-25');
+    expect(overlay).toBeGreaterThan(cards);
+    expect(list.indexOf('element-2')).toBeLessThan(cards);
+    // No playfield and no background either: background at the bottom, the playfield over it.
+    const bare = base();
+    bare.video = bare.video.filter(
+      (track) => !['cards', 'playfield', 'background'].includes(track.id),
+    );
+    const order = roles(bare);
+    expect(order.slice(0, 2)).toEqual(['background', 'playfield']);
+    expect(order.indexOf('cards')).toBeGreaterThan(1);
+    expect(
+      firstProblem(() =>
+        checkLayoutPresetTracks(save(bare).tracks, 'tracks', { layout: LAYOUT, assets: [] }),
+      ),
+    ).toBeNull();
+  });
+
   it('saves what a clip reads of the replay as an offset from the playfield', () => {
     const timeline = base();
     const text = elementClip(timeline, 'element-25-1');
