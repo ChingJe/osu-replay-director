@@ -53,6 +53,7 @@ import {
   assertCanRecord,
   compareMixPlans,
   compareWindow,
+  countBySpan,
   frameCountOf,
   frameWindows,
   isIdleTail,
@@ -76,6 +77,7 @@ import type {
   FrameWindow,
   HashedWindow,
   Span,
+  SpanCount,
   WindowDifference,
 } from './frame-baseline.ts';
 import { invoke, launchApp, screenshotDir, sleep } from './launch.ts';
@@ -401,6 +403,8 @@ interface CaseReport {
   readonly seconds: number;
   readonly differing: number;
   readonly outside: number;
+  /** For each allowed span, how many frames in it differ from the baseline. */
+  readonly spans: readonly SpanCount[];
   readonly mixPlan: string;
 }
 
@@ -439,7 +443,7 @@ async function record(
     windows,
   };
   await writeBaseline(baseline, plan.mixPlan);
-  return { baseline, differing: 0, outside: 0, mixPlan: 'recorded' };
+  return { baseline, differing: 0, outside: 0, spans: [], mixPlan: 'recorded' };
 }
 
 /** The spans that may differ: the baseline's when asked, and those of the file when there is one. */
@@ -516,6 +520,12 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
   }
   const differing = differences.reduce((sum, d) => sum + d.frames.length, 0);
   const outside = differences.reduce((sum, d) => sum + d.outside.length, 0);
+  const spans = countBySpan(differences, fps, allowed);
+  for (const span of spans) {
+    console.info(
+      `${baseline.id}: ${span.differing} differing frames in [${span.startMs.toFixed(1)}, ${span.endMs.toFixed(1)}): ${span.why.slice(0, 70)}`,
+    );
+  }
   for (const d of differences) {
     if (d.frames.length > 0) {
       console.info(
@@ -537,6 +547,7 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     baseline,
     differing,
     outside,
+    spans,
     mixPlan: mixPlan.soft === null ? 'same' : `differs at ${mixPlan.soft}`,
   };
 }
@@ -593,6 +604,7 @@ async function runCase(c: FrameCase): Promise<void> {
     seconds,
     differing: done.differing,
     outside: done.outside,
+    spans: done.spans,
     mixPlan: done.mixPlan,
   });
   console.info(

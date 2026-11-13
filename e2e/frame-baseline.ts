@@ -395,6 +395,31 @@ function inSpans(frame: number, fps: number, spans: readonly Span[]): boolean {
   return spans.some((span) => ms >= span.startMs - 1e-6 && ms < span.endMs);
 }
 
+/** How many differing frames lie in an allowed span (a frame in two overlapping spans counts in both). */
+export interface SpanCount {
+  readonly why: string;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly differing: number;
+}
+
+/** For each of `spans`, how many of the differing frames of `differences` lie in it. */
+export function countBySpan(
+  differences: readonly WindowDifference[],
+  fps: number,
+  spans: readonly Span[],
+): SpanCount[] {
+  return spans.map((span) => ({
+    why: span.why,
+    startMs: span.startMs,
+    endMs: span.endMs,
+    differing: differences.reduce(
+      (sum, d) => sum + d.frames.filter((frame) => inSpans(frame, fps, [span])).length,
+      0,
+    ),
+  }));
+}
+
 /**
  * The frames to keep a picture of: the first differing frame of each allowed span that has any
  * (to see what the join or the card does there), and the first few outside every span (those fail
