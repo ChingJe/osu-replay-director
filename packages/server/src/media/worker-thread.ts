@@ -26,6 +26,9 @@ const ready = new WeakSet<Worker>();
 /** The longest a worker that is given up on is waited for until it is ready, ms. */
 const READY_WAIT_MS = 10_000;
 
+/** The longest {@link endWorker} waits for a worker to be gone once it has told it to end, ms. */
+const TERMINATE_WAIT_MS = 3000;
+
 /** The workers that have ended. */
 const gone = new WeakSet<Worker>();
 
@@ -44,32 +47,58 @@ export function startWorker(file: string | URL): Worker {
   return worker;
 }
 
+/** How long {@link endWorker} waits; the defaults are for the application, tests shorten them. */
+export interface EndWaits {
+  /** The longest to wait for a worker to be ready before ending it all the same, ms. */
+  readyMs?: number;
+  /** The longest to wait for `terminate()`, ms: it does not return while the thread is stuck in a disk read. */
+  terminateMs?: number;
+}
+
 /**
  * Ends `worker`, once its script is loaded (at once if it is), or it has ended by itself, or
- * `patienceMs` have passed; resolves when it is gone.
+ * `readyMs` have passed. Resolves when it is gone, or `terminateMs` after it was told to end: a
+ * thread that is stuck in a read that never returns (a drive that does not answer) cannot be
+ * ended, and closing the application must not wait for it; it dies with the process.
  */
-export function endWorker(worker: Worker, patienceMs = READY_WAIT_MS): Promise<unknown> {
+export function endWorker(worker: Worker, waits: EndWaits = {}): Promise<unknown> {
+  const { readyMs = READY_WAIT_MS, terminateMs = TERMINATE_WAIT_MS } = waits;
   return new Promise((resolve) => {
-    const stop = () => void worker.terminate().then(resolve, resolve);
-    worker.once('exit', resolve);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const onMessage = (message: unknown) => {
+      if (isReady(message)) stop();
+    };
+    const settle = () => {
+      for (const timer of timers) clearTimeout(timer);
+      worker.off('exit', settle);
+      worker.off('message', onMessage);
+      resolve(undefined);
+    };
+    let stopped = false;
+    function stop(): void {
+      if (stopped) return;
+      stopped = true;
+      for (const timer of timers) clearTimeout(timer);
+      worker.off('message', onMessage);
+      const give = setTimeout(settle, terminateMs);
+      give.unref();
+      timers.push(give);
+      void worker.terminate().then(settle, settle);
+    }
     // A worker that fails while starting ends by itself; the error is nobody's business now.
     worker.on('error', () => {});
     if (gone.has(worker)) {
       resolve(undefined);
       return;
     }
+    worker.once('exit', settle);
     if (ready.has(worker)) {
       stop();
       return;
     }
-    const patience = setTimeout(stop, patienceMs);
+    const patience = setTimeout(stop, readyMs);
     patience.unref();
-    worker.on('message', function onMessage(message: unknown) {
-      if (!isReady(message)) return;
-      worker.off('message', onMessage);
-      clearTimeout(patience);
-      stop();
-    });
-    worker.once('exit', () => clearTimeout(patience));
+    timers.push(patience);
+    worker.on('message', onMessage);
   });
 }
