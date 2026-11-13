@@ -284,4 +284,24 @@ describe('transitions through other edits', () => {
     // The join now has the right half on its left; the new cut has none.
     expect(list[1]!.at).toEqual({ edge: 'join', left: right, right: 'g2', align: 'center' });
   });
+
+  it('keeps a join with the left half when the clip on its right is cut', () => {
+    const line = scenario();
+    trackOf(line, 'main').transitions = [
+      transition('xd', 'crossDissolve', 1000, {
+        edge: 'join',
+        left: 'g1',
+        right: 'g2',
+        align: 'center',
+      }),
+    ];
+    const result = ok(line, { op: 'split', clips: ['g2'], at: 30_000, alone: false });
+    const list = trackOf(result.timeline, 'main').transitions;
+    expect(list.map((t) => t.id)).toEqual(['xd']);
+    // The cut at 30 s has none, and the join still joins the first clip to the left half.
+    expect(list[0]!.at).toEqual({ edge: 'join', left: 'g1', right: 'g2', align: 'center' });
+    const halves = trackOf(result.timeline, 'main').clips.filter((c) => c.kind === 'playfield');
+    expect(halves.map((c) => c.id)).toContain('g2');
+    expect(halves).toHaveLength(3);
+  });
 });
