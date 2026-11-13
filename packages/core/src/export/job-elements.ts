@@ -13,6 +13,8 @@ import type { ElementType } from '../styles/element-types.ts';
 export interface JobElement {
   type: ElementType;
   asset: AssetRef | null;
+  /** Whether a video or sound element goes on from its start when it reaches its end (its `loop` option). */
+  loop?: boolean;
 }
 
 /**
@@ -36,7 +38,7 @@ export function jobElements(
       asset = byHash.get(value) ?? null;
       break;
     }
-    elements.set(element.id, { type: element.type, asset });
+    elements.set(element.id, { type: element.type, asset, loop: element.options.loop === true });
   }
   return elements;
 }

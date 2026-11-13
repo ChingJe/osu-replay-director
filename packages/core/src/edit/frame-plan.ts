@@ -29,9 +29,11 @@ export interface PlanInput {
    * given by the caller from `look.layout` and the look's files. The plan needs the type to know
    * which clips have a file clock (`clock` is null for the other types) and the file to look up
    * `offline` by its hash; the time line itself holds only the element's id. `asset` is null for
-   * an element without a file.
+   * an element without a file. `loop` says whether a file element goes on from its start past its
+   * end (absent: it holds its last frame); a transition that reaches past a clip's trimmed range
+   * shows the clip's first or last frame unless it loops.
    */
-  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
+  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null; loop?: boolean }>;
   /**
    * The boxes actually drawn of clips whose `rect` is null (element id → box; playfield clips under
    * `playfield`; cards and failure effects always fill the frame), worked out once by the caller

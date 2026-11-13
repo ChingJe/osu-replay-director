@@ -8,7 +8,6 @@ import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip, VideoGroup, VideoTrack } from '../edit-timeline.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder, groupPivot } from '../groups.ts';
-import { playEnd } from '../play-facts.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
 import { trackTransitions } from '../transition-windows.ts';
 import type { TransitionWindow } from '../transition-windows.ts';
@@ -42,9 +41,10 @@ export function buildFramePlan(
   time: number,
   frameTime: number,
 ): FramePlan {
-  const { timeline, facts } = input;
+  const { timeline } = input;
   const rate = timeline.clockRate;
-  const range = { start: facts.play.start, end: playEnd(facts.play) };
+  // The replay's extent: one source for what a clip reads and what a transition holds at.
+  const range = timeline.playExtent;
 
   const groups = new Map<string, VideoGroup>();
   for (const group of timeline.groups) if (group.kind === 'video') groups.set(group.id, group);
@@ -78,6 +78,20 @@ export function buildFramePlan(
     if (known !== undefined) return known;
     sessionTimes.set(session, own);
     return own;
+  };
+
+  /**
+   * The clock of a file element's clip: the file's time at the frame. Inside the clip it follows
+   * the video's time; in a transition's handle (the frame is outside the clip) it holds the clip's
+   * first or last frame, unless the element loops and goes on.
+   */
+  const mediaClock = (clip: Extract<VideoClip, { kind: 'element' }>, loops: boolean): number => {
+    const { inPoint } = clip.media;
+    const clock = inPoint + (time - clip.start);
+    const outside = frameTime < clip.start || frameTime >= clip.start + clip.duration;
+    if (loops || !outside) return clock;
+    const last = inPoint + Math.max(0, clip.duration - input.frameMs);
+    return Math.min(Math.max(clock, inPoint), last);
   };
 
   /** The layer of `clip` at the frame's time, drawn past its ends where a transition asks (held there). */
@@ -144,9 +158,7 @@ export function buildFramePlan(
           track: index,
           elementId: clip.elementId,
           placement: place(group, clip),
-          clock: MEDIA_ELEMENT_TYPES.includes(info.type)
-            ? clip.media.inPoint + (time - clip.start)
-            : null,
+          clock: MEDIA_ELEMENT_TYPES.includes(info.type) ? mediaClock(clip, info.loop === true) : null,
           offline: fileName === undefined ? null : { fileName },
           data,
         };
@@ -205,7 +217,8 @@ export function buildFramePlan(
         },
       ];
     } else {
-      const shown = u < 0.5 ? from : to;
+      // By the frame's time, not the subframe's: no frame shows both clips at full strength.
+      const shown = fraction(frameTime - window.start, window.end - window.start) < 0.5 ? from : to;
       state.make = () => [
         clipLayer(index, group, shown),
         { kind: 'cover', track: index, black: fadeBlack(u) },
