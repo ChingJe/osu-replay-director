@@ -13,7 +13,7 @@ import { SNAP_PX, nearestTarget } from './snap.ts';
 import type { SnapTarget } from './snap.ts';
 import { targetsFor } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
-import { findWindow } from './transition-view.ts';
+import { findWindow, seconds } from './transition-view.ts';
 
 /**
  * The longest the transition `id` can be on the committed timeline: the length it would play if
@@ -48,8 +48,10 @@ export function transitionDrag(host: PointerHost, id: string, side: 'left' | 'ri
   const exclude = new Set([id]);
   let targets: SnapTarget[] | null = null;
   let moved = false;
-  /** Whether the edge is held back by `longest` (the status line says so). */
-  let stopped = false;
+  const stopMessage =
+    longest < TRANSITION_LIMITS.max
+      ? 'The transition cannot be longer: the clips on it have no more to give'
+      : `The transition cannot be longer than ${seconds(TRANSITION_LIMITS.max)}`;
   return {
     move(event) {
       let to = host.timeAt(event.clientX);
@@ -66,23 +68,15 @@ export function transitionDrag(host: PointerHost, id: string, side: 'left' | 'ri
       const away = side === 'right' ? to - cut : cut - to;
       const asked = Math.round(mirrored ? 2 * away : away);
       const length = Math.min(longest, Math.max(TRANSITION_LIMITS.min, asked));
-      if (asked > longest !== stopped) {
-        stopped = asked > longest;
-        state.say(
-          stopped ? 'The transition cannot be longer: the clips on it have no more to give' : null,
-        );
-      }
       if (length === original) {
         // Back where it began: the project as it was (the edit would be refused as no change).
         state.cancel();
-        return;
+      } else {
+        moved = true;
+        state.previewEdit({ op: 'setTransition', transition: id, patch: { durationMs: length } });
       }
-      moved = true;
-      state.previewEdit({
-        op: 'setTransition',
-        transition: id,
-        patch: { durationMs: length },
-      });
+      // After the step, which says its own name: the status line tells why the edge stops.
+      if (asked > longest) state.say(stopMessage);
     },
     finish() {
       host.guide(null);
