@@ -136,9 +136,15 @@ describe('a layout preset applied, and the look saved again', () => {
       28,
       '#0c1220',
     ]);
+    // The parts of the project as it would look with the Showcase scenes.
+    const parts = currentParts({
+      project: { ...base, scenes: showcase.scenes },
+      prefs: DEFAULT_PREFS,
+      skinName: null,
+    });
     const next = {
       ...base,
-      ...projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()),
+      ...projectFromParts(parts, base, DEFAULT_PREFS, newState(base).editContext()),
     };
     // The flat templates' values, and the play's picture as it was.
     const pictures = picturesOf(next.timeline);
