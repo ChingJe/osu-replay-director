@@ -684,7 +684,7 @@ describe('reading layout preset JSON', () => {
 
   it('refuses the time line part of an older format by its fields', () => {
     const older = sampleLayoutPreset() as unknown as { parts: Record<string, unknown> };
-    // The rules of a new time line before the tracks and the transitions: a flat list of lengths.
+    // The rules of a new time line before the tracks: a flat list of lengths.
     older.parts.timeline = { introSeconds: 5, outroSeconds: 9, failureStyle: 'freeze' };
     expect(read(older)).toEqual({
       error: expect.stringMatching(/^parts\.timeline must be an object with the fields/),

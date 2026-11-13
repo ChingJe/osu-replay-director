@@ -17,7 +17,7 @@ function random(seed: number): () => number {
   };
 }
 
-/** A group of three tracks with clips of every sort, some animated, some disabled, with transitions. */
+/** A group of three tracks with clips of every sort, some animated, some disabled. */
 function randomGroup(seed: number) {
   const r = random(seed);
   const pick = (low: number, high: number) => low + Math.floor(r() * (high - low + 1));

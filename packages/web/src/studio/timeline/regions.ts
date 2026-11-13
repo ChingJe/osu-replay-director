@@ -64,7 +64,10 @@ function union(spans: readonly Span[]): Span[] {
   return merged;
 }
 
-/** Where nothing is drawn in `[0, end)`: no picture clip on a track that draws. */
+/**
+ * Where nothing is drawn in `[0, end)`: no card, play or failure effect on a track that draws. A
+ * background clip does not count: it may have no picture to draw.
+ */
 export function blackRegions(timeline: Readonly<EditTimeline>, end: number): Span[] {
   const off = new Set(
     timeline.groups.filter((g) => g.kind === 'video' && g.disabled).map((g) => g.id),
@@ -74,7 +77,9 @@ export function blackRegions(timeline: Readonly<EditTimeline>, end: number): Spa
       track.disabled || (track.group !== null && off.has(track.group))
         ? []
         : track.clips
-            .filter((clip) => !clip.disabled && clip.kind !== 'element')
+            .filter(
+              (clip) => !clip.disabled && clip.kind !== 'element' && clip.kind !== 'background',
+            )
             .map((clip) => ({ start: clip.start, end: clipEnd(clip, timeline.clockRate) })),
     ),
   );

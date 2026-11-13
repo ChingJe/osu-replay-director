@@ -76,7 +76,7 @@
   background: #26292b;
 }
 .tl-clip--bg {
-  --clip: #b39ad0;
+  --clip: var(--color-group-background);
   background: #2a2533;
 }
 .tl-clip--scene {

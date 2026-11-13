@@ -137,7 +137,12 @@ function overlapNote(
 function followsRow(ctx: PanelContext, place: Extract<ClipPlace, { kind: 'video' }>): HTMLElement {
   const { state } = ctx;
   const clip = place.clip;
-  const tracks = state.timeline.video.filter((track) => track.id !== place.track.id);
+  // A track of backgrounds has no picture of a play or a card for an element to follow.
+  const tracks = state.timeline.video.filter(
+    (track) =>
+      track.id !== place.track.id &&
+      !(track.clips.length > 0 && track.clips.every((entry) => entry.kind === 'background')),
+  );
   return formRow(
     'Follows',
     new Select<string>({

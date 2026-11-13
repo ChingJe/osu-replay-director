@@ -95,6 +95,15 @@ describe('the stretches of the video', () => {
     expect(blackRegions(timeline, end)[0]!.start).toBeGreaterThan(0);
     expect(multiPlayRegions(timeline)).toEqual([]);
   });
+
+  it('count a background clip as drawing nothing: its beatmap may have no picture', () => {
+    const bare = structuredClone(timeline);
+    const cards = bare.video.find((track) => track.id === 'main')!;
+    const gone = cards.clips.find((clip) => clip.kind === 'scene')!;
+    cards.clips.splice(cards.clips.indexOf(gone), 1);
+    // The card is gone but the background under it is still there: that time is black.
+    expect(blackRegions(bare, 20_000)).toEqual([{ start: gone.start, end: gone.start + 5000 }]);
+  });
 });
 
 describe('snapping an edge', () => {

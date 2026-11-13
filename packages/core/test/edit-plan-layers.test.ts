@@ -30,7 +30,7 @@ describe('framePlanAt: one track', () => {
     }),
   );
 
-  it('draws a card at its time into the card, which includes the time skipped on entering', () => {
+  it('draws a card at its time into the card', () => {
     const [layer] = layersAt(value, 1000);
     expect(layer).toMatchObject({
       kind: 'scene',

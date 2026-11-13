@@ -176,7 +176,7 @@ export function lookOf(timeline: EditTimeline, clipId: string, t: number): Look 
   return { centre, scale, rotation, opacity };
 }
 
-/** The video times to compare a clip at: every frame of its span (transition windows included). */
+/** The video times to compare a clip at: every frame of its span. */
 export function framesOfClip(timeline: EditTimeline, clipId: string): number[] {
   const track = timeline.video.find((candidate) =>
     candidate.clips.some((clip) => clip.id === clipId),

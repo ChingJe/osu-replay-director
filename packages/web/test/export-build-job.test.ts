@@ -166,7 +166,7 @@ describe('buildExportJob', () => {
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
     expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}', range: null });
-    // The time line keeps exactly the parts the project kept, each with its transition.
+    // The time line keeps exactly the parts the project kept.
     const kept = job.timeline.video
       .find((track) => track.id === 'main')!
       .clips.flatMap((clip) => (clip.kind === 'gameplay' ? [[clip.inPoint, clip.outPoint]] : []));

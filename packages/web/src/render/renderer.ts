@@ -551,7 +551,7 @@ export class GameRenderer {
   }
 
   /**
-   * The PixiJS renderer, for the export to draw its own layers (scenes, transitions) with the
+   * The PixiJS renderer, for the export to draw its own layers (the scenes) with the
    * same WebGL context.
    */
   get pixiRenderer(): WebGLRenderer {
