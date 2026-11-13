@@ -56,7 +56,11 @@ import type { ToastKind } from '../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { removeUnusedAssets } from '../project/asset-keep.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
-import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
+import {
+  layoutPresetFallbacks,
+  layoutPresetLook,
+  timelineWithCardBackgrounds,
+} from '../project/project.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -404,7 +408,12 @@ export class LayoutsTab {
   private applyBuiltin(id: string, name: string): void {
     const look = layoutPresetLook(id);
     if (look === null) return;
-    this.config.state.commit({ ...look, layoutPresetId: id, edited: false }, `Apply ${name}`);
+    // The background clips under the cards start as the preset's card templates say.
+    const timeline = timelineWithCardBackgrounds(this.config.state.project.timeline, look.scenes);
+    this.config.state.commit(
+      { ...look, timeline, layoutPresetId: id, edited: false },
+      `Apply ${name}`,
+    );
     rememberLayoutPreset({ id, name });
     // Elements in styles this version does not draw yet are said so, not hidden.
     const fallbacks = layoutPresetFallbacks(id);

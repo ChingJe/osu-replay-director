@@ -28,7 +28,6 @@ import {
   applyTimelineRules,
   reconcileElementClips,
   timelineRulesOf,
-  withCardBackgrounds,
   withCategoryFolders,
   withLayoutPresetTracks,
   withoutLayoutPresetTracks,
@@ -38,7 +37,7 @@ import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
-import { cardBackgroundLooks, layingNotes } from '../project/project.ts';
+import { layingNotes, timelineWithCardBackgrounds } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
@@ -179,8 +178,7 @@ export function projectFromParts(
     change.scenes = projectScenesOf(parts.scenes);
     // The cards' backgrounds are clips: they start with what the new card templates say, as a
     // new project in this style has them.
-    const seeded = withCardBackgrounds(timeline, cardBackgroundLooks(change.scenes));
-    if (!sameData(seeded, timeline)) timeline = seeded;
+    timeline = timelineWithCardBackgrounds(timeline, change.scenes);
   }
   if (timeline !== project.timeline) change.timeline = timeline;
   return change;

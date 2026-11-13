@@ -32,6 +32,7 @@ import {
   readExportLoudness,
   resolveLayout,
   resolveSceneLooks,
+  sameData,
   sceneChoices,
   templateDesign,
 } from '@ord/core';
@@ -54,6 +55,7 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
+  withCardBackgrounds,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -429,6 +431,18 @@ export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, Ba
     beatmapCard: card('beatmapCard'),
     results: card('results'),
   };
+}
+
+/**
+ * `timeline` with the background clips under its cards set from the card templates of `scenes`
+ * (what a new project in that look has); the same timeline when they are so already.
+ */
+export function timelineWithCardBackgrounds(
+  timeline: EditTimeline,
+  scenes: ProjectScenes,
+): EditTimeline {
+  const seeded = withCardBackgrounds(timeline, cardBackgroundLooks(scenes));
+  return sameData(seeded, timeline) ? timeline : seeded;
 }
 
 /** The background clips of a new time line start as the cards' templates and the player's dimming say. */

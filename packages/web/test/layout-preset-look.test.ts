@@ -25,7 +25,11 @@ import {
   layoutPresetSavedTo,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { settingsScenes } from '../src/project/project.ts';
+import {
+  layoutPresetLook,
+  settingsScenes,
+  timelineWithCardBackgrounds,
+} from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
@@ -160,6 +164,18 @@ describe('a layout preset applied, and the look saved again', () => {
     const only = { layout: structuredClone(showcase.layout) };
     const kept = projectFromParts(only, base, DEFAULT_PREFS, newState(base).editContext());
     expect(picturesOf(kept.timeline ?? base.timeline)).toEqual(picturesOf(base.timeline));
+  });
+
+  it('sets the card backgrounds for a built-in preset the studio applies by its look', () => {
+    const base = project();
+    const look = layoutPresetLook('builtin:showcase')!;
+    const timeline = timelineWithCardBackgrounds(base.timeline, look.scenes);
+    const player = timeline.video
+      .find((track) => track.id === 'background')!
+      .clips.find((clip) => clip.id === 'background-player-card');
+    expect(player).toMatchObject({ dim: 0.82, blur: 32, colour: '#0c0c0e' });
+    // Nothing to change: the same timeline comes back.
+    expect(timelineWithCardBackgrounds(timeline, look.scenes)).toBe(timeline);
   });
 
   it('puts the element tracks back in their folders when a layout preset with tracks is applied', () => {
