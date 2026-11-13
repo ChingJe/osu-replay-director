@@ -174,13 +174,15 @@ function keyCell(ctx: SettingsContext, entry: ShortcutEntry, conflicting: boolea
   }
   const id = entry.id;
   const recording = edit.recording === id;
+  // A row can have no key at all (the Resolve set has none for cutting all tracks).
+  const keys = entry.labels.length === 0 ? 'No key' : entry.labels.join(' / ');
   const button = el('button', {
     class: `setting-key${recording ? ' is-recording' : ''}${conflicting ? ' is-conflict' : ''}`,
-    text: recording ? 'Press a key…' : entry.labels.join(' / '),
+    text: recording ? 'Press a key…' : keys,
     attrs: {
       type: 'button',
       'data-shortcut-key': id,
-      'aria-label': `${entry.text}: ${entry.labels.join(' / ')}. Change`,
+      'aria-label': `${entry.text}: ${keys}. Change`,
     },
   });
   button.addEventListener('click', () => record(ctx, id));

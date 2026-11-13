@@ -150,9 +150,9 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       if (on) trackOn(track);
     };
 
-    /** Whether the partner of a clip is saved too (else its link is dropped). */
+    /** Whether another clip of a clip's link is saved too (else its link is dropped). */
     const partnerSaved = (clip: SavableClip): boolean =>
-      clip.partner !== null && clips.has(clip.partner.id);
+      clip.partners.some((partner) => clips.has(partner.id));
 
     const treeRows: HTMLElement[] = [];
     for (const entry of input.entries) {
@@ -229,8 +229,9 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
             clipBox.disabled = blocked;
             cell.classList.toggle('is-off', !clipBox.checked);
             partner.replaceChildren();
-            if (clip.partner !== null) {
-              partner.append(`↔ ${clip.partner.name}`);
+            if (clip.partners.length > 0) {
+              const [first, ...more] = clip.partners;
+              partner.append(`↔ ${first!.name}${more.length > 0 ? ` +${more.length}` : ''}`);
               if (clipBox.checked && !partnerSaved(clip)) {
                 partner.append(
                   el('span', {

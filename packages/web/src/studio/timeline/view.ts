@@ -5,15 +5,15 @@
  * what the nodes say (`data-*`) and edit through the studio state.
  */
 
-import { linkOffset, linkedPartners, unseenSpans } from '@ord/core/edit';
-import type { AudioClip, EditTimeline, ElementClip, Group, Unit, VideoClip } from '@ord/core/edit';
+import { linkedPartners, unseenSpans } from '@ord/core/edit';
+import type { AudioClip, ElementClip, Group, Unit, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { clipMedia } from '../media/media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
 import { clipName, clipTag } from './labels.ts';
-import { formatLength, formatOffset, formatTick } from '../../ui/time-format.ts';
+import { formatLength, formatTick } from '../../ui/time-format.ts';
 import { audioDecor } from './audio-view.ts';
 import { pictureFadeDecor } from './fade-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
@@ -75,18 +75,6 @@ function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
   }
 }
 
-/** The offset badge text of each clip out of sync with its partner. */
-function offsetsOf(timeline: Readonly<EditTimeline>, frameMs: number): Map<string, number> {
-  const offsets = new Map<string, number>();
-  for (const link of timeline.links) {
-    const offset = linkOffset(timeline, link.id);
-    if (Math.abs(offset) < frameMs / 2) continue;
-    offsets.set(link.video, offset);
-    offsets.set(link.audio, -offset);
-  }
-  return offsets;
-}
-
 /** The stretches of an element clip its element cannot be seen in (the skip button outside the intro…), as dimmed nodes. */
 function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement[] {
   const { axis, timeline } = model;
@@ -114,7 +102,6 @@ function clipNode(
   clip: Readonly<VideoClip | AudioClip>,
   context: {
     partners: Set<string>;
-    offsets: Map<string, number>;
     locked: boolean;
     /** The clips a transition sits on: their trim edges shrink, so its block can be reached. */
     transitioned: Set<string>;
@@ -191,16 +178,6 @@ function clipNode(
     node.prepend(shade!);
     node.append(...handles);
   }
-  const offset = context.offsets.get(clip.id);
-  if (offset !== undefined) {
-    node.append(
-      el('span', {
-        class: 'tl-offset',
-        text: formatOffset(offset),
-        attrs: { 'data-tip': 'Out of sync with its linked clip' },
-      }),
-    );
-  }
   node.title = `${name} · ${formatLength(end - clip.start)}`;
   return node;
 }
@@ -245,7 +222,6 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   lane.dataset.locked = String(track.locked || (row.group?.locked ?? false));
   lane.append(...gapNodes(model, track));
   const partners = linkedPartners(model.timeline, model.selection.clips);
-  const offsets = offsetsOf(model.timeline, model.frameMs);
   const locked = track.locked || (row.group?.locked ?? false);
   const transitioned = new Set<string>();
   if (track.kind === 'video') {
@@ -255,7 +231,7 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
     }
   }
   for (const clip of track.clips) {
-    lane.append(clipNode(model, clip, { partners, offsets, locked, transitioned }));
+    lane.append(clipNode(model, clip, { partners, locked, transitioned }));
   }
   if (track.kind === 'video') {
     lane.append(

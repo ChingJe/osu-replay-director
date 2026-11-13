@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { timelineEnd } from '@ord/core/edit';
+import { linkOf, timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -15,6 +15,7 @@ import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import {
+  cutAllTracks,
   deleteSelection,
   groupSelection,
   nudgeSelection,
@@ -25,6 +26,7 @@ import {
   ungroupSelection,
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame, zoomAnchorX, zoomRange } from './axis.ts';
+import { CutLines } from './cut-lines.ts';
 import type { Reveal } from './follow.ts';
 import type { PanelTabs } from './panel-tabs.ts';
 import type { PanelView } from './panel-tabs.ts';
@@ -131,6 +133,10 @@ export class StudioTimeline {
   private zones = false;
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
+  /** The line across the unlocked tracks the razor shows with Shift. */
+  private readonly cutLines = new CutLines();
+  /** Where the pointer last was over the grid (Shift going down or up redraws the razor's line). */
+  private lastHover: { x: number; target: HTMLElement } | null = null;
   /** The video times the ruler was drawn for. */
   private rulerSpan: Span = { start: 0, end: 0 };
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
@@ -194,6 +200,19 @@ export class StudioTimeline {
     this.menus = parts.menus;
     this.waveStore = parts.waveStore;
     this.cleanup = parts.cleanup;
+    // Shift going down or up changes what the razor's line crosses, with the pointer still.
+    const shiftChanged = (event: KeyboardEvent): void => {
+      if (event.key === 'Shift') this.drawRazorLine(event.type === 'keydown');
+    };
+    window.addEventListener('keydown', shiftChanged, { signal: this.cleanup.signal });
+    window.addEventListener('keyup', shiftChanged, { signal: this.cleanup.signal });
+    this.grid.addEventListener(
+      'pointerleave',
+      () => {
+        this.lastHover = null;
+      },
+      { signal: this.cleanup.signal },
+    );
   }
 
   // ---- State of the view ----------------------------------------------------------------
@@ -375,18 +394,35 @@ export class StudioTimeline {
   private showGuide(ms: number | null): void {
     this.guideLine.hidden = ms === null;
     if (ms !== null) this.guideLine.style.left = `${HEAD_W + AXIS_PAD + ms * this.pxPerMs}px`;
+    if (ms === null) this.cutLines.hide();
   }
 
-  /** With the razor, a dashed line shows where a click would cut (snapped as the cut is). */
+  /**
+   * With the razor, a line shows where a click would cut (snapped as the cut is): across the clip
+   * under the pointer, or, with Shift, across every unlocked track.
+   */
   private hoverRazor(event: PointerEvent): void {
-    if (!this.razor || this.drag !== null) return;
-    if (!(event.target as HTMLElement).closest('.tl-clip, .tl-unit')) {
+    this.lastHover = { x: event.clientX, target: event.target as HTMLElement };
+    this.drawRazorLine(event.shiftKey);
+  }
+
+  /** Draws the razor's line for the last place the pointer was at; `all`: Shift is held. */
+  private drawRazorLine(all: boolean): void {
+    const hover = this.lastHover;
+    if (!this.razor || this.drag !== null || hover === null) return;
+    const lanes = hover.target.closest('.tl-lane[data-lane-kind]') !== null;
+    if (all ? !lanes : hover.target.closest('.tl-clip, .tl-unit') === null) {
       this.showGuide(null);
       return;
     }
-    this.showGuide(
-      snapAt(this.pointer, event.clientX, event.shiftKey, undefined, this.hoverTargets),
-    );
+    const ms = snapAt(this.pointer, hover.x, false, undefined, this.hoverTargets);
+    if (!all) {
+      this.cutLines.hide();
+      this.showGuide(ms);
+      return;
+    }
+    this.guideLine.hidden = true;
+    this.cutLines.show(this.grid, HEAD_W + AXIS_PAD + ms * this.pxPerMs);
   }
 
   // ---- Drawing --------------------------------------------------------------------------
@@ -489,7 +525,13 @@ export class StudioTimeline {
     this.hoverTargets.clear();
     const rows = renderRows(model);
     keepRows(rows, this.grid);
-    placeChildren(this.grid, [...rows, this.playheadView.line, this.guideLine, this.dropLine]);
+    placeChildren(this.grid, [
+      ...rows,
+      this.playheadView.line,
+      this.guideLine,
+      this.cutLines.element,
+      this.dropLine,
+    ]);
     this.rendering = false;
     this.playheadView.place();
     this.order.update();
@@ -510,11 +552,10 @@ export class StudioTimeline {
   private updateTools(): void {
     const { timeline, selected } = this.config.state;
     const clips = selected.unit ?? selected.clips;
-    const linked = timeline.links.some(
-      (link) => clips.includes(link.video) || clips.includes(link.audio),
-    );
+    // Ctrl+L unlinks when some selected clip is linked, and links otherwise.
+    const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
     const label = this.buttons.get('link')!.querySelector('span')!;
-    label.textContent = linked && clips.length === 1 ? 'Unlink' : 'Link';
+    label.textContent = linked ? 'Unlink' : 'Link';
   }
 
   updateStatus(): void {
@@ -615,6 +656,9 @@ export class StudioTimeline {
         return true;
       case 'split':
         splitSelection(state, onFrame(this.playhead, this.config.frameMs()), alone);
+        return true;
+      case 'splitAll':
+        cutAllTracks(state, onFrame(this.playhead, this.config.frameMs()));
         return true;
       case 'delete': {
         const transition = state.selected.transition;

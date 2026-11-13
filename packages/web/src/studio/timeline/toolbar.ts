@@ -2,7 +2,7 @@
  * The timeline's toolbar, on one line: each button is an icon (with its name and key in the tip)
  * and, when there is room, its name beside it. When the line is too narrow the names go first,
  * then the less used buttons move into the "⋯" menu, one by one: Draw order,
- * Into sync, Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
+ * Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
  * Redo, Split, Snap and the zoom always stay. The video's length is at the right end. The menu
  * also has the height of the tracks (compact or regular).
  */
@@ -22,7 +22,6 @@ export interface ToolbarHandlers {
   snap(): void;
   loop(): void;
   link(): void;
-  sync(): void;
   group(): void;
   ungroup(): void;
   zoomOut(): void;
@@ -137,7 +136,7 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     make(
       'razor-tool',
       'Razor',
-      'Razor tool: click a clip to split it',
+      'Razor tool: click a clip to split it (Shift: cut every unlocked track)',
       'scissors',
       'studio.razorTool',
       handlers.razor,
@@ -161,20 +160,11 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     make(
       'link',
       'Link',
-      'Link the selected video and audio clips, or unlink the selected clip',
+      'Link the selected clips (video and audio, any number), or take them out of their links',
       'link',
       'studio.link',
       handlers.link,
       { order: 7 },
-    ),
-    make(
-      'sync',
-      'Into sync',
-      'Move into sync: the sound moves to match the picture',
-      'refresh-cw',
-      null,
-      handlers.sync,
-      { order: 3 },
     ),
     make('group', 'Group', 'Group the selected tracks', 'folder', 'studio.group', handlers.group, {
       order: 6,

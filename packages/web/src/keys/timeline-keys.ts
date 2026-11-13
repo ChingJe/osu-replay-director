@@ -28,6 +28,7 @@ export const KEYMAP_LABELS: Readonly<Record<KeymapPreset, string>> = {
 export type TimelineAction =
   | { readonly type: 'tool'; readonly tool: 'select' | 'razor' }
   | { readonly type: 'split' }
+  | { readonly type: 'splitAll' }
   | { readonly type: 'delete'; readonly ripple: boolean }
   | { readonly type: 'toggleEnabled' }
   | { readonly type: 'nudge'; readonly frames: 1 | -1 }
@@ -97,10 +98,18 @@ const ROWS: readonly TimelineRow[] = [
   },
   {
     id: 'studio.split',
-    text: 'Split the selected clips at the playhead (Alt: only this side of a link)',
+    text: 'Split the selected clips at the playhead (Alt: only this side of a link); with nothing selected, cut every unlocked track',
     action: { type: 'split' },
     premiere: [k('C+KeyK')],
     resolve: [k('C+Backslash'), k('C+KeyB')],
+  },
+  {
+    // Resolve has no key of its own: its Split with nothing selected cuts every unlocked track.
+    id: 'studio.splitAll',
+    text: 'Cut every unlocked track at the playhead',
+    action: { type: 'splitAll' },
+    premiere: [k('C+S+KeyK')],
+    resolve: [],
   },
   {
     id: 'studio.delete',
@@ -251,7 +260,7 @@ const ROWS: readonly TimelineRow[] = [
   },
   {
     id: 'studio.link',
-    text: 'Link / unlink the selected video and audio clips',
+    text: 'Link the selected clips, or take them out of their links',
     action: { type: 'link' },
     premiere: [k('C+KeyL')],
     resolve: [k('C+A+KeyL')],

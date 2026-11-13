@@ -77,6 +77,23 @@
 .tl-grid input {
   user-select: text;
 }
+/* The razor's line with Shift: one segment across each unlocked track's lane. */
+.tl-cutlines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tl-cutline {
+  position: absolute;
+  /* Over the lanes, under the sticky track headers (z-index 4). */
+  z-index: 3;
+  width: 1px;
+  background: var(--color-warning);
+  pointer-events: none;
+}
 .tl-row {
   display: flex;
   position: relative;

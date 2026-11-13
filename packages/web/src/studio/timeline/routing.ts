@@ -5,11 +5,11 @@
  * timeline the drag that follows.
  */
 
-import { clipDuration, clipPlaces, unitsOf } from '@ord/core/edit';
+import { clipDuration, clipPlaces, linkedPartners, unitsOf } from '@ord/core/edit';
 import type { Unit } from '@ord/core/edit';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { crossing } from './actions.ts';
+import { crossing, cutAllTracks } from './actions.ts';
 import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { fadeDrag, fadeField } from './fade-drag.ts';
@@ -126,6 +126,11 @@ export class PointerRouter {
           group !== undefined,
         ),
       );
+      return;
+    }
+    if (this.host.razor() && event.shiftKey && target.closest('.tl-lane[data-lane-kind]')) {
+      // Shift with the razor cuts every unlocked track at the pointer (snapped as the razor is).
+      cutAllTracks(state, snapAt(pointer, event.clientX, false));
       return;
     }
     const unitNode = target.closest<HTMLElement>('.tl-unit');
@@ -333,7 +338,7 @@ export class PointerRouter {
     }
     state.select({ groups: [group], unit: unit.clips });
     if (this.host.razor()) {
-      const at = snapAt(pointer, event.clientX, event.shiftKey);
+      const at = snapAt(pointer, event.clientX, false);
       const clips = crossing(state.timeline, unit.clips, at);
       if (clips.length === 0) state.say('The cut is not inside the unit’s clips');
       else state.edit({ op: 'split', clips, at, alone: false });
@@ -355,22 +360,26 @@ export class PointerRouter {
     const { state, pointer } = this.host;
     const id = node.dataset.clip!;
     if (this.host.razor()) {
-      const at = snapAt(pointer, event.clientX, event.shiftKey);
+      const at = snapAt(pointer, event.clientX, false);
       state.select({ clips: [id] });
       state.edit({ op: 'split', clips: [id], at, alone });
       return;
     }
     const edge = edgeOf(event.target as HTMLElement);
     const current = state.selected.clips;
+    // A linked clip is selected with the clips it is linked to (Alt: it alone).
+    const together = alone ? [id] : [id, ...linkedPartners(state.timeline, [id])];
     let clips: string[];
     if (additive) {
-      clips = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
+      clips = current.includes(id)
+        ? current.filter((entry) => !together.includes(entry))
+        : [...new Set([...current, ...together])];
       state.select({ clips });
       if (!clips.includes(id)) return;
-    } else if (current.includes(id) && current.length > 1 && edge === undefined) {
+    } else if (!alone && current.includes(id) && current.length > 1 && edge === undefined) {
       clips = [...current];
     } else {
-      clips = [id];
+      clips = together;
       state.select({ clips });
     }
     const place = clipPlaces(state.timeline).get(id)?.clip;
@@ -381,7 +390,13 @@ export class PointerRouter {
       this.host.setDrag(trimDrag(pointer, event, [id], edge, from, true, alone));
       return;
     }
-    this.host.setDrag(moveDrag(pointer, event, id, clips, alone, true));
+    // A selection that is just this clip's link is dragged as the clip (its link follows it, and it
+    // may change track); a selection of more is dragged as it is.
+    const justThisLink =
+      !alone &&
+      clips.length === together.length &&
+      together.every((entry) => clips.includes(entry));
+    this.host.setDrag(moveDrag(pointer, event, id, justThisLink ? [id] : clips, alone, true));
   }
 
   private headDown(head: HTMLElement, additive: boolean): void {

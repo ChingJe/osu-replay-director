@@ -10,7 +10,7 @@ import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../ui/timeline-drag.ts';
-import { moveIntoSync, splitSelection, toggleLink, ungroupSelection } from './actions.ts';
+import { splitSelection, toggleLink, ungroupSelection } from './actions.ts';
 import { onFrame } from './axis.ts';
 import { PanelTabs } from './panel-tabs.ts';
 import type { PanelView } from './panel-tabs.ts';
@@ -241,7 +241,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
       snap: () => hooks.setSnap(!hooks.snapping()),
       loop: () => config.loop.toggle(),
       link: () => toggleLink(state),
-      sync: () => moveIntoSync(state),
       group: () => void hooks.run({ type: 'group' }, false),
       ungroup: () => ungroupSelection(state),
       zoomOut: () => hooks.zoomBy(0.8),

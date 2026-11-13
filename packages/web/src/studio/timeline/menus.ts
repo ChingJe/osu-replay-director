@@ -3,13 +3,13 @@
  * lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
-import { clipPlaces } from '@ord/core/edit';
+import { clipPlaces, linkedPartners, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import {
   deleteSelection,
   groupSelection,
-  moveIntoSync,
+  linkSelection,
   selectedClips,
   toggleCollapse,
   toggleEnabled,
@@ -39,10 +39,13 @@ const item = (
 /** The menu of the clip `id` (selected first when it is not selected). */
 export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
-  if (!state.selected.clips.includes(id)) state.select({ clips: [id] });
   const timeline = state.timeline;
+  // A clip that is not selected is selected with the clips it is linked to, as a click does.
+  if (!state.selected.clips.includes(id)) {
+    state.select({ clips: [id, ...linkedPartners(timeline, [id])] });
+  }
   const clips = selectedClips(state.selected);
-  const linked = timeline.links.some((l) => clips.includes(l.video) || clips.includes(l.audio));
+  const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
   const places = clipPlaces(timeline);
   const allOff = clips.every((c) => places.get(c)?.clip.disabled === true);
   return [
@@ -57,8 +60,8 @@ export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
     item('ripple', 'Ripple delete', 'trash-2', () => deleteSelection(state, true, false), {
       danger: true,
     }),
+    item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
-    item('sync', 'Move into sync', 'link', () => moveIntoSync(state), { disabled: !linked }),
   ];
 }
 

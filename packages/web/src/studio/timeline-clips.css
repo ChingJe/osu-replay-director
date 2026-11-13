@@ -168,16 +168,6 @@
   color: var(--clip, var(--color-text-3));
   font: 700 9px/1 var(--font-mono);
 }
-.tl-offset {
-  position: absolute;
-  right: 4px;
-  bottom: 1px;
-  padding: 0 3px;
-  border-radius: 2px;
-  background: rgba(242, 184, 75, 0.9);
-  color: #000;
-  font: 700 9.5px/13px var(--font-mono);
-}
 .tl-edge {
   position: absolute;
   top: 0;

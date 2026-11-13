@@ -115,8 +115,9 @@ export function currentConflicts(overrides: ShortcutOverrides): ShortcutEntry[][
   const groups: ShortcutEntry[][] = [];
   const seen = new Set<string>();
   for (const entry of shortcutEntries(overrides)) {
-    if (entry.id === null || seen.has(entry.id)) continue;
-    const others = chordConflicts(entry.id, entry.chords[0]!, overrides);
+    // A row with no key (the Resolve set has none for cutting all tracks) clashes with nothing.
+    if (entry.id === null || seen.has(entry.id) || entry.chords[0] === undefined) continue;
+    const others = chordConflicts(entry.id, entry.chords[0], overrides);
     if (others.length === 0) continue;
     for (const other of others) if (other.id !== null) seen.add(other.id);
     seen.add(entry.id);
@@ -152,8 +153,9 @@ export function rebindShortcut(
   const before = shortcutEntries(overrides).find((entry) => entry.id === id);
   if (before === undefined) return overrides;
   let next = withChord(overrides, id, chord, defaults);
-  if (mode === 'swap') {
-    const old = before.chords[0]!;
+  // A row with no key has none to hand over, so a swap with it is a `keep`.
+  const old = before.chords[0];
+  if (mode === 'swap' && old !== undefined) {
     for (const other of chordConflicts(id, chord, overrides)) {
       if (other.id !== null) next = withChord(next, other.id, old, defaults);
     }

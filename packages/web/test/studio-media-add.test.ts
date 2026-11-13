@@ -135,7 +135,9 @@ describe('adding a library file to the time line', () => {
       const sound = sounds.find((c) => c.kind === 'media' && c.source.kind === 'element');
       expect(sound).toMatchObject({ start: 2500, duration: clips[0]!.duration, inPoint: 0 });
       expect(
-        state.timeline.links.some((l) => l.video === clips[0]!.id && l.audio === sound!.id),
+        state.timeline.links.some(
+          (l) => l.clips.includes(clips[0]!.id) && l.clips.includes(sound!.id),
+        ),
       ).toBe(true);
       // One step takes the element, the clip, the sound and the link back.
       expect(state.undo()).not.toBeNull();
@@ -169,7 +171,9 @@ describe('adding a library file to the time line', () => {
       await add(state);
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       expect(element.options.audio).toBe('muted');
-      expect(state.timeline.links.some((link) => link.video.startsWith('element'))).toBe(false);
+      expect(
+        state.timeline.links.some((link) => link.clips.some((id) => id.startsWith('element'))),
+      ).toBe(false);
       expect(state.status).toContain('muted');
     });
 

@@ -5,7 +5,7 @@
  * curve, and Ungroup; a unit's range, its clips and their partners, and its deletion.
  */
 
-import { clipEnd, clipPlaces } from '@ord/core/edit';
+import { clipEnd, clipPlaces, linkedPartners } from '@ord/core/edit';
 import type { Group } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -250,13 +250,7 @@ export function unitPanel(ctx: PanelContext, clips: readonly string[]): HTMLElem
       ),
     );
   }
-  const partners = state.timeline.links.flatMap((link) =>
-    clips.includes(link.video) && !clips.includes(link.audio)
-      ? [link.audio]
-      : clips.includes(link.audio) && !clips.includes(link.video)
-        ? [link.video]
-        : [],
-  );
+  const partners = [...linkedPartners(state.timeline, clips)];
   if (partners.length > 0) {
     rows.push(section('Linked clips that move with it'));
     for (const id of partners) {

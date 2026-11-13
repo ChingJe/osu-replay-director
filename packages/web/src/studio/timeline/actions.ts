@@ -1,12 +1,12 @@
 /**
  * The edits the timeline's buttons and keys make of the selection: split at the playhead, delete,
- * ripple delete, enable and disable, nudge, link and unlink, group and ungroup, collapse and
+ * ripple delete, cut all tracks, enable and disable, nudge, link and unlink, group and ungroup, collapse and
  * expand. Each turns what is selected into one `TimelineEdit` (or says in the status line why
  * nothing can be done) and applies it through the studio state. `alone` is the Alt key: the edit
  * leaves the linked partners out.
  */
 
-import { clipDuration, clipPlaces } from '@ord/core/edit';
+import { clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
 
@@ -32,11 +32,19 @@ export function crossing(
   });
 }
 
-/** Splits the selected clips (and what they are linked to) at video time `at`. */
+/** Cuts every unlocked track at video time `at` (what cannot be cut is left whole, and said). */
+export function cutAllTracks(state: StudioState, at: number): void {
+  state.edit({ op: 'splitAll', at });
+}
+
+/**
+ * Splits the selected clips (and what they are linked to) at video time `at`; with nothing
+ * selected, every unlocked track is cut there.
+ */
 export function splitSelection(state: StudioState, at: number, alone: boolean): void {
   const clips = selectedClips(state.selected);
   if (clips.length === 0) {
-    state.say('Select a clip to split');
+    cutAllTracks(state, at);
     return;
   }
   const across = crossing(state.timeline, clips, at);
@@ -93,60 +101,40 @@ export function nudgeSelection(state: StudioState, frames: 1 | -1, alone: boolea
   state.edit({ op: 'nudge', clips, frames, alone: state.selected.unit !== null ? false : alone });
 }
 
-/** The selected video clip and audio clip that Link works on; null with the reason. */
-function linkable(
-  timeline: Readonly<EditTimeline>,
-  clips: readonly string[],
-): { video: string; audio: string } | string {
-  const places = clipPlaces(timeline);
-  const video = clips.filter((id) => places.get(id)?.kind === 'video');
-  const audio = clips.filter((id) => places.get(id)?.kind === 'audio');
-  if (video.length !== 1 || audio.length !== 1 || clips.length !== 2) {
-    return 'Select exactly one video clip and one audio clip to link them.';
-  }
-  return { video: video[0]!, audio: audio[0]! };
-}
-
-/** Link: the selected pair is linked; Unlink: a linked clip loses its link. */
+/**
+ * Link and Unlink as one key (Ctrl+L): when some selected clip is linked the selected clips are
+ * taken out of their links; otherwise the selected clips, two or more, are linked together.
+ */
 export function toggleLink(state: StudioState): void {
-  const { timeline } = state;
-  const clips = selectedClips(state.selected);
-  const linked = timeline.links.find(
-    (link) => clips.includes(link.video) || clips.includes(link.audio),
-  );
-  if (linked !== undefined && clips.length > 0) {
-    // Both clips of the pair selected, or one of them: unlink.
-    if (clips.length === 1 || (clips.includes(linked.video) && clips.includes(linked.audio))) {
-      state.edit({ op: 'unlink', clip: linked.video });
-      return;
-    }
-  }
-  const pair = linkable(timeline, clips);
-  if (typeof pair === 'string') {
-    state.say(pair);
-    return;
-  }
-  state.edit({ op: 'link', video: pair.video, audio: pair.audio });
-}
-
-/** Unlink the selected clip. */
-export function unlinkSelection(state: StudioState): void {
-  const clips = selectedClips(state.selected);
-  const link = state.timeline.links.find(
-    (entry) => clips.includes(entry.video) || clips.includes(entry.audio),
-  );
-  if (link === undefined) state.say('The selected clip is not linked');
-  else state.edit({ op: 'unlink', clip: link.video });
-}
-
-/** Moves the audio side of the selected clips' links into sync. */
-export function moveIntoSync(state: StudioState): void {
   const clips = selectedClips(state.selected);
   if (clips.length === 0) {
-    state.say('Select a linked clip');
+    state.say('Select the clips to link');
     return;
   }
-  state.edit({ op: 'moveIntoSync', clips });
+  if (clips.some((id) => linkOf(state.timeline, id) !== undefined)) {
+    state.edit({ op: 'unlink', clips });
+  } else if (clips.length < 2) {
+    state.say('Select two or more clips to link them.');
+  } else {
+    state.edit({ op: 'link', clips });
+  }
+}
+
+/** Link the selected clips (two or more). */
+export function linkSelection(state: StudioState): void {
+  const clips = selectedClips(state.selected);
+  if (clips.length < 2) state.say('Select two or more clips to link them.');
+  else state.edit({ op: 'link', clips });
+}
+
+/** Take the selected clips out of their links. */
+export function unlinkSelection(state: StudioState): void {
+  const clips = selectedClips(state.selected);
+  if (clips.every((id) => linkOf(state.timeline, id) === undefined)) {
+    state.say('The selected clips are not linked');
+  } else {
+    state.edit({ op: 'unlink', clips });
+  }
 }
 
 /** The tracks Group works on: the headers selected, else the tracks of the clips selected. */

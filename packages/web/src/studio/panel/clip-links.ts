@@ -1,23 +1,22 @@
 /**
- * The panel's rows that tie a clip to the rest of the time line: the clip it is linked to (and
- * how far out of sync they are), the group its track is in, and, for a picture, its place in the
+ * The panel's rows that tie a clip to the rest of the time line: the clips it is linked to, the
+ * group its track is in, and, for a picture, its place in the
  * drawing order (the track's priority and the order it is drawn in).
  */
 
-import { clipPlaces, linkOffset } from '@ord/core/edit';
+import { clipPlaces, linkOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { clipName } from '../timeline/labels.ts';
-import { formatOffset } from '../../ui/time-format.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, note, section } from './parts.ts';
 import { priorityRow } from './priority-field.ts';
 
-/** The rows of the link of `clipId`: its partner, the offset, Unlink and Move into sync. */
+/** The rows of the link of `clipId`: the clips it is linked to, and Unlink. */
 export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
-  const { state, elements, frameMs } = ctx;
+  const { state, elements } = ctx;
   const timeline = state.timeline;
-  const link = timeline.links.find((entry) => entry.video === clipId || entry.audio === clipId);
+  const link = linkOf(timeline, clipId);
   const places = clipPlaces(timeline);
   const place = places.get(clipId);
   if (place === undefined) return [];
@@ -29,36 +28,21 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
       note(silent ? 'Silent — no linked sound.' : 'Not linked to another clip.'),
     ];
   }
-  const partner = places.get(link.video === clipId ? link.audio : link.video);
-  const offset = linkOffset(timeline, link.id) * (link.video === clipId ? 1 : -1);
-  const outOfSync = Math.abs(offset) >= frameMs / 2;
-  const rows: HTMLElement[] = [
+  const names = link.clips.flatMap((id) => {
+    const partner = id === clipId ? undefined : places.get(id);
+    if (partner === undefined) return [];
+    const track =
+      partner.track.name === '' ? trackLabel(partner.kind, partner.trackIndex) : partner.track.name;
+    return [`${clipName(partner.clip, elements)} (${track})`];
+  });
+  return [
     section('Link'),
     note(
-      `Linked to ${
-        partner === undefined
-          ? 'a clip'
-          : `${clipName(partner.clip, elements)} (${
-              partner.track.name === ''
-                ? trackLabel(partner.kind, partner.trackIndex)
-                : partner.track.name
-            })`
-      }${outOfSync ? `, out of sync by ${formatOffset(offset)}` : ', in sync'}. ` +
-        'Moving, trimming, splitting or deleting one does the same to the other; hold Alt to change only this clip.',
+      `Linked to ${names.join(', ')}. ` +
+        'Moving, trimming, splitting or deleting one does the same to the others; hold Alt to change only this clip.',
     ),
+    actions(button('Unlink', 'unlink', () => state.edit({ op: 'unlink', clips: [clipId] }))),
   ];
-  const buttons: HTMLElement[] = [
-    button('Unlink', 'unlink', () => state.edit({ op: 'unlink', clip: link.video })),
-  ];
-  if (outOfSync) {
-    buttons.unshift(
-      button('Move into sync', 'move-into-sync', () =>
-        state.edit({ op: 'moveIntoSync', clips: [clipId] }),
-      ),
-    );
-  }
-  rows.push(actions(...buttons));
-  return rows;
 }
 
 /** "In group Cam — select group" for a clip whose track is in a group; nothing otherwise. */

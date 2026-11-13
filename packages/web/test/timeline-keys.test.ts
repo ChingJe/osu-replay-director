@@ -45,21 +45,23 @@ afterEach(() => {
 });
 
 describe('the presets', () => {
-  it('have the same actions, each row with an unique studio.* id and at least one key', () => {
+  it('have the same actions, each row with an unique studio.* id and a key (Resolve has none for cutting all tracks)', () => {
     const [a, b] = KEYMAP_PRESETS.map((preset) => timelineShortcuts(preset));
     expect(a!.rows.map((row) => row.id)).toEqual(b!.rows.map((row) => row.id));
-    expect(
-      a!.rows.map((row) => new Set(row.bindings.map((x) => JSON.stringify(x.action))).size),
-    ).toEqual(b!.rows.map(() => 1));
+    const actionsOf = (table: typeof a) =>
+      table!.rows.map((row) => new Set(row.bindings.map((x) => JSON.stringify(x.action))).size);
+    expect(actionsOf(a)).toEqual(b!.rows.map(() => 1));
+    expect(actionsOf(b)).toEqual(b!.rows.map((row) => (row.id === 'studio.splitAll' ? 0 : 1)));
     const ids = a!.rows.map((row) => row.id!);
     expect(new Set(ids).size).toBe(ids.length);
     for (const table of [a!, b!]) {
       for (const row of table.rows) {
         expect(row.id).toMatch(/^studio\.[A-Za-z]+$/);
-        expect(row.bindings.length, row.id).toBeGreaterThan(0);
+        if (row.id !== 'studio.splitAll') expect(row.bindings.length, row.id).toBeGreaterThan(0);
         expect(row.scope).toBe('timeline');
       }
     }
+    expect(a!.rows.find((row) => row.id === 'studio.splitAll')!.bindings).toHaveLength(1);
   });
 
   it('give no key to two rows in either preset', () => {
@@ -254,6 +256,16 @@ describe('the mixer tab key', () => {
 describe('modifiers', () => {
   it('count ⌘ as Ctrl', () => {
     expect(actionOf('premiere', press('KeyK', { meta: true }))).toEqual({ type: 'split' });
+  });
+
+  it('cut every unlocked track with Ctrl+Shift+K in the Premiere set, and have no key of it in Resolve’s', () => {
+    expect(actionOf('premiere', press('KeyK', { ctrl: true, shift: true }))).toEqual({
+      type: 'splitAll',
+    });
+    expect(actionOf('resolve', press('KeyK', { ctrl: true, shift: true }))).toBeUndefined();
+    // The plain split is on its own key in both.
+    expect(actionOf('premiere', press('KeyK', { ctrl: true }))).toEqual({ type: 'split' });
+    expect(actionOf('resolve', press('Backslash', { ctrl: true }))).toEqual({ type: 'split' });
   });
 
   it('must match exactly: an extra Alt or a missing Ctrl does not', () => {

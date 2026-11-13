@@ -28,8 +28,3 @@ export function formatTick(ms: number, label: number): string {
 export function formatLength(ms: number): string {
   return Math.abs(ms) < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatSeconds(ms);
 }
-
-/** A signed offset, `+0.35 s`. */
-export function formatOffset(ms: number): string {
-  return `${ms >= 0 ? '+' : '−'}${(Math.abs(ms) / 1000).toFixed(2)} s`;
-}

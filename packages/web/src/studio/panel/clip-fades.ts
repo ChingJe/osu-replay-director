@@ -5,7 +5,7 @@
  * game sound beside the Picture section.
  */
 
-import { clipDuration, clipPlaces } from '@ord/core/edit';
+import { clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
 import type { AudioClip, ClipPlace, Link, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -50,29 +50,33 @@ export function fadeFields(
   return [field('in'), field('out')];
 }
 
-/** The link `clipId` is in with the clip on the other side of it (a picture's sound, a sound's picture). */
-export function linkedClip(
+/** The link `clipId` is in with the other clips of it (a picture's sound, a sound's picture, …). */
+export function linkedClips(
   ctx: PanelContext,
   clipId: string,
-): { link: Link; partner: ClipPlace } | null {
+): { link: Link; partners: ClipPlace[] } | null {
   const { timeline } = ctx.state;
-  const link = timeline.links.find((entry) => entry.video === clipId || entry.audio === clipId);
+  const link = linkOf(timeline, clipId);
   if (link === undefined) return null;
-  const partner = clipPlaces(timeline).get(link.video === clipId ? link.audio : link.video);
-  return partner === undefined ? null : { link, partner };
+  const places = clipPlaces(timeline);
+  const partners = link.clips.flatMap((id) => (id === clipId ? [] : (places.get(id) ?? [])));
+  return partners.length === 0 ? null : { link, partners };
 }
 
-/** The switch that links the fades of `clipId` and its partner, with the partner's name. */
+/** The switch that links the fades of `clipId` and its partners, with the partner's name. */
 export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
-  const found = linkedClip(ctx, clipId);
+  const found = linkedClips(ctx, clipId);
   if (found === null) return [];
   const { state } = ctx;
-  const { link, partner } = found;
-  const name = clipName(partner.clip, ctx.elements);
+  const { link, partners } = found;
+  const name =
+    partners.length === 1
+      ? `‘${clipName(partners[0]!.clip, ctx.elements)}’`
+      : `${partners.length} linked clips`;
   return [
     el('div', { class: 'studio-switch-line' }, [
       createSwitch({
-        label: `Link fades with ‘${name}’`,
+        label: `Link fades with ${name}`,
         name: 'link-fades',
         checked: link.fadesLinked,
         onChange: (linked) =>
@@ -92,10 +96,11 @@ export function pictureFadeRows(
 ): HTMLElement[] {
   const { clip } = place;
   const rows: HTMLElement[] = [section('Picture'), ...fadeFields(ctx, clip, 'clip')];
-  const found = linkedClip(ctx, clip.id);
-  if (found === null || found.partner.kind !== 'audio') return rows;
+  const found = linkedClips(ctx, clip.id);
+  const sounds = found?.partners.filter((partner) => partner.kind === 'audio') ?? [];
+  if (found === null || sounds.length === 0) return rows;
   if (clip.kind === 'playfield') {
-    const sound = found.partner.clip;
+    const sound = sounds[0]!.clip;
     rows.push(
       section('Sound'),
       ...fadeFields(ctx, sound, 'sound'),

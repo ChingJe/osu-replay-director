@@ -1,10 +1,10 @@
 /**
  * The property panel for the selections that are no single clip, group or nothing: several clips
- * ("N items", with Disable all, Delete all and Link), tracks (a track's name, flags, volume or
+ * ("N items", with Disable all, Delete all, Link and Unlink), tracks (a track's name, flags, volume or
  * priority), and a stretch of empty time on a track.
  */
 
-import { clipPlaces } from '@ord/core/edit';
+import { clipPlaces, linkOf } from '@ord/core/edit';
 import type { AudioTrack, VideoTrack } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -45,12 +45,15 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       if (state.edit({ op: 'delete', clips: [...clips], alone: false }).ok) state.selectClip(null);
     }),
   ];
-  const videos = found.filter((place) => place.kind === 'video');
-  const sounds = found.filter((place) => place.kind === 'audio');
-  if (videos.length === 1 && sounds.length === 1) {
+  buttons.push(
+    button('Link', 'link-clips', () => {
+      state.edit({ op: 'link', clips: [...clips] });
+    }),
+  );
+  if (clips.some((id) => linkOf(state.timeline, id) !== undefined)) {
     buttons.push(
-      button('Link', 'link-pair', () => {
-        state.edit({ op: 'link', video: videos[0]!.clip.id, audio: sounds[0]!.clip.id });
+      button('Unlink', 'unlink-clips', () => {
+        state.edit({ op: 'unlink', clips: [...clips] });
       }),
     );
   }
