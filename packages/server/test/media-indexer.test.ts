@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { temporaryName } from '../src/media/index-temporary.ts';
 import { createMediaIndexer, indexTimeoutMs } from '../src/media/media-indexer.ts';
@@ -24,6 +25,7 @@ describe('media indexer', () => {
     indexer = createMediaIndexer({
       folder: path.join(root, 'media-index'),
       resolveFile: async (key) => files.get(key) ?? null,
+      workerFile: mediaWorkers().indexWorker,
     });
   });
   afterEach(async () => {
@@ -125,6 +127,7 @@ describe('media indexer', () => {
     const slow = createMediaIndexer({
       folder: path.join(root, 'slow-index'),
       resolveFile: async (key) => files.get(key) ?? null,
+      workerFile: mediaWorkers().indexWorker,
       timeoutMs: 1,
     });
     // A file big enough that the worker cannot be done in a millisecond.

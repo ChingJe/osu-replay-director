@@ -76,10 +76,10 @@ export interface AppServicesOptions {
   encryption: Encryption;
   /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
-  /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled); the source's own by default. */
-  mediaWorker?: string | URL;
-  /** The script of the worker thread that makes media indexes (`media/index-worker.ts`, bundled); the source's own by default. */
-  indexWorker?: string | URL;
+  /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled). */
+  mediaWorker: string | URL;
+  /** The script of the worker thread that makes media indexes (`media/index-worker.ts`, bundled). */
+  indexWorker: string | URL;
   /**
    * The measuring mode of exports (`ORD_EXPORT_PROFILE=1`): the folder each export's profile is
    * written to. Off when absent.
@@ -291,9 +291,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
   // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
-  const media = createMediaInspector(
-    options.mediaWorker === undefined ? {} : { workerFile: options.mediaWorker },
-  );
+  const media = createMediaInspector({ workerFile: options.mediaWorker });
   // The indexes of the media files that windows read by range: made on first use, kept in the cache.
   const mediaIndexer = createMediaIndexer({
     folder: mediaIndexDir(cacheDir),
@@ -301,7 +299,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       const resolution = await resolveOrdUrl(`ord://asset/${key}`, roots, listings);
       return resolution.ok ? resolution.filePath : null;
     },
-    ...(options.indexWorker === undefined ? {} : { workerFile: options.indexWorker }),
+    workerFile: options.indexWorker,
   });
   const peaks = new PeaksStore({
     folder: mediaPeaksDir(cacheDir),

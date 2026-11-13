@@ -45,8 +45,8 @@ export interface MediaIndexerOptions {
   folder: string;
   /** The media file of a library key, or null when the library has none. */
   resolveFile(key: string): Promise<string | null>;
-  /** The worker's script; the one beside this module by default (development and tests). */
-  workerFile?: string | URL;
+  /** The worker's script: `index-worker.ts` bundled into one JavaScript file (see `MediaInspectorOptions`). */
+  workerFile: string | URL;
   /** The longest every index may take, ms; by default it grows with the size of the file (`indexTimeoutMs`). */
   timeoutMs?: number;
 }
@@ -77,7 +77,7 @@ interface Job {
 }
 
 export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
-  const workerFile = options.workerFile ?? new URL('./index-worker.ts', import.meta.url);
+  const { workerFile } = options;
   let closed = false;
   const queue: Job[] = [];
   const pending = new Map<string, Promise<void>>();

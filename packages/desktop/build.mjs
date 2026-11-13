@@ -18,6 +18,33 @@ const common = {
   logLevel: 'warning',
 };
 
+/**
+ * The worker threads of the media code, bundled into `folder` (the server starts each by its
+ * file name). A worker has to run as plain JavaScript: Node's type stripping, run in a worker
+ * thread, crashes the process now and then when the thread ends.
+ *
+ * @param {string} folder
+ * @returns {import('esbuild').BuildOptions[]}
+ */
+function mediaWorkerTargets(folder) {
+  return [
+    {
+      // Inspects media files.
+      ...common,
+      entryPoints: [path.join(here, '../server/src/media/inspect-worker.ts')],
+      outfile: path.join(folder, 'media-inspect-worker.mjs'),
+      format: 'esm',
+    },
+    {
+      // Makes media indexes.
+      ...common,
+      entryPoints: [path.join(here, '../server/src/media/index-worker.ts')],
+      outfile: path.join(folder, 'media-index-worker.mjs'),
+      format: 'esm',
+    },
+  ];
+}
+
 /** @type {import('esbuild').BuildOptions[]} */
 const targets = [
   {
@@ -31,20 +58,7 @@ const targets = [
       js: "import { createRequire as __ordCreateRequire } from 'node:module'; const require = __ordCreateRequire(import.meta.url);",
     },
   },
-  {
-    // The worker thread that inspects media files (the server starts it by this file's name).
-    ...common,
-    entryPoints: [path.join(here, '../server/src/media/inspect-worker.ts')],
-    outfile: path.join(here, 'dist/media-inspect-worker.mjs'),
-    format: 'esm',
-  },
-  {
-    // The worker thread that makes media indexes (the server starts it by this file's name).
-    ...common,
-    entryPoints: [path.join(here, '../server/src/media/index-worker.ts')],
-    outfile: path.join(here, 'dist/media-index-worker.mjs'),
-    format: 'esm',
-  },
+  ...mediaWorkerTargets(path.join(here, 'dist')),
   {
     // Sandboxed preload scripts must be CommonJS.
     ...common,
@@ -53,6 +67,22 @@ const targets = [
     format: 'cjs',
   },
 ];
+
+/**
+ * Builds the media workers into `folder` (for tests, which have no desktop build); resolves to
+ * the paths of the inspect and the index worker.
+ *
+ * @param {string} folder
+ * @returns {Promise<{ inspect: string, index: string }>}
+ */
+export async function buildMediaWorkers(folder) {
+  const builds = mediaWorkerTargets(folder);
+  await Promise.all(builds.map((options) => esbuild.build(options)));
+  return {
+    inspect: path.join(folder, 'media-inspect-worker.mjs'),
+    index: path.join(folder, 'media-index-worker.mjs'),
+  };
+}
 
 /**
  * Builds main and preload. With `watch`, keeps rebuilding on changes and calls

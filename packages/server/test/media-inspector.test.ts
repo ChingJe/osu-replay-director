@@ -5,6 +5,7 @@ import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { avcRecord, settingsBox } from '../../../test-support/codec-records.ts';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import {
   createMediaInspector,
@@ -47,7 +48,7 @@ describe('media inspector', () => {
   let inspector: MediaInspector;
   beforeEach(async () => {
     root = await makeTempRoot();
-    inspector = createMediaInspector();
+    inspector = createMediaInspector({ workerFile: mediaWorkers().mediaWorker });
   });
   afterEach(async () => {
     await inspector.close();
@@ -132,7 +133,7 @@ describe('media inspector', () => {
   });
 
   it('answers NOT_FOUND for a file that is not there, and CANCELLED once it is closed', async () => {
-    const closing = createMediaInspector();
+    const closing = createMediaInspector({ workerFile: mediaWorkers().mediaWorker });
     await closing.close();
     const file = await write('g.mp4', makeMp4({ samples: samples(2) }));
     await expect(closing.inspect(file)).rejects.toMatchObject({ code: 'CANCELLED' });

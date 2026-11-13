@@ -12,6 +12,7 @@ import { newProjectId } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -36,6 +37,7 @@ async function start(name: string, osu: { stable: string; lazer: string } | null
     builtinSkins: path.join(base, 'builtin'),
     pathOverrides: true,
     appVersion: '0.0.0-test',
+    ...mediaWorkers(),
     encryption: {
       available: false,
       keychainName: 'none',

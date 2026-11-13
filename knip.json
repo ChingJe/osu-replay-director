@@ -16,7 +16,7 @@
     },
     "packages/server": {
       "includeEntryExports": true,
-      "entry": ["src/media/inspect-worker.ts", "src/media/index-worker.ts", "test/fixtures/*.mjs"]
+      "entry": ["src/media/inspect-worker.ts!", "src/media/index-worker.ts!", "test/fixtures/*.mjs"]
     },
     "packages/core": {
       "includeEntryExports": true

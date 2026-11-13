@@ -2,6 +2,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
@@ -28,6 +29,7 @@ async function start(): Promise<AppServices> {
     builtinSkins,
     pathOverrides: false,
     appVersion: '0.0.0-test',
+    ...mediaWorkers(),
     encryption: {
       available: false,
       keychainName: 'none',

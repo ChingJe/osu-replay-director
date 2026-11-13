@@ -8,6 +8,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectExportPlan, ProjectMeta, ProjectPack, ProjectPlay } from '@ord/core';
 import { PROJECT_ARCHIVE_LIMITS, newProjectId, projectArchiveProblem } from '@ord/core';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -37,6 +38,7 @@ async function start(name: string): Promise<AppServices> {
     builtinSkins,
     pathOverrides: false,
     appVersion: '0.0.0-test',
+    ...mediaWorkers(),
     encryption: {
       available: false,
       keychainName: 'none',

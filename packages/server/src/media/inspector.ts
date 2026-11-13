@@ -37,8 +37,12 @@ export interface JudgeSettings {
 }
 
 export interface MediaInspectorOptions {
-  /** The worker's script; the one beside this module by default (development and tests). */
-  workerFile?: string | URL;
+  /**
+   * The worker's script: `inspect-worker.ts` bundled into one JavaScript file. A worker that runs
+   * the TypeScript source crashes the process when it ends (Node's type stripping, run in a
+   * worker thread, segfaults at its exit now and then), so there is no default.
+   */
+  workerFile: string | URL;
   /** The longest every inspection may take, ms; by default it grows with the size of the file (`inspectionTimeoutMs`). */
   timeoutMs?: number;
 }
@@ -80,8 +84,8 @@ interface Job {
   reject(error: unknown): void;
 }
 
-export function createMediaInspector(options: MediaInspectorOptions = {}): MediaInspector {
-  const workerFile = options.workerFile ?? new URL('./inspect-worker.ts', import.meta.url);
+export function createMediaInspector(options: MediaInspectorOptions): MediaInspector {
+  const { workerFile } = options;
   let closed = false;
   const queue: Job[] = [];
   let worker: Worker | null = null;
