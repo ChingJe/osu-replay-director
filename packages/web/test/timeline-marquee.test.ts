@@ -9,6 +9,7 @@ const base = (clips: string[], rest: Partial<TimelineSelection> = {}): TimelineS
   groups: [],
   unit: null,
   gap: null,
+  transition: null,
   ...rest,
 });
 

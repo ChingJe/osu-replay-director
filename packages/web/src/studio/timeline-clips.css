@@ -198,6 +198,61 @@
 .tl-edge:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+/* A transition: a block over its window on the track's lane; stripes where a frame is held. */
+.tl-transition {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  z-index: 3;
+  min-width: 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--tr, var(--color-accent));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tr, var(--color-accent)) 42%, transparent);
+  cursor: pointer;
+}
+.tl-transition--dip {
+  --tr: #d7dae0;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.78) 50%, transparent);
+}
+.tl-transition[data-plays='false'] {
+  opacity: 0.4;
+}
+.tl-transition[aria-selected='true'] {
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    inset 0 0 0 1px var(--color-accent);
+}
+.tl-transition__label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tl-transition__label b {
+  font: 700 9px/1 var(--font-mono);
+}
+.tl-transition__label em {
+  color: var(--color-warning);
+  font-style: normal;
+}
+.tl-transition__held {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.35) 3px 4px
+  );
+  pointer-events: none;
+}
 .tl-gap {
   position: absolute;
   top: 3px;

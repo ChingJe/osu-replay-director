@@ -21,6 +21,8 @@ export interface PanelContext {
   playheadNow(): number;
   /** Moves the playhead to video time `ms`. */
   seek(ms: number): void;
+  /** Starts playing from the playhead (nothing when it plays). */
+  play(): void;
   /** The timeline's keyframe controls: the keyframe selected and its curve editor. */
   readonly keys: KeyController;
   readonly elements: ElementNames;

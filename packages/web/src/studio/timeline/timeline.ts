@@ -610,6 +610,11 @@ export class StudioTimeline {
         splitSelection(state, onFrame(this.playhead, this.config.frameMs()), alone);
         return true;
       case 'delete': {
+        const transition = state.selected.transition;
+        if (transition !== null) {
+          if (state.edit({ op: 'removeTransition', transition }).ok) state.select({});
+          return true;
+        }
         if (this.keys.deleteSelected() || this.audio.deleteSelected()) return true;
         const gap = state.selected.gap;
         if (gap !== null) state.edit({ op: 'closeGap', track: gap.track, at: gap.start });

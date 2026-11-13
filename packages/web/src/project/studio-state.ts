@@ -50,6 +50,8 @@ export interface TimelineSelection {
   readonly unit: readonly string[] | null;
   /** The gap selected; null for none. */
   readonly gap: GapSelection | null;
+  /** The id of the transition selected; null for none. */
+  readonly transition: string | null;
 }
 
 const NO_SELECTION: TimelineSelection = {
@@ -58,11 +60,24 @@ const NO_SELECTION: TimelineSelection = {
   groups: [],
   unit: null,
   gap: null,
+  transition: null,
 };
 
-function hasAnySelected({ clips, tracks, groups, unit, gap }: TimelineSelection): boolean {
+function hasAnySelected({
+  clips,
+  tracks,
+  groups,
+  unit,
+  gap,
+  transition,
+}: TimelineSelection): boolean {
   return (
-    clips.length > 0 || tracks.length > 0 || groups.length > 0 || unit !== null || gap !== null
+    clips.length > 0 ||
+    tracks.length > 0 ||
+    groups.length > 0 ||
+    unit !== null ||
+    gap !== null ||
+    transition !== null
   );
 }
 
@@ -387,10 +402,13 @@ export class StudioState {
   private selectResult(ids: readonly string[], timeline: EditTimeline): void {
     const tracks = new Set([...timeline.video, ...timeline.audio].map((track) => track.id));
     const groups = new Set(timeline.groups.map((group) => group.id));
+    const transitions = new Set(timeline.video.flatMap((t) => t.transitions.map((x) => x.id)));
     const group = ids.find((id) => groups.has(id)) ?? null;
+    const transition = ids.find((id) => transitions.has(id)) ?? null;
     const selectedTracks = ids.filter((id) => tracks.has(id));
-    const clips = ids.filter((id) => !tracks.has(id) && !groups.has(id));
-    if (group !== null) this.select({ groups: [group] });
+    const clips = ids.filter((id) => !tracks.has(id) && !groups.has(id) && !transitions.has(id));
+    if (transition !== null) this.select({ transition });
+    else if (group !== null) this.select({ groups: [group] });
     else if (selectedTracks.length > 0) this.select({ tracks: selectedTracks });
     else this.select({ clips });
   }
@@ -497,6 +515,11 @@ export class StudioState {
           ? null
           : selection.unit,
       gap: this.gapStillThere(selection.gap, timeline),
+      transition:
+        selection.transition !== null &&
+        timeline.video.some((t) => t.transitions.some((x) => x.id === selection.transition))
+          ? selection.transition
+          : null,
     };
     if (JSON.stringify(next) !== JSON.stringify(selection)) this.selection = next;
   }

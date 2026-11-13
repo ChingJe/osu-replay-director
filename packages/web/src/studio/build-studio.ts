@@ -267,6 +267,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
     playhead: () => playhead.time,
     seek: (ms) => hooks.seekVideo(ms),
+    play: () => {
+      if (!config.controller.playing) config.controller.playPause();
+    },
     keys: () => timeline.keyController,
     reveal: (id) => timeline.reveal(id),
     refreshFiles: () => void hooks.refreshFiles(),

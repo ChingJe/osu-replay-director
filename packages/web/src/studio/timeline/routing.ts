@@ -131,7 +131,20 @@ export class PointerRouter {
       this.unitDown(event, unitNode);
       return;
     }
-    const clipNode = target.closest<HTMLElement>('.tl-clip');
+    const transitionNode = target.closest<HTMLElement>('.tl-transition');
+    if (transitionNode && !this.host.razor()) {
+      // A press on a transition selects it (the clips under it are reached beside it).
+      state.select({ transition: transitionNode.dataset.transition! });
+      return;
+    }
+    // The razor cuts the clip under a transition's block, which lies over it.
+    const clipNode =
+      target.closest<HTMLElement>('.tl-clip') ??
+      (transitionNode
+        ? document
+            .elementsFromPoint(event.clientX, event.clientY)
+            .find((item): item is HTMLElement => item.matches('.tl-clip'))
+        : undefined);
     if (clipNode) {
       this.clipDown(event, clipNode, additive, alone);
       return;

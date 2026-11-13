@@ -40,6 +40,7 @@ import { keepTyping } from './keep-typing.ts';
 import { groupPanel, groupsPanel, unitPanel } from './panel/group-panel.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
+import { transitionPanel } from './panel/transition-panel.ts';
 
 /** The names of the scenes in "Visible in". */
 export const SCENE_LABELS: Readonly<Record<VideoScene, string>> = {
@@ -69,6 +70,8 @@ export interface InspectorConfig {
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
   seek(ms: number): void;
+  /** Starts playing from the playhead (nothing when it plays). */
+  play(): void;
   /** The timeline's keyframe controls (the curve editor lives in the panel). */
   keys(): KeyController;
   /** Brings the timeline's row of the track or group `id` into view. */
@@ -179,6 +182,7 @@ export class Inspector {
       playhead: this.config.playhead(),
       playheadNow: () => this.config.playhead(),
       seek: (ms) => this.config.seek(ms),
+      play: () => this.config.play(),
       keys: this.config.keys(),
       elements: elementNames(state.layout),
       files: this.config.files,
@@ -201,6 +205,7 @@ export class Inspector {
     if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
     else if (selected.groups.length === 1) rows = groupPanel(ctx, selected.groups[0]!);
     else if (selected.groups.length > 1) rows = groupsPanel(ctx, selected.groups);
+    else if (selected.transition !== null) rows = transitionPanel(ctx);
     else if (selected.gap !== null) rows = gapPanel(ctx);
     else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);

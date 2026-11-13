@@ -20,6 +20,7 @@ import { keyHead, keyLane } from './key-view.ts';
 import type { AnyTrack, TimelineRow } from './model.ts';
 import { timelineRows } from './model.ts';
 import type { Span } from './regions.ts';
+import { transitionNodes } from './transition-view.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import type { ViewModel } from './view-model.ts';
 import { button, place } from './view-parts.ts';
@@ -240,6 +241,17 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   const locked = track.locked || (row.group?.locked ?? false);
   for (const clip of track.clips) {
     lane.append(clipNode(model, clip, { partners, offsets, locked }));
+  }
+  if (track.kind === 'video') {
+    lane.append(
+      ...transitionNodes(
+        model.timeline,
+        track,
+        model.axis,
+        model.frameMs,
+        model.selection.transition,
+      ),
+    );
   }
   return lane;
 }
