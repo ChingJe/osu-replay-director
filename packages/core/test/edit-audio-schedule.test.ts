@@ -515,6 +515,38 @@ describe('audioSchedule: what is mixed', () => {
 });
 
 describe('audioSchedule: a built time line', () => {
+  it('lets the song under the card before the play fall, and the results song rise, over 0.8 s', () => {
+    const rules = structuredClone(DEFAULT_TIMELINE_RULES);
+    rules.intro.music = 'preview';
+    const built = buildEditTimeline({
+      rules,
+      layout: layoutWithMedia(),
+      tracks: null,
+      facts: FACTS,
+    });
+    const { songs } = schedule(built, {}, FACTS);
+    const [player, beatmap, results] = ['player-card', 'beatmap-card', 'results'].map((card) =>
+      songs.find((song) => song.clipId === `${card}-music`)!,
+    );
+    // Cards that lead into another card start and stop at full level: the songs go on.
+    expect(player!.level.curves).toEqual([]);
+    // The one before the play falls over its last 0.8 s, as the card's fade into the play did.
+    const end = beatmap!.at + beatmap!.duration;
+    expect(beatmap!.level.curves).toEqual([
+      [
+        { at: end - 800, gain: 1 },
+        { at: end, gain: 0 },
+      ],
+    ]);
+    // The results song rises over its first 0.8 s.
+    expect(results!.level.curves).toEqual([
+      [
+        { at: results!.at, gain: 0 },
+        { at: results!.at + 800, gain: 1 },
+      ],
+    ]);
+  });
+
   it('schedules each sound of the default time line once, in the length of its video', () => {
     const built = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,

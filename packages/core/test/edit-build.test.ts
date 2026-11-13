@@ -54,7 +54,7 @@ function expectLinksInSync(value: EditTimeline): void {
 }
 
 describe('buildEditTimeline: the mix and the fades', () => {
-  it('starts every fader at 0 dB and every fade off, with the master normalised to -14 LUFS', () => {
+  it('starts every fader at 0 dB and every fade off but the music’s, with the master normalised to -14 LUFS', () => {
     const value = build(layoutWithMedia(), { rules: rules(withPreview) });
     expect(value.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     for (const track of value.audio) expect(track.volumeDb).toBe(0);
@@ -62,8 +62,17 @@ describe('buildEditTimeline: the mix and the fades', () => {
       ...value.video.flatMap((track) => track.clips),
       ...value.audio.flatMap((track) => track.clips),
     ];
-    for (const clip of clips)
-      expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([clip.id, 0, 0]);
+    // The song under the card before the play falls over 0.8 s, and the results song rises over it.
+    const faded = new Map([
+      ['beatmap-card-music', [0, 800]],
+      ['results-music', [800, 0]],
+    ]);
+    for (const clip of clips) {
+      expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([
+        clip.id,
+        ...(faded.get(clip.id) ?? [0, 0]),
+      ]);
+    }
     for (const link of value.links) expect(link.fadesLinked).toBe(true);
     expect(value.links.length).toBeGreaterThan(2);
   });

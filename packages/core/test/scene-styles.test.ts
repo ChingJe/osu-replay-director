@@ -137,8 +137,9 @@ describe('checkSceneTemplate', () => {
       ['template.background.blur must be a number from 0 to 100', (t) => (t.background.blur = 101)],
       [
         'template.background must be an object with the fields',
-        (t) => Object.assign(t.background, { colour: '#000000' }),
+        (t) => Object.assign(t.background, { kind: 'solid' }),
       ],
+      ['template.background.colour must be a colour', (t) => (t.background.colour = 'dark blue')],
       ['template.kind must be one of', (t) => Object.assign(t, { kind: 'credits' })],
       ['template must be an object with the fields', (t) => (t.extra = 1)],
       [

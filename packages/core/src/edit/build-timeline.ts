@@ -71,6 +71,13 @@ export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
   }),
 });
 
+/**
+ * How long the music of the card that leads into the play falls, and the music of the results
+ * rises, in ms: the time a card used to fade in or out of the play. A new time line has these
+ * as the songs' own fades, as the music is not tied to the picture.
+ */
+const SONG_FADE_MS = 800;
+
 export interface BuildInput {
   rules: Readonly<TimelineRules>;
   /** The background clips' starting look; the defaults when left out. */
@@ -302,7 +309,7 @@ export function buildEditTimeline(
       : 0.4 * facts.songLength;
   let stoppedAt = play.start;
   const failed = play.failTime !== null;
-  for (const clip of main) {
+  for (const [at, clip] of main.entries()) {
     if (clip.kind === 'gameplay') {
       const { inPoint, outPoint } = clip;
       const sound = gameplayAudio(
@@ -329,9 +336,15 @@ export function buildEditTimeline(
       if (intro && rules.intro.music === 'preview') {
         sound = song(`${clip.id}-music`, clip.start, preview, clip.duration, 'normal');
         preview += clip.duration;
+        // The card that leads into the play lets its song fall, as it did when the cards faded
+        // into the play.
+        if (main[at + 1]?.kind !== 'scene') {
+          sound.fadeOutMs = Math.min(SONG_FADE_MS, clip.duration);
+        }
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
         sound = song(`${clip.id}-music`, clip.start, from, clip.duration, 'play');
+        sound.fadeInMs = Math.min(SONG_FADE_MS, clip.duration);
       }
       if (sound !== null) {
         music.push(sound);
