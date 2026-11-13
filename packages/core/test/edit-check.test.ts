@@ -535,7 +535,7 @@ describe('checkEditTimeline', () => {
         v.video[1].clips = [];
         v.video[2].clips = [];
         v.links = [];
-        v.video[0].clips = [gameplay('a', 0, 100, 1100), gameplay('b', 1000, 2000, 3000)];
+        v.video[0].clips = [gameplay('a', 0, 1100, 2100), gameplay('b', 1000, 3000, 4000)];
         v.audio[0].clips = [];
       }),
     ).toBe(null);

@@ -150,7 +150,7 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
-  playfield: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
+  playfield: ['inPoint', 'outPoint', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
   element: ['elementId', 'duration', 'replay', 'media', 'transform'],
@@ -222,9 +222,6 @@ export function checkVideoClip(
     case 'playfield': {
       checkSourceRange(fields, path);
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
-      const follows = object(fields.followsPlay, `${path}.followsPlay`, ['start', 'end']);
-      boolean(follows.start, `${path}.followsPlay.start`);
-      boolean(follows.end, `${path}.followsPlay.end`);
       break;
     }
     case 'scene':

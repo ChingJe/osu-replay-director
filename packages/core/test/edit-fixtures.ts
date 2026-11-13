@@ -64,7 +64,6 @@ export function gameplay(
     ...CLIP,
     inPoint,
     outPoint,
-    followsPlay: { start: false, end: false },
     transform: transform(),
     ...extra,
   };

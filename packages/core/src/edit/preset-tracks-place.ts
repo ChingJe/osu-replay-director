@@ -133,19 +133,25 @@ function arrange(items: readonly Item[], limit: number): { fits: Item[]; rest: I
 }
 
 /**
- * What a laid element clip reads of the replay: from where the playfield is at its start plus the
- * saved offset (from the replay's start when no playfield is there), kept inside the replay.
+ * What a laid element clip reads of the replay, and how long it can read it: from where the
+ * playfield is at its start plus the saved offset (from the replay's start when no playfield is
+ * there), kept inside the replay. A clip that would run past the replay's end ends there (a HUD
+ * over a failed replay ends at the fail, not with the failure effect); one with no room left to
+ * read shows the result.
  */
 function replayOf(
   timeline: Readonly<EditTimeline>,
   start: number,
   length: number,
   saved: Readonly<{ offset: number }>,
-): { inPoint: number } {
+): { replay: { inPoint: number } | null; length: number } {
   const extent = timeline.playExtent;
+  const rate = timeline.clockRate;
   const wanted = (playfieldTimeAt(timeline, start) ?? extent.start) + saved.offset;
-  const last = extent.end - length * timeline.clockRate;
-  return { inPoint: Math.max(extent.start, Math.min(wanted, last)) };
+  const inPoint = Math.max(extent.start, Math.min(wanted, extent.end));
+  const room = (extent.end - inPoint) / rate;
+  if (room < MIN_CLIP_MS) return { replay: null, length };
+  return { replay: { inPoint }, length: Math.min(length, room) };
 }
 
 /** What laying tracks gave. */
@@ -278,15 +284,21 @@ export function layLayoutPresetTracks(
         const fades = { fadeInMs: item.saved.fadeInMs, fadeOutMs: item.saved.fadeOutMs };
         fitFades(fades, item.length);
         if (item.saved.kind === 'element') {
-          const { timing: _timing, replay, ...saved } = item.saved;
+          const { timing: _timing, replay: savedReplay, ...saved } = item.saved;
+          const read =
+            savedReplay === null
+              ? { replay: null, length: item.length }
+              : replayOf(result, item.start, item.length, savedReplay);
+          // A shorter place holds shorter fades.
+          fitFades(fades, read.length);
           (current.clips as ElementClip[]).push({
             ...saved,
             id,
             start: item.start,
             disabled,
-            duration: item.length,
+            duration: read.length,
             ...fades,
-            replay: replay === null ? null : replayOf(result, item.start, item.length, replay),
+            replay: read.replay,
           });
         } else {
           const { timing: _timing, ...saved } = item.saved;

@@ -131,7 +131,6 @@ describe('fitTimelineToPlay', () => {
     const trimmed = built();
     const play = trimmed.video.find((track) => track.id === 'main')!.clips[2] as PlayfieldClip;
     expect(play.id).toBe('playfield-1');
-    play.followsPlay = { start: false, end: true };
     play.inPoint = 3000;
     play.start = 10_000;
     const sound = clip(trimmed, 'gameplay-audio-1');
@@ -182,6 +181,60 @@ describe('fitTimelineToPlay', () => {
         checkEditTimeline(fitted, 'timeline', { layout: defaultLayout(), assets: [] }),
       ),
     ).toBe(null);
+  });
+
+  it('keeps the background under the play and the overlays over it with the play, and stores the extent', () => {
+    const layout = layoutWithMedia();
+    layout.elements.push(addedElement('custom-title', 'text'));
+    const value = built({}, layout);
+    const title = value.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'element' && c.elementId === 'custom-title')!;
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2, start: 5000 }));
+    expect(fitted.clockRate).toBe(2);
+    expect(fitted.playExtent).toEqual({ start: 5000, end: 61_000 });
+    // 56 s of the replay at twice the speed: 28 s from 10 s.
+    expect(clip(fitted, 'playfield-1')).toMatchObject({ start: 10_000, inPoint: 5000 });
+    expect(clipEnd(clip(fitted, 'playfield-1') as never, 2)).toBe(38_000);
+    expect(clip(fitted, 'background-gameplay')).toMatchObject({ start: 10_000, duration: 28_000 });
+    expect(clip(fitted, 'results').start).toBe(38_000);
+    expect(clip(fitted, 'background-results').start).toBe(38_000);
+    // A text that read the whole replay reads it all and stretches with it.
+    expect(clip(fitted, title.id)).toMatchObject({ start: 10_000, duration: 28_000 });
+    expect(valid(fitted, layout)).toBe(null);
+  });
+
+  it('lets the lowest track that reads the replay set the map', () => {
+    const value = timeline({
+      video: [
+        videoTrack('low', [gameplay('lo', 0, 1000, 11_000)]),
+        videoTrack('high', [gameplay('hi', 0, 1000, 6000)]),
+        videoTrack('cards', [gameplay('after', 10_000, 11_000, 16_000)]),
+      ],
+    });
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2, end: 61_000 }));
+    // `low` is 10 s of replay, 5 s now: what comes after it starts at 5 s, not 7.5 s as the
+    // shorter clip above it would put it.
+    expect(clip(fitted, 'lo')).toMatchObject({ start: 0 });
+    expect(clip(fitted, 'after').start).toBe(5000);
+    expect(valid(fitted)).toBe(null);
+  });
+
+  it('moves a clip that comes after the replay as a whole and a clip inside it with its beatmap time', () => {
+    const layout = layoutWithMedia();
+    layout.elements.push(addedElement('custom-logo', 'logo'), addedElement('custom-end', 'image'));
+    const value = built({}, layout);
+    const find = (elementId: string) =>
+      value.video
+        .flatMap((t) => t.clips)
+        .find((c) => c.kind === 'element' && c.elementId === elementId)!;
+    // The image sits 3 s after the results began; the logo is inside the replay.
+    Object.assign(find('custom-end'), { start: 73_000, duration: 2000 });
+    Object.assign(find('custom-logo'), { start: 15_000, duration: 3000 });
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    // The play is 30 s now, not 60: what was after it is 30 s earlier.
+    expect(clip(fitted, find('custom-end').id)).toMatchObject({ start: 43_000, duration: 2000 });
+    expect(clip(fitted, find('custom-logo').id)).toMatchObject({ start: 12_500, duration: 1500 });
   });
 
   it('refuses facts without a play to show', () => {

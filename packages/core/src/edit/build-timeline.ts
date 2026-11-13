@@ -132,7 +132,6 @@ function mainClips(
     ...CLIP_DEFAULTS,
     inPoint,
     outPoint,
-    followsPlay: { start: true, end: true },
     transform: restingTransform(
       playfield?.rect ?? null,
       playfield?.rotation ?? 0,

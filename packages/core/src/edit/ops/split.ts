@@ -98,8 +98,6 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       const picture = right as typeof clip;
       clip.outPoint = cut;
       picture.inPoint = cut;
-      clip.followsPlay = { ...clip.followsPlay, end: false };
-      picture.followsPlay = { ...picture.followsPlay, start: false };
       splitTransform(clip.transform, picture.transform, rel);
       break;
     }

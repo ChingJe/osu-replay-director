@@ -132,12 +132,6 @@ export function trimClip(
         if (outPoint > extent.end + TIME_EPSILON) fail('cannot run longer: the replay ends there');
         source.outPoint = outPoint;
       }
-      if (clip.kind === 'playfield' && length !== 0) {
-        clip.followsPlay =
-          edge === 'start'
-            ? { ...clip.followsPlay, start: false }
-            : { ...clip.followsPlay, end: false };
-      }
       break;
     }
     case 'background':
@@ -236,7 +230,6 @@ export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role)
         fail('cannot slip later: the replay ends there');
       source.inPoint += delta;
       source.outPoint += delta;
-      if (clip.kind === 'playfield') clip.followsPlay = { start: false, end: false };
       break;
     }
     case 'scene':

@@ -90,7 +90,6 @@ describe('trim', () => {
     const pa2 = clipOf(result.timeline, 'pa2') as GameplayAudioClip & { part: 'play' };
     expect([g2.start, g2.inPoint, g2.outPoint]).toEqual([22_000, 23_000, 41_000]);
     expect([pa2.start, pa2.inPoint, pa2.outPoint]).toEqual([22_000, 23_000, 41_000]);
-    expect(g2.followsPlay.start).toBe(false);
     expect(linkOffset(result.timeline, 'link-g2')).toBeCloseTo(0, 6);
   });
 
@@ -263,8 +262,6 @@ describe('split', () => {
     expect([left.outPoint, right.inPoint, right.start, right.outPoint]).toEqual([
       11_000, 11_000, 10_000, 21_000,
     ]);
-    expect(left.followsPlay.end).toBe(false);
-    expect(right.followsPlay.start).toBe(false);
     expect(result.timeline.links).toHaveLength(4);
     for (const link of result.timeline.links)
       expect(linkOffset(result.timeline, link.id)).toBeCloseTo(0, 6);

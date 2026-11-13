@@ -420,7 +420,11 @@ describe('the studio', () => {
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
     expect(kept).toHaveLength(1);
-    expect(kept[0]).toMatchObject({ followsPlay: { start: true, end: true } });
+    // Undoing the cuts gave back the one clip of the whole replay.
+    expect(kept[0]).toMatchObject({
+      inPoint: job.timeline.playExtent.start,
+      outPoint: job.timeline.playExtent.end,
+    });
   });
 
   it('plays the whole video with P, and Esc pauses it where it is', async () => {

@@ -271,12 +271,6 @@ export interface PlayfieldClip extends ClipBase {
    */
   inPoint: number;
   outPoint: number;
-  /**
-   * Whether each edge follows the play's extent: a clip of the whole play has both true, and when
-   * the extent changes (skipping the intro switched on, say) `fitTimelineToPlay` moves those edges
-   * with it. Trimming an edge makes it false.
-   */
-  followsPlay: { start: boolean; end: boolean };
   transform: ClipTransform;
 }
 

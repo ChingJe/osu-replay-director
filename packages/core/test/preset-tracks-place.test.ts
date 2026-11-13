@@ -153,12 +153,13 @@ describe('a new time line from saved tracks', () => {
       15_000, 3000,
     ]);
     expect(editTimelineProblem(built, { layout: LAYOUT, assets: [] })).toBeNull();
-    // The same layout preset on a failed play: the clip over the play covers the failure effect too.
+    // The same layout preset on a failed play: the clip over the play ends at the fail, where
+    // the replay does, not with the failure effect.
     const failed = build(saved, { facts: facts({ end: 31_000, failTime: 31_000 }) });
     const main = videoTrack(failed, 'main');
     const failedHud = clipOf(failed, 'element-2-1');
     const fail = main.clips.find((clip) => clip.kind === 'fail')!;
-    expect(failedHud.start + failedHud.duration).toBeCloseTo(fail.start + 1500, 6);
+    expect(failedHud.start + failedHud.duration).toBeCloseTo(fail.start, 6);
   });
 
   it('gives a shown element with no saved clip its default track', () => {
@@ -264,7 +265,7 @@ describe('placing clips', () => {
         fadeInMs: 0,
         fadeOutMs: 0,
         elementId: 'custom-note',
-        replay: { offset: 0 },
+        replay: null,
         media: { inPoint: 0 },
         transform: structuredClone(clipOf(build(null), 'element-25-1').transform),
         timing: { start: gameplayStart, end: { duration: 1000 } },

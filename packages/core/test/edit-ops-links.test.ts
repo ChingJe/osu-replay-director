@@ -132,7 +132,6 @@ describe('slip', () => {
     const pa1 = clipOf(result.timeline, 'pa1') as GameplayAudioClip & { part: 'play' };
     expect([g1.start, g1.inPoint, g1.outPoint]).toEqual([0, 2000, 22_000]);
     expect([pa1.start, pa1.inPoint, pa1.outPoint]).toEqual([0, 2000, 22_000]);
-    expect(g1.followsPlay).toEqual({ start: false, end: false });
     expect(linkOffset(result.timeline, 'link-g1')).toBeCloseTo(0, 6);
     expect(result.label).toBe('Slip ‘Playfield’');
   });

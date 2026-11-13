@@ -223,7 +223,6 @@ export function scenarioTimeline(
       fadeOutMs: 0,
       inPoint: source.inPoint + 12_000,
       outPoint: source.inPoint + 16_000,
-      followsPlay: { start: false, end: false },
       transform: structuredClone(source.transform),
     },
   });

@@ -1,25 +1,58 @@
 /**
  * Fitting a time line to changed play facts (`fitTimelineToPlay`): the clock rate (Auto's mods
- * changed) or the play's extent (skipping the intro switched on, a different fail) is no longer
+ * changed) or the replay's extent (skipping the intro switched on, a different fail) is no longer
  * the one the time line was cut for.
+ *
+ * Every track is fitted by one **time map** from the old video time to the new. The clips that
+ * read the replay set it: what they cover is mapped by the same beatmap time (so it stretches
+ * when the speed changes), and the time between and after them is shifted. Every clip on every
+ * track, the cards, the backgrounds and the sounds included, has its edges mapped by it.
  */
 
 import { copyData } from '../field-checks.ts';
+import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
-import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from './edit-timeline.ts';
-import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
+import type {
+  AudioClip,
+  AudioTrack,
+  EditTimeline,
+  ElementClip,
+  PlayfieldClip,
+  VideoClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+import { CLOCK_RATE_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 
-/** A playfield clip before and after fitting: video times and beatmap ranges. */
-interface Refit {
-  from: { start: number; end: number; inPoint: number; outPoint: number };
-  to: { start: number; end: number; inPoint: number; outPoint: number };
+type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
+type Reader = PlayfieldClip | (ElementClip & { replay: { inPoint: number } }) | PlayAudio;
+
+/** A clip that reads the replay, with its range in beatmap ms. */
+function readerOf(clip: Readonly<VideoClip | AudioClip>): Reader | null {
+  if (clip.kind === 'playfield') return clip;
+  if (clip.kind === 'element' && clip.replay !== null) return clip as Reader;
+  if (clip.kind === 'gameplayAudio' && clip.part === 'play') return clip;
+  return null;
 }
 
-/** How video times of one track move: its playfield clips' refits, in order. */
-class TrackMap {
+/** The beatmap range `[in, out)` of a reading clip at `rate`. */
+function rangeOf(clip: Readonly<Reader>, rate: number): { in: number; out: number } {
+  if (clip.kind === 'element') {
+    return { in: clip.replay.inPoint, out: clip.replay.inPoint + clip.duration * rate };
+  }
+  return { in: clip.inPoint, out: clip.outPoint };
+}
+
+/** One reading clip before and after fitting: video times and beatmap ranges. */
+interface Refit {
+  from: { start: number; end: number; in: number; out: number };
+  to: { start: number; end: number; in: number; out: number };
+}
+
+/** How video times of the whole time line move: the refits that set it, in time order. */
+class TimeMap {
   private readonly refits: readonly Refit[];
   private readonly rates: { from: number; to: number };
 
@@ -28,7 +61,7 @@ class TrackMap {
     this.rates = rates;
   }
 
-  /** Where video time `t` of the track goes. */
+  /** Where video time `t` goes. */
   map(t: number): number {
     let shift = 0;
     for (const { from, to } of this.refits) {
@@ -37,9 +70,9 @@ class TrackMap {
       if (Math.abs(t - from.end) <= TIME_EPSILON) return to.end;
       if (t < from.end) {
         // The same beatmap time, within what is left of the clip.
-        const beatmap = from.inPoint + (t - from.start) * this.rates.from;
-        const kept = Math.min(to.outPoint, Math.max(to.inPoint, beatmap));
-        return to.start + (kept - to.inPoint) / this.rates.to;
+        const beatmap = from.in + (t - from.start) * this.rates.from;
+        const kept = Math.min(to.out, Math.max(to.in, beatmap));
+        return to.start + (kept - to.in) / this.rates.to;
       }
       shift = to.end - from.end;
     }
@@ -47,38 +80,39 @@ class TrackMap {
   }
 }
 
-/** A playfield clip's beatmap range in the new extent; `fits` false when too little of it is left. */
-function refitRange(clip: Readonly<PlayfieldClip>, facts: Readonly<PlayFacts>) {
-  const first = facts.play.start;
-  const last = playEnd(facts.play);
-  const clamp = (value: number): number => Math.min(last, Math.max(first, value));
-  const inPoint = clip.followsPlay.start ? first : clamp(clip.inPoint);
-  const outPoint = clip.followsPlay.end ? last : clamp(clip.outPoint);
-  if (outPoint - inPoint >= MIN_SEGMENT_MS) return { inPoint, outPoint, fits: true };
-  const start = Math.min(Math.max(first, clip.inPoint), last - MIN_SEGMENT_MS);
-  return { inPoint: start, outPoint: start + MIN_SEGMENT_MS, fits: false };
+/** A reading clip's range in the new extent; `fits` false when too little of it is left. */
+function refitRange(
+  range: Readonly<{ in: number; out: number }>,
+  was: Readonly<ReplayRange>,
+  now: Readonly<ReplayRange>,
+  minimum: number,
+) {
+  const hold = (value: number): number => Math.min(now.end, Math.max(now.start, value));
+  // An edge on an end of the old extent goes to the same end of the new one.
+  const edge = (value: number, from: number, to: number): number =>
+    Math.abs(value - from) <= TIME_EPSILON ? to : hold(value);
+  const first = edge(range.in, was.start, now.start);
+  const last = edge(range.out, was.end, now.end);
+  if (last - first >= minimum) return { in: first, out: last, fits: true };
+  const start = Math.min(Math.max(now.start, range.in), now.end - minimum);
+  return { in: start, out: start + minimum, fits: false };
 }
 
 /**
  * `timeline` fitted to `facts`; `timeline` itself is not changed.
  *
- * - Each playfield clip's beatmap range: an edge that follows the play moves to the play's start
- *   or end (its end or fail); any other edge is kept, within the play. A clip left shorter than
- *   `MIN_SEGMENT_MS` keeps that length at the nearest place inside the play and is disabled (with
- *   its gameplay audio). Disabling is one-way: when a later fit gives the clip room again it stays
- *   disabled, and the user enables it. The user may have disabled or re-enabled it by hand since,
- *   and the fit cannot tell a clip it disabled from one the user did.
- * - The clock rate becomes the facts', so playfield clips last their range over the new rate. On
- *   a track with playfield clips, every later clip moves by how much the playfield clips before it
- *   grew or shrank (a ripple: touching clips stay touching).
- * - A background clip is mapped through the times of the lowest track with playfield clips, as an
- *   element clip is through the track it follows.
- * - An element clip following a track with playfield clips is mapped through that track's times:
- *   an edge on a playfield clip's edge stays on it, one inside a playfield clip stays at the same
- *   beatmap time (clamped to what is left of the clip), one elsewhere moves with the ripple.
- *   Other clips keep their times, except linked audio, which moves with its picture (and keeps
- *   its picture's start and length when it had them; a gameplay audio clip of the play with its
- *   picture's range takes the new range).
+ * - **Ranges.** Each clip that reads the replay (a playfield, an element's replay range, the
+ *   play's sound): an edge on an end of the old extent moves to the same end of the new one; any
+ *   other edge is kept, within the new extent. A clip left with too little (a playfield or its
+ *   sound under `MIN_SEGMENT_MS`, an element under the shortest clip) keeps that length at the
+ *   nearest place inside the replay and is disabled. Disabling is one-way: when a later fit gives
+ *   the clip room again it stays disabled, and the user enables it. The user may have disabled or
+ *   re-enabled it by hand since, and the fit cannot tell a clip it disabled from one the user did.
+ * - **Time map.** The clock rate becomes the facts'. Where two tracks read different replay
+ *   times at one video time, the lowest video track sets the map, then the sound tracks. A clip
+ *   that reads the replay starts where the map puts its start and lasts its range over the new
+ *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
+ *   the same beatmap time and a clip after the replay moves as a whole.
  * - A clip that would now overlap the one before it on its track starts where that one ends.
  * - Links keep their offsets: a natural pair's sync stays 0; any other pair's `sync` is set
  *   again (a card and its song at the play's rate, say).
@@ -95,111 +129,123 @@ export function fitTimelineToPlay(
       `The clock rate must be from ${CLOCK_RATE_LIMITS.min} to ${CLOCK_RATE_LIMITS.max}`,
     );
   }
-  if (!(playEnd(facts.play) - facts.play.start >= MIN_SEGMENT_MS)) {
+  const now: ReplayRange = { start: facts.play.start, end: playEnd(facts.play) };
+  if (!(now.end - now.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
   const before = timeline;
+  const was = before.playExtent;
+  const rates = { from: before.clockRate, to: rate };
   const after = copyData(timeline) as EditTimeline;
   after.clockRate = rate;
-  const rates = { from: before.clockRate, to: rate };
-  const maps = new Map<string, TrackMap>();
-  const moved = new Map<string, { from: VideoClip; to: VideoClip }>();
+  after.playExtent = { ...now };
 
-  after.video.forEach((track, index) => {
-    if (!track.clips.some((clip) => clip.kind === 'playfield')) return;
-    const refits: Refit[] = [];
-    let shift = 0;
-    track.clips.forEach((clip, n) => {
-      const old = before.video[index]!.clips[n]!;
-      clip.start = old.start + shift;
-      if (clip.kind === 'playfield' && old.kind === 'playfield') {
-        const range = refitRange(old, facts);
-        clip.inPoint = range.inPoint;
-        clip.outPoint = range.outPoint;
-        if (!range.fits) clip.disabled = true;
-        const to = { start: clip.start, end: clipEnd(clip, rate), ...range };
-        const from = {
-          start: old.start,
-          end: clipEnd(old, rates.from),
-          inPoint: old.inPoint,
-          outPoint: old.outPoint,
-        };
-        refits.push({ from, to });
-        shift = to.end - from.end;
+  // The new range of every clip that reads the replay.
+  const ranges = new Map<string, ReturnType<typeof refitRange>>();
+  const oldRanges = new Map<string, { in: number; out: number }>();
+  const tracks: (VideoTrack | AudioTrack)[] = [...after.video, ...after.audio];
+  for (const track of tracks) {
+    for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+      const reader = readerOf(clip);
+      if (reader === null) continue;
+      const old = rangeOf(reader, rates.from);
+      oldRanges.set(clip.id, old);
+      // A playfield and its sound last at least `MIN_SEGMENT_MS` of the replay; an element at least a clip.
+      const minimum = reader.kind === 'element' ? MIN_CLIP_MS * rate : MIN_SEGMENT_MS;
+      ranges.set(clip.id, refitRange(old, was, now, minimum));
+    }
+  }
+
+  // The map: the reading clips of the lowest tracks that do not overlap one another (in the old
+  // video time), each with its new length.
+  const accepted: Refit[] = [];
+  for (const track of tracks) {
+    for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+      const old = oldRanges.get(clip.id);
+      const range = ranges.get(clip.id);
+      if (old === undefined || range === undefined) continue;
+      const start = clip.start;
+      const end = clipEnd(clip, rates.from);
+      if (
+        accepted.some(
+          (other) => start < other.from.end - TIME_EPSILON && end > other.from.start + TIME_EPSILON,
+        )
+      ) {
+        continue;
       }
-      moved.set(clip.id, { from: old, to: clip });
-    });
-    maps.set(track.id, new TrackMap(refits, rates));
-  });
+      accepted.push({
+        from: { start, end, in: old.in, out: old.out },
+        to: { start, end: start, in: range.in, out: range.out },
+      });
+    }
+  }
+  accepted.sort((a, b) => a.from.start - b.from.start);
+  let shift = 0;
+  for (const refit of accepted) {
+    refit.to.start = refit.from.start + shift;
+    refit.to.end = refit.to.start + (refit.to.out - refit.to.in) / rate;
+    shift = refit.to.end - refit.from.end;
+  }
+  const map = new TimeMap(accepted, rates);
 
-  // The background clips lie under the scenes of the lowest track with a play: they keep to its
-  // times (a scene's picture ends where the scene does).
-  const lowest = after.video.find((track) => maps.has(track.id));
-  after.video.forEach((track, index) => {
-    if (maps.has(track.id)) return;
-    track.clips.forEach((clip, n) => {
-      const old = before.video[index]!.clips[n]!;
-      if (clip.kind === 'background' && lowest !== undefined) {
-        const map = maps.get(lowest.id)!;
-        clip.start = map.map(old.start);
-        clip.duration = Math.max(MIN_CLIP_MS, map.map(clipEnd(old, rates.from)) - clip.start);
-        moved.set(clip.id, { from: old, to: clip });
-        return;
-      }
-      if (clip.kind !== 'element' || clip.replay === null || lowest === undefined) return;
-      const map = maps.get(lowest.id)!;
-      clip.start = map.map(old.start);
-      clip.duration = Math.max(MIN_CLIP_MS, map.map(clipEnd(old, rates.from)) - clip.start);
-      moved.set(clip.id, { from: old, to: clip });
+  for (const [list, olds] of [
+    [after.video, before.video],
+    [after.audio, before.audio],
+  ] as const) {
+    list.forEach((track, index) => {
+      track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
+        const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
+        fitClip(clip, old, ranges.get(clip.id), map, rates);
+      });
     });
-  });
+  }
 
-  moveLinkedAudio(before, after, moved, rates);
-  for (const track of [...after.video, ...after.audio]) settleTrack(track.clips, rate);
+  for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
   keepOffsets(before, after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
-  for (const track of [...after.video, ...after.audio]) {
-    for (const clip of track.clips) fitFades(clip, clipDuration(clip, rate));
+  for (const track of tracks) {
+    for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+      fitFades(clip, clipDuration(clip, rate));
+    }
   }
   return after;
 }
 
-/** Moves each audio clip linked to a moved picture with it. */
-function moveLinkedAudio(
-  before: Readonly<EditTimeline>,
-  after: EditTimeline,
-  moved: ReadonlyMap<string, { from: VideoClip; to: VideoClip }>,
+/** Moves `clip` (a copy of `old`) through `map`; a reading clip takes its new range. */
+function fitClip(
+  clip: VideoClip | AudioClip,
+  old: Readonly<VideoClip | AudioClip>,
+  range: ReturnType<typeof refitRange> | undefined,
+  map: TimeMap,
   rates: { from: number; to: number },
 ): void {
-  const audioOf = clipPlaces(after);
-  const oldAudio = clipPlaces(before);
-  for (const link of after.links) {
-    const picture = moved.get(link.video);
-    const place = audioOf.get(link.audio);
-    const old = oldAudio.get(link.audio);
-    if (picture === undefined || place?.kind !== 'audio' || old?.kind !== 'audio') continue;
-    const sound = place.clip;
-    const { from, to } = picture;
-    if (sound.kind === 'gameplayAudio' && sound.part === 'play' && to.kind === 'playfield') {
-      const was = old.clip as Extract<AudioClip, { part: 'play' }>;
-      const paired =
-        from.kind === 'playfield' &&
-        Math.abs(was.start - from.start) <= TIME_EPSILON &&
-        Math.abs(was.inPoint - from.inPoint) <= TIME_EPSILON &&
-        Math.abs(was.outPoint - from.outPoint) <= TIME_EPSILON;
-      if (paired) {
-        Object.assign(sound, { start: to.start, inPoint: to.inPoint, outPoint: to.outPoint });
-        if (to.disabled) sound.disabled = true;
-        continue;
-      }
+  const start = map.map(old.start);
+  const end = map.map(clipEnd(old, rates.from));
+  clip.start = start;
+  if (range !== undefined) {
+    if (clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')) {
+      clip.inPoint = range.in;
+      clip.outPoint = range.out;
+    } else if (clip.kind === 'element' && clip.replay !== null) {
+      clip.replay.inPoint = range.in;
+      clip.duration = (range.out - range.in) / rates.to;
     }
-    sound.start = old.clip.start + (to.start - from.start);
-    const aligned =
-      Math.abs(old.clip.start - from.start) <= TIME_EPSILON &&
-      Math.abs(clipDuration(old.clip, rates.from) - clipDuration(from, rates.from)) <= TIME_EPSILON;
-    if (aligned && (sound.kind === 'song' || sound.kind === 'media')) {
-      sound.duration = Math.max(MIN_CLIP_MS, clipDuration(to, rates.to));
-    }
+    if (!range.fits) clip.disabled = true;
+    return;
+  }
+  switch (clip.kind) {
+    case 'scene':
+      clip.duration = Math.min(SCENE_CLIP_LIMITS.max, Math.max(SCENE_CLIP_LIMITS.min, end - start));
+      break;
+    case 'background':
+    case 'element':
+    case 'song':
+    case 'media':
+      clip.duration = Math.max(MIN_CLIP_MS, end - start);
+      break;
+    default:
+      // A failure effect and its sound keep their length.
+      break;
   }
 }
 

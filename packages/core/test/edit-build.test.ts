@@ -131,7 +131,6 @@ describe('buildEditTimeline', () => {
       kind: 'playfield',
       inPoint: 1000,
       outPoint: 61_000,
-      followsPlay: { start: true, end: true },
     });
     expect(main(value).name).toBe('Main');
     expect(value.clockRate).toBe(1);
