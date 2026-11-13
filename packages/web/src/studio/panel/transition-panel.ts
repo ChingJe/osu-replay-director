@@ -4,6 +4,7 @@
  * of the history (a drag of the length is one step, as the other fields').
  */
 
+import { TRANSITION_LIMITS } from '@ord/core/edit';
 import type { TransitionAlign, TransitionKind, VideoClip } from '@ord/core/edit';
 import { Select } from '../../ui/select.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
@@ -77,8 +78,8 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
       unit: 's',
       scrub: {
         perPixel: ctx.frameMs / 1000,
-        min: 0.2,
-        max: 3,
+        min: TRANSITION_LIMITS.min / 1000,
+        max: TRANSITION_LIMITS.max / 1000,
         decimals: 2,
         live: (shown) =>
           state.previewEdit({
@@ -95,7 +96,12 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
         state.edit({
           op: 'setTransition',
           transition: id,
-          patch: { durationMs: Math.min(3000, Math.max(200, Math.round(shown * 1000))) },
+          patch: {
+            durationMs: Math.min(
+              TRANSITION_LIMITS.max,
+              Math.max(TRANSITION_LIMITS.min, Math.round(shown * 1000)),
+            ),
+          },
         }),
     }),
   );
