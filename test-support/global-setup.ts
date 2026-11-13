@@ -19,7 +19,13 @@ export default async function setup(project: TestProject): Promise<() => void> {
   const { buildMediaWorkers } = (await import(
     new URL('../packages/desktop/build.mjs', import.meta.url).href
   )) as { buildMediaWorkers(folder: string): Promise<{ inspect: string; index: string }> };
-  project.provide('ordMediaWorkers', await buildMediaWorkers(path.join(dir, 'workers')));
+  try {
+    project.provide('ordMediaWorkers', await buildMediaWorkers(path.join(dir, 'workers')));
+  } catch (error) {
+    // No teardown is returned for a setup that fails: the folder goes here.
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
   return () => {
     const skipped = readSkippedSuites(log);
     rmSync(dir, { recursive: true, force: true });
