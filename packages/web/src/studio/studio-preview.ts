@@ -21,6 +21,20 @@ import type { StudioPlayhead } from './studio-playhead.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
+/**
+ * The range a loop plays for the marks `inOut` on a time line of `end` ms. A mark past the end (the
+ * time line got shorter, say after a ripple delete) is held at the end, so the loop never runs
+ * beyond the video.
+ */
+export function loopWithin(
+  inOut: { readonly in: number | null; readonly out: number | null },
+  end: number,
+): MixLoop | null {
+  const from = inOut.in ?? 0;
+  const to = Math.min(inOut.out ?? end, end);
+  return to > from ? { in: from, out: to } : null;
+}
+
 /** What the studio's preview needs of the studio that owns it. */
 export interface PreviewOwner {
   readonly config: StudioConfig;
@@ -91,10 +105,7 @@ export class StudioPreview {
   /** The range a loop plays now, or null for no loop. */
   private loopRange(): MixLoop | null {
     if (!this.studio.looping()) return null;
-    const { inOut } = this.studio.state.project;
-    const from = inOut.in ?? 0;
-    const to = inOut.out ?? timelineEnd(this.studio.state.timeline);
-    return to > from ? { in: from, out: to } : null;
+    return loopWithin(this.studio.state.project.inOut, timelineEnd(this.studio.state.timeline));
   }
 
   // ---- What the studio reads --------------------------------------------------------------

@@ -203,7 +203,7 @@ export class MonitorHeader {
   /** Draws the loop range and the marks for `marks`, touching the page only where they changed. */
   update(marks: HeaderMarks): void {
     const { inOut } = marks;
-    const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(inOut.out ?? marks.end)}`;
+    const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(Math.min(inOut.out ?? marks.end, marks.end))}`;
     this.loop.hidden = !marks.looping;
     if (this.loop.textContent !== range) this.loop.textContent = range;
     const dropped = marks.dropped > 0 ? `Skipping ${marks.dropped} frames/s` : '';
