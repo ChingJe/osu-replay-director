@@ -111,6 +111,27 @@ describe('the timeline actions of a selection', () => {
     expect(linkOf(state.timeline, six[1]!)!.clips).toEqual(six.slice(1).sort());
   });
 
+  it('Ctrl+L on a mixed selection links everything; it unlinks only when all are linked', () => {
+    const state = newState(project());
+    const ids = [
+      ...state.timeline.video.flatMap((track) => track.clips),
+      ...state.timeline.audio.flatMap((track) => track.clips),
+    ].map((clip) => clip.id);
+    const [a, b, c] = ids as [string, string, string];
+    select(state, a, b, c);
+    state.edit({ op: 'unlink', clips: [a, b, c] });
+    select(state, a, b);
+    linkSelection(state);
+    expect(linkOf(state.timeline, c)).toBeUndefined();
+    select(state, a, b, c);
+    toggleLink(state);
+    expect(linkOf(state.timeline, a)!.clips).toEqual([a, b, c].sort());
+    // Everything selected is linked now: the key unlinks.
+    toggleLink(state);
+    expect(linkOf(state.timeline, a)).toBeUndefined();
+    expect(linkOf(state.timeline, c)).toBeUndefined();
+  });
+
   it('group tracks, collapse and ungroup them', () => {
     const state = newState(project());
     groupSelection(state);

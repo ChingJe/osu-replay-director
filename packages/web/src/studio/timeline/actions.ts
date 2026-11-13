@@ -102,8 +102,17 @@ export function nudgeSelection(state: StudioState, frames: 1 | -1, alone: boolea
 }
 
 /**
- * Link and Unlink as one key (Ctrl+L): when some selected clip is linked the selected clips are
- * taken out of their links; otherwise the selected clips, two or more, are linked together.
+ * Whether Ctrl+L takes the clips out of their links: only when every one of them is linked, as
+ * in Premiere. A selection that mixes linked and loose clips links them all together (the old
+ * links join into the new one).
+ */
+export function linkKeyUnlinks(state: StudioState, clips: readonly string[]): boolean {
+  return clips.length > 0 && clips.every((id) => linkOf(state.timeline, id) !== undefined);
+}
+
+/**
+ * Link and Unlink as one key (Ctrl+L): unlinks when every selected clip is linked, otherwise
+ * links the selected clips, two or more, together.
  */
 export function toggleLink(state: StudioState): void {
   const clips = selectedClips(state.selected);
@@ -111,7 +120,7 @@ export function toggleLink(state: StudioState): void {
     state.say('Select the clips to link');
     return;
   }
-  if (clips.some((id) => linkOf(state.timeline, id) !== undefined)) {
+  if (linkKeyUnlinks(state, clips)) {
     state.edit({ op: 'unlink', clips });
   } else if (clips.length < 2) {
     state.say('Select two or more clips to link them.');

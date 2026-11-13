@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { linkOf, timelineEnd } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -18,6 +18,7 @@ import {
   cutAllTracks,
   deleteSelection,
   groupSelection,
+  linkKeyUnlinks,
   nudgeSelection,
   splitSelection,
   toggleCollapse,
@@ -550,10 +551,10 @@ export class StudioTimeline {
   }
 
   private updateTools(): void {
-    const { timeline, selected } = this.config.state;
+    const { selected } = this.config.state;
     const clips = selected.unit ?? selected.clips;
-    // Ctrl+L unlinks when some selected clip is linked, and links otherwise.
-    const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
+    // Ctrl+L unlinks only when every selected clip is linked, and links otherwise.
+    const linked = linkKeyUnlinks(this.config.state, clips);
     const label = this.buttons.get('link')!.querySelector('span')!;
     label.textContent = linked ? 'Unlink' : 'Link';
   }
