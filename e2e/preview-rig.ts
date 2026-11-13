@@ -1,6 +1,6 @@
 // What the end-to-end tests of the studio's preview share: the time line of the scenarios the
-// preview and the export are compared on (a crossfade, a fade through black, a time skip, a play
-// in a group over the crossfade), how the preview is read through its test hook, and the
+// preview and the export are compared on (cuts between pieces of the play, a part cut out, a play
+// in a group over them), how the preview is read through its test hook, and the
 // comparison of what the preview draws with what an export of the same project draws.
 import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
@@ -28,14 +28,14 @@ export const SPAN = 14_000;
 /** What each scenario shows, by its offset from the start of the play (ms; multiples of 100). */
 export const SCENARIOS = [
   { name: 'play', at: 1000 },
-  { name: 'crossfade window', at: 2500 },
-  { name: 'crossfade middle, three plays', at: 3000 },
+  { name: 'group play before the first cut', at: 2500 },
+  { name: 'group play at the first cut', at: 3000 },
   { name: 'group with a play in it', at: 4500 },
-  { name: 'before the fade', at: 6700 },
-  { name: 'through black', at: 7000 },
-  { name: 'after the fade', at: 7400 },
-  { name: 'time skip card', at: 10_000 },
-  { name: 'time skip window', at: 9500 },
+  { name: 'before the second cut', at: 6700 },
+  { name: 'at the second cut', at: 7000 },
+  { name: 'after the second cut', at: 7400 },
+  { name: 'after the part cut out', at: 10_000 },
+  { name: 'before the part cut out', at: 9500 },
   { name: 'play again', at: 12_000 },
 ] as const;
 
@@ -173,9 +173,8 @@ export function factsOf(timeline: EditTimeline): PlayFacts {
 }
 
 /**
- * The time line of the scenarios: the play split in four, joined by a crossfade, a fade and a
- * time skip, with a play in a group of its own over the crossfade (three plays at once), scaled
- * and turned.
+ * The time line of the scenarios: the play split in four with a part cut out, and a play in a
+ * group of its own over the cuts, scaled and turned.
  */
 export function scenarioTimeline(
   base: EditTimeline,

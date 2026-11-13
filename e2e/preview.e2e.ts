@@ -99,7 +99,7 @@ describe('the studio’s preview', () => {
     expect(render.errors).toEqual([]);
   });
 
-  it('is photographed at the two window sizes in the crossfade and with a play in a corner', async () => {
+  it('is photographed at the two window sizes at a cut and with a play in a corner', async () => {
     for (const [width, height] of [
       [1920, 1080],
       [1280, 720],
@@ -107,7 +107,7 @@ describe('the studio’s preview', () => {
       await page.setViewportSize({ width, height });
       await showFrame(start + 3000);
       await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await saveShot(page, `preview-${width}-crossfade-three-plays`);
+      await saveShot(page, `preview-${width}-first-cut`);
       await showFrame(start + 4500);
       await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
       await saveShot(page, `preview-${width}-play-in-a-group`);

@@ -1,6 +1,6 @@
 /**
  * What the renderer keeps per shot: the cursor with its trail, and when each object was last
- * told to shake. The player draws one shot. An export draws several at once (a crossfade's two
+ * told to shake. The player draws one shot. An export draws several at once (a dissolve's two
  * sides, a picture in picture), and each keeps its own trail and shakes so that none disturbs
  * another; the others' are made on first use.
  */

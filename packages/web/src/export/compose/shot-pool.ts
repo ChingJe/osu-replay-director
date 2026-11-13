@@ -1,6 +1,6 @@
 /**
  * The playbacks an export draws from, by the plan's session key. Each session is its own
- * playback of the play on a manual clock, so every picture in a frame (a crossfade's two sides,
+ * playback of the play on a manual clock, so every picture in a frame (a dissolve's two sides,
  * a picture in picture) goes forward on its own; a session brought back in time starts over
  * (`prepare`). Whether one carries on is decided by the plan alone: a session that was in the
  * previous frame goes on, any other starts fresh at its first picture, so the same frames come out

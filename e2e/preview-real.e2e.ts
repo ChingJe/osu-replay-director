@@ -1,6 +1,6 @@
 // End-to-end check of the studio's preview on a real replay (local data): the first stable replay
 // of the r1 set and its beatmap set are imported, the project of the play is given the scenarios
-// of `preview-rig.ts` (a crossfade, a fade through black, a time skip, a play in a group), and
+// of `preview-rig.ts` (cuts between pieces of the play, a part cut out, a play in a group), and
 // every scenario's frame in the preview is compared with the same frame of an export of it.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
