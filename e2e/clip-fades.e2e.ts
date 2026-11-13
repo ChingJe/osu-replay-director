@@ -39,10 +39,10 @@ function pair(timeline: EditTimeline): { video: PlayfieldClip; audio: AudioClip 
   const video = timeline.video
     .find((track) => track.id === 'playfield')!
     .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
-  const link = timeline.links.find((entry) => entry.video === video.id)!;
+  const link = timeline.links.find((entry) => entry.clips.includes(video.id))!;
   const audio = timeline.audio
     .flatMap((track) => track.clips)
-    .find((clip) => clip.id === link.audio)!;
+    .find((clip) => link.clips.includes(clip.id))!;
   return { video, audio };
 }
 
@@ -50,7 +50,7 @@ const fades = (clip: VideoClip | AudioClip): [number, number] => [clip.fadeInMs,
 
 /** The link of the clip `id`. */
 const linkOf = (timeline: EditTimeline, id: string) =>
-  timeline.links.find((link) => link.video === id || link.audio === id)!;
+  timeline.links.find((link) => link.clips.includes(id))!;
 
 /** Drags the fade handle `side` of the clip `id` by `ms` of video time (to the right when positive); Alt held when asked. */
 async function dragHandle(id: string, side: 'in' | 'out', ms: number, alt = false): Promise<void> {
@@ -201,9 +201,9 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
         // The fades the tests before made are taken off, and the link's fades linked again.
         const main = project.timeline.video.find((track) => track.id === 'playfield')!;
         const play = main.clips.find((clip) => clip.kind === 'playfield')!;
-        const link = project.timeline.links.find((entry) => entry.video === play.id)!;
+        const link = project.timeline.links.find((entry) => entry.clips.includes(play.id))!;
         for (const clip of [play, ...project.timeline.audio.flatMap((track) => track.clips)]) {
-          if (clip.id === play.id || clip.id === link.audio) {
+          if (link.clips.includes(clip.id)) {
             clip.fadeInMs = 0;
             clip.fadeOutMs = 0;
           }

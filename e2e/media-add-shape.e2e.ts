@@ -124,7 +124,9 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
           c.kind === 'media' && c.source.kind === 'element' && c.source.elementId === element.id,
       )!;
     expect(sound).toMatchObject({ start: clip.start, duration: clip.duration, inPoint: 0 });
-    expect(timeline.links.some((l) => l.video === clip.id && l.audio === sound.id)).toBe(true);
+    expect(
+      timeline.links.some((l) => l.clips.includes(clip.id) && l.clips.includes(sound.id)),
+    ).toBe(true);
     await saveShot(page, 'media-portrait-video', { stable: ['.playback-stage canvas'] });
     // One Ctrl+Z takes all of it back.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

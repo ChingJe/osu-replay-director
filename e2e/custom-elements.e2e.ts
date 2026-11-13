@@ -227,9 +227,9 @@ describeWithFfmpeg('elements of the user', () => {
       ...plain.timeline.video.flatMap((track) => track.clips.map((clip) => clip.id)),
       ...plain.timeline.audio.flatMap((track) => track.clips.map((clip) => clip.id)),
     ]);
-    plain.timeline.links = plain.timeline.links.filter(
-      (link) => kept.has(link.video) && kept.has(link.audio),
-    );
+    plain.timeline.links = plain.timeline.links
+      .map((link) => ({ ...link, clips: link.clips.filter((id) => kept.has(id)) }))
+      .filter((link) => link.clips.length >= 2);
     plain.look.assets = [];
     const item = await runExport(
       page,

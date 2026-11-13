@@ -628,12 +628,13 @@ describe('several items and groups', () => {
     );
     expect(await page.textContent('[data-studio="inspector"]')).toContain('Delete unit');
     await page.keyboard.press('Escape');
-    // Two clips: N items.
+    // Several clips: N items. A click selects a clip with the clips it is linked to, so the play
+    // and its sound are two, and the sound that is added brings what it is linked to.
     await page.locator('[data-clip="playfield-1"]').first().click();
     const sound = page.locator('[data-clip][data-kind="media"]').first();
     await sound.click({ modifiers: ['Control'] });
-    await page.waitForFunction(
-      () => document.querySelector('.studio-insp__name')?.textContent === '2 items',
+    await page.waitForFunction(() =>
+      /^[3-9] items$/.test(document.querySelector('.studio-insp__name')?.textContent ?? ''),
     );
     expect(await page.textContent('[data-studio="inspector"]')).toContain('Disable all');
     await shot('panel-multi');

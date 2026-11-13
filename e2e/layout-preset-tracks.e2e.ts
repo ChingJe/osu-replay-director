@@ -531,7 +531,7 @@ describeWithLocalData(
         const picture = trackOfElement(after, video).clips[0]!;
         expect(
           after.links.some(
-            (link) => link.video === picture.id && link.audio === sound.clips[0]!.id,
+            (link) => link.clips.includes(picture.id) && link.clips.includes(sound.clips[0]!.id),
           ),
         ).toBe(true);
         // The clip over the whole play covers this play, which is of another length.

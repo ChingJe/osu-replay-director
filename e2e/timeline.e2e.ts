@@ -1,7 +1,7 @@
 // End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
 // its folders (collapsed, expanded, a unit of a group row moved, a member moved alone), dropping a
-// track into a folder with the insertion line and the status line (and Esc), a linked sound moved
-// with Alt so that both sides show their offset and "Into sync" takes it away, the Draw order list
+// track into a folder with the insertion line and the status line (and Esc), linked clips selected
+// together and a linked sound moved alone with Alt, the Draw order list
 // and the numbers of the headers, the razor and the keys, and the window at 1280×720.
 // Screenshots go to test-results/e2e.
 import type { EditTimeline } from '@ord/core/edit';
@@ -125,23 +125,41 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
-  it('moves a linked sound alone with Alt: both sides show the offset until it is moved into sync', async () => {
+  it('selects linked clips together, and moves a linked sound alone with Alt', async () => {
     const audio = await clip('gameplay-audio-1');
+    const picture = await clip('playfield-1');
+    const selectedClips = async (): Promise<string[]> =>
+      (
+        await page
+          .locator('.tl-clip[aria-selected="true"]')
+          .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.clip!))
+      ).sort();
     const node = page.locator('[data-clip="gameplay-audio-1"]');
     await node.scrollIntoViewIfNeeded();
     const box = (await node.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // A click on the sound selects the picture it is linked to as well.
+    await page.mouse.click(at.x, at.y);
+    await page.waitForFunction(
+      () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length >= 2,
+    );
+    expect(await selectedClips()).toEqual(['gameplay-audio-1', 'playfield-1']);
+    await shot('timeline-linked-selected');
+    // With Alt the click selects the sound alone, and a drag moves it alone.
     await page.keyboard.down('Alt');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForFunction(
+      () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length === 1,
+    );
+    expect(await selectedClips()).toEqual(['gameplay-audio-1']);
+    await page.mouse.move(at.x, at.y);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.move(at.x + 60, at.y, { steps: 6 });
     await page.mouse.up();
     await page.keyboard.up('Alt');
-    const moved = await clip('gameplay-audio-1');
-    expect(moved.start).not.toBe(audio.start);
-    expect(await page.locator('.tl-offset').count()).toBe(2);
-    await shot('timeline-offset');
-    await page.click('[data-studio="sync"]');
-    await page.waitForFunction(() => document.querySelectorAll('.tl-offset').length === 0);
+    expect((await clip('gameplay-audio-1')).start).not.toBe(audio.start);
+    expect((await clip('playfield-1')).start).toBe(picture.start);
+    await page.keyboard.press('Control+KeyZ');
     expect((await clip('gameplay-audio-1')).start).toBe(audio.start);
   });
 
