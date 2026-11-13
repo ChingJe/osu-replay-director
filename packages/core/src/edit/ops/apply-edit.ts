@@ -9,6 +9,7 @@ import type { AssetRef } from '../../asset-refs.ts';
 import type { VideoLayout } from '../../layout/layout.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
+import { settleTimelineTransitions } from '../settle-transitions.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -24,6 +25,7 @@ import { setClip } from './set-clip.ts';
 import { splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
+import { addTransition, removeTransition, setTransition } from './transitions.ts';
 import { trimClips } from './trim.ts';
 
 /** The files a time line's sound clips name: what the check needs to accept them. */
@@ -88,6 +90,12 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addClip(draft, edit.track, edit.clip);
     case 'setClip':
       return setClip(draft, edit);
+    case 'addTransition':
+      return addTransition(draft, edit);
+    case 'setTransition':
+      return setTransition(draft, edit);
+    case 'removeTransition':
+      return removeTransition(draft, edit.transition);
     case 'setStems':
       return setStems(draft, edit);
     case 'setMaster':
@@ -120,6 +128,7 @@ export function applyEdit(
   try {
     const outcome = run(draft, edit);
     verifyTracks(draft);
+    settleTimelineTransitions(draft.tl);
     const problem = editTimelineProblem(draft.tl, { layout, assets: assetsOf(draft.tl) });
     if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
     return {

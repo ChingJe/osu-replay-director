@@ -24,6 +24,7 @@ import type {
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
+import { settleTimelineTransitions } from './settle-transitions.ts';
 import type { PlayFacts } from './play-facts.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
@@ -210,6 +211,7 @@ export function fitTimelineToPlay(
   }
 
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
+  settleTimelineTransitions(after);
   keepOffsets(before, after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
   for (const track of tracks) {

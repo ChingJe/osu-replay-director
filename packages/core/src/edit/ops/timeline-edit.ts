@@ -15,8 +15,11 @@ import type {
   EditTimeline,
   FailClip,
   MasterBus,
+  TransitionAlign,
+  TransitionKind,
   Vec2,
   VideoClip,
+  VideoTransition,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
 
@@ -152,6 +155,24 @@ export type TimelineEdit =
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
+  /**
+   * Put a transition on a clip's start, a clip's end or the cut between two clips of a video track,
+   * replacing the one there; the edges must fit (`checkEditTimeline`).
+   */
+  | {
+      op: 'addTransition';
+      track: string;
+      kind: TransitionKind;
+      durationMs: number;
+      at: VideoTransition['at'];
+    }
+  /** Change a transition's kind, length and alignment (only a transition on a cut has one): the fields given. */
+  | {
+      op: 'setTransition';
+      transition: string;
+      patch: { kind?: TransitionKind; durationMs?: number; align?: TransitionAlign };
+    }
+  | { op: 'removeTransition'; transition: string }
   /**
    * The stem faders of the mixer: `clips` are game sound clips (the selected ones, or all of a
    * track's). `set`: every clip's `stem` becomes `value` dB; `offset`: `value` dB is added to

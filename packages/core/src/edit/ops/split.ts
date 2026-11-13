@@ -25,6 +25,7 @@ import {
 import type { AnyClip, Draft } from './draft.ts';
 import { lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
+import { splitTransitions } from '../settle-transitions.ts';
 
 const TRANSFORM_PROPERTIES = ['position', 'scale', 'rotation', 'opacity', 'crop'] as const;
 
@@ -202,6 +203,8 @@ export function splitClips(
     const list: AnyClip[] = track.clips;
     list.splice(list.indexOf(clip) + 1, 0, right);
     rights.set(id, right.id);
+    // The transition on the cut clip's end goes with the right half.
+    if (track.kind === 'video') splitTransitions(track, id, right.id);
   }
   moved(draft);
   for (const [id, rightId] of rights) {
