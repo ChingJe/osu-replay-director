@@ -288,6 +288,25 @@ describe('deselecting everything', () => {
 });
 
 describe('the note on keyframed values', () => {
+  it('sets the background clips under the cards from the scenes it is given, in the same step', () => {
+    const state = newState(project());
+    const scenes = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+    const flat = { ...scenes, playerCard: { styleId: 'builtin:playerCard.compact', options: {} } };
+    state.commit({ layout: state.layout }, 'Apply', true, flat);
+    const pictures = state.timeline.video.find((track) => track.id === 'background')!.clips;
+    expect(pictures.find((clip) => clip.id === 'background-player-card')).toMatchObject({
+      dim: 0.82,
+      blur: 32,
+    });
+    // One step: an undo takes the card backgrounds back with the rest.
+    state.undo();
+    expect(
+      state.timeline.video
+        .find((track) => track.id === 'background')!
+        .clips.find((clip) => clip.id === 'background-player-card'),
+    ).toMatchObject({ dim: 0.7, blur: 28 });
+  });
+
   it('says which clips keep a keyframed turn the layout did not reach', () => {
     const base = project();
     const timeline = base.timeline;
