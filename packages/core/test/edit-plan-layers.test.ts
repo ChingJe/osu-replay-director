@@ -341,6 +341,27 @@ describe('framePlanAt: sharing nothing with the input', () => {
   });
 });
 
+describe('framePlanAt: an element over a card', () => {
+  it('does not fade with the card: the card plays its own exit, the element keeps its own opacity', () => {
+    const value = input(
+      timeline({
+        video: [
+          videoTrack('main', [scene('card', 0, 3000, { scene: 'results' })]),
+          videoTrack('text', [element('t1', 'custom-text', 0, 3000)]),
+        ],
+      }),
+      { elements: new Map([['custom-text', { type: 'text', asset: null }]]) },
+    );
+    // In the card's exit (its last 400 ms or so) the card is drawn at its own time and the element
+    // at full opacity: the element is a clip of its own, whatever it lies over.
+    for (const t of [1000, 2900, 2999]) {
+      const layers = layersAt(value, t);
+      expect(ofKind(layers, 'scene')[0]).toMatchObject({ sceneTime: t });
+      expect(ofKind(layers, 'element')[0]!.placement.opacity).toBe(1);
+    }
+  });
+});
+
 describe('framePlanAt: an element without a play', () => {
   it('reads the result when nothing plays and does not follow', () => {
     const value = input(
