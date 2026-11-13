@@ -34,7 +34,7 @@ import {
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
 import { clipEnd, fitFades } from './clips.ts';
-import { setRuleTransitions } from './rule-transitions.ts';
+import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -342,15 +342,21 @@ export function buildEditTimeline(
       if (intro && rules.intro.music === 'preview') {
         sound = song(`${clip.id}-music`, clip.start, preview, clip.duration, 'normal');
         preview += clip.duration;
-        // The picture's transitions do not touch the sound, so the song follows them with fades of
-        // its own: in with the first card, out with the last (the one that leads into the play).
-        if (at === firstIntro) sound.fadeInMs = rules.transitions.intro.in?.durationMs ?? 0;
-        if (at === lastIntro) sound.fadeOutMs = rules.transitions.intro.out?.durationMs ?? 0;
+        Object.assign(
+          sound,
+          cardSongFades(
+            clip.scene,
+            { first: at === firstIntro, last: at === lastIntro },
+            rules.transitions,
+          ),
+        );
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
         sound = song(`${clip.id}-music`, clip.start, from, clip.duration, 'play');
-        sound.fadeInMs = rules.transitions.results.in?.durationMs ?? 0;
-        sound.fadeOutMs = rules.transitions.results.out?.durationMs ?? 0;
+        Object.assign(
+          sound,
+          cardSongFades('results', { first: false, last: false }, rules.transitions),
+        );
       }
       if (sound !== null) {
         fitFades(sound, clip.duration);

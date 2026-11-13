@@ -9,6 +9,7 @@ import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { timelineStructure } from './preset-tracks.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 import type { CardEdgeRules, TimelineRules, TransitionSpec } from './rules.ts';
 import { settleTrackTransitions, slotsOf, touchesNext } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
@@ -41,6 +42,43 @@ function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): F
     }
   }
   return found.sort((a, b) => a.clip.start - b.clip.start);
+}
+
+/**
+ * The first intro card (where the video opens) and the last one (the card that leads into the
+ * play, the one that ends last); null when the time line has no intro card.
+ */
+export function introEnds(
+  timeline: Readonly<EditTimeline>,
+): { first: Found; last: Found } | null {
+  const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
+  if (intro.length === 0) return null;
+  const rate = timeline.clockRate;
+  const last = intro.reduce((a, b) => (clipEnd(b.clip, rate) > clipEnd(a.clip, rate) ? b : a));
+  return { first: intro[0]!, last };
+}
+
+/**
+ * The fades of a card's song: the picture's transitions do not touch the sound, so the song follows
+ * them with fades of its own. The first intro card's song fades in with the picture, the last intro
+ * card's out (a card between has neither), and the results card's song fades with both its edges.
+ */
+export function cardSongFades(
+  scene: SceneKind,
+  where: { first: boolean; last: boolean },
+  transitions: Readonly<TimelineRules['transitions']>,
+): { fadeInMs: number; fadeOutMs: number } {
+  if (scene === 'results') {
+    return {
+      fadeInMs: transitions.results.in?.durationMs ?? 0,
+      fadeOutMs: transitions.results.out?.durationMs ?? 0,
+    };
+  }
+  if (scene !== 'playerCard' && scene !== 'beatmapCard') return { fadeInMs: 0, fadeOutMs: 0 };
+  return {
+    fadeInMs: where.first ? (transitions.intro.in?.durationMs ?? 0) : 0,
+    fadeOutMs: where.last ? (transitions.intro.out?.durationMs ?? 0) : 0,
+  };
 }
 
 /** Whether `clip`'s start (or end) is up against another clip of its track (it is a cut, not an edge). */
@@ -80,12 +118,9 @@ export function ruleTransitionsOf(
     results: { ...base.transitions.results },
     failureOut: base.failure.out === null ? null : { ...base.failure.out },
   };
-  const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
-  if (intro.length > 0) {
-    const first = intro[0]!;
-    const last = intro.reduce((a, b) =>
-      clipEnd(b.clip, timeline.clockRate) > clipEnd(a.clip, timeline.clockRate) ? b : a,
-    );
+  const ends = introEnds(timeline);
+  if (ends !== null) {
+    const { first, last } = ends;
     result.intro = {
       in: specAt(first.track, first.clip, 'start'),
       out: specAt(last.track, last.clip, 'end'),
@@ -147,10 +182,9 @@ export function setRuleTransitions(timeline: EditTimeline, rules: Readonly<RuleT
     put(found.track, { edge: side, clip: found.clip.id }, spec, name);
   };
 
-  const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
-  if (intro.length > 0) {
-    const first = intro[0]!;
-    const last = intro.reduce((a, b) => (clipEnd(b.clip, rate) > clipEnd(a.clip, rate) ? b : a));
+  const ends = introEnds(timeline);
+  if (ends !== null) {
+    const { first, last } = ends;
     edge(first, 'start', rules.intro.in, 'intro-in');
     edge(last, 'end', rules.intro.out, 'intro-out');
   }
@@ -176,7 +210,7 @@ export function setRuleTransitions(timeline: EditTimeline, rules: Readonly<RuleT
     return [clips[index - 1]!, clips[index]!];
   };
   const start = joinAt(play.start);
-  if (start !== null && intro.length > 0) {
+  if (start !== null && ends !== null) {
     put(
       background,
       { edge: 'join', left: start[0].id, right: start[1].id, align: 'end' },

@@ -24,7 +24,12 @@ import { isLocked } from './ops/draft.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { timelineAssets } from './media-assets.ts';
-import { ruleTransitionsOf, setRuleTransitions } from './rule-transitions.ts';
+import {
+  cardSongFades,
+  introEnds,
+  ruleTransitionsOf,
+  setRuleTransitions,
+} from './rule-transitions.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
 
@@ -191,7 +196,36 @@ export function applyTimelineRules(
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
+  setCardSongFades(next, rules.transitions);
   return { ok: true, timeline: next, label: 'Apply timeline rules', history: true };
+}
+
+/** Gives each card's song the fades its card's transitions ask for, as a new time line has them. */
+function setCardSongFades(
+  timeline: EditTimeline,
+  transitions: Readonly<TimelineRules['transitions']>,
+): void {
+  const ends = introEnds(timeline);
+  const songs = new Map<string, SceneClip>();
+  for (const card of sceneClips(timeline).values()) {
+    const song = songOf(timeline, card.id);
+    if (song !== null) songs.set(song, card);
+  }
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      const card = songs.get(clip.id);
+      if (card === undefined || clip.kind !== 'song') continue;
+      Object.assign(
+        clip,
+        cardSongFades(
+          card.scene,
+          { first: ends?.first.clip.id === card.id, last: ends?.last.clip.id === card.id },
+          transitions,
+        ),
+      );
+      fitFades(clip, clipDuration(clip, timeline.clockRate));
+    }
+  }
 }
 
 /**

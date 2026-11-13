@@ -112,6 +112,42 @@ describe('the transitions of a new time line', () => {
   });
 });
 
+describe('the songs’ fades follow the transitions when the rules are applied', () => {
+  const song = (timeline: EditTimeline, id: string) =>
+    timeline.audio.flatMap((t) => t.clips).find((clip) => clip.id === id)!;
+
+  it('gives the results song the new transition lengths, as a build with them would', () => {
+    const music = (r: TimelineRules) => {
+      r.intro.music = 'preview';
+      r.outro.music = 'continue';
+    };
+    const built = build(rules(music));
+    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 1000, fadeOutMs: 1000 });
+    const wanted = rules((r) => {
+      music(r);
+      r.transitions.results.in = { kind: 'crossDissolve', durationMs: 2000 };
+      r.transitions.results.out = null;
+      r.transitions.intro.in = { kind: 'dipToBlack', durationMs: 300 };
+      r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 600 };
+    });
+    const result = applyTimelineRules(built, layoutWithMedia(), wanted, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 2000, fadeOutMs: 0 });
+    // The first intro card's song fades in, the last one's out.
+    expect(song(result.timeline, 'player-card-music')).toMatchObject({ fadeInMs: 300, fadeOutMs: 0 });
+    expect(song(result.timeline, 'beatmap-card-music')).toMatchObject({
+      fadeInMs: 0,
+      fadeOutMs: 600,
+    });
+    // The same as a new time line built with those rules.
+    const fresh = build(wanted);
+    for (const id of ['results-music', 'player-card-music', 'beatmap-card-music']) {
+      const { fadeInMs, fadeOutMs } = song(fresh, id);
+      expect(song(result.timeline, id)).toMatchObject({ fadeInMs, fadeOutMs });
+    }
+  });
+});
+
 describe('transitions in a layout preset’s tracks', () => {
   it('saves the transitions between saved clips and lays them on the clips of another play', () => {
     const base = build();
