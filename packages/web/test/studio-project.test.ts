@@ -294,7 +294,7 @@ describe('the stored projects', () => {
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 4000 } };
     const read = loadProject('replay:1', CENTRED, store, longer);
     const play = (timeline: typeof read.timeline) =>
-      timeline.video.flatMap((t) => t.clips).find((clip) => clip.kind === 'gameplay')!;
+      timeline.video.flatMap((t) => t.clips).find((clip) => clip.kind === 'playfield')!;
     expect(play(read.timeline)).toMatchObject({ outPoint: longer.play.end });
   });
 });

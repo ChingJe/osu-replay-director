@@ -75,10 +75,10 @@ function trackOfElement(timeline: EditTimeline, elementId: string) {
 /** Where the play is on `timeline`: from the start of its gameplay to the end of its failure. */
 function playSpan(timeline: EditTimeline): { start: number; end: number } {
   const main = timeline.video.find((track) => track.id === 'main')!;
-  const play = main.clips.filter((clip) => clip.kind === 'gameplay' || clip.kind === 'fail');
+  const play = main.clips.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail');
   const rate = timeline.clockRate;
   const ends = play.map((clip) =>
-    clip.kind === 'gameplay'
+    clip.kind === 'playfield'
       ? clip.start + (clip.outPoint - clip.inPoint) / rate
       : clip.start + (clip.kind === 'fail' ? clip.duration : 0),
   );

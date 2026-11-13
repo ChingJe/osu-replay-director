@@ -23,7 +23,7 @@ import type {
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
 export type ClipAnchor =
-  /** The start of the main track's first gameplay clip; the end of its last gameplay clip or failure effect. */
+  /** The start of the main track's first playfield clip; the end of its last playfield clip or failure effect. */
   | { to: 'gameplayStart' | 'gameplayEnd'; offset: number }
   /** The start or end of the main track's first card of `scene`. */
   | { to: 'sceneStart' | 'sceneEnd'; scene: SceneKind; offset: number }
@@ -102,7 +102,7 @@ export function timelineStructure(
   for (const clip of main.clips) {
     const end = clipEnd(clip, timeline.clockRate);
     structure.videoEnd = Math.max(structure.videoEnd, end);
-    if (clip.kind === 'gameplay') {
+    if (clip.kind === 'playfield') {
       structure.gameplay ??= { start: clip.start, end };
       structure.gameplay.end = end;
     } else if (clip.kind === 'fail' && structure.gameplay !== null) {

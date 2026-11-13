@@ -57,14 +57,14 @@ function withText(start: number, duration: number) {
   // Only the play and the text: the other clips of the default time line are in the way of the cases.
   const video = made.timeline.video.map((entry) => ({
     ...entry,
-    clips: entry.clips.filter((c) => c.id === id || c.kind === 'gameplay'),
+    clips: entry.clips.filter((c) => c.id === id || c.kind === 'playfield'),
   }));
   return { timeline: { ...made.timeline, video } as EditTimeline, id };
 }
 
-/** The gameplay clip's range (video ms). */
+/** The playfield clip's range (video ms). */
 function play(timeline: EditTimeline): { start: number; end: number } {
-  const clip = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'gameplay')!;
+  const clip = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
   return { start: clip.start, end: clipEnd(clip, timeline.clockRate) };
 }
 

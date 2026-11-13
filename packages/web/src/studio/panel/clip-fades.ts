@@ -94,7 +94,7 @@ export function pictureFadeRows(
   const rows: HTMLElement[] = [section('Picture'), ...fadeFields(ctx, clip, 'clip')];
   const found = linkedClip(ctx, clip.id);
   if (found === null || found.partner.kind !== 'audio') return rows;
-  if (clip.kind === 'gameplay') {
+  if (clip.kind === 'playfield') {
     const sound = found.partner.clip;
     rows.push(
       section('Sound'),

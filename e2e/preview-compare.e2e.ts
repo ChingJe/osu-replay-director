@@ -144,7 +144,7 @@ describe('the preview of a clip that fades', () => {
       () => undefined,
       (project) => {
         const main = project.timeline.video.find((track) => track.id === 'main')!;
-        main.clips.find((clip) => clip.kind === 'gameplay')!.fadeInMs = 1000;
+        main.clips.find((clip) => clip.kind === 'playfield')!.fadeInMs = 1000;
         // The beatmap's picture is a clip of its own and does not fade with the play: it is left
         // out, so that how dim the picture is while it fades is the play's own.
         project.timeline.video.find((track) => track.id === 'background')!.disabled = true;

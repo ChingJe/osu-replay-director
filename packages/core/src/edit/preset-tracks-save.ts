@@ -106,8 +106,8 @@ function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<Video
         : `${elementName(layout, clip.source.elementId)} sound`;
     case 'background':
       return 'Background';
-    case 'gameplay':
-      return 'Gameplay';
+    case 'playfield':
+      return 'Playfield';
     case 'scene':
       return 'Card';
     case 'fail':

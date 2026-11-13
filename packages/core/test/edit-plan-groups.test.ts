@@ -250,7 +250,7 @@ describe("framePlanAt: a group's adjustment", () => {
     ]);
   });
 
-  it('applies to gameplay clips with the playfield box', () => {
+  it('applies to playfield clips with the playfield box', () => {
     const value = timeline({
       groups: [videoGroup('g', adjust({ rotation: { value: 90, keys: [] } }))],
       video: [videoTrack('main', [gameplay('p', 0, 0, 5000)], { group: 'g' })],

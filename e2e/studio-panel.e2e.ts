@@ -118,14 +118,14 @@ describe('the property panel', () => {
   });
 
   it('shows a clip with its transform, and drags a field without a jump, as one step', async () => {
-    await page.locator('[data-clip="gameplay-1"]').first().click();
+    await page.locator('[data-clip="playfield-1"]').first().click();
     await page.waitForSelector('[data-field="prop-scale"]');
     expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
     const text = await page.textContent('[data-studio="inspector"]');
     for (const heading of ['Transform', 'Draw order', 'Keyframe curve']) {
       expect(text).toContain(heading);
     }
-    const before = (property(await savedTimeline(page), 'gameplay-1', 'scale') as Animated<number>)
+    const before = (property(await savedTimeline(page), 'playfield-1', 'scale') as Animated<number>)
       .value;
     expect(before).toBe(1);
     // 100 % → dragged to the right: half a percent a pixel, from the pixel the drag began.
@@ -135,9 +135,9 @@ describe('the property panel', () => {
     expect(drag.after).toBe(100 + (40 - 4) * 0.5);
     const kept = await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'scale') as Animated<number>).value !== 1,
+      (t) => (property(t, 'playfield-1', 'scale') as Animated<number>).value !== 1,
     );
-    expect((property(kept, 'gameplay-1', 'scale') as Animated<number>).value).toBeCloseTo(1.18);
+    expect((property(kept, 'playfield-1', 'scale') as Animated<number>).value).toBeCloseTo(1.18);
     // Shift makes a pixel ten times as much, Alt a tenth.
     const fast = await dragField(page, field('prop-rotation'), [4, 8], ['Shift']);
     expect(fast.after).toBe(4 * 0.5 * 10);
@@ -147,12 +147,12 @@ describe('the property panel', () => {
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'rotation') as Animated<number>).value === fast.after,
+      (t) => (property(t, 'playfield-1', 'rotation') as Animated<number>).value === fast.after,
     );
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'rotation') as Animated<number>).value === 0,
+      (t) => (property(t, 'playfield-1', 'rotation') as Animated<number>).value === 0,
     );
     await shot('panel-clip-drag');
   });
@@ -181,9 +181,9 @@ describe('the property panel', () => {
     });
     const kept = await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'position') as Animated<number[]>).value[1] === 40,
+      (t) => (property(t, 'playfield-1', 'position') as Animated<number[]>).value[1] === 40,
     );
-    expect((property(kept, 'gameplay-1', 'position') as Animated<number[]>).value).toEqual([
+    expect((property(kept, 'playfield-1', 'position') as Animated<number[]>).value).toEqual([
       30, 40,
     ]);
     await page.keyboard.press('Control+KeyZ');
@@ -193,9 +193,9 @@ describe('the property panel', () => {
     await page.click('[data-act="prop-key-toggle"][data-tip*="Opacity"]');
     const first = await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'opacity') as Animated<number>).keys.length === 1,
+      (t) => (property(t, 'playfield-1', 'opacity') as Animated<number>).keys.length === 1,
     );
-    expect((property(first, 'gameplay-1', 'opacity') as Animated<number>).keys[0]!.value).toBe(1);
+    expect((property(first, 'playfield-1', 'opacity') as Animated<number>).keys[0]!.value).toBe(1);
     // With keys, the field sets the keyframe at the playhead (a second one, at another time).
     await page.locator('[data-studio="timeline"]').focus();
     await page.keyboard.press('ArrowRight');
@@ -205,9 +205,9 @@ describe('the property panel', () => {
     expect(drag.after).toBe(100 - 18);
     const keyed = await savedWhen(
       page,
-      (t) => (property(t, 'gameplay-1', 'opacity') as Animated<number>).keys.length === 2,
+      (t) => (property(t, 'playfield-1', 'opacity') as Animated<number>).keys.length === 2,
     );
-    const keys = (property(keyed, 'gameplay-1', 'opacity') as Animated<number>).keys;
+    const keys = (property(keyed, 'playfield-1', 'opacity') as Animated<number>).keys;
     expect(keys[0]!.value).toBe(1);
     expect(keys[1]!.value).toBeCloseTo(0.82);
     expect(keys[1]!.at).toBeGreaterThan(keys[0]!.at);
@@ -267,7 +267,7 @@ describe('the property panel', () => {
         '70',
     );
     // The play's clip is selected again, as the tests before left it.
-    await page.locator('[data-clip="gameplay-1"]').click();
+    await page.locator('[data-clip="playfield-1"]').click();
   });
 });
 
@@ -521,7 +521,7 @@ describe('several items and groups', () => {
     expect(await page.textContent('[data-studio="inspector"]')).toContain('Delete unit');
     await page.keyboard.press('Escape');
     // Two clips: N items.
-    await page.locator('[data-clip="gameplay-1"]').first().click();
+    await page.locator('[data-clip="playfield-1"]').first().click();
     const sound = page.locator('[data-clip][data-kind="media"]').first();
     await sound.click({ modifiers: ['Control'] });
     await page.waitForFunction(

@@ -1,7 +1,7 @@
 /**
  * What a video is cut from, as far as the time line needs it: the facts of one play that are known
  * only once its replay (or Auto) is loaded, and the few rules of the play every time line model
- * shares (the shortest gameplay clip, the failure styles).
+ * shares (the shortest playfield clip, the failure styles).
  *
  * Two clocks: **beatmap time** (ms of the `.osu` file and of the song, as the engine counts) and
  * **video time** (ms from the first frame of the video). Gameplay advances `clockRate` beatmap ms
@@ -16,7 +16,7 @@ import type { ElementType } from '../styles/element-types.ts';
  */
 export const PLAY_TAIL_MS = 2000;
 
-/** The shortest gameplay clip, beatmap ms. */
+/** The shortest playfield clip, beatmap ms. */
 export const MIN_SEGMENT_MS = 500;
 
 /** A stretch of beatmap time, `[start, end)`. */

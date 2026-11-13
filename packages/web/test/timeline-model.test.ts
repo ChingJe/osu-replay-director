@@ -80,7 +80,7 @@ describe('the draw order of the headers', () => {
 describe('the stretches of the video', () => {
   const timeline = newTimeline();
   const main = timeline.video.find((track) => track.id === 'main')!;
-  const play = main.clips.find((clip) => clip.kind === 'gameplay')!;
+  const play = main.clips.find((clip) => clip.kind === 'playfield')!;
 
   it('give the video time of a beatmap time in the play', () => {
     const at = videoTimeOfBeatmap(timeline, 0);

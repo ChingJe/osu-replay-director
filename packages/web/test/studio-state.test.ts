@@ -175,14 +175,14 @@ describe('the edits of the time line', () => {
     state.edit({ op: 'group', tracks, name: 'Pair' });
     expect(state.selected.groups).toEqual([state.timeline.groups.at(-1)!.id]);
     expect(state.selected.clips).toHaveLength(0);
-    state.edit({ op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false });
+    state.edit({ op: 'split', clips: ['playfield-1'], at: 15_000, alone: false });
     expect(state.selected.clips.length).toBeGreaterThan(0);
     expect(state.selected.groups).toEqual([]);
   });
 
   it('drop a gap selection when the time is filled', () => {
     const state = newState(project());
-    state.edit({ op: 'delete', clips: ['gameplay-1'], alone: false });
+    state.edit({ op: 'delete', clips: ['playfield-1'], alone: false });
     const main = state.timeline.video.find((t) => t.id === 'main')!;
     state.select({ gap: { track: main.id, start: 5000, end: 17_000 } });
     expect(state.selected.gap).not.toBeNull();

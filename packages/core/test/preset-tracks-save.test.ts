@@ -118,7 +118,7 @@ describe('savableTree', () => {
       ...main,
       id: 'pip',
       group: null,
-      clips: [main.clips.find((clip) => clip.kind === 'gameplay')!],
+      clips: [main.clips.find((clip) => clip.kind === 'playfield')!],
     });
     expect(
       savableTree(cut, LAYOUT).flatMap((entry) => entry.tracks.map((track) => track.id)),

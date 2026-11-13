@@ -1,7 +1,7 @@
 /**
  * Links between a video clip and an audio clip: where a clip's content starts (its origin), how
  * far a linked pair is out of sync, which pairs are natural, and which gameplay audio belongs to
- * which gameplay clip.
+ * which playfield clip.
  */
 
 import { clipEnd, clipPlaces } from './clips.ts';
@@ -9,7 +9,7 @@ import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.t
 
 /**
  * A clip's **origin**: the video time its source's time 0 falls on.
- * - gameplay clips and gameplay audio of the play: `start − inPoint / clockRate`;
+ * - playfield clips and gameplay audio of the play: `start − inPoint / clockRate`;
  * - cards, media audio and element clips: `start − inPoint` (an element's `media.inPoint`, which
  *   moves with trims and splits even for elements that draw nothing from a file);
  * - songs: `start − inPoint` at their own speed, `start − inPoint / clockRate` at the play's;
@@ -18,7 +18,7 @@ import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.t
  */
 export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
       return clip.start - clip.inPoint / clockRate;
     case 'gameplayAudio':
       return clip.part === 'play' ? clip.start - clip.inPoint / clockRate : clip.start;
@@ -37,12 +37,12 @@ export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: num
 
 /**
  * Whether a video clip and an audio clip are a natural pair of one source, linked with `sync` 0:
- * a gameplay clip and gameplay audio of the play, a failure effect and the failure's audio, a
+ * a playfield clip and gameplay audio of the play, a failure effect and the failure's audio, a
  * clip of a video element and the sound of that same element.
  */
 export function isNaturalPair(video: Readonly<VideoClip>, audio: Readonly<AudioClip>): boolean {
   switch (video.kind) {
-    case 'gameplay':
+    case 'playfield':
       return audio.kind === 'gameplayAudio' && audio.part === 'play';
     case 'fail':
       return audio.kind === 'gameplayAudio' && audio.part === 'fail';

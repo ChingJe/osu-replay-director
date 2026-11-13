@@ -37,7 +37,7 @@ function media(has: boolean, lengths: [string, number][] = []): MediaSource {
 describe('the status of the file a clip plays', () => {
   it('is none for a clip that plays no file', () => {
     const { layout, timeline } = withVideo(true);
-    const gameplay = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'gameplay')!;
+    const gameplay = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
     expect(clipMedia(gameplay, elementNames(layout), media(true), 1)).toBeNull();
   });
 

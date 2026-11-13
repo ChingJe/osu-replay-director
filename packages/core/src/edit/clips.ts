@@ -24,7 +24,7 @@ export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video', 'l
 /** A clip's length, video ms. */
 export function clipDuration(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
       return (clip.outPoint - clip.inPoint) / clockRate;
     case 'gameplayAudio':
       return clip.part === 'play' ? (clip.outPoint - clip.inPoint) / clockRate : clip.duration;

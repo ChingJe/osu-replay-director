@@ -26,12 +26,12 @@ export interface StructureTracks {
 
 /**
  * The structure tracks of `timeline`: the main track is the one called `main`, else the first
- * with a gameplay clip; the background and the two sound tracks are found by their ids.
+ * with a playfield clip; the background and the two sound tracks are found by their ids.
  */
 export function structureTracks(timeline: Readonly<EditTimeline>): StructureTracks {
   const main =
     timeline.video.find((track) => track.id === STRUCTURE_IDS.main) ??
-    timeline.video.find((track) => track.clips.some((clip) => clip.kind === 'gameplay')) ??
+    timeline.video.find((track) => track.clips.some((clip) => clip.kind === 'playfield')) ??
     null;
   const sound = (id: string): string | null =>
     timeline.audio.some((track) => track.id === id) ? id : null;
@@ -48,7 +48,7 @@ export function structureTracks(timeline: Readonly<EditTimeline>): StructureTrac
 /**
  * Whether a layout preset replaces `track`: it is not a structure track, and holds nothing but
  * element clips (video) or the user's sound clips (audio), or nothing at all. A track that holds
- * a gameplay clip, a card, a song… (a picture-in-picture of the play, say) is the user's cut and
+ * a playfield clip, a card, a song… (a picture-in-picture of the play, say) is the user's cut and
  * stays.
  */
 export function replaceableTrack(

@@ -455,7 +455,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(render.errors).toEqual([]);
   });
 
-  it("exports the studio's gameplay clip and hidden HUD from the export dialog", async () => {
+  it("exports the studio's playfield clip and hidden HUD from the export dialog", async () => {
     // Short export defaults: no cards, 720p at 30 fps, into the test's folder.
     const failure = PROGRAM.failure;
     const video = { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } };
@@ -493,7 +493,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     const { range } = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
-    // One gameplay clip trimmed from its edges in the studio, and the HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
+    // One playfield clip trimmed from its edges in the studio, and the HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
     await clickTimeline(page, 1500, range);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
@@ -503,7 +503,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     const trimEdge = async (edge: 'start' | 'end', time: number): Promise<void> => {
       const play = (await savedProject(page)).project.timeline.video
         .flatMap((track) => track.clips)
-        .find((entry) => entry.kind === 'gameplay')! as unknown as {
+        .find((entry) => entry.kind === 'playfield')! as unknown as {
         start: number;
         inPoint: number;
       };
@@ -556,7 +556,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     // its layout hides every element.
     const kept = item.job.timeline.video
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplay');
+      .filter((clip) => clip.kind === 'playfield');
     expect(kept).toHaveLength(1);
     const segment = { start: kept[0]!.inPoint, end: kept[0]!.outPoint };
     expect(segment.start).toBeGreaterThan(1300);

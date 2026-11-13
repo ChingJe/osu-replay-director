@@ -93,7 +93,7 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
   right.id = newId(draft, clip.id, taken);
   right.start = at;
   switch (clip.kind) {
-    case 'gameplay': {
+    case 'playfield': {
       const cut = clip.inPoint + rel * rate;
       const picture = right as typeof clip;
       clip.outPoint = cut;

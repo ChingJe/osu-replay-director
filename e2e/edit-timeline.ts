@@ -91,9 +91,9 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
           duration: clip.duration,
         });
         break;
-      case 'gameplay':
+      case 'playfield':
         clips.push({
-          kind: 'gameplay',
+          kind: 'playfield',
           start: clip.start,
           duration: (clip.outPoint - clip.inPoint) / timeline.clockRate,
           from: clip.inPoint,
@@ -109,7 +109,7 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
           duration: clip.duration,
           at:
             clips.findLast(
-              (c): c is Extract<ProgramClip, { kind: 'gameplay' }> => c.kind === 'gameplay',
+              (c): c is Extract<ProgramClip, { kind: 'playfield' }> => c.kind === 'playfield',
             )?.to ?? 0,
         });
         break;
@@ -144,9 +144,9 @@ export function withLayout(
   const old = copy.timeline;
   const main = old.video.find((track) => track.id === 'main');
   if (main === undefined) throw new Error('The time line has no main track');
-  const plays = main.clips.filter((clip) => clip.kind === 'gameplay');
+  const plays = main.clips.filter((clip) => clip.kind === 'playfield');
   const play = plays[0];
-  if (plays.length !== 1 || play?.kind !== 'gameplay') {
+  if (plays.length !== 1 || play?.kind !== 'playfield') {
     throw new Error('Only a time line with one play clip can be laid out again');
   }
   const fail = main.clips.find((clip) => clip.kind === 'fail');

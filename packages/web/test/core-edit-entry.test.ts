@@ -59,7 +59,7 @@ describe('@ord/core/edit', () => {
     };
     const edit: TimelineEdit = {
       op: 'setEnabled',
-      clips: ['gameplay-1'],
+      clips: ['playfield-1'],
       enabled: false,
       alone: false,
     };

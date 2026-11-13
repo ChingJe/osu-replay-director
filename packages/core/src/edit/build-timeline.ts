@@ -126,8 +126,8 @@ function mainClips(
   const inPoint = play.start;
   const outPoint = playEnd(play);
   clips.push({
-    id: 'gameplay-1',
-    kind: 'gameplay',
+    id: 'playfield-1',
+    kind: 'playfield',
     start: at,
     ...CLIP_DEFAULTS,
     inPoint,
@@ -185,7 +185,7 @@ function backgroundClips(
   for (const clip of main) {
     if (clip.kind === 'scene') {
       add(`background-${clip.id}`, clip.start, clip.duration, looks.cards[clip.scene]);
-    } else if (clip.kind === 'gameplay') {
+    } else if (clip.kind === 'playfield') {
       const failure = main.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);
       add('background-gameplay', clip.start, end - clip.start, looks.gameplay);
@@ -310,7 +310,7 @@ export function buildEditTimeline(
   let stoppedAt = play.start;
   const failed = play.failTime !== null;
   for (const [at, clip] of main.entries()) {
-    if (clip.kind === 'gameplay') {
+    if (clip.kind === 'playfield') {
       const { inPoint, outPoint } = clip;
       const sound = gameplayAudio(
         'gameplay-audio-1',

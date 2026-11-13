@@ -263,7 +263,7 @@ function delayed(decoded: DecodedExport, shiftMs: number): DecodedExport {
 }
 
 function measureSync(decoded: DecodedExport, play: Play, clip: ProgramClip): SyncResult {
-  if (clip.kind !== 'gameplay') throw new Error('The video does not start with gameplay');
+  if (clip.kind !== 'playfield') throw new Error('The video does not start with gameplay');
   // The export's own clock rate: beatmap time over video time.
   const rate = (clip.to - clip.from) / clip.duration;
   expect(rate).toBeCloseTo(play.rate, 6);

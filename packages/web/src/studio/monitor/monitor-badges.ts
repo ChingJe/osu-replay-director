@@ -36,7 +36,7 @@ export function monitorBadges(
     badges.push({
       id: 'layers',
       text: `${plays} GAMEPLAY LAYERS · ~${plays}× EXPORT WORK`,
-      tip: 'Each gameplay clip on screen is drawn separately.',
+      tip: 'Each playfield clip on screen is drawn separately.',
     });
   }
   const groups = timeline.groups.filter((group) => group.kind === 'video');

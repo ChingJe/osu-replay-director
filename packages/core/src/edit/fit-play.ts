@@ -6,19 +6,19 @@
 
 import { copyData } from '../field-checks.ts';
 import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
-import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
+import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from './edit-timeline.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 
-/** A gameplay clip before and after fitting: video times and beatmap ranges. */
+/** A playfield clip before and after fitting: video times and beatmap ranges. */
 interface Refit {
   from: { start: number; end: number; inPoint: number; outPoint: number };
   to: { start: number; end: number; inPoint: number; outPoint: number };
 }
 
-/** How video times of one track move: its gameplay clips' refits, in order. */
+/** How video times of one track move: its playfield clips' refits, in order. */
 class TrackMap {
   private readonly refits: readonly Refit[];
   private readonly rates: { from: number; to: number };
@@ -47,8 +47,8 @@ class TrackMap {
   }
 }
 
-/** A gameplay clip's beatmap range in the new extent; `fits` false when too little of it is left. */
-function refitRange(clip: Readonly<GameplayClip>, facts: Readonly<PlayFacts>) {
+/** A playfield clip's beatmap range in the new extent; `fits` false when too little of it is left. */
+function refitRange(clip: Readonly<PlayfieldClip>, facts: Readonly<PlayFacts>) {
   const first = facts.play.start;
   const last = playEnd(facts.play);
   const clamp = (value: number): number => Math.min(last, Math.max(first, value));
@@ -62,19 +62,19 @@ function refitRange(clip: Readonly<GameplayClip>, facts: Readonly<PlayFacts>) {
 /**
  * `timeline` fitted to `facts`; `timeline` itself is not changed.
  *
- * - Each gameplay clip's beatmap range: an edge that follows the play moves to the play's start
+ * - Each playfield clip's beatmap range: an edge that follows the play moves to the play's start
  *   or end (its end or fail); any other edge is kept, within the play. A clip left shorter than
  *   `MIN_SEGMENT_MS` keeps that length at the nearest place inside the play and is disabled (with
  *   its gameplay audio). Disabling is one-way: when a later fit gives the clip room again it stays
  *   disabled, and the user enables it. The user may have disabled or re-enabled it by hand since,
  *   and the fit cannot tell a clip it disabled from one the user did.
- * - The clock rate becomes the facts', so gameplay clips last their range over the new rate. On
- *   a track with gameplay clips, every later clip moves by how much the gameplay clips before it
+ * - The clock rate becomes the facts', so playfield clips last their range over the new rate. On
+ *   a track with playfield clips, every later clip moves by how much the playfield clips before it
  *   grew or shrank (a ripple: touching clips stay touching).
- * - A background clip is mapped through the times of the lowest track with gameplay clips, as an
+ * - A background clip is mapped through the times of the lowest track with playfield clips, as an
  *   element clip is through the track it follows.
- * - An element clip following a track with gameplay clips is mapped through that track's times:
- *   an edge on a gameplay clip's edge stays on it, one inside a gameplay clip stays at the same
+ * - An element clip following a track with playfield clips is mapped through that track's times:
+ *   an edge on a playfield clip's edge stays on it, one inside a playfield clip stays at the same
  *   beatmap time (clamped to what is left of the clip), one elsewhere moves with the ripple.
  *   Other clips keep their times, except linked audio, which moves with its picture (and keeps
  *   its picture's start and length when it had them; a gameplay audio clip of the play with its
@@ -106,13 +106,13 @@ export function fitTimelineToPlay(
   const moved = new Map<string, { from: VideoClip; to: VideoClip }>();
 
   after.video.forEach((track, index) => {
-    if (!track.clips.some((clip) => clip.kind === 'gameplay')) return;
+    if (!track.clips.some((clip) => clip.kind === 'playfield')) return;
     const refits: Refit[] = [];
     let shift = 0;
     track.clips.forEach((clip, n) => {
       const old = before.video[index]!.clips[n]!;
       clip.start = old.start + shift;
-      if (clip.kind === 'gameplay' && old.kind === 'gameplay') {
+      if (clip.kind === 'playfield' && old.kind === 'playfield') {
         const range = refitRange(old, facts);
         clip.inPoint = range.inPoint;
         clip.outPoint = range.outPoint;
@@ -181,10 +181,10 @@ function moveLinkedAudio(
     if (picture === undefined || place?.kind !== 'audio' || old?.kind !== 'audio') continue;
     const sound = place.clip;
     const { from, to } = picture;
-    if (sound.kind === 'gameplayAudio' && sound.part === 'play' && to.kind === 'gameplay') {
+    if (sound.kind === 'gameplayAudio' && sound.part === 'play' && to.kind === 'playfield') {
       const was = old.clip as Extract<AudioClip, { part: 'play' }>;
       const paired =
-        from.kind === 'gameplay' &&
+        from.kind === 'playfield' &&
         Math.abs(was.start - from.start) <= TIME_EPSILON &&
         Math.abs(was.inPoint - from.inPoint) <= TIME_EPSILON &&
         Math.abs(was.outPoint - from.outPoint) <= TIME_EPSILON;

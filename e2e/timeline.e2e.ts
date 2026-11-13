@@ -174,7 +174,7 @@ describe('the timeline', () => {
     await page.keyboard.press('KeyC');
     expect(await page.getAttribute('[data-studio="timeline"]', 'data-tool')).toBe('razor');
     const before = (await saved()).video.find((t) => t.id === 'main')!.clips.length;
-    await page.locator('[data-clip="gameplay-1"]').click();
+    await page.locator('[data-clip="playfield-1"]').click();
     await page.waitForFunction(
       (n) => document.querySelectorAll('[data-lane="main"] .tl-clip').length > n,
       before,

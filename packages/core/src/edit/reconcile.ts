@@ -15,7 +15,7 @@ import type {
   AudioClip,
   EditTimeline,
   ElementClip,
-  GameplayClip,
+  PlayfieldClip,
   Link,
   MediaAudioClip,
   VideoClip,
@@ -253,7 +253,7 @@ export function reconcileElementClips(
   if (playfield !== undefined && placeChanged(playfield)) {
     for (const track of result.video) {
       for (const clip of track.clips) {
-        if (clip.kind === 'gameplay') followLayout((clip as GameplayClip).transform, playfield);
+        if (clip.kind === 'playfield') followLayout((clip as PlayfieldClip).transform, playfield);
       }
     }
   }

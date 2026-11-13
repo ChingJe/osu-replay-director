@@ -4,7 +4,7 @@ import type {
   EditTimeline,
   ElementClip,
   GameplayAudioClip,
-  GameplayClip,
+  PlayfieldClip,
   MediaAudioClip,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -128,7 +128,7 @@ describe('slip', () => {
 
   it('moves the content of gameplay under the clip and the partner’s content with it', () => {
     const result = ok(scenario(), slip('g1', 2000));
-    const g1 = clipOf(result.timeline, 'g1') as GameplayClip;
+    const g1 = clipOf(result.timeline, 'g1') as PlayfieldClip;
     const pa1 = clipOf(result.timeline, 'pa1') as GameplayAudioClip & { part: 'play' };
     expect([g1.start, g1.inPoint, g1.outPoint]).toEqual([0, 2000, 22_000]);
     expect([pa1.start, pa1.inPoint, pa1.outPoint]).toEqual([0, 2000, 22_000]);
@@ -147,7 +147,7 @@ describe('slip', () => {
   it('slips the play’s content at the clock rate: a partner moves the same video time', () => {
     const base = scenario();
     base.clockRate = 2;
-    base.video[0]!.clips = [{ ...(base.video[0]!.clips[0] as GameplayClip), outPoint: 11_000 }];
+    base.video[0]!.clips = [{ ...(base.video[0]!.clips[0] as PlayfieldClip), outPoint: 11_000 }];
     base.audio[0]!.clips = [
       { ...(base.audio[0]!.clips[0] as GameplayAudioClip & { part: 'play' }), outPoint: 11_000 },
     ];

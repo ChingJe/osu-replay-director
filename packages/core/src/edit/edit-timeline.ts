@@ -5,7 +5,7 @@
  * split and delete together.
  *
  * Every time is in milliseconds (a double). **Video time** counts from the video's first frame;
- * **beatmap time** is that of the `.osu` file and the song. A gameplay clip plays the beatmap range
+ * **beatmap time** is that of the `.osu` file and the song. A playfield clip plays the beatmap range
  * `[inPoint, outPoint)` at the play's clock rate, so it lasts `(outPoint − inPoint) / clockRate`.
  *
  * The types below are the format: `checkEditTimeline` accepts exactly them (no field filled in,
@@ -29,7 +29,7 @@ export const TRACK_ID_LENGTH = 32;
 
 export interface EditTimeline {
   /**
-   * The play's clock rate (DT 1.5…): a gameplay clip lasts its beatmap range divided by it. It
+   * The play's clock rate (DT 1.5…): a playfield clip lasts its beatmap range divided by it. It
    * equals the play facts' rate; when they differ, `fitTimelineToPlay` makes it so.
    */
   clockRate: number;
@@ -78,7 +78,7 @@ export interface MasterBus {
  *
  * Their **offset** is `origin(video) − origin(audio) − sync` (see `clipOrigin`): less than half a
  * frame either way is in sync; otherwise both clips show it (with opposite signs). `sync` is set
- * when the link is made: 0 for a *natural pair* of one source (a gameplay clip and its gameplay
+ * when the link is made: 0 for a *natural pair* of one source (a playfield clip and its gameplay
  * audio; a failure effect and the failure's audio; a video element's clip and its own sound,
  * which are in sync when their file times line up); for any other pair (a card and its music, a
  * hand-cam video and a separately recorded sound) the difference of their origins when linked
@@ -235,7 +235,7 @@ interface ClipBase {
 
 // ---- Video clips --------------------------------------------------------------------------
 
-export type VideoClip = BackgroundClip | GameplayClip | SceneClip | FailClip | ElementClip;
+export type VideoClip = BackgroundClip | PlayfieldClip | SceneClip | FailClip | ElementClip;
 
 /**
  * The beatmap's background picture, covering the whole frame, with a blur and a dimming of its
@@ -256,8 +256,8 @@ export interface BackgroundClip extends ClipBase {
   transform: ClipTransform;
 }
 
-export interface GameplayClip extends ClipBase {
-  kind: 'gameplay';
+export interface PlayfieldClip extends ClipBase {
+  kind: 'playfield';
   /**
    * The beatmap range of the replay it plays, `[inPoint, outPoint)`; it lasts
    * `(outPoint − inPoint) / clockRate`. `outPoint − inPoint ≥ MIN_SEGMENT_MS`.
@@ -304,7 +304,7 @@ export interface ElementClip extends ClipBase {
   kind: 'element';
   /**
    * The element of `look.layout` it shows: its type, style, options and files are the element's,
-   * shared by all of its clips. Never the playfield (gameplay clips are the playfield).
+   * shared by all of its clips. Never the playfield (playfield clips are the playfield).
    */
   elementId: string;
   /** At least 100 ms. */
@@ -405,7 +405,7 @@ export interface VolumePoint {
 }
 
 /**
- * The sound of a gameplay clip: the beatmap's song, its hit sounds and the skin's sounds (combo
+ * The sound of a playfield clip: the beatmap's song, its hit sounds and the skin's sounds (combo
  * breaks…), with a volume for each.
  */
 export type GameplayAudioClip = AudioClipBase & {
@@ -417,7 +417,7 @@ export type GameplayAudioClip = AudioClipBase & {
   stems: { musicDb: number; hitsoundsDb: number; effectsDb: number };
 } & (
     | {
-        /** The sound of the beatmap range `[inPoint, outPoint)`, at the gameplay clips' rate and pitch. */
+        /** The sound of the beatmap range `[inPoint, outPoint)`, at the playfield clips' rate and pitch. */
         part: 'play';
         inPoint: number;
         outPoint: number;

@@ -1,6 +1,6 @@
 /**
  * The export's clock. While a video is exported nothing follows the audio clock: frame `n`
- * shows video time `n × 1000 / fps` exactly, and inside a gameplay clip that is beatmap time
+ * shows video time `n × 1000 / fps` exactly, and inside a playfield clip that is beatmap time
  * `from + (videoMs − clipStart) × clockRate`. Every frame (and every subframe of motion blur)
  * is therefore the same on every computer and in every run, whatever the speed of rendering.
  */

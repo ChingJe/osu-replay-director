@@ -7,7 +7,7 @@
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type {
   ElementClip,
-  GameplayClip,
+  PlayfieldClip,
   VideoClip,
   VideoGroup,
   VideoTrack,
@@ -41,7 +41,7 @@ interface TrackFrame {
 
 /** The beatmap time `clip` plays at video time `t`, held at the edges of the play. */
 function playTime(
-  clip: Readonly<GameplayClip>,
+  clip: Readonly<PlayfieldClip>,
   t: number,
   clockRate: number,
   play: Readonly<PlayExtent>,
@@ -108,7 +108,7 @@ export function buildFramePlan(
           colour: clip.colour,
         });
         break;
-      case 'gameplay': {
+      case 'playfield': {
         const layer: PlayLayer = {
           kind: 'play',
           clipId: clip.id,

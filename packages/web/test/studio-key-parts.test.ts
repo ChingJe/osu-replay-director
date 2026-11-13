@@ -28,7 +28,7 @@ describe('the arrow keys on the monitor', () => {
     const state = setUp();
     const id = state.timeline.video
       .flatMap((track) => track.clips)
-      .find((c) => c.kind === 'gameplay')!.id;
+      .find((c) => c.kind === 'playfield')!.id;
     let on: PickTarget[] = [];
     const nudge = new MonitorNudge({ state, targetsAt: () => on, time: () => 1000 });
     state.select({ clips: [id] });

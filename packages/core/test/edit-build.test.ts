@@ -118,7 +118,7 @@ describe('buildEditTimeline', () => {
     expect(clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
-      'gameplay-1',
+      'playfield-1',
       'results',
     ]);
     expect(clips.map((clip) => span(clip))).toEqual([
@@ -128,7 +128,7 @@ describe('buildEditTimeline', () => {
       [70_000, 79_000],
     ]);
     expect(clips[2]).toMatchObject({
-      kind: 'gameplay',
+      kind: 'playfield',
       inPoint: 1000,
       outPoint: 61_000,
       followsPlay: { start: true, end: true },
@@ -145,7 +145,7 @@ describe('buildEditTimeline', () => {
         r.outro.results.enabled = false;
       }),
     });
-    expect(main(value).clips.map((clip) => clip.id)).toEqual(['beatmap-card', 'gameplay-1']);
+    expect(main(value).clips.map((clip) => clip.id)).toEqual(['beatmap-card', 'playfield-1']);
     expect(main(value).clips.map((clip) => span(clip))).toEqual([
       [0, 5000],
       [5000, 65_000],
@@ -154,7 +154,7 @@ describe('buildEditTimeline', () => {
     expect(music.map((clip) => clip.id)).toEqual(['beatmap-card-music']);
     // The first card with music starts the preview.
     expect(music[0]).toMatchObject({ start: 0, inPoint: 30_000, duration: 5000, speed: 'normal' });
-    expect(value.links.map((link) => link.id)).toEqual(['link-beatmap-card', 'link-gameplay-1']);
+    expect(value.links.map((link) => link.id)).toEqual(['link-beatmap-card', 'link-playfield-1']);
   });
 
   it('plays the failure effect and then the results after a failed play', () => {
@@ -164,7 +164,7 @@ describe('buildEditTimeline', () => {
     expect(clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
-      'gameplay-1',
+      'playfield-1',
       'fail',
       'results',
     ]);
@@ -230,7 +230,7 @@ describe('buildEditTimeline', () => {
     expect(main(noResults).clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
-      'gameplay-1',
+      'playfield-1',
       'fail',
     ]);
     expect(main(noResults).clips[3]).toMatchObject({ style: 'freeze', duration: 2000 });
@@ -255,8 +255,8 @@ describe('buildEditTimeline', () => {
         fadesLinked: true,
       },
       {
-        id: 'link-gameplay-1',
-        video: 'gameplay-1',
+        id: 'link-playfield-1',
+        video: 'playfield-1',
         audio: 'gameplay-audio-1',
         sync: 0,
         fadesLinked: true,
@@ -303,7 +303,7 @@ describe('buildEditTimeline', () => {
   it('has no music under the intro cards by default, and plays on under the results', () => {
     const value = build();
     expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual(['results-music']);
-    expect(value.links.map((link) => link.id)).toEqual(['link-gameplay-1', 'link-results']);
+    expect(value.links.map((link) => link.id)).toEqual(['link-playfield-1', 'link-results']);
     expect(rules().intro.music).toBe('none');
     expect(rules().outro.music).toBe('continue');
   });
@@ -316,7 +316,7 @@ describe('buildEditTimeline', () => {
       }),
     });
     expect(audioTrack(value, 'card-music').clips).toEqual([]);
-    expect(value.links.map((link) => link.id)).toEqual(['link-gameplay-1']);
+    expect(value.links.map((link) => link.id)).toEqual(['link-playfield-1']);
   });
 
   it('pairs the play with its gameplay audio: same time and range', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EditTimeline, GameplayClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { clipOrigin, fadeLinkOf, isNaturalPair, linkOffset } from '../src/edit/links.ts';
 import {
   audioTrack,
@@ -89,7 +89,7 @@ describe('linkOffset', () => {
 
   it('knows the natural pairs', () => {
     const value = linked();
-    const [g, c] = value.video[0]!.clips as [GameplayClip, never];
+    const [g, c] = value.video[0]!.clips as [PlayfieldClip, never];
     const [ga, s] = value.audio[0]!.clips;
     expect(isNaturalPair(g, ga!)).toBe(true);
     expect(isNaturalPair(c, s!)).toBe(false);

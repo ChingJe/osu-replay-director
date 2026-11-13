@@ -29,8 +29,8 @@ describe('the shells of later steps', () => {
       layers: [
         {
           kind: 'play',
-          clipId: 'gameplay-1',
-          session: 'gameplay-1',
+          clipId: 'playfield-1',
+          session: 'playfield-1',
           track: 0,
           time: 1000,
           placement: {
@@ -83,8 +83,8 @@ describe('the shells of later steps', () => {
       resolvedRects: new Map(),
     };
     const edits: TimelineEdit[] = [
-      { op: 'move', clips: ['gameplay-1'], delta: 100, alone: false },
-      { op: 'trim', clips: ['gameplay-1'], edge: 'end', to: 50_000, push: true, alone: false },
+      { op: 'move', clips: ['playfield-1'], delta: 100, alone: false },
+      { op: 'trim', clips: ['playfield-1'], edge: 'end', to: 50_000, push: true, alone: false },
       {
         op: 'monitorDrag',
         clips: ['element-2-1'],

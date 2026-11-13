@@ -234,9 +234,9 @@ async function drawWindow(
   return { hashes, item };
 }
 
-/** The gameplay clips of the main track. */
+/** The playfield clips of the main track. */
 const gameplayClips = (timeline: EditTimeline) =>
-  timeline.video.find((track) => track.id === 'main')!.clips.filter((c) => c.kind === 'gameplay');
+  timeline.video.find((track) => track.id === 'main')!.clips.filter((c) => c.kind === 'playfield');
 
 /** The clips of the background track. */
 const backgroundClips = (timeline: EditTimeline) =>

@@ -191,7 +191,7 @@ beforeAll(async () => {
   webcam = (await clipOfElement(cam)).id;
   frame = (await clipOfElement(picture)).id;
   // The playhead a little way into the play, where the HUD and the added clips are all there.
-  const play = (await clips()).find((clip) => clip.kind === 'gameplay')!;
+  const play = (await clips()).find((clip) => clip.kind === 'playfield')!;
   await seekVideo(play.start + 3000);
   // Nothing selected, the pointer off the picture.
   await page.keyboard.press('Escape');
@@ -250,7 +250,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     expect(notes[1]).toMatch(/VID$/);
     // The background is the last of them, the play above it.
     expect(notes.at(-1)).toMatch(/BG$/);
-    expect(notes.at(-2)).toMatch(/GAME$/);
+    expect(notes.at(-2)).toMatch(/PLAY$/);
     await rows.nth(1).hover();
     await page.waitForFunction(
       (id) =>
@@ -540,14 +540,14 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
   });
 
   it('makes a picture in picture: split, move to a new track, scale down', async () => {
-    const play = (await clips()).find((clip) => clip.kind === 'gameplay')!;
+    const play = (await clips()).find((clip) => clip.kind === 'playfield')!;
     await page.locator(`[data-clip="${play.id}"]`).click();
     await seekVideo(play.start + 2000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
     );
-    const halves = (await clips()).filter((clip) => clip.kind === 'gameplay');
+    const halves = (await clips()).filter((clip) => clip.kind === 'playfield');
     const right = halves.sort((a, b) => a.start - b.start)[1]!;
     await page.click('[data-act="add-video"]');
     const added = (await savedTimeline(page)).video.find((track) => track.clips.length === 0)!;

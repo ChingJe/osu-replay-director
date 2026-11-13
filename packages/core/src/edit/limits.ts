@@ -21,7 +21,7 @@ export const MAX_KEYS_PER_PROPERTY = 500;
 export const MAX_VOLUME_POINTS = 500;
 
 /**
- * Gameplay clips drawn at the same instant, over every track: each is a playback of its own,
+ * Playfield clips drawn at the same instant, over every track: each is a playback of its own,
  * rendered every frame.
  */
 export const MAX_SIMULTANEOUS_PLAYS = 4;

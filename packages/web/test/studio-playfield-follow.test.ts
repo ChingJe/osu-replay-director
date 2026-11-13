@@ -43,7 +43,7 @@ function setup(): {
   });
   const clips = state.timeline.video
     .flatMap((track) => track.clips)
-    .filter((clip) => clip.kind === 'gameplay')
+    .filter((clip) => clip.kind === 'playfield')
     .map((clip) => ({ id: clip.id, start: clip.start }));
   return { state, plans, clips };
 }
@@ -80,7 +80,7 @@ describe('where the plain player draws the playfield', () => {
     expect(split.ok).toBe(true);
     const plays = state.timeline.video
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplay');
+      .filter((clip) => clip.kind === 'playfield');
     expect(plays.length).toBe(2);
     patchProperty(state, plays[0]!.id, 'scale', 0.5);
     patchProperty(state, plays[1]!.id, 'scale', 2);
@@ -94,7 +94,7 @@ describe('where the plain player draws the playfield', () => {
     const { state, plans, clips } = setup();
     patchProperty(state, clips[0]!.id, 'scale', 2);
     const clip = state.timeline.video.flatMap((t) => t.clips).find((c) => c.id === clips[0]!.id)!;
-    if (clip.kind !== 'gameplay') throw new Error('not a play');
+    if (clip.kind !== 'playfield') throw new Error('not a play');
     // The plan is not made yet, so the box set here is what it is made from.
     clip.transform.rect = { x: 100, y: 100, width: 400, height: 300 };
     expect(plans.playfieldAt(clips[0]!.start + 1000)).toEqual({
@@ -115,7 +115,7 @@ describe('the look of the plain player', () => {
   it('keeps the layout’s playfield and asks the time line for where it is, instead of taking the first play clip’s box', () => {
     const { state, clips } = setup();
     const clip = state.timeline.video.flatMap((t) => t.clips).find((c) => c.id === clips[0]!.id)!;
-    if (clip.kind !== 'gameplay') throw new Error('not a play');
+    if (clip.kind !== 'playfield') throw new Error('not a play');
     clip.transform.rect = { x: 10, y: 20, width: 300, height: 200 };
     const playfield = (): LayoutRect | null => ({ x: 1, y: 2, width: 3, height: 4 });
     const look = projectVideoLook(

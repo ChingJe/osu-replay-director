@@ -188,7 +188,7 @@ describe('the monitor zoom', () => {
     const clip = async (): Promise<VideoClip> =>
       (await savedTimeline(page)).video
         .flatMap((track) => track.clips)
-        .find((entry) => entry.id === 'gameplay-1')!;
+        .find((entry) => entry.id === 'playfield-1')!;
     const canvas = await canvasBox();
     // The middle of the picture, where the play is.
     const at = {

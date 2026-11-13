@@ -121,8 +121,8 @@ export function clipName(draft: Draft, clip: Readonly<AnyClip>): string {
   switch (clip.kind) {
     case 'background':
       return 'Background';
-    case 'gameplay':
-      return 'Gameplay';
+    case 'playfield':
+      return 'Playfield';
     case 'scene':
       return SCENE_NAMES[clip.scene] ?? clip.scene;
     case 'fail':

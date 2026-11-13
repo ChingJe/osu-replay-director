@@ -141,7 +141,7 @@ export function staticBox(
   if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
     return FULL_FRAME;
   }
-  const key = clip.kind === 'gameplay' ? 'playfield' : clip.elementId;
+  const key = clip.kind === 'playfield' ? 'playfield' : clip.elementId;
   const rect = resolvedRects.get(key);
   if (rect === undefined) throw new RangeError(`No resolved box for ${key}`);
   return rect;

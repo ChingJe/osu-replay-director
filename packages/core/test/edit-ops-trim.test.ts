@@ -4,7 +4,7 @@ import type {
   EditTimeline,
   ElementClip,
   GameplayAudioClip,
-  GameplayClip,
+  PlayfieldClip,
   MediaAudioClip,
   SceneClip,
 } from '../src/edit/edit-timeline.ts';
@@ -86,7 +86,7 @@ describe('trim', () => {
 
   it('moves the in-point of gameplay with a start trim, and its synced partner follows', () => {
     const result = ok(scenario(), trim('g2', 'start', 22_000));
-    const g2 = clipOf(result.timeline, 'g2') as GameplayClip;
+    const g2 = clipOf(result.timeline, 'g2') as PlayfieldClip;
     const pa2 = clipOf(result.timeline, 'pa2') as GameplayAudioClip & { part: 'play' };
     expect([g2.start, g2.inPoint, g2.outPoint]).toEqual([22_000, 23_000, 41_000]);
     expect([pa2.start, pa2.inPoint, pa2.outPoint]).toEqual([22_000, 23_000, 41_000]);
@@ -103,7 +103,7 @@ describe('trim', () => {
     base.video[2]!.clips = [];
     base.audio[1]!.clips = [];
     const result = ok(base, trim('g1', 'end', 8000));
-    expect((clipOf(result.timeline, 'g1') as GameplayClip).outPoint).toBe(17_000);
+    expect((clipOf(result.timeline, 'g1') as PlayfieldClip).outPoint).toBe(17_000);
   });
 
   it('leaves the partner alone with alone', () => {
@@ -127,7 +127,7 @@ describe('trim', () => {
   it('extends an end into a touching clip and pushes the later clips and their partners', () => {
     const result = ok(scenario(), trim('g1', 'end', 21_000));
     expect(result.label).toBe('Extend ‘Gameplay’ (pushes 1.00 s)');
-    expect((clipOf(result.timeline, 'g1') as GameplayClip).outPoint).toBe(22_000);
+    expect((clipOf(result.timeline, 'g1') as PlayfieldClip).outPoint).toBe(22_000);
     expect(clipOf(result.timeline, 'pa1')).toMatchObject({ outPoint: 22_000 });
     expect(clipOf(result.timeline, 'g2')!.start).toBe(21_000);
     expect(clipOf(result.timeline, 'card')!.start).toBe(41_000);
@@ -139,7 +139,7 @@ describe('trim', () => {
 
   it('extends a start into a touching clip: the clip keeps its start and the rest is pushed', () => {
     const result = ok(scenario(), trim('g2', 'start', 19_000));
-    const g2 = clipOf(result.timeline, 'g2') as GameplayClip;
+    const g2 = clipOf(result.timeline, 'g2') as PlayfieldClip;
     expect([g2.start, g2.inPoint, g2.outPoint]).toEqual([20_000, 20_000, 41_000]);
     expect(clipOf(result.timeline, 'card')!.start).toBe(41_000);
     expect(result.label).toContain('pushes 1.00 s');
@@ -258,8 +258,8 @@ describe('split', () => {
   it('splits gameplay and its sound together: two links, no offset, HUD numbers continue', () => {
     const result = ok(scenario(), split(['g1'], 10_000));
     const rightVideo = result.select![0]!;
-    const left = clipOf(result.timeline, 'g1') as GameplayClip;
-    const right = clipOf(result.timeline, rightVideo) as GameplayClip;
+    const left = clipOf(result.timeline, 'g1') as PlayfieldClip;
+    const right = clipOf(result.timeline, rightVideo) as PlayfieldClip;
     expect([left.outPoint, right.inPoint, right.start, right.outPoint]).toEqual([
       11_000, 11_000, 10_000, 21_000,
     ]);

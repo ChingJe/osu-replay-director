@@ -393,7 +393,7 @@ describe('checkEditTimeline', () => {
         v.video[0].clips[0].fadeOutMs = 6000;
       }),
     ).toBe(null);
-    // A gameplay clip lasts its range over the clock rate.
+    // A playfield clip lasts its range over the clock rate.
     expect(
       problem((v) => {
         v.clockRate = 2;
@@ -503,12 +503,12 @@ describe('checkEditTimeline', () => {
     );
   });
 
-  it('refuses more than four gameplay clips drawn at once', () => {
+  it('refuses more than four playfield clips drawn at once', () => {
     const plays = (count: number) =>
       Array.from({ length: count }, (_, i) =>
         videoTrack(`p${i}`, [gameplay(`pg${i}`, 0, 0, 1000)]),
       );
-    expect(problem((v) => v.video.push(...plays(4)))).toMatch(/at most 4 gameplay clips at once/);
+    expect(problem((v) => v.video.push(...plays(4)))).toMatch(/at most 4 playfield clips at once/);
     expect(problem((v) => v.video.push(...plays(3)))).toBe(null);
     // Disabled clips, tracks and groups are not drawn.
     expect(

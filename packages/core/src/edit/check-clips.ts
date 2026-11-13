@@ -199,7 +199,7 @@ function checkSourceRange(fields: Fields, path: string): void {
 
 /**
  * A video clip's own fields (what it refers to is checked with the whole time line); `clockRate`
- * gives a gameplay clip's length.
+ * gives a playfield clip's length.
  */
 export function checkVideoClip(
   value: unknown,
@@ -219,7 +219,7 @@ export function checkVideoClip(
       number(fields.blur, `${path}.blur`, BACKGROUND_LIMITS.blur.min, BACKGROUND_LIMITS.blur.max);
       if (fields.colour !== null) hexColour(fields.colour, `${path}.colour`);
       break;
-    case 'gameplay': {
+    case 'playfield': {
       checkSourceRange(fields, path);
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
       const follows = object(fields.followsPlay, `${path}.followsPlay`, ['start', 'end']);

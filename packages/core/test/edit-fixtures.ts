@@ -11,7 +11,7 @@ import type {
   ElementClip,
   FailClip,
   GameplayAudioClip,
-  GameplayClip,
+  PlayfieldClip,
   MediaAudioClip,
   SceneClip,
   SongClip,
@@ -55,11 +55,11 @@ export function gameplay(
   start: number,
   inPoint: number,
   outPoint: number,
-  extra: Partial<GameplayClip> = {},
-): GameplayClip {
+  extra: Partial<PlayfieldClip> = {},
+): PlayfieldClip {
   return {
     id,
-    kind: 'gameplay',
+    kind: 'playfield',
     start,
     ...CLIP,
     inPoint,

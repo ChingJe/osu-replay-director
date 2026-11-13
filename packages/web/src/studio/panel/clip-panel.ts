@@ -114,7 +114,7 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
 /** A note on the plays drawn while `clip` is, and what that costs; null when it is alone. */
 function overlapNote(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'gameplay' }>,
+  clip: Extract<VideoClip, { kind: 'playfield' }>,
 ): string | null {
   const { timeline } = ctx.state;
   const end = clipEnd(clip, timeline.clockRate);
@@ -122,7 +122,7 @@ function overlapNote(
   for (const track of timeline.video) {
     if (track.disabled) continue;
     for (const other of track.clips) {
-      if (other.kind !== 'gameplay' || other.id === clip.id || other.disabled) continue;
+      if (other.kind !== 'playfield' || other.id === clip.id || other.disabled) continue;
       if (other.start < end - 1e-6 && clipEnd(other, timeline.clockRate) > clip.start + 1e-6) {
         others++;
       }
@@ -297,7 +297,7 @@ function lengthRow(
 /** The play's own rows: its range of the beatmap, its in-point, what it costs. */
 function gameplayRows(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'gameplay' }>,
+  clip: Extract<VideoClip, { kind: 'playfield' }>,
 ): HTMLElement[] {
   const { state } = ctx;
   const overlap = overlapNote(ctx, clip);
@@ -370,7 +370,7 @@ function videoRows(
       ),
     );
   }
-  if (clip.kind === 'gameplay') rows.push(...gameplayRows(ctx, clip));
+  if (clip.kind === 'playfield') rows.push(...gameplayRows(ctx, clip));
   rows.push(...elementRows(ctx, place, media));
   return rows;
 }

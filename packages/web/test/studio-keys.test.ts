@@ -242,8 +242,8 @@ describe('where a beatmap time is in the video', () => {
   it('counts the play’s rate, and finds nothing outside the plays', () => {
     const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
     const timeline = newTimeline(defaultLayout(), facts);
-    const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'gameplay')!;
-    if (play.kind !== 'gameplay') throw new Error('no play');
+    const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
+    if (play.kind !== 'playfield') throw new Error('no play');
     expect(videoTimeOfBeatmap(timeline, play.inPoint + 1500)).toBeCloseTo(play.start + 1000, 6);
     expect(videoTimeOfBeatmap(timeline, play.inPoint - 1)).toBeNull();
     expect(videoTimeOfBeatmap(timeline, play.outPoint + 1)).toBeNull();
@@ -255,13 +255,13 @@ describe('where a beatmap time is in the video', () => {
     const split = applyEdit(
       timeline,
       defaultLayout(),
-      { op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false },
+      { op: 'split', clips: ['playfield-1'], at: 15_000, alone: false },
       ctx,
     );
     if (!split.ok) throw new Error(split.reason);
     const main = split.timeline.video.find((t) => t.id === 'main')!;
-    const [a, b] = main.clips.filter((c) => c.kind === 'gameplay');
-    if (a?.kind !== 'gameplay' || b?.kind !== 'gameplay') throw new Error('no plays');
+    const [a, b] = main.clips.filter((c) => c.kind === 'playfield');
+    if (a?.kind !== 'playfield' || b?.kind !== 'playfield') throw new Error('no plays');
     const cut = applyEdit(
       split.timeline,
       defaultLayout(),

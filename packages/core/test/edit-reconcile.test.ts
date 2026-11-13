@@ -192,7 +192,7 @@ describe('reconcileElementClips', () => {
     valid(next, moved);
   });
 
-  it('moves the playfield into the gameplay clips', () => {
+  it('moves the playfield into the playfield clips', () => {
     const base = defaultLayout();
     const timeline = build(base);
     const moved = {
@@ -202,7 +202,7 @@ describe('reconcileElementClips', () => {
       ),
     };
     const next = reconcileElementClips(timeline, moved, base, ALWAYS_SEEN);
-    const gameplay = next.video.flatMap((track) => track.clips).find((c) => c.kind === 'gameplay');
+    const gameplay = next.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield');
     expect(gameplay!.transform.rect).toEqual({ x: 10, y: 20, width: 800, height: 600 });
   });
 
@@ -314,7 +314,7 @@ describe('applyTimelineRules', () => {
     expect(sceneLength(result.timeline, 'results')).toBe(4000);
     const gameplay = result.timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'gameplay')!;
+      .find((clip) => clip.kind === 'playfield')!;
     expect(gameplay.start).toBe(12_000);
     const sound = result.timeline.audio
       .flatMap((track) => track.clips)

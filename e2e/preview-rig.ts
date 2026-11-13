@@ -9,7 +9,7 @@ import { applyEdit } from '@ord/core/edit';
 import type {
   EditContext,
   EditTimeline,
-  GameplayClip,
+  PlayfieldClip,
   PlayFacts,
   TimelineEdit,
 } from '@ord/core/edit';
@@ -158,7 +158,7 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
 export function factsOf(timeline: EditTimeline): PlayFacts {
   const play = timeline.video
     .find((track) => track.id === 'main')!
-    .clips.find((clip): clip is GameplayClip => clip.kind === 'gameplay')!;
+    .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   return {
     play: {
       start: play.inPoint,
@@ -197,7 +197,7 @@ export function scenarioTimeline(
   const play = () =>
     timeline.video
       .find((track) => track.id === 'main')!
-      .clips.filter((clip) => clip.kind === 'gameplay');
+      .clips.filter((clip) => clip.kind === 'playfield');
   const start = play()[0]!.start;
   run({ op: 'split', clips: [play()[0]!.id], at: start + 3000, alone: false });
   run({ op: 'split', clips: [play()[1]!.id], at: start + 7000, alone: false });
@@ -215,7 +215,7 @@ export function scenarioTimeline(
     op: 'addClip',
     track: pip,
     clip: {
-      kind: 'gameplay',
+      kind: 'playfield',
       start: start + 2000,
       disabled: false,
       name: null,
@@ -241,7 +241,7 @@ export function scenarioTimeline(
 export function playStart(timeline: EditTimeline): number {
   return timeline.video
     .find((track) => track.id === 'main')!
-    .clips.find((clip) => clip.kind === 'gameplay')!.start;
+    .clips.find((clip) => clip.kind === 'playfield')!.start;
 }
 
 /** What a comparison of the preview with an export looks at. */

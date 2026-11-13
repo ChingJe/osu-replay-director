@@ -254,7 +254,7 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
 }
 
 /**
- * At most `MAX_SIMULTANEOUS_PLAYS` gameplay clips drawn at once over the enabled tracks `video`.
+ * At most `MAX_SIMULTANEOUS_PLAYS` playfield clips drawn at once over the enabled tracks `video`.
  */
 function checkSimultaneousPlays(
   video: readonly VideoTrack[],
@@ -264,7 +264,7 @@ function checkSimultaneousPlays(
   const events: { at: number; change: number }[] = [];
   for (const track of video) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'gameplay' || clip.disabled) continue;
+      if (clip.kind !== 'playfield' || clip.disabled) continue;
       events.push({ at: clip.start, change: 1 });
       // Touching clips (within the tolerance) are not drawn together.
       events.push({ at: clipEnd(clip, clockRate) - TIME_EPSILON, change: -1 });
@@ -276,7 +276,7 @@ function checkSimultaneousPlays(
   for (const event of events) {
     drawn += event.change;
     if (drawn > MAX_SIMULTANEOUS_PLAYS) {
-      fail(path, `a time line drawing at most ${MAX_SIMULTANEOUS_PLAYS} gameplay clips at once`);
+      fail(path, `a time line drawing at most ${MAX_SIMULTANEOUS_PLAYS} playfield clips at once`);
     }
   }
 }

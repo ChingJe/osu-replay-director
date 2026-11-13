@@ -1,5 +1,5 @@
 /**
- * How the sound of a gameplay clip begins and ends: against a neighbour clip touching it on the
+ * How the sound of a playfield clip begins and ends: against a neighbour clip touching it on the
  * same audio track (continuing its source seamlessly, or crossing over from another stretch of the
  * play), or alone.
  * Each edge says where the sound really starts (or ends) and the gain curves shaping it. The curves
@@ -30,7 +30,7 @@ export interface Edge {
 }
 
 /**
- * The start of the sound of a gameplay clip that starts at `start` and is `length` long.
+ * The start of the sound of a playfield clip that starts at `start` and is `length` long.
  * `neighbour`: what touches it on the left. `room`: how much sound there is before the clip's range
  * within the play, video ms (a borrowed part cannot go past it: that side is silent there).
  */
@@ -58,7 +58,7 @@ function borrowedLead(start: number, borrowed: number, cutShort: boolean, side: 
 }
 
 /**
- * The end of the sound of a gameplay clip that ends at `end` and is `length` long (see
+ * The end of the sound of a playfield clip that ends at `end` and is `length` long (see
  * {@link leadEdge}; `neighbour` touches it on the right, `room` is the sound after its range).
  */
 export function tailEdge(end: number, length: number, neighbour: Neighbour, room: number): Edge {
@@ -77,7 +77,7 @@ export function tailEdge(end: number, length: number, neighbour: Neighbour, room
 }
 
 /**
- * The end of the sound of a gameplay clip that ends where a failure effect's sound starts. The
+ * The end of the sound of a playfield clip that ends where a failure effect's sound starts. The
  * failure's sound goes on from it, so it is not faded out alone: `freeze` plays straight on (the
  * failure's sound fades out itself); `classic` plays on `edge` ms into the effect while it is
  * crossed over linearly with the failure's sound fading in over the same `edge` (the two gains

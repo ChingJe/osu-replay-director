@@ -88,7 +88,7 @@ export function audioTrack(id: string, name: string, clips: AudioClip[], volumeD
 
 /** The scene of the video a main clip shows, for the elements' `scenes`; null for a failure effect. */
 export function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][number] | null {
-  if (clip.kind === 'gameplay') return 'gameplay';
+  if (clip.kind === 'playfield') return 'gameplay';
   if (clip.kind === 'scene') return clip.scene;
   return null;
 }
@@ -119,7 +119,7 @@ export function elementClips(
     const scene = sceneOf(clip);
     if (scene === null || !element.scenes.includes(scene)) continue;
     if (appears === undefined) add(clip.start, clipEnd(clip, rate));
-    else if (clip.kind === 'gameplay') {
+    else if (clip.kind === 'playfield') {
       for (const span of gameplayVideoSpans(clip, rate, appears)) add(span.start, span.end);
     }
   }

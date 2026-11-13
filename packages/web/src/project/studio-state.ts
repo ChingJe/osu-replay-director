@@ -533,7 +533,7 @@ function keyedNote(before: StudioProject, after: StudioProject): string | null {
       for (const clip of track.clips) {
         const own =
           (clip.kind === 'element' && clip.elementId === element.id) ||
-          (clip.kind === 'gameplay' && element.type === 'playfield');
+          (clip.kind === 'playfield' && element.type === 'playfield');
         if (!own) continue;
         const { transform } = clip;
         if (

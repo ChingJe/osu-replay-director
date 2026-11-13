@@ -2,7 +2,7 @@
 // E opens it around the picture (library, inspector, timeline) and closes it again; a clip
 // is selected and moved on the monitor (Esc takes a drag back), nudged with the arrows, given
 // another style and option in the inspector; a preset is applied and marked edited after a
-// change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
+// change; S splits the playfield clip at the playhead, a clip edge is trimmed, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
 // paused with Esc; the Showcase preset is applied with every element in its own style and its
 // key trail selected, and the map info bar, hidden, is added back from the elements. Every step
 // is checked in the export job the player queues (the render window is stood in for, as in
@@ -111,8 +111,8 @@ async function mainPlay(): Promise<{ start: number; inPoint: number; clockRate: 
   const { timeline } = await savedProject();
   const clip = timeline.video
     .find((track) => track.id === 'main')!
-    .clips.find((entry) => entry.kind === 'gameplay');
-  if (clip?.kind !== 'gameplay') throw new Error('The main track has no play');
+    .clips.find((entry) => entry.kind === 'playfield');
+  if (clip?.kind !== 'playfield') throw new Error('The main track has no play');
   return { start: clip.start, inPoint: clip.inPoint, clockRate: timeline.clockRate };
 }
 
@@ -138,7 +138,7 @@ async function seek(time: number): Promise<void> {
 
 /** How many clips of the main track are gameplay. */
 const mainPlays = (): Promise<number> =>
-  page.locator('[data-lane="main"] [data-kind="gameplay"]').count();
+  page.locator('[data-lane="main"] [data-kind="playfield"]').count();
 
 beforeAll(async () => {
   launched = await launchApp(undefined, () => ({ ORD_TEST_EXPORT_WORKER: '1' }));
@@ -350,20 +350,20 @@ describe('the studio', () => {
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
     expect(await page.isVisible('[data-studio="selection"]')).toBe(false);
     // Split: the clip is selected, the playhead put inside it, Ctrl+K.
-    await page.locator('[data-clip="gameplay-1"]').click();
+    await page.locator('[data-clip="playfield-1"]').click();
     await seek(10_000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
     );
-    await page.locator('[data-lane="main"] [data-kind="gameplay"]').nth(1).click();
+    await page.locator('[data-lane="main"] [data-kind="playfield"]').nth(1).click();
     await seek(30_000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 3,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 3,
     );
     // Trim the middle clip's end back to the break's start, from its edge on the timeline.
-    const middle = page.locator('[data-lane="main"] [data-kind="gameplay"]').nth(1);
+    const middle = page.locator('[data-lane="main"] [data-kind="playfield"]').nth(1);
     const edge = (await middle.locator('[data-edge="end"]').boundingBox())!;
     const to = await rulerPoint(17_000);
     await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
@@ -372,27 +372,27 @@ describe('the studio', () => {
     await page.mouse.up();
     let plays = (await savedProject()).timeline.video
       .find((track) => track.id === 'main')!
-      .clips.filter((clip) => clip.kind === 'gameplay');
-    expect(plays.map((clip) => (clip.kind === 'gameplay' ? clip.outPoint : 0))[1]).toBeCloseTo(
+      .clips.filter((clip) => clip.kind === 'playfield');
+    expect(plays.map((clip) => (clip.kind === 'playfield' ? clip.outPoint : 0))[1]).toBeCloseTo(
       17_000,
       -3,
     );
     // The last clip, deleted: its time stays empty.
-    await page.locator('[data-lane="main"] [data-kind="gameplay"]').nth(2).click();
+    await page.locator('[data-lane="main"] [data-kind="playfield"]').nth(2).click();
     await page.keyboard.press('Delete');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
     );
     plays = (await savedProject()).timeline.video
       .find((track) => track.id === 'main')!
-      .clips.filter((clip) => clip.kind === 'gameplay');
+      .clips.filter((clip) => clip.kind === 'playfield');
     expect(plays).toHaveLength(2);
     expect(await page.locator('[data-lane="main"] [data-gap]').count()).toBeGreaterThan(0);
     await shot('studio-timeline');
     const job = await exportedJob();
     const gameplay = job.timeline.video
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplay');
+      .filter((clip) => clip.kind === 'playfield');
     expect(gameplay).toHaveLength(2);
     // The sound is cut with the picture: its clips on the gameplay audio track follow.
     const sound = job.timeline.audio
@@ -404,21 +404,21 @@ describe('the studio', () => {
   it('undoes and redoes with Ctrl+Z and Ctrl+Shift+Z, and the export follows', async () => {
     await page.keyboard.press('Control+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 3,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 3,
     );
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
     );
     // Back past the delete, the trim and both splits.
     for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 1,
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 1,
     );
     const job = await exportedJob();
     const kept = job.timeline.video
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplay');
+      .filter((clip) => clip.kind === 'playfield');
     expect(kept).toHaveLength(1);
     expect(kept[0]).toMatchObject({ followsPlay: { start: true, end: true } });
   });

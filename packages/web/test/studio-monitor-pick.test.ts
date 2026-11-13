@@ -97,10 +97,10 @@ describe('the layers a click can pick', () => {
     const w = world();
     const targets = targetsOf(w);
     // Every track above Main is drawn after it: the play is the last in the list.
-    expect(targets.at(-1)!.clipId).toBe('gameplay-1');
+    expect(targets.at(-1)!.clipId).toBe('playfield-1');
     expect(targets.at(-1)!.kind).toBe('play');
     expect(targets.at(-1)!.shown).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
-    expect(targets.at(-1)!.tag).toBe('GAME');
+    expect(targets.at(-1)!.tag).toBe('PLAY');
     expect(targets.at(-1)!.trackLabel).toBe('V1');
     const order = drawOrder(w.timeline).reverse();
     const trackIds = targets.map((t) => t.trackId);
@@ -115,8 +115,8 @@ describe('the layers a click can pick', () => {
     // Main drawn in front of everything else.
     w.timeline.video[0]!.priority = 5;
     const after = ids(targetsOf(w));
-    expect(before.at(-1)).toBe('gameplay-1');
-    expect(after[0]).toBe('gameplay-1');
+    expect(before.at(-1)).toBe('playfield-1');
+    expect(after[0]).toBe('playfield-1');
     // A priority below zero sends a track behind the rest.
     const w2 = world();
     const top = w2.timeline.video.at(-1)!;
@@ -231,7 +231,7 @@ const corners = (target: PickTarget): [number, number][] =>
 describe('the layers as the compositor draws them', () => {
   it('turns a play about the centre of its clip’s rectangle, over the whole frame', () => {
     const w = world();
-    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
     play.transform.rect = { x: 400, y: 300, width: 200, height: 100 };
     play.transform.rotation.value = 90;
     const target = targetsOf(w).find((t) => t.clipId === play.id)!;
@@ -248,7 +248,7 @@ describe('the layers as the compositor draws them', () => {
 
   it('crops a play by fractions of the whole frame, not of its rectangle', () => {
     const w = world();
-    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
     play.transform.rect = { x: 400, y: 300, width: 200, height: 100 };
     play.transform.crop.value = [0.5, 0, 0, 0];
     const target = targetsOf(w).find((t) => t.clipId === play.id)!;
@@ -257,7 +257,7 @@ describe('the layers as the compositor draws them', () => {
 
   it('turns a failure effect about its rectangle, or the playfield when it has none', () => {
     const w = world();
-    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
     const asFail = (placement: Partial<Extract<Layer, { kind: 'fail' }>['placement']>) =>
       targetsOf(w, T, true, (plan) =>
         withLayer(plan, play.id, (layer) => {
@@ -294,7 +294,7 @@ describe('the layers as the compositor draws them', () => {
 
   it('takes the opacity the plan gives a layer, and leaves out what is under 0.5 %', () => {
     const w = world();
-    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
     const pp = clipOfElement(w.timeline, 'pp');
     const has = (targets: readonly PickTarget[], id: string) => ids(targets).includes(id);
     const faded = (id: string, opacity: number) =>

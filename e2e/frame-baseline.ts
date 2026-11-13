@@ -141,7 +141,7 @@ export async function readBaseline(id: string): Promise<CaseBaseline> {
 /** What of a project's video the stretches are placed by, video ms. */
 export interface VideoLandmarks {
   readonly durationMs: number;
-  /** Where the first gameplay clip starts; null without one. */
+  /** Where the first playfield clip starts; null without one. */
   readonly playStartMs: number | null;
   /** Where the failure effect starts and ends; null for a play that does not fail. */
   readonly failure: { readonly startMs: number; readonly endMs: number } | null;
@@ -163,7 +163,7 @@ export function landmarksOf(
     clips.filter((clip) => clip.kind === kind && !clip.disabled);
   const first = (found: VideoClip[]): VideoClip | undefined =>
     found.sort((a, b) => a.start - b.start)[0];
-  const play = first(starts('gameplay'));
+  const play = first(starts('playfield'));
   const fail = first(starts('fail'));
   const results = first(
     starts('scene').filter((clip) => clip.kind === 'scene' && clip.scene === 'results'),

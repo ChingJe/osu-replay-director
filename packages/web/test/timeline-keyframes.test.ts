@@ -163,7 +163,7 @@ describe('the time of a keyframe', () => {
     const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.4 } };
     const layout = defaultLayout();
     const state = newState({ ...project(), layout, timeline: newTimeline(layout, facts) }, facts);
-    const clip = clips(state.timeline).find((entry) => entry.kind === 'gameplay')!;
+    const clip = clips(state.timeline).find((entry) => entry.kind === 'playfield')!;
     const owner: KeyOwner = { kind: 'clip', id: clip.id };
     const end = keySpan(state.timeline, owner).end;
     expect(Math.abs(end / FRAME - Math.round(end / FRAME))).toBeGreaterThan(0.1);

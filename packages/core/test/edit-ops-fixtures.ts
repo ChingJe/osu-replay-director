@@ -92,7 +92,7 @@ export function idsOf(timeline: EditTimeline, trackId: string): string[] {
 }
 
 /**
- * A small time line: V1 `main` (two touching gameplay clips g1 g2 and a card), V2 `over` (two
+ * A small time line: V1 `main` (two touching playfield clips g1 g2 and a card), V2 `over` (two
  * text clips), V3 `cam` (a video clip v1 of `custom-video`), A1 `game` (the play's sound pa1 pa2,
  * linked to g1 g2) and A2 `voice` (the video's sound m1, linked to v1).
  */

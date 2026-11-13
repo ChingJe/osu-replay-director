@@ -16,7 +16,7 @@ import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
 import { playEnd } from '../packages/core/src/edit/play-facts.ts';
-import type { EditTimeline, GameplayClip } from '../packages/core/src/edit/edit-timeline.ts';
+import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
 import type { VideoLayout } from '../packages/core/src/layout/layout.ts';
@@ -56,7 +56,7 @@ export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze
 /** A clip of the main track as the former program listed it. */
 export type ProgramClip =
   | { kind: 'scene'; scene: SceneKind; start: number; duration: number }
-  | { kind: 'gameplay'; start: number; duration: number; from: number; to: number; segment: number }
+  | { kind: 'playfield'; start: number; duration: number; from: number; to: number; segment: number }
   | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
 
 /** What the edit time line is made from. */
@@ -85,10 +85,10 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
   };
 }
 
-/** The main track's gameplay clips, in order. */
-function gameplayOf(timeline: Readonly<EditTimeline>): GameplayClip[] {
+/** The main track's playfield clips, in order. */
+function gameplayOf(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
   const main = timeline.video.find((track) => track.id === 'main');
-  return (main?.clips ?? []).filter((clip): clip is GameplayClip => clip.kind === 'gameplay');
+  return (main?.clips ?? []).filter((clip): clip is PlayfieldClip => clip.kind === 'playfield');
 }
 
 /** Applies `edit` to `timeline`, which must accept it. */
@@ -117,7 +117,7 @@ function spansOf(timeline: Readonly<EditTimeline>): Span[] {
   for (const track of [...timeline.video, ...timeline.audio]) {
     for (const clip of track.clips as readonly (typeof track.clips)[number][]) {
       const length =
-        clip.kind === 'gameplay' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
+        clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
           ? (clip.outPoint - clip.inPoint) / rate
           : clip.duration;
       spans.push({ id: clip.id, start: clip.start, end: clip.start + length });

@@ -53,7 +53,7 @@ describe('unitsOf', () => {
     ]);
   });
 
-  it('reads gameplay clips at the clock rate, and audio groups too', () => {
+  it('reads playfield clips at the clock rate, and audio groups too', () => {
     const value = timeline({
       clockRate: 2,
       video: [

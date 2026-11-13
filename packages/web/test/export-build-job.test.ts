@@ -169,7 +169,7 @@ describe('buildExportJob', () => {
     // The time line keeps exactly the parts the project kept.
     const kept = job.timeline.video
       .find((track) => track.id === 'main')!
-      .clips.flatMap((clip) => (clip.kind === 'gameplay' ? [[clip.inPoint, clip.outPoint]] : []));
+      .clips.flatMap((clip) => (clip.kind === 'playfield' ? [[clip.inPoint, clip.outPoint]] : []));
     expect(kept).toHaveLength(segments.length);
     for (const [i, part] of kept.entries()) {
       // Cut on the frame grid of the video (120 fps here).
@@ -209,14 +209,14 @@ describe('buildExportJob', () => {
     });
     const gameplay = job.timeline.video
       .find((track) => track.id === 'main')!
-      .clips.find((clip) => clip.kind === 'gameplay')!;
-    if (gameplay.kind === 'gameplay') gameplay.outPoint = 2;
+      .clips.find((clip) => clip.kind === 'playfield')!;
+    if (gameplay.kind === 'playfield') gameplay.outPoint = 2;
     job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
     job.video.motionBlur.frames = 3;
     const before = input.timeline.video
       .find((track) => track.id === 'main')!
-      .clips.find((clip) => clip.kind === 'gameplay')!;
-    expect(before.kind === 'gameplay' && before.outPoint).not.toBe(2);
+      .clips.find((clip) => clip.kind === 'playfield')!;
+    expect(before.kind === 'playfield' && before.outPoint).not.toBe(2);
     expect(input.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });

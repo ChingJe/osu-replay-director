@@ -252,7 +252,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     const timeline = (await savedProject(page)).project.timeline;
     const play = timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'gameplay')!;
+      .find((clip) => clip.kind === 'playfield')!;
     const field = async (name: string, value: number): Promise<void> => {
       await page.fill(`[data-field="${name}"]`, String(value));
       await page.keyboard.press('Enter');
@@ -277,7 +277,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
       const clip = saved.project.timeline.video
         .flatMap((track) => track.clips)
         .find((entry) => entry.id === play.id);
-      return clip?.kind === 'gameplay' && clip.transform.scale.value === 0.5;
+      return clip?.kind === 'playfield' && clip.transform.scale.value === 0.5;
     });
     await page.click('[data-player="studio"]');
     await page.waitForSelector('.playback:not([data-studio])');

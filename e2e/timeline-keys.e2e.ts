@@ -54,7 +54,7 @@ describe('the keyframe rows of a clip', () => {
         `[data-row="keys"][data-key-of="main"][data-key-prop="${property}"]`,
       );
     }
-    // The playhead goes to a fixed place on the gameplay clip, half a second in (where the Auto
+    // The playhead goes to a fixed place on the playfield clip, half a second in (where the Auto
     // play left it depends on timing: a key within a few pixels of the clip's start would be
     // snapped onto the start when another key is dragged onto it, in a few tests below).
     await page.mouse.click(await xOfTime(page, 10_500), (await rulerBox(page)).y + 8);
@@ -66,9 +66,9 @@ describe('the keyframe rows of a clip', () => {
     await toggle.click();
     const timeline = await savedWhen(
       page,
-      (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity')).length === 1,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity')).length === 1,
     );
-    const key = keysOf(clipKeys(timeline, 'gameplay-1', 'opacity'))[0]!;
+    const key = keysOf(clipKeys(timeline, 'playfield-1', 'opacity'))[0]!;
     // Where the playhead is on the clip: about 500 ms in (a pixel is about 20 ms here).
     expect(key.at).toBeGreaterThan(400);
     expect(key.at).toBeLessThan(600);
@@ -89,16 +89,16 @@ describe('the keyframe rows of a clip', () => {
     await page.mouse.dblclick(x + 1, box.y + box.height / 2);
     const timeline = await savedWhen(
       page,
-      (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity')).length === 2,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity')).length === 2,
     );
-    const keys = keysOf(clipKeys(timeline, 'gameplay-1', 'opacity'));
+    const keys = keysOf(clipKeys(timeline, 'playfield-1', 'opacity'));
     expect(keys[1]!.at).toBeGreaterThan(1900);
     expect(keys[1]!.at).toBeLessThan(2100);
     expect(Math.abs(keys[1]!.at / FRAME - Math.round(keys[1]!.at / FRAME))).toBeLessThan(1e-6);
   });
 
   it('drags a keyframe along the frame grid as one step, and Ctrl+Z puts it back', async () => {
-    const before = keysOf(clipKeys(await savedTimeline(page), 'gameplay-1', 'opacity'))[1]!;
+    const before = keysOf(clipKeys(await savedTimeline(page), 'playfield-1', 'opacity'))[1]!;
     const keyNode = page.locator('.tl-key[data-key-prop="opacity"]').nth(1);
     const box = (await keyNode.boundingBox())!;
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
@@ -110,9 +110,9 @@ describe('the keyframe rows of a clip', () => {
     );
     const after = await savedWhen(
       page,
-      (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[1]!.at !== before.at,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[1]!.at !== before.at,
     );
-    const moved = keysOf(clipKeys(after, 'gameplay-1', 'opacity'))[1]!;
+    const moved = keysOf(clipKeys(after, 'playfield-1', 'opacity'))[1]!;
     expect(moved.at).toBeGreaterThan(before.at + 400);
     expect(moved.at).toBeLessThan(before.at + 800);
     expect(Math.abs(moved.at / FRAME - Math.round(moved.at / FRAME))).toBeLessThan(1e-6);
@@ -120,20 +120,20 @@ describe('the keyframe rows of a clip', () => {
     await page.keyboard.press('Control+KeyZ');
     const undone = await savedWhen(
       page,
-      (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[1]!.at === before.at,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[1]!.at === before.at,
     );
-    expect(keysOf(clipKeys(undone, 'gameplay-1', 'opacity'))).toHaveLength(2);
+    expect(keysOf(clipKeys(undone, 'playfield-1', 'opacity'))).toHaveLength(2);
   });
 
   it('refuses to drop a keyframe on the frame of another and keeps the last place', async () => {
     const keyNode = page.locator('.tl-key[data-key-prop="opacity"]').nth(1);
     const box = (await keyNode.boundingBox())!;
     const other = (await page.locator('.tl-key[data-key-prop="opacity"]').nth(0).boundingBox())!;
-    const before = keysOf(clipKeys(await savedTimeline(page), 'gameplay-1', 'opacity'));
+    const before = keysOf(clipKeys(await savedTimeline(page), 'playfield-1', 'opacity'));
     // One jump onto the other key: the places in between would each be accepted (the last of
     // them left the two diamonds overlapping, which the next tests cannot click).
     await dragTo(page, box.x + box.width / 2, box.y + box.height / 2, other.x + other.width / 2, 1);
-    const after = keysOf(clipKeys(await savedTimeline(page), 'gameplay-1', 'opacity'));
+    const after = keysOf(clipKeys(await savedTimeline(page), 'playfield-1', 'opacity'));
     // Not on the first one's frame: the two stay different, and each where it was.
     expect(new Set(after.map((key) => key.at)).size).toBe(2);
     expect(after.map((key) => key.at)).toEqual(before.map((key) => key.at));
@@ -155,15 +155,15 @@ describe('the keyframe rows of a clip', () => {
       const timeline = await savedWhen(
         page,
         (t) =>
-          JSON.stringify(keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve) ===
+          JSON.stringify(keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve) ===
           JSON.stringify(curve),
       );
-      expect(keysOf(clipKeys(timeline, 'gameplay-1', 'opacity'))[0]!.curve).toEqual(curve);
+      expect(keysOf(clipKeys(timeline, 'playfield-1', 'opacity'))[0]!.curve).toEqual(curve);
       expect(await page.getAttribute(`[data-curve-preset="${id}"]`, 'aria-pressed')).toBe('true');
       expect(await shapeOf()).toContain('tl-key--ease');
     }
     await page.click('[data-curve-preset="hold"]');
-    await savedWhen(page, (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve === 'hold');
+    await savedWhen(page, (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve === 'hold');
     expect(await shapeOf()).toContain('tl-key--hold');
     // The numbers are off for hold.
     expect(await page.locator('[data-curve-field="0"]').isDisabled()).toBe(true);
@@ -185,10 +185,10 @@ describe('the keyframe rows of a clip', () => {
     const timeline = await savedWhen(
       page,
       (t) =>
-        JSON.stringify(keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve) !==
+        JSON.stringify(keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve) !==
         JSON.stringify([0.65, 0, 0.35, 1]),
     );
-    const curve = keysOf(clipKeys(timeline, 'gameplay-1', 'opacity'))[0]!.curve as number[];
+    const curve = keysOf(clipKeys(timeline, 'playfield-1', 'opacity'))[0]!.curve as number[];
     expect(curve[0]).toBeGreaterThan(0.65);
     expect(curve[1]).toBeGreaterThan(0);
     expect(curve[2]).toBe(0.35);
@@ -201,7 +201,7 @@ describe('the keyframe rows of a clip', () => {
     await savedWhen(
       page,
       (t) =>
-        JSON.stringify(keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve) ===
+        JSON.stringify(keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve) ===
         JSON.stringify([0.65, 0, 0.35, 1]),
     );
     // Type x2 and y2.
@@ -211,9 +211,9 @@ describe('the keyframe rows of a clip', () => {
     await x2.blur();
     const typed = await savedWhen(
       page,
-      (t) => (keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve as number[])[2] === 0.5,
+      (t) => (keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve as number[])[2] === 0.5,
     );
-    expect(keysOf(clipKeys(typed, 'gameplay-1', 'opacity'))[0]!.curve).toEqual([0.65, 0, 0.5, 1]);
+    expect(keysOf(clipKeys(typed, 'playfield-1', 'opacity'))[0]!.curve).toEqual([0.65, 0, 0.5, 1]);
     const y2 = page.locator('[data-curve-field="3"]');
     await y2.fill('3');
     await y2.press('Enter');
@@ -221,14 +221,14 @@ describe('the keyframe rows of a clip', () => {
     // Past the limit: kept within it.
     await savedWhen(
       page,
-      (t) => (keysOf(clipKeys(t, 'gameplay-1', 'opacity'))[0]!.curve as number[])[3] === 1.5,
+      (t) => (keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve as number[])[3] === 1.5,
     );
   });
 
   it('deletes the selected keyframe with Delete, the last one leaves its value', async () => {
     await page.locator('.tl-key[data-key-prop="opacity"]').nth(0).click();
     await page.keyboard.press('Delete');
-    await savedWhen(page, (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity')).length === 1);
+    await savedWhen(page, (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity')).length === 1);
     expect(await page.locator('.tl-key[data-key-prop="opacity"]').count()).toBe(1);
     // The last key: it has no curve.
     await page.locator('.tl-key[data-key-prop="opacity"]').nth(0).click();
@@ -236,9 +236,9 @@ describe('the keyframe rows of a clip', () => {
     await page.keyboard.press('Delete');
     const timeline = await savedWhen(
       page,
-      (t) => keysOf(clipKeys(t, 'gameplay-1', 'opacity')).length === 0,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity')).length === 0,
     );
-    expect(clipKeys(timeline, 'gameplay-1', 'opacity').value).toBe(1);
+    expect(clipKeys(timeline, 'playfield-1', 'opacity').value).toBe(1);
     await page.waitForSelector('[data-studio="curve-editor"]', { state: 'hidden' });
   });
 
@@ -248,7 +248,7 @@ describe('the keyframe rows of a clip', () => {
     for (const ms of [11_000, 13_000]) {
       await page.mouse.dblclick(await xOfTime(page, ms), box.y + box.height / 2);
     }
-    await savedWhen(page, (t) => keysOf(clipKeys(t, 'gameplay-1', 'scale')).length === 2);
+    await savedWhen(page, (t) => keysOf(clipKeys(t, 'playfield-1', 'scale')).length === 2);
     const next = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-next"]');
     const prev = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-prev"]');
     await page.mouse.click(await xOfTime(page, 10_100), (await rulerBox(page)).y + 8);

@@ -1,4 +1,4 @@
-// Builders of the audio schedule tests: gameplay clips joined one after another, each with its paired sound.
+// Builders of the audio schedule tests: playfield clips joined one after another, each with its paired sound.
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule, AudioScheduleOptions, Level } from '../src/edit/audio-schedule.ts';
 import type {
@@ -48,7 +48,7 @@ export function link(video: string, audio: string, sync = 0): Link {
 }
 
 /**
- * Gameplay clips `c0`, `c1`… touching on the track `v` (ranges `[inPoint, outPoint]`) and the
+ * Playfield clips `c0`, `c1`… touching on the track `v` (ranges `[inPoint, outPoint]`) and the
  * sound `s0`, `s1`… of each, touching on the track `a`, linked.
  */
 export function playTimeline(

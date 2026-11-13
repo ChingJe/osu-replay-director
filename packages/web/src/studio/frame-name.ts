@@ -18,12 +18,12 @@ function frontMost(plan: FramePlan): Shown | null {
   return null;
 }
 
-/** What the frame shows, in words: "Gameplay", the card's name, "Failure", or black. */
+/** What the frame shows, in words: "Playfield", the card's name, "Failure", or black. */
 export function frameName(plan: FramePlan): string {
   const layer = frontMost(plan);
   if (layer === null) return 'Black (nothing here)';
   if (layer.kind === 'scene') return sceneName(layer.scene);
-  return layer.kind === 'play' ? 'Gameplay' : 'Failure';
+  return layer.kind === 'play' ? 'Playfield' : 'Failure';
 }
 
 /** The card the frame shows in front, if it is a card. */

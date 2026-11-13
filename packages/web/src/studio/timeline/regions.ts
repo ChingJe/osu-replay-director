@@ -5,7 +5,7 @@
  */
 
 import { clipEnd } from '@ord/core/edit';
-import type { EditTimeline, Group, GameplayClip } from '@ord/core/edit';
+import type { EditTimeline, Group, PlayfieldClip } from '@ord/core/edit';
 
 /** A stretch of video time. */
 export interface Span {
@@ -13,8 +13,8 @@ export interface Span {
   end: number;
 }
 
-/** The enabled gameplay clips on enabled tracks (and groups). */
-export function enabledPlays(timeline: Readonly<EditTimeline>): GameplayClip[] {
+/** The enabled playfield clips on enabled tracks (and groups). */
+export function enabledPlays(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
   const off = new Set(
     timeline.groups.filter((g) => g.kind === 'video' && g.disabled).map((g) => g.id),
   );
@@ -22,7 +22,7 @@ export function enabledPlays(timeline: Readonly<EditTimeline>): GameplayClip[] {
     track.disabled || (track.group !== null && off.has(track.group))
       ? []
       : track.clips.filter(
-          (clip): clip is GameplayClip => clip.kind === 'gameplay' && !clip.disabled,
+          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
         ),
   );
 }

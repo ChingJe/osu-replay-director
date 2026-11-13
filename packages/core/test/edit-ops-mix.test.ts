@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   EditTimeline,
   GameplayAudioClip,
-  GameplayClip,
+  PlayfieldClip,
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -225,7 +225,7 @@ describe('setLinkFades', () => {
     expect((clipOf(faded, 'g1') as VideoClip).fadeInMs).toBe(0);
     const on = ok(faded, link(true, 'pa1'));
     expect(on.timeline.links.find((entry) => entry.id === 'link-g1')!.fadesLinked).toBe(true);
-    const picture = clipOf(on.timeline, 'g1') as GameplayClip;
+    const picture = clipOf(on.timeline, 'g1') as PlayfieldClip;
     expect([picture.fadeInMs, picture.fadeOutMs]).toEqual([400, 900]);
   });
 

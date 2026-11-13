@@ -10,7 +10,7 @@ import type { ProcessedBeatmap } from '../objects/types.ts';
 import { countdownSections } from '../game/countdown-sections.ts';
 import { skipTargetTime } from '../game/game.ts';
 import { clipEnd } from './clips.ts';
-import type { EditTimeline, ElementClip, GameplayClip } from './edit-timeline.ts';
+import type { EditTimeline, ElementClip, PlayfieldClip } from './edit-timeline.ts';
 import type { Appearances, BeatmapSpan } from './play-facts.ts';
 
 /**
@@ -40,9 +40,9 @@ export function playAppearances(
   };
 }
 
-/** The video times at which gameplay clip `clip` plays the beatmap times `spans`, in order. */
+/** The video times at which playfield clip `clip` plays the beatmap times `spans`, in order. */
 export function gameplayVideoSpans(
-  clip: Readonly<GameplayClip>,
+  clip: Readonly<PlayfieldClip>,
   rate: number,
   spans: readonly BeatmapSpan[],
 ): BeatmapSpan[] {
@@ -76,7 +76,7 @@ export function unseenSpans(
   const end = clipEnd(clip, timeline.clockRate);
   const seen: BeatmapSpan[] = [];
   for (const played of track?.clips ?? []) {
-    if (played.kind !== 'gameplay' || played.disabled) continue;
+    if (played.kind !== 'playfield' || played.disabled) continue;
     for (const span of gameplayVideoSpans(played, timeline.clockRate, appears)) {
       const from = Math.max(span.start, clip.start);
       const to = Math.min(span.end, end);

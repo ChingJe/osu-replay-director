@@ -58,7 +58,7 @@ function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
   switch (clip.kind) {
     case 'background':
       return 'bg';
-    case 'gameplay':
+    case 'playfield':
     case 'gameplayAudio':
       return 'game';
     case 'scene':

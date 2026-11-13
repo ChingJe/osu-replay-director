@@ -135,7 +135,7 @@ export function deleteClips(draft: Draft, ids: readonly string[], alone: boolean
   return { label: `Delete ${label}`, select: [] };
 }
 
-const VIDEO_KINDS = ['background', 'gameplay', 'scene', 'fail', 'element'];
+const VIDEO_KINDS = ['background', 'playfield', 'scene', 'fail', 'element'];
 const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
 
 /** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */

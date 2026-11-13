@@ -195,7 +195,7 @@ describeWithFfmpeg('elements of the user', () => {
     expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
     // A frame of the gameplay, for the eye.
     const gameplay = job.timeline.video.some((track) =>
-      track.clips.some((clip) => clip.kind === 'gameplay'),
+      track.clips.some((clip) => clip.kind === 'playfield'),
     );
     expect(gameplay).toBe(true);
     await mkdir(framesDir, { recursive: true });

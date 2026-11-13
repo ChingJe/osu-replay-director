@@ -134,13 +134,13 @@ function quick(job: ExportJob, folder: string, name: string): ExportJob {
   return copy;
 }
 
-/** Where the first gameplay clip of export `item` starts, video ms (the job's time line). */
+/** Where the first playfield clip of export `item` starts, video ms (the job's time line). */
 function gameplayStart(item: ExportQueueItem): number {
   for (const track of item.job.timeline.video) {
-    const clip = track.clips.find((candidate) => candidate.kind === 'gameplay');
+    const clip = track.clips.find((candidate) => candidate.kind === 'playfield');
     if (clip !== undefined) return clip.start;
   }
-  throw new Error('The time line has no gameplay clip');
+  throw new Error('The time line has no playfield clip');
 }
 
 /**

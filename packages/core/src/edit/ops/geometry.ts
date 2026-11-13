@@ -26,7 +26,7 @@ export function refuseClip(draft: Draft, clip: Readonly<AnyClip>, role: Role, te
 /** Source ms a clip plays per video ms: the play's rate for the play and the song at its speed, else 1. */
 export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
       return clockRate;
     case 'gameplayAudio':
       return clip.part === 'play' ? clockRate : 1;
@@ -43,7 +43,7 @@ export function lengthLimits(
   clockRate: number,
 ): { min: number; max: number } {
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
       return { min: MIN_SEGMENT_MS / clockRate, max: Number.POSITIVE_INFINITY };
     case 'gameplayAudio':
       return clip.part === 'play'
@@ -112,7 +112,7 @@ export function trimClip(
   const dv = edge === 'start' ? to - clip.start : 0;
   const { play } = draft.ctx.facts;
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
     case 'gameplayAudio': {
       if (clip.kind === 'gameplayAudio' && clip.part === 'fail') {
         if (edge === 'start') fail('starts where the failure does; trim its end instead');
@@ -130,7 +130,7 @@ export function trimClip(
         if (outPoint > playEnd(play) + TIME_EPSILON) fail('cannot run longer: the play ends there');
         source.outPoint = outPoint;
       }
-      if (clip.kind === 'gameplay' && length !== 0) {
+      if (clip.kind === 'playfield' && length !== 0) {
         clip.followsPlay =
           edge === 'start'
             ? { ...clip.followsPlay, start: false }
@@ -189,7 +189,7 @@ export function trimClip(
 /** A clip's in-point in its own source's time, or undefined when it has none to slip. */
 export function inPointOf(draft: Draft, clip: Readonly<AnyClip>): number | undefined {
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
     case 'scene':
     case 'song':
     case 'media':
@@ -213,7 +213,7 @@ export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role)
   const { play } = draft.ctx.facts;
   if (inPointOf(draft, clip) === undefined) fail('has no content to slip');
   switch (clip.kind) {
-    case 'gameplay':
+    case 'playfield':
     case 'gameplayAudio': {
       const source = clip as { inPoint: number; outPoint: number };
       if (source.inPoint + delta < play.start - TIME_EPSILON)
@@ -222,7 +222,7 @@ export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role)
         fail('cannot slip later: the play ends there');
       source.inPoint += delta;
       source.outPoint += delta;
-      if (clip.kind === 'gameplay') clip.followsPlay = { start: false, end: false };
+      if (clip.kind === 'playfield') clip.followsPlay = { start: false, end: false };
       break;
     }
     case 'scene':

@@ -53,10 +53,10 @@ function randomGroup(seed: number) {
         clip.transform.scale = { value: 0.5 + r(), keys: [] };
       }
       if (r() < 0.2) clip.disabled = true;
-      if (clip.kind === 'gameplay' && clips.length > 0) {
-        // Touching the gameplay clip before it.
+      if (clip.kind === 'playfield' && clips.length > 0) {
+        // Touching the playfield clip before it.
         const before = clips[clips.length - 1]!;
-        if (before.kind === 'gameplay')
+        if (before.kind === 'playfield')
           clip.start = before.start + (before.outPoint - before.inPoint);
       }
       clips.push(clip);
@@ -77,7 +77,7 @@ describe('PivotSampler', () => {
       const { tracks, fixed } = randomGroup(seed);
       const group = videoGroup('g');
       group.adjust.pivot = fixed;
-      // gameplay clips whose ranges do not fit the clips' own rule are fine here: no check is run.
+      // playfield clips whose ranges do not fit the clips' own rule are fine here: no check is run.
       const line = timeline({ video: tracks, groups: [group] });
       const sampler = new PivotSampler(tracks, fixed, line.clockRate, RECTS);
       for (let t = -500; t < 14_000; t += 130) {

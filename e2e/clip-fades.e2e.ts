@@ -1,10 +1,10 @@
 // End-to-end check of the fades of a clip on the timeline: the small handles at the top corners of
-// a gameplay clip fade its picture, and its game sound fades with it (linked fades) unless Alt is
+// a playfield clip fade its picture, and its game sound fades with it (linked fades) unless Alt is
 // held or the link's fades are unlinked in the inspector; the inspector shows the Picture and
 // Sound sections of a play and the signal path of a game sound; and the preview draws the picture
 // in the middle of a fade as an export does, neither black nor in full. Screenshots go to
 // test-results/e2e.
-import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -35,10 +35,10 @@ async function shot(name: string): Promise<void> {
 }
 
 /** The play on the main track and the game sound linked to it, in a saved time line. */
-function pair(timeline: EditTimeline): { video: GameplayClip; audio: AudioClip } {
+function pair(timeline: EditTimeline): { video: PlayfieldClip; audio: AudioClip } {
   const video = timeline.video
     .find((track) => track.id === 'main')!
-    .clips.find((clip): clip is GameplayClip => clip.kind === 'gameplay')!;
+    .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   const link = timeline.links.find((entry) => entry.video === video.id)!;
   const audio = timeline.audio
     .flatMap((track) => track.clips)
@@ -86,7 +86,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-describe('the fade handles of a gameplay clip', () => {
+describe('the fade handles of a playfield clip', () => {
   it('fade the picture and, linked, the game sound with it, as one step', async () => {
     const { video, audio } = pair(await savedTimeline(page));
     expect(fades(video)).toEqual([0, 0]);
@@ -200,7 +200,7 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
         project.inOut = { in: from, out: from + 3000 };
         // The fades the tests before made are taken off, and the link's fades linked again.
         const main = project.timeline.video.find((track) => track.id === 'main')!;
-        const play = main.clips.find((clip) => clip.kind === 'gameplay')!;
+        const play = main.clips.find((clip) => clip.kind === 'playfield')!;
         const link = project.timeline.links.find((entry) => entry.video === play.id)!;
         for (const clip of [play, ...project.timeline.audio.flatMap((track) => track.clips)]) {
           if (clip.id === play.id || clip.id === link.audio) {

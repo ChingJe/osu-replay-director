@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { EditTimeline, GameplayClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { linkOffset } from '../src/edit/links.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
@@ -59,8 +59,8 @@ describe('fitTimelineToPlay', () => {
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
     expect(value).toStrictEqual(before);
     expect(fitted.clockRate).toBe(1.5);
-    expect(clip(fitted, 'gameplay-1').start).toBe(10_000);
-    expect(clipEnd(clip(fitted, 'gameplay-1') as never, 1.5)).toBe(50_000);
+    expect(clip(fitted, 'playfield-1').start).toBe(10_000);
+    expect(clipEnd(clip(fitted, 'playfield-1') as never, 1.5)).toBe(50_000);
     expect(clip(fitted, 'results').start).toBe(50_000);
     expect(clip(fitted, 'gameplay-audio-1')).toMatchObject({
       start: 10_000,
@@ -85,13 +85,13 @@ describe('fitTimelineToPlay', () => {
   it('holds shorter fades on every clip that gets shorter (gameplay, its HUD and its sound)', () => {
     const value = built();
     // The 60 s play has fades of 30 s in and 30 s out, as its HUD and sound have.
-    for (const id of ['gameplay-1', 'gameplay-audio-1', 'element-2-1']) {
+    for (const id of ['playfield-1', 'gameplay-audio-1', 'element-2-1']) {
       Object.assign(clip(value, id), { fadeInMs: 30_000, fadeOutMs: 30_000 });
     }
     expect(valid(value)).toBe(null);
     // DT 1.5: the play lasts 40 s.
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
-    for (const id of ['gameplay-1', 'gameplay-audio-1', 'element-2-1']) {
+    for (const id of ['playfield-1', 'gameplay-audio-1', 'element-2-1']) {
       const faded = clip(fitted, id) as unknown as { fadeInMs: number; fadeOutMs: number };
       expect(faded.fadeInMs, id).toBe(30_000);
       expect(faded.fadeInMs + faded.fadeOutMs, id).toBeLessThanOrEqual(40_000);
@@ -112,13 +112,13 @@ describe('fitTimelineToPlay', () => {
     // The gameplay audio slipped alone: its content is 300 ms early.
     clip(value, 'gameplay-audio-1').inPoint += 300;
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
-    expect(fitted.links.find((link) => link.id === 'link-gameplay-1')!.sync).toBe(0);
-    expect(linkOffset(fitted, 'link-gameplay-1')).toBeCloseTo(300 / 1.5, 9);
+    expect(fitted.links.find((link) => link.id === 'link-playfield-1')!.sync).toBe(0);
+    expect(linkOffset(fitted, 'link-playfield-1')).toBeCloseTo(300 / 1.5, 9);
   });
 
   it('moves the edges that follow the play with it, and keeps the others within it', () => {
     const fitted = fitTimelineToPlay(built(), facts({ start: 5000 }));
-    expect(clip(fitted, 'gameplay-1')).toMatchObject({
+    expect(clip(fitted, 'playfield-1')).toMatchObject({
       start: 10_000,
       inPoint: 5000,
       outPoint: 61_000,
@@ -129,15 +129,15 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted)).toBe(null);
     // An edge the user trimmed stays where it was.
     const trimmed = built();
-    const play = trimmed.video.find((track) => track.id === 'main')!.clips[2] as GameplayClip;
-    expect(play.id).toBe('gameplay-1');
+    const play = trimmed.video.find((track) => track.id === 'main')!.clips[2] as PlayfieldClip;
+    expect(play.id).toBe('playfield-1');
     play.followsPlay = { start: false, end: true };
     play.inPoint = 3000;
     play.start = 10_000;
     const sound = clip(trimmed, 'gameplay-audio-1');
     sound.inPoint = 3000;
     const kept = fitTimelineToPlay(trimmed, facts({ start: 2000, end: 71_000 }));
-    expect(clip(kept, 'gameplay-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
+    expect(clip(kept, 'playfield-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
     expect(clip(kept, 'gameplay-audio-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
   });
 
@@ -157,7 +157,7 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted, layout)).toBe(null);
   });
 
-  it('disables a gameplay clip left with too little of the play, with its audio', () => {
+  it('disables a playfield clip left with too little of the play, with its audio', () => {
     const value = timeline({
       video: [
         videoTrack('v', [gameplay('a', 0, 1000, 11_000), gameplay('b', 10_000, 40_000, 50_000)]),

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { defaultLayout } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import { editTimelineProblem } from '@ord/core/edit';
-import type { GameplayClip, VideoTrack } from '@ord/core/edit';
+import type { PlayfieldClip, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -82,11 +82,11 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** A copy of the job with `plays` more plays in the corners: each a gameplay clip of its own track, shrunk and moved. */
+/** A copy of the job with `plays` more plays in the corners: each a playfield clip of its own track, shrunk and moved. */
 function withPlays(job: ExportJob, plays: number): ExportJob {
   const copy = structuredClone(job);
   const main = copy.timeline.video.find((track) => track.id === 'main')!;
-  const gameplay = main.clips.find((clip): clip is GameplayClip => clip.kind === 'gameplay')!;
+  const gameplay = main.clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   for (let k = 0; k < plays; k++) {
     const track: VideoTrack = {
       id: `pip-${k}`,
@@ -220,7 +220,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     job.look.layout.elements.push(picture);
     job.look.assets = [{ sha256, type: 'png', name: 'hand-cam-overlay.png' }];
     const main = job.timeline.video.find((track) => track.id === 'main')!;
-    const gameplay = main.clips.find((clip) => clip.kind === 'gameplay')!;
+    const gameplay = main.clips.find((clip) => clip.kind === 'playfield')!;
     job.timeline.video.push({
       id: 'lost-track',
       kind: 'video',

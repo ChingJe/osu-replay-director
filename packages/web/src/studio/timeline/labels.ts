@@ -25,13 +25,13 @@ export function elementNames(layout: Readonly<VideoLayout>): ElementNames {
   return new Map(layout.elements.map((element) => [element.id, element]));
 }
 
-/** The short tag of a clip's kind on the timeline (BG, GAME, CARD, VID…). */
+/** The short tag of a clip's kind on the timeline (BG, PLAY, CARD, VID…). */
 export function clipTag(clip: Readonly<VideoClip | AudioClip>, elements: ElementNames): string {
   switch (clip.kind) {
     case 'background':
       return 'BG';
-    case 'gameplay':
-      return 'GAME';
+    case 'playfield':
+      return 'PLAY';
     case 'scene':
       return 'CARD';
     case 'fail':
@@ -65,8 +65,8 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>, elements: Elemen
   switch (clip.kind) {
     case 'background':
       return 'Background';
-    case 'gameplay':
-      return 'Gameplay';
+    case 'playfield':
+      return 'Playfield';
     case 'scene':
       return sceneName(clip.scene);
     case 'fail':

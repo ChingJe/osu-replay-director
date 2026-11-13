@@ -46,10 +46,10 @@ describe('the timeline actions of a selection', () => {
     const state = newState(project());
     splitSelection(state, 15_000, false);
     expect(state.status).toBe('Select a clip to split');
-    select(state, 'gameplay-1');
+    select(state, 'playfield-1');
     splitSelection(state, 15_000, false);
     const main = state.timeline.video.find((track) => track.id === 'main')!;
-    expect(main.clips.filter((clip) => clip.kind === 'gameplay')).toHaveLength(2);
+    expect(main.clips.filter((clip) => clip.kind === 'playfield')).toHaveLength(2);
     // The sound was cut with the picture.
     const sound = state.timeline.audio
       .flatMap((track) => track.clips)
@@ -60,32 +60,32 @@ describe('the timeline actions of a selection', () => {
 
   it('disable and delete, with Alt leaving the partner alone', () => {
     const state = newState(project());
-    select(state, 'gameplay-1');
+    select(state, 'playfield-1');
     toggleEnabled(state, false);
     const clips = () => state.timeline.video.flatMap((track) => track.clips);
-    expect(clips().find((clip) => clip.id === 'gameplay-1')!.disabled).toBe(true);
+    expect(clips().find((clip) => clip.id === 'playfield-1')!.disabled).toBe(true);
     toggleEnabled(state, false);
-    expect(clips().find((clip) => clip.id === 'gameplay-1')!.disabled).toBe(false);
+    expect(clips().find((clip) => clip.id === 'playfield-1')!.disabled).toBe(false);
     deleteSelection(state, false, true);
-    expect(clips().some((clip) => clip.id === 'gameplay-1')).toBe(false);
+    expect(clips().some((clip) => clip.id === 'playfield-1')).toBe(false);
     // Only the picture went: its sound is still there, no longer linked.
     const audio = state.timeline.audio.flatMap((track) => track.clips);
     expect(audio.some((clip) => clip.id === 'gameplay-audio-1')).toBe(true);
-    expect(state.timeline.links.some((link) => link.video === 'gameplay-1')).toBe(false);
+    expect(state.timeline.links.some((link) => link.video === 'playfield-1')).toBe(false);
   });
 
   it('link and unlink, refusing what is not a pair', () => {
     const state = newState(project());
-    select(state, 'gameplay-1');
+    select(state, 'playfield-1');
     unlinkSelection(state);
-    expect(state.timeline.links.some((link) => link.video === 'gameplay-1')).toBe(false);
+    expect(state.timeline.links.some((link) => link.video === 'playfield-1')).toBe(false);
     toggleLink(state);
     expect(state.status).toBe('Select exactly one video clip and one audio clip to link them.');
-    select(state, 'gameplay-1', 'gameplay-audio-1');
+    select(state, 'playfield-1', 'gameplay-audio-1');
     toggleLink(state);
-    expect(state.timeline.links.some((link) => link.video === 'gameplay-1')).toBe(true);
+    expect(state.timeline.links.some((link) => link.video === 'playfield-1')).toBe(true);
     toggleLink(state);
-    expect(state.timeline.links.some((link) => link.video === 'gameplay-1')).toBe(false);
+    expect(state.timeline.links.some((link) => link.video === 'playfield-1')).toBe(false);
   });
 
   it('group tracks, collapse and ungroup them', () => {
@@ -255,7 +255,7 @@ describe('the picture of a frame', () => {
     expect(frameName(at(1000))).toBe('Player card');
     expect(frameCard(at(1000))).toBe('playerCard');
     expect(playTimeOf(at(1000))).toBeNull();
-    expect(frameName(at(12_000))).toBe('Gameplay');
+    expect(frameName(at(12_000))).toBe('Playfield');
     expect(frameCard(at(12_000))).toBeNull();
     expect(playTimeOf(at(12_000))).toBeCloseTo(FACTS.play.start + 2000, 3);
     expect(frameName(at(10_000_000))).toBe('Black (nothing here)');

@@ -33,7 +33,7 @@ export interface PlanInput {
    */
   elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /**
-   * The boxes actually drawn of clips whose `rect` is null (element id → box; gameplay clips under
+   * The boxes actually drawn of clips whose `rect` is null (element id → box; playfield clips under
    * `playfield`; cards and failure effects always fill the frame), worked out once by the caller
    * from the layout and the skin when the job (or the preview's session) starts. Only the pivots
    * of group adjustments need them, so without adjustments it can be empty.

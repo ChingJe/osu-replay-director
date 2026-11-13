@@ -186,7 +186,7 @@
   width: 6px;
   cursor: ew-resize;
 }
-.tl-clip[data-kind='gameplay'] .tl-edge {
+.tl-clip[data-kind='playfield'] .tl-edge {
   top: 16px;
 }
 .tl-edge--start {

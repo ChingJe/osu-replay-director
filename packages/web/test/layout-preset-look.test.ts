@@ -345,7 +345,7 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(hud.length).toBeGreaterThan(0);
     const play = other.timeline.video
       .find((track) => track.id === 'main')!
-      .clips.filter((clip) => clip.kind === 'gameplay' || clip.kind === 'fail');
+      .clips.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail');
     const playEnd = Math.max(
       ...play.map((clip) => clip.start + (clip.kind === 'fail' ? clip.duration : 30_000)),
     );
@@ -385,11 +385,11 @@ describe('a layout preset with tracks applied to a project', () => {
     ).toHaveLength(1);
   });
 
-  /** The first gameplay clip's start on `timeline`, and the start of its HUD folder's first clip. */
+  /** The first playfield clip's start on `timeline`, and the start of its HUD folder's first clip. */
   function starts(timeline: StudioProject['timeline']): { play: number; hud: number } {
     const play = timeline.video
       .find((track) => track.id === 'main')!
-      .clips.find((clip) => clip.kind === 'gameplay')!.start;
+      .clips.find((clip) => clip.kind === 'playfield')!.start;
     const hud = timeline.video
       .filter((track) => track.group === 'skin-hud')
       .flatMap((track) => track.clips)[0]!.start;
@@ -403,7 +403,7 @@ describe('a layout preset with tracks applied to a project', () => {
     // The user's cut: a track of its own with the play, and one HUD track taken out.
     const gameplay = target.timeline.video
       .find((track) => track.id === 'main')!
-      .clips.find((clip) => clip.kind === 'gameplay')!;
+      .clips.find((clip) => clip.kind === 'playfield')!;
     target.timeline.video.push({
       ...structuredClone(target.timeline.video.find((track) => track.id === 'main')!),
       id: 'pip',
@@ -432,7 +432,7 @@ describe('a layout preset with tracks applied to a project', () => {
       expect.arrayContaining(['gameplay-audio', 'card-music']),
     );
     expect(next.timeline.links.map((link) => link.id)).toEqual(
-      expect.arrayContaining(['link-gameplay-1', 'link-results']),
+      expect.arrayContaining(['link-playfield-1', 'link-results']),
     );
   });
 
@@ -497,7 +497,7 @@ describe('a layout preset with tracks applied to a project', () => {
     const play = (timeline: StudioProject['timeline']) =>
       timeline.video
         .find((track) => track.id === 'main')!
-        .clips.find((clip) => clip.kind === 'gameplay')!.start;
+        .clips.find((clip) => clip.kind === 'playfield')!.start;
     expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
     const elements = next.timeline.video.flatMap((track) => track.clips);
     expect(elements.filter((clip) => clip.kind === 'element').length).toBeGreaterThan(0);

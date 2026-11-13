@@ -103,7 +103,7 @@ describe('drag through a group that scales and turns', () => {
       }),
     );
     before.video[0]!.group = 'other';
-    // g2 is a gameplay clip on `main`, whose box is the play field.
+    // g2 is a playfield clip on `main`, whose box is the play field.
     const result = ok(before, drag(['v1', 'g2'], move(25, -40)));
     for (const id of ['v1', 'g2']) {
       const was = lookOf(before, id, 33_000);

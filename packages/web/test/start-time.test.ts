@@ -57,7 +57,7 @@ describe('where a playback starts from the beginning', () => {
       facts: { play, previewTime: -1, songLength: 60_000, appears: {} },
     });
     const main = timeline.video.find((track) => track.id === 'main')!.clips;
-    const gameplay = main.filter((clip) => clip.kind === 'gameplay');
+    const gameplay = main.filter((clip) => clip.kind === 'playfield');
     expect(gameplay).toEqual([expect.objectContaining({ inPoint: 8000, outPoint: play.end })]);
     // The intro cards still come before it.
     expect(main[0]).toMatchObject({ kind: 'scene', scene: 'playerCard' });

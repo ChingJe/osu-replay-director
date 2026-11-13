@@ -48,7 +48,7 @@ describe('playAppearances', () => {
   });
 });
 
-/** A play of 60 s starting at beatmap 1000, so the gameplay clip is video 10 000–70 000. */
+/** A play of 60 s starting at beatmap 1000, so the playfield clip is video 10 000–70 000. */
 const APPEARS: Appearances = {
   skip: [{ start: 1000, end: 5000 }],
   countdown: [
@@ -175,12 +175,12 @@ describe('unseenSpans', () => {
     expect(unseenSpans(timeline, { ...skip!, follows: null }, APPEARS.skip)).toBeNull();
   });
 
-  it('counts only the gameplay that plays, not a disabled gameplay clip', () => {
+  it('counts only the gameplay that plays, not a disabled playfield clip', () => {
     const off = structuredClone(timeline);
     off.video
       .find((track) => track.id === 'main')!
       .clips.forEach((clip) => {
-        if (clip.kind === 'gameplay') clip.disabled = true;
+        if (clip.kind === 'playfield') clip.disabled = true;
       });
     expect(unseenSpans(off, skip!, APPEARS.skip)).toEqual([{ start: 10_000, end: 14_000 }]);
   });
