@@ -14,11 +14,14 @@ import {
   firstDifference,
   frameCountOf,
   frameWindows,
+  isIdleTail,
   parseExtraSpans,
+  parseShorter,
   pictureFrames,
   readCases,
   sameDuration,
   windowsContain,
+  windowsWithin,
 } from './frame-baseline.ts';
 import type { FrameWindow, HashedWindow, Span, VideoLandmarks } from './frame-baseline.ts';
 
@@ -269,5 +272,52 @@ describe('readCases', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('a video that lost its idle tail', () => {
+  it('names the frames per case and refuses anything that is not a count', () => {
+    expect(parseShorter(undefined).size).toBe(0);
+    expect([...parseShorter('a:60, b:3')]).toEqual([
+      ['a', 60],
+      ['b', 3],
+    ]);
+    for (const bad of ['a', 'a:0', 'a:-1', 'a:x', ':5', 'a:1.5']) {
+      expect(() => parseShorter(bad), bad).toThrow(/ORD_FRAME_SHORTER/);
+    }
+  });
+
+  it('is idle only when the lost frames are one picture', () => {
+    const hashes = ['a', 'b', 'c', 'z', 'z', 'z'];
+    expect(isIdleTail(hashes, 3)).toBe(true);
+    expect(isIdleTail(hashes, 2)).toBe(true);
+    expect(isIdleTail(hashes, 4)).toBe(false);
+    // Nothing lost, or every frame lost, is not an idle tail.
+    expect(isIdleTail(hashes, 0)).toBe(false);
+    expect(isIdleTail(hashes, 6)).toBe(false);
+  });
+
+  it('cuts the recorded windows to the frames that are left', () => {
+    const windows: HashedWindow[] = [
+      { why: 'head', first: 0, hashes: ['a', 'b', 'c'] },
+      { why: 'tail', first: 5, hashes: ['d', 'e', 'f', 'g'] },
+    ];
+    expect(windowsWithin(windows, 100)).toEqual(windows);
+    expect(windowsWithin(windows, 7)).toEqual([
+      windows[0],
+      { why: 'tail', first: 5, hashes: ['d', 'e'] },
+    ]);
+    expect(windowsWithin(windows, 4)).toEqual([windows[0]]);
+    expect(windowsWithin(windows, 5)).toEqual([windows[0]]);
+  });
+
+  it('lets the mix plan be shorter only when asked', () => {
+    const plan = { durationMs: 1000, sounds: [{ at: 1 }], media: [] };
+    expect(compareMixPlans(plan, { ...plan, durationMs: 900 }).hard).toBe('$.durationMs');
+    expect(compareMixPlans(plan, { ...plan, durationMs: 900 }, true).hard).toBeNull();
+    expect(compareMixPlans(plan, { ...plan, durationMs: 1100 }, true).hard).toBe('$.durationMs');
+    expect(
+      compareMixPlans(plan, { ...plan, sounds: [{ at: 2 }], durationMs: 900 }, true).hard,
+    ).toBe('$.sounds.0.at');
   });
 });

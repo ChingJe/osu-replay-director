@@ -67,7 +67,7 @@ export type ProgramClip =
   | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
 
 /** What the edit time line is made from. */
-interface BridgeInput {
+export interface BridgeInput {
   layout: Readonly<VideoLayout>;
   facts: Readonly<PlayFacts>;
   /** The frame length, ms (edits keep times on its grid). */
@@ -190,6 +190,21 @@ function cutOut(
     result = apply(result, input, { op: 'move', clips: later, delta: -gap, alone: true });
   }
   return result;
+}
+
+/**
+ * `timeline` with the video time `[from, to)` cut out of every track, as a user cuts a play in a
+ * video editor that has no cut-all-tracks edit yet: every clip across an end of the stretch is
+ * split there, what lies inside goes, and what comes after on every track moves back by the
+ * stretch. All with the editor's own edits.
+ */
+export function cutEveryTrack(
+  timeline: EditTimeline,
+  input: BridgeInput,
+  from: number,
+  to: number,
+): EditTimeline {
+  return cutOut(timeline, input, from, to);
 }
 
 /** The edit time line of `program` for a play with `input.facts` (see the module's notes). */

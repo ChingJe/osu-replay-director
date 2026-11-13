@@ -16,6 +16,9 @@
 //                                allows the spans recorded with the baseline (the joins and the
 //                                cards' entrances and exits of the project as it was then), and
 //                                ORD_FRAME_ALLOW_FILE=<json> adds spans (see `parseExtraSpans`)
+//   ORD_FRAME_SHORTER=a:60       the video of case `a` may have 60 frames fewer than the baseline's,
+//                                if the baseline's last 60 are one picture (nothing drawn); the mix
+//                                plan's length may be shorter too
 //   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
 //   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades, the whooshes) must
 //                                be the same too; it is only told otherwise
@@ -26,11 +29,12 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { playReplayPath, stableSongsFolder } from '../test-support/plays-manifest.ts';
+import { cutEveryTrack } from '../test-support/program-settings.ts';
 import {
   drawnFrameHashes,
   exportEnd,
@@ -43,15 +47,18 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
+import type { ImportedPlay } from './export-run.ts';
 import {
   assertCanRecord,
   compareMixPlans,
   compareWindow,
   frameCountOf,
   frameWindows,
+  isIdleTail,
   landmarksOf,
   mixPlanFile,
   parseExtraSpans,
+  parseShorter,
   pictureFrames,
   readBaseline,
   readCases,
@@ -59,6 +66,7 @@ import {
   volatileSpans,
   windowRange,
   windowsContain,
+  windowsWithin,
   writeBaseline,
 } from './frame-baseline.ts';
 import type {
@@ -69,16 +77,17 @@ import type {
   Span,
   WindowDifference,
 } from './frame-baseline.ts';
-import { invoke, launchApp, screenshotDir, sleep, until } from './launch.ts';
+import { invoke, launchApp, screenshotDir, sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
-import { savedWhen, xOfTime } from './timeline-parts.ts';
+import { patchSavedProject, savedProject } from './saved.ts';
 
 const MODE = process.env.ORD_FRAME_BASELINE;
 const ALLOW_BASELINE_SPANS = process.env.ORD_FRAME_ALLOW === 'baseline';
 const STRICT_MIX_PLAN = process.env.ORD_FRAME_MIXPLAN === 'strict';
 const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
+const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
 
 /** Drawing a case's stretches takes minutes on a software renderer. */
@@ -234,57 +243,43 @@ async function drawWindow(
   return { hashes, item };
 }
 
-/** The playfield clips of the main track. */
-const gameplayClips = (timeline: EditTimeline) =>
-  timeline.video.find((track) => track.id === 'main')!.clips.filter((c) => c.kind === 'playfield');
-
-/** The clips of the background track. */
-const backgroundClips = (timeline: EditTimeline) =>
-  timeline.video.find((track) => track.id === 'background')!.clips;
-
 /**
- * Cuts the video time `[startMs, endMs)` out of one track of the studio's play with the razor and
- * a ripple delete. `clipsOf` lists the clips of the track that the cut splits (the track's
- * gameplay, or all of the background's), `lane` is the track's lane.
+ * Cuts the video time `[startMs, endMs)` out of every track of the studio's play, as the user
+ * would with the razor and a ripple delete on each track: the playfield, the HUD, the widgets,
+ * the background, the sounds, and what comes after on the cards track. The studio has no edit
+ * for all tracks at once yet, so the project is cut with the editor's own edits, written to the
+ * saved project, and the play opened again on it.
  */
-async function cutLane(
-  lane: string,
-  clipsOf: (timeline: EditTimeline) => readonly { id: string; start: number }[],
+async function cutOut(
   startMs: number,
   endMs: number,
+  fps: number,
+  reopen: () => Promise<void>,
 ): Promise<void> {
-  await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
-  await page.keyboard.press('KeyC');
-  const laneBox = page.locator(`[data-lane="${lane}"]`);
-  await laneBox.scrollIntoViewIfNeeded();
-  const before = clipsOf(await savedWhen(page, () => true)).length;
-  for (const [i, ms] of [endMs, startMs].entries()) {
-    // The time line is drawn again after each cut: the lane is asked for its box until it has one.
-    const box = (await until(
-      () => laneBox.boundingBox(),
-      (found) => found !== null,
-    ))!;
-    await page.mouse.click(await xOfTime(page, ms), box.y + box.height / 2);
-    await savedWhen(page, (timeline) => clipsOf(timeline).length === before + i + 1);
-  }
-  await page.keyboard.press('KeyV');
-  const cut = await savedWhen(page, (timeline) => clipsOf(timeline).length === before + 2);
-  // The piece between the two cuts starts at the first of them, snapped to a frame.
-  const middle = clipsOf(cut).reduce((best, clip) =>
-    Math.abs(clip.start - startMs) < Math.abs(best.start - startMs) ? clip : best,
+  const { project } = await savedProject(page);
+  const timeline = project.timeline;
+  const { playExtent, clockRate } = timeline;
+  const facts = {
+    play: { start: playExtent.start, end: playExtent.end, failTime: null, clockRate },
+    previewTime: -1,
+    songLength: 3_600_000,
+    appears: {},
+  };
+  const cut = cutEveryTrack(
+    timeline,
+    { layout: project.layout, facts, frameMs: 1000 / fps },
+    startMs,
+    endMs,
   );
-  await page.click(`[data-lane="${lane}"] [data-clip="${middle.id}"]`);
-  await page.keyboard.press('Shift+Delete');
-  await savedWhen(page, (timeline) => clipsOf(timeline).length === before + 1);
-}
-
-/**
- * Cuts the video time `[startMs, endMs)` out of the studio's play as the user would: the main
- * track and the background under it (the tracks are independent, so each is cut).
- */
-async function cutOut(startMs: number, endMs: number): Promise<void> {
-  await cutLane('main', gameplayClips, startMs, endMs);
-  await cutLane('background', backgroundClips, startMs, endMs);
+  await patchSavedProject(page, (saved) => {
+    saved.timeline = cut;
+  });
+  await reopen();
+  const now = (await savedProject(page)).project.timeline;
+  expect(timelineEnd(now), 'the cut shortened the video').toBeCloseTo(
+    timelineEnd(timeline) - (endMs - startMs),
+    3,
+  );
 }
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
@@ -297,10 +292,11 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await page.reload();
     await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
   }
+  let imported: ImportedPlay | null = null;
   if (c.play.kind === 'auto') {
     await openAutoStudio(launched);
   } else {
-    const [imported] = await importRealPlays(launched, [
+    [imported = null] = await importRealPlays(launched, [
       {
         replayFile: playReplayPath(c.play.replayFile),
         beatmapFile: path.join(stableSongsFolder(), c.play.osuPath),
@@ -313,7 +309,11 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await page.click(`[data-layout-preset="${c.layoutPreset}"]`);
     await page.waitForSelector(`[data-layout-preset="${c.layoutPreset}"][aria-pressed="true"]`);
   }
-  if (c.cut) await cutOut(c.cut.startMs, c.cut.endMs);
+  if (c.cut) {
+    const play = imported;
+    if (play === null) throw new Error(`${c.id}: a cut needs a replay`);
+    await cutOut(c.cut.startMs, c.cut.endMs, c.video.fps, () => openReplayStudio(page, play));
+  }
 }
 
 /** What one case did, for the report. */
@@ -377,11 +377,33 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
   renderer = await rendererOf();
   expect(renderer, 'the renderer the baseline was recorded with').toBe(baseline.renderer);
   const fps = baseline.video.fps;
-  expect(frameCountOf(plan.durationMs, fps), 'the number of frames').toBe(baseline.frameCount);
-  expect(
-    sameDuration(plan.durationMs, baseline.durationMs),
-    `the video length: ${plan.durationMs} ms, recorded ${baseline.durationMs} ms (1e-6 ms allowed)`,
-  ).toBe(true);
+  const frames = frameCountOf(plan.durationMs, fps);
+  // The frames the video lost: none, unless the batch names how many (ORD_FRAME_SHORTER) and the
+  // baseline's last frames were an idle stretch of one picture, which the baseline's own length
+  // kept alive after the last clip that draws.
+  const lost = baseline.frameCount - frames;
+  expect(lost, 'the number of frames the video lost against the baseline').toBe(
+    SHORTER.get(baseline.id) ?? 0,
+  );
+  if (lost === 0) {
+    expect(
+      sameDuration(plan.durationMs, baseline.durationMs),
+      `the video length: ${plan.durationMs} ms, recorded ${baseline.durationMs} ms (1e-6 ms allowed)`,
+    ).toBe(true);
+  } else {
+    const last = baseline.windows.at(-1)!;
+    expect(last.first + last.hashes.length, 'the recorded windows reach the last frame').toBe(
+      baseline.frameCount,
+    );
+    expect(isIdleTail(last.hashes, lost), `the last ${lost} recorded frames are one picture`).toBe(
+      true,
+    );
+    const cut = baseline.durationMs - plan.durationMs;
+    expect(
+      Math.abs(cut - (lost * 1000) / fps),
+      'the video is shorter by the lost frames',
+    ).toBeLessThan(1000 / fps);
+  }
   expect(baseline.windows.length, 'windows in the baseline').toBeGreaterThan(0);
   const allowed = await allowedSpans(baseline);
   if (allowed.length > 0) {
@@ -390,7 +412,7 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     );
   }
   const differences: WindowDifference[] = [];
-  for (const recorded of baseline.windows) {
+  for (const recorded of windowsWithin(baseline.windows, frames)) {
     const window: FrameWindow = {
       why: recorded.why,
       first: recorded.first,
@@ -406,6 +428,7 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
   const mixPlan = compareMixPlans(
     JSON.parse(await readFile(mixPlanFile(baseline.id), 'utf8')) as unknown,
     plan.mixPlan,
+    lost > 0,
   );
   if (mixPlan.hard !== null || mixPlan.soft !== null) {
     await mkdir(OUT_DIR, { recursive: true });

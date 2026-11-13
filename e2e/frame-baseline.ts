@@ -209,6 +209,42 @@ export function sameDuration(a: number, b: number): boolean {
 }
 
 /**
+ * The frames a video may have lost against its baseline, by case: `<id>:<frames>` pairs separated
+ * by commas (`ORD_FRAME_SHORTER`). A cut that is made on every track ends the video where the
+ * picture does; a baseline made when only some tracks were cut keeps the video alive for a
+ * stretch where nothing is drawn after the last picture.
+ */
+export function parseShorter(text: string | undefined): Map<string, number> {
+  const lost = new Map<string, number>();
+  for (const entry of (text ?? '').split(',').filter((part) => part.trim() !== '')) {
+    const [id, frames] = entry.split(':').map((part) => part.trim());
+    const count = Number(frames);
+    if (id === undefined || id === '' || !Number.isInteger(count) || count <= 0) {
+      throw new Error(`ORD_FRAME_SHORTER wants <case>:<frames> pairs, got "${entry}"`);
+    }
+    lost.set(id, count);
+  }
+  return lost;
+}
+
+/**
+ * Whether the last `lost` frames of `hashes` are one picture repeated: what a video shows while
+ * nothing is drawn. A baseline whose lost frames were more than that would be hiding a change.
+ */
+export function isIdleTail(hashes: readonly string[], lost: number): boolean {
+  if (lost <= 0 || lost >= hashes.length) return false;
+  const tail = hashes.slice(hashes.length - lost);
+  return tail.every((hash) => hash === tail[0]);
+}
+
+/** The recorded windows cut to the first `frames` frames of the video: a window past them goes. */
+export function windowsWithin(windows: readonly HashedWindow[], frames: number): HashedWindow[] {
+  return windows
+    .filter((window) => window.first < frames)
+    .map((window) => ({ ...window, hashes: window.hashes.slice(0, frames - window.first) }));
+}
+
+/**
  * The stretches of frames to hash, in order and not overlapping: the head (from the start to a
  * few seconds into the play), around the failure, the tail (from a few seconds before the results
  * to the end), and a regular sample of the play between. The `short` profile has only the
@@ -416,7 +452,8 @@ const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
 
 /**
  * How a mix plan compares with the recorded one: `hard` is the first difference in the sound
- * cues and the media cues, or in the length of the mix (those stay the same through the steps);
+ * cues and the media cues, or in the length of the mix (those stay the same through the steps;
+ * the length may be shorter when `mayBeShorter`: the video lost its idle tail, see `parseShorter`);
  * `soft` is the first difference anywhere else (the song's cues and fades, the whooshes, the
  * master), which some steps change by design and which is only reported. The new plan goes through
  * JSON first, as the recorded one did (so `-0` and `NaN` are not told apart from what a file keeps).
@@ -424,6 +461,7 @@ const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
 export function compareMixPlans(
   recorded: unknown,
   plan: unknown,
+  mayBeShorter = false,
 ): { hard: string | null; soft: string | null } {
   const now = JSON.parse(JSON.stringify(plan)) as Record<string, unknown>;
   const before = recorded as Record<string, unknown>;
@@ -432,7 +470,7 @@ export function compareMixPlans(
   if (
     typeof lengths[0] !== 'number' ||
     typeof lengths[1] !== 'number' ||
-    !sameDuration(lengths[0], lengths[1])
+    !(mayBeShorter ? lengths[1] <= lengths[0] : sameDuration(lengths[0], lengths[1]))
   ) {
     hard = '$.durationMs';
   }
