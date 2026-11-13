@@ -35,7 +35,10 @@ import {
 /** Offsets of anchors and the saved groups' key times: within the longest video either way. */
 const OFFSETS = Object.freeze({ min: -MAX_VIDEO_MS, max: MAX_VIDEO_MS });
 
-const ROLES = { video: ['background', 'main'], audio: ['gameplayAudio', 'cardMusic'] } as const;
+const ROLES = {
+  video: ['background', 'playfield', 'cards'],
+  audio: ['gameplayAudio', 'cardMusic'],
+} as const;
 
 function checkAnchor(value: unknown, path: string): void {
   if (typeof value !== 'object' || value === null) fail(path, 'an anchor');
@@ -120,7 +123,7 @@ function checkClipShared(fields: Fields, path: string): void {
 
 interface SavedTracks {
   sides: Map<string, 'video' | 'audio'>;
-  elementClips: { clip: LayoutPresetElementClip; at: string; track: string }[];
+  elementClips: { clip: LayoutPresetElementClip; at: string }[];
   sounds: { clip: MediaAudioClip; at: string }[];
 }
 
@@ -150,7 +153,7 @@ function checkTrackList(
       kind === 'video'
         ? object(entry, at, [...shared, 'hidden', 'disabled', 'priority'])
         : object(entry, at, [...shared, 'muted', 'volumeDb']);
-    const id = context.unique(fields.id, `${at}.id`);
+    context.unique(fields.id, `${at}.id`);
     oneOf(fields.kind, `${at}.kind`, [kind]);
     text(fields.name, `${at}.name`, NAME_LIMITS.track, 0);
     if (fields.group !== null) checkId(fields.group, `${at}.group`);
@@ -169,7 +172,7 @@ function checkTrackList(
       const clipAt = `${at}.clips[${n}]`;
       if (kind === 'video') {
         const checked = checkElementClip(clip, clipAt, context.counts);
-        saved.elementClips.push({ clip: checked, at: clipAt, track: id });
+        saved.elementClips.push({ clip: checked, at: clipAt });
         saved.sides.set(context.unique(checked.id, `${clipAt}.id`), 'video');
       } else {
         const checked = checkMediaClip(clip, clipAt);
@@ -211,7 +214,6 @@ export function checkLayoutPresetTracks(
   const saved: SavedTracks = { sides: new Map(), elementClips: [], sounds: [] };
   const lists = { unique, counts, clips: { count: 0 } };
   const video = checkTrackList(fields.video, `${path}.video`, 'video', saved, lists);
-  const videoIds = new Set(video.map((track) => track.id as string));
   const audio = checkTrackList(fields.audio, `${path}.audio`, 'audio', saved, lists);
   const groups = (fields.groups as { id: string; kind: 'video' | 'audio' }[]).map(
     ({ id, kind }) => ({
@@ -221,7 +223,7 @@ export function checkLayoutPresetTracks(
   );
   checkMembership({ video: video.map(groupOf), audio: audio.map(groupOf), groups }, path, kinds);
   const refs = referable(context);
-  for (const { clip, at, track } of saved.elementClips) {
+  for (const { clip, at } of saved.elementClips) {
     checkElementRefs(clip, at, refs);
   }
   for (const { clip, at } of saved.sounds) checkSoundRefs(clip.source, `${at}.source`, refs);

@@ -112,14 +112,15 @@ describe('the layers a click can pick', () => {
   it('follow a track’s priority, not only its place in the list', () => {
     const w = world();
     const before = ids(targetsOf(w));
-    // Main drawn in front of everything else.
+    // The playfield drawn in front of everything else.
     w.timeline.video[0]!.priority = 5;
     const after = ids(targetsOf(w));
     expect(before.at(-1)).toBe('playfield-1');
     expect(after[0]).toBe('playfield-1');
     // A priority below zero sends a track behind the rest.
     const w2 = world();
-    const top = w2.timeline.video.at(-1)!;
+    // The track under the cards: the last that draws at this time.
+    const top = w2.timeline.video.at(-2)!;
     top.priority = -3;
     expect(ids(targetsOf(w2)).at(-1)).toBe(top.clips[0]!.id);
   });
@@ -284,7 +285,9 @@ describe('the layers as the compositor draws them', () => {
 
   it('turns a card about the frame’s centre', () => {
     const w = world();
-    const card = w.timeline.video[0]!.clips.find((c) => c.kind === 'scene')!;
+    const card = w.timeline.video
+      .find((track) => track.id === 'cards')!
+      .clips.find((c) => c.kind === 'scene')!;
     card.transform.rotation.value = 90;
     const target = targetsOf(w, card.start + 100).find((t) => t.clipId === card.id)!;
     expect(target.kind).toBe('scene');

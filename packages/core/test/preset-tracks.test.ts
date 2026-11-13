@@ -24,8 +24,8 @@ function built(
 }
 
 describe('timelineStructure', () => {
-  it('finds the play, the cards and the end of the main track', () => {
-    expect(timelineStructure(built(), 'main')).toEqual({
+  it('finds the play, the cards and the end of the structure', () => {
+    expect(timelineStructure(built())).toEqual({
       gameplay: { start: 10_000, end: 70_000 },
       scenes: {
         playerCard: { start: 0, end: 5000 },
@@ -37,13 +37,13 @@ describe('timelineStructure', () => {
   });
 
   it('counts the failure effect into the play', () => {
-    const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }), 'main');
+    const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }));
     expect(failed.gameplay).toEqual({ start: 10_000, end: 41_500 });
     expect(failed.scenes.results).toEqual({ start: 41_500, end: 50_500 });
   });
 
-  it('has nothing but the video’s start without its main track', () => {
-    expect(timelineStructure(built(), 'nothing')).toEqual({
+  it('has nothing but the video’s start without the structure tracks', () => {
+    expect(timelineStructure({ ...built(), video: [], audio: [] })).toEqual({
       gameplay: null,
       scenes: {},
       videoEnd: 0,
@@ -52,7 +52,7 @@ describe('timelineStructure', () => {
 });
 
 describe('anchors', () => {
-  const structure = timelineStructure(built(), 'main');
+  const structure = timelineStructure(built());
 
   it('anchor a clip over the whole play to both its ends', () => {
     expect(anchorsOf(structure, { start: 10_000, end: 70_000 }, FRAME)).toEqual({
@@ -89,7 +89,7 @@ describe('anchors', () => {
       start: { to: 'sceneEnd', scene: 'results', offset: 1000 },
       end: { duration: 2000 },
     });
-    const bare = timelineStructure(built(), 'nothing');
+    const bare = timelineStructure({ ...built(), video: [], audio: [] });
     expect(anchorsOf(bare, { start: 300, end: 900 }, FRAME)).toEqual({
       start: { to: 'videoStart', offset: 300 },
       end: { duration: 600 },
@@ -113,7 +113,7 @@ describe('anchors', () => {
   });
 
   it('put a clip on another play by its structure', () => {
-    const longer = timelineStructure(built({ end: 121_000 }), 'main');
+    const longer = timelineStructure(built({ end: 121_000 }));
     const timings = [
       anchorsOf(structure, { start: 10_000, end: 70_000 }, FRAME),
       anchorsOf(structure, { start: 15_000, end: 18_000 }, FRAME),
@@ -130,7 +130,6 @@ describe('anchors', () => {
         rules.intro.playerCard.enabled = false;
         rules.outro.results.enabled = false;
       }),
-      'main',
     );
     expect(resolveAnchors(shorter, timings[0]!)).toEqual({ start: 5000, end: 65_000 });
     expect(resolveAnchors(shorter, timings[2]!)).toBe(null);
@@ -151,7 +150,7 @@ describe('checkLayoutPresetTracks', () => {
     const audio = { gainDb: 0, fadeInMs: 0, fadeOutMs: 100, volume: [], inPoint: 0, loop: false };
     return {
       video: [
-        { role: 'main', id: 'main' },
+        { role: 'playfield', id: 'playfield' },
         {
           id: 'cam',
           kind: 'video',
@@ -180,6 +179,7 @@ describe('checkLayoutPresetTracks', () => {
             },
           ],
         },
+        { role: 'cards', id: 'cards' },
         { role: 'background', id: 'background' },
       ],
       audio: [
@@ -255,14 +255,14 @@ describe('checkLayoutPresetTracks', () => {
 
   it('requires each place of the structure exactly once', () => {
     expect(problem((v) => v.video.shift())).toMatch(
-      /tracks\.video must be a list with the place of main/,
+      /tracks\.video must be a list with the place of playfield/,
     );
     expect(problem((v) => v.audio.pop())).toMatch(/place of cardMusic/);
-    expect(problem((v) => v.video.push({ role: 'main', id: 'main2' }))).toMatch(
+    expect(problem((v) => v.video.push({ role: 'playfield', id: 'playfield2' }))).toMatch(
       /role must be a place not given before/,
     );
     expect(problem((v) => (v.video[0].role = 'cardMusic'))).toMatch(
-      /video\[0\]\.role must be one of background, main/,
+      /video\[0\]\.role must be one of background, playfield, cards/,
     );
     expect(problem((v) => (v.video[0].group = 'g'))).toMatch(
       /video\[0\] must be an object with the fields role, id/,

@@ -166,7 +166,7 @@ export function hasSound(element: Readonly<PlacedElement>): boolean {
 }
 
 /**
- * The element tracks over the main track in their order, those of a category with two tracks or
+ * The element tracks over the playfield track in their order, those of a category with two tracks or
  * more brought together at the place of the category's first track and put in its folder.
  */
 export function foldered(above: readonly { track: VideoTrack; category: ElementCategory }[]): {

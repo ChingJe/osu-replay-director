@@ -156,7 +156,7 @@ describe('a new time line from saved tracks', () => {
     // The same layout preset on a failed play: the clip over the play ends at the fail, where
     // the replay does, not with the failure effect.
     const failed = build(saved, { facts: facts({ end: 31_000, failTime: 31_000 }) });
-    const main = videoTrack(failed, 'main');
+    const main = videoTrack(failed, 'playfield');
     const failedHud = clipOf(failed, 'element-2-1');
     const fail = main.clips.find((clip) => clip.kind === 'fail')!;
     expect(failedHud.start + failedHud.duration).toBeCloseTo(fail.start, 6);
@@ -273,7 +273,12 @@ describe('placing clips', () => {
       })),
     };
     return {
-      video: [{ role: 'main', id: 'main' }, track, { role: 'background', id: 'background' }],
+      video: [
+        { role: 'playfield', id: 'playfield' },
+        track,
+        { role: 'cards', id: 'cards' },
+        { role: 'background', id: 'background' },
+      ],
       audio: [
         { role: 'gameplayAudio', id: 'gameplay-audio' },
         { role: 'cardMusic', id: 'card-music' },
@@ -339,10 +344,41 @@ describe('placing clips', () => {
       ),
     );
     const list = laid.timeline.video.map((track) => track.id);
-    expect(list).toEqual(['main', 'extra', 'extra-2', 'background']);
+    expect(list).toEqual(['playfield', 'extra', 'extra-2', 'cards', 'background']);
     const second = videoTrack(laid.timeline, 'extra-2');
     expect(second.name).toBe('Extra');
     expect((second.clips[0] as ElementClip).start).toBe(11_000);
+  });
+
+  it('lays what a clip reads of the replay from where the playfield is, keeping a saved offset', () => {
+    // Level with the playfield 5 s in (beatmap 6 s), 300 ms ahead of it.
+    const tracks = tracksWith(
+      {
+        timing: { start: { to: 'gameplayStart', offset: 5000 }, end: { duration: 2000 } },
+        replay: { offset: 300 },
+      },
+      {
+        timing: { start: { to: 'gameplayStart', offset: 10_000 }, end: { duration: 2000 } },
+        replay: { offset: 0 },
+      },
+      {
+        timing: {
+          start: { to: 'sceneStart', scene: 'results', offset: 0 },
+          end: { duration: 2000 },
+        },
+        replay: null,
+      },
+    );
+    const laid = lay(tracks).timeline;
+    const [ahead, level, result] = videoTrack(laid, 'extra').clips as ElementClip[];
+    expect(ahead!.replay).toEqual({ inPoint: 6300 });
+    expect(level!.replay).toEqual({ inPoint: 11_000 });
+    expect(result!.replay).toBeNull();
+    // On a play that starts later the same clips read from where its playfield is.
+    const other = lay(tracks, structure({ facts: facts({ start: 5000, end: 65_000 }) })).timeline;
+    const [shifted] = videoTrack(other, 'extra').clips as ElementClip[];
+    expect(shifted!.replay).toEqual({ inPoint: 10_300 });
+    expect(editTimelineProblem(laid, { layout: LAYOUT, assets: [] })).toBeNull();
   });
 
   it('leaves out a clip of an element the layout does not have', () => {
@@ -361,7 +397,7 @@ describe('placing clips', () => {
   it('names a new id for an id the time line has', () => {
     const base = structure();
     // `x1`-like ids may be taken: take the layout preset's own track id.
-    base.video.push({ ...videoTrack(base, 'main'), id: 'extra', clips: [], group: null });
+    base.video.push({ ...videoTrack(base, 'playfield'), id: 'extra', clips: [], group: null });
     const tracks = tracksWith({});
     const laid = lay(tracks, base);
     const ids = laid.timeline.video.map((track) => track.id);

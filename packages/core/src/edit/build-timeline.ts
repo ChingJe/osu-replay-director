@@ -1,9 +1,9 @@
 /**
  * A new project's time line, laid out from a play, the time line rules and the layout
  * (`buildEditTimeline`): the background track with one clip of the beatmap's picture under each
- * scene; the main track with the cards, the play and the failure; a track for each
- * shown element over the clips of its scenes, in folders by category; the gameplay audio, the
- * cards' music and the video elements' sounds; and the links between each picture and its sound.
+ * scene; the playfield track with the play and the failure; the cards track with the cards; a track
+ * for each shown element over the clips of its scenes, in folders by category; the gameplay audio,
+ * the cards' music and the video elements' sounds; and the links between each picture and its sound.
  */
 
 import type { VideoLayout } from '../layout/layout.ts';
@@ -93,10 +93,12 @@ export interface BuildInput {
 }
 
 /**
- * The main track's clips: the enabled intro cards, the whole play, then for a failed play the
- * failure effect, and the results (when on); each where the one before ends.
+ * The clips of the structure in the order of the video: the enabled intro cards, the whole play,
+ * then for a failed play the failure effect, and the results (when on); each where the one before
+ * ends. They are laid on two tracks: the cards on the cards track, the play and the failure on the
+ * playfield track.
  */
-function mainClips(
+function sequenceClips(
   rules: Readonly<TimelineRules>,
   layout: Readonly<VideoLayout>,
   facts: Readonly<PlayFacts>,
@@ -163,7 +165,7 @@ function mainClips(
  * ends (the gameplay's, to the end of the failure effect when there is one).
  */
 function backgroundClips(
-  main: readonly VideoClip[],
+  sequence: readonly VideoClip[],
   looks: Readonly<BackgroundDefaults>,
   rate: number,
 ): BackgroundClip[] {
@@ -181,11 +183,11 @@ function backgroundClips(
       transform: restingTransform(null, 0, 1),
     });
   };
-  for (const clip of main) {
+  for (const clip of sequence) {
     if (clip.kind === 'scene') {
       add(`background-${clip.id}`, clip.start, clip.duration, looks.cards[clip.scene]);
     } else if (clip.kind === 'playfield') {
-      const failure = main.find((other) => other.kind === 'fail');
+      const failure = sequence.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);
       add('background-gameplay', clip.start, end - clip.start, looks.gameplay);
     }
@@ -211,24 +213,26 @@ function gameplayAudio(
 }
 
 /**
- * The time line of a new project. The main track ("Main", V1 unless elements are drawn under the
- * playfield) holds the enabled intro cards, the whole play (both edges following the play), and
- * for a failed play the failure effect, then the results when the rules have them. Each
- * shown element other than the playfield gets a track named after it (elements before the
- * playfield in the layout under the main track, the others over it, in the layout's order) with a
- * clip over each run of main clips of its scenes, following the main track. Element tracks over
- * the main track are put in a folder per category (`elementCategory`) when the category has two
- * tracks or more ("Skin HUD" and "Widgets" collapsed, "Overlays" open); a folder's tracks are
- * brought together at the place of its first one.
+ * The time line of a new project, bottom to top: the background track; the elements the layout
+ * draws before the playfield, a track each; the "Playfield" track with the whole play and, for a
+ * failed play, the failure effect; the HUD and widget elements, a track each; the "Cards" track
+ * with the enabled intro cards and the results when the rules have them; the user's elements
+ * (text, pictures, videos, logos). Each shown element other than the playfield gets a track named
+ * after it, in the layout's order, with a clip over each run of the playfield and the cards of its
+ * scenes (`elementClips`): the clip that is over the play reads the replay from where the
+ * playfield is, the one over a card shows the result. Element tracks of a category (`elementCategory`)
+ * are put in a folder when it has two tracks or more ("Skin HUD" and "Widgets" collapsed,
+ * "Overlays" open); a folder's tracks are brought together at the place of its first one.
  *
  * Audio: "Gameplay audio" with the play's sound and the failure's, "Card music" with a song clip
  * per card that has music (the intro cards continue one preview, the results of a passed play
  * play on at the play's rate; those of a failed play have none), then a track per video element
  * whose sound is mixed in. Every picture is linked to its sound, in sync.
  *
- * With layout preset tracks (`input.tracks`), the main track and the sound of the play and the cards are
- * laid out as above and the element tracks, their folders, clips and links are the layout preset's
- * (see `layLayoutPresetTracks`); a shown element the layout preset has no clip of gets its default track.
+ * With layout preset tracks (`input.tracks`), the structure tracks and the sound of the play and
+ * the cards are laid out as above and the element tracks, their folders, clips and links are the
+ * layout preset's (see `layLayoutPresetTracks`); a shown element the layout preset has no clip of
+ * gets its default track.
  *
  * Throws a `RangeError` for play facts that cannot make a time line (no play to show), and for
  * layout preset tracks that do not make a valid one.
@@ -249,7 +253,7 @@ export function buildEditTimeline(
   if (!(playEnd(play) - play.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
-  const main = mainClips(rules, layout, facts);
+  const sequence = sequenceClips(rules, layout, facts);
   const links: Link[] = [];
   const link = (video: VideoClip, audio: AudioClip): void => {
     const sync = clipOrigin(video, rate) - clipOrigin(audio, rate);
@@ -272,7 +276,7 @@ export function buildEditTimeline(
     if (!element.visible || element.type === 'playfield') return;
     const key = `element-${index + 1}`;
     const appears = facts.appears[element.type];
-    const clips = elementClips(element, key, main, rate, appears);
+    const clips = elementClips(element, key, sequence, rate, appears);
     // An element the play never shows has no track.
     if (appears !== undefined && clips.length === 0) return;
     const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
@@ -298,7 +302,10 @@ export function buildEditTimeline(
     elementSounds.push(audioTrack(`${key}-audio`, name, sounds));
   });
 
-  const { tracks: over, groups } = foldered(above);
+  // The user's own elements go over the cards; the HUD and the widgets under them.
+  const hud = foldered(above.filter(({ category }) => category !== 'overlays'));
+  const overlays = foldered(above.filter(({ category }) => category === 'overlays'));
+  const groups = [...hud.groups, ...overlays.groups];
   const gameplaySounds: AudioClip[] = [];
   const music: SongClip[] = [];
   // osu! files write -1 (any negative) for "no preview point", as `null` does.
@@ -308,7 +315,7 @@ export function buildEditTimeline(
       : 0.4 * facts.songLength;
   let stoppedAt = play.start;
   const failed = play.failTime !== null;
-  for (const [at, clip] of main.entries()) {
+  for (const [at, clip] of sequence.entries()) {
     if (clip.kind === 'playfield') {
       const { inPoint, outPoint } = clip;
       const sound = gameplayAudio(
@@ -337,7 +344,7 @@ export function buildEditTimeline(
         preview += clip.duration;
         // The card that leads into the play lets its song fall, as it did when the cards faded
         // into the play.
-        if (main[at + 1]?.kind !== 'scene') {
+        if (sequence[at + 1]?.kind !== 'scene') {
           sound.fadeOutMs = Math.min(SONG_FADE_MS, clip.duration);
         }
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
@@ -359,11 +366,21 @@ export function buildEditTimeline(
       videoTrack(
         STRUCTURE_IDS.background,
         'Background',
-        backgroundClips(main, input.backgrounds ?? DEFAULT_BACKGROUNDS, rate),
+        backgroundClips(sequence, input.backgrounds ?? DEFAULT_BACKGROUNDS, rate),
       ),
       ...below,
-      videoTrack(STRUCTURE_IDS.main, 'Main', main),
-      ...over,
+      videoTrack(
+        STRUCTURE_IDS.playfield,
+        'Playfield',
+        sequence.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail'),
+      ),
+      ...hud.tracks,
+      videoTrack(
+        STRUCTURE_IDS.cards,
+        'Cards',
+        sequence.filter((clip) => clip.kind === 'scene'),
+      ),
+      ...overlays.tracks,
     ],
     audio: [
       audioTrack(

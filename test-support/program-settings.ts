@@ -5,7 +5,7 @@
  * (`programTimeline`). The cards, the failure effect and the music become the rules of a new
  * time line (`buildEditTimeline`); each part kept is
  * cut out of the whole play with the edits the editor itself makes, so the sound, the elements
- * and the links follow it. `ProgramClip` is the shape of the main track the tests look for what
+ * and the links follow it. `ProgramClip` is the shape of the structure tracks the tests look for what
  * is where in (`programClipsOf` in `edit-timeline.ts`).
  */
 import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
@@ -53,10 +53,17 @@ export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze
   failure: Object.freeze({ style: 'freeze', effectMs: 1500 }),
 });
 
-/** A clip of the main track as the former program listed it. */
+/** A clip of the structure as the former program listed it. */
 export type ProgramClip =
   | { kind: 'scene'; scene: SceneKind; start: number; duration: number }
-  | { kind: 'playfield'; start: number; duration: number; from: number; to: number; segment: number }
+  | {
+      kind: 'playfield';
+      start: number;
+      duration: number;
+      from: number;
+      to: number;
+      segment: number;
+    }
   | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
 
 /** What the edit time line is made from. */
@@ -85,10 +92,10 @@ function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
   };
 }
 
-/** The main track's playfield clips, in order. */
+/** The playfield track's playfield clips, in order. */
 function gameplayOf(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
-  const main = timeline.video.find((track) => track.id === 'main');
-  return (main?.clips ?? []).filter((clip): clip is PlayfieldClip => clip.kind === 'playfield');
+  const track = timeline.video.find((entry) => entry.id === 'playfield');
+  return (track?.clips ?? []).filter((clip): clip is PlayfieldClip => clip.kind === 'playfield');
 }
 
 /** Applies `edit` to `timeline`, which must accept it. */

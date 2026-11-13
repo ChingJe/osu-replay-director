@@ -35,10 +35,18 @@ import { EDIT_LIMITS } from './limits.ts';
 import { clipOrigin } from './links.ts';
 import { structureTracks } from './structure-tracks.ts';
 
-/** The main track (see `structureTracks`); null for none. */
-function mainTrack(timeline: Readonly<EditTimeline>): VideoTrack | null {
-  const { main } = structureTracks(timeline);
-  return timeline.video.find((track) => track.id === main) ?? null;
+/**
+ * The clips an element's own clips are laid over (`elementClips`): the playfield track's and the
+ * cards track's, in time order, leaving out disabled ones (a card that is off: its time is empty).
+ * Empty without those tracks.
+ */
+function structureClips(timeline: Readonly<EditTimeline>): VideoClip[] {
+  const { playfield, cards } = structureTracks(timeline);
+  return timeline.video
+    .filter((track) => track.id === playfield || track.id === cards)
+    .flatMap((track) => track.clips)
+    .filter((clip) => !clip.disabled)
+    .sort((a, b) => a.start - b.start);
 }
 
 /** A transform's place, turn and opacity from the layout where nothing is keyed on them. */
@@ -166,22 +174,25 @@ function addSound(
 }
 
 /**
- * Where a new element track goes in the video list: under the main track when the layout draws
- * the element before the playfield; else in the folder of its category when the time line has it
- * (as its last member), else on top.
+ * Where a new element track goes in the video list: under the playfield track when the layout
+ * draws the element before the playfield; else in the folder of its category when the time line
+ * has it (as its last member); else, for what the user adds, on top, and for the HUD and the
+ * widgets just under the cards track (on top without one).
  */
 function placeTrack(
   timeline: EditTimeline,
   track: VideoTrack,
   element: Readonly<PlacedElement>,
   below: boolean,
-  main: VideoTrack,
 ): void {
+  const { playfield, cards } = structureTracks(timeline);
   if (below) {
-    timeline.video.splice(timeline.video.indexOf(main), 0, track);
+    const at = timeline.video.findIndex((entry) => entry.id === playfield);
+    timeline.video.splice(at < 0 ? 0 : at, 0, track);
     return;
   }
-  const folder = CATEGORY_GROUPS[elementCategory(element)];
+  const category = elementCategory(element);
+  const folder = CATEGORY_GROUPS[category];
   const group = timeline.groups.find((entry) => entry.id === folder.id && entry.kind === 'video');
   if (group !== undefined) {
     let last = -1;
@@ -192,7 +203,9 @@ function placeTrack(
     timeline.video.splice(last + 1, 0, track);
     return;
   }
-  timeline.video.push(track);
+  const under = timeline.video.findIndex((entry) => entry.id === cards);
+  if (category !== 'overlays' && under >= 0) timeline.video.splice(under, 0, track);
+  else timeline.video.push(track);
 }
 
 /**
@@ -284,17 +297,9 @@ export function reconcileElementClips(
     }
     // An element the user took every clip of stays without them.
     if (!element.visible || !isNew) return;
-    const main = mainTrack(result);
-    if (main === null) return;
     const key = uniqueId(taken, `element-${index + 1}`);
     // Not over a card that is off: its time is empty.
-    const made = elementClips(
-      element,
-      key,
-      main.clips.filter((clip) => !clip.disabled),
-      rate,
-      appears[element.type],
-    );
+    const made = elementClips(element, key, structureClips(result), rate, appears[element.type]);
     if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
     for (const clip of made) {
       clip.id = uniqueId(taken, clip.id);
@@ -305,7 +310,7 @@ export function reconcileElementClips(
       element.name ?? ELEMENT_TYPE_INFO[element.type].name,
       made,
     ) as VideoTrack;
-    placeTrack(result, track, element, playfieldAt >= 0 && index < playfieldAt, main);
+    placeTrack(result, track, element, playfieldAt >= 0 && index < playfieldAt);
     if (hasSound(element)) addSound(result, element, key, made, taken);
   });
   return result;
@@ -313,7 +318,7 @@ export function reconcileElementClips(
 
 /**
  * `timeline` with the clips of the video element `elementId` made one clip of `duration` ms
- * from `start`, free of the main track (a video put on the time line plays once from its start
+ * from `start`, free of the playfield (a video put on the time line plays once from its start
  * instead of covering the play). The sound that came with the clip, linked to it, gets the same
  * start and length, so that the pair stays in sync. The other clips of the element and their
  * sounds are taken out. The input is not changed; a time line without clips of the element is

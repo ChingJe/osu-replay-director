@@ -186,7 +186,7 @@ export function layLayoutPresetTracks(
 ): LaidTracks {
   const result = copyData(base) as EditTimeline;
   const structure = structureTracks(result);
-  const where = timelineStructure(result, structure.main ?? '');
+  const where = timelineStructure(result);
   const taken = takenIds(result);
   /** Ids in the layout preset → ids in the time line (new ones where the layout preset's were taken). */
   const rename = new Map<string, string>();
@@ -408,7 +408,7 @@ function coveredElements(tracks: Readonly<LayoutPresetTracks>): Set<string> {
 
 /**
  * `after` (a time line `reconcileElementClips` gave `before`) with the element tracks it added
- * over the main track put in the folder of their category, as a new time line has them: a
+ * over the playfield track put in the folder of their category, as a new time line has them: a
  * category with two such tracks or more and no folder gets one (same id, name and state), the
  * tracks brought together at the place of its first. Folders and tracks already there are not
  * touched, and a folder the user took away is made again only here, never by an ordinary edit.
@@ -426,10 +426,10 @@ export function withCategoryFolders(
     return `${track.id}|${first?.kind === 'element' ? first.elementId : ''}`;
   };
   const known = new Set(before.video.map(keyOf));
-  const main = after.video.findIndex((track) => track.id === structureTracks(after).main);
+  const floor = after.video.findIndex((track) => track.id === structureTracks(after).playfield);
   const added: { track: VideoTrack; category: ElementCategory }[] = [];
   after.video.forEach((track, index) => {
-    if (known.has(keyOf(track)) || track.group !== null || index < main) return;
+    if (known.has(keyOf(track)) || track.group !== null || index < floor) return;
     const first = track.clips[0];
     const element = first?.kind === 'element' ? elements.get(first.elementId) : undefined;
     if (element === undefined) return;
@@ -438,12 +438,17 @@ export function withCategoryFolders(
     added.push({ track, category });
   });
   if (added.length === 0) return after;
-  const { tracks, groups } = foldered(added);
   const moved = new Set(added.map(({ track }) => track.id));
+  // Those the user did not add go over the cards, as in a new time line; the rest under them.
+  const hud = foldered(added.filter(({ category }) => category !== 'overlays'));
+  const overlays = foldered(added.filter(({ category }) => category === 'overlays'));
+  const rest = after.video.filter((track) => !moved.has(track.id));
+  const cards = rest.findIndex((track) => track.id === structureTracks(after).cards);
+  const under = cards < 0 ? rest.length : cards;
   return {
     ...after,
-    video: [...after.video.filter((track) => !moved.has(track.id)), ...tracks],
-    groups: [...after.groups, ...groups],
+    video: [...rest.slice(0, under), ...hud.tracks, ...rest.slice(under), ...overlays.tracks],
+    groups: [...after.groups, ...hud.groups, ...overlays.groups],
   };
 }
 

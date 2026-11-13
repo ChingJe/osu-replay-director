@@ -35,9 +35,11 @@ describe('framePlanAt over a built time line', () => {
   ] as const) {
     it(`plans every frame of ${name}`, () => {
       const value = built(playFacts);
-      const main = value.timeline.video.find((track) => track.id === 'main')!;
-      const last = main.clips[main.clips.length - 1]!;
-      const end = clipEnd(last, value.timeline.clockRate);
+      const end = Math.max(
+        ...value.timeline.video
+          .flatMap((track) => track.clips)
+          .map((clip) => clipEnd(clip, value.timeline.clockRate)),
+      );
       let plays = 0;
       for (let t = 0; t < end + 500; t += FRAME * 7) {
         const plan = framePlanAt(value, t, t);
@@ -57,21 +59,34 @@ describe('framePlanAt over a built time line', () => {
     });
   }
 
-  it('draws the cards, the play and the failure effect of Main in order', () => {
+  it('draws the cards, the play and the failure effect, each from its own track', () => {
     const value = built(facts({ failTime: 30_000 }));
-    const seen = new Set<string>();
-    const mainIndex = value.timeline.video.findIndex((track) => track.id === 'main');
-    const main = value.timeline.video[mainIndex]!;
-    for (const clip of main.clips) {
-      const t = clip.start + 1;
-      for (const layer of framePlanAt(value, t, t).layers) {
-        if (layer.track === mainIndex) seen.add(layer.kind);
+    const kindsOf = (id: string) => {
+      const index = value.timeline.video.findIndex((track) => track.id === id);
+      const seen = new Set<string>();
+      for (const clip of value.timeline.video[index]!.clips) {
+        const t = clip.start + 1;
+        for (const layer of framePlanAt(value, t, t).layers) {
+          if (layer.track === index) seen.add(layer.kind);
+        }
       }
-    }
-    expect([...seen].sort()).toEqual(['fail', 'play', 'scene']);
+      return [...seen].sort();
+    };
+    expect(kindsOf('playfield')).toEqual(['fail', 'play']);
+    expect(kindsOf('cards')).toEqual(['scene']);
     // The background under each of them is a layer of its own, on the track below.
-    const t = main.clips[0]!.start + 1;
+    const t = 1;
     expect(framePlanAt(value, t, t).layers[0]).toMatchObject({ kind: 'background', track: 0 });
+  });
+
+  it('draws the HUD with the playfield hidden', () => {
+    const value = { ...built(), preview: true };
+    value.timeline.video.find((track) => track.id === 'playfield')!.hidden = true;
+    const layers = framePlanAt(value, 30_000, 30_000).layers;
+    expect(layers.some((layer) => layer.kind === 'play')).toBe(false);
+    expect(layers.some((layer) => layer.kind === 'background')).toBe(true);
+    const hud = layers.filter((layer) => layer.kind === 'element' && layer.data.kind === 'replay');
+    expect(hud.length).toBeGreaterThan(0);
   });
 
   it('plans the same twice', () => {

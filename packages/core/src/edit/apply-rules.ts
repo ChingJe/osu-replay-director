@@ -8,12 +8,22 @@
 import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { TIME_EPSILON, clipEnd, clipPlaces } from './clips.ts';
-import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
-import { backgroundsOfCards, retimeBackground } from './follow-structure.ts';
+import { TIME_EPSILON, clipDuration, clipEnd, clipPlaces, fitFades } from './clips.ts';
+import type {
+  AudioClip,
+  AudioTrack,
+  EditTimeline,
+  GameplayAudioClip,
+  SceneClip,
+  VideoClip,
+} from './edit-timeline.ts';
+import { editTimelineProblem } from './check-edit-timeline.ts';
+import { backgroundsOfCards } from './card-backgrounds.ts';
 import { applyEdit } from './ops/apply-edit.ts';
+import { isLocked } from './ops/draft.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
+import { timelineAssets } from './media-assets.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /** The rule of the card of scene `scene`; null for a scene the rules do not give a card. */
@@ -50,6 +60,32 @@ function songOf(timeline: Readonly<EditTimeline>, video: string): string | null 
 }
 
 /**
+ * `timeline` with `delta` ms of time opened (or, negative, closed) at video time `at` on every
+ * track that is not locked: a clip that starts at `at` or later moves by `delta`, and one that
+ * starts before and ends at `at` or later (the card whose length changed, its background, its
+ * song, a title over it) ends `delta` later. A clip whose length is its range of the replay only
+ * moves. `timeline` itself is not changed.
+ */
+function rippleAt(timeline: Readonly<EditTimeline>, at: number, delta: number): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  const rate = result.clockRate;
+  for (const track of [...result.video, ...result.audio]) {
+    if (isLocked(result, track)) continue;
+    for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+      const end = clipEnd(clip, rate);
+      if (clip.start >= at - TIME_EPSILON) {
+        clip.start += delta;
+      } else if (end >= at - TIME_EPSILON && 'duration' in clip) {
+        const { duration } = clip as { duration: number };
+        (clip as { duration: number }).duration = duration + delta;
+        fitFades(clip, clipDuration(clip, rate));
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * `timeline` with the cards, the failure effect and the music of the cards of `rules`: a card that exists gets the rule's length (the clips after it on its track move with
  * their partners) and is enabled or disabled (its music with it, when the rules give music);
  * the failure effect gets the style and length. Cards or effects the time line has no clip for
@@ -69,32 +105,17 @@ export function applyTimelineRules(
     current = result.timeline;
     return null;
   };
-  /** Makes clip `id` last `duration` (video ms), closing or opening the time after it. */
+  /** Makes clip `id` last `duration` (video ms), opening or closing the time after it on every track. */
   const resize = (id: string, duration: number): string | null => {
     const place = clipPlaces(current).get(id);
     if (place?.kind !== 'video') return null;
     const end = place.clip.start + duration;
     const was = clipEnd(place.clip, current.clockRate);
     if (Math.abs(end - was) < context.frameMs / 2) return null;
-    const trimmed = run({
-      op: 'trim',
-      clips: [id],
-      edge: 'end',
-      to: end,
-      push: true,
-      alone: false,
-    });
-    if (trimmed !== null) return trimmed;
-    if (end < was - TIME_EPSILON) {
-      // What came after the card moves back by what it gave up (a gap that was already there
-      // stays as long as it was).
-      const after = place.track.clips
-        .filter((clip) => clip.start >= was - TIME_EPSILON)
-        .map((clip) => clip.id);
-      if (after.length > 0) {
-        return run({ op: 'move', clips: after, delta: end - was, alone: false });
-      }
-    }
+    const rippled = rippleAt(current, was, end - was);
+    const problem = editTimelineProblem(rippled, { layout, assets: timelineAssets(rippled) });
+    if (problem !== null) return `That would make the time line invalid: ${problem}`;
+    current = rippled;
     return null;
   };
 
@@ -157,7 +178,7 @@ export function applyTimelineRules(
   }
 
   const next: EditTimeline = {
-    ...retimeBackground(timeline, current),
+    ...current,
     audio: withMix(current, rules.mix),
     master: { ...rules.mix.master },
   };

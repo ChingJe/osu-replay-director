@@ -16,7 +16,7 @@ import { note } from './parts.ts';
 type VideoPlace = Extract<ClipPlace, { kind: 'video' }>;
 
 /** Whether `element` is of a type that can read the replay. */
-export function readsReplayType(element: Readonly<PlacedElement>): boolean {
+function readsReplayType(element: Readonly<PlacedElement>): boolean {
   return REPLAY_ELEMENT_TYPES.includes(element.type);
 }
 

@@ -47,6 +47,9 @@ import type {
 } from './preset-tracks.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
 
+/** The video tracks that are places in a layout preset, bottom to top of a new time line. */
+const VIDEO_ROLES = ['background', 'playfield', 'cards'] as const;
+
 /** The tracks and clips the user ticked to save, by id. A clip is saved when its track is too. */
 export interface TracksSelection {
   tracks: ReadonlySet<string>;
@@ -337,7 +340,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   }
 
   const rate = timeline.clockRate;
-  const where = timelineStructure(timeline, structure.main ?? '');
+  const where = timelineStructure(timeline);
   const timingOf = (clip: VideoClip | AudioClip) =>
     anchorsOf(where, { start: clip.start, end: clipEnd(clip, rate) }, context.frameMs);
   const savedIds = new Set<string>();
@@ -364,12 +367,9 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   });
   const video: LayoutPresetTracks['video'] = [];
   for (const track of work.video) {
-    if (track.id === structure.background) {
-      video.push(placeOf('background', structure.background));
-      continue;
-    }
-    if (track.id === structure.main) {
-      video.push(placeOf('main', structure.main));
+    const role = VIDEO_ROLES.find((entry) => structure[entry] === track.id);
+    if (role !== undefined) {
+      video.push(placeOf(role, track.id));
       continue;
     }
     if (!saved.has(track.id)) continue;
@@ -404,8 +404,10 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     };
     video.push(out);
   }
-  if (structure.main === null) video.unshift(placeOf('main', null));
-  if (structure.background === null) video.unshift(placeOf('background', null));
+  // A structure track the time line lacks keeps its place at the bottom, in the order of the roles.
+  for (const role of [...VIDEO_ROLES].reverse()) {
+    if (structure[role] === null) video.unshift(placeOf(role, null));
+  }
 
   const audio: LayoutPresetTracks['audio'] = [];
   for (const track of work.audio) {

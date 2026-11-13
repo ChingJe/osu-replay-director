@@ -180,7 +180,7 @@ describe('unseenSpans', () => {
   it('reads the clip’s own range of the replay, not the playfield: a disabled playfield changes nothing', () => {
     const off = structuredClone(timeline);
     off.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.forEach((clip) => {
         if (clip.kind === 'playfield') clip.disabled = true;
       });

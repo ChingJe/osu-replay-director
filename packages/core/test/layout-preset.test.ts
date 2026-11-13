@@ -65,7 +65,7 @@ function sampleTracks(): LayoutPresetTracks {
   const timing = { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } } as const;
   return {
     video: [
-      { role: 'main', id: 'main' },
+      { role: 'playfield', id: 'playfield' },
       {
         ...track,
         id: 'logo',
@@ -90,6 +90,7 @@ function sampleTracks(): LayoutPresetTracks {
         ],
       },
       { role: 'background', id: 'background' },
+      { role: 'cards', id: 'cards' },
     ],
     audio: [
       { role: 'gameplayAudio', id: 'gameplay-audio' },

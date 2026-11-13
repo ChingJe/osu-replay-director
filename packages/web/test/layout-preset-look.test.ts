@@ -336,20 +336,19 @@ describe('a layout preset with tracks applied to a project', () => {
       ),
     };
     expect(warnings).toEqual([]);
-    const main = (timeline: StudioProject['timeline']) =>
-      JSON.stringify(timeline.video.find((track) => track.id === 'main'));
-    expect(main(next.timeline)).toBe(main(other.timeline));
+    const structure = (timeline: StudioProject['timeline']) =>
+      JSON.stringify(timeline.video.filter((track) => ['playfield', 'cards'].includes(track.id)));
+    expect(structure(next.timeline)).toBe(structure(other.timeline));
     const hud = next.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'element');
     expect(hud.length).toBeGreaterThan(0);
     const play = other.timeline.video
-      .find((track) => track.id === 'main')!
-      .clips.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail');
-    const playEnd = Math.max(
-      ...play.map((clip) => clip.start + (clip.kind === 'fail' ? clip.duration : 30_000)),
-    );
-    // A clip over the whole play, in the saved tracks, covers this play and its failure.
+      .find((track) => track.id === 'playfield')!
+      .clips.filter((clip) => clip.kind === 'playfield');
+    const playEnd = Math.max(...play.map((clip) => clip.start + 30_000));
+    // A clip over the whole play, in the saved tracks, covers this play; it ends at the fail, with
+    // the replay, not with the failure effect.
     const covering = hud.filter((clip) => clip.start === play[0]!.start);
     expect(covering.length).toBeGreaterThan(0);
     expect(
@@ -388,7 +387,7 @@ describe('a layout preset with tracks applied to a project', () => {
   /** The first playfield clip's start on `timeline`, and the start of its HUD folder's first clip. */
   function starts(timeline: StudioProject['timeline']): { play: number; hud: number } {
     const play = timeline.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.find((clip) => clip.kind === 'playfield')!.start;
     const hud = timeline.video
       .filter((track) => track.group === 'skin-hud')
@@ -396,16 +395,16 @@ describe('a layout preset with tracks applied to a project', () => {
     return { play, hud };
   }
 
-  it('replaces the element tracks, and leaves the main track, the sounds of the play and a cut of it', () => {
+  it('replaces the element tracks, and leaves the structure tracks, the sounds of the play and a cut of it', () => {
     const base = project();
     const layoutPreset = layoutPresetOf(base, savedTracks(base));
     const target = project();
     // The user's cut: a track of its own with the play, and one HUD track taken out.
     const gameplay = target.timeline.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.find((clip) => clip.kind === 'playfield')!;
     target.timeline.video.push({
-      ...structuredClone(target.timeline.video.find((track) => track.id === 'main')!),
+      ...structuredClone(target.timeline.video.find((track) => track.id === 'playfield')!),
       id: 'pip',
       group: null,
       clips: [{ ...structuredClone(gameplay), id: 'pip-1' }],
@@ -422,9 +421,9 @@ describe('a layout preset with tracks applied to a project', () => {
         newState(target).editContext(),
       ),
     };
-    expect(JSON.stringify(next.timeline.video.find((track) => track.id === 'main'))).toBe(
-      json('main'),
-    );
+    for (const id of ['playfield', 'cards']) {
+      expect(JSON.stringify(next.timeline.video.find((track) => track.id === id))).toBe(json(id));
+    }
     expect(next.timeline.video.some((track) => track.id === 'pip')).toBe(true);
     // The layout preset's track is back.
     expect(next.timeline.video.some((track) => track.id === gone)).toBe(true);
@@ -496,7 +495,7 @@ describe('a layout preset with tracks applied to a project', () => {
     // The rules were applied, the elements have tracks, none the layout preset's.
     const play = (timeline: StudioProject['timeline']) =>
       timeline.video
-        .find((track) => track.id === 'main')!
+        .find((track) => track.id === 'playfield')!
         .clips.find((clip) => clip.kind === 'playfield')!.start;
     expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
     const elements = next.timeline.video.flatMap((track) => track.clips);
@@ -552,7 +551,7 @@ describe('the parts in words', () => {
     ]);
     const withTracks = structuredClone(layoutPreset);
     withTracks.parts.tracks = {
-      video: [{ role: 'main', id: 'main' }],
+      video: [{ role: 'playfield', id: 'playfield' }],
       audio: [],
       groups: [],
       links: [],

@@ -43,7 +43,7 @@ describe('the scenes of the project', () => {
     const layout = defaultLayout();
     const timeline = newTimeline(layout, FACTS);
     const frameMs = 1000 / 60;
-    const clips = timeline.video.find((track) => track.id === 'main')!.clips;
+    const clips = timeline.video.find((track) => track.id === 'cards')!.clips;
     const scenes = new StudioScenes({ state: state() });
     for (const clip of clips) {
       if (clip.kind !== 'scene') continue;

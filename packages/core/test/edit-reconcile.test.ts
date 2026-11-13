@@ -48,6 +48,32 @@ function withElement(
 }
 
 describe('reconcileElementClips', () => {
+  it('puts a new track by what it is: the user’s over the cards, a widget under them, a backdrop under the playfield', () => {
+    const before = defaultLayout();
+    const timeline = build(before);
+    const pp = before.elements.find((e) => e.id === 'pp')!;
+    const layout: VideoLayout = {
+      ...before,
+      elements: [
+        addedElement('custom-back', 'image', { scenes: ['gameplay'] }),
+        ...before.elements,
+        { ...pp, id: 'pp-2' },
+        addedElement('custom-text', 'text', { scenes: ['gameplay'] }),
+      ],
+    };
+    const next = reconcileElementClips(timeline, layout, before, ALWAYS_SEEN);
+    valid(next, layout);
+    const ids = next.video.map((track) =>
+      track.clips.some((c) => c.kind === 'element')
+        ? (track.clips[0] as ElementClip).elementId
+        : track.id,
+    );
+    expect(ids.indexOf('custom-back')).toBe(ids.indexOf('playfield') - 1);
+    expect(ids.indexOf('pp-2')).toBeLessThan(ids.indexOf('cards'));
+    expect(ids.indexOf('pp-2')).toBeGreaterThan(ids.indexOf('playfield'));
+    expect(ids.indexOf('custom-text')).toBeGreaterThan(ids.indexOf('cards'));
+  });
+
   it('gives an element added to the layout a track with a clip in each of its scenes', () => {
     const before = defaultLayout();
     const timeline = build(before);
@@ -320,6 +346,50 @@ describe('applyTimelineRules', () => {
       .flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'gameplayAudio')!;
     expect(sound.start).toBe(12_000);
+  });
+
+  it('moves every track when a card changes its length, the overlays that cover it growing', () => {
+    const withTitle = defaultLayout();
+    withTitle.elements.push(
+      addedElement('custom-title', 'text', { scenes: ['playerCard', 'beatmapCard', 'gameplay'] }),
+    );
+    const timeline = build(withTitle);
+    const longer = rules();
+    longer.intro.playerCard.duration = 7000;
+    const result = applyTimelineRules(timeline, withTitle, longer, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    valid(result.timeline, withTitle);
+    const at = (id: string) =>
+      result.timeline.video.flatMap((t) => t.clips).find((c) => c.id === id) as {
+        start: number;
+        duration: number;
+      };
+    // The background under the card grows with it; what comes after it, on any track, moves.
+    expect(at('background-player-card')).toMatchObject({ start: 0, duration: 7000 });
+    expect(at('background-beatmap-card').start).toBe(7000);
+    expect(at('background-gameplay').start).toBe(12_000);
+    expect(at('playfield-1').start).toBe(12_000);
+    expect(at('element-2-1').start).toBe(12_000);
+    expect(at('results').start).toBe(72_000);
+    const sound = result.timeline.audio
+      .flatMap((t) => t.clips)
+      .find((c) => c.id === 'gameplay-audio-1')!;
+    expect(sound.start).toBe(12_000);
+    // The title, which began with the player card, now covers 2 s more.
+    const title = result.timeline.video
+      .flatMap((t) => t.clips)
+      .find((c) => c.kind === 'element' && c.elementId === 'custom-title')!;
+    expect(title).toMatchObject({ start: 0, duration: 12_000 });
+    // A locked track stays where it was.
+    const locked = structuredClone(timeline);
+    locked.video.find((t) => t.id === 'cards')!.locked = false;
+    locked.video.find((t) => t.id === 'background')!.locked = true;
+    const held = applyTimelineRules(locked, withTitle, longer, CTX);
+    if (!held.ok) throw new Error(held.reason);
+    expect(
+      held.timeline.video.flatMap((t) => t.clips).find((c) => c.id === 'background-gameplay')!
+        .start,
+    ).toBe(10_000);
   });
 
   it('switches a card and its music off and on', () => {

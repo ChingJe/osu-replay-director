@@ -118,7 +118,7 @@ export function lookFromParts(
 /**
  * What applying the parts of `parts` changes of `project`: the layout (the time line's element
  * clips follow it, `reconcileElementClips`; with the layout preset's tracks they are replaced by them,
- * the main track, the sound of the play and the cards and the user's cuts of the play staying),
+ * the structure tracks, the sound of the play and the cards and the user's cuts of the play staying),
  * the theme (none of its own when it is the classic theme with the settings' accent), the scenes, the
  * time line's cards, failure screen, HUD across cuts and music, the thumbnail (whose data it
  * shows stays the project's) and the YouTube text.

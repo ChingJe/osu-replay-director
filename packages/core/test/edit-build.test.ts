@@ -42,7 +42,11 @@ const withPreview = (r: TimelineRules): void => {
   r.intro.music = 'preview';
 };
 
-const main = (value: EditTimeline) => value.video.find((track) => track.id === 'main')!;
+/** The cards and the play (and the failure effect) in the order of the video. */
+const sequence = (value: EditTimeline): VideoClip[] =>
+  ['playfield', 'cards']
+    .flatMap((id) => value.video.find((track) => track.id === id)!.clips)
+    .sort((a, b) => a.start - b.start);
 const span = (clip: VideoClip, rate = 1) => [clip.start, clipEnd(clip, rate)];
 const audioTrack = (value: EditTimeline, id: string) => value.audio.find((t) => t.id === id)!;
 
@@ -112,9 +116,9 @@ describe('buildEditTimeline: the mix and the fades', () => {
 });
 
 describe('buildEditTimeline', () => {
-  it('lays out the cards, the whole play and the results on the main track', () => {
+  it('lays out the cards, the whole play and the results on the cards and playfield tracks', () => {
     const value = build();
-    const clips = main(value).clips;
+    const clips = sequence(value);
     expect(clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
@@ -132,8 +136,57 @@ describe('buildEditTimeline', () => {
       inPoint: 1000,
       outPoint: 61_000,
     });
-    expect(main(value).name).toBe('Main');
+    expect(value.video.find((track) => track.id === 'playfield')!.name).toBe('Playfield');
+    expect(value.video.find((track) => track.id === 'cards')!.name).toBe('Cards');
     expect(value.clockRate).toBe(1);
+  });
+
+  it('stacks the tracks bottom to top: background, playfield, HUD and widgets, cards, overlays', () => {
+    const value = build(layoutWithMedia());
+    const ids = value.video.map((track) => track.id);
+    const at = (id: string) => ids.indexOf(id);
+    expect(ids.slice(0, 2)).toEqual(['background', 'playfield']);
+    const first = (group: string) => value.video.findIndex((track) => track.group === group);
+    const last = (group: string) =>
+      ids.length - 1 - [...value.video].reverse().findIndex((track) => track.group === group);
+    expect(first('skin-hud')).toBeGreaterThan(at('playfield'));
+    expect(last('widgets')).toBeLessThan(at('cards'));
+    expect(first('overlays')).toBeGreaterThan(at('cards'));
+    expect(ids.filter((id) => id === 'cards')).toHaveLength(1);
+  });
+
+  it('keeps a cards track with no clip when every card is off', () => {
+    const value = build(defaultLayout(), {
+      rules: rules((r) => {
+        r.intro.playerCard.enabled = false;
+        r.intro.beatmapCard.enabled = false;
+        r.outro.results.enabled = false;
+      }),
+    });
+    expect(value.video.find((track) => track.id === 'cards')).toMatchObject({
+      name: 'Cards',
+      clips: [],
+    });
+  });
+
+  it('cuts an element in the scenes of the play and of the results where its data changes', () => {
+    const layout = defaultLayout();
+    layout.elements.push(
+      addedElement('custom-both', 'text', { scenes: ['gameplay', 'results'] }),
+      addedElement('custom-picture', 'image', { scenes: ['gameplay', 'results'] }),
+    );
+    const value = build(layout);
+    const clipsOf = (id: string) =>
+      value.video.flatMap((t) => t.clips).filter((c) => c.kind === 'element' && c.elementId === id);
+    // A text reads the replay over the play and the result over the card.
+    expect(
+      clipsOf('custom-both').map((clip) => [span(clip), clip.kind === 'element' && clip.replay]),
+    ).toEqual([
+      [[10_000, 70_000], { inPoint: 1000 }],
+      [[70_000, 79_000], null],
+    ]);
+    // A picture reads nothing: one clip across, as the file keeps playing.
+    expect(clipsOf('custom-picture').map((clip) => span(clip))).toEqual([[10_000, 79_000]]);
   });
 
   it('leaves out the cards switched off, and their music', () => {
@@ -144,8 +197,8 @@ describe('buildEditTimeline', () => {
         r.outro.results.enabled = false;
       }),
     });
-    expect(main(value).clips.map((clip) => clip.id)).toEqual(['beatmap-card', 'playfield-1']);
-    expect(main(value).clips.map((clip) => span(clip))).toEqual([
+    expect(sequence(value).map((clip) => clip.id)).toEqual(['beatmap-card', 'playfield-1']);
+    expect(sequence(value).map((clip) => span(clip))).toEqual([
       [0, 5000],
       [5000, 65_000],
     ]);
@@ -159,7 +212,7 @@ describe('buildEditTimeline', () => {
   it('plays the failure effect and then the results after a failed play', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
     const value = build(defaultLayout(), { facts: failed, rules: rules(withPreview) });
-    const clips = main(value).clips;
+    const clips = sequence(value);
     expect(clips.map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
@@ -226,13 +279,13 @@ describe('buildEditTimeline', () => {
         r.failure.effectMs = 2000;
       }),
     });
-    expect(main(noResults).clips.map((clip) => clip.id)).toEqual([
+    expect(sequence(noResults).map((clip) => clip.id)).toEqual([
       'player-card',
       'beatmap-card',
       'playfield-1',
       'fail',
     ]);
-    expect(main(noResults).clips[3]).toMatchObject({ style: 'freeze', duration: 2000 });
+    expect(sequence(noResults)[3]).toMatchObject({ style: 'freeze', duration: 2000 });
     expectLinksInSync(noResults);
   });
 
@@ -345,11 +398,12 @@ describe('buildEditTimeline', () => {
     const layout = defaultLayout();
     const value = build(layout);
     const shown = layout.elements.filter((e) => e.visible && e.type !== 'playfield');
-    const tracks = value.video.filter((track) => !['background', 'main'].includes(track.id));
+    const structure = ['background', 'playfield', 'cards'];
+    const tracks = value.video.filter((track) => !structure.includes(track.id));
     expect(tracks).toHaveLength(shown.length);
-    // The background is at the bottom and the main track over it: the playfield is the layout's
+    // The background is at the bottom and the playfield over it: the playfield is the layout's
     // first element.
-    expect(value.video.slice(0, 2).map((track) => track.id)).toEqual(['background', 'main']);
+    expect(value.video.slice(0, 2).map((track) => track.id)).toEqual(['background', 'playfield']);
     for (const track of tracks) {
       expect(track.clips).toHaveLength(1);
       expect(track.clips[0]).toMatchObject({
@@ -387,7 +441,7 @@ describe('buildEditTimeline', () => {
     expect(clipsOf('leaderboard').map((clip) => span(clip))).toEqual([[10_000, 40_000]]);
   });
 
-  it('puts elements before the playfield under the main track, out of any group', () => {
+  it('puts elements before the playfield under the playfield track, out of any group', () => {
     const layout = defaultLayout();
     layout.elements.unshift(
       addedElement('custom-back', 'image'),
@@ -398,11 +452,11 @@ describe('buildEditTimeline', () => {
       'background',
       'element-1',
       'element-2',
-      'main',
+      'playfield',
     ]);
     expect(value.video[1]!.group).toBe(null);
     expect(value.video[2]!.group).toBe(null);
-    // Two overlays, but both under the main track: no overlays group.
+    // Two overlays, but both under the playfield track: no overlays group.
     expect(value.groups.some((group) => group.id === 'overlays')).toBe(false);
   });
 
@@ -510,9 +564,9 @@ describe('buildEditTimeline', () => {
     const fast = facts({ clockRate: 1.5 });
     const value = build(defaultLayout(), { facts: fast });
     expect(value.clockRate).toBe(1.5);
-    const gameplay = main(value).clips[2]!;
+    const gameplay = sequence(value)[2]!;
     expect(span(gameplay, 1.5)).toEqual([10_000, 50_000]);
-    expect(main(value).clips[3]!.start).toBe(50_000);
+    expect(sequence(value)[3]!.start).toBe(50_000);
     const results = value.links.find((link) => link.id === 'link-results')!;
     expect(results.sync).toBeCloseTo(61_000 / 1.5, 9);
     expectLinksInSync(value);

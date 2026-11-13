@@ -159,7 +159,7 @@ export function openApplyDialog(
         part === 'tracks'
           ? [
               note(
-                'Replaces this project’s element and sound tracks, their groups and links. The main track, the game audio, the cards’ music and your cuts of the play stay.',
+                'Replaces this project’s element and sound tracks, their groups and links. The background, playfield and cards tracks, the game audio, the cards’ music and your cuts of the play stay.',
               ),
             ]
           : part === 'layout'

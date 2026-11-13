@@ -117,7 +117,7 @@ async function opened(
 function edited(project: StudioProject): StudioProject {
   const state = newState(project);
   state.commit({ layout: movedLayout(-90) }, 'Move');
-  const clip = state.timeline.video.find((t) => t.id === 'main')!.clips[0]!;
+  const clip = state.timeline.video.find((t) => t.id === 'cards')!.clips[0]!;
   state.edit({ op: 'delete', clips: [clip.id], alone: false });
   return { ...state.committed, edited: true };
 }
@@ -151,7 +151,7 @@ describe('the look of a new project', () => {
     const store = projectMemory();
     rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(layoutPresetWith(rules)).source);
-    const main = made.project.timeline.video.find((track) => track.id === 'main')!;
+    const main = made.project.timeline.video.find((track) => track.id === 'cards')!;
     expect(main.clips.some((clip) => clip.kind === 'scene' && clip.scene === 'playerCard')).toBe(
       false,
     );

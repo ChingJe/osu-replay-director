@@ -433,7 +433,7 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
         : [
             section(
               'Tracks & clips',
-              'Tick what goes in the layout preset. The main track, the game audio and the cards’ music follow the rules of each play.',
+              'Tick what goes in the layout preset. The background, the playfield, the cards, the game audio and the cards’ music follow the rules of each play.',
               treeRows,
             ),
           ]),

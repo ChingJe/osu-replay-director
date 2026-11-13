@@ -75,7 +75,8 @@ describe('savableTree', () => {
     const groups = entries.flatMap((entry) => (entry.group === null ? [] : [entry.group.id]));
     expect(groups).toEqual(['overlays', 'widgets', 'skin-hud']);
     const ids = entries.flatMap((entry) => entry.tracks.map((track) => track.id));
-    expect(ids).not.toContain('main');
+    expect(ids).not.toContain('playfield');
+    expect(ids).not.toContain('cards');
     expect(ids).not.toContain('gameplay-audio');
     expect(ids).not.toContain('card-music');
     // Top of the screen first: the overlays are the highest tracks, the video's sound is last.
@@ -113,7 +114,7 @@ describe('savableTree', () => {
 
   it('leaves out a track that holds a clip of the play, which is the user’s cut', () => {
     const cut = base();
-    const main = cut.video.find((track) => track.id === 'main')!;
+    const main = cut.video.find((track) => track.id === 'playfield')!;
     cut.video.push({
       ...main,
       id: 'pip',
@@ -135,7 +136,7 @@ describe('layoutPresetTracksOf', () => {
     expect(droppedLinks).toBe(0);
     expect(assets).toEqual([]);
     expect(tracks.video.map((track) => ('role' in track ? track.role : track.id))).toEqual(
-      timeline.video.map((track) => (track.id === 'main' ? 'main' : track.id)),
+      timeline.video.map((track) => track.id),
     );
     expect(tracks.audio.map((track) => ('role' in track ? track.role : track.id))).toEqual([
       'gameplayAudio',

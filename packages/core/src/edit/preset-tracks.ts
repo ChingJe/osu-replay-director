@@ -11,6 +11,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import { clipEnd } from './clips.ts';
+import { structureTracks } from './structure-tracks.ts';
 import type {
   AudioTrack,
   EditTimeline,
@@ -23,11 +24,11 @@ import type {
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
 export type ClipAnchor =
-  /** The start of the main track's first playfield clip; the end of its last playfield clip or failure effect. */
+  /** The start of the playfield track's first playfield clip; the end of its last playfield clip or failure effect. */
   | { to: 'gameplayStart' | 'gameplayEnd'; offset: number }
-  /** The start or end of the main track's first card of `scene`. */
+  /** The start or end of the first card of `scene` on any video track. */
   | { to: 'sceneStart' | 'sceneEnd'; scene: SceneKind; offset: number }
-  /** The video's start (0), or the end of the main track. */
+  /** The video's start (0), or the end of the structure's last clip. */
   | { to: 'videoStart' | 'videoEnd'; offset: number };
 
 /** Where a saved clip is: its start, and its end as an anchor (stretching with the structure) or a length. */
@@ -53,12 +54,12 @@ export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> &
 };
 
 /**
- * Where one of the tracks every time line has is, among the saved ones: the background, the main
- * track, the gameplay audio, the cards' music. Their clips are not saved; `id` is what saved clips refer to
- * (an element clip following the main track).
+ * Where one of the tracks every new time line has is, among the saved ones: the background, the
+ * playfield, the cards, the gameplay audio, the cards' music. Their clips are not saved; `id` is
+ * the id the track had.
  */
 export interface LayoutPresetTrackPlace {
-  role: 'background' | 'main' | 'gameplayAudio' | 'cardMusic';
+  role: 'background' | 'playfield' | 'cards' | 'gameplayAudio' | 'cardMusic';
   id: string;
 }
 
@@ -74,9 +75,9 @@ export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: Layout
 export type LayoutPresetGroup = Group & { keysFrom: ClipAnchor | null };
 
 /**
- * The tracks part: video tracks bottom to top with the background's and the main track's places
- * (each exactly once), audio
- * tracks with the gameplay audio's and the cards' music's places (each exactly once), the groups,
+ * The tracks part: video tracks bottom to top with the places of the background, the playfield
+ * and the cards (each exactly once), audio tracks with the gameplay audio's and the cards' music's
+ * places (each exactly once), the groups,
  * and the links whose two clips are both saved (sorted by id).
  */
 export interface LayoutPresetTracks {
@@ -89,33 +90,39 @@ export interface LayoutPresetTracks {
 /** The points anchors refer to, on one time line; null where the structure is missing. */
 export interface TimelineStructure {
   gameplay: { start: number; end: number } | null;
-  /** The first card of each kind on the main track. */
+  /** The first card of each kind on any video track. */
   scenes: Partial<Record<SceneKind, { start: number; end: number }>>;
-  /** The end of the main track's last clip (0 without one). */
+  /** The end of the last clip of the background, playfield and cards tracks (0 without one). */
   videoEnd: number;
 }
 
 /**
- * The structure of `timeline` around its main track `mainTrackId` (disabled clips count: they keep
- * their place). Without that track, there is no structure but the video's start.
+ * The structure of `timeline`: the play is the playfield track's first playfield clip to its last
+ * playfield clip or failure effect; a card is the earliest of its kind on any video track; the
+ * video ends where the last clip of the structure tracks does (disabled clips count: they keep
+ * their place).
  */
-export function timelineStructure(
-  timeline: Readonly<EditTimeline>,
-  mainTrackId: string,
-): TimelineStructure {
+export function timelineStructure(timeline: Readonly<EditTimeline>): TimelineStructure {
   const structure: TimelineStructure = { gameplay: null, scenes: {}, videoEnd: 0 };
-  const main = timeline.video.find((track) => track.id === mainTrackId);
-  if (main === undefined) return structure;
-  for (const clip of main.clips) {
-    const end = clipEnd(clip, timeline.clockRate);
-    structure.videoEnd = Math.max(structure.videoEnd, end);
-    if (clip.kind === 'playfield') {
-      structure.gameplay ??= { start: clip.start, end };
-      structure.gameplay.end = end;
-    } else if (clip.kind === 'fail' && structure.gameplay !== null) {
-      structure.gameplay.end = end;
-    } else if (clip.kind === 'scene') {
-      structure.scenes[clip.scene] ??= { start: clip.start, end };
+  const ids = structureTracks(timeline);
+  for (const track of timeline.video) {
+    const own = [ids.background, ids.playfield, ids.cards].includes(track.id);
+    for (const clip of track.clips) {
+      const end = clipEnd(clip, timeline.clockRate);
+      if (own) structure.videoEnd = Math.max(structure.videoEnd, end);
+      if (clip.kind === 'scene') {
+        const known = structure.scenes[clip.scene];
+        if (known === undefined || clip.start < known.start) {
+          structure.scenes[clip.scene] = { start: clip.start, end };
+        }
+      } else if (track.id === ids.playfield) {
+        if (clip.kind === 'playfield') {
+          structure.gameplay ??= { start: clip.start, end };
+          structure.gameplay.end = end;
+        } else if (clip.kind === 'fail' && structure.gameplay !== null) {
+          structure.gameplay.end = end;
+        }
+      }
     }
   }
   return structure;

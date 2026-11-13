@@ -57,8 +57,8 @@ describe('planDrop', () => {
   it('puts a track onto a collapsed group row as its last track', () => {
     const rows = videoRows(timeline);
     const row = rows.find((entry) => entry.id === 'widgets')!;
-    const loose = timeline.video.find((track) => track.group === null && track.id !== 'main');
-    const track = loose ?? timeline.video.find((entry) => entry.id === 'main')!;
+    const loose = timeline.video.find((track) => track.group === null && track.id !== 'playfield');
+    const track = loose ?? timeline.video.find((entry) => entry.id === 'playfield')!;
     const plan = planDrop({
       timeline,
       kind: 'video',
@@ -98,7 +98,7 @@ describe('planDrop', () => {
     const rows = videoRows(timeline, ['widgets']);
     const members = rows.filter((row) => row.group === 'widgets');
     const last = members.at(-1)!;
-    const loose = timeline.video.find((track) => track.id === 'main')!;
+    const loose = timeline.video.find((track) => track.id === 'playfield')!;
     const at = (x: number) =>
       planDrop({
         timeline,
@@ -147,13 +147,13 @@ describe('planDrop', () => {
   it('changes nothing for a drop where the track already is', () => {
     const rows = videoRows(timeline);
     const loose = rows.find(
-      (row) => row.kind === 'track' && row.group === null && row.id === 'main',
+      (row) => row.kind === 'track' && row.group === null && row.id === 'playfield',
     )!;
     const plan = planDrop({
       timeline,
       kind: 'video',
       rows,
-      dragged: { kind: 'track', id: 'main' },
+      dragged: { kind: 'track', id: 'playfield' },
       pointer: { x: 2, y: loose.top + 4 },
       gripX: GRIP,
     });

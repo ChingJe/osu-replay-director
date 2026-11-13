@@ -11,11 +11,8 @@ import { bakeGroupAdjust, isDefaultAdjust } from './bake.ts';
 import {
   findGroup,
   findTrack,
-  isLocked,
   moved,
   newId,
-  placeOf,
-  quoted,
   refuse,
   removeClips,
   touchTrack,

@@ -183,7 +183,7 @@ describe('the edits of the time line', () => {
   it('drop a gap selection when the time is filled', () => {
     const state = newState(project());
     state.edit({ op: 'delete', clips: ['playfield-1'], alone: false });
-    const main = state.timeline.video.find((t) => t.id === 'main')!;
+    const main = state.timeline.video.find((t) => t.id === 'playfield')!;
     state.select({ gap: { track: main.id, start: 5000, end: 17_000 } });
     expect(state.selected.gap).not.toBeNull();
     state.undo();
@@ -210,7 +210,7 @@ describe('the project of a replay', () => {
     const { state, origin } = projects.attach(FACTS, context);
     expect(origin).toBe('new');
     expect(projects.state).toBe(state);
-    expect(state.timeline.video.some((t) => t.id === 'main')).toBe(true);
+    expect(state.timeline.video.some((t) => t.id === 'playfield')).toBe(true);
   });
 
   it('keeps the state for a reloaded playback and fits its time line to a longer play', () => {

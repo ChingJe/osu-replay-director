@@ -48,7 +48,7 @@ describe('the timeline actions of a selection', () => {
     expect(state.status).toBe('Select a clip to split');
     select(state, 'playfield-1');
     splitSelection(state, 15_000, false);
-    const main = state.timeline.video.find((track) => track.id === 'main')!;
+    const main = state.timeline.video.find((track) => track.id === 'playfield')!;
     expect(main.clips.filter((clip) => clip.kind === 'playfield')).toHaveLength(2);
     // The sound was cut with the picture.
     const sound = state.timeline.audio

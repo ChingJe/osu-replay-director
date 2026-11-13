@@ -259,7 +259,7 @@ describe('where a beatmap time is in the video', () => {
       ctx,
     );
     if (!split.ok) throw new Error(split.reason);
-    const main = split.timeline.video.find((t) => t.id === 'main')!;
+    const main = split.timeline.video.find((t) => t.id === 'playfield')!;
     const [a, b] = main.clips.filter((c) => c.kind === 'playfield');
     if (a?.kind !== 'playfield' || b?.kind !== 'playfield') throw new Error('no plays');
     const cut = applyEdit(
@@ -274,7 +274,7 @@ describe('where a beatmap time is in the video', () => {
     const off = applyEdit(
       cut.timeline,
       defaultLayout(),
-      { op: 'setTrack', track: 'main', patch: { disabled: true } },
+      { op: 'setTrack', track: 'playfield', patch: { disabled: true } },
       ctx,
     );
     if (!off.ok) throw new Error(off.reason);

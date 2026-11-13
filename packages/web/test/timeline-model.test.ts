@@ -34,8 +34,8 @@ describe('the rows of the track list', () => {
     const names = video.map((row) =>
       row.kind === 'group' ? row.group.id : row.kind === 'track' ? row.track.id : '',
     );
-    const main = names.indexOf('main');
-    expect(main).toBeGreaterThan(-1);
+    const playfield = names.indexOf('playfield');
+    expect(playfield).toBeGreaterThan(-1);
     for (const row of video) {
       if (row.kind === 'group') expect(row.open).toBe(!row.group.collapsed);
     }
@@ -79,7 +79,7 @@ describe('the draw order of the headers', () => {
 
 describe('the stretches of the video', () => {
   const timeline = newTimeline();
-  const main = timeline.video.find((track) => track.id === 'main')!;
+  const main = timeline.video.find((track) => track.id === 'playfield')!;
   const play = main.clips.find((clip) => clip.kind === 'playfield')!;
 
   it('give the video time of a beatmap time in the play', () => {
@@ -98,7 +98,7 @@ describe('the stretches of the video', () => {
 
   it('count a background clip as drawing nothing: its beatmap may have no picture', () => {
     const bare = structuredClone(timeline);
-    const cards = bare.video.find((track) => track.id === 'main')!;
+    const cards = bare.video.find((track) => track.id === 'cards')!;
     const gone = cards.clips.find((clip) => clip.kind === 'scene')!;
     cards.clips.splice(cards.clips.indexOf(gone), 1);
     // The card is gone but the background under it is still there: that time is black.
