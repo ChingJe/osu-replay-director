@@ -43,10 +43,23 @@ async function pxPerMs(): Promise<number> {
   return Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
 }
 
-/** The centre of `target`'s box, after bringing it into view. */
+/**
+ * The centre of `target`'s box, after bringing it into view; a target on the timeline is also
+ * scrolled clear of the sticky track headers (which lie over the lanes' left end).
+ */
 async function centre(target: Locator): Promise<{ x: number; y: number }> {
   await target.scrollIntoViewIfNeeded();
-  const box = (await target.boundingBox())!;
+  let box = (await target.boundingBox())!;
+  const scroller = page.locator('[data-studio="timeline-scroll"]');
+  if (await target.evaluate((node) => node.closest('[data-studio="timeline-scroll"]') !== null)) {
+    const clear = (await scroller.boundingBox())!.x + 232 + 8;
+    if (box.x < clear) {
+      await scroller.evaluate((node, by) => {
+        node.scrollLeft -= by;
+      }, clear - box.x);
+      box = (await target.boundingBox())!;
+    }
+  }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
