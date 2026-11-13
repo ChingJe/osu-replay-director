@@ -438,6 +438,9 @@ describe('ExportQueue: across restarts', () => {
     expect(await reopened.next()).toBeNull();
     await reopened.setPaused(false);
     expect((await reopened.next())!.id).toBe(b.id);
+    // The first queue stood for the one that crashed; its output file is closed now, not left to
+    // the garbage collector.
+    await queue.close();
   });
 
   it('opens unpaused when nothing waits', async () => {
@@ -653,6 +656,7 @@ describe('ExportQueue: temporary files', () => {
     await queue.clearTemp();
     expect(await queue.tempUsage()).toBe(0);
     expect(await readdir(temp)).toEqual([`${item.id}.f32`]);
+    await queue.close();
   });
 
   it('never takes the running job’s .part file for an old job’s leftover', async () => {
