@@ -517,10 +517,13 @@ describeWithFfmpeg('Exporting real videos', () => {
         ['playfield', 'playfield'],
         ['background', 'background'],
       ] as const) {
-        const handle = (await page
+        const handleLocator = page
           .locator(`[data-lane="${lane}"] [data-kind="${kind}"] [data-edge="${edge}"]`)
-          .first()
-          .boundingBox())!;
+          .first();
+        // The lanes scroll: with the window's size and scrollbar on Windows the bottom lane
+        // (Background) lies under the timeline's own scroll area until it is scrolled into view.
+        await handleLocator.scrollIntoViewIfNeeded();
+        const handle = (await handleLocator.boundingBox())!;
         await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
         await page.mouse.down();
         await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });
