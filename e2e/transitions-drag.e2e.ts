@@ -315,7 +315,9 @@ describe('resizing a transition by its edge', () => {
     };
     // Three pixels from the playhead, the edge lands on it.
     await dragHandle(markX + 3, {
-      during: async () => saveShot(page, 'transitions-resizing'),
+      during: async () => {
+        await saveShot(page, 'transitions-resizing');
+      },
     });
     const snapped = (await backgroundJoin().boundingBox())!;
     expect(Math.abs(snapped.x - (await playheadX()))).toBeLessThan(1.5);
