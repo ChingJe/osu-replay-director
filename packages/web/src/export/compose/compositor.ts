@@ -503,7 +503,8 @@ export class Compositor {
       const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
       if (below !== null && target !== null) {
-        this.kit.filterBelow(target, below);
+        // The colour fades with the layer (the failure effect's end dissolve).
+        this.kit.filterBelow(target, below, placement.opacity);
         if (effect !== null) {
           this.kit.drawMapped([effect.display], map, placement.opacity, crop, target);
         }

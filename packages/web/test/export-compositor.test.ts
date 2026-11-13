@@ -58,8 +58,8 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
     blend(textures: unknown[], alphas: number[], target: unknown, clear: string) {
       hoisted.calls.push({ op: 'blend', textures, alphas, target, clear });
     }
-    filterBelow(target: unknown, filter: unknown) {
-      hoisted.calls.push({ op: 'filterBelow', target, filter });
+    filterBelow(target: unknown, filter: unknown, amount?: number) {
+      hoisted.calls.push({ op: 'filterBelow', target, filter, amount });
     }
     present(texture: unknown) {
       hoisted.calls.push({ op: 'present', texture });
@@ -543,6 +543,14 @@ describe('the failure effect', () => {
       'present',
     ]);
     expect(callsOf('drawMapped').at(-1)).toMatchObject({ contents: ['effect'], opacity: 0.5 });
+  });
+
+  it('takes the colour out only as far as the layer is there, in the middle of its dissolve', () => {
+    const rigged = withEffect();
+    const half = placement({ opacity: 0.5 });
+    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze', placement: half })));
+    // The grey is half way: the kit blends the filtered picture with the unfiltered one by this.
+    expect(callsOf('filterBelow')).toMatchObject([{ amount: 0.5 }]);
   });
 
   it('draws just the play when the job has no scene data', () => {

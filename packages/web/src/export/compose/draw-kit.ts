@@ -177,9 +177,11 @@ export class DrawKit {
   /**
    * Passes what is in `target` through `filter`: the picture drawn so far, below whatever is drawn
    * next. A render cannot read the texture it draws to, so the picture goes through a texture of
-   * its own and is drawn back over a cleared (opaque black) target, filtered.
+   * its own and is drawn back over a cleared (opaque black) target, filtered. At an `amount` below
+   * 1 the unfiltered picture is drawn back over the filtered one at `1 − amount`, so the filter
+   * fades in and out with it (the colour comes back as a dissolve ends).
    */
-  filterBelow(target: RenderTexture, filter: Filter): void {
+  filterBelow(target: RenderTexture, filter: Filter, amount = 1): void {
     const copy = this.texture('below');
     this.copier.texture = target;
     this.copier.filters = null;
@@ -193,6 +195,11 @@ export class DrawKit {
     this.copier.filters = [filter];
     this.pixi.render({ container: this.copyHolder, target, clear: true });
     this.copier.filters = null;
+    if (amount < 1) {
+      this.copier.alpha = Math.max(0, 1 - amount);
+      this.pixi.render({ container: this.copyHolder, target, clear: false });
+      this.copier.alpha = 1;
+    }
   }
 
   /** Copies `texture` to the canvas. */
