@@ -453,7 +453,8 @@ const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
 /**
  * How a mix plan compares with the recorded one: `hard` is the first difference in the sound
  * cues and the media cues, or in the length of the mix (those stay the same through the steps;
- * the length may be shorter when `mayBeShorter`: the video lost its idle tail, see `parseShorter`);
+ * the length must be exactly `shorterBy` ms shorter when that is given: the video lost its idle
+ * tail, see `parseShorter`);
  * `soft` is the first difference anywhere else (the song's cues and fades, the whooshes, the
  * master), which some steps change by design and which is only reported. The new plan goes through
  * JSON first, as the recorded one did (so `-0` and `NaN` are not told apart from what a file keeps).
@@ -461,7 +462,7 @@ const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
 export function compareMixPlans(
   recorded: unknown,
   plan: unknown,
-  mayBeShorter = false,
+  shorterBy: number | null = null,
 ): { hard: string | null; soft: string | null } {
   const now = JSON.parse(JSON.stringify(plan)) as Record<string, unknown>;
   const before = recorded as Record<string, unknown>;
@@ -470,7 +471,7 @@ export function compareMixPlans(
   if (
     typeof lengths[0] !== 'number' ||
     typeof lengths[1] !== 'number' ||
-    !(mayBeShorter ? lengths[1] <= lengths[0] : sameDuration(lengths[0], lengths[1]))
+    !sameDuration(lengths[0] - (shorterBy ?? 0), lengths[1])
   ) {
     hard = '$.durationMs';
   }

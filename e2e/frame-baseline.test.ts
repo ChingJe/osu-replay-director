@@ -311,13 +311,15 @@ describe('a video that lost its idle tail', () => {
     expect(windowsWithin(windows, 5)).toEqual([windows[0]]);
   });
 
-  it('lets the mix plan be shorter only when asked', () => {
+  it('lets the mix plan be shorter by exactly the length asked for', () => {
     const plan = { durationMs: 1000, sounds: [{ at: 1 }], media: [] };
     expect(compareMixPlans(plan, { ...plan, durationMs: 900 }).hard).toBe('$.durationMs');
-    expect(compareMixPlans(plan, { ...plan, durationMs: 900 }, true).hard).toBeNull();
-    expect(compareMixPlans(plan, { ...plan, durationMs: 1100 }, true).hard).toBe('$.durationMs');
-    expect(
-      compareMixPlans(plan, { ...plan, sounds: [{ at: 2 }], durationMs: 900 }, true).hard,
-    ).toBe('$.sounds.0.at');
+    expect(compareMixPlans(plan, { ...plan, durationMs: 900 }, 100).hard).toBeNull();
+    expect(compareMixPlans(plan, { ...plan, durationMs: 900 }, 50).hard).toBe('$.durationMs');
+    expect(compareMixPlans(plan, { ...plan, durationMs: 1000 }, 100).hard).toBe('$.durationMs');
+    expect(compareMixPlans(plan, { ...plan, durationMs: 1100 }, 100).hard).toBe('$.durationMs');
+    expect(compareMixPlans(plan, { ...plan, sounds: [{ at: 2 }], durationMs: 900 }, 100).hard).toBe(
+      '$.sounds.0.at',
+    );
   });
 });

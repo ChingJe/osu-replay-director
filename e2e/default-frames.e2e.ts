@@ -30,6 +30,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
@@ -255,7 +256,7 @@ async function cutOut(
   endMs: number,
   fps: number,
   reopen: () => Promise<void>,
-): Promise<void> {
+): Promise<EditTimeline> {
   const { project } = await savedProject(page);
   const timeline = project.timeline;
   const { playExtent, clockRate } = timeline;
@@ -280,6 +281,7 @@ async function cutOut(
     timelineEnd(timeline) - (endMs - startMs),
     3,
   );
+  return timeline;
 }
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
@@ -312,8 +314,83 @@ async function prepareStudio(c: FrameCase): Promise<void> {
   if (c.cut) {
     const play = imported;
     if (play === null) throw new Error(`${c.id}: a cut needs a replay`);
-    await cutOut(c.cut.startMs, c.cut.endMs, c.video.fps, () => openReplayStudio(page, play));
+    uncutTimeline = await cutOut(c.cut.startMs, c.cut.endMs, c.video.fps, () =>
+      openReplayStudio(page, play),
+    );
   }
+}
+
+/** The time line of the case being run before its cut was made; null for a case without a cut. */
+let uncutTimeline: EditTimeline | null = null;
+
+/** `job` without the element tracks (the HUD, the widgets, the user's own): the cards and the picture. */
+function withoutElements(job: ExportJob, timeline: EditTimeline): ExportJob {
+  const copy = structuredClone({ ...job, timeline });
+  for (const track of copy.timeline.video) {
+    if (track.clips.some((clip) => clip.kind === 'element')) track.disabled = true;
+  }
+  return copy;
+}
+
+/**
+ * What makes the frames of a cut case's results card safe to let differ from the baseline: the
+ * baseline was made when only some tracks were cut, so HUD clips ran on over the card. With every
+ * element track left out, the frames of the card in the cut project must be those of the same
+ * card in the project before the cut (a whole number of frames later), bit for bit.
+ */
+async function checkCutResultsCard(
+  c: FrameCase,
+  job: ExportJob,
+  uncut: EditTimeline,
+): Promise<void> {
+  const cut = c.cut!;
+  const fps = c.video.fps;
+  const gapMs = cut.endMs - cut.startMs;
+  const results = (timeline: EditTimeline) =>
+    timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
+  const now = results(job.timeline);
+  const before = results(uncut);
+  expect(before.start - now.start, 'the cut moved the results back by its length').toBeCloseTo(
+    gapMs,
+    3,
+  );
+  const shift = Math.round((gapMs * fps) / 1000);
+  expect((shift * 1000) / fps, 'the cut is a whole number of frames').toBeCloseTo(gapMs, 6);
+  // From the end of the card's entrance to the start of its exit.
+  const first = Math.ceil(((now.start + 800) * fps) / 1000);
+  const end = Math.ceil(((now.start + (now as { duration: number }).duration - 400) * fps) / 1000);
+  const a = await drawWindow(
+    withoutElements(job, job.timeline),
+    { why: 'results card, cut', first, end },
+    `${c.id}-card-cut`,
+  );
+  const b = await drawWindow(
+    withoutElements(job, uncut),
+    { why: 'results card, uncut', first: first + shift, end: end + shift },
+    `${c.id}-card-uncut`,
+  );
+  const unequal = a.hashes.flatMap((hash, n) => (hash === b.hashes[n] ? [] : [first + n]));
+  console.info(
+    `${c.id}: results card without elements, frames ${first}–${end - 1} of the cut video against ` +
+      `${first + shift}–${end + shift - 1} of the uncut one: ${a.hashes.length - unequal.length} of ` +
+      `${a.hashes.length} equal`,
+  );
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(
+    path.join(OUT_DIR, `${c.id}-results-card-check.json`),
+    JSON.stringify({
+      cutFrames: [first, end],
+      uncutFrames: [first + shift, end + shift],
+      frames: a.hashes.length,
+      equal: a.hashes.length - unequal.length,
+    }),
+  );
+  expect(
+    unequal,
+    `${c.id}: frames of the results card that differ from the uncut project's`,
+  ).toEqual([]);
 }
 
 /** What one case did, for the report. */
@@ -398,11 +475,11 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     expect(isIdleTail(last.hashes, lost), `the last ${lost} recorded frames are one picture`).toBe(
       true,
     );
-    const cut = baseline.durationMs - plan.durationMs;
+    // The video is shorter by exactly the lost frames.
     expect(
-      Math.abs(cut - (lost * 1000) / fps),
-      'the video is shorter by the lost frames',
-    ).toBeLessThan(1000 / fps);
+      sameDuration(baseline.durationMs - plan.durationMs, (lost * 1000) / fps),
+      `the video is shorter by the ${lost} lost frames (${baseline.durationMs} ms to ${plan.durationMs} ms)`,
+    ).toBe(true);
   }
   expect(baseline.windows.length, 'windows in the baseline').toBeGreaterThan(0);
   const allowed = await allowedSpans(baseline);
@@ -428,7 +505,7 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
   const mixPlan = compareMixPlans(
     JSON.parse(await readFile(mixPlanFile(baseline.id), 'utf8')) as unknown,
     plan.mixPlan,
-    lost > 0,
+    lost > 0 ? (lost * 1000) / fps : null,
   );
   if (mixPlan.hard !== null || mixPlan.soft !== null) {
     await mkdir(OUT_DIR, { recursive: true });
@@ -495,6 +572,7 @@ async function runCase(c: FrameCase): Promise<void> {
   const started = Date.now();
   // Refused before anything is drawn.
   if (MODE === 'record') assertCanRecord(c.id, OVERWRITE);
+  uncutTimeline = null;
   await prepareStudio(c);
   const job = caseJob(await jobOfStudio(c.id), c);
   const plan = await planOf(job);
@@ -502,6 +580,9 @@ async function runCase(c: FrameCase): Promise<void> {
     MODE === 'record'
       ? await record(c, job, plan)
       : await compare(job, plan, await readBaseline(c.id));
+  if (MODE === 'compare' && c.cut && uncutTimeline !== null) {
+    await checkCutResultsCard(c, job, uncutTimeline);
+  }
   const hashed = done.baseline.windows.reduce((sum, w) => sum + w.hashes.length, 0);
   expect(hashed, `${c.id}: frames hashed`).toBeGreaterThan(0);
   const seconds = (Date.now() - started) / 1000;
