@@ -260,6 +260,10 @@ export class Compositor {
   /**
    * A cross dissolve on a join: both clips are drawn on a transparent picture of their own, the
    * two mixed, and the result laid over what is under the track.
+   *
+   * Limit: a clip that reads what is below it (a freeze failure effect, which takes the colour out
+   * of the frame so far) sees only its own transparent picture here, so a dissolve between such a
+   * clip and another loses that effect on what lies under the track.
    */
   private drawDissolve(
     layer: Extract<Layer, { kind: 'dissolve' }>,
