@@ -12,6 +12,7 @@ import { VideoProblem, buildMediaIndex } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { openFileBytes } from '../fs/file-bytes.ts';
 import { temporaryName } from './index-temporary.ts';
+import { announceReady } from './worker-thread.ts';
 import type { IndexReply, IndexRequest } from './media-indexer.ts';
 
 function answer(request: IndexRequest): IndexReply {
@@ -55,3 +56,4 @@ function answer(request: IndexRequest): IndexReply {
 parentPort?.on('message', (request: IndexRequest) => {
   parentPort?.postMessage(answer(request));
 });
+announceReady();

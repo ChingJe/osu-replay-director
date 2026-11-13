@@ -100,26 +100,27 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
     pump();
   }
 
-  /** Throws the worker away, so the next job starts a new one. */
-  function discard(): void {
+  /** Throws the worker away, so the next job starts a new one; resolves once the worker has ended. */
+  function discard(): Promise<unknown> {
     const old = worker;
     worker = null;
-    old?.removeAllListeners();
-    // Ended once it is online: a worker ended while it starts can crash the process.
-    if (old !== null) void endWorker(old);
+    // Ended once its script is loaded: a worker ended while it starts can crash the process.
+    return old === null ? Promise.resolve() : endWorker(old);
   }
 
   function start(): Worker {
     const created = startWorker(workerFile);
+    // A worker that was thrown away (`discard`) is not heard any more.
     created.on('message', (reply: InspectReply) => {
       const job = running;
-      if (job === null || job.request.id !== reply.id) return;
+      if (worker !== created || job === null || job.request.id !== reply.id) return;
       if (reply.ok) finish(job, { value: { facts: reply.facts, bytes: reply.bytes } });
       else finish(job, { error: new OrdError(reply.code, reply.message) });
     });
     const failed = (error: unknown) => {
+      if (worker !== created) return;
       const job = running;
-      discard();
+      void discard();
       if (job !== null) {
         finish(job, { error: new OrdError('INTERNAL', 'The file could not be inspected.', error) });
       }
@@ -137,7 +138,7 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
     worker ??= start();
     timer = setTimeout(() => {
       // A read that is stuck on the disk cannot be interrupted: the thread is left to end by itself.
-      discard();
+      void discard();
       finish(job, { error: new OrdError('INTERNAL', 'The file took too long to inspect.') });
     }, job.timeoutMs);
     worker.postMessage(job.request);
@@ -182,9 +183,10 @@ export function createMediaInspector(options: MediaInspectorOptions = {}): Media
         job.reject(new OrdError('CANCELLED', 'The application is closing.'));
       }
       const job = running;
-      discard();
+      const ended = discard();
       if (job !== null)
         finish(job, { error: new OrdError('CANCELLED', 'The application is closing.') });
+      await ended;
     },
   };
 }

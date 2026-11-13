@@ -9,6 +9,7 @@ import { parentPort } from 'node:worker_threads';
 import { inspectMedia } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { openFileBytes } from '../fs/file-bytes.ts';
+import { announceReady } from './worker-thread.ts';
 import type { InspectReply, InspectRequest } from './inspector.ts';
 
 function answer(request: InspectRequest): InspectReply {
@@ -34,3 +35,4 @@ function answer(request: InspectRequest): InspectReply {
 parentPort?.on('message', (request: InspectRequest) => {
   parentPort?.postMessage(answer(request));
 });
+announceReady();

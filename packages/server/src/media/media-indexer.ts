@@ -117,28 +117,33 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     pump();
   }
 
-  /** Throws the worker away; the temporary file it may have been writing (`job`'s) goes once it has ended. */
-  function discard(job?: Job | null): void {
+  /**
+   * Throws the worker away; the temporary file it may have been writing (`job`'s) goes once it
+   * has ended. Resolves when that is done.
+   */
+  function discard(job?: Job | null): Promise<unknown> {
     const old = worker;
     worker = null;
-    old?.removeAllListeners();
     const ended = old === null ? Promise.resolve(0) : endWorker(old);
     if (job?.request.out) {
       const request = job.request as IndexRequest & { out: string };
-      void ended.then(() => rm(temporaryOf(request), { force: true })).catch(() => undefined);
+      return ended.then(() => rm(temporaryOf(request), { force: true })).catch(() => undefined);
     }
+    return ended;
   }
 
   function start(): Worker {
     const created = startWorker(workerFile);
+    // A worker that was thrown away (`discard`) is not heard any more.
     created.on('message', (reply: IndexReply) => {
       const job = running;
-      if (job === null || job.request.id !== reply.id) return;
+      if (worker !== created || job === null || job.request.id !== reply.id) return;
       finish(job, reply.ok ? null : { error: new OrdError(reply.code, reply.message) });
     });
     const failed = (error: unknown) => {
+      if (worker !== created) return;
       const job = running;
-      discard(job);
+      void discard(job);
       if (job !== null) {
         finish(job, { error: new OrdError('INTERNAL', 'The file could not be indexed.', error) });
       }
@@ -155,7 +160,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     running = job;
     worker ??= start();
     timer = setTimeout(() => {
-      discard(job);
+      void discard(job);
       finish(job, { error: new OrdError('INTERNAL', 'The file took too long to index.') });
     }, job.timeoutMs);
     worker.postMessage(job.request);
@@ -268,10 +273,11 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
         job.reject(new OrdError('CANCELLED', 'The application is closing.'));
       }
       const job = running;
-      discard(job);
+      const ended = discard(job);
       if (job !== null) {
         finish(job, { error: new OrdError('CANCELLED', 'The application is closing.') });
       }
+      await ended;
     },
   };
 }
