@@ -1,5 +1,8 @@
 /**
  * The edits of links: link any number of clips, and take clips out of their links.
+ *
+ * A link is metadata, not content: Link and Unlink are allowed on clips of a locked track (as in
+ * Premiere), so these edits never check the lock of a track.
  */
 
 import { EDIT_LIMITS } from '../limits.ts';

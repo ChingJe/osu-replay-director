@@ -81,8 +81,8 @@ function followFade(
     return ' (not linked: no linked clip starts and ends with it)';
   }
   for (const id of joined.clips) {
-    const partner = placeOf(draft, id).clip;
     const place = placeOf(draft, id);
+    const partner = place.clip;
     if (isLocked(draft.tl, place.track)) {
       refuse(
         `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
