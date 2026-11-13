@@ -12,6 +12,7 @@ import type { AudioSchedule } from './audio-schedule.ts';
 import { TIME_EPSILON } from './clips.ts';
 import type { AudioTrack } from './edit-timeline.ts';
 import { rampDown, rampUp } from './gain-curve.ts';
+import { linkOf } from './links.ts';
 import { playEnd } from './play-facts.ts';
 
 /** The classic failure effect's sound fades in and out this long at its ends, ms. */
@@ -21,9 +22,10 @@ const FREEZE_FADE_MS = 500;
 
 /** The style of the failure effect a failure sound goes with: its link's, else one starting with it. */
 function failStyle(ctx: Context, clip: Readonly<FailAudio>): 'classic' | 'freeze' | null {
-  const link = ctx.timeline.links.find((candidate) => candidate.audio === clip.id);
-  const linked = link === undefined ? undefined : ctx.places.get(link.video);
-  if (linked?.kind === 'video' && linked.clip.kind === 'fail') return linked.clip.style;
+  for (const id of linkOf(ctx.timeline, clip.id)?.clips ?? []) {
+    const linked = ctx.places.get(id);
+    if (linked?.kind === 'video' && linked.clip.kind === 'fail') return linked.clip.style;
+  }
   for (const track of ctx.timeline.video) {
     for (const candidate of track.clips) {
       if (candidate.kind === 'fail' && Math.abs(candidate.start - clip.start) <= TIME_EPSILON) {

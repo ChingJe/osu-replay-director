@@ -16,13 +16,13 @@ import type { Draft } from './draft.ts';
 import { setGroupPivot } from './group-pivot.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
-import { linkClips, moveIntoSync, unlinkClip } from './links.ts';
+import { linkClips, unlinkClips } from './links.ts';
 import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster, setStems } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
-import { splitClips } from './split.ts';
+import { splitAll, splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
@@ -50,6 +50,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return trimClips(draft, edit);
     case 'split':
       return splitClips(draft, edit);
+    case 'splitAll':
+      return splitAll(draft, edit.at);
     case 'delete':
       return deleteClips(draft, edit.clips, edit.alone);
     case 'rippleDelete':
@@ -59,11 +61,9 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
     case 'setEnabled':
       return setEnabled(draft, edit.clips, edit.enabled, edit.alone);
     case 'link':
-      return linkClips(draft, edit.video, edit.audio);
+      return linkClips(draft, edit.clips);
     case 'unlink':
-      return unlinkClip(draft, edit.clip);
-    case 'moveIntoSync':
-      return moveIntoSync(draft, edit.clips);
+      return unlinkClips(draft, edit.clips);
     case 'addTrack':
       return addTrack(draft, edit);
     case 'removeTrack':

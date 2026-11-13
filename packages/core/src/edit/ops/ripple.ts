@@ -1,16 +1,17 @@
 /**
- * Pushing and pulling: moving the later clips of one track (and the partners linked to them) by
- * the same amount: a ripple delete, closing a gap, extending a clip into one that touches it.
- * Only the track whose clips are pushed moves, plus the clips linked to those; a partner that
- * would run into something, or sits on a locked track, refuses the whole edit.
+ * Pushing and pulling: moving the later clips of one track (and the clips linked to them) by the
+ * same amount: closing a gap, extending a clip into one that touches it. Only the track whose
+ * clips are pushed moves, plus the clips linked to those; a linked clip that would run into
+ * something, or sits on a locked track, refuses the whole edit. And the ripple delete, which takes
+ * a stretch of time out of every unlocked track.
  */
 
 import { TIME_EPSILON } from '../clips.ts';
 import {
-  clipName,
   endOf,
   findTrack,
-  partnerOf,
+  isLocked,
+  partnersOf,
   placeOf,
   quoted,
   refuse,
@@ -22,6 +23,7 @@ import {
 import type { Draft } from './draft.ts';
 import { seconds } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
+import { cutAt, crossedBy, problemAt } from './split.ts';
 
 /**
  * Moves the clips of `shifts` (id → ms) and the partners linked to them. A partner already in
@@ -36,17 +38,18 @@ export function shiftWithPartners(
   const all = new Map(shifts);
   const asPartner = new Set<string>();
   for (const [id, delta] of shifts) {
-    const partner = partnerOf(draft, id);
-    if (partner === null || exclude.has(partner.clip)) continue;
-    const other = all.get(partner.clip);
-    if (other === undefined) {
-      all.set(partner.clip, delta);
-      asPartner.add(partner.clip);
-    } else if (Math.abs(other - delta) > TIME_EPSILON) {
-      const clip = placeOf(draft, partner.clip).clip;
-      refuse(
-        `${quoted(draft, clip)} is linked to a clip that moves by a different amount; unlink it first`,
-      );
+    for (const partner of partnersOf(draft, id)) {
+      if (exclude.has(partner)) continue;
+      const other = all.get(partner);
+      if (other === undefined) {
+        all.set(partner, delta);
+        asPartner.add(partner);
+      } else if (Math.abs(other - delta) > TIME_EPSILON) {
+        const clip = placeOf(draft, partner).clip;
+        refuse(
+          `${quoted(draft, clip)} is linked to a clip that moves by a different amount; unlink it first`,
+        );
+      }
     }
   }
   for (const [id, delta] of all) {
@@ -55,35 +58,87 @@ export function shiftWithPartners(
   }
 }
 
+/** The stretches of time of `spans` as separate ones, in order: overlapping or touching ones joined. */
+function unionOf(
+  spans: readonly { start: number; end: number }[],
+): { start: number; end: number }[] {
+  const joined: { start: number; end: number }[] = [];
+  for (const span of [...spans].sort((a, b) => a.start - b.start)) {
+    const last = joined[joined.length - 1];
+    if (last !== undefined && span.start <= last.end + TIME_EPSILON) {
+      last.end = Math.max(last.end, span.end);
+    } else {
+      joined.push({ ...span });
+    }
+  }
+  return joined;
+}
+
 /**
- * Ripple delete: deletes the clips (and partners) and pulls the later clips of the listed clips'
- * tracks back, with their partners.
+ * Ripple delete: takes the time the clips cover (and their linked clips, unless `alone`) out of
+ * every unlocked track, video and audio, and closes it up. A clip of another track that lies
+ * inside that time goes; one that crosses an edge of it is cut there and the part inside goes;
+ * what comes after moves earlier by the length taken. A locked track does not change at all. A
+ * failure effect that an edge crosses cannot be cut, which refuses the whole edit.
  */
 export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolean): Outcome {
   const { own, partners } = withPartners(draft, ids, alone);
-  const doomed = new Set([...own, ...partners]);
-  const lengths = new Map<string, { start: number; length: number }[]>();
-  for (const id of doomed) touch(draft, id, partners.includes(id) ? 'partner' : 'own');
-  // Only the tracks of the listed clips are pulled back; a deleted partner leaves a gap on its own.
-  for (const id of own) {
-    const { clip, track } = placeOf(draft, id);
-    const entry = lengths.get(track.id) ?? [];
-    entry.push({ start: clip.start, length: endOf(draft, clip) - clip.start });
-    lengths.set(track.id, entry);
-  }
-  const shifts = new Map<string, number>();
-  for (const [trackId, gone] of lengths) {
-    const track = findTrack(draft, trackId);
-    for (const clip of track.clips) {
-      if (doomed.has(clip.id)) continue;
-      const pulled = gone.reduce((sum, g) => (g.start < clip.start ? sum + g.length : sum), 0);
-      if (pulled > 0) shifts.set(clip.id, -pulled);
+  // The clips named are on unlocked tracks (a linked clip on a locked one only gives its time).
+  for (const id of own) touch(draft, id, 'own');
+  const spans = unionOf(
+    [...own, ...partners].map((id) => {
+      const { clip } = placeOf(draft, id);
+      return { start: clip.start, end: endOf(draft, clip) };
+    }),
+  );
+  const changed = new Set<string>();
+  let removed = 0;
+  // From the last stretch to the first: what is done to a later one does not move an earlier one.
+  for (const { start, end } of spans.reverse()) {
+    removed += end - start;
+    const open = (): { id: string; track: string }[] =>
+      [...draft.tl.video, ...draft.tl.audio]
+        .filter((track) => !isLocked(draft.tl, track))
+        .flatMap((track) => track.clips.map((clip) => ({ id: clip.id, track: track.id })));
+    for (const at of [end, start]) {
+      const crossing = open().filter(({ id }) => crossedBy(draft, id, at));
+      for (const { id } of crossing) {
+        const { clip } = placeOf(draft, id);
+        if (clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail')) {
+          refuse(
+            'Ripple delete would cut the failure effect; lock its track or delete a shorter part',
+          );
+        }
+        const problem = problemAt(draft, clip, at);
+        if (problem !== null) refuse(`Ripple delete: ${quoted(draft, clip)} ${problem}`);
+      }
+      if (crossing.length > 0) {
+        cutAt(
+          draft,
+          crossing.map(({ id }) => id),
+          [],
+          at,
+        );
+      }
     }
+    const doomed = new Set<string>();
+    for (const { id, track } of open()) {
+      const { clip } = placeOf(draft, id);
+      if (clip.start >= start - TIME_EPSILON && endOf(draft, clip) <= end + TIME_EPSILON) {
+        touch(draft, id, 'own');
+        doomed.add(id);
+        changed.add(track);
+      } else if (clip.start >= end - TIME_EPSILON) {
+        touch(draft, id, 'own').clip.start -= end - start;
+        changed.add(track);
+      }
+    }
+    removeClips(draft, doomed);
   }
-  shiftWithPartners(draft, shifts, doomed);
-  const first = clipName(draft, placeOf(draft, own[0]!).clip);
-  removeClips(draft, doomed);
-  return { label: `Ripple delete ${first}${own.length > 1 ? ` and ${own.length - 1} more` : ''}` };
+  return {
+    label: `Ripple delete · removed ${seconds(removed)} from ${changed.size} track${changed.size === 1 ? '' : 's'}`,
+    select: [],
+  };
 }
 
 /** Close gap: pulls the clips after the gap of `track` at video time `at` back to where it begins. */

@@ -1,12 +1,12 @@
 /**
  * The checks of an edit time line's references, shared by the time line's own check and a style
  * layout preset's saved tracks: ids unique across groups, tracks, clips and links; tracks in groups of
- * their own kind; links between a video clip and an audio clip; clips naming the layout's elements
+ * their own kind; links of clips; clips naming the layout's elements
  * and the job's files.
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import { boolean, fail, list, number, object } from '../field-checks.ts';
+import { boolean, fail, list, object } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { checkId } from './check-clips.ts';
@@ -123,30 +123,35 @@ export function checkSoundRefs(
 }
 
 /**
- * Links: sorted by id, a video clip and an audio clip each (`sides`: the side of every clip by id),
- * every clip in at most one.
+ * Links: sorted by id, each of at least two distinct clips (`clips`: every clip's id), sorted by
+ * id, and every clip in at most one link.
  */
 export function checkLinks(
   value: unknown,
   path: string,
-  sides: ReadonlyMap<string, 'video' | 'audio'>,
+  clips: ReadonlySet<string>,
   unique: Unique,
 ): void {
   const linked = new Set<string>();
   let previous: string | null = null;
   list(value, path, EDIT_LIMITS.links).forEach((link, index) => {
     const at = `${path}[${index}]`;
-    const fields = object(link, at, ['id', 'video', 'audio', 'sync', 'fadesLinked']);
+    const fields = object(link, at, ['id', 'clips', 'fadesLinked']);
     const id = unique(fields.id, `${at}.id`);
     if (previous !== null && !(id > previous)) fail(`${at}.id`, 'after the link before it by id');
     previous = id;
-    for (const side of ['video', 'audio'] as const) {
-      const clip = checkId(fields[side], `${at}.${side}`);
-      if (sides.get(clip) !== side) fail(`${at}.${side}`, `a ${side} clip of the time line`);
-      if (linked.has(clip)) fail(`${at}.${side}`, 'a clip in no other link');
+    const members = list(fields.clips, `${at}.clips`, EDIT_LIMITS.clips);
+    if (members.length < 2) fail(`${at}.clips`, 'at least two clips');
+    let before: string | null = null;
+    members.forEach((member, position) => {
+      const memberAt = `${at}.clips[${position}]`;
+      const clip = checkId(member, memberAt);
+      if (!clips.has(clip)) fail(memberAt, 'a clip of the time line');
+      if (before !== null && !(clip > before)) fail(memberAt, 'after the clip before it by id');
+      before = clip;
+      if (linked.has(clip)) fail(memberAt, 'a clip in no other link');
       linked.add(clip);
-    }
-    number(fields.sync, `${at}.sync`, -Number.MAX_VALUE, Number.MAX_VALUE);
+    });
     boolean(fields.fadesLinked, `${at}.fadesLinked`);
   });
 }

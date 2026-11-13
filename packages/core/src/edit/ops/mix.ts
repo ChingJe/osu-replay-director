@@ -5,12 +5,12 @@
  */
 
 import { firstProblem } from '../../field-checks.ts';
-import { clipDuration, clipPlaces, fitFades } from '../clips.ts';
+import { clipDuration, fitFades } from '../clips.ts';
 import type { MasterBus } from '../edit-timeline.ts';
 import { VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { checkMasterBus } from '../check-edit-timeline.ts';
-import { listed, placeOf, quoted, refuse, touch } from './draft.ts';
+import { listed, placeOf, placesOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { fieldNames } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
@@ -74,9 +74,9 @@ export function setMaster(draft: Draft, patch: Partial<MasterBus>): Outcome {
 }
 
 /**
- * Turns the fades of a link on or off. Turning them on copies the fades of `from` (one of the
- * link's two clips) onto the other, and refuses while the pair is out of sync or the clips start
- * or end apart, since the fades would not mean the same thing on both.
+ * Turns the fades of a link on or off. Turning them on copies the fades of `from` (a clip of the
+ * link) onto the members that start and end with it, and refuses while no member does, since the
+ * fades would not mean the same thing on both.
  */
 export function setLinkFades(
   draft: Draft,
@@ -85,28 +85,25 @@ export function setLinkFades(
   if (typeof edit.linked !== 'boolean') refuse('The fades of a link are linked or not');
   const link = draft.tl.links.find((candidate) => candidate.id === edit.link);
   if (link === undefined) refuse(`There is no link ${edit.link}`);
-  if (edit.from !== link.video && edit.from !== link.audio) {
-    refuse(`${edit.from} is not a clip of link ${edit.link}`);
-  }
-  const places = clipPlaces(draft.tl);
-  const own = places.get(edit.from)!.clip;
-  const otherId = edit.from === link.video ? link.audio : link.video;
-  const other = places.get(otherId)!.clip;
-  const pair = `${quoted(draft, own)} and ${quoted(draft, other)}`;
+  if (!link.clips.includes(edit.from)) refuse(`${edit.from} is not a clip of link ${edit.link}`);
+  const own = placeOf(draft, edit.from).clip;
+  const name = quoted(draft, own);
   if (!edit.linked) {
     link.fadesLinked = false;
-    return { label: `Unlink the fades of ${pair}`, select: [edit.from, otherId] };
+    return { label: `Unlink the fades of ${name} and its linked clips`, select: [edit.from] };
   }
   link.fadesLinked = true;
-  const joined = fadeLinkOf(draft.tl, edit.from, draft.ctx.frameMs, places);
+  const joined = fadeLinkOf(draft.tl, edit.from, draft.ctx.frameMs, placesOf(draft));
   if (joined?.kind !== 'partner') {
     refuse(
-      `The fades of ${pair} cannot follow each other: they are out of sync or have other lengths`,
+      `The fades of ${name} cannot follow the linked clips: none of them starts and ends with it`,
     );
   }
-  touch(draft, otherId, 'partner');
-  other.fadeInMs = own.fadeInMs;
-  other.fadeOutMs = own.fadeOutMs;
-  fitFades(other, clipDuration(other, draft.tl.clockRate));
-  return { label: `Link the fades of ${pair}`, select: [edit.from, otherId] };
+  for (const id of joined.clips) {
+    const other = touch(draft, id, 'partner').clip;
+    other.fadeInMs = own.fadeInMs;
+    other.fadeOutMs = own.fadeOutMs;
+    fitFades(other, clipDuration(other, draft.tl.clockRate));
+  }
+  return { label: `Link the fades of ${name} and its linked clips`, select: [edit.from] };
 }

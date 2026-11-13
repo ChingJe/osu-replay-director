@@ -1,35 +1,17 @@
 /**
- * Trimming an edge of clips. The listed clips go to the new time; so do the partners that are in
- * sync with them (same start and end, offset under half a frame), at the same edge. Going outward
+ * Trimming an edge of clips. The listed clips go to the new time; so do the linked clips that
+ * cover the same time as one of them (same start and end), at the same edge. Going outward
  * into a clip that touches pushes the later clips of the track (a clip's own trim); on a group
  * row nothing is pushed, so the trim stops at the next clip (the edit is refused naming it).
  */
 
-import { clipEnd, TIME_EPSILON } from '../clips.ts';
-import type { AudioClip, VideoClip } from '../edit-timeline.ts';
-import { pairOffset } from '../links.ts';
-import { endOf, listed, partnerOf, placeOf, quoted, refuse, snap, touch } from './draft.ts';
+import { TIME_EPSILON } from '../clips.ts';
+import { endOf, levelPartnersOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { seconds, trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import { shiftWithPartners } from './ripple.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
-
-/** The partner of `clipId` when the two are in sync and cover the same time; null otherwise. */
-function syncedPartner(draft: Draft, clipId: string): string | null {
-  const partner = partnerOf(draft, clipId);
-  if (partner === null) return null;
-  const link = draft.tl.links.find((candidate) => candidate.id === partner.link)!;
-  const video = placeOf(draft, link.video).clip as VideoClip;
-  const audio = placeOf(draft, link.audio).clip as AudioClip;
-  const rate = draft.tl.clockRate;
-  const offset = pairOffset(video, audio, link.sync, rate);
-  if (!(Math.abs(offset) < draft.ctx.frameMs / 2)) return null;
-  const same = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
-  const a = placeOf(draft, clipId).clip;
-  const b = placeOf(draft, partner.clip).clip;
-  return same(a.start, b.start) && same(clipEnd(a, rate), clipEnd(b, rate)) ? partner.clip : null;
-}
 
 export function trimClips(draft: Draft, edit: Extract<TimelineEdit, { op: 'trim' }>): Outcome {
   const to = snap(draft, edit.to);
@@ -37,9 +19,9 @@ export function trimClips(draft: Draft, edit: Extract<TimelineEdit, { op: 'trim'
   const partners: string[] = [];
   if (!edit.alone) {
     for (const id of own) {
-      const partner = syncedPartner(draft, id);
-      if (partner !== null && !own.includes(partner) && !partners.includes(partner))
-        partners.push(partner);
+      for (const partner of levelPartnersOf(draft, id)) {
+        if (!own.includes(partner) && !partners.includes(partner)) partners.push(partner);
+      }
     }
   }
   const parts = [...own, ...partners];

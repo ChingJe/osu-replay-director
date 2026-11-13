@@ -11,7 +11,7 @@
 
 import { copyData } from '../field-checks.ts';
 import type { ReplayRange } from './replay.ts';
-import { clipDuration, clipEnd, clipPlaces, fitFades, TIME_EPSILON } from './clips.ts';
+import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -22,7 +22,6 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { CLOCK_RATE_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
-import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -212,7 +211,6 @@ export function fitTimelineToPlay(
 
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
   settleTimelineTransitions(after);
-  keepOffsets(before, after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
   for (const track of tracks) {
     for (const clip of track.clips as (VideoClip | AudioClip)[]) {
@@ -270,22 +268,5 @@ function settleTrack(clips: (VideoClip | AudioClip)[], rate: number): void {
       if (clip.start < end - TIME_EPSILON) clip.start = end;
     }
     previous = clip;
-  }
-}
-
-/** Sets each link's `sync` so that its offset is what it was (a natural pair's stays 0). */
-function keepOffsets(before: Readonly<EditTimeline>, after: EditTimeline): void {
-  const oldPlaces = clipPlaces(before);
-  const newPlaces = clipPlaces(after);
-  for (const link of after.links) {
-    const oldVideo = oldPlaces.get(link.video);
-    const oldAudio = oldPlaces.get(link.audio);
-    const video = newPlaces.get(link.video);
-    const audio = newPlaces.get(link.audio);
-    if (oldVideo?.kind !== 'video' || oldAudio?.kind !== 'audio') continue;
-    if (video?.kind !== 'video' || audio?.kind !== 'audio') continue;
-    if (isNaturalPair(video.clip, audio.clip)) continue;
-    const offset = pairOffset(oldVideo.clip, oldAudio.clip, link.sync, before.clockRate);
-    link.sync = pairOffset(video.clip, audio.clip, 0, after.clockRate) - offset;
   }
 }

@@ -9,6 +9,7 @@ import type { VideoLayout } from '../../layout/layout.ts';
 import { clipEnd, clipPlaces, TIME_EPSILON } from '../clips.ts';
 import type { ClipPlace } from '../clips.ts';
 import { takenIds } from '../ids.ts';
+import { linkOf, withoutClips } from '../links.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -71,9 +72,14 @@ export function moved(draft: Draft): void {
   draft.places = null;
 }
 
-export function placeOf(draft: Draft, clipId: string): ClipPlace {
+/** Where every clip is (cached until `moved`). */
+export function placesOf(draft: Draft): ReadonlyMap<string, ClipPlace> {
   draft.places ??= clipPlaces(draft.tl);
-  const place = draft.places.get(clipId);
+  return draft.places;
+}
+
+export function placeOf(draft: Draft, clipId: string): ClipPlace {
+  const place = placesOf(draft).get(clipId);
   if (place === undefined) refuse(`There is no clip ${clipId}`);
   return place;
 }
@@ -177,13 +183,25 @@ export function touchTrack(draft: Draft, track: AnyTrack): void {
   draft.tracks.add(track.id);
 }
 
-/** The clip linked to `clipId` and the link's id, or null. */
-export function partnerOf(draft: Draft, clipId: string): { clip: string; link: string } | null {
-  for (const link of draft.tl.links) {
-    if (link.video === clipId) return { clip: link.audio, link: link.id };
-    if (link.audio === clipId) return { clip: link.video, link: link.id };
-  }
-  return null;
+/** The other clips of the link `clipId` is in (none when it is in no link). */
+export function partnersOf(draft: Draft, clipId: string): string[] {
+  const link = linkOf(draft.tl, clipId);
+  return link === undefined ? [] : link.clips.filter((id) => id !== clipId);
+}
+
+/**
+ * The members of `clipId`'s link that cover the same time as it (the same start and end), the
+ * ones an edge or a slip of the clip reaches too: a trim of one clip does not cut into a linked
+ * clip that is longer or shorter.
+ */
+export function levelPartnersOf(draft: Draft, clipId: string): string[] {
+  const rate = draft.tl.clockRate;
+  const same = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
+  const own = placeOf(draft, clipId).clip;
+  return partnersOf(draft, clipId).filter((id) => {
+    const other = placeOf(draft, id).clip;
+    return same(own.start, other.start) && same(clipEnd(own, rate), clipEnd(other, rate));
+  });
 }
 
 /** The clips an edit lists, deduplicated and known; refuses when there are none. */
@@ -208,10 +226,10 @@ export function withPartners(
   const known = new Set(own);
   const partners: string[] = [];
   for (const id of own) {
-    const partner = partnerOf(draft, id);
-    if (partner !== null && !known.has(partner.clip)) {
-      known.add(partner.clip);
-      partners.push(partner.clip);
+    for (const partner of partnersOf(draft, id)) {
+      if (known.has(partner)) continue;
+      known.add(partner);
+      partners.push(partner);
     }
   }
   return { own, partners };
@@ -242,11 +260,12 @@ export function allIds(draft: Draft): Set<string> {
   return takenIds(draft.tl);
 }
 
-/** Removes the links that name any of `clipIds`. */
+/**
+ * Takes `clipIds` out of their links; a link left with fewer than two clips is dissolved (its
+ * last clip stays, unlinked).
+ */
 export function dropLinksOf(draft: Draft, clipIds: ReadonlySet<string>): void {
-  draft.tl.links = draft.tl.links.filter(
-    (link) => !clipIds.has(link.video) && !clipIds.has(link.audio),
-  );
+  draft.tl.links = withoutClips(draft.tl.links, clipIds);
 }
 
 /** Removes clips and the links that name them. */

@@ -1,83 +1,73 @@
 /**
- * The edits of links: link two clips, unlink, and move linked clips into sync.
+ * The edits of links: link any number of clips, and take clips out of their links.
  */
 
-import type { AudioClip, VideoClip } from '../edit-timeline.ts';
-import { clipOrigin, isNaturalPair, pairOffset } from '../links.ts';
 import { EDIT_LIMITS } from '../limits.ts';
-import { listed, newId, partnerOf, placeOf, quoted, refuse, sortLinks, touch } from './draft.ts';
+import {
+  dropLinksOf,
+  listed,
+  newId,
+  partnersOf,
+  placeOf,
+  quoted,
+  refuse,
+  sortLinks,
+} from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 
-/** `+0.35 s` / `-0.35 s`. */
-function signed(ms: number): string {
-  return `${ms < 0 ? '-' : '+'}${(Math.abs(ms) / 1000).toFixed(2)} s`;
-}
-
-/** Links a video clip and an audio clip, neither linked yet. */
-export function linkClips(draft: Draft, videoId: string, audioId: string): Outcome {
-  const video = placeOf(draft, videoId);
-  const audio = placeOf(draft, audioId);
-  if (video.kind !== 'video' || audio.kind !== 'audio') {
-    refuse('Select exactly one video clip and one audio clip to link them.');
+/** `‘A’`, `‘A’ and ‘B’`, or `3 clips`. */
+function describe(draft: Draft, ids: readonly string[]): string {
+  if (ids.length === 1) return quoted(draft, placeOf(draft, ids[0]!).clip);
+  if (ids.length === 2) {
+    return `${quoted(draft, placeOf(draft, ids[0]!).clip)} and ${quoted(draft, placeOf(draft, ids[1]!).clip)}`;
   }
-  for (const place of [video, audio]) {
-    if (partnerOf(draft, place.clip.id) !== null) {
-      refuse(`${quoted(draft, place.clip)} is already linked; unlink it first.`);
-    }
-  }
-  if (draft.tl.links.length >= EDIT_LIMITS.links)
-    refuse(`A time line holds at most ${EDIT_LIMITS.links} links`);
-  const rate = draft.tl.clockRate;
-  const v = video.clip as VideoClip;
-  const a = audio.clip as AudioClip;
-  // A natural pair is in sync when its files line up; any other pair is in sync as it is now.
-  const sync = isNaturalPair(v, a) ? 0 : clipOrigin(v, rate) - clipOrigin(a, rate);
-  const id = newId(draft, `link-${v.id}`);
-  draft.tl.links.push({ id, video: v.id, audio: a.id, sync, fadesLinked: true });
-  sortLinks(draft);
-  const offset = pairOffset(v, a, sync, rate);
-  const note =
-    Math.abs(offset) >= draft.ctx.frameMs / 2 ? ` (out of sync by ${signed(offset)})` : '';
-  return { label: `Link ${quoted(draft, v)} and ${quoted(draft, a)}${note}`, select: [v.id, a.id] };
+  return `${ids.length} clips`;
 }
 
-/** Removes the link of a clip. */
-export function unlinkClip(draft: Draft, clipId: string): Outcome {
-  const { clip } = placeOf(draft, clipId);
-  const partner = partnerOf(draft, clipId);
-  if (partner === null) refuse(`${quoted(draft, clip)} is not linked`);
-  const other = placeOf(draft, partner.clip).clip;
-  draft.tl.links = draft.tl.links.filter((link) => link.id !== partner.link);
-  return { label: `Unlink ${quoted(draft, clip)} from ${quoted(draft, other)}`, select: [clipId] };
-}
-
-/** Moves the sound of each out-of-sync link of the listed clips so that the pair is in sync. */
-export function moveIntoSync(draft: Draft, ids: readonly string[]): Outcome {
+/**
+ * Links the clips into one link. A listed clip that is already in a link brings its link's other
+ * clips along, so the old links join into the new one (as when linked clips are linked again in a
+ * video editor).
+ */
+export function linkClips(draft: Draft, ids: readonly string[]): Outcome {
   const own = listed(draft, ids);
-  const links = new Set<string>();
-  for (const id of own) {
-    const partner = partnerOf(draft, id);
-    if (partner !== null) links.add(partner.link);
+  if (own.length < 2) refuse('Select two or more clips to link them.');
+  const members = new Set(own);
+  for (const id of own) for (const partner of partnersOf(draft, id)) members.add(partner);
+  const joined = draft.tl.links.filter((link) => link.clips.some((id) => members.has(id)));
+  const rest = draft.tl.links.filter((link) => !joined.includes(link));
+  if (rest.length >= EDIT_LIMITS.links)
+    refuse(`A time line holds at most ${EDIT_LIMITS.links} links`);
+  const clips = [...members].sort();
+  // One link of them all: it keeps the id (and the fades setting) of the first link it takes over.
+  const first = joined[0];
+  draft.tl.links = [
+    ...rest,
+    {
+      id: first?.id ?? newId(draft, `link-${clips[0]!}`),
+      clips,
+      fadesLinked: first?.fadesLinked ?? true,
+    },
+  ];
+  sortLinks(draft);
+  return { label: `Link ${describe(draft, clips)}`, select: clips };
+}
+
+/**
+ * Takes the clips out of their links; the others of a link stay linked, unless fewer than two are
+ * left, which dissolves it.
+ */
+export function unlinkClips(draft: Draft, ids: readonly string[]): Outcome {
+  const own = listed(draft, ids);
+  const linked = own.filter((id) => partnersOf(draft, id).length > 0);
+  if (linked.length === 0) {
+    refuse(
+      own.length === 1
+        ? `${quoted(draft, placeOf(draft, own[0]!).clip)} is not linked`
+        : 'None of the selected clips is linked',
+    );
   }
-  if (links.size === 0) refuse('None of the selected clips is linked');
-  const moved: string[] = [];
-  const rate = draft.tl.clockRate;
-  let name = '';
-  for (const link of draft.tl.links) {
-    if (!links.has(link.id)) continue;
-    const video = placeOf(draft, link.video).clip as VideoClip;
-    const audio = placeOf(draft, link.audio).clip as AudioClip;
-    const offset = pairOffset(video, audio, link.sync, rate);
-    if (Math.abs(offset) < draft.ctx.frameMs / 2) continue;
-    // The sound's content origin follows its start one for one.
-    touch(draft, audio.id, 'own').clip.start += offset;
-    moved.push(audio.id);
-    name = `${quoted(draft, audio)} into sync with ${quoted(draft, video)}`;
-  }
-  if (moved.length === 0) refuse('The linked clips are already in sync');
-  return {
-    label: moved.length === 1 ? `Move ${name}` : `Move ${moved.length} clips into sync`,
-    select: moved,
-  };
+  dropLinksOf(draft, new Set(linked));
+  return { label: `Unlink ${describe(draft, linked)}`, select: own };
 }

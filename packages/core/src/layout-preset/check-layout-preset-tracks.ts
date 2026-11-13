@@ -123,7 +123,8 @@ function checkClipShared(fields: Fields, path: string): void {
 }
 
 interface SavedTracks {
-  sides: Map<string, 'video' | 'audio'>;
+  /** The ids of the saved clips. */
+  clips: Set<string>;
   elementClips: { clip: LayoutPresetElementClip; at: string }[];
   sounds: { clip: MediaAudioClip; at: string }[];
 }
@@ -175,12 +176,12 @@ function checkTrackList(
       if (kind === 'video') {
         const checked = checkElementClip(clip, clipAt, context.counts);
         saved.elementClips.push({ clip: checked, at: clipAt });
-        saved.sides.set(context.unique(checked.id, `${clipAt}.id`), 'video');
+        saved.clips.add(context.unique(checked.id, `${clipAt}.id`));
         clipIds.add(checked.id);
       } else {
         const checked = checkMediaClip(clip, clipAt);
         saved.sounds.push({ clip: checked, at: clipAt });
-        saved.sides.set(context.unique(checked.id, `${clipAt}.id`), 'audio');
+        saved.clips.add(context.unique(checked.id, `${clipAt}.id`));
       }
     });
     if (kind === 'video') {
@@ -217,7 +218,7 @@ export function checkLayoutPresetTracks(
         fail(`${at}.keysFrom`, 'null: the group has no keyframes');
     },
   });
-  const saved: SavedTracks = { sides: new Map(), elementClips: [], sounds: [] };
+  const saved: SavedTracks = { clips: new Set(), elementClips: [], sounds: [] };
   const lists = { unique, counts, clips: { count: 0 } };
   const video = checkTrackList(fields.video, `${path}.video`, 'video', saved, lists);
   const audio = checkTrackList(fields.audio, `${path}.audio`, 'audio', saved, lists);
@@ -233,7 +234,7 @@ export function checkLayoutPresetTracks(
     checkElementRefs(clip, at, refs);
   }
   for (const { clip, at } of saved.sounds) checkSoundRefs(clip.source, `${at}.source`, refs);
-  checkLinks(fields.links, `${path}.links`, saved.sides, unique);
+  checkLinks(fields.links, `${path}.links`, saved.clips, unique);
 }
 
 function groupOf(track: Fields): { group: string | null } {

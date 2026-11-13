@@ -118,13 +118,19 @@ export type TimelineEdit =
     }
   /** Split the clips at `at` (the razor splits the clip it hits). */
   | { op: 'split'; clips: string[]; at: number; alone: boolean }
+  /**
+   * Cut every unlocked track (video and audio) at `at`; what cannot be cut there is left whole
+   * and said in the label.
+   */
+  | { op: 'splitAll'; at: number }
   | { op: 'delete' | 'rippleDelete'; clips: string[]; alone: boolean }
   | { op: 'closeGap'; track: string; at: number }
   | { op: 'nudge'; clips: string[]; frames: -1 | 1; alone: boolean }
   | { op: 'setEnabled'; clips: string[]; enabled: boolean; alone: boolean }
-  | { op: 'link'; video: string; audio: string }
-  | { op: 'unlink'; clip: string }
-  | { op: 'moveIntoSync'; clips: string[] }
+  /** Link the clips (any number, video and audio): their old links join into the new one. */
+  | { op: 'link'; clips: string[] }
+  /** Take the clips out of their links; the others of a link stay linked. */
+  | { op: 'unlink'; clips: string[] }
   | { op: 'addTrack'; kind: 'video' | 'audio'; index: number; group: string | null }
   | { op: 'removeTrack'; track: string }
   /**

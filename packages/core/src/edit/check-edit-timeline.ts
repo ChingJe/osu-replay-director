@@ -112,10 +112,11 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   checkMembership(timeline, path, groupKinds);
   checkReferences(timeline, path, context);
   checkReplayRanges(timeline, path);
-  const sides = new Map<string, 'video' | 'audio'>();
-  for (const track of timeline.video) for (const clip of track.clips) sides.set(clip.id, 'video');
-  for (const track of timeline.audio) for (const clip of track.clips) sides.set(clip.id, 'audio');
-  checkLinks(fields.links, `${path}.links`, sides, unique);
+  const clipIds = new Set<string>();
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips) clipIds.add(clip.id);
+  }
+  checkLinks(fields.links, `${path}.links`, clipIds, unique);
   const off = new Set(
     timeline.groups.filter((group) => group.kind === 'video' && group.disabled).map((g) => g.id),
   );

@@ -32,6 +32,7 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from './keyframes.ts';
+import { linkOf } from './links.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
@@ -68,8 +69,8 @@ export interface SavableClip {
   end: number;
   /** The layout element it shows or plays the file of; null for a sound file. */
   elementId: string | null;
-  /** The clip linked to it (saved or not); the link is kept only when both are saved. */
-  partner: { id: string; name: string } | null;
+  /** The other clips of its link (saved or not); the link is kept only for the ones saved, and only when two clips or more of it are. */
+  partners: { id: string; name: string }[];
 }
 
 export interface SavableTrack {
@@ -144,30 +145,21 @@ export function savableTree(
 ): SavableEntry[] {
   const structure = structureTracks(timeline);
   const places = clipPlaces(timeline);
-  const partners = new Map<string, string>();
-  for (const link of timeline.links) {
-    partners.set(link.video, link.audio);
-    partners.set(link.audio, link.video);
-  }
   const listed = (track: VideoTrack | AudioTrack, index: number): SavableTrack => ({
     id: track.id,
     kind: track.kind,
     name: track.name !== '' ? track.name : `${track.kind === 'video' ? 'V' : 'A'}${index + 1}`,
-    clips: (track.clips as (VideoClip | AudioClip)[]).map((clip) => {
-      const other = partners.get(clip.id);
-      const partner = other === undefined ? undefined : places.get(other)?.clip;
-      return {
-        id: clip.id,
-        name: clipLabel(clip, layout),
-        start: clip.start,
-        end: clipEnd(clip, timeline.clockRate),
-        elementId: elementOf(clip),
-        partner:
-          other === undefined || partner === undefined
-            ? null
-            : { id: other, name: clipLabel(partner, layout) },
-      };
-    }),
+    clips: (track.clips as (VideoClip | AudioClip)[]).map((clip) => ({
+      id: clip.id,
+      name: clipLabel(clip, layout),
+      start: clip.start,
+      end: clipEnd(clip, timeline.clockRate),
+      elementId: elementOf(clip),
+      partners: (linkOf(timeline, clip.id)?.clips ?? []).flatMap((id) => {
+        const partner = id === clip.id ? undefined : places.get(id)?.clip;
+        return partner === undefined ? [] : [{ id, name: clipLabel(partner, layout) }];
+      }),
+    })),
   });
   const entries: SavableEntry[] = [];
   const screen = [
@@ -500,11 +492,12 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     groups.push({ ...adjusted, keysFrom } as LayoutPresetGroup);
   }
 
+  // A link is saved with the clips of it that are saved, when that is two or more.
   let droppedLinks = 0;
-  const links = timeline.links.filter((link) => {
-    const both = savedIds.has(link.video) && savedIds.has(link.audio);
-    if (!both && (savedIds.has(link.video) || savedIds.has(link.audio))) droppedLinks++;
-    return both;
+  const links = timeline.links.flatMap((link) => {
+    const saved = link.clips.filter((id) => savedIds.has(id));
+    if (saved.length === 1) droppedLinks++;
+    return saved.length >= 2 ? [{ ...link, clips: saved }] : [];
   });
 
   const tracks: LayoutPresetTracks = copyData({ video, audio, groups, links });

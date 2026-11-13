@@ -1,6 +1,6 @@
 /**
  * The edits of whole clips: move (and nudge), enable and disable, delete, and add. Each takes
- * its partners along (the clip linked to a listed one) unless `alone`, and keeps every refusal
+ * its partners along (the clips linked to a listed one) unless `alone`, and keeps every refusal
  * that names the clip in the way.
  */
 
@@ -204,9 +204,7 @@ function addElementSound(
   draft.tl.audio.push(audio);
   const link: Link = {
     id: newId(draft, `link-${clip.id}`, taken),
-    video: clip.id,
-    audio: sound.id,
-    sync: 0,
+    clips: [clip.id, sound.id].sort(),
     fadesLinked: true,
   };
   draft.tl.links.push(link);

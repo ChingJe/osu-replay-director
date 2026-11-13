@@ -58,7 +58,7 @@ export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
 export { unitsOf, unitEdgeMembers, drawOrder, groupPivot } from './groups.ts';
 export type { Unit } from './groups.ts';
-export { linkOffset, linkedPartners } from './links.ts';
+export { linkOf, linkedPartners } from './links.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';
 export { fitTimelineToPlay } from './fit-play.ts';

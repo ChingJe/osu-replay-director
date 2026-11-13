@@ -18,6 +18,7 @@ import type {
   VideoClip,
 } from './edit-timeline.ts';
 import { editTimelineProblem } from './check-edit-timeline.ts';
+import { linkOf } from './links.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import { isLocked } from './ops/draft.ts';
@@ -60,10 +61,12 @@ function sceneClips(timeline: Readonly<EditTimeline>): Map<SceneKind, SceneClip>
 
 /** The song clip linked to the video clip `video`, if any. */
 function songOf(timeline: Readonly<EditTimeline>, video: string): string | null {
-  const link = timeline.links.find((entry) => entry.video === video);
-  if (link === undefined) return null;
-  const place = clipPlaces(timeline).get(link.audio);
-  return place?.kind === 'audio' && place.clip.kind === 'song' ? place.clip.id : null;
+  const places = clipPlaces(timeline);
+  for (const id of linkOf(timeline, video)?.clips ?? []) {
+    const place = places.get(id);
+    if (place?.kind === 'audio' && place.clip.kind === 'song') return place.clip.id;
+  }
+  return null;
 }
 
 /**

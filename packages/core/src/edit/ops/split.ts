@@ -1,7 +1,8 @@
 /**
  * Splitting clips at a time. Each clip that the cut crosses becomes two (the left keeps the id and
- * the link); a partner that the cut crosses is split with it and the halves are linked in pairs;
- * a partner it does not cross stays with the half it overlaps more (the left, when equal).
+ * the link); the clips linked to it that the cut crosses are split with it, and the left halves
+ * stay linked as the right halves are in a link of their own; a linked clip the cut does not cross
+ * stays with the half it overlaps more (the left, when equal). `splitAll` cuts every unlocked track.
  */
 
 import { copyData } from '../../field-checks.ts';
@@ -11,10 +12,11 @@ import { shapeOf, splitAnimated } from './animated.ts';
 import {
   allIds,
   endOf,
+  isLocked,
   listed,
   moved,
   newId,
-  partnerOf,
+  partnersOf,
   placeOf,
   quoted,
   refuse,
@@ -37,7 +39,7 @@ function splitTransform(left: ClipTransform, right: ClipTransform, rel: number):
 }
 
 /** Why `clip` cannot be cut at `at` (a half too short, a clip that has no halves), or null when it can. */
-function problemAt(draft: Draft, clip: Readonly<AnyClip>, at: number): string | null {
+export function problemAt(draft: Draft, clip: Readonly<AnyClip>, at: number): string | null {
   if (clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail')) {
     return 'cannot be split: a failure effect is one piece';
   }
@@ -160,43 +162,32 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
   return right;
 }
 
-export function splitClips(
+/** Whether a cut at `at` is inside `clip`. */
+export function crossedBy(draft: Draft, id: string, at: number): boolean {
+  const { clip } = placeOf(draft, id);
+  return clip.start < at - TIME_EPSILON && endOf(draft, clip) > at + TIME_EPSILON;
+}
+
+/**
+ * Cuts the clips `own` (the clips the edit is about) and `partners` (cut because they are linked
+ * to one of them) at `at`; the left halves keep the ids. Returns each right half's id by the
+ * clip's. Every link a cut clip is in is split in two: the left halves stay in it, the right
+ * halves are in a new one, and a linked clip the cut leaves whole goes with the half that has more
+ * of its time.
+ */
+export function cutAt(
   draft: Draft,
-  edit: { clips: string[]; at: number; alone: boolean },
-): Outcome {
-  const at = snap(draft, edit.at);
-  const own = listed(draft, edit.clips);
-  const crossed = (id: string): boolean => {
-    const { clip } = placeOf(draft, id);
-    return clip.start < at - TIME_EPSILON && endOf(draft, clip) > at + TIME_EPSILON;
-  };
-  const targets = own.filter(crossed);
-  if (targets.length === 0) refuse('Select a clip that the cut crosses to split it');
-  for (const id of targets) {
-    const { clip } = placeOf(draft, id);
-    const problem = problemAt(draft, clip, at);
-    if (problem !== null) refuseClip(draft, clip, 'own', problem);
-  }
-  // The partners the cut crosses (with both halves long enough) are cut as well.
-  const partnerCuts: string[] = [];
-  if (!edit.alone) {
-    for (const id of targets) {
-      const partner = partnerOf(draft, id);
-      if (partner === null || targets.includes(partner.clip) || partnerCuts.includes(partner.clip))
-        continue;
-      const { clip } = placeOf(draft, partner.clip);
-      if (crossed(partner.clip) && problemAt(draft, clip, at) === null)
-        partnerCuts.push(partner.clip);
-    }
-  }
+  own: readonly string[],
+  partners: readonly string[],
+  at: number,
+): Map<string, string> {
   const taken = allIds(draft);
-  const cuts = [...targets, ...partnerCuts];
-  for (const id of cuts) touch(draft, id, partnerCuts.includes(id) ? 'partner' : 'own');
-  // Partners of cut clips that stay whole are linked to a half; touching them is not needed (they do not change).
-  const first = quoted(draft, placeOf(draft, targets[0]!).clip);
+  const cuts = [...own, ...partners];
+  for (const id of cuts) touch(draft, id, partners.includes(id) ? 'partner' : 'own');
+  // Linked clips the cut leaves whole are not touched: they do not change.
   const rights = new Map<string, string>();
   const originals = new Map(cuts.map((id) => [id, placeOf(draft, id).clip.start]));
-  const lengths = new Map(cuts.map((id) => [id, endOf(draft, placeOf(draft, id).clip)]));
+  const ends = new Map(cuts.map((id) => [id, endOf(draft, placeOf(draft, id).clip)]));
   for (const id of cuts) {
     const { clip, track } = placeOf(draft, id);
     const right = splitClip(draft, clip, at, taken);
@@ -211,53 +202,127 @@ export function splitClips(
     draft.touched.add(id);
     draft.touched.add(rightId);
   }
-  assignLinks(draft, cuts, rights, originals, lengths, at, taken);
+  assignLinks(draft, rights, originals, ends, at, taken);
+  return rights;
+}
+
+export function splitClips(
+  draft: Draft,
+  edit: { clips: string[]; at: number; alone: boolean },
+): Outcome {
+  const at = snap(draft, edit.at);
+  const own = listed(draft, edit.clips);
+  const targets = own.filter((id) => crossedBy(draft, id, at));
+  if (targets.length === 0) refuse('Select a clip that the cut crosses to split it');
+  for (const id of targets) {
+    const { clip } = placeOf(draft, id);
+    const problem = problemAt(draft, clip, at);
+    if (problem !== null) refuseClip(draft, clip, 'own', problem);
+  }
+  // The linked clips the cut crosses (with both halves long enough) are cut as well.
+  const partnerCuts: string[] = [];
+  if (!edit.alone) {
+    for (const id of targets) {
+      for (const partner of partnersOf(draft, id)) {
+        if (targets.includes(partner) || partnerCuts.includes(partner)) continue;
+        const { clip } = placeOf(draft, partner);
+        if (crossedBy(draft, partner, at) && problemAt(draft, clip, at) === null) {
+          partnerCuts.push(partner);
+        }
+      }
+    }
+  }
+  const first = quoted(draft, placeOf(draft, targets[0]!).clip);
+  const rights = cutAt(draft, targets, partnerCuts, at);
   return {
     label: `Split ${targets.length > 1 ? `${targets.length} clips` : first} at ${seconds(at)}`,
     select: targets.map((id) => rights.get(id)!),
   };
 }
 
-/** Gives each right half its link: new for a cut pair; else the link goes to the half that overlaps the partner more. */
+/** What is said of a clip that `splitAll` leaves whole. */
+function leftWhole(draft: Draft, clip: Readonly<AnyClip>, problem: string): string {
+  if (clip.kind === 'fail') return 'the failure effect is one piece and was left whole';
+  if (clip.kind === 'gameplayAudio' && clip.part === 'fail') {
+    return 'the failure sound is one piece and was left whole';
+  }
+  return `${quoted(draft, clip)} ${problem} and was left whole`;
+}
+
+/**
+ * Cuts every unlocked track, video and audio, at `at`: each clip the cut crosses becomes two. What
+ * cannot be cut (a failure effect, a clip that would leave a part too short) is left whole and
+ * said in the label; a locked track is not touched, and its linked clips stay with the half that
+ * has more of their time.
+ */
+export function splitAll(draft: Draft, rawAt: number): Outcome {
+  const at = snap(draft, rawAt);
+  const cuts: string[] = [];
+  const tracks = new Set<string>();
+  const notes = new Set<string>();
+  for (const track of [...draft.tl.video, ...draft.tl.audio]) {
+    if (isLocked(draft.tl, track)) continue;
+    for (const clip of track.clips) {
+      if (!crossedBy(draft, clip.id, at)) continue;
+      const problem = problemAt(draft, clip, at);
+      if (problem === null) {
+        cuts.push(clip.id);
+        tracks.add(track.id);
+      } else {
+        notes.add(leftWhole(draft, clip, problem));
+      }
+    }
+  }
+  if (cuts.length === 0) {
+    refuse(
+      notes.size > 0
+        ? `Nothing can be cut at ${seconds(at)}: ${[...notes].join('; ')}`
+        : `No unlocked track has a clip that the cut at ${seconds(at)} crosses`,
+    );
+  }
+  cutAt(draft, cuts, [], at);
+  const where = `${tracks.size} track${tracks.size === 1 ? '' : 's'}`;
+  return { label: [`Cut ${where} at ${seconds(at)}`, ...notes].join(' · ') };
+}
+
+/**
+ * Gives each right half its link. The links of cut clips are split: the left halves keep the
+ * link, the right halves are linked in a new one, and a clip of the link that was left whole goes
+ * to the half that overlaps it more (the left one on a tie). A side left with one clip has no link.
+ */
 function assignLinks(
   draft: Draft,
-  cuts: readonly string[],
   rights: ReadonlyMap<string, string>,
   originals: ReadonlyMap<string, number>,
   ends: ReadonlyMap<string, number>,
   at: number,
   taken: Set<string>,
 ): void {
-  const links = draft.tl.links;
+  const dissolved = new Set<string>();
   const added: Link[] = [];
-  for (const id of cuts) {
-    const link = links.find((candidate) => candidate.video === id || candidate.audio === id);
-    if (link === undefined) continue;
-    const other = link.video === id ? link.audio : link.video;
-    const rightId = rights.get(id)!;
-    if (rights.has(other)) {
-      if (link.video === id) {
-        added.push({
-          id: newId(draft, `link-${rightId}`, taken),
-          video: rightId,
-          audio: rights.get(other)!,
-          sync: link.sync,
-          fadesLinked: link.fadesLinked,
-        });
-      }
-      continue;
+  for (const link of draft.tl.links) {
+    const cut = link.clips.filter((id) => rights.has(id));
+    if (cut.length === 0) continue;
+    const from = Math.min(...cut.map((id) => originals.get(id)!));
+    const to = Math.max(...cut.map((id) => ends.get(id)!));
+    const left = [...cut];
+    const right = cut.map((id) => rights.get(id)!);
+    for (const id of link.clips.filter((member) => !rights.has(member))) {
+      const whole = placeOf(draft, id).clip;
+      const over = (a: number, b: number): number =>
+        Math.max(0, Math.min(b, endOf(draft, whole)) - Math.max(a, whole.start));
+      (over(at, to) > over(from, at) + TIME_EPSILON ? right : left).push(id);
     }
-    // The partner stays whole: the half with more of its time keeps the link (the left one on a tie).
-    const partner = placeOf(draft, other).clip;
-    const from = originals.get(id)!;
-    const to = ends.get(id)!;
-    const over = (a: number, b: number): number =>
-      Math.max(0, Math.min(b, endOf(draft, partner)) - Math.max(a, partner.start));
-    if (over(at, to) > over(from, at) + TIME_EPSILON) {
-      if (link.video === id) link.video = rightId;
-      else link.audio = rightId;
+    if (left.length >= 2) link.clips = left.sort();
+    else dissolved.add(link.id);
+    if (right.length >= 2) {
+      added.push({
+        id: newId(draft, `link-${right.slice().sort()[0]!}`, taken),
+        clips: right.sort(),
+        fadesLinked: link.fadesLinked,
+      });
     }
   }
-  links.push(...added);
+  draft.tl.links = [...draft.tl.links.filter((link) => !dissolved.has(link.id)), ...added];
   sortLinks(draft);
 }

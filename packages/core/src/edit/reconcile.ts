@@ -32,7 +32,7 @@ import {
 } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS } from './limits.ts';
-import { clipOrigin } from './links.ts';
+import { linkOf, withoutClips } from './links.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /**
@@ -118,7 +118,7 @@ function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAud
  */
 export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: ReadonlySet<string>): void {
   if (gone.size === 0) return;
-  timeline.links = timeline.links.filter((link) => !gone.has(link.video) && !gone.has(link.audio));
+  timeline.links = withoutClips(timeline.links, gone);
   const emptied = new Set<string>();
   for (const track of [...timeline.video, ...timeline.audio]) {
     const kept = (track.clips as (VideoClip | AudioClip)[]).filter((clip) => !gone.has(clip.id));
@@ -136,7 +136,7 @@ export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: Readonly
   timeline.groups = timeline.groups.filter((group) => used.has(group.id));
 }
 
-/** The sound track of a video element's `clips`: a media clip per picture, linked in sync. */
+/** The sound track of a video element's `clips`: a media clip per picture, each linked to it. */
 function addSound(
   timeline: EditTimeline,
   element: Readonly<PlacedElement>,
@@ -161,9 +161,7 @@ function addSound(
     };
     const link: Link = {
       id: uniqueId(taken, `link-${clip.id}`),
-      video: clip.id,
-      audio: sound.id,
-      sync: clipOrigin(clip, timeline.clockRate) - clipOrigin(sound, timeline.clockRate),
+      clips: [clip.id, sound.id].sort(),
       fadesLinked: true,
     };
     timeline.links.push(link);
@@ -320,7 +318,7 @@ export function reconcileElementClips(
  * `timeline` with the clips of the video element `elementId` made one clip of `duration` ms
  * from `start`, free of the playfield (a video put on the time line plays once from its start
  * instead of covering the play). The sound that came with the clip, linked to it, gets the same
- * start and length, so that the pair stays in sync. The other clips of the element and their
+ * start and length, so that the two stay together. The other clips of the element and their
  * sounds are taken out. The input is not changed; a time line without clips of the element is
  * returned as a copy.
  */
@@ -340,12 +338,16 @@ export function placeElementClip(
   if (kept === undefined) return result;
   const otherIds = new Set(others.map((clip) => clip.id));
   const gone = new Set(otherIds);
-  for (const link of result.links) if (otherIds.has(link.video)) gone.add(link.audio);
+  // The sounds linked to a clip: the audio clips of its link.
+  const sounds = new Set(result.audio.flatMap((track) => track.clips.map((clip) => clip.id)));
+  const soundsOf = (clip: string): string[] =>
+    (linkOf(result, clip)?.clips ?? []).filter((id) => sounds.has(id));
+  for (const id of otherIds) for (const sound of soundsOf(id)) gone.add(sound);
   removeClipsAndEmptyTracks(result, gone);
   kept.start = start;
   kept.duration = duration;
   kept.media = { ...kept.media, inPoint: 0 };
-  const partners = new Set(result.links.filter((l) => l.video === kept.id).map((l) => l.audio));
+  const partners = new Set(soundsOf(kept.id));
   for (const track of result.audio) {
     for (const clip of track.clips) {
       if (!partners.has(clip.id) || clip.kind !== 'media') continue;

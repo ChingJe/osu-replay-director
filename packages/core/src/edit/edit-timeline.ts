@@ -1,8 +1,7 @@
 /**
  * The edit time line: the one time line of a project and of an export job, as in a video editor.
  * Video tracks and audio tracks (which can be put in groups, folders of adjacent tracks of one
- * kind), each a row of clips, and links between a video clip and an audio clip that move, trim,
- * split and delete together.
+ * kind), each a row of clips, and links, sets of clips that move, trim, split and delete together.
  *
  * Every time is in milliseconds (a double). **Video time** counts from the video's first frame;
  * **beatmap time** is that of the `.osu` file and the song. A playfield clip plays the beatmap range
@@ -53,7 +52,7 @@ export interface EditTimeline {
    * group adjacent in `audio`.
    */
   groups: Group[];
-  /** Each a video clip ↔ an audio clip; a clip is in at most one link. Sorted by id. */
+  /** Each a set of clips that go together; a clip is in at most one link. Sorted by id. */
   links: Link[];
   /** The master bus: the volume and the loudness of the whole mix. */
   master: MasterBus;
@@ -81,30 +80,18 @@ export interface MasterBus {
 }
 
 /**
- * A link: a video clip and an audio clip that move, trim, split and delete together.
- *
- * Their **offset** is `origin(video) − origin(audio) − sync` (see `clipOrigin`): less than half a
- * frame either way is in sync; otherwise both clips show it (with opposite signs). `sync` is set
- * when the link is made: 0 for a *natural pair* of one source (a playfield clip and its gameplay
- * audio; a failure effect and the failure's audio; a video element's clip and its own sound,
- * which are in sync when their file times line up); for any other pair (a card and its music, a
- * hand-cam video and a separately recorded sound) the difference of their origins when linked
- * (the user lines them up first; the default time line is built in sync). Edits that move both
- * keep the difference of the origins, so `sync` never needs updating: only moving one clip alone
- * or slipping one alone puts a pair out of sync.
+ * A link: any number of clips, video and audio in any mix, that are selected, moved, disabled,
+ * split and deleted together (as linked clips are in a video editor). Moving one clip alone leaves
+ * the others where they are, and nothing marks the clips as out of step.
  */
 export interface Link {
   id: string;
-  /** The video clip's id. */
-  video: string;
-  /** The audio clip's id. */
-  audio: string;
-  /** Finite, ms. */
-  sync: number;
+  /** At least two distinct clips of the time line, sorted by id; a clip is in at most one link. */
+  clips: string[];
   /**
-   * Whether the two clips' fades follow each other: setting one clip's fade in (or out) sets the
-   * other's the same, while the pair is in sync and starts and ends together (within half a
-   * frame, as trimming). True when the link is made.
+   * Whether the members' fades follow each other: setting one clip's fade in (or out) sets the
+   * same on the members that start and end together with it (within half a frame, as trimming).
+   * True when the link is made.
    */
   fadesLinked: boolean;
 }

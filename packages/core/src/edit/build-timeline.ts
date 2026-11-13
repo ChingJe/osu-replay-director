@@ -35,7 +35,6 @@ import {
 import type { ElementCategory } from './element-tracks.ts';
 import { clipEnd, fitFades } from './clips.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
-import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineMixRules, TimelineRules } from './rules.ts';
@@ -250,14 +249,7 @@ export function buildEditTimeline(
   const sequence = sequenceClips(rules, layout, facts);
   const links: Link[] = [];
   const link = (video: VideoClip, audio: AudioClip): void => {
-    const sync = clipOrigin(video, rate) - clipOrigin(audio, rate);
-    links.push({
-      id: `link-${video.id}`,
-      video: video.id,
-      audio: audio.id,
-      sync,
-      fadesLinked: true,
-    });
+    links.push({ id: `link-${video.id}`, clips: [video.id, audio.id].sort(), fadesLinked: true });
   };
 
   const below: VideoTrack[] = [];

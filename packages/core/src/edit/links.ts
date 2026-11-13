@@ -1,97 +1,27 @@
 /**
- * Links between a video clip and an audio clip: where a clip's content starts (its origin), how
- * far a linked pair is out of sync, which pairs are natural, and which gameplay audio belongs to
- * which playfield clip.
+ * Links: sets of clips that go together. What an edit takes along with a clip (the other members
+ * of its link), and whose fades follow a clip's.
  */
 
-import { clipEnd, clipPlaces } from './clips.ts';
-import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.ts';
+import { clipEnd } from './clips.ts';
+import type { ClipPlace } from './clips.ts';
+import type { EditTimeline, Link } from './edit-timeline.ts';
 
-/**
- * A clip's **origin**: the video time its source's time 0 falls on.
- * - playfield clips and gameplay audio of the play: `start − inPoint / clockRate`;
- * - cards, media audio and element clips: `start − inPoint` (an element's `media.inPoint`, which
- *   moves with trims and splits even for elements that draw nothing from a file);
- * - songs: `start − inPoint` at their own speed, `start − inPoint / clockRate` at the play's;
- * - failure effects, background clips and the failure's audio: `start`.
- * Trimming and splitting move `start` and `inPoint` together, so they never change an origin.
- */
-export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
-  switch (clip.kind) {
-    case 'playfield':
-      return clip.start - clip.inPoint / clockRate;
-    case 'gameplayAudio':
-      return clip.part === 'play' ? clip.start - clip.inPoint / clockRate : clip.start;
-    case 'scene':
-    case 'media':
-      return clip.start - clip.inPoint;
-    case 'element':
-      return clip.start - clip.media.inPoint;
-    case 'song':
-      return clip.start - (clip.speed === 'play' ? clip.inPoint / clockRate : clip.inPoint);
-    case 'fail':
-    case 'background':
-      return clip.start;
-  }
+/** The link `clipId` is in, or undefined when it is in none. */
+export function linkOf(timeline: Readonly<EditTimeline>, clipId: string): Link | undefined {
+  return timeline.links.find((link) => link.clips.includes(clipId));
 }
 
 /**
- * Whether a video clip and an audio clip are a natural pair of one source, linked with `sync` 0:
- * a playfield clip and gameplay audio of the play, a failure effect and the failure's audio, a
- * clip of a video element and the sound of that same element.
+ * `links` without the clips `gone`: a link left with fewer than two clips is dissolved (its last
+ * clip stays, unlinked).
  */
-export function isNaturalPair(video: Readonly<VideoClip>, audio: Readonly<AudioClip>): boolean {
-  switch (video.kind) {
-    case 'playfield':
-      return audio.kind === 'gameplayAudio' && audio.part === 'play';
-    case 'fail':
-      return audio.kind === 'gameplayAudio' && audio.part === 'fail';
-    case 'element':
-      return (
-        audio.kind === 'media' &&
-        audio.source.kind === 'element' &&
-        audio.source.elementId === video.elementId
-      );
-    case 'scene':
-    case 'background':
-      return false;
-  }
-}
-
-/** The offset of two linked clips: `origin(video) − origin(audio) − sync`, ms. */
-export function pairOffset(
-  video: Readonly<VideoClip>,
-  audio: Readonly<AudioClip>,
-  sync: number,
-  clockRate: number,
-): number {
-  return clipOrigin(video, clockRate) - clipOrigin(audio, clockRate) - sync;
-}
-
-/**
- * How far the link `linkId` is out of sync, ms (`origin(video) − origin(audio) − sync`): positive
- * when the video's content is late against the sound's. Less than half a frame either way is in
- * sync. Throws a `RangeError` when there is no such link or it names a missing clip.
- */
-export function linkOffset(timeline: Readonly<EditTimeline>, linkId: string): number {
-  const link = timeline.links.find((candidate) => candidate.id === linkId);
-  if (link === undefined) throw new RangeError(`No link ${linkId}`);
-  const { video, audio } = linkedClips(timeline, link);
-  return pairOffset(video, audio, link.sync, timeline.clockRate);
-}
-
-/** The two clips of `link`; throws a `RangeError` when one is missing or of the wrong side. */
-function linkedClips(
-  timeline: Readonly<EditTimeline>,
-  link: Readonly<Link>,
-): { video: VideoClip; audio: AudioClip } {
-  const places = clipPlaces(timeline);
-  const video = places.get(link.video);
-  const audio = places.get(link.audio);
-  if (video?.kind !== 'video' || audio?.kind !== 'audio') {
-    throw new RangeError(`Link ${link.id} does not join a video clip and an audio clip`);
-  }
-  return { video: video.clip, audio: audio.clip };
+export function withoutClips(links: readonly Link[], gone: ReadonlySet<string>): Link[] {
+  return links.flatMap((link) => {
+    const kept = link.clips.filter((id) => !gone.has(id));
+    if (kept.length === link.clips.length) return [link];
+    return kept.length < 2 ? [] : [{ ...link, clips: kept }];
+  });
 }
 
 /**
@@ -106,44 +36,41 @@ export function linkedPartners(
   const listed = new Set(ids);
   const partners = new Set<string>();
   for (const link of timeline.links) {
-    if (listed.has(link.video) && !listed.has(link.audio)) partners.add(link.audio);
-    if (listed.has(link.audio) && !listed.has(link.video)) partners.add(link.video);
+    if (!link.clips.some((clip) => listed.has(clip))) continue;
+    for (const clip of link.clips) if (!listed.has(clip)) partners.add(clip);
   }
   return partners;
 }
 
 /**
- * Whose fades follow a clip's. `partner`: the clip is in a link whose fades are linked, the pair
- * is in sync (offset under half a frame) and both clips start and end together (within half a
- * frame): setting one clip's fade sets the other's. `apart`: the link's fades are linked but the
- * pair is out of sync or of another length, so the clips' fades are separate for now. Null: the
- * clip is in no link, or its link's fades are not linked.
+ * Whose fades follow a clip's. `partner`: the clip is in a link whose fades are linked, and some
+ * other member starts and ends together with it (within half a frame): setting the clip's fade
+ * sets that member's (the `clips`). `apart`: the link's fades are linked but no member covers the
+ * same time, so the clip's fades are its own for now. Null: the clip is in no link, or its link's
+ * fades are not linked.
  */
-export type FadeLink = { kind: 'partner' | 'apart'; clip: string; link: string };
+export type FadeLink = { kind: 'partner' | 'apart'; clips: string[]; link: string };
 
-/** The `FadeLink` of clip `clipId`; `places` are the time line's (`clipPlaces`), built here when not given. */
+/** The `FadeLink` of clip `clipId`; `places` are the time line's (`clipPlaces`). */
 export function fadeLinkOf(
   timeline: Readonly<EditTimeline>,
   clipId: string,
   frameMs: number,
-  places: ReturnType<typeof clipPlaces> = clipPlaces(timeline),
+  places: ReadonlyMap<string, ClipPlace>,
 ): FadeLink | null {
-  const link = timeline.links.find(
-    (candidate) => candidate.video === clipId || candidate.audio === clipId,
-  );
-  if (link === undefined || !link.fadesLinked) return null;
-  const video = places.get(link.video);
-  const audio = places.get(link.audio);
-  if (video?.kind !== 'video' || audio?.kind !== 'audio') return null;
+  const link = linkOf(timeline, clipId);
+  const own = places.get(clipId)?.clip;
+  if (link === undefined || !link.fadesLinked || own === undefined) return null;
   const rate = timeline.clockRate;
   const half = frameMs / 2;
-  const together =
-    Math.abs(pairOffset(video.clip, audio.clip, link.sync, rate)) < half &&
-    Math.abs(video.clip.start - audio.clip.start) < half &&
-    Math.abs(clipEnd(video.clip, rate) - clipEnd(audio.clip, rate)) < half;
-  return {
-    kind: together ? 'partner' : 'apart',
-    clip: link.video === clipId ? link.audio : link.video,
-    link: link.id,
-  };
+  const clips = link.clips.filter((id) => {
+    const other = places.get(id)?.clip;
+    return (
+      id !== clipId &&
+      other !== undefined &&
+      Math.abs(own.start - other.start) < half &&
+      Math.abs(clipEnd(own, rate) - clipEnd(other, rate)) < half
+    );
+  });
+  return { kind: clips.length > 0 ? 'partner' : 'apart', clips, link: link.id };
 }

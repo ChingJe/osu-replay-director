@@ -11,7 +11,16 @@ import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import { playfieldTimeAt } from '../replay.ts';
-import { isLocked, partnerOf, placeOf, quoted, refuse, touch, trackLabel } from './draft.ts';
+import {
+  isLocked,
+  levelPartnersOf,
+  placeOf,
+  placesOf,
+  quoted,
+  refuse,
+  touch,
+  trackLabel,
+} from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import { inPointOf, slipClip, sourceRate } from './geometry.ts';
@@ -29,8 +38,9 @@ function valid<T>(field: string, check: () => T): T {
 }
 
 /**
- * Slips a clip's content to the in-point `to`: the clip stays; its partner's content moves the
- * same video time (so the pair stays in sync); `alone` leaves the partner, out of sync.
+ * Slips a clip's content to the in-point `to`: the clip stays; the content of the linked clips
+ * that cover the same time and have some moves the same video time, so they keep showing the same
+ * moment; `alone` leaves them.
  */
 function slip(draft: Draft, clipId: string, to: number, alone: boolean): string {
   const { clip } = touch(draft, clipId, 'own');
@@ -40,9 +50,13 @@ function slip(draft: Draft, clipId: string, to: number, alone: boolean): string 
   }
   const rate = draft.tl.clockRate;
   const video = (to - current) / sourceRate(clip, rate);
-  const partner = alone ? null : partnerOf(draft, clipId);
-  if (partner !== null) {
-    const other = touch(draft, partner.clip, 'partner').clip;
+  const partners = alone
+    ? []
+    : levelPartnersOf(draft, clipId).filter(
+        (id) => inPointOf(draft, placeOf(draft, id).clip) !== undefined,
+      );
+  for (const id of partners) {
+    const other = touch(draft, id, 'partner').clip;
     slipClip(draft, other, video * sourceRate(other, rate), 'partner');
   }
   slipClip(draft, clip, to - current, 'own');
@@ -50,10 +64,10 @@ function slip(draft: Draft, clipId: string, to: number, alone: boolean): string 
 }
 
 /**
- * Carries a clip's new fade over to its linked partner when the link's fades are linked and the
- * pair is in sync and level; the note (for the label) says so when the link's fades are linked but
- * the pair is not, and is empty otherwise. Refuses when the partner could not hold the same fade
- * beside its other one.
+ * Carries a clip's new fade over to the linked clips that start and end with it when the link's
+ * fades are linked; the note (for the label) says so when the link's fades are linked but no
+ * member covers the same time, and is empty otherwise. Refuses when a member could not hold the
+ * same fade beside its other one, or is on a locked track.
  */
 function followFade(
   draft: Draft,
@@ -61,25 +75,27 @@ function followFade(
   field: 'fadeInMs' | 'fadeOutMs',
   ms: number,
 ): string {
-  const joined = fadeLinkOf(draft.tl, clip.id, draft.ctx.frameMs);
+  const joined = fadeLinkOf(draft.tl, clip.id, draft.ctx.frameMs, placesOf(draft));
   if (joined === null) return '';
-  const partner = placeOf(draft, joined.clip).clip;
   if (joined.kind === 'apart') {
-    return ` (not linked: ${quoted(draft, partner)} is out of sync or has another length)`;
+    return ' (not linked: no linked clip starts and ends with it)';
   }
-  const place = placeOf(draft, partner.id);
-  if (isLocked(draft.tl, place.track)) {
-    refuse(
-      `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
-    );
+  for (const id of joined.clips) {
+    const partner = placeOf(draft, id).clip;
+    const place = placeOf(draft, id);
+    if (isLocked(draft.tl, place.track)) {
+      refuse(
+        `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
+      );
+    }
+    // The partner holds as much of the fade as fits beside its other one (it can be a little
+    // shorter, within half a frame).
+    const length = clipDuration(partner, draft.tl.clockRate);
+    const other = field === 'fadeInMs' ? partner.fadeOutMs : partner.fadeInMs;
+    const target = touch(draft, id, 'partner').clip;
+    target[field] = Math.min(ms, Math.max(0, length - other));
+    fitFades(target, length);
   }
-  // The partner holds as much of the fade as fits beside its other one (it can be a little
-  // shorter, within half a frame).
-  const length = clipDuration(partner, draft.tl.clockRate);
-  const other = field === 'fadeInMs' ? partner.fadeOutMs : partner.fadeInMs;
-  const target = touch(draft, partner.id, 'partner').clip;
-  target[field] = Math.min(ms, Math.max(0, length - other));
-  fitFades(target, length);
   return '';
 }
 

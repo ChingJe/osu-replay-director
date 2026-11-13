@@ -31,6 +31,7 @@ import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { CATEGORY_GROUPS, elementCategory, foldered } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
+import { withoutClips } from './links.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
 import { resolveAnchors, timelineStructure } from './preset-tracks.ts';
@@ -367,21 +368,14 @@ export function layLayoutPresetTracks(
   }
   settleTimelineTransitions(result);
   result.groups = [...result.groups, ...groups.map((entry) => entry.group)];
-  // A link keeps the `sync` it was saved with. The two sides are placed by their own anchors (and
-  // one may be moved to a gap), so their offset can differ from the one saved; `sync` is not
-  // worked out again, and the offset shows as the mark the user puts right with "Move into sync".
+  // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
+  // one may be unplaced); fewer than two of them and it is not made.
   for (const link of tracks.links) {
-    const video = rename.get(link.video);
-    const audio = rename.get(link.audio);
-    if (video === undefined || audio === undefined) continue;
-    if (!placedClips.has(video) || !placedClips.has(audio)) continue;
-    result.links.push({
-      id: fresh(link.id),
-      video,
-      audio,
-      sync: link.sync,
-      fadesLinked: link.fadesLinked,
-    });
+    const placed = link.clips
+      .map((id) => rename.get(id))
+      .filter((id): id is string => id !== undefined && placedClips.has(id));
+    if (placed.length < 2) continue;
+    result.links.push({ id: fresh(link.id), clips: placed.sort(), fadesLinked: link.fadesLinked });
   }
   result.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const problem = editTimelineProblem(result, { layout, assets: timelineAssets(result) });
@@ -404,7 +398,7 @@ export function withoutLayoutPresetTracks(timeline: Readonly<EditTimeline>): Edi
   }
   result.video = result.video.filter((track) => !gone.has(track.id));
   result.audio = result.audio.filter((track) => !gone.has(track.id));
-  result.links = result.links.filter((link) => !gone.has(link.video) && !gone.has(link.audio));
+  result.links = withoutClips(result.links, gone);
   const used = new Set(
     [...result.video, ...result.audio].flatMap((track) =>
       track.group === null ? [] : [track.group],
