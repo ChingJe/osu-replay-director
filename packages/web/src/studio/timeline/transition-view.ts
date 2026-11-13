@@ -24,7 +24,7 @@ export const TRANSITION_NAMES: Readonly<Record<TransitionKind, string>> = {
 };
 
 /** The short tag a block carries. */
-const TRANSITION_TAGS: Readonly<Record<TransitionKind, string>> = {
+export const TRANSITION_TAGS: Readonly<Record<TransitionKind, string>> = {
   crossDissolve: 'XD',
   dipToBlack: 'DIP',
 };

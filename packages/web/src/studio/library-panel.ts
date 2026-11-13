@@ -1,5 +1,5 @@
 /**
- * The studio's library, beside the monitor, in three tabs:
+ * The studio's library, beside the monitor, in four tabs:
  * - **Layouts**: the built-in presets and the user's layout presets, each a whole look in one
  *   click (see `layouts-tab.ts`).
  * - **Elements**: elements of the user's own (text, a picture, a video, a channel logo), and the
@@ -7,6 +7,7 @@
  *   on one adds it where the rules put it, a drag puts it on a track of the timeline.
  * - **Media**: the files the project uses (pictures, videos and sound files; a missing one is
  *   red), with buttons to add pictures, videos and sound files to the timeline.
+ * - **Transitions**: the transitions to drag onto a clip's edge or a cut (see `transitions-tab.ts`).
  */
 
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
@@ -24,13 +25,15 @@ import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { styleThumb } from './thumbs.ts';
 import { startLibraryDrag } from './timeline/library-drop.ts';
+import { transitionsTab } from './transitions-tab.ts';
 
-type Tab = 'layouts' | 'elements' | 'media';
+type Tab = 'layouts' | 'elements' | 'media' | 'transitions';
 
 const TABS: readonly { readonly value: Tab; readonly label: string }[] = [
   { value: 'layouts', label: 'Layouts' },
   { value: 'elements', label: 'Elements' },
   { value: 'media', label: 'Media' },
+  { value: 'transitions', label: 'Transitions' },
 ];
 
 export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
@@ -128,6 +131,7 @@ export class LibraryPanel {
     );
     if (this.tab === 'layouts') this.body.replaceChildren(...this.layouts.render());
     else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
+    else if (this.tab === 'transitions') this.body.replaceChildren(...transitionsTab());
     else this.body.replaceChildren(...this.media.render());
   }
 

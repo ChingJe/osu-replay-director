@@ -34,6 +34,39 @@
 .studio-addable .icon {
   color: var(--color-text-3);
 }
+/* A transition of the Transitions tab: a tag in the colour of its block on the timeline, and words. */
+.studio-transition {
+  align-items: start;
+  cursor: grab;
+}
+.studio-transition__tag {
+  font: var(--weight-semibold) 10px/1 var(--font-mono);
+}
+.studio-transition__tag[data-kind='crossDissolve'] {
+  background: color-mix(in srgb, var(--color-accent) 42%, #15161a);
+  border-color: var(--color-accent);
+}
+.studio-transition__tag[data-kind='dipToBlack'] {
+  background: #000;
+  border-color: #d7dae0;
+}
+.studio-transition__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.studio-transition__name {
+  color: var(--color-text);
+}
+.studio-transition__desc {
+  color: var(--color-text-3);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+.studio-transition__use {
+  color: var(--color-text-3);
+  font: var(--weight-medium) 10px/1 var(--font-mono);
+}
 
 .studio-layer {
   grid-template-columns: 22px 22px minmax(0, 1fr) auto;
