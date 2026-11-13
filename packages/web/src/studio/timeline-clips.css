@@ -215,7 +215,7 @@
 }
 .tl-transition--dip {
   --tr: #d7dae0;
-  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.78) 50%, transparent);
+  background: rgba(0, 0, 0, 0.6);
 }
 .tl-transition[data-plays='false'] {
   opacity: 0.4;
