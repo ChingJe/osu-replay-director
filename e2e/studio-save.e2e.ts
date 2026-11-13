@@ -55,9 +55,9 @@ async function hasFile(): Promise<boolean> {
   return id !== null && (await invoke(page, 'projects.get', { id })).status === 'ok';
 }
 
-/** Deletes the first scene clip of the main track: an edit of the project. */
+/** Deletes the first scene clip of the cards track: an edit of the project. */
 async function edit(): Promise<void> {
-  await page.locator('[data-lane="main"] [data-kind="scene"]').first().click();
+  await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
   await page.keyboard.press('Delete');
 }
 

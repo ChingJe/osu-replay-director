@@ -51,7 +51,7 @@ async function inspectorShowsSelection(): Promise<void> {
 
 /** Selects a scene clip of the main track; the inspector shows it then. */
 async function selectClip(): Promise<void> {
-  await page.locator('[data-lane="main"] [data-kind="scene"]').first().click();
+  await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
   await inspectorShowsSelection();
 }
 
@@ -89,9 +89,9 @@ describe('clicking on nothing', () => {
         : { x: stage.x + stage.width / 2, y: stage.y + 6 };
     await page.mouse.click(black.x, black.y);
     await inspectorShows('project');
-    expect(await page.locator('[data-lane="main"] [data-clip][aria-selected="true"]').count()).toBe(
-      0,
-    );
+    expect(
+      await page.locator('[data-lane="cards"] [data-clip][aria-selected="true"]').count(),
+    ).toBe(0);
   });
 
   it('keeps the selection when the press on the black is dragged, or Ctrl is held', async () => {
@@ -192,10 +192,10 @@ describe('Esc in the studio', () => {
 describe('a gap', () => {
   it('is empty space for a single press, and "Empty space" for a double press', async () => {
     // The first card deleted leaves a gap before the second.
-    await page.locator('[data-lane="main"] [data-kind="scene"]').first().click();
+    await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
     await page.keyboard.press('Delete');
-    await page.waitForSelector('[data-lane="main"] [data-gap]');
-    const gap = page.locator('[data-lane="main"] [data-gap]').first();
+    await page.waitForSelector('[data-lane="cards"] [data-gap]');
+    const gap = page.locator('[data-lane="cards"] [data-gap]').first();
     await gap.click();
     await inspectorShows('project');
     // Not a third press of the same place in a row: the pause is the point.

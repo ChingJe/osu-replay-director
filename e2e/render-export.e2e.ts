@@ -514,7 +514,7 @@ describeWithFfmpeg('Exporting real videos', () => {
       );
       const toX = ruler.x + (play.start + (time - play.inPoint)) * scale;
       for (const [lane, kind] of [
-        ['main', 'gameplay'],
+        ['playfield', 'playfield'],
         ['background', 'background'],
       ] as const) {
         const handle = (await page
@@ -530,7 +530,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     await trimEdge('start', 1500);
     await trimEdge('end', 4500);
     // The time before the trimmed clips is closed up, so that the video is the clip alone.
-    for (const lane of ['main', 'background']) {
+    for (const lane of ['playfield', 'background']) {
       await page.locator(`[data-lane="${lane}"] [data-gap]`).first().dblclick();
       await page.keyboard.press('Delete');
       await page.waitForFunction(

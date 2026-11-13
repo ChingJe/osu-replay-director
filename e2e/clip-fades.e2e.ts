@@ -34,10 +34,10 @@ async function shot(name: string): Promise<void> {
   });
 }
 
-/** The play on the main track and the game sound linked to it, in a saved time line. */
+/** The playfield and the game sound linked to it, in a saved time line. */
 function pair(timeline: EditTimeline): { video: PlayfieldClip; audio: AudioClip } {
   const video = timeline.video
-    .find((track) => track.id === 'main')!
+    .find((track) => track.id === 'playfield')!
     .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   const link = timeline.links.find((entry) => entry.video === video.id)!;
   const audio = timeline.audio
@@ -199,7 +199,7 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
       (project) => {
         project.inOut = { in: from, out: from + 3000 };
         // The fades the tests before made are taken off, and the link's fades linked again.
-        const main = project.timeline.video.find((track) => track.id === 'main')!;
+        const main = project.timeline.video.find((track) => track.id === 'playfield')!;
         const play = main.clips.find((clip) => clip.kind === 'playfield')!;
         const link = project.timeline.links.find((entry) => entry.video === play.id)!;
         for (const clip of [play, ...project.timeline.audio.flatMap((track) => track.clips)]) {

@@ -72,16 +72,22 @@ export function longPlayFacts(clockRate: number, failTime: number | null = null)
   };
 }
 
+/** The cards and the play (and its failure effect) of `timeline`, in the order of the video. */
+export function structureClipsOf(timeline: Readonly<EditTimeline>): VideoClip[] {
+  return timeline.video
+    .filter((track) => track.id === 'playfield' || track.id === 'cards')
+    .flatMap((track) => track.clips)
+    .sort((a, b) => a.start - b.start);
+}
+
 /**
- * The clips of the main track of `timeline` as the former program had them (scene cards, the
- * kept parts of the play, the failure effect), for the tests that look for what is where in the
- * video.
+ * The cards, the kept parts of the play and the failure effect of `timeline` as the former program
+ * had them, for the tests that look for what is where in the video.
  */
 export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] {
-  const main = timeline.video.find((track) => track.id === 'main');
   const clips: ProgramClip[] = [];
   let segment = 0;
-  for (const clip of main?.clips ?? []) {
+  for (const clip of structureClipsOf(timeline)) {
     switch (clip.kind) {
       case 'scene':
         clips.push({
@@ -124,15 +130,15 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
 export interface RelayoutOptions {
   /** The play's facts, when the job is for another play than its time line is (the time line is then made new). */
   facts?: PlayFacts;
-  /** Rules over those the job's main track shows (for example results the job has none of). */
+  /** Rules over those the job's cards show (for example results the job has none of). */
   rules?: Partial<TimelineRules>;
 }
 
 /**
  * `job` with its layout changed by `change`, and the element tracks (their clips, sounds, folders
  * and links) made again for the new layout over the same cards and play. For a job whose time line
- * has one play clip: the cards and the failure are read from the main track, which must come out
- * the same (in time) when made again. With `options.facts` the whole time line is made new.
+ * has one play clip: the cards and the failure are read from its playfield and cards tracks, which
+ * must come out the same (in time) when made again. With `options.facts` the whole time line is made new.
  */
 export function withLayout(
   job: Readonly<ExportJob>,
@@ -142,16 +148,16 @@ export function withLayout(
   const copy = structuredClone(job) as ExportJob;
   change(copy.look.layout);
   const old = copy.timeline;
-  const main = old.video.find((track) => track.id === 'main');
-  if (main === undefined) throw new Error('The time line has no main track');
-  const plays = main.clips.filter((clip) => clip.kind === 'playfield');
+  const structure = structureClipsOf(old);
+  if (structure.length === 0) throw new Error('The time line has no playfield or cards');
+  const plays = structure.filter((clip) => clip.kind === 'playfield');
   const play = plays[0];
   if (plays.length !== 1 || play?.kind !== 'playfield') {
     throw new Error('Only a time line with one play clip can be laid out again');
   }
-  const fail = main.clips.find((clip) => clip.kind === 'fail');
+  const fail = structure.find((clip) => clip.kind === 'fail');
   const card = (scene: string): { enabled: boolean; duration: number } => {
-    const clip = main.clips.find((entry) => entry.kind === 'scene' && entry.scene === scene);
+    const clip = structure.find((entry) => entry.kind === 'scene' && entry.scene === scene);
     return clip?.kind === 'scene'
       ? { enabled: true, duration: clip.duration }
       : { enabled: false, duration: 5000 };
@@ -195,9 +201,8 @@ export function withLayout(
     (clips ?? []).map(
       (clip) => `${clip.kind}@${clip.start.toFixed(3)}-${clipEnd(clip, old.clockRate).toFixed(3)}`,
     );
-  const freshMain = fresh.video.find((track) => track.id === 'main');
-  if (spans(freshMain?.clips).join() !== spans(main.clips).join()) {
-    throw new Error('The main track could not be made again from its own clips');
+  if (spans(structureClipsOf(fresh)).join() !== spans(structure).join()) {
+    throw new Error('The cards and the play could not be made again from their own clips');
   }
   const structural = (id: string): boolean => !id.startsWith('element-');
   copy.timeline = {

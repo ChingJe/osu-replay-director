@@ -160,14 +160,13 @@ export function quickJob(job: ExportJob, folder: string, name: string): ExportJo
 }
 
 /**
- * Selects the element `id` as a user does from the timeline: its clip is clicked, then "Select
- * the element" in the clip's panel; resolves once the monitor shows its box.
+ * Clicks the first clip of the element `id` on the timeline, opening the groups its track is in
+ * first: the skin's and the widgets' groups start collapsed, so their member tracks are opened.
+ * One closed group is looked for and pressed in the page in one step: the timeline draws its rows
+ * again as a group opens, so a button counted a moment ago may already be gone.
  */
-export async function selectElement(page: Page, id: string): Promise<void> {
+export async function clickClipOfElement(page: Page, id: string): Promise<void> {
   const clip = page.locator(`[data-clip][data-element="${id}"]`).first();
-  // The skin's and the widgets' groups start collapsed: their member tracks are opened first. One
-  // closed group is looked for and pressed in the page in one step: the timeline draws its rows
-  // again as a group opens, so a button counted a moment ago may already be gone.
   for (let tries = 0; tries < 100 && (await clip.count()) === 0; tries++) {
     const pressed = await page.evaluate(() => {
       const button = document.querySelector<HTMLElement>(
@@ -185,6 +184,14 @@ export async function selectElement(page: Page, id: string): Promise<void> {
     );
   }
   await clip.click();
+}
+
+/**
+ * Selects the element `id` as a user does from the timeline: its clip is clicked, then "Select
+ * the element" in the clip's panel; resolves once the monitor shows its box.
+ */
+export async function selectElement(page: Page, id: string): Promise<void> {
+  await clickClipOfElement(page, id);
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="selection"]:not([hidden])');
   // The panel of the element is drawn on the next frame.

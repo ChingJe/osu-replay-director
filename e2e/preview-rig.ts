@@ -157,7 +157,7 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
 /** The play's facts as the saved time line says them. */
 export function factsOf(timeline: EditTimeline): PlayFacts {
   const play = timeline.video
-    .find((track) => track.id === 'main')!
+    .find((track) => track.id === 'playfield')!
     .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   return {
     play: {
@@ -196,7 +196,7 @@ export function scenarioTimeline(
   };
   const play = () =>
     timeline.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.filter((clip) => clip.kind === 'playfield');
   const start = play()[0]!.start;
   run({ op: 'split', clips: [play()[0]!.id], at: start + 3000, alone: false });
@@ -205,7 +205,7 @@ export function scenarioTimeline(
   run({ op: 'split', clips: [play()[3]!.id], at: start + 12_500, alone: false });
   // The part between 10 s and 12.5 s is cut out.
   run({ op: 'rippleDelete', clips: [play()[3]!.id], alone: false });
-  // A play of its own in a group of two tracks, above the main track.
+  // A play of its own in a group of two tracks, over every other track.
   const tracks = timeline.video.length;
   run({ op: 'addTrack', kind: 'video', index: tracks, group: null });
   run({ op: 'addTrack', kind: 'video', index: tracks + 1, group: null });
@@ -239,7 +239,7 @@ export function scenarioTimeline(
 /** The video time of the first frame of the play of `timeline`. */
 export function playStart(timeline: EditTimeline): number {
   return timeline.video
-    .find((track) => track.id === 'main')!
+    .find((track) => track.id === 'playfield')!
     .clips.find((clip) => clip.kind === 'playfield')!.start;
 }
 

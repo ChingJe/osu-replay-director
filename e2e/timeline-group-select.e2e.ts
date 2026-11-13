@@ -168,7 +168,7 @@ describe('several group rows selected', () => {
     await selectBoth();
     const card = await page.locator('[data-clip="player-card"]').first().boundingBox();
     const music = (await page.locator('[data-lane="card-music"]').boundingBox())!;
-    const main = (await page.locator('[data-lane="main"]').boundingBox())!;
+    const main = (await page.locator('[data-lane="cards"]').boundingBox())!;
     await page.keyboard.down('Shift');
     await page.mouse.move(card!.x + 30, music.y + music.height / 2);
     await page.mouse.down();

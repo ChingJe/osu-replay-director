@@ -106,13 +106,13 @@ async function selectLayer(id: string): Promise<void> {
   await selectElement(page, id);
 }
 
-/** The play's clip on the main track: where it is in the video and which beatmap time it shows. */
+/** The play's clip on the playfield track: where it is in the video and which beatmap time it shows. */
 async function mainPlay(): Promise<{ start: number; inPoint: number; clockRate: number }> {
   const { timeline } = await savedProject();
   const clip = timeline.video
-    .find((track) => track.id === 'main')!
+    .find((track) => track.id === 'playfield')!
     .clips.find((entry) => entry.kind === 'playfield');
-  if (clip?.kind !== 'playfield') throw new Error('The main track has no play');
+  if (clip?.kind !== 'playfield') throw new Error('The playfield track has no play');
   return { start: clip.start, inPoint: clip.inPoint, clockRate: timeline.clockRate };
 }
 
@@ -136,9 +136,9 @@ async function seek(time: number): Promise<void> {
   await waitForPlayback(page, (state) => !state.playing && Math.abs(state.time - time) < 150);
 }
 
-/** How many clips of the main track are gameplay. */
+/** How many playfield clips the playfield track has. */
 const mainPlays = (): Promise<number> =>
-  page.locator('[data-lane="main"] [data-kind="playfield"]').count();
+  page.locator('[data-lane="playfield"] [data-kind="playfield"]').count();
 
 beforeAll(async () => {
   launched = await launchApp(undefined, () => ({ ORD_TEST_EXPORT_WORKER: '1' }));
@@ -191,7 +191,7 @@ describe('the studio', () => {
     ).toBe(true);
     // The program: the intro cards, the whole play and the results.
     expect(await mainPlays()).toBe(1);
-    expect(await page.locator('[data-lane="main"] [data-kind="scene"]').count()).toBe(3);
+    expect(await page.locator('[data-lane="cards"] [data-kind="scene"]').count()).toBe(3);
     await shot('studio-open');
     await page.click('[data-player="studio"]');
     await page.waitForSelector('.playback:not([data-studio])');
@@ -354,16 +354,18 @@ describe('the studio', () => {
     await seek(10_000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 2,
     );
-    await page.locator('[data-lane="main"] [data-kind="playfield"]').nth(1).click();
+    await page.locator('[data-lane="playfield"] [data-kind="playfield"]').nth(1).click();
     await seek(30_000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 3,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 3,
     );
     // Trim the middle clip's end back to the break's start, from its edge on the timeline.
-    const middle = page.locator('[data-lane="main"] [data-kind="playfield"]').nth(1);
+    const middle = page.locator('[data-lane="playfield"] [data-kind="playfield"]').nth(1);
     const edge = (await middle.locator('[data-edge="end"]').boundingBox())!;
     const to = await rulerPoint(17_000);
     await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
@@ -371,23 +373,24 @@ describe('the studio', () => {
     await page.mouse.move(to.x, edge.y + edge.height / 2, { steps: 8 });
     await page.mouse.up();
     let plays = (await savedProject()).timeline.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.filter((clip) => clip.kind === 'playfield');
     expect(plays.map((clip) => (clip.kind === 'playfield' ? clip.outPoint : 0))[1]).toBeCloseTo(
       17_000,
       -3,
     );
     // The last clip, deleted: its time stays empty.
-    await page.locator('[data-lane="main"] [data-kind="playfield"]').nth(2).click();
+    await page.locator('[data-lane="playfield"] [data-kind="playfield"]').nth(2).click();
     await page.keyboard.press('Delete');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 2,
     );
     plays = (await savedProject()).timeline.video
-      .find((track) => track.id === 'main')!
+      .find((track) => track.id === 'playfield')!
       .clips.filter((clip) => clip.kind === 'playfield');
     expect(plays).toHaveLength(2);
-    expect(await page.locator('[data-lane="main"] [data-gap]').count()).toBeGreaterThan(0);
+    expect(await page.locator('[data-lane="playfield"] [data-gap]').count()).toBeGreaterThan(0);
     await shot('studio-timeline');
     const job = await exportedJob();
     const gameplay = job.timeline.video
@@ -404,16 +407,19 @@ describe('the studio', () => {
   it('undoes and redoes with Ctrl+Z and Ctrl+Shift+Z, and the export follows', async () => {
     await page.keyboard.press('Control+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 3,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 3,
     );
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 2,
     );
     // Back past the delete, the trim and both splits.
     for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 1,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 1,
     );
     const job = await exportedJob();
     const kept = job.timeline.video

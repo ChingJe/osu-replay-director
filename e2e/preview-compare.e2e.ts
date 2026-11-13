@@ -27,6 +27,7 @@ import {
 import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { saveShot } from './shots.ts';
 
 /** The time the page is given to notice a file that is gone, after its window gets the focus. */
 const FOCUS_REFRESH_MS = 2000;
@@ -44,11 +45,11 @@ async function blurOn(app: LaunchedApp): Promise<void> {
   await app.page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
 }
 
-/** The scene clips of the main track, by scene. */
+/** The scene clips of the cards track, by scene. */
 function scenesOf(timeline: EditTimeline): Map<string, { start: number; duration: number }> {
   const found = new Map<string, { start: number; duration: number }>();
-  const main = timeline.video.find((track) => track.id === 'main')!;
-  for (const clip of main.clips) {
+  const cards = timeline.video.find((track) => track.id === 'cards')!;
+  for (const clip of cards.clips) {
     if (clip.kind === 'scene')
       found.set(clip.scene, { start: clip.start, duration: clip.duration });
   }
@@ -143,8 +144,8 @@ describe('the preview of a clip that fades', () => {
       false,
       () => undefined,
       (project) => {
-        const main = project.timeline.video.find((track) => track.id === 'main')!;
-        main.clips.find((clip) => clip.kind === 'playfield')!.fadeInMs = 1000;
+        const play = project.timeline.video.find((track) => track.id === 'playfield')!;
+        play.clips.find((clip) => clip.kind === 'playfield')!.fadeInMs = 1000;
         // The beatmap's picture is a clip of its own and does not fade with the play: it is left
         // out, so that how dim the picture is while it fades is the play's own.
         project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
@@ -362,5 +363,71 @@ describe('a hidden track', () => {
     expect(bounds.top).toBeGreaterThanOrEqual(area.top);
     expect(bounds.right).toBeLessThanOrEqual(area.right);
     expect(bounds.bottom).toBeLessThanOrEqual(area.bottom);
+  }, 900_000);
+
+  it('takes away only the playfield when its track is hidden: the HUD and the background stay', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const from = onFrameGrid(playStart(timeline) + 1000);
+    const comparison: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'the HUD without its playfield', at: 1000 }],
+    };
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.timeline.video.find((track) => track.id === 'playfield')!.hidden = true;
+        project.inOut = { in: from, out: from + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    // The HUD is drawn: its elements have boxes in the frame on show.
+    const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
+    for (const id of ['score', 'accuracy', 'combo']) expect(rects[id], id).toBeDefined();
+    // The picture is not black: the beatmap's background is under the HUD.
+    expect(await previewLevel(page, from + 1000)).toBeGreaterThan(5);
+    await saveShot(page, 'preview-playfield-hidden-hud-stays');
+    // The export draws the playfield, the preview does not; the frames differ there and the
+    // difference is not the whole frame (the background and the HUD are the same in both).
+    const { unequal, differing } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toHaveLength(1);
+    const bounds = differing[0]!.bounds!;
+    expect(bounds).not.toBeNull();
+    expect(bounds.right - bounds.left).toBeLessThan(1920);
+  }, 900_000);
+
+  it('draws the cards over black when the Background track is hidden', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const cardAt = 2500;
+    const comparison: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'a card without its background', at: 1000 }],
+    };
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.timeline.video.find((track) => track.id === 'background')!.hidden = true;
+        project.inOut = { in: 1500, out: 1500 + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const hiddenLevel = await previewLevel(page, cardAt);
+    await saveShot(page, 'preview-background-hidden-card-on-black');
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.inOut = { in: 1500, out: 1500 + comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const shownLevel = await previewLevel(page, cardAt);
+    // The card is transparent: with the picture hidden what is left is the card on black.
+    expect(hiddenLevel).toBeLessThan(shownLevel);
+    expect(timeline.video.find((track) => track.id === 'cards')!.clips.length).toBeGreaterThan(0);
   }, 900_000);
 });

@@ -48,10 +48,10 @@ afterAll(async () => {
 
 describe('the keyframe rows of a clip', () => {
   it('opens the five property rows under a track and adds a keyframe at the playhead', async () => {
-    await page.click('[data-track="main"] [data-act="keys"]');
+    await page.click('[data-track="playfield"] [data-act="keys"]');
     for (const property of ['position', 'scale', 'rotation', 'opacity', 'crop']) {
       await page.waitForSelector(
-        `[data-row="keys"][data-key-of="main"][data-key-prop="${property}"]`,
+        `[data-row="keys"][data-key-of="playfield"][data-key-prop="${property}"]`,
       );
     }
     // The playhead goes to a fixed place on the playfield clip, half a second in (where the Auto
@@ -360,17 +360,21 @@ describe('the keyframe rows of a group', () => {
 
 describe('the track list with keyframe rows open', () => {
   it('dims a dragged track’s keyframe rows with it and puts the insertion line under the rows of what is above', async () => {
-    if ((await page.locator('[data-row="keys"][data-key-of="main"]').count()) === 0) {
-      await page.click('[data-track="main"] [data-act="keys"]');
+    if ((await page.locator('[data-row="keys"][data-key-of="playfield"]').count()) === 0) {
+      await page.click('[data-track="playfield"] [data-act="keys"]');
     }
-    await page.waitForSelector('[data-row="keys"][data-key-of="main"][data-key-prop="crop"]');
+    await page.waitForSelector('[data-row="keys"][data-key-of="playfield"][data-key-prop="crop"]');
     // Dragging the track: its five keyframe rows dim with it.
-    const grip = (await page.locator('[data-track="main"] [data-grip="track"]').boundingBox())!;
+    const grip = (await page
+      .locator('[data-track="playfield"] [data-grip="track"]')
+      .boundingBox())!;
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
     await page.mouse.move(grip.x + grip.width / 2, grip.y - 30, { steps: 6 });
     expect(
-      await page.locator('[data-row="keys"][data-key-of="main"][data-dragging="true"]').count(),
+      await page
+        .locator('[data-row="keys"][data-key-of="playfield"][data-dragging="true"]')
+        .count(),
     ).toBe(5);
     await page.keyboard.press('Escape');
     await page.mouse.up();
@@ -381,7 +385,7 @@ describe('the track list with keyframe rows open', () => {
       .locator(`[data-group-head="${group.id}"] [data-grip="group"]`)
       .boundingBox())!;
     const crop = (await page
-      .locator('[data-row="keys"][data-key-of="main"][data-key-prop="crop"]')
+      .locator('[data-row="keys"][data-key-of="playfield"][data-key-prop="crop"]')
       .boundingBox())!;
     await page.mouse.move(groupGrip.x + groupGrip.width / 2, groupGrip.y + groupGrip.height / 2);
     await page.mouse.down();

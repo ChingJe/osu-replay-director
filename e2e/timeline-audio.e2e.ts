@@ -289,9 +289,9 @@ describe('a long sound file', () => {
     const began = await page.evaluate(() => performance.now());
     // While it is made, the timeline answers: a track's keyframe rows open at once.
     const state = await page.getAttribute(strip, 'data-wave');
-    await page.click('[data-track="main"] [data-act="keys"]');
+    await page.click('[data-track="playfield"] [data-act="keys"]');
     await page.waitForSelector('[data-row="keys"][data-key-prop="crop"]', { timeout: 10_000 });
-    await page.click('[data-track="main"] [data-act="keys"]');
+    await page.click('[data-track="playfield"] [data-act="keys"]');
     await page.waitForSelector(`${strip}[data-wave="ready"]`, { timeout: 90_000 });
     const ended = await page.evaluate(() => performance.now());
     // Nothing held the page for long between the start of the work and its end.

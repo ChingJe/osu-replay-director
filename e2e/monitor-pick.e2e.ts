@@ -545,7 +545,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await seekVideo(play.start + 2000);
     await page.keyboard.press('Control+KeyK');
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-lane="main"] [data-kind="playfield"]').length === 2,
+      () =>
+        document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 2,
     );
     const halves = (await clips()).filter((clip) => clip.kind === 'playfield');
     const right = halves.sort((a, b) => a.start - b.start)[1]!;

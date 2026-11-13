@@ -177,8 +177,8 @@ describeWithLocalData(
 
     beforeAll(async () => {
       real = await openReal(await failedReplay(), (project) => {
-        const main = project.timeline.video.find((track) => track.id === 'main')!;
-        const fail = main.clips.find((clip) => clip.kind === 'fail');
+        const play = project.timeline.video.find((track) => track.id === 'playfield')!;
+        const fail = play.clips.find((clip) => clip.kind === 'fail');
         if (fail === undefined) throw new Error('The failed play has no failure effect');
         // The span begins a second before the effect.
         start = onFrameGrid(fail.start - 1000);

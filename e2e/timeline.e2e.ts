@@ -173,10 +173,10 @@ describe('the timeline', () => {
     await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('KeyC');
     expect(await page.getAttribute('[data-studio="timeline"]', 'data-tool')).toBe('razor');
-    const before = (await saved()).video.find((t) => t.id === 'main')!.clips.length;
+    const before = (await saved()).video.find((t) => t.id === 'playfield')!.clips.length;
     await page.locator('[data-clip="playfield-1"]').click();
     await page.waitForFunction(
-      (n) => document.querySelectorAll('[data-lane="main"] .tl-clip').length > n,
+      (n) => document.querySelectorAll('[data-lane="playfield"] .tl-clip').length > n,
       before,
     );
     await page.keyboard.press('KeyV');
@@ -345,7 +345,7 @@ describe('the timeline', () => {
   });
 
   it('keeps typing in the name field when it is clicked, and an unchanged name is no edit', async () => {
-    const head = page.locator('.tl-head--track[data-track="main"]');
+    const head = page.locator('.tl-head--track[data-track="playfield"]');
     await head.locator('.tl-name').dblclick();
     const input = page.locator('input.tl-rename');
     await input.waitFor();

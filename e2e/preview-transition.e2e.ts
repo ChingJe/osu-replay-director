@@ -66,8 +66,10 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
     );
     await waitForPreview(page, (now) => now.ready && now.exact, EXACT_WAIT);
     const timeline = (await savedProject(page)).project.timeline;
-    const main = timeline.video.find((track) => track.id === 'main')!;
-    const cut = main.clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!.start;
+    const cards = timeline.video.find((track) => track.id === 'cards')!;
+    const cut = cards.clips.find(
+      (clip) => clip.kind === 'scene' && clip.scene === 'results',
+    )!.start;
     const from = onFrameGrid(cut - LEAD_MS);
     // Longer than the time before the data is asked for and the views are made.
     await page.waitForTimeout(8000);

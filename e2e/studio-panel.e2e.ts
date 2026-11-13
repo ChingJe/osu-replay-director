@@ -7,7 +7,7 @@
 // keyframes, group and link stay). Screenshots go to test-results/e2e.
 import { copyFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Animated, AudioClip, EditTimeline } from '@ord/core/edit';
+import type { Animated, AudioClip, EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
@@ -17,7 +17,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { clickClipOfElement, openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -222,6 +222,21 @@ describe('the property panel', () => {
     await shot('panel-clip-keys');
   });
 
+  it('lists a track for each layer, bottom to top, and has no Main track', async () => {
+    const ids = (await savedTimeline(page)).video.map((track) => track.id);
+    expect(ids).not.toContain('main');
+    expect(ids.slice(0, 2)).toEqual(['background', 'playfield']);
+    expect(ids.at(-1)).toBe('cards');
+    // The lanes are drawn from the top: the cards, the HUD, the playfield, the background.
+    const lanes = await page.$$eval('[data-lane]', (nodes) =>
+      nodes.map((node) => (node as HTMLElement).dataset.lane!),
+    );
+    expect(lanes.indexOf('cards')).toBeLessThan(lanes.indexOf('playfield'));
+    expect(lanes.indexOf('playfield')).toBeLessThan(lanes.indexOf('background'));
+    expect(lanes).not.toContain('main');
+    await shot('timeline-tracks-no-main');
+  });
+
   it('shows a background clip with its dim and blur, and sets them as one step each', async () => {
     // The Background track runs under the cards and the gameplay, a clip under each scene.
     const tracks = (await savedTimeline(page)).video;
@@ -266,6 +281,55 @@ describe('the property panel', () => {
         (document.querySelector('[data-field="background-dim"]') as HTMLInputElement).value ===
         '70',
     );
+    // The play's clip is selected again, as the tests before left it.
+    await page.locator('[data-clip="playfield-1"]').click();
+  });
+
+  it('shows a HUD clip with the range of the replay it reads, slips it and shows the result instead', async () => {
+    const clipOf = (timeline: EditTimeline, element: string): ElementClip =>
+      timeline.video
+        .flatMap((track) => track.clips)
+        .find(
+          (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === element,
+        )!;
+    const before = clipOf(await savedTimeline(page), 'score');
+    expect(before.replay).not.toBeNull();
+    await clickClipOfElement(page, 'score');
+    await page.waitForSelector('[data-field="clip-in-point"]');
+    // The clip reads the replay from where the playfield is, as the playfield's own row says.
+    expect(await page.inputValue('[data-field="clip-in-point"]')).toBe(
+      String(before.replay!.inPoint / 1000),
+    );
+    expect(await page.textContent('[data-select="clip-source"] .select__btn')).toContain('Replay');
+    expect(await page.textContent('[data-studio="inspector"]')).toMatch(
+      /Shows \d+:\d\d\.\d – \d+:\d\d\.\d of the replay/,
+    );
+    await shot('panel-hud-clip-replay');
+    // A slip: the clip stays, the replay under it moves half a second on.
+    const input = page.locator('[data-field="clip-in-point"]');
+    await input.fill(String((before.replay!.inPoint + 500) / 1000));
+    await input.press('Enter');
+    const slipped = clipOf(
+      await savedWhen(
+        page,
+        (t) => clipOf(t, 'score').replay?.inPoint === before.replay!.inPoint + 500,
+      ),
+      'score',
+    );
+    expect([slipped.start, slipped.duration]).toEqual([before.start, before.duration]);
+    // One step of the history: undone, the range is back.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => clipOf(t, 'score').replay?.inPoint === before.replay!.inPoint);
+    // The result instead of the replay: the range row goes.
+    await page.click('[data-select="clip-source"] .select__btn');
+    await page.click('[data-select="clip-source"] [data-value="result"]');
+    await savedWhen(page, (t) => clipOf(t, 'score').replay === null);
+    await page.waitForFunction(
+      () => document.querySelector('[data-field="clip-in-point"]') === null,
+    );
+    await shot('panel-hud-clip-result');
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => clipOf(t, 'score').replay !== null);
     // The play's clip is selected again, as the tests before left it.
     await page.locator('[data-clip="playfield-1"]').click();
   });

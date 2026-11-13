@@ -85,7 +85,7 @@ describe('the box dragged from empty space', () => {
     const card = await clipBox('player-card');
     const second = await clipBox('beatmap-card');
     const music = await laneBox('card-music');
-    const main = await laneBox('main');
+    const main = await laneBox('cards');
     // From empty space in the music lane under the first card to the middle of the second one.
     await drag(
       { x: card.x + card.width / 2, y: music.y + music.height / 2 },
@@ -97,7 +97,7 @@ describe('the box dragged from empty space', () => {
     await shot('timeline-marquee-drag');
     await page.mouse.up();
     expect(await page.locator('.tl-marquee').count()).toBe(0);
-    // The Background lane lies between the music lane and the main one: its two clips are touched.
+    // The Background lane lies between the music lane and the cards one: its two clips are touched.
     expect((await selected()).sort()).toEqual([
       'background-beatmap-card',
       'background-player-card',
@@ -135,7 +135,7 @@ describe('the box dragged from empty space', () => {
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
     const results = await clipBox('results');
     const audio = await laneBox('gameplay-audio');
-    const main = await laneBox('main');
+    const main = await laneBox('cards');
     // From empty space under the results (the play's sound ends where they begin) up into it.
     await drag(
       { x: results.x + 30, y: audio.y + audio.height / 2 },
@@ -151,7 +151,7 @@ describe('the box dragged from empty space', () => {
   it('toggles with Ctrl: a selected clip it touches leaves the selection', async () => {
     const results = await clipBox('results');
     const audio = await laneBox('gameplay-audio');
-    const main = await laneBox('main');
+    const main = await laneBox('cards');
     await drag(
       { x: results.x + 30, y: audio.y + audio.height / 2 },
       { x: results.x + 60, y: main.y + main.height / 2 },
@@ -204,7 +204,7 @@ describe('the box dragged from empty space', () => {
     expect(await selected()).toEqual(['player-card']);
     const second = await clipBox('beatmap-card');
     const music = await laneBox('card-music');
-    const main = await laneBox('main');
+    const main = await laneBox('cards');
     await drag(
       { x: second.x + 20, y: music.y + music.height / 2 },
       { x: second.x + 60, y: main.y + main.height / 2 },
@@ -225,7 +225,7 @@ describe('the box dragged from empty space', () => {
       node.scrollLeft = 0;
     });
     const area = (await scroller.boundingBox())!;
-    const main = await laneBox('main');
+    const main = await laneBox('cards');
     const music = await laneBox('card-music');
     const start = { x: area.x + 260, y: music.y + music.height / 2 };
     await page.mouse.move(start.x, start.y);

@@ -85,7 +85,7 @@ afterAll(async () => {
 /** A copy of the job with `plays` more plays in the corners: each a playfield clip of its own track, shrunk and moved. */
 function withPlays(job: ExportJob, plays: number): ExportJob {
   const copy = structuredClone(job);
-  const main = copy.timeline.video.find((track) => track.id === 'main')!;
+  const main = copy.timeline.video.find((track) => track.id === 'playfield')!;
   const gameplay = main.clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
   for (let k = 0; k < plays; k++) {
     const track: VideoTrack = {
@@ -170,8 +170,8 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     expect(part).toEqual(whole.slice(from, to));
     // The audio of the range is a cut of the whole's (a different mix: its ends fade).
     expect(await mixedAudioHash(page, item)).not.toBe(await mixedAudioHash(page, wholeItem));
-    // From inside the result card, where the elements that follow the main track read the result
-    // instead of the play (their run began earlier: the warm-up has to reach back to it).
+    // From inside the result card, where the elements that read the result
+    // instead of the replay (their run began earlier: the warm-up has to reach back to it).
     const cardFrom = Math.round((1500 + 3000) / FRAME_MS) + 15;
     expect(whole.length).toBeGreaterThan(cardFrom + 10);
     const card = await runExport(
@@ -203,6 +203,56 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     expect(render.errors).toEqual([]);
   });
 
+  it('draws a HUD clip out of step with the playfield at its own replay time', async () => {
+    // Only the score is drawn (on the beatmap's picture): its picture is what its replay time says.
+    const scoreOnly = (job: ExportJob): ExportJob => {
+      const copy = structuredClone(job);
+      for (const track of copy.timeline.video) {
+        const isScore = track.clips.some(
+          (clip) => clip.kind === 'element' && clip.elementId === 'score',
+        );
+        if (!isScore && track.id !== 'background') track.disabled = true;
+      }
+      return copy;
+    };
+    const plain = scoreOnly(base);
+    const slipped = scoreOnly(base);
+    const score = slipped.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.elementId === 'score');
+    if (score?.kind !== 'element' || score.replay === null)
+      throw new Error('The score reads no replay');
+    // The score reads a second further on in the replay, and is a second shorter so that it still ends with the play.
+    const slip = 1000;
+    score.replay = { inPoint: score.replay.inPoint + slip };
+    score.duration -= slip;
+    expect(
+      editTimelineProblem(slipped.timeline, {
+        layout: slipped.look.layout,
+        assets: slipped.look.assets,
+      }),
+    ).toBeNull();
+    const own = await drawnFrameHashes(page, await runExport(page, named(slipped, 'slipped-hud')));
+    const level = await drawnFrameHashes(page, await runExport(page, named(plain, 'level-hud')));
+    const first = Math.round(score.start / FRAME_MS);
+    const frames = Math.round(score.duration / FRAME_MS);
+    const ahead = Math.round(slip / FRAME_MS);
+    expect(frames).toBeGreaterThan(20);
+    // A second ahead in the replay, the score of the slipped clip is the level clip's a second
+    // later; and it is not what the level clip shows at the same time (the play went on).
+    let same = 0;
+    for (let frame = first + 6; frame < first + frames; frame++) {
+      if (own[frame] === level[frame + ahead]) same++;
+    }
+    expect(same, `frames equal to the level clip's ${ahead} frames later`).toBeGreaterThan(
+      (frames - 6) * 0.8,
+    );
+    expect(own.slice(first + 6, first + frames)).not.toEqual(
+      level.slice(first + 6, first + frames),
+    );
+    expect(render.errors).toEqual([]);
+  });
+
   it('exports a missing picture as a placeholder, in silence, with a warning', async () => {
     const job = structuredClone(base);
     const sha256 = 'f'.repeat(64);
@@ -219,7 +269,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     };
     job.look.layout.elements.push(picture);
     job.look.assets = [{ sha256, type: 'png', name: 'hand-cam-overlay.png' }];
-    const main = job.timeline.video.find((track) => track.id === 'main')!;
+    const main = job.timeline.video.find((track) => track.id === 'playfield')!;
     const gameplay = main.clips.find((clip) => clip.kind === 'playfield')!;
     job.timeline.video.push({
       id: 'lost-track',

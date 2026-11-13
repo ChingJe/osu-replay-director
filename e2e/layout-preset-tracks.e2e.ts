@@ -4,7 +4,7 @@
 // would be dissolved and which links dropped (screenshots at 1920×1080 and 1280×720), and a
 // layout preset saved without a track has neither it nor its link. The full layout preset (with one clip more,
 // anchored to the results card) is then applied to a failed play and to a play of another
-// beatmap: the main track stays, the HUD covers the whole play (the failure effect of the failed
+// beatmap: the structure tracks stay, the HUD covers the replay (up to the fail of the failed
 // one), the trimmed text keeps its place relative to the start of the play, and the clip of the
 // results card is on the results of both (a failed play has them after its failure effect).
 // Screenshots go to test-results/e2e.
@@ -13,6 +13,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
+import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline, LayoutPresetTracks } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
@@ -74,7 +75,7 @@ function trackOfElement(timeline: EditTimeline, elementId: string) {
 
 /** Where the play is on `timeline`: from the start of its gameplay to the end of its failure. */
 function playSpan(timeline: EditTimeline): { start: number; end: number } {
-  const main = timeline.video.find((track) => track.id === 'main')!;
+  const main = timeline.video.find((track) => track.id === 'playfield')!;
   const play = main.clips.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail');
   const rate = timeline.clockRate;
   const ends = play.map((clip) =>
@@ -248,7 +249,9 @@ describeWithLocalData(
         for (const group of timeline.groups) {
           await page.waitForSelector(`${SAVE} [data-save-group="${group.id}"]`);
         }
-        expect(await page.locator(`${SAVE} [data-save-track="main"]`).count()).toBe(0);
+        expect(await page.locator(`${SAVE} [data-save-track="playfield"]`).count()).toBe(0);
+        expect(await page.locator(`${SAVE} [data-save-track="cards"]`).count()).toBe(0);
+        expect(await page.locator(`${SAVE} [data-save-track="background"]`).count()).toBe(0);
         expect(await page.locator(`${SAVE} [data-save-track="gameplay-audio"]`).count()).toBe(0);
         expect(await page.locator(`${SAVE} [data-save-track="card-music"]`).count()).toBe(0);
         expect(await page.isChecked(`${SAVE} [data-field="save-keep-keys"]`)).toBe(true);
@@ -353,6 +356,18 @@ describeWithLocalData(
               'clips' in track && track.clips.some((c) => 'elementId' in c && c.elementId === id),
           )!;
         const text = find(trimmed).clips[0]!;
+        // The structure is saved as places, one each; the text reads the replay level with the playfield.
+        const places = [...tracks.video, ...tracks.audio].flatMap((track) =>
+          'role' in track ? [track.role] : [],
+        );
+        expect(places.sort()).toEqual([
+          'background',
+          'cardMusic',
+          'cards',
+          'gameplayAudio',
+          'playfield',
+        ]);
+        expect(text.replay).toEqual({ offset: 0 });
         const span = playSpan(timeline);
         const start = trackOfElement(timeline, trimmed).clips[0]!.start;
         expect(text.timing.start).toEqual({ to: 'gameplayStart', offset: start - span.start });
@@ -423,20 +438,28 @@ describeWithLocalData(
           timeline.video.some((track) => track.id === 'late'),
         );
         // The cuts of the play are as they were.
-        expect(JSON.stringify(after.video.find((track) => track.id === 'main'))).toBe(
-          JSON.stringify(before.video.find((track) => track.id === 'main')),
-        );
+        for (const id of ['playfield', 'cards']) {
+          expect(JSON.stringify(after.video.find((track) => track.id === id))).toBe(
+            JSON.stringify(before.video.find((track) => track.id === id)),
+          );
+        }
         expect(JSON.stringify(after.audio.filter((t) => t.id === 'gameplay-audio'))).toBe(
           JSON.stringify(before.audio.filter((t) => t.id === 'gameplay-audio')),
         );
         return after;
       }
 
-      it('applies to a failed play: the HUD covers the whole play, the results clip follows its failure effect', async () => {
+      it('applies to a failed play: the HUD covers the replay up to the fail, the results clip follows its failure effect', async () => {
         const after = await applyFull(failed, 'layout-preset-tracks-failed');
         const span = playSpan(after);
-        const main = after.video.find((track) => track.id === 'main')!;
+        const main = after.video.find((track) => track.id === 'playfield')!;
         expect(main.clips.some((clip) => clip.kind === 'fail')).toBe(true);
+        // The HUD reads the replay: it ends where the replay does, at the fail.
+        const replayEnd = Math.max(
+          ...main.clips
+            .filter((clip) => clip.kind === 'playfield')
+            .map((clip) => clipEnd(clip, after.clockRate)),
+        );
         const hud = after.video.find(
           (track) =>
             track.group !== null &&
@@ -445,11 +468,19 @@ describeWithLocalData(
         const covering = hud.clips[0]!;
         expect(covering.start).toBeCloseTo(span.start, 6);
         expect(covering.start + (covering as { duration: number }).duration).toBeCloseTo(
-          span.end,
+          replayEnd,
           6,
         );
         // The trimmed text keeps its place relative to the start of the play.
         const text = trackOfElement(after, trimmed).clips[0]!;
+        // On this play the text reads the replay from where this play's playfield is.
+        const playfield = after.video
+          .find((track) => track.id === 'playfield')!
+          .clips.find((clip) => clip.kind === 'playfield')!;
+        expect(text.kind === 'element' && text.replay?.inPoint).toBeCloseTo(
+          playfield.inPoint + (text.start - playfield.start),
+          6,
+        );
         const original = full.layoutPreset.parts.tracks!.video.flatMap((track) =>
           'clips' in track ? track.clips.filter((c) => c.elementId === trimmed) : [],
         )[0]!;
@@ -518,7 +549,7 @@ describeWithLocalData(
         // This play has a results card, so the clip anchored to it is on.
         const late = after.video.find((track) => track.id === 'late')!.clips[0]!;
         const results = after.video
-          .find((track) => track.id === 'main')!
+          .find((track) => track.id === 'cards')!
           .clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
         expect(late.disabled).toBe(false);
         expect(late.start).toBeCloseTo(results.start + 1000, 6);
