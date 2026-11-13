@@ -219,6 +219,8 @@
 }
 .tl-lane {
   position: relative;
+  /* A stacking context of its own: nothing in a lane (edges, handles, zones) is above the sticky track headers. */
+  z-index: 0;
   flex: none;
   margin-left: 12px;
   height: 100%;
