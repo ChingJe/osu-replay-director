@@ -84,7 +84,7 @@ function dropEmptyGroups(draft: Draft): void {
   );
 }
 
-/** Removes tracks with their clips and links; clips that followed a removed video track follow none. */
+/** Removes tracks with their clips and links. */
 export function removeTracks(draft: Draft, ids: readonly string[]): void {
   const doomed = ids.map((id) => findTrack(draft, id));
   const clips = new Set<string>();
@@ -93,26 +93,9 @@ export function removeTracks(draft: Draft, ids: readonly string[]): void {
     for (const clip of track.clips) clips.add(clip.id);
   }
   const gone = new Set(ids);
-  // Clips that followed a removed track follow none from now on; a locked track keeps its clips as they are.
-  const followers = draft.tl.video.flatMap((track) =>
-    gone.has(track.id)
-      ? []
-      : track.clips.flatMap((clip) =>
-          clip.kind === 'element' && clip.follows !== null && gone.has(clip.follows) ? [clip] : [],
-        ),
-  );
-  for (const clip of followers) {
-    const { track } = placeOf(draft, clip.id);
-    if (isLocked(draft.tl, track)) {
-      refuse(
-        `${trackLabel(draft.tl, track)} is locked, and ${quoted(draft, clip)} on it follows a track that would be deleted. Unlock it first.`,
-      );
-    }
-  }
   removeClips(draft, clips);
   draft.tl.video = draft.tl.video.filter((track) => !gone.has(track.id));
   draft.tl.audio = draft.tl.audio.filter((track) => !gone.has(track.id));
-  for (const clip of followers) clip.follows = null;
   dropEmptyGroups(draft);
   moved(draft);
 }

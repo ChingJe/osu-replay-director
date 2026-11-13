@@ -1,25 +1,17 @@
 /**
- * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, the
- * track an element follows, the in-point (a slip), its fades, an audio clip's gain and stems, a
+ * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, what an
+ * element that reads the replay shows, the in-point (a slip), its fades, an audio clip's gain and stems, a
  * sound's loop, a failure effect's style, a background clip's dimming and blur.
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
-import { clipDuration, fitFades } from '../clips.ts';
+import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import {
-  findTrack,
-  isLocked,
-  partnerOf,
-  placeOf,
-  quoted,
-  refuse,
-  touch,
-  trackLabel,
-} from './draft.ts';
+import { playfieldTimeAt } from '../replay.ts';
+import { isLocked, partnerOf, placeOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import { inPointOf, slipClip, sourceRate } from './geometry.ts';
@@ -112,20 +104,31 @@ export function setClip(
           value === null ? null : valid('name', () => text(value, 'name', NAME_LIMITS.clip, 0));
         label = `Rename ${before}`;
         break;
-      case 'follows': {
-        only('an element clip', clip.kind === 'element', 'track to follow');
+      case 'source': {
+        const type = draft.layout.elements.find(
+          (entry) => entry.id === (clip as { elementId?: string }).elementId,
+        )?.type;
+        only(
+          'an element that reads the replay',
+          clip.kind === 'element' && type !== undefined && REPLAY_ELEMENT_TYPES.includes(type),
+          'source',
+        );
         if (clip.kind !== 'element') break;
-        if (value !== null) {
-          const track = findTrack(
-            draft,
-            valid('follows', () => text(value, 'follows', 32)),
-          );
-          if (track.kind !== 'video' || track.clips.some((c) => c.id === clip.id)) {
-            refuse('An element follows another video track');
+        const source = valid('source', () => oneOf(value, 'source', ['replay', 'result']));
+        if (source === 'result') {
+          clip.replay = null;
+        } else {
+          // From the replay at the playfield's moment; a clip longer than the replay cannot read it.
+          const extent = draft.tl.playExtent;
+          const rate = draft.tl.clockRate;
+          const reach = clipDuration(clip, rate) * rate;
+          if (reach > extent.end - extent.start + TIME_EPSILON) {
+            refuse(`${before} is longer than the replay`);
           }
+          const wanted = playfieldTimeAt(draft.tl, clip.start) ?? extent.start;
+          clip.replay = { inPoint: Math.min(Math.max(wanted, extent.start), extent.end - reach) };
         }
-        clip.follows = value as string | null;
-        label = `Set the track ${before} follows`;
+        label = `Show the ${source} in ${before}`;
         break;
       }
       case 'inPoint':

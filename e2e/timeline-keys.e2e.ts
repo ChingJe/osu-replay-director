@@ -163,7 +163,10 @@ describe('the keyframe rows of a clip', () => {
       expect(await shapeOf()).toContain('tl-key--ease');
     }
     await page.click('[data-curve-preset="hold"]');
-    await savedWhen(page, (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve === 'hold');
+    await savedWhen(
+      page,
+      (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve === 'hold',
+    );
     expect(await shapeOf()).toContain('tl-key--hold');
     // The numbers are off for hold.
     expect(await page.locator('[data-curve-field="0"]').isDisabled()).toBe(true);

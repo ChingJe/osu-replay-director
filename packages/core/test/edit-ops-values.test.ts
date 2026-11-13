@@ -411,7 +411,7 @@ describe('clip fields', () => {
     expect(ok(scenario(), patch('m1', { loop: true })).label).toBe('Set loop of ‘Video sound’');
   });
 
-  it('sets a failure effect’s style, a clip’s name (or none) and the track an element follows', () => {
+  it('sets a failure effect’s style, a clip’s name (or none)', () => {
     const base = scenario();
     base.video[0]!.clips.push(fail('f1', 50_000));
     expect(
@@ -419,14 +419,36 @@ describe('clip fields', () => {
     ).toBe('classic');
     const named = ok(scenario(), patch('e1', { name: 'Title' })).timeline;
     expect(ok(named, patch('e1', { name: null })).timeline.video[1]!.clips[0]!.name).toBeNull();
-    const follows = ok(scenario(), patch('e1', { follows: 'main' }));
-    expect((clipOf(follows.timeline, 'e1') as ElementClip).follows).toBe('main');
-    expect(follows.label).toBe('Set the track ‘text’ follows');
+  });
+
+  it('switches an element that can read the replay between the replay and its result', () => {
+    // e1 (a text) starts at video 5000, where the first playfield clip shows beatmap 6000.
+    const replay = ok(scenario(), patch('e1', { source: 'replay' }));
+    expect((clipOf(replay.timeline, 'e1') as ElementClip).replay).toEqual({ inPoint: 6000 });
+    expect(replay.label).toBe('Show the replay in ‘text’');
+    const result = ok(replay.timeline, patch('e1', { source: 'result' }));
+    expect((clipOf(result.timeline, 'e1') as ElementClip).replay).toBeNull();
+    // Where no playfield is, from the start of the replay.
+    const apart = scenario();
+    (clipOf(apart, 'e2') as ElementClip).start = 46_000;
+    const free = ok(apart, patch('e2', { source: 'replay' }));
+    expect((clipOf(free.timeline, 'e2') as ElementClip).replay).toEqual({ inPoint: 1000 });
+  });
+
+  it('refuses a source for an element that reads nothing of the replay, and one longer than it', () => {
+    expect(refused(scenario(), patch('v1', { source: 'replay' }))).toContain(
+      'not an element that reads the replay',
+    );
+    const base = scenario();
+    base.playExtent = { start: 1000, end: 2000 };
+    expect(refused(base, patch('e1', { source: 'replay' }))).toContain('longer than the replay');
   });
 
   it('refuses fields that do not fit the clip, bad values and an empty patch', () => {
     expect(refused(scenario(), patch('e1', { gainDb: 1 }))).toContain('not an audio clip');
-    expect(refused(scenario(), patch('m1', { follows: null }))).toContain('not an element clip');
+    expect(refused(scenario(), patch('m1', { source: 'result' }))).toContain(
+      'not an element that reads the replay',
+    );
     expect(refused(scenario(), patch('m1', { style: 'classic' }))).toContain(
       'not a failure effect',
     );
@@ -436,13 +458,9 @@ describe('clip fields', () => {
     ).toContain('not game audio');
     expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gain');
     expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fade in');
-    expect(refused(scenario(), patch('e1', { follows: 'over' }))).toContain(
-      'follows another video track',
+    expect(refused(scenario(), patch('e1', { source: 'nothing' as 'replay' }))).toContain(
+      'Not a valid source',
     );
-    expect(refused(scenario(), patch('e1', { follows: 'game' }))).toContain(
-      'follows another video track',
-    );
-    expect(refused(scenario(), patch('e1', { follows: 'nope' }))).toContain('no track');
     expect(refused(scenario(), patch('e1', { name: 'x'.repeat(81) }))).toContain(
       'Not a valid name',
     );

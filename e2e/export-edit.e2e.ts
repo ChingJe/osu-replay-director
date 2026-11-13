@@ -241,7 +241,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
           fadeOutMs: 0,
           elementId: picture.id,
           duration: 2000,
-          follows: null,
+          replay: null,
           media: { inPoint: 0 },
           transform: { ...structuredClone(gameplay.transform), rect: picture.rect },
         },

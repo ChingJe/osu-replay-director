@@ -264,7 +264,7 @@ describe('placing clips', () => {
         fadeInMs: 0,
         fadeOutMs: 0,
         elementId: 'custom-note',
-        follows: 'main',
+        replay: { offset: 0 },
         media: { inPoint: 0 },
         transform: structuredClone(clipOf(build(null), 'element-25-1').transform),
         timing: { start: gameplayStart, end: { duration: 1000 } },
@@ -357,7 +357,7 @@ describe('placing clips', () => {
     expect(() => lay(tracks)).toThrow(RangeError);
   });
 
-  it('names a new id for an id the time line has, and keeps follows and links right', () => {
+  it('names a new id for an id the time line has', () => {
     const base = structure();
     // `x1`-like ids may be taken: take the layout preset's own track id.
     base.video.push({ ...videoTrack(base, 'main'), id: 'extra', clips: [], group: null });
@@ -365,8 +365,7 @@ describe('placing clips', () => {
     const laid = lay(tracks, base);
     const ids = laid.timeline.video.map((track) => track.id);
     expect(ids).toContain('extra-2');
-    const clip = videoTrack(laid.timeline, 'extra-2').clips[0] as ElementClip;
-    expect(clip.follows).toBe('main');
+    expect(videoTrack(laid.timeline, 'extra-2').clips).toHaveLength(1);
   });
 });
 

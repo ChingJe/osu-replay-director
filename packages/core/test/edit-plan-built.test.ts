@@ -44,8 +44,13 @@ describe('framePlanAt over a built time line', () => {
         expect(plan.durationMs).toBeGreaterThanOrEqual(end);
         for (const layer of plan.layers) {
           if (layer.kind === 'play') plays++;
-          if (layer.kind !== 'element' || layer.data.kind !== 'live') continue;
-          expect(plan.layers[layer.data.play]?.kind).toBe('play');
+          if (layer.kind !== 'element' || layer.data.kind !== 'replay') continue;
+          // The HUD reads the session the playfield does, at the same time.
+          const { session, time } = layer.data;
+          const same = plan.layers.find(
+            (entry) => entry.kind === 'play' && entry.session === session,
+          );
+          if (same?.kind === 'play') expect(same.time).toBe(time);
         }
       }
       expect(plays).toBeGreaterThan(0);

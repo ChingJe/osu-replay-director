@@ -126,7 +126,7 @@ describe('trim', () => {
 
   it('extends an end into a touching clip and pushes the later clips and their partners', () => {
     const result = ok(scenario(), trim('g1', 'end', 21_000));
-    expect(result.label).toBe('Extend ‘Gameplay’ (pushes 1.00 s)');
+    expect(result.label).toBe('Extend ‘Playfield’ (pushes 1.00 s)');
     expect((clipOf(result.timeline, 'g1') as PlayfieldClip).outPoint).toBe(22_000);
     expect(clipOf(result.timeline, 'pa1')).toMatchObject({ outPoint: 22_000 });
     expect(clipOf(result.timeline, 'g2')!.start).toBe(21_000);
@@ -166,7 +166,7 @@ describe('trim', () => {
 
   it('does not push on a group row: it is refused naming the clip in the way', () => {
     expect(refused(scenario(), trim('g1', 'end', 21_000, { push: false }))).toBe(
-      '‘Gameplay’ would run into ‘Gameplay’ (on V1)',
+      '‘Playfield’ would run into ‘Playfield’ (on V1)',
     );
   });
 
@@ -174,7 +174,7 @@ describe('trim', () => {
     expect(refused(scenario(), trim('g1', 'end', 200))).toContain('shorter than 0.50 s');
     expect(refused(scenario(), trim('g1', 'start', -20))).toContain('before the beginning');
     expect(refused(scenario(), trim('g2', 'end', 62_000))).toBe(
-      '‘Gameplay’ cannot run longer: the play ends there',
+      '‘Playfield’ cannot run longer: the replay ends there',
     );
     expect(refused(scenario(), trim('card', 'end', 101_000))).toContain('longer than 60.00 s');
     expect(refused(scenario(), trim('v1', 'start', 29_000))).toContain('its file begins there');
@@ -338,7 +338,7 @@ describe('split', () => {
       'Select a clip that the cut crosses',
     );
     expect(refused(scenario(), split(['g1'], 200))).toBe(
-      '‘Gameplay’ would leave a part shorter than 0.50 s',
+      '‘Playfield’ would leave a part shorter than 0.50 s',
     );
     expect(refused(scenario(), split(['card'], 40_500))).toContain('shorter than 1.00 s');
     const withFail = scenario();
@@ -363,7 +363,7 @@ describe('ripple delete', () => {
     expect(clipOf(result.timeline, 'card')!.start).toBe(20_000);
     expect(clipOf(result.timeline, 'pa2')!.start).toBe(0);
     expect(clipOf(result.timeline, 'v1')!.start).toBe(30_000);
-    expect(result.label).toBe('Ripple delete Gameplay');
+    expect(result.label).toBe('Ripple delete Playfield');
   });
 
   it('pulls a later clip’s partner back with it', () => {

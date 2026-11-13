@@ -273,7 +273,7 @@ export function buildEditTimeline(
     if (!element.visible || element.type === 'playfield') return;
     const key = `element-${index + 1}`;
     const appears = facts.appears[element.type];
-    const clips = elementClips(element, key, main, rate, STRUCTURE_IDS.main, appears);
+    const clips = elementClips(element, key, main, rate, appears);
     // An element the play never shows has no track.
     if (appears !== undefined && clips.length === 0) return;
     const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
@@ -355,6 +355,7 @@ export function buildEditTimeline(
   links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const built: EditTimeline = {
     clockRate: rate,
+    playExtent: { start: play.start, end: playEnd(play) },
     video: [
       videoTrack(
         STRUCTURE_IDS.background,

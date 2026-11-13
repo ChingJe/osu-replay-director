@@ -134,7 +134,7 @@ describe('slip', () => {
     expect([pa1.start, pa1.inPoint, pa1.outPoint]).toEqual([0, 2000, 22_000]);
     expect(g1.followsPlay).toEqual({ start: false, end: false });
     expect(linkOffset(result.timeline, 'link-g1')).toBeCloseTo(0, 6);
-    expect(result.label).toBe('Slip ‘Gameplay’');
+    expect(result.label).toBe('Slip ‘Playfield’');
   });
 
   it('slips a media element and its sound, each by its own source time', () => {
@@ -174,10 +174,10 @@ describe('slip', () => {
 
   it('refuses a slip past the play’s ends or a file’s start, naming the partner when it is the one', () => {
     expect(refused(scenario(), slip('g1', 500))).toContain(
-      'cannot slip earlier: the play begins there',
+      'cannot slip earlier: the replay begins there',
     );
     expect(refused(scenario(), slip('g2', 42_000))).toContain(
-      'cannot slip later: the play ends there',
+      'cannot slip later: the replay ends there',
     );
     const base = scenario();
     (base.video[2]!.clips[0] as ElementClip).media.inPoint = 1000;

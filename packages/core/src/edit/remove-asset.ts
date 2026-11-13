@@ -150,24 +150,6 @@ export function removeAssetUses(
     if (isLocked(timeline, track)) return { ok: false, reason: `${use.track} is locked` };
   }
   const doomed = new Set(uses.clips.map((use) => use.id));
-  // The video tracks the removal empties: clips on other tracks that follow them follow none after.
-  const emptied = new Set(
-    timeline.video
-      .filter((track) => track.clips.length > 0 && track.clips.every((clip) => doomed.has(clip.id)))
-      .map((track) => track.id),
-  );
-  for (const track of timeline.video) {
-    if (emptied.has(track.id) || !isLocked(timeline, track)) continue;
-    const follower = track.clips.some(
-      (clip) => clip.kind === 'element' && clip.follows !== null && emptied.has(clip.follows),
-    );
-    if (follower) {
-      return {
-        ok: false,
-        reason: `${trackLabel(timeline, track)} is locked, and a clip on it follows a track this would remove`,
-      };
-    }
-  }
   const gone = new Set(uses.elements.map((element) => element.id));
   const next = copyData(timeline) as EditTimeline;
   removeClipsAndEmptyTracks(next, doomed);

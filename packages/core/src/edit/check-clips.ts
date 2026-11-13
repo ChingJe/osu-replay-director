@@ -150,10 +150,10 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
-  gameplay: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
+  playfield: ['inPoint', 'outPoint', 'followsPlay', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
-  element: ['elementId', 'duration', 'follows', 'media', 'transform'],
+  element: ['elementId', 'duration', 'replay', 'media', 'transform'],
 } as const;
 const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
@@ -249,7 +249,10 @@ export function checkVideoClip(
     case 'element': {
       pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
-      if (fields.follows !== null) checkId(fields.follows, `${path}.follows`);
+      if (fields.replay !== null) {
+        const replay = object(fields.replay, `${path}.replay`, ['inPoint']);
+        number(replay.inPoint, `${path}.replay.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+      }
       const media = object(fields.media, `${path}.media`, ['inPoint']);
       // Negative only for an element without a file; `checkElementRefs` holds the others to 0.
       number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);

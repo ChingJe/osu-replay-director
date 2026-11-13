@@ -129,7 +129,7 @@ describe('adding a library file to the time line', () => {
       expect(clips).toHaveLength(1);
       // 4010 ms is rounded to a whole number of frames.
       const frameMs = state.editContext().frameMs;
-      expect(clips[0]).toMatchObject({ start: 2500, follows: null });
+      expect(clips[0]).toMatchObject({ start: 2500, replay: null });
       expect(Math.abs(clips[0]!.duration - 4010)).toBeLessThanOrEqual(frameMs / 2);
       const sounds = state.timeline.audio.flatMap((track) => track.clips);
       const sound = sounds.find((c) => c.kind === 'media' && c.source.kind === 'element');

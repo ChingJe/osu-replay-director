@@ -45,7 +45,7 @@ describe('framePlanAt: one track', () => {
   it('draws a play at inPoint + (t − start) · rate', () => {
     expect(ofKind(layersAt(value, 3000), 'play')[0]).toMatchObject({
       clipId: 'g',
-      session: 'g',
+      session: 'replay:-2000',
       track: 0,
       time: 1000,
     });

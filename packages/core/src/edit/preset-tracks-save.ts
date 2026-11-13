@@ -34,6 +34,7 @@ import { cropAt, numberAt, vec2At } from './keyframes.ts';
 import { applyEdit } from './ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
+import { playfieldTimeAt } from './replay.ts';
 import type {
   ClipAnchor,
   LayoutPresetAudioTrack,
@@ -380,10 +381,14 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
       return [
         {
           ...rest,
-          follows:
-            clip.follows !== null && (saved.has(clip.follows) || clip.follows === structure.main)
-              ? clip.follows
-              : null,
+          replay:
+            clip.replay === null
+              ? null
+              : {
+                  offset:
+                    clip.replay.inPoint -
+                    (playfieldTimeAt(timeline, clip.start) ?? timeline.playExtent.start),
+                },
           transform: keepKeyframes ? clip.transform : settledTransform(clip.transform),
           timing: timingOf(clip),
         },

@@ -170,7 +170,7 @@ describe('checkLayoutPresetTracks', () => {
               fadeInMs: 0,
               fadeOutMs: 0,
               elementId: 'custom-video',
-              follows: 'main',
+              replay: null,
               media: { inPoint: 300 },
               transform: transform(),
               timing: {
@@ -295,8 +295,12 @@ describe('checkLayoutPresetTracks', () => {
   });
 
   it('refuses references that are not there', () => {
-    expect(problem((v) => (v.video[1].clips[0].follows = 'sound'))).toMatch(
-      /follows must be another video track/,
+    // The clip is a video, which reads nothing of the replay; the offset is a number.
+    expect(problem((v) => (v.video[1].clips[0].replay = { offset: 0 }))).toMatch(
+      /replay must be null/,
+    );
+    expect(problem((v) => (v.video[1].clips[0].replay = { offset: 'x' }))).toMatch(
+      /replay\.offset must be a number/,
     );
     expect(problem((v) => (v.video[1].clips[0].elementId = 'playfield'))).toMatch(/elementId/);
     expect(problem((v) => (v.audio[1].clips[1].source.asset.sha256 = 'd'.repeat(64)))).toMatch(

@@ -66,7 +66,7 @@ function jobWithMedia(): ExportJob {
     fadeOutMs: 0,
     elementId,
     duration: 5000,
-    follows: null,
+    replay: null,
     media: { inPoint: 0 },
     transform: transform(null),
     ...extra,

@@ -10,7 +10,7 @@ import { boolean, fail, list, number, object } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { checkId } from './check-clips.ts';
-import { MEDIA_ELEMENT_TYPES } from './clips.ts';
+import { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES } from './clips.ts';
 import type { ElementClip, MediaAudioClip } from './edit-timeline.ts';
 import { EDIT_LIMITS } from './limits.ts';
 
@@ -83,14 +83,12 @@ export function referable(context: EditCheckContext): Referable {
 }
 
 /**
- * An element clip on track `trackId` names an element of the layout (not the playfield), keeps
- * and follows another of `videoTracks` or none.
+ * An element clip names an element of the layout (not the playfield). It reads the replay
+ * (`replay` is not null) only if the element's type does (`REPLAY_ELEMENT_TYPES`).
  */
 export function checkElementRefs(
-  clip: Pick<ElementClip, 'elementId' | 'follows' | 'media'>,
+  clip: Pick<ElementClip, 'elementId' | 'media'> & { replay: object | null },
   at: string,
-  trackId: string,
-  videoTracks: ReadonlySet<string>,
   refs: Referable,
 ): void {
   const type = refs.elements.get(clip.elementId);
@@ -101,8 +99,8 @@ export function checkElementRefs(
   if (type !== undefined && MEDIA_ELEMENT_TYPES.includes(type) && clip.media.inPoint < 0) {
     fail(`${at}.media.inPoint`, 'at least 0 for an element that shows a file');
   }
-  if (clip.follows !== null && (!videoTracks.has(clip.follows) || clip.follows === trackId)) {
-    fail(`${at}.follows`, 'another video track of the time line, or null');
+  if (type !== undefined && clip.replay !== null && !REPLAY_ELEMENT_TYPES.includes(type)) {
+    fail(`${at}.replay`, 'null: an element of this type reads nothing of the replay');
   }
 }
 

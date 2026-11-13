@@ -116,7 +116,7 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     expect(clip.start / frameMs).toBeCloseTo(Math.round(clip.start / frameMs), 6);
     expect(Math.abs(clip.start - playhead)).toBeLessThanOrEqual(frameMs / 2 + 1e-6);
     expect(Math.abs(clip.duration - VIDEO_MS)).toBeLessThan(70);
-    expect(clip.follows).toBeNull();
+    expect(clip.replay).toBeNull();
     const sound = timeline.audio
       .flatMap((track) => track.clips)
       .find(

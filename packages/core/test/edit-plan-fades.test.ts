@@ -11,13 +11,13 @@ const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null }>(
   ['free-text', { type: 'text', asset: null }],
 ]);
 
-/** A 10 s clip of gameplay from 2 s, a HUD element following its track, and a card before it. */
+/** A 10 s clip of gameplay from 2 s, a HUD element reading the same replay, and a card before it. */
 function faded(play: Partial<ReturnType<typeof gameplay>> = {}): PlanInput {
   return input(
     timeline({
       video: [
         videoTrack('main', [scene('card', 0, 2000), gameplay('g', 2000, 0, 10_000, play)]),
-        videoTrack('hud', [element('h', 'hud-score', 2000, 10_000, { follows: 'main' })]),
+        videoTrack('hud', [element('h', 'hud-score', 2000, 10_000, { replay: { inPoint: 0 } })]),
       ],
     }),
     { elements: ELEMENTS },
@@ -68,30 +68,25 @@ describe('framePlanAt: the fades of a clip', () => {
     expect(ofKind(layersAt(value, 200), 'element')[0]!.placement.opacity).toBe(0.5);
   });
 
-  it('makes the HUD of the play it follows fade with the play', () => {
+  it('leaves the HUD over a playfield alone when the playfield fades', () => {
     const value = faded({ fadeInMs: 500, fadeOutMs: 1000 });
-    const hud = (t: number) => {
-      const element = ofKind(layersAt(value, t), 'element')[0]!;
-      return element.data.kind === 'live' ? element.placement.opacity : Number.NaN;
-    };
-    expect(hud(2250)).toBe(0.5);
-    expect(hud(6000)).toBe(1);
-    expect(hud(11_500)).toBe(0.5);
+    const hud = (t: number) => ofKind(layersAt(value, t), 'element')[0]!.placement.opacity;
+    expect(opacityOf(value, 2250)).toBe(0.5);
+    expect(hud(2250)).toBe(1);
+    expect(hud(11_500)).toBe(1);
   });
 
-  it('makes an element that follows a card fade with the card, and with its own fade as well', () => {
+  it('fades an element by its own fade only, on a card as well', () => {
     const value = input(
       timeline({
         video: [
           videoTrack('main', [scene('card', 0, 4000, { fadeInMs: 1000 })]),
-          videoTrack('free', [
-            element('f', 'hud-score', 0, 4000, { follows: 'main', fadeInMs: 500 }),
-          ]),
+          videoTrack('free', [element('f', 'hud-score', 0, 4000, { fadeInMs: 500 })]),
         ],
       }),
       { elements: ELEMENTS },
     );
-    expect(ofKind(layersAt(value, 250), 'element')[0]!.placement.opacity).toBe(0.25 * 0.5);
+    expect(ofKind(layersAt(value, 250), 'element')[0]!.placement.opacity).toBe(0.5);
     expect(ofKind(layersAt(value, 2000), 'element')[0]!.placement.opacity).toBe(1);
   });
 

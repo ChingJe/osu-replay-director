@@ -146,9 +146,8 @@ export function fitTimelineToPlay(
         moved.set(clip.id, { from: old, to: clip });
         return;
       }
-      if (clip.kind !== 'element' || clip.follows === null) return;
-      const map = maps.get(clip.follows);
-      if (map === undefined) return;
+      if (clip.kind !== 'element' || clip.replay === null || lowest === undefined) return;
+      const map = maps.get(lowest.id)!;
       clip.start = map.map(old.start);
       clip.duration = Math.max(MIN_CLIP_MS, map.map(clipEnd(old, rates.from)) - clip.start);
       moved.set(clip.id, { from: old, to: clip });

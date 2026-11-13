@@ -123,6 +123,7 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       clip.duration = rel;
       shown.duration = length - rel;
       shown.media = { inPoint: clip.media.inPoint + rel };
+      if (clip.replay !== null) shown.replay = { inPoint: clip.replay.inPoint + rel * rate };
       splitTransform(clip.transform, shown.transform, rel);
       break;
     }

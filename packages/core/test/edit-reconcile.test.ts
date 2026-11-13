@@ -56,7 +56,7 @@ describe('reconcileElementClips', () => {
     valid(next, layout);
     const clips = elementClips(next, 'custom-1');
     expect(clips).toHaveLength(1);
-    expect(clips[0]).toMatchObject({ follows: 'main', disabled: false });
+    expect(clips[0]).toMatchObject({ replay: { inPoint: 1000 }, disabled: false });
     expect(timeline.video.length + 1).toBeGreaterThanOrEqual(next.video.length);
   });
 
@@ -125,7 +125,7 @@ describe('reconcileElementClips', () => {
     valid(next, layout);
     const clips = elementClips(next, 'custom-v');
     expect(clips).toHaveLength(1);
-    expect(clips[0]).toMatchObject({ start: 12_345, duration: 4_000, follows: null });
+    expect(clips[0]).toMatchObject({ start: 12_345, duration: 4_000, replay: null });
     expect(clips[0]!.media.inPoint).toBe(0);
     const sounds = next.audio.flatMap((track) => track.clips);
     const sound = sounds.find((clip) => clip.kind === 'media' && clip.source.kind === 'element');
@@ -137,7 +137,7 @@ describe('reconcileElementClips', () => {
       sounds.filter((clip) => clip.kind === 'media' && clip.source.kind === 'element'),
     ).toHaveLength(1);
     // The input is left as it was.
-    expect(elementClips(covering, 'custom-v')[0]!.follows).toBe('main');
+    expect(elementClips(covering, 'custom-v')).toHaveLength(2);
   });
 
   it('puts a video element without sound on one clip, and leaves a time line without it alone', () => {

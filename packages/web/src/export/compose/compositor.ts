@@ -95,8 +95,8 @@ export class Compositor {
   /** The elements drawn in the frame being drawn and in the one before. */
   private elementsNow = new Set<string>();
   private elementsBefore = new Set<string>();
-  /** Where each play layer of the plan being composed got to, by its index in the plan. */
-  private shotsOfPlan = new Map<number, Shot>();
+  /** The playbacks the plan being composed reads, by session. */
+  private shotsOfSession = new Map<string, Shot>();
   private disposed = false;
 
   constructor(input: CompositorInput) {
@@ -175,11 +175,19 @@ export class Compositor {
     // the picture from, which the canvas is not: the frame is composed in one and copied over.
     const frozen = layers.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
     const target = !dry && output === null && frozen ? this.kit.texture('canvas') : output;
-    this.shotsOfPlan = new Map();
-    layers.forEach((layer, index) => {
-      if (layer.kind !== 'play') return;
-      this.shotsOfPlan.set(index, this.advance(this.pool.use(layer.session), layer.time));
-    });
+    // Every session the plan reads goes to its time once, whether a playfield or only a HUD
+    // reads it (the layers of one session show the same time).
+    this.shotsOfSession = new Map();
+    for (const layer of layers) {
+      const read =
+        layer.kind === 'play'
+          ? { session: layer.session, time: layer.time }
+          : layer.kind === 'element' && layer.data.kind === 'replay'
+            ? layer.data
+            : null;
+      if (read === null || this.shotsOfSession.has(read.session)) continue;
+      this.shotsOfSession.set(read.session, this.advance(this.pool.use(read.session), read.time));
+    }
     const canvas: Canvas = { cleared: false };
     // The last element of the skin's health bar: an underlaid element's front waits for it.
     let healthAt = -1;
@@ -198,7 +206,7 @@ export class Compositor {
           if (!dry) this.drawBackground(layer, target, canvas);
           break;
         case 'play':
-          this.drawPlay(layer, this.shotsOfPlan.get(index)!, time, target, dry, canvas);
+          this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, dry, canvas);
           break;
         case 'fail':
           this.drawFail(layer, time, target, dry, canvas);
@@ -207,7 +215,7 @@ export class Compositor {
           if (!dry) this.drawScene(layer, target, canvas);
           break;
         case 'element':
-          this.drawElement(layer, layers, time, target, dry, canvas, waiting, index < healthAt);
+          this.drawElement(layer, time, target, dry, canvas, waiting, index < healthAt);
           break;
       }
     });
@@ -454,22 +462,19 @@ export class Compositor {
   /** The state an element layer shows, and the beatmap time it shows. */
   private dataOf(
     layer: ElementLayer,
-    layers: readonly Layer[],
     time: number,
   ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
     if (data.kind === 'result') {
       return { state: this.input.result, beatmapTime: this.input.facts.play.end };
     }
-    const shot = this.shotsOfPlan.get(data.play);
-    const play = layers[data.play];
-    if (shot === undefined || play?.kind !== 'play') return null;
-    return { state: capturedFrame(shot.captured, time).hud, beatmapTime: play.time };
+    const shot = this.shotsOfSession.get(data.session);
+    if (shot === undefined) return null;
+    return { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
   }
 
   private drawElement(
     layer: ElementLayer,
-    layers: readonly Layer[],
     time: number,
     target: RenderTexture | null,
     dry: boolean,
@@ -478,7 +483,7 @@ export class Compositor {
     frontWaits: boolean,
   ): void {
     const { placement, elementId } = layer;
-    const data = this.dataOf(layer, layers, time);
+    const data = this.dataOf(layer, time);
     if (data === null) return;
     const opacity = placement.opacity;
     if (!(opacity > 0)) return;

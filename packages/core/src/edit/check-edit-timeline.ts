@@ -23,11 +23,13 @@ import {
 } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
+import { readsReplay, replayClipOrigin, replaySession } from './replay.ts';
 import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
   CLOCK_RATE_LIMITS,
   MAX_SIMULTANEOUS_PLAYS,
+  MAX_SOURCE_MS,
   MAX_VIDEO_MS,
   NAME_LIMITS,
   TARGET_LUFS_LIMITS,
@@ -42,6 +44,7 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
+import { MIN_SEGMENT_MS } from './play-facts.ts';
 
 /** Keys of a group's adjustment: video time, from the video's start to its longest. */
 const GROUP_KEY_TIMES = Object.freeze({ min: 0, max: MAX_VIDEO_MS });
@@ -66,13 +69,32 @@ export function checkMasterBus(value: unknown, path: string): void {
  * `context` (see the module's description).
  */
 export function checkEditTimeline(value: unknown, path: string, context: EditCheckContext): void {
-  const fields = object(value, path, ['clockRate', 'video', 'audio', 'groups', 'links', 'master']);
+  const fields = object(value, path, [
+    'clockRate',
+    'playExtent',
+    'video',
+    'audio',
+    'groups',
+    'links',
+    'master',
+  ]);
   const clockRate = number(
     fields.clockRate,
     `${path}.clockRate`,
     CLOCK_RATE_LIMITS.min,
     CLOCK_RATE_LIMITS.max,
   );
+  const extent = object(fields.playExtent, `${path}.playExtent`, ['start', 'end']);
+  const extentStart = number(
+    extent.start,
+    `${path}.playExtent.start`,
+    -MAX_SOURCE_MS,
+    MAX_SOURCE_MS,
+  );
+  const extentEnd = number(extent.end, `${path}.playExtent.end`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+  if (!(extentEnd - extentStart >= MIN_SEGMENT_MS)) {
+    fail(`${path}.playExtent.end`, `at least ${MIN_SEGMENT_MS} ms after the start`);
+  }
   checkMasterBus(fields.master, `${path}.master`);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
@@ -234,15 +256,14 @@ function checkTrack(
   return fields;
 }
 
-/** Element clips name elements of the layout and follow other video tracks; sounds name elements or files of the job. */
+/** Element clips name elements of the layout; sounds name elements or files of the job. */
 function checkReferences(timeline: EditTimeline, path: string, context: EditCheckContext): void {
   const refs = referable(context);
-  const videoTracks = new Set(timeline.video.map((track) => track.id));
   timeline.video.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       if (clip.kind !== 'element') return;
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
-      checkElementRefs(clip, at, track.id, videoTracks, refs);
+      checkElementRefs(clip, at, refs);
     });
   });
   timeline.audio.forEach((track, trackIndex) => {
@@ -254,29 +275,34 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
 }
 
 /**
- * At most `MAX_SIMULTANEOUS_PLAYS` playfield clips drawn at once over the enabled tracks `video`.
+ * At most `MAX_SIMULTANEOUS_PLAYS` playbacks of the replay at once over the enabled tracks
+ * `video`: the playfield clips and the element clips that read the replay count by session (the
+ * origin they read the replay by, see `replaySession`), so a playfield and the HUD over it are one.
  */
 function checkSimultaneousPlays(
   video: readonly VideoTrack[],
   path: string,
   clockRate: number,
 ): void {
-  const events: { at: number; change: number }[] = [];
+  const events: { at: number; change: number; session: string }[] = [];
   for (const track of video) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' || clip.disabled) continue;
-      events.push({ at: clip.start, change: 1 });
+      if (clip.disabled || !readsReplay(clip)) continue;
+      const session = replaySession(replayClipOrigin(clip, clockRate));
+      events.push({ at: clip.start, change: 1, session });
       // Touching clips (within the tolerance) are not drawn together.
-      events.push({ at: clipEnd(clip, clockRate) - TIME_EPSILON, change: -1 });
+      events.push({ at: clipEnd(clip, clockRate) - TIME_EPSILON, change: -1, session });
     }
   }
   // Ends before starts at the same instant.
   events.sort((a, b) => a.at - b.at || a.change - b.change);
-  let drawn = 0;
+  const open = new Map<string, number>();
   for (const event of events) {
-    drawn += event.change;
-    if (drawn > MAX_SIMULTANEOUS_PLAYS) {
-      fail(path, `a time line drawing at most ${MAX_SIMULTANEOUS_PLAYS} playfield clips at once`);
+    const count = (open.get(event.session) ?? 0) + event.change;
+    if (count === 0) open.delete(event.session);
+    else open.set(event.session, count);
+    if (open.size > MAX_SIMULTANEOUS_PLAYS) {
+      fail(path, `a time line playing at most ${MAX_SIMULTANEOUS_PLAYS} replays at once`);
     }
   }
 }

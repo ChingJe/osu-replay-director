@@ -99,7 +99,7 @@ export type Layer =
       blur: number;
       colour: string | null;
     }
-  /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (the clip's id). */
+  /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (see `replaySession`). */
   | {
       kind: 'play';
       clipId: string;
@@ -137,11 +137,11 @@ export type Layer =
       /** The file's name when it is missing (a "Media offline" placeholder is drawn instead); null otherwise. */
       offline: { fileName: string } | null;
       /**
-       * Whose data it shows: `live`, a play layer's this frame (by index in `layers`); `result`,
-       * the play's result (on a card, or with no play). The fades of the picture it follows are
-       * already in `placement.opacity`.
+       * Whose data it shows: `replay`, the playback `session` at beatmap `time` (the clip's own
+       * range; the same as a play layer's of that session at the same video time); `result`, the
+       * play's result (on a card, or reading no replay).
        */
-      data: { kind: 'live'; play: number } | { kind: 'result' };
+      data: { kind: 'replay'; time: number; session: string } | { kind: 'result' };
     };
 
 /**

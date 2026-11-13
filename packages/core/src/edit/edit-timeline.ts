@@ -34,6 +34,13 @@ export interface EditTimeline {
    */
   clockRate: number;
   /**
+   * The range of the replay this time line is cut from, beatmap ms: `start` is where the replay
+   * starts (the intro's start, or where the intro is skipped to) and `end` where it ends (the
+   * fail, for a failed replay). Clips that read the replay stay inside it; when the replay's facts
+   * change, `fitTimelineToPlay` moves the edges that were on its ends with them.
+   */
+  playExtent: { start: number; end: number };
+  /**
    * The video tracks by position, bottom to top: index 0 is the bottom one (V1 in the interface).
    * Without draw priorities, the position is the draw order: a track higher up draws in front
    * (see `drawOrder`).
@@ -309,8 +316,14 @@ export interface ElementClip extends ClipBase {
   elementId: string;
   /** At least 100 ms. */
   duration: number;
-  /** The video track whose picture it belongs to (its play's data, its fades); null: on its own. */
-  follows: string | null;
+  /**
+   * Where in the replay it reads, for the elements that read the replay (`REPLAY_ELEMENT_TYPES`):
+   * at video time t it shows the replay as it is at beatmap time `inPoint + (t − start) × clockRate`,
+   * as a media clip plays its file from its source in-point. Null: it shows the replay's
+   * result (the card's leaderboard, the final score), or reads nothing (a picture, a video, a
+   * logo, which are always null).
+   */
+  replay: { inPoint: number } | null;
   /**
    * Where in its file a picture's animation or a video starts. Media have no clock option: at
    * video time t the file plays at `inPoint + (t − start)`, as a clip in a video editor. Looping

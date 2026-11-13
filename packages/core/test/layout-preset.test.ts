@@ -82,7 +82,7 @@ function sampleTracks(): LayoutPresetTracks {
             fadeInMs: 0,
             fadeOutMs: 0,
             elementId: 'custom-1',
-            follows: 'main',
+            replay: null,
             media: { inPoint: 0 },
             transform: transform(),
             timing,

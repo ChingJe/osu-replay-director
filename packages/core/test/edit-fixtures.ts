@@ -126,7 +126,7 @@ export function element(
     ...CLIP,
     elementId,
     duration,
-    follows: null,
+    replay: null,
     media: { inPoint: 0 },
     transform: transform(),
     ...extra,
@@ -227,6 +227,7 @@ export function videoGroup(id: string, extra: Partial<VideoGroup> = {}): VideoGr
 export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
   return {
     clockRate: 1,
+    playExtent: { start: FACTS.play.start, end: FACTS.play.end },
     video: [],
     audio: [],
     groups: [],

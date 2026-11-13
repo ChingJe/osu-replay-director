@@ -32,6 +32,7 @@ import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
 import { resolveAnchors, timelineStructure } from './preset-tracks.ts';
+import { playfieldTimeAt } from './replay.ts';
 import type {
   ClipAnchor,
   LayoutPresetElementClip,
@@ -129,6 +130,22 @@ function arrange(items: readonly Item[], limit: number): { fits: Item[]; rest: I
     fits.sort((a, b) => a.start - b.start);
   }
   return { fits, rest };
+}
+
+/**
+ * What a laid element clip reads of the replay: from where the playfield is at its start plus the
+ * saved offset (from the replay's start when no playfield is there), kept inside the replay.
+ */
+function replayOf(
+  timeline: Readonly<EditTimeline>,
+  start: number,
+  length: number,
+  saved: Readonly<{ offset: number }>,
+): { inPoint: number } {
+  const extent = timeline.playExtent;
+  const wanted = (playfieldTimeAt(timeline, start) ?? extent.start) + saved.offset;
+  const last = extent.end - length * timeline.clockRate;
+  return { inPoint: Math.max(extent.start, Math.min(wanted, last)) };
 }
 
 /** What laying tracks gave. */
@@ -261,8 +278,7 @@ export function layLayoutPresetTracks(
         const fades = { fadeInMs: item.saved.fadeInMs, fadeOutMs: item.saved.fadeOutMs };
         fitFades(fades, item.length);
         if (item.saved.kind === 'element') {
-          const { timing: _timing, ...saved } = item.saved;
-          const follows = saved.follows === null ? null : (rename.get(saved.follows) ?? null);
+          const { timing: _timing, replay, ...saved } = item.saved;
           (current.clips as ElementClip[]).push({
             ...saved,
             id,
@@ -270,7 +286,7 @@ export function layLayoutPresetTracks(
             disabled,
             duration: item.length,
             ...fades,
-            follows,
+            replay: replay === null ? null : replayOf(result, item.start, item.length, replay),
           });
         } else {
           const { timing: _timing, ...saved } = item.saved;

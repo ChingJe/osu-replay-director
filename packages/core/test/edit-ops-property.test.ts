@@ -202,7 +202,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           fadeOutMs: 0,
           elementId: pick(r, ['custom-text', 'custom-video']),
           duration: 1000 + whole(r, 40) * 20,
-          follows: null,
+          replay: null,
           media: { inPoint: 0 },
           transform: {
             rect: null,
@@ -491,9 +491,7 @@ function crowded(): EditTimeline {
   base.video[1]!.group = 'cam-group';
   base.video[2]!.group = 'cam-group';
   base.audio[1]!.locked = true;
-  // A locked picture track whose clips follow the main one: deleting that track must refuse.
   base.video[1]!.locked = true;
-  for (const clip of base.video[1]!.clips) (clip as { follows: string | null }).follows = 'main';
   base.audio.push(audioTrack('music', [song('s1', 40_000, 0, 5000)]));
   base.links.unshift({ id: 'link-card', video: 'card', audio: 's1', sync: 0, fadesLinked: true });
   return base;

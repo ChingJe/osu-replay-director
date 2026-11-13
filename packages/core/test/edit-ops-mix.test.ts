@@ -134,7 +134,7 @@ describe('fades of the clips', () => {
     const back = ok(result.timeline, patch('pa1', { fadeOutMs: 700 }));
     expect(fades(back.timeline, 'g1')).toEqual([500, 700]);
     expect(fades(back.timeline, 'pa1')).toEqual([500, 700]);
-    expect(result.label).toBe('Set fade in of ‘Gameplay’');
+    expect(result.label).toBe('Set fade in of ‘Playfield’');
   });
 
   it('changes only the clip itself with alone (the Alt key)', () => {
@@ -175,7 +175,7 @@ describe('fades of the clips', () => {
     }).timeline;
     const result = ok(apart, patch('g1', { fadeInMs: 500 }));
     expect(fades(result.timeline, 'pa1')).toEqual([0, 0]);
-    expect(result.label).toBe('Set fade in of ‘Gameplay’');
+    expect(result.label).toBe('Set fade in of ‘Playfield’');
   });
 
   it('gives the partner as much of the fade as fits beside its other one', () => {

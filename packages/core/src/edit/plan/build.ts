@@ -5,48 +5,27 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
-import type {
-  ElementClip,
-  PlayfieldClip,
-  VideoClip,
-  VideoGroup,
-  VideoTrack,
-} from '../edit-timeline.ts';
+import type { VideoClip, VideoGroup, VideoTrack } from '../edit-timeline.ts';
 import type { FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder, groupPivot } from '../groups.ts';
-import type { PlayExtent } from '../play-facts.ts';
 import { playEnd } from '../play-facts.ts';
-import { clipFade, fadeToBlack } from './fade.ts';
+import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
+import { fadeToBlack } from './fade.ts';
 import { groupFrameAt, placementOf } from './placement.ts';
 import type { GroupFrame } from './placement.ts';
 import { clipAt } from './presence.ts';
 import { clampMaxWins, fraction } from './window-math.ts';
 
 type PlayLayer = Extract<Layer, { kind: 'play' }>;
-type ElementData = Extract<Layer, { kind: 'element' }>['data'];
 
-/** What a track draws this frame, and what a clip that follows the track reads from it. */
+/** What a track draws this frame. */
 interface TrackFrame {
   index: number;
   track: VideoTrack;
   group: VideoGroup | null;
   clip: VideoClip | null;
-  /** The layers, in order; element layers are added once every track's clip is known. */
+  /** The layers, in order. */
   layers: Layer[];
-  /** The play layer, when the track shows a play. */
-  play: PlayLayer | null;
-  /** Whether the track shows a card. */
-  card: boolean;
-}
-
-/** The beatmap time `clip` plays at video time `t`, held at the edges of the play. */
-function playTime(
-  clip: Readonly<PlayfieldClip>,
-  t: number,
-  clockRate: number,
-  play: Readonly<PlayExtent>,
-): number {
-  return clampMaxWins(clip.inPoint + (t - clip.start) * clockRate, play.start, playEnd(play));
 }
 
 export function buildFramePlan(
@@ -56,7 +35,7 @@ export function buildFramePlan(
 ): FramePlan {
   const { timeline, facts } = input;
   const rate = timeline.clockRate;
-  const play = facts.play;
+  const range = { start: facts.play.start, end: playEnd(facts.play) };
 
   const groups = new Map<string, VideoGroup>();
   for (const group of timeline.groups) if (group.kind === 'video') groups.set(group.id, group);
@@ -89,10 +68,20 @@ export function buildFramePlan(
     if (track.disabled || group?.disabled === true) return null;
     if (input.preview && (track.hidden || group?.hidden === true)) return null;
     const clip = clipAt(track, rate, frameTime);
-    return { index, track, group, clip, layers: [], play: null, card: false };
+    return { index, track, group, clip, layers: [] };
   });
 
-  // The layers that do not read another track: plays, failure effects, cards.
+  // The beatmap time each session is at this frame: every layer reading a session shows the
+  // same time, so that the session is brought there once.
+  const sessionTimes = new Map<string, number>();
+  const sessionTime = (session: string, own: number): number => {
+    const known = sessionTimes.get(session);
+    if (known !== undefined) return known;
+    sessionTimes.set(session, own);
+    return own;
+  };
+
+  // The plays, failure effects and cards.
   for (const state of states) {
     if (state === null || state.clip === null) continue;
     const { clip } = state;
@@ -109,21 +98,20 @@ export function buildFramePlan(
         });
         break;
       case 'playfield': {
+        const session = replaySession(replayClipOrigin(clip, rate));
         const layer: PlayLayer = {
           kind: 'play',
           clipId: clip.id,
-          session: clip.id,
+          session,
           track: state.index,
-          time: playTime(clip, time, rate, play),
+          time: sessionTime(session, replayTime(clip.inPoint, clip.start, time, rate, range)),
           placement: place(state, clip),
         };
         state.layers.push(layer);
-        state.play = layer;
         break;
       }
       case 'scene': {
         const sceneDuration = clip.inPoint + clip.duration;
-        state.card = true;
         state.layers.push({
           kind: 'scene',
           clipId: clip.id,
@@ -150,50 +138,26 @@ export function buildFramePlan(
     }
   }
 
-  const order = drawOrder(timeline);
-
-  // The play an element that follows nothing reads: the front-most one of the frame.
-  let primary: TrackFrame | null = null;
-  for (let at = order.length - 1; at >= 0 && primary === null; at--) {
-    const state = states[order[at]!];
-    if (state?.play != null) primary = state;
-  }
-
-  const trackIndex = new Map(timeline.video.map((track, index) => [track.id, index]));
-  const pending: { data: Extract<ElementData, { kind: 'live' }>; layer: PlayLayer }[] = [];
+  // Elements: each reads its own range of the replay, or the result.
   for (const state of states) {
     if (state === null || state.clip?.kind !== 'element') continue;
-    const clip: ElementClip = state.clip;
+    const clip = state.clip;
     const info = input.elements.get(clip.elementId);
     if (info === undefined) throw new RangeError(`No layout element ${clip.elementId}`);
-    let data: ElementData;
-    // The fades of the picture the clip follows: the element is part of that picture.
-    let fade = 1;
-    if (clip.follows === null) {
-      data = followData(primary, pending);
-    } else {
-      const followed = states[trackIndex.get(clip.follows) ?? -1];
-      if (followed == null || followed.clip === null) continue;
-      fade = clipFade(followed.clip, rate, time);
-      if (followed.play !== null) {
-        data = followData(followed, pending);
-      } else if (followed.card) {
-        data = { kind: 'result' };
-      } else {
-        // A failure effect (the HUD is hidden during it).
-        continue;
-      }
+    let data: Extract<Layer, { kind: 'element' }>['data'] = { kind: 'result' };
+    if (clip.replay !== null) {
+      const session = replaySession(replayClipOrigin({ ...clip, replay: clip.replay }, rate));
+      const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
+      data = { kind: 'replay', time: sessionTime(session, own), session };
     }
     const asset = info.asset;
     const fileName = asset === null ? undefined : input.offline.get(asset.sha256);
-    const placement = place(state, clip);
-    if (fade !== 1) placement.opacity *= fade;
     state.layers.push({
       kind: 'element',
       clipId: clip.id,
       track: state.index,
       elementId: clip.elementId,
-      placement,
+      placement: place(state, clip),
       clock: MEDIA_ELEMENT_TYPES.includes(info.type)
         ? clip.media.inPoint + (time - clip.start)
         : null,
@@ -203,25 +167,7 @@ export function buildFramePlan(
   }
 
   const layers: Layer[] = [];
-  const indexOf = new Map<Layer, number>();
-  for (const index of order) {
-    for (const layer of states[index]?.layers ?? []) {
-      indexOf.set(layer, layers.length);
-      layers.push(layer);
-    }
-  }
-  for (const { data, layer } of pending) data.play = indexOf.get(layer)!;
+  for (const index of drawOrder(timeline)) layers.push(...(states[index]?.layers ?? []));
   const durationMs = timelineEnd(timeline);
   return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
-}
-
-/** The data of an element that reads `from`'s play (`result` when there is none); the layer's index is filled in last. */
-function followData(
-  from: TrackFrame | null,
-  pending: { data: Extract<ElementData, { kind: 'live' }>; layer: PlayLayer }[],
-): ElementData {
-  if (from?.play == null) return { kind: 'result' };
-  const data: Extract<ElementData, { kind: 'live' }> = { kind: 'live', play: -1 };
-  pending.push({ data, layer: from.play });
-  return data;
 }

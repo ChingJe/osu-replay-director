@@ -210,25 +210,12 @@ describe('delete a group or a track', () => {
     expect(refused(base, { op: 'removeGroup', group: 'cam-group' })).toBe('V3 is locked');
   });
 
-  it('deletes a track with its clips and links; clips that followed it follow nothing', () => {
-    const base = scenario();
-    (base.video[2]!.clips[0] as ElementClip).follows = 'main';
-    (base.video[1]!.clips[0] as ElementClip).follows = 'main';
-    const result = ok(base, { op: 'removeTrack', track: 'main' });
+  it('deletes a track with its clips and links', () => {
+    const result = ok(scenario(), { op: 'removeTrack', track: 'main' });
     expect(video(result.timeline)).toEqual(['over', 'cam']);
-    expect((clipOf(result.timeline, 'e1') as ElementClip).follows).toBeNull();
     expect(result.timeline.links.map((link) => link.id)).toEqual(['link-v1']);
     expect(clipOf(result.timeline, 'pa1')).toBeDefined();
     expect(result.label).toBe('Delete V1');
-  });
-
-  it('refuses when a clip on a locked track follows the deleted track, naming that track', () => {
-    const base = scenario();
-    (base.video[1]!.clips[0] as ElementClip).follows = 'main';
-    base.video[1]!.locked = true;
-    const reason = refused(base, { op: 'removeTrack', track: 'main' });
-    expect(reason).toContain('V2 is locked');
-    expect(reason).toContain('follows a track that would be deleted');
   });
 
   it('deletes the group with its last track, and keeps one with a single track', () => {

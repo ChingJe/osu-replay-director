@@ -72,7 +72,9 @@ afterAll(async () => {
 describe('elements seen only at times', () => {
   it('lays the skip button over the skippable intro and the countdown over the intro and the break', async () => {
     const timeline = await savedTimeline(page);
-    const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
+    const play = timeline.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'playfield')!;
     if (play.kind !== 'playfield') throw new Error('no gameplay');
     const skip = clipsOf(timeline, 'skip');
     // The attempt starts at 0 and the intro can be skipped up to 7 s (2 s before the first object).

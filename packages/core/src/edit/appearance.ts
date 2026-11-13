@@ -41,20 +41,28 @@ export function playAppearances(
 }
 
 /** The video times at which playfield clip `clip` plays the beatmap times `spans`, in order. */
-export function gameplayVideoSpans(
+export function playfieldVideoSpans(
   clip: Readonly<PlayfieldClip>,
+  rate: number,
+  spans: readonly BeatmapSpan[],
+): BeatmapSpan[] {
+  return replayVideoSpans(clip.start, clip.inPoint, clip.outPoint, rate, spans);
+}
+
+/** The video times from `start` at which a clip reading the replay over `[from, to)` is at the beatmap times `spans`. */
+function replayVideoSpans(
+  start: number,
+  from: number,
+  to: number,
   rate: number,
   spans: readonly BeatmapSpan[],
 ): BeatmapSpan[] {
   const found: BeatmapSpan[] = [];
   for (const span of spans) {
-    const from = Math.max(span.start, clip.inPoint);
-    const to = Math.min(span.end, clip.outPoint);
-    if (to > from) {
-      found.push({
-        start: clip.start + (from - clip.inPoint) / rate,
-        end: clip.start + (to - clip.inPoint) / rate,
-      });
+    const first = Math.max(span.start, from);
+    const last = Math.min(span.end, to);
+    if (last > first) {
+      found.push({ start: start + (first - from) / rate, end: start + (last - from) / rate });
     }
   }
   return found;
@@ -62,28 +70,26 @@ export function gameplayVideoSpans(
 
 /**
  * The stretches of element clip `clip` (video ms) where its element, of a type seen only at
- * `appears`, cannot be seen: it shows what the track it follows plays, so it is seen where that
- * track plays a beatmap time of `appears`. Null when nothing is unseen: the type is always seen,
- * or the clip is on its own (not following a track).
+ * `appears`, cannot be seen: it shows the replay it reads (`replay`), so it is seen where that is
+ * at a beatmap time of `appears`. Null when nothing is unseen: the type is always seen, or the
+ * clip reads no replay.
  */
 export function unseenSpans(
   timeline: Readonly<EditTimeline>,
   clip: Readonly<ElementClip>,
   appears: readonly BeatmapSpan[] | undefined,
 ): BeatmapSpan[] | null {
-  if (appears === undefined || clip.follows === null) return null;
-  const track = timeline.video.find((entry) => entry.id === clip.follows);
-  const end = clipEnd(clip, timeline.clockRate);
-  const seen: BeatmapSpan[] = [];
-  for (const played of track?.clips ?? []) {
-    if (played.kind !== 'playfield' || played.disabled) continue;
-    for (const span of gameplayVideoSpans(played, timeline.clockRate, appears)) {
-      const from = Math.max(span.start, clip.start);
-      const to = Math.min(span.end, end);
-      if (to > from) seen.push({ start: from, end: to });
-    }
-  }
-  seen.sort((a, b) => a.start - b.start);
+  if (appears === undefined || clip.replay === null) return null;
+  const rate = timeline.clockRate;
+  const end = clipEnd(clip, rate);
+  const reads = clip.replay.inPoint;
+  const seen = replayVideoSpans(
+    clip.start,
+    reads,
+    reads + (end - clip.start) * rate,
+    rate,
+    appears,
+  );
   const unseen: BeatmapSpan[] = [];
   let at = clip.start;
   for (const span of seen) {

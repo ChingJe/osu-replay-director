@@ -8,8 +8,8 @@ import type { PlacedElement } from '../layout/layout.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveStyle } from '../styles/registry.ts';
-import { gameplayVideoSpans } from './appearance.ts';
-import { clipEnd, TIME_EPSILON } from './clips.ts';
+import { playfieldVideoSpans } from './appearance.ts';
+import { clipEnd, REPLAY_ELEMENT_TYPES, TIME_EPSILON } from './clips.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -86,7 +86,7 @@ export function audioTrack(id: string, name: string, clips: AudioClip[], volumeD
   return { ...shared, kind: 'audio', muted: false, volumeDb, clips };
 }
 
-/** The scene of the video a main clip shows, for the elements' `scenes`; null for a failure effect. */
+/** The scene of the video a structure clip shows, for the elements' `scenes`; null for a failure effect or a background. */
 export function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][number] | null {
   if (clip.kind === 'playfield') return 'gameplay';
   if (clip.kind === 'scene') return clip.scene;
@@ -94,33 +94,57 @@ export function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][numb
 }
 
 /**
- * The video clips an element shows in: one over each run of touching main clips of its scenes,
- * following the track `follows`. An element that is seen only at times (`appears`, the beatmap
- * times of its type in `Appearances`) has its clips only over those times of the play, none
- * where the play never shows it, and in no other scene; a stretch shorter than the shortest
- * clip is left out.
+ * The video clips an element shows in: one over each run of touching structure clips (the cards
+ * and the playfield) of its scenes. An element that reads the replay is cut where its data
+ * changes, between a run that shows the play (the clip reads the replay from where the playfield
+ * is, at the play's rate) and a run on a card (it shows the result). An element that is seen only
+ * at times (`appears`, the beatmap times of its type in `Appearances`) has its clips only over
+ * those times of the play, none where the play never shows it, and in no other scene; a stretch
+ * shorter than the shortest clip is left out.
  */
 export function elementClips(
   element: Readonly<PlacedElement>,
   key: string,
-  main: readonly VideoClip[],
+  structure: readonly VideoClip[],
   rate: number,
-  follows: string,
   appears: readonly BeatmapSpan[] | undefined,
 ): ElementClip[] {
-  const runs: { start: number; end: number }[] = [];
-  const add = (start: number, end: number): void => {
+  const reads = REPLAY_ELEMENT_TYPES.includes(element.type);
+  /** A run of video time; `replay` is the replay it shows from `start` (null on a card). */
+  interface Run {
+    start: number;
+    end: number;
+    replay: { inPoint: number } | null;
+  }
+  const runs: Run[] = [];
+  const add = (start: number, end: number, replayAt: number | null): void => {
     if (appears !== undefined && end - start < MIN_CLIP_MS) return;
+    const replay = reads && replayAt !== null ? { inPoint: replayAt } : null;
     const last = runs[runs.length - 1];
-    if (last !== undefined && Math.abs(last.end - start) <= TIME_EPSILON) last.end = end;
-    else runs.push({ start, end });
+    // Runs touch when the data does not change: the same replay, going on, or both results.
+    const goesOn =
+      last !== undefined &&
+      Math.abs(last.end - start) <= TIME_EPSILON &&
+      (last.replay === null
+        ? replay === null
+        : replay !== null &&
+          Math.abs(last.replay.inPoint + (start - last.start) * rate - replay.inPoint) <=
+            TIME_EPSILON);
+    if (goesOn) last.end = end;
+    else runs.push({ start, end, replay });
   };
-  for (const clip of main) {
+  for (const clip of structure) {
     const scene = sceneOf(clip);
     if (scene === null || !element.scenes.includes(scene)) continue;
-    if (appears === undefined) add(clip.start, clipEnd(clip, rate));
-    else if (clip.kind === 'playfield') {
-      for (const span of gameplayVideoSpans(clip, rate, appears)) add(span.start, span.end);
+    if (clip.kind === 'playfield') {
+      if (appears === undefined) add(clip.start, clipEnd(clip, rate), clip.inPoint);
+      else {
+        for (const span of playfieldVideoSpans(clip, rate, appears)) {
+          add(span.start, span.end, clip.inPoint + (span.start - clip.start) * rate);
+        }
+      }
+    } else if (appears === undefined) {
+      add(clip.start, clipEnd(clip, rate), null);
     }
   }
   return runs.map((run, index) => ({
@@ -130,7 +154,7 @@ export function elementClips(
     ...CLIP_DEFAULTS,
     elementId: element.id,
     duration: run.end - run.start,
-    follows,
+    replay: run.replay,
     media: { inPoint: 0 },
     transform: restingTransform(element.rect, element.rotation, element.opacity),
   }));

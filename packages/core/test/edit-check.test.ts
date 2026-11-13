@@ -32,7 +32,7 @@ function valid(): EditTimeline {
   return timeline({
     video: [
       videoTrack('main', [gameplay('g1', 0, 1000, 11_000), gameplay('g2', 10_000, 20_000, 30_000)]),
-      videoTrack('cam', [element('e1', 'custom-video', 0, 5000, { follows: 'main' })], {
+      videoTrack('cam', [element('e1', 'custom-video', 0, 5000)], {
         group: 'cam-group',
         priority: 3,
       }),
@@ -219,7 +219,7 @@ describe('checkEditTimeline', () => {
 
   it('refuses wrong kinds', () => {
     expect(problem((v) => (v.video[0].clips[0].kind = 'song'))).toMatch(
-      /clips\[0\]\.kind must be one of background, gameplay, scene, fail, element/,
+      /clips\[0\]\.kind must be one of background, playfield, scene, fail, element/,
     );
     expect(problem((v) => (v.audio[0].clips[0].kind = 'gameplay'))).toMatch(
       /kind must be one of gameplayAudio, song, media/,
@@ -475,14 +475,16 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.video[1].clips[0].elementId = 'playfield'))).toMatch(
       /other than the playfield/,
     );
-    expect(problem((v) => (v.video[1].clips[0].follows = 'nowhere'))).toMatch(
-      /follows must be another video track/,
+    // A video reads nothing of the replay; a text can.
+    expect(problem((v) => (v.video[1].clips[0].replay = { inPoint: 1000 }))).toMatch(
+      /replay must be null: an element of this type reads nothing of the replay/,
     );
-    expect(problem((v) => (v.video[1].clips[0].follows = 'cam'))).toMatch(
-      /follows must be another video track/,
+    expect(problem((v) => (v.video[2].clips[0].replay = { inPoint: 1000 }))).toBe(null);
+    expect(problem((v) => (v.video[2].clips[0].replay = { inPoint: 'x' }))).toMatch(
+      /replay\.inPoint must be a number/,
     );
-    expect(problem((v) => (v.video[1].clips[0].follows = 'ga'))).toMatch(
-      /follows must be another video track/,
+    expect(problem((v) => (v.video[2].clips[0].replay = { at: 1 }))).toMatch(
+      /replay must be an object with the fields inPoint/,
     );
     expect(problem((v) => (v.video[2].clips[0].media.inPoint = 10))).toBe(null);
     // A text clip has no file, so its content anchor may be negative; a video clip's may not.
@@ -503,13 +505,21 @@ describe('checkEditTimeline', () => {
     );
   });
 
-  it('refuses more than four playfield clips drawn at once', () => {
+  it('refuses more than four replays playing at once', () => {
+    // Each from a different place of the replay: a playback of its own.
     const plays = (count: number) =>
       Array.from({ length: count }, (_, i) =>
-        videoTrack(`p${i}`, [gameplay(`pg${i}`, 0, 0, 1000)]),
+        videoTrack(`p${i}`, [gameplay(`pg${i}`, 0, 5000 * (i + 1) + 77, 5000 * (i + 1) + 1077)]),
       );
-    expect(problem((v) => v.video.push(...plays(4)))).toMatch(/at most 4 playfield clips at once/);
+    expect(problem((v) => v.video.push(...plays(4)))).toMatch(/at most 4 replays at once/);
     expect(problem((v) => v.video.push(...plays(3)))).toBe(null);
+    // A clip that reads the replay from the same origin is the same playback; one slipped is not.
+    const reading = (inPoint: number) =>
+      videoTrack('hud', [element('h', 'custom-text', 0, 1000, { replay: { inPoint } })]);
+    expect(problem((v) => v.video.push(...plays(3), reading(5077)))).toBe(null);
+    expect(problem((v) => v.video.push(...plays(3), reading(5577)))).toMatch(
+      /at most 4 replays at once/,
+    );
     // Disabled clips, tracks and groups are not drawn.
     expect(
       problem((v) => {
@@ -525,7 +535,7 @@ describe('checkEditTimeline', () => {
         v.video[1].clips = [];
         v.video[2].clips = [];
         v.links = [];
-        v.video[0].clips = [gameplay('a', 0, 0, 1000), gameplay('b', 1000, 2000, 3000)];
+        v.video[0].clips = [gameplay('a', 0, 100, 1100), gameplay('b', 1000, 2000, 3000)];
         v.audio[0].clips = [];
       }),
     ).toBe(null);

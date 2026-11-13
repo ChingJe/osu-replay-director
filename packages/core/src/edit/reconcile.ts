@@ -106,9 +106,7 @@ function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAud
 
 /**
  * Removes the clips `gone` (and the links that name them) from `timeline`, in place; the tracks
- * they leave empty go too, and so do the groups left without tracks. A clip that followed a video
- * track that went follows none from now on (a time line whose clip follows a track that is not
- * there fails its check).
+ * they leave empty go too, and so do the groups left without tracks.
  */
 export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: ReadonlySet<string>): void {
   if (gone.size === 0) return;
@@ -122,13 +120,6 @@ export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: Readonly
   }
   timeline.video = timeline.video.filter((track) => !emptied.has(track.id));
   timeline.audio = timeline.audio.filter((track) => !emptied.has(track.id));
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.follows !== null && emptied.has(clip.follows)) {
-        clip.follows = null;
-      }
-    }
-  }
   const used = new Set(
     [...timeline.video, ...timeline.audio].flatMap((track) =>
       track.group === null ? [] : [track.group],
@@ -302,7 +293,6 @@ export function reconcileElementClips(
       key,
       main.clips.filter((clip) => !clip.disabled),
       rate,
-      main.id,
       appears[element.type],
     );
     if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
@@ -349,7 +339,6 @@ export function placeElementClip(
   removeClipsAndEmptyTracks(result, gone);
   kept.start = start;
   kept.duration = duration;
-  kept.follows = null;
   kept.media = { ...kept.media, inPoint: 0 };
   const partners = new Set(result.links.filter((l) => l.video === kept.id).map((l) => l.audio));
   for (const track of result.audio) {

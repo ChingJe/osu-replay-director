@@ -45,9 +45,9 @@ describe('the monitor’s marks', () => {
     const timeline = newTimeline(layout, FACTS);
     const plan = planOf(timeline, 12_000);
     const play = plan.layers.find((layer) => layer.kind === 'play')!;
-    const two = { ...plan, layers: [...plan.layers, { ...play }] };
+    const two = { ...plan, layers: [...plan.layers, { ...play, session: 'replay:another' }] };
     expect(monitorBadges(timeline, two)).toEqual([
-      expect.objectContaining({ id: 'layers', text: '2 GAMEPLAY LAYERS · ~2× EXPORT WORK' }),
+      expect.objectContaining({ id: 'layers', text: '2 REPLAYS PLAYING · ~2× EXPORT WORK' }),
     ]);
   });
 

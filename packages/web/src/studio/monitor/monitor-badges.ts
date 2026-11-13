@@ -31,12 +31,21 @@ export function monitorBadges(
       tip: 'Only the soloed audio tracks play in the preview. The export ignores solo and mixes every track.',
     });
   }
-  const plays = plan === null ? 0 : plan.layers.filter((layer) => layer.kind === 'play').length;
+  // Each playback of the replay is drawn on its own: a playfield and the HUD over it are one,
+  // a HUD slipped against it is another.
+  const sessions = new Set<string>();
+  for (const layer of plan?.layers ?? []) {
+    if (layer.kind === 'play') sessions.add(layer.session);
+    else if (layer.kind === 'element' && layer.data.kind === 'replay') {
+      sessions.add(layer.data.session);
+    }
+  }
+  const plays = sessions.size;
   if (plays >= 2) {
     badges.push({
       id: 'layers',
-      text: `${plays} GAMEPLAY LAYERS · ~${plays}× EXPORT WORK`,
-      tip: 'Each playfield clip on screen is drawn separately.',
+      text: `${plays} REPLAYS PLAYING · ~${plays}× EXPORT WORK`,
+      tip: 'Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip slipped against it is another.',
     });
   }
   const groups = timeline.groups.filter((group) => group.kind === 'video');

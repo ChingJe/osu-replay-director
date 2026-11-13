@@ -21,7 +21,8 @@ import {
   uniqueIds,
 } from '../edit/check-refs.ts';
 import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
-import type { ElementClip, MediaAudioClip } from '../edit/edit-timeline.ts';
+import type { LayoutPresetElementClip } from '../edit/preset-tracks.ts';
+import type { MediaAudioClip } from '../edit/edit-timeline.ts';
 import {
   EDIT_LIMITS,
   MAX_SOURCE_MS,
@@ -67,16 +68,23 @@ function checkTiming(value: unknown, path: string): number | null {
 
 const CLIP_KEYS = ['id', 'kind', 'disabled', 'name', 'timing', 'fadeInMs', 'fadeOutMs'];
 
-function checkElementClip(value: unknown, path: string, counts: CheckCounts): ElementClip {
-  const fields = object(value, path, [...CLIP_KEYS, 'elementId', 'follows', 'media', 'transform']);
+function checkElementClip(
+  value: unknown,
+  path: string,
+  counts: CheckCounts,
+): LayoutPresetElementClip {
+  const fields = object(value, path, [...CLIP_KEYS, 'elementId', 'replay', 'media', 'transform']);
   oneOf(fields.kind, `${path}.kind`, ['element']);
   checkClipShared(fields, path);
   pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
-  if (fields.follows !== null) checkId(fields.follows, `${path}.follows`);
+  if (fields.replay !== null) {
+    const replay = object(fields.replay, `${path}.replay`, ['offset']);
+    number(replay.offset, `${path}.replay.offset`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+  }
   const media = object(fields.media, `${path}.media`, ['inPoint']);
   number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
   checkTransform(fields.transform, `${path}.transform`, counts);
-  return value as ElementClip;
+  return value as LayoutPresetElementClip;
 }
 
 function checkMediaClip(value: unknown, path: string): MediaAudioClip {
@@ -112,7 +120,7 @@ function checkClipShared(fields: Fields, path: string): void {
 
 interface SavedTracks {
   sides: Map<string, 'video' | 'audio'>;
-  elementClips: { clip: ElementClip; at: string; track: string }[];
+  elementClips: { clip: LayoutPresetElementClip; at: string; track: string }[];
   sounds: { clip: MediaAudioClip; at: string }[];
 }
 
@@ -214,7 +222,7 @@ export function checkLayoutPresetTracks(
   checkMembership({ video: video.map(groupOf), audio: audio.map(groupOf), groups }, path, kinds);
   const refs = referable(context);
   for (const { clip, at, track } of saved.elementClips) {
-    checkElementRefs(clip, at, track, videoIds, refs);
+    checkElementRefs(clip, at, refs);
   }
   for (const { clip, at } of saved.sounds) checkSoundRefs(clip.source, `${at}.source`, refs);
   checkLinks(fields.links, `${path}.links`, saved.sides, unique);

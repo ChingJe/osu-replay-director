@@ -245,20 +245,23 @@ describe('layoutPresetTracksOf', () => {
     ).toEqual([-3, true]);
   });
 
-  it('follows no track that is not saved', () => {
-    let timeline = base();
-    // A clip of the text follows the track of the video element.
-    timeline.video.find((track) => track.id === 'element-25')!.clips[0]!;
-    (elementClip(timeline, 'element-25-1') as ElementClip).follows = 'element-24';
-    timeline = structuredClone(timeline);
-    const kept = save(timeline).tracks.video.flatMap((track) =>
-      'clips' in track ? track.clips.filter((clip) => clip.id === 'element-25-1') : [],
-    );
-    expect(kept[0]?.follows).toBe('element-24');
-    const dropped = save(timeline, without(timeline, 'element-24')).tracks.video.flatMap((track) =>
-      'clips' in track ? track.clips.filter((clip) => clip.id === 'element-25-1') : [],
-    );
-    expect(dropped[0]?.follows).toBeNull();
+  it('saves what a clip reads of the replay as an offset from the playfield', () => {
+    const timeline = base();
+    const text = elementClip(timeline, 'element-25-1');
+    const level = text.replay;
+    expect(level).not.toBeNull();
+    const clip = (tracks: ReturnType<typeof save>['tracks']) =>
+      tracks.video
+        .flatMap((track) => ('clips' in track ? track.clips : []))
+        .find((entry) => entry.id === 'element-25-1')!;
+    // Level with the playfield: no offset.
+    expect(clip(save(timeline).tracks).replay).toEqual({ offset: 0 });
+    // Out of step by 300 ms of the replay: the offset keeps that.
+    text.duration = 10_000;
+    text.replay = { inPoint: level!.inPoint + 300 };
+    expect(clip(save(timeline).tracks).replay).toEqual({ offset: 300 });
+    text.replay = null;
+    expect(clip(save(timeline).tracks).replay).toBeNull();
   });
 });
 

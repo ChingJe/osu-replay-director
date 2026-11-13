@@ -255,17 +255,17 @@ describe('buildEditTimeline', () => {
         fadesLinked: true,
       },
       {
-        id: 'link-playfield-1',
-        video: 'playfield-1',
-        audio: 'gameplay-audio-1',
-        sync: 0,
-        fadesLinked: true,
-      },
-      {
         id: 'link-player-card',
         video: 'player-card',
         audio: 'player-card-music',
         sync: 30_000,
+        fadesLinked: true,
+      },
+      {
+        id: 'link-playfield-1',
+        video: 'playfield-1',
+        audio: 'gameplay-audio-1',
+        sync: 0,
         fadesLinked: true,
       },
       {
@@ -342,7 +342,7 @@ describe('buildEditTimeline', () => {
     ]);
   });
 
-  it('gives each shown element a track over the clips of its scenes, following the main track', () => {
+  it('gives each shown element a track over the clips of its scenes, reading the replay from the playfield', () => {
     const layout = defaultLayout();
     const value = build(layout);
     const shown = layout.elements.filter((e) => e.visible && e.type !== 'playfield');
@@ -357,7 +357,7 @@ describe('buildEditTimeline', () => {
         kind: 'element',
         start: 10_000,
         duration: 60_000,
-        follows: 'main',
+        replay: { inPoint: 1000 },
         media: { inPoint: 0 },
       });
     }

@@ -5,7 +5,7 @@
 
 const FIELD_NAMES: Readonly<Record<string, string>> = Object.freeze({
   name: 'name',
-  follows: 'followed track',
+  source: 'source',
   inPoint: 'in-point',
   gainDb: 'gain',
   fadeInMs: 'fade in',

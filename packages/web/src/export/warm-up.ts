@@ -18,7 +18,10 @@ export function continuingKeys(layers: readonly Layer[]): Set<string> {
   for (const layer of layers) {
     if (layer.kind === 'play') keys.add(`session:${layer.session}`);
     else if (layer.kind === 'fail') keys.add(`session:fail:${layer.clipId}`);
-    else if (layer.kind === 'element') keys.add(`element:${layer.elementId}`);
+    else if (layer.kind === 'element') {
+      keys.add(`element:${layer.elementId}`);
+      if (layer.data.kind === 'replay') keys.add(`session:${layer.data.session}`);
+    }
   }
   return keys;
 }

@@ -35,7 +35,7 @@ function withText(start: number, duration: number) {
     fadeOutMs: 0,
     elementId: added.id,
     duration,
-    follows: null,
+    replay: null,
     media: { inPoint: 0 },
     transform: {
       rect: null,

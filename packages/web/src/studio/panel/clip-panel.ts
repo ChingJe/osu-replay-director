@@ -38,6 +38,7 @@ import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
 import type { PanelContext } from './context.ts';
+import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { editLayout, styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
@@ -133,42 +134,7 @@ function overlapNote(
     : `${others} other ${others === 1 ? 'play is' : 'plays are'} drawn while this one is. Every play on screen is a playback of its own, drawn every frame (at most 4 at once).`;
 }
 
-/** The "Follows" row of an element clip: the video track whose picture it belongs to. */
-function followsRow(ctx: PanelContext, place: Extract<ClipPlace, { kind: 'video' }>): HTMLElement {
-  const { state } = ctx;
-  const clip = place.clip;
-  // A track of backgrounds has no picture of a play or a card for an element to follow.
-  const tracks = state.timeline.video.filter(
-    (track) =>
-      track.id !== place.track.id &&
-      !(track.clips.length > 0 && track.clips.every((entry) => entry.kind === 'background')),
-  );
-  return formRow(
-    'Follows',
-    new Select<string>({
-      label: 'The track this clip follows',
-      name: 'clip-follows',
-      small: true,
-      options: [
-        { value: '', label: 'Nothing (independent)' },
-        ...tracks.map((track) => ({
-          value: track.id,
-          label: `${trackLabel('video', state.timeline.video.indexOf(track))} ${track.name}`.trim(),
-        })),
-      ],
-      value: clip.kind === 'element' ? (clip.follows ?? '') : '',
-      onChange: (value) =>
-        state.edit({
-          op: 'setClip',
-          clip: clip.id,
-          patch: { follows: value === '' ? null : value },
-          alone: false,
-        }),
-    }).element,
-  );
-}
-
-/** The rows of an element clip: the track it follows, the element's look, where it is in its file. */
+/** The rows of an element clip: what it shows of the replay, the element's look, where it is in its file. */
 function elementRows(
   ctx: PanelContext,
   place: Extract<ClipPlace, { kind: 'video' }>,
@@ -180,7 +146,7 @@ function elementRows(
   const element = ctx.elements.get(clip.elementId);
   if (element === undefined) return [];
   const rows: HTMLElement[] = [
-    followsRow(ctx, place),
+    ...elementSourceRows(ctx, place, element),
     ...styleRows(state, element, ctx.files, fileOption(element) !== undefined),
   ];
   if (media !== null) {
@@ -294,45 +260,14 @@ function lengthRow(
   );
 }
 
-/** The play's own rows: its range of the beatmap, its in-point, what it costs. */
-function gameplayRows(
+/** The playfield's own rows: its range of the replay and what it costs. */
+function playfieldRows(
   ctx: PanelContext,
+  place: Extract<ClipPlace, { kind: 'video' }>,
   clip: Extract<VideoClip, { kind: 'playfield' }>,
 ): HTMLElement[] {
-  const { state } = ctx;
   const overlap = overlapNote(ctx, clip);
-  const slip = (seconds: number): TimelineEdit => ({
-    op: 'setClip',
-    clip: clip.id,
-    patch: { inPoint: Math.round(seconds * 1000) },
-    alone: false,
-  });
-  return [
-    note(
-      `Plays ${formatTenths(clip.inPoint)} – ${formatTenths(clip.outPoint)} of the beatmap. Drag its edges to trim it; the razor or Ctrl+K splits it.`,
-    ),
-    formRow(
-      'In-point',
-      numberField({
-        value: clip.inPoint / 1000,
-        name: 'clip-in-point',
-        unit: 's',
-        step: 0.1,
-        scrub: {
-          perPixel: ctx.frameMs / 1000,
-          min: ctx.facts.play.start / 1000,
-          decimals: 3,
-          live: (seconds) => state.previewEdit(slip(seconds)),
-          end: () => {
-            state.finish('In-point of the clip');
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (seconds) => state.edit(slip(seconds)),
-      }),
-    ),
-    ...(overlap === null ? [] : [note(overlap)]),
-  ];
+  return [...playfieldSourceRows(ctx, place), ...(overlap === null ? [] : [note(overlap)])];
 }
 
 /** The rows of a video clip that depend on its kind. */
@@ -370,7 +305,7 @@ function videoRows(
       ),
     );
   }
-  if (clip.kind === 'playfield') rows.push(...gameplayRows(ctx, clip));
+  if (clip.kind === 'playfield') rows.push(...playfieldRows(ctx, place, clip));
   rows.push(...elementRows(ctx, place, media));
   return rows;
 }

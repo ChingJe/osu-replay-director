@@ -7,7 +7,7 @@
 import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
-import { MIN_SEGMENT_MS, playEnd } from '../play-facts.ts';
+import { MIN_SEGMENT_MS } from '../play-facts.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 
@@ -32,6 +32,8 @@ export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
       return clip.part === 'play' ? clockRate : 1;
     case 'song':
       return clip.speed === 'play' ? clockRate : 1;
+    case 'element':
+      return clip.replay === null ? 1 : clockRate;
     default:
       return 1;
   }
@@ -110,7 +112,7 @@ export function trimClip(
   if (length < limits.min - TIME_EPSILON) fail(`would be shorter than ${seconds(limits.min)}`);
   if (length > limits.max + TIME_EPSILON) fail(`would be longer than ${seconds(limits.max)}`);
   const dv = edge === 'start' ? to - clip.start : 0;
-  const { play } = draft.ctx.facts;
+  const extent = draft.tl.playExtent;
   switch (clip.kind) {
     case 'playfield':
     case 'gameplayAudio': {
@@ -122,12 +124,12 @@ export function trimClip(
       const source = clip as { inPoint: number; outPoint: number };
       if (edge === 'start') {
         const inPoint = source.inPoint + dv * rate;
-        if (inPoint < play.start - TIME_EPSILON)
-          fail('cannot start earlier: the play begins there');
+        if (inPoint < extent.start - TIME_EPSILON)
+          fail('cannot start earlier: the replay begins there');
         source.inPoint = inPoint;
       } else {
         const outPoint = source.inPoint + length * rate;
-        if (outPoint > playEnd(play) + TIME_EPSILON) fail('cannot run longer: the play ends there');
+        if (outPoint > extent.end + TIME_EPSILON) fail('cannot run longer: the replay ends there');
         source.outPoint = outPoint;
       }
       if (clip.kind === 'playfield' && length !== 0) {
@@ -163,6 +165,17 @@ export function trimClip(
         }
         clip.media.inPoint = inPoint;
       }
+      if (clip.replay !== null) {
+        // The range it reads stays inside the replay, as a playfield's.
+        const inPoint = edge === 'start' ? clip.replay.inPoint + dv * rate : clip.replay.inPoint;
+        if (inPoint < extent.start - TIME_EPSILON) {
+          fail('cannot start earlier: the replay begins there');
+        }
+        if (inPoint + length * rate > extent.end + TIME_EPSILON) {
+          fail('cannot run longer: the replay ends there');
+        }
+        clip.replay.inPoint = inPoint;
+      }
       clip.duration = length;
       break;
     case 'song':
@@ -197,6 +210,7 @@ export function inPointOf(draft: Draft, clip: Readonly<AnyClip>): number | undef
     case 'gameplayAudio':
       return clip.part === 'play' ? clip.inPoint : undefined;
     case 'element':
+      if (clip.replay !== null) return clip.replay.inPoint;
       return hasMedia(draft, clip.elementId) ? clip.media.inPoint : undefined;
     case 'fail':
     case 'background':
@@ -210,16 +224,16 @@ export function inPointOf(draft: Draft, clip: Readonly<AnyClip>): number | undef
  */
 export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role): void {
   const fail = (text: string): never => refuseClip(draft, clip, role, text);
-  const { play } = draft.ctx.facts;
+  const extent = draft.tl.playExtent;
   if (inPointOf(draft, clip) === undefined) fail('has no content to slip');
   switch (clip.kind) {
     case 'playfield':
     case 'gameplayAudio': {
       const source = clip as { inPoint: number; outPoint: number };
-      if (source.inPoint + delta < play.start - TIME_EPSILON)
-        fail('cannot slip earlier: the play begins there');
-      if (source.outPoint + delta > playEnd(play) + TIME_EPSILON)
-        fail('cannot slip later: the play ends there');
+      if (source.inPoint + delta < extent.start - TIME_EPSILON)
+        fail('cannot slip earlier: the replay begins there');
+      if (source.outPoint + delta > extent.end + TIME_EPSILON)
+        fail('cannot slip later: the replay ends there');
       source.inPoint += delta;
       source.outPoint += delta;
       if (clip.kind === 'playfield') clip.followsPlay = { start: false, end: false };
@@ -238,6 +252,18 @@ export function slipClip(draft: Draft, clip: AnyClip, delta: number, role: Role)
       break;
     }
     case 'element':
+      if (clip.replay !== null) {
+        const length = endOf(draft, clip) - clip.start;
+        const inPoint = clip.replay.inPoint + delta;
+        if (inPoint < extent.start - TIME_EPSILON) {
+          fail('cannot slip earlier: the replay begins there');
+        }
+        if (inPoint + length * draft.tl.clockRate > extent.end + TIME_EPSILON) {
+          fail('cannot slip later: the replay ends there');
+        }
+        clip.replay.inPoint = inPoint;
+        break;
+      }
       if (clip.media.inPoint + delta < 0) fail('cannot slip earlier: its file begins there');
       clip.media.inPoint += delta;
       break;

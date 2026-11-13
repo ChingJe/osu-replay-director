@@ -143,10 +143,12 @@ describe('the clips of elements seen only at times', () => {
 describe('unseenSpans', () => {
   const layout = defaultLayout();
   const timeline = build(layout, APPEARS);
+  /** `clip` moved to `start` and made `duration` long, still reading the replay level with the playfield (rate 1). */
   const whole = (clip: ElementClip, start: number, duration: number): ElementClip => ({
     ...clip,
     start,
     duration,
+    replay: clip.replay === null ? null : { inPoint: clip.replay.inPoint + (start - clip.start) },
   });
   const [skip] = clipsOf(timeline, 'skip');
 
@@ -170,18 +172,18 @@ describe('unseenSpans', () => {
     expect(unseenSpans(timeline, over, APPEARS.skip)).toEqual([{ start: 20_000, end: 25_000 }]);
   });
 
-  it('is null for an element that is always seen, and for a clip on its own', () => {
+  it('is null for an element that is always seen, and for a clip that reads no replay', () => {
     expect(unseenSpans(timeline, skip!, undefined)).toBeNull();
-    expect(unseenSpans(timeline, { ...skip!, follows: null }, APPEARS.skip)).toBeNull();
+    expect(unseenSpans(timeline, { ...skip!, replay: null }, APPEARS.skip)).toBeNull();
   });
 
-  it('counts only the gameplay that plays, not a disabled playfield clip', () => {
+  it('reads the clip’s own range of the replay, not the playfield: a disabled playfield changes nothing', () => {
     const off = structuredClone(timeline);
     off.video
       .find((track) => track.id === 'main')!
       .clips.forEach((clip) => {
         if (clip.kind === 'playfield') clip.disabled = true;
       });
-    expect(unseenSpans(off, skip!, APPEARS.skip)).toEqual([{ start: 10_000, end: 14_000 }]);
+    expect(unseenSpans(off, skip!, APPEARS.skip)).toEqual([]);
   });
 });

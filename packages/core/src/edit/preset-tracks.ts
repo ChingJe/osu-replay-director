@@ -36,8 +36,15 @@ export interface LayoutPresetClipTiming {
   end: ClipAnchor | { duration: number };
 }
 
-/** A saved element clip: as on the time line, its start and length given by `timing`. */
-export type LayoutPresetElementClip = Omit<ElementClip, 'start' | 'duration'> & {
+/**
+ * A saved element clip: as on the time line, its start and length given by `timing`. What it
+ * reads of the replay is saved as an offset: how far its in-point is from the replay time the
+ * playfield shows where the clip starts (0 for a HUD that is level with the playfield, the usual
+ * case), so that a HUD the user put out of step stays out of step on another replay. Null: it
+ * shows the result.
+ */
+export type LayoutPresetElementClip = Omit<ElementClip, 'start' | 'duration' | 'replay'> & {
+  replay: { offset: number } | null;
   timing: LayoutPresetClipTiming;
 };
 /** A saved sound clip of the user (a file, or a video element's sound), timed by `timing`. */
