@@ -8,6 +8,7 @@ import type {
   SceneClip,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { MAX_VIDEO_MS } from '../src/edit/limits.ts';
 import { fail, gameplay, media, playAudio } from './edit-fixtures.ts';
 import { clipOf, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
@@ -164,7 +165,10 @@ describe('trim', () => {
     expect(refused(scenario(), trim('g2', 'end', 62_000))).toBe(
       '‘Playfield’ cannot run longer: the replay ends there',
     );
-    expect(refused(scenario(), trim('card', 'end', 101_000))).toContain('longer than 60.00 s');
+    // A card may be as long as the longest video (a card is lengthened with the video).
+    expect(refused(scenario(), trim('card', 'end', MAX_VIDEO_MS + 41_000))).toContain(
+      'longer than 21600.00 s',
+    );
     expect(refused(scenario(), trim('v1', 'start', 29_000))).toContain('its file begins there');
     expect(refused(scenario(), trim('e1', 'end', 5020))).toContain('shorter than 0.10 s');
   });

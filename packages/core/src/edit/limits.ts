@@ -36,8 +36,13 @@ export const MAX_SOURCE_MS = 24 * 60 * 60 * 1000;
 
 /** The shortest element, song and media clip, ms. */
 export const MIN_CLIP_MS = 100;
-/** A card's length. */
-export const SCENE_CLIP_LIMITS = Object.freeze({ min: 1000, max: 60_000 });
+/**
+ * A card's clip: from a second to the longest video (a card is lengthened when what is put on the
+ * time line makes the video longer than it).
+ */
+export const SCENE_CLIP_LIMITS = Object.freeze({ min: 1000, max: MAX_VIDEO_MS });
+/** The length a card has in the rules a new time line is made by: 1–60 s. */
+export const CARD_RULE_LIMITS = Object.freeze({ min: 1000, max: 60_000 });
 /** What a background clip's dimming (0–1) and blur (reference pixels) may be. */
 export const BACKGROUND_LIMITS = Object.freeze({
   dim: { min: 0, max: 1 },

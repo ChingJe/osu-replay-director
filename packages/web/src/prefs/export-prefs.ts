@@ -24,12 +24,12 @@ import {
 } from '@ord/core';
 import type { EncoderSettings, OutputSettings, SceneStyle, VideoSettings } from '@ord/core';
 import {
+  CARD_RULE_LIMITS,
   DEFAULT_MIX_RULES,
   DEFAULT_TIMELINE_RULES,
   FAILURE_STYLES,
   FAIL_CLIP_LIMITS,
   RANGE_FADE_LIMITS,
-  SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSITION_DEFAULT_MS,
   TRANSITION_LIMITS,
@@ -245,8 +245,8 @@ function parseCard(value: unknown, fallback: CardRule): CardRule {
     enabled: flag(source.enabled, fallback.enabled),
     duration: inRange(
       source.duration,
-      SCENE_CLIP_LIMITS.min,
-      SCENE_CLIP_LIMITS.max,
+      CARD_RULE_LIMITS.min,
+      CARD_RULE_LIMITS.max,
       fallback.duration,
     ),
   };

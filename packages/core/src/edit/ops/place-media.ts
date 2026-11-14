@@ -20,7 +20,7 @@ import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { elementCategory } from '../element-tracks.ts';
 import { fileMediaClips } from '../file-media.ts';
-import type { MediaItem, PlaceNotes } from '../file-media.ts';
+import type { MediaItem, PlaceNotes, PlaceParams } from '../file-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS } from '../limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { STRUCTURE_IDS } from '../structure-tracks.ts';
@@ -36,6 +36,7 @@ import { clipName, newId, refuse, sortLinks, snap, trackLabel } from './draft.ts
 import type { AnyTrack, Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip } from './timeline-edit.ts';
+import { extendEndCard } from './end-card.ts';
 import { addTrack } from './tracks.ts';
 
 /**
@@ -268,7 +269,7 @@ export function placeMedia(
     item: MediaItem;
     at: number;
     track: string | null;
-    params: Readonly<ProjectMediaParams>;
+    params: Readonly<PlaceParams>;
   },
 ): Outcome {
   const at = Math.max(0, snap(draft, edit.at));
@@ -281,7 +282,21 @@ export function placeMedia(
     trimmedAtMax: made.trimmedAtMax,
     skippedSounds: [],
     soundClips: 0,
+    cardExtended: null,
+    cardKept: null,
   };
+  if (edit.item.kind !== 'project' && edit.params.extendEndCard) {
+    // Before the clips are put down: the card is lengthened to where the video will end.
+    const rate = draft.tl.clockRate;
+    const to = Math.max(
+      ...made.groups.flatMap((group) => group.clips.map((clip) => clipEnd(standIn(clip), rate))),
+    );
+    const card = extendEndCard(draft, to);
+    if (card !== null) {
+      if ('kept' in card) notes.cardKept = card.kept;
+      else notes.cardExtended = { scene: card.scene, from: card.from, to };
+    }
+  }
   let pointed = edit.track;
   for (const group of made.groups) {
     // Only the first group of the kind the item is dropped as is dropped on the pointed track.
@@ -319,7 +334,7 @@ export function placeMedia(
   }
   const first = made.groups.find((group) => group.lane === 'video') ?? made.groups[0]!;
   return {
-    label: `Add ${itemName(draft, edit.item, first.clips[0]!)} to ${notes.where.join(' and ')}`,
+    label: `Add ${itemName(draft, edit.item, first.clips[0]!)} to ${notes.where.join(' and ')}${notes.cardExtended === null ? '' : ' and lengthen the card'}`,
     // The project's own media select all they placed; a file selects its first clip (the picture).
     select: edit.item.kind === 'project' ? ids : [ids[0]!],
     notes,

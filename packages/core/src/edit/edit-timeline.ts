@@ -245,7 +245,7 @@ export interface SceneClip extends ClipBase {
   kind: 'scene';
   /** It draws the card `look.scenes[scene]`; a kind of card can be on the time line several times. */
   scene: SceneKind;
-  /** `SCENE_CLIP_LIMITS`: 1,000–60,000 ms. */
+  /** `SCENE_CLIP_LIMITS`: from 1,000 ms to the longest video. */
   duration: number;
   /**
    * The card's own time at the clip's start (trimming the left edge skips its entrance), ms ≥ 0;

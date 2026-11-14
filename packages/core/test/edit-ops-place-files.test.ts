@@ -4,19 +4,19 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { AudioTrack, EditTimeline, MediaAudioClip } from '../src/edit/edit-timeline.ts';
 import { audioTrack, videoTrack } from '../src/edit/element-tracks.ts';
 import { soundPicks } from '../src/edit/file-media.ts';
-import type { MediaItem, SoundPick } from '../src/edit/file-media.ts';
+import type { MediaItem, PlaceParams, SoundPick } from '../src/edit/file-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../src/edit/limits.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, EditResult } from '../src/edit/ops/timeline-edit.ts';
-import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import type { PlacedElement, VideoLayout } from '../src/layout/layout.ts';
 import { FACTS } from './edit-fixtures.ts';
 
-const PARAMS: ProjectMediaParams = {
+const PARAMS: PlaceParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+  extendEndCard: false,
 };
 const CONTEXT: EditContext = {
   facts: FACTS,

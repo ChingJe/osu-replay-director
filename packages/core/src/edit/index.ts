@@ -34,8 +34,10 @@ export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
   BACKGROUND_LIMITS,
+  CARD_RULE_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
+  MAX_VIDEO_MS,
   MIN_CLIP_MS,
   RANGE_FADE_LIMITS,
   SCENE_CLIP_LIMITS,

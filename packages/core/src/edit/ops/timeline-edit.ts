@@ -22,8 +22,7 @@ import type {
   VideoTransition,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
-import type { MediaItem, PlaceNotes } from '../file-media.ts';
-import type { ProjectMediaParams } from '../project-media.ts';
+import type { MediaItem, PlaceNotes, PlaceParams } from '../file-media.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
@@ -146,7 +145,8 @@ export type TimelineEdit =
    * Put media on the time line from video time `at`: the project's own (a card, the song…) or a
    * picture, video or sound file of the user. On `track` when the clips fit there, else on the
    * first free track holding the same sort of clip, else on a new track. Nothing is overwritten
-   * or pushed. A picture or video comes with a clip for each sound track chosen, all linked to
+   * or pushed; but a file that makes the video longer lengthens the card that ended it, with what
+   * is linked to it, when `params.extendEndCard` says so. A picture or video comes with a clip for each sound track chosen, all linked to
    * it; the failure effect brings its sound, linked to it.
    */
   | {
@@ -154,7 +154,7 @@ export type TimelineEdit =
       item: MediaItem;
       at: number;
       track: string | null;
-      params: ProjectMediaParams;
+      params: PlaceParams;
     }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**

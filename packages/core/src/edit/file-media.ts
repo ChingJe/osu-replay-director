@@ -11,7 +11,8 @@ import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
 import type { SoundChoice } from '../media/inspection.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
-import type { ProjectMedia } from './project-media.ts';
+import type { ProjectMedia, ProjectMediaParams } from './project-media.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 
 /**
  * One sound clip of a file: the sound track `stream` (from 0), or, with `streams`, those tracks
@@ -57,6 +58,15 @@ export type MediaItem =
       sounds: readonly SoundPick[];
     };
 
+/** What `placeMedia` takes: what the project's own media take, and whether the end card follows. */
+export interface PlaceParams extends ProjectMediaParams {
+  /**
+   * When a file put on the time line makes the video longer, the card the video ended with is
+   * lengthened to the new end, with what is linked to it (the project's own media never do).
+   */
+  extendEndCard: boolean;
+}
+
 /** What a placing did besides putting clips on tracks, for the notice that tells the user. */
 export interface PlaceNotes {
   /** Where the clips went, as `V3` or `A2 (new track)`, in the order they were placed. */
@@ -69,6 +79,10 @@ export interface PlaceNotes {
   skippedSounds: number[];
   /** How many sound clips were placed. */
   soundClips: number;
+  /** The card that ended the video was lengthened, from and to (video ms); null when none was. */
+  cardExtended: { scene: SceneKind; from: number; to: number } | null;
+  /** Why the card that ended the video could not be lengthened (a locked track…); null otherwise. */
+  cardKept: string | null;
 }
 
 /** The clips of an item made and grouped: all the pictures, and the sound clips of each track. */

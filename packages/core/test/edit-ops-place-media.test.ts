@@ -5,7 +5,8 @@ import type { AudioTrack, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { PROJECT_MEDIA, projectMediaUses } from '../src/edit/project-media.ts';
-import type { ProjectMedia, ProjectMediaParams } from '../src/edit/project-media.ts';
+import type { PlaceParams } from '../src/edit/file-media.ts';
+import type { ProjectMedia } from '../src/edit/project-media.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
@@ -13,9 +14,10 @@ import { FACTS, facts } from './edit-fixtures.ts';
 import { videoTrack } from '../src/edit/element-tracks.ts';
 
 const LAYOUT = defaultLayout();
-const PARAMS: ProjectMediaParams = {
+const PARAMS: PlaceParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+  extendEndCard: true,
 };
 
 function context(play: PlayFacts): EditContext {

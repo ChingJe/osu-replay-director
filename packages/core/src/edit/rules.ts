@@ -6,11 +6,11 @@
 import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
 import type { MasterBus, TransitionKind } from './edit-timeline.ts';
-import { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS, TRANSITION_LIMITS, VOLUME_LIMITS } from './limits.ts';
+import { CARD_RULE_LIMITS, FAIL_CLIP_LIMITS, TRANSITION_LIMITS, VOLUME_LIMITS } from './limits.ts';
 import { FAILURE_STYLES } from './play-facts.ts';
 import type { FailureStyle } from './play-facts.ts';
 
-/** A card: whether a new time line has it, and for how long (`SCENE_CLIP_LIMITS`). */
+/** A card: whether a new time line has it, and for how long (`CARD_RULE_LIMITS`). */
 export interface CardRule {
   enabled: boolean;
   duration: number;
@@ -113,7 +113,7 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
 function checkCard(value: unknown, path: string): void {
   const fields = object(value, path, ['enabled', 'duration']);
   boolean(fields.enabled, `${path}.enabled`);
-  number(fields.duration, `${path}.duration`, SCENE_CLIP_LIMITS.min, SCENE_CLIP_LIMITS.max);
+  number(fields.duration, `${path}.duration`, CARD_RULE_LIMITS.min, CARD_RULE_LIMITS.max);
 }
 
 function checkSpec(value: unknown, path: string): void {
