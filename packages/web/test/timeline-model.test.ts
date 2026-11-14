@@ -1,13 +1,19 @@
 /**
  * What the timeline panel works out of an edit time line: the rows of the track list, the draw
- * order numbers of the headers, the black and multi-play stretches, the group adjustments, and
- * the video time of a beatmap time.
+ * order numbers of the headers, the black and multi-play stretches, and the video time of a
+ * beatmap time.
  */
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { orderInfos, timelineRows, trackLabel } from '../src/studio/timeline/model.ts';
+import {
+  groupIsSelected,
+  memberFlag,
+  orderInfos,
+  timelineRows,
+  trackLabel,
+} from '../src/studio/timeline/model.ts';
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { blackRegions, multiPlayRegions, videoTimesOf } from '../src/studio/timeline/regions.ts';
 import { snapSpanShift } from '../src/studio/timeline/snap.ts';
@@ -54,6 +60,59 @@ describe('the rows of the track list', () => {
     }
     expect(trackLabel('video', 0)).toBe('V1');
     expect(trackLabel('audio', 1)).toBe('A2');
+  });
+});
+
+describe('a group row', () => {
+  const timeline = newTimeline();
+  const row = (id: string) =>
+    timelineRows(timeline).find((entry) => entry.kind === 'group' && entry.group.id === id)!;
+
+  it('lists the clips of its member tracks and their span, which is what a click selects', () => {
+    const entry = row('skin-hud');
+    if (entry.kind !== 'group') throw new Error('group row expected');
+    const members = timeline.video.filter((track) => track.group === 'skin-hud');
+    expect(entry.members.map((track) => track.id).sort()).toEqual(
+      members.map((track) => track.id).sort(),
+    );
+    const clips = members.flatMap((track) => track.clips);
+    expect(entry.clips.sort()).toEqual(clips.map((clip) => clip.id).sort());
+    expect(entry.span).toEqual({
+      start: Math.min(...clips.map((clip) => clip.start)),
+      end: Math.max(...clips.map((clip) => clip.start + (clip as { duration: number }).duration)),
+    });
+  });
+
+  it('has no span when its tracks have no clip', () => {
+    const empty = edit(
+      edit(timeline, { op: 'addTrack', kind: 'video', index: timeline.video.length, group: null }),
+      { op: 'addTrack', kind: 'video', index: timeline.video.length + 1, group: null },
+    );
+    const tracks = empty.video.slice(-2).map((track) => track.id);
+    const grouped = edit(empty, { op: 'group', tracks, name: 'Empty' });
+    const entry = timelineRows(grouped).find(
+      (candidate) => candidate.kind === 'group' && candidate.group.name === 'Empty',
+    )!;
+    if (entry.kind !== 'group') throw new Error('group row expected');
+    expect(entry.span).toBeNull();
+    expect(entry.clips).toEqual([]);
+  });
+
+  it('is selected when every one of its clips is, and never when it has none', () => {
+    expect(groupIsSelected(['a', 'b'], ['b', 'a', 'c'])).toBe(true);
+    expect(groupIsSelected(['a', 'b'], ['a'])).toBe(false);
+    expect(groupIsSelected([], ['a'])).toBe(false);
+    expect(groupIsSelected([], [])).toBe(false);
+  });
+
+  it('shows a flag of its tracks as on, off or mixed', () => {
+    const grouped = edit(timeline, { op: 'setGroup', group: 'skin-hud', patch: { locked: true } });
+    const members = (value: EditTimeline) => value.video.filter((t) => t.group === 'skin-hud');
+    expect(memberFlag(members(timeline), 'locked')).toBe('off');
+    expect(memberFlag(members(grouped), 'locked')).toBe('on');
+    const mixed = structuredClone(grouped);
+    members(mixed)[0]!.locked = false;
+    expect(memberFlag(members(mixed), 'locked')).toBe('mixed');
   });
 });
 

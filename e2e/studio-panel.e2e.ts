@@ -1,6 +1,6 @@
 // End-to-end check of the studio's property panel and library on a synthetic map played by Auto:
-// the panel for the project, a clip, a group and several clips; the number fields of a clip and
-// of a group (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
+// the panel for the project, a clip, a group row and several clips; the number fields of a clip
+// (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
 // history, a keyframe at the playhead for a property that has keys); the Media tab, adding a
 // sound file as a clip and a picture as an element; a file taken out of the library (the clip
 // shows red, the monitor draws the Media offline card) and replaced (times, transform,
@@ -597,44 +597,33 @@ describe('a file that is gone', () => {
   });
 });
 
-describe('several items and groups', () => {
-  it('shows the group with its adjustments, and N items for several clips', async () => {
+describe('several items and a group row', () => {
+  it('selects the clips of a group row as N items, and N items for several clips', async () => {
     const timeline = await savedTimeline(page);
     const group = timeline.groups.find((entry) => entry.kind === 'video')!;
+    const clips = timeline.video
+      .filter((track) => track.group === group.id)
+      .flatMap((track) => track.clips);
+    expect(clips.length).toBeGreaterThan(1);
+    // A click on the row selects every clip of its tracks: the panel lists them like any
+    // selection of several clips, and has no panel of the group's own.
     await page.locator(`[data-group-head="${group.id}"]`).first().click();
-    await page.waitForSelector('[data-field="group-name"]');
-    expect(await page.textContent('.studio-insp__kind')).toBe('Video group');
-    expect(await page.textContent('[data-studio="inspector"]')).toContain('Group adjustments');
-    expect(await page.locator('[data-member]').count()).toBeGreaterThan(1);
-    const drag = await dragField(page, field('prop-position-x'), [4, 24]);
-    expect(drag.after).toBe(20);
-    const kept = await savedWhen(
-      page,
-      (t) =>
-        (
-          t.groups.find((entry) => entry.id === group.id) as {
-            adjust: { position: Animated<number[]> };
-          }
-        ).adjust.position.value[0] === 20,
-    );
-    expect(kept.groups.length).toBe(timeline.groups.length);
-    await shot('panel-group');
-    await page.keyboard.press('Control+KeyZ');
-    await page.keyboard.press('Escape');
-    // A unit of the group row: its range and its clips.
-    await page.locator(`[data-row="group"][data-id="${group.id}"] .tl-unit`).first().click();
     await page.waitForFunction(
-      () => document.querySelector('.studio-insp__kind')?.textContent === 'Unit',
+      (n) => document.querySelector('.studio-insp__name')?.textContent === `${n} items`,
+      clips.length,
     );
-    expect(await page.textContent('[data-studio="inspector"]')).toContain('Delete unit');
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('Disable all');
+    expect(await page.locator('[data-field="group-name"]').count()).toBe(0);
+    expect(await page.textContent('[data-studio="inspector"]')).not.toContain('Group adjustments');
+    await shot('panel-group');
     await page.keyboard.press('Escape');
-    // Several clips: N items. A click selects a clip with the clips it is linked to, so the play
-    // and its sound are two, and the sound that is added brings what it is linked to.
+    // Several clips: N items. A click selects only the clip, not the clips it is linked to.
     await page.locator('[data-clip="playfield-1"]').first().click();
+    expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
     const sound = page.locator('[data-clip][data-kind="media"]').first();
     await sound.click({ modifiers: ['Control'] });
     await page.waitForFunction(() =>
-      /^[3-9] items$/.test(document.querySelector('.studio-insp__name')?.textContent ?? ''),
+      /^2 items$/.test(document.querySelector('.studio-insp__name')?.textContent ?? ''),
     );
     expect(await page.textContent('[data-studio="inspector"]')).toContain('Disable all');
     await shot('panel-multi');

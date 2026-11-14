@@ -226,12 +226,10 @@ export function scenarioTimeline(
     },
   });
   const added = timeline.video.find((track) => track.id === pip)!.clips[0]!;
-  run({ op: 'setProperty', clip: added.id, property: 'scale', at: null, value: 0.4 });
+  run({ op: 'setProperty', clip: added.id, property: 'scale', at: null, value: 0.52 });
+  run({ op: 'setProperty', clip: added.id, property: 'rotation', at: null, value: 12 });
   run({ op: 'setProperty', clip: added.id, property: 'position', at: null, value: [420, -250] });
   run({ op: 'group', tracks: [pip, spare], name: 'Corner' });
-  const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.name === 'Corner')!;
-  run({ op: 'setGroupProperty', group: group.id, property: 'scale', at: null, value: 1.3 });
-  run({ op: 'setGroupProperty', group: group.id, property: 'rotation', at: null, value: 12 });
   return timeline;
 }
 

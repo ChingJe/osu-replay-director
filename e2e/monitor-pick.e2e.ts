@@ -5,8 +5,8 @@
 // spot goes a layer deeper and wraps; the right-click list names everything under the pointer
 // front to back and outlines a row on hover; the pointer outlines in amber what a click would
 // pick; Ctrl selects two, which move together by a drag in their shared box and come back with
-// one Ctrl+Z; a group scaled 150 % and turned 20° leaves a dragged member under the pointer; a
-// locked track cannot be picked; dragging an animated clip sets a keyframe; and a picture in
+// one Ctrl+Z; a group has no box on the monitor and a click on its row selects its clips; a
+// scaled and turned member stays under the pointer while it is dragged; a locked track cannot be picked; dragging an animated clip sets a keyframe; and a picture in
 // picture is made by splitting the play, moving the half to a new track and scaling it down.
 // Screenshots at 1920×1080 and 1280×720 go to test-results/e2e.
 import { mkdir } from 'node:fs/promises';
@@ -401,17 +401,49 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
   });
 
-  it('keeps a dragged member under the pointer in a group scaled 150 % and turned 20°', async () => {
+  it('has no box for a group, and a click on its row selects its clips', async () => {
     await click(AWAY);
     await click(MIDDLE);
     await click(BORDER, { modifiers: ['Control'] });
     await expect.poll(async () => new Set(await selected()).size).toBe(2);
     await page.keyboard.press('Control+KeyG');
-    // The new group is selected and its name typed at once.
+    // The new group's name is typed at once.
     await page.waitForSelector('input.tl-rename');
     await page.keyboard.press('Enter');
-    await page.waitForSelector('[data-studio="group-box"]');
-    await page.waitForSelector('[data-studio="pivot"]');
+    const timeline = () => savedTimeline(page);
+    const group = async () => (await timeline()).groups.find((g) => g.name === 'Group')!;
+    await expect.poll(async () => (await group()) !== undefined).toBe(true);
+    // A group is a folder: the monitor draws neither a box nor a pivot for it.
+    await click(AWAY);
+    await page.locator(`[data-group-head="${(await group()).id}"]`).click();
+    await expect.poll(async () => new Set(await selected()).size).toBe(2);
+    expect(await page.locator('[data-studio="group-box"], [data-studio="pivot"]').count()).toBe(0);
+    await shots('group');
+    // From there it is an ordinary selection: a drag in the shared box moves both.
+    const before = await positionOf(webcam);
+    const box = (await page.locator('[data-studio="multi-box"]').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.keyboard.down('Alt');
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    const scale = await monitorScale();
+    const after = await positionOf(webcam);
+    expect(after[0] - before[0]).toBeCloseTo(60 / scale, 0);
+    expect(after[1] - before[1]).toBeCloseTo(30 / scale, 0);
+    // Ungroup keeps the clips where they are.
+    await page.keyboard.press('Control+Shift+KeyG');
+    await expect
+      .poll(async () => (await timeline()).groups.some((g) => g.name === 'Group'))
+      .toBe(false);
+    expect(await positionOf(webcam)).toEqual(after);
+  });
+
+  it('keeps a scaled and turned member under the pointer', async () => {
+    await click(AWAY);
+    await click(MIDDLE);
+    await expect.poll(selected).toEqual([webcam]);
     const setField = (name: string, value: number) =>
       page.evaluate(
         ([field, number]) => {
@@ -422,51 +454,12 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
         [name, value] as const,
       );
     await page.waitForSelector('[data-field="prop-scale"]');
-    // The group's box moves its position by a drag, and a corner scales it about the pivot.
-    const timeline = () => savedTimeline(page);
-    const groupOf = async () => (await timeline()).groups.find((g) => g.name === 'Group')!;
-    const before = await groupOf();
-    if (before.kind !== 'video') throw new Error('video group expected');
-    const box = (await page.locator('[data-studio="group-box"]').boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.keyboard.down('Alt');
-    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 6 });
-    await page.mouse.up();
-    await page.keyboard.up('Alt');
-    const moved = await groupOf();
-    if (moved.kind !== 'video') throw new Error('video group expected');
-    const scale = await monitorScale();
-    const position = moved.adjust.position.value as [number, number];
-    expect(position[0]).toBeCloseTo(60 / scale, 0);
-    expect(position[1]).toBeCloseTo(30 / scale, 0);
-    // A corner of the box scales the group about its pivot: dragged out, the scale grows.
-    const pivotAt = (await page.locator('[data-studio="pivot"]').boundingBox())!;
-    const corner = (await page
-      .locator('[data-studio="group-box"] [data-handle="se"]')
-      .boundingBox())!;
-    const grip = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
-    const about = { x: pivotAt.x + pivotAt.width / 2, y: pivotAt.y + pivotAt.height / 2 };
-    await page.mouse.move(grip.x, grip.y);
-    await page.mouse.down();
-    await page.mouse.move(about.x + (grip.x - about.x) * 1.2, about.y + (grip.y - about.y) * 1.2, {
-      steps: 6,
-    });
-    await page.mouse.up();
-    const grown = await groupOf();
-    if (grown.kind !== 'video') throw new Error('video group expected');
-    expect(grown.adjust.scale.value as number).toBeCloseTo(1.2, 1);
-    // Scaled 150 % and turned 20° (the fields are in percent and degrees), the group's box and
-    // its pivot are shown.
+    // Scaled 150 % and turned 20° (the fields are in percent and degrees).
     await setField('prop-scale', 150);
     await setField('prop-rotation', 20);
-    await shots('group');
     // A member picked and dragged follows the pointer to within a pixel.
-    const pivot = (await page.locator('[data-studio="pivot"]').boundingBox())!;
-    const press = { x: pivot.x + pivot.width / 2, y: pivot.y + pivot.height / 2 };
-    await page.mouse.click(press.x, press.y);
-    await page.waitForSelector('[data-studio="selection"]');
     const start = await selectionCentre();
+    const press = { x: start.x, y: start.y };
     await page.mouse.move(press.x, press.y);
     await page.mouse.down();
     await page.keyboard.down('Alt');
@@ -479,11 +472,6 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const after = await selectionCentre();
     expect(Math.abs(after.x - (start.x + 50))).toBeLessThanOrEqual(1);
     expect(Math.abs(after.y - (start.y + 25))).toBeLessThanOrEqual(1);
-    // Ungroup keeps the picture: the box is where it was.
-    await page.keyboard.press('Control+Shift+KeyG');
-    await expect
-      .poll(async () => (await timeline()).groups.some((g) => g.name === 'Group'))
-      .toBe(false);
   });
 
   it('cannot pick a clip on a locked track', async () => {

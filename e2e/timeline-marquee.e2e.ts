@@ -166,22 +166,6 @@ describe('the box dragged from empty space', () => {
     expect(now).toContain('player-card');
   });
 
-  it('selects the units of a collapsed group row as what they hold', async () => {
-    const row = page.locator('[data-row="group"] .tl-lane').first();
-    const unit = row.locator('.tl-unit').first();
-    await unit.waitFor();
-    const box = (await unit.boundingBox())!;
-    const rowBox = (await row.boundingBox())!;
-    await drag(
-      { x: box.x + box.width - 4, y: rowBox.y + rowBox.height + 1 },
-      { x: box.x + box.width - 14, y: rowBox.y + rowBox.height / 2 },
-    );
-    // A collapsed group's clips are not on screen: the inspector counts what the box took.
-    await page.waitForFunction(() =>
-      /\d+ items/i.test(document.querySelector('[data-studio="inspector"]')?.textContent ?? ''),
-    );
-  });
-
   it('over nothing it clears the selection, and a click clears it and puts the playhead there', async () => {
     const music = await laneBox('card-music');
     const x = music.x + music.width - 60;

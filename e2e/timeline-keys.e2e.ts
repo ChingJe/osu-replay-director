@@ -1,7 +1,6 @@
 // End-to-end check of the keyframe rows of the studio's timeline on a synthetic map played by
 // Auto: a clip's property rows (add at the playhead, add by double-click, drag along the frame
-// grid as one step, the curve editor's presets, handles and numbers, delete), and a group's
-// adjustment rows (its keyframes are in video time and do not go with the group's unit).
+// grid as one step, the curve editor's presets, handles and numbers, delete).
 // Screenshots go to test-results/e2e.
 import type { Animated, EditTimeline, Keyframe } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -264,97 +263,6 @@ describe('the keyframe rows of a clip', () => {
     await prev.click();
     expect(Math.abs((await playhead()) - first)).toBeLessThan(4);
     for (let i = 0; i < 2; i++) await page.keyboard.press('Control+KeyZ');
-  });
-});
-
-describe('the keyframe rows of a group', () => {
-  it('adds a keyframe of a group’s adjustment, in video time, and the unit moves without it', async () => {
-    const timeline = await savedTimeline(page);
-    const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.collapsed)!;
-    // Show the adjustment rows (the group is collapsed: its row and its keys stay).
-    await page.click(`[data-group-head="${group.id}"] [data-act="keys"]`);
-    await page.waitForSelector(
-      `[data-row="keys"][data-key-of="${group.id}"][data-key-prop="opacity"]`,
-    );
-    const lane = page.locator(
-      `[data-row="keys"][data-key-of="${group.id}"][data-key-prop="opacity"] [data-lane-keys]`,
-    );
-    await lane.scrollIntoViewIfNeeded();
-    const box = (await lane.boundingBox())!;
-    // The video times 13 s and 14 s are inside the unit of the group (the play starts at 10 s).
-    await page.mouse.dblclick(await xOfTime(page, 12_000), box.y + box.height / 2);
-    const added = await savedWhen(page, (t) => {
-      const adjust = t.groups.find((entry) => entry.id === group.id)!.adjust as {
-        opacity: Animated<number>;
-      };
-      return adjust.opacity.keys.length === 1;
-    });
-    const key = (
-      added.groups.find((entry) => entry.id === group.id)!.adjust as {
-        opacity: Animated<number>;
-      }
-    ).opacity.keys[0]!;
-    // In video time: not relative to a clip.
-    expect(Math.abs(key.at - 12_000)).toBeLessThan(FRAME);
-    expect(key.value).toBe(1);
-    await shot('keys-group-adjust');
-    // Close the property rows: the one thin row of the group's keys stays.
-    await page.click(`[data-group-head="${group.id}"] [data-act="keys"]`);
-    await page.waitForSelector(`[data-row="keys"][data-key-of="${group.id}"][data-key-prop=""]`);
-    expect(await page.locator(`[data-row="keys"][data-key-of="${group.id}"]`).count()).toBe(1);
-    // Move the group's unit: its clips go, the keyframe stays where it is in video time.
-    const members = timeline.video.filter((track) => track.group === group.id);
-    const before = members.flatMap((track) => track.clips.map((entry) => entry.start));
-    const unit = page.locator(`[data-lane-group="${group.id}"] .tl-unit`).first();
-    await unit.scrollIntoViewIfNeeded();
-    const unitBox = (await unit.boundingBox())!;
-    await dragTo(
-      page,
-      unitBox.x + unitBox.width / 2,
-      unitBox.y + unitBox.height / 2,
-      unitBox.x + unitBox.width / 2 + 40,
-    );
-    const moved = await savedWhen(page, (t) => {
-      const starts = t.video
-        .filter((track) => track.group === group.id)
-        .flatMap((track) => track.clips.map((entry) => entry.start));
-      return starts.some((start, i) => start !== before[i]);
-    });
-    const after = (
-      moved.groups.find((entry) => entry.id === group.id)!.adjust as {
-        opacity: Animated<number>;
-      }
-    ).opacity.keys[0]!;
-    expect(after.at).toBe(key.at);
-    await page.keyboard.press('Control+KeyZ');
-  });
-
-  it('moves a group key by dragging its thin-row diamond and deletes it with Delete', async () => {
-    const timeline = await savedTimeline(page);
-    const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.collapsed)!;
-    const diamond = page.locator(`[data-row="keys"][data-key-of="${group.id}"] .tl-key`).first();
-    const box = (await diamond.boundingBox())!;
-    const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
-    const read = (t: EditTimeline) =>
-      (t.groups.find((entry) => entry.id === group.id)!.adjust as { opacity: Animated<number> })
-        .opacity.keys;
-    const was = read(timeline)[0]!.at;
-    await dragTo(
-      page,
-      box.x + box.width / 2,
-      box.y + box.height / 2,
-      box.x + box.width / 2 + 500 * px,
-    );
-    const moved = await savedWhen(page, (t) => read(t)[0]!.at !== was);
-    expect(read(moved)[0]!.at).toBeGreaterThan(was + 300);
-    await page.keyboard.press('Delete');
-    const gone = await savedWhen(page, (t) => read(t).length === 0);
-    expect(
-      (gone.groups.find((entry) => entry.id === group.id)!.adjust as { opacity: Animated<number> })
-        .opacity.value,
-    ).toBe(1);
-    // No keyframes left: no thin row.
-    expect(await page.locator(`[data-row="keys"][data-key-of="${group.id}"]`).count()).toBe(0);
   });
 });
 

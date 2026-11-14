@@ -360,8 +360,9 @@ describe('a hidden track', () => {
       false,
       () => undefined,
       (project) => {
-        for (const group of project.timeline.groups) {
-          if (group.kind === 'video' && group.name === 'Widgets') group.hidden = true;
+        // A group holds no flag: its row hides every track in it.
+        for (const track of project.timeline.video) {
+          if (track.group === widgets.id) track.hidden = true;
         }
         project.inOut = { in: from, out: from + comparison.span };
       },

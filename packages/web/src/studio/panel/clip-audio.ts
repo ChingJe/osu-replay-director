@@ -1,7 +1,7 @@
 /**
  * The panel's rows for a sound clip: its gain, fades, the stems of the game's sound, whether a
  * sound file loops, the points of its volume line, and how the sound is mixed (the clip's gain,
- * its track's volume and the volume of the track's group). Every change is an edit of the time
+ * its track's volume). Every change is an edit of the time
  * line, one step of the history.
  */
 
@@ -136,7 +136,7 @@ function volumePointRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
   return rows;
 }
 
-/** How the clip's sound is mixed: its gain, the track's volume and mute, the group's volume. */
+/** How the clip's sound is mixed: its gain, the track's volume and mute. */
 export function mixRows(
   ctx: PanelContext,
   place: Extract<ClipPlace, { kind: 'audio' }>,

@@ -60,8 +60,7 @@ function mixCrop(a: Crop, b: Crop, amount: number): Crop {
 }
 
 /**
- * The value of `animated` at `at` (in its keys' time: ms from the clip's start for a clip's
- * property, video time for a group's): `value` without keys; the first key's before it, the last
+ * The value of `animated` at `at` (in its keys' time: ms from the clip's start): `value` without keys; the first key's before it, the last
  * key's from it on; in between, the earlier key's curve. Angles are not wrapped.
  */
 function valueAt<T>(animated: Readonly<Animated<T>>, at: number, mix: Mix<T>): T {

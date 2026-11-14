@@ -1,9 +1,8 @@
 /**
  * The drag of a keyframe's diamond along its row: it follows the pointer, snapped to the frame
- * grid and to the targets of the timeline (the other keyframes among them), kept within its clip
- * (a group's within the video). A move onto another keyframe of the same property is refused by
- * the edit and the last accepted place stays. The whole drag is one step of the history; a
- * group's thin row moves every key at that instant together.
+ * grid and to the targets of the timeline (the other keyframes among them), kept within its clip.
+ * A move onto another keyframe of the same property is refused by the edit and the last accepted
+ * place stays. The whole drag is one step of the history.
  */
 
 import { animatedOf, keyEdit, keyOf, keyTimeFor } from './key-model.ts';

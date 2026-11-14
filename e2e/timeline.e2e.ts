@@ -1,7 +1,7 @@
 // End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
-// its folders (collapsed, expanded, a unit of a group row moved, a member moved alone), dropping a
-// track into a folder with the insertion line and the status line (and Esc), linked clips selected
-// together and a linked sound moved alone with Alt, the Draw order list
+// its folders (collapsed, expanded, a group row's block moved, a member moved alone), dropping a
+// track into a folder with the insertion line and the status line (and Esc), linked clips that follow a drag
+// (and a linked sound moved alone with Alt), the Draw order list
 // and the numbers of the headers, the razor and the keys, and the window at 1280×720.
 // Screenshots go to test-results/e2e.
 import type { EditTimeline } from '@ord/core/edit';
@@ -67,7 +67,7 @@ describe('the timeline', () => {
     await shot('timeline-groups');
   });
 
-  it('moves a member alone, and a unit of the group row with all its clips', async () => {
+  it('moves a member alone, and the block of the group row with all its clips', async () => {
     const timeline = await saved();
     const group = timeline.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
     const members = timeline.video.filter((track) => track.group === group.id);
@@ -125,7 +125,7 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
-  it('selects linked clips together, and moves a linked sound alone with Alt', async () => {
+  it('selects only the clip clicked, outlines its partner, and carries it in a drag; Alt moves a sound alone', async () => {
     const audio = await clip('gameplay-audio-1');
     const picture = await clip('playfield-1');
     const selectedClips = async (): Promise<string[]> =>
@@ -138,20 +138,32 @@ describe('the timeline', () => {
     await node.scrollIntoViewIfNeeded();
     const box = (await node.boundingBox())!;
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    // A click on the sound selects the picture it is linked to as well.
+    // A click on the sound selects the sound only; the picture it is linked to is outlined as a
+    // partner that will follow a timeline action, and both show the chain.
     await page.mouse.click(at.x, at.y);
     await page.waitForFunction(
-      () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length >= 2,
-    );
-    expect(await selectedClips()).toEqual(['gameplay-audio-1', 'playfield-1']);
-    await shot('timeline-linked-selected');
-    // With Alt the click selects the sound alone, and a drag moves it alone.
-    await page.keyboard.down('Alt');
-    await page.mouse.click(at.x, at.y);
-    await page.waitForFunction(
-      () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length === 1,
+      () =>
+        document.querySelector('[data-clip="gameplay-audio-1"]')?.getAttribute('aria-selected') ===
+        'true',
     );
     expect(await selectedClips()).toEqual(['gameplay-audio-1']);
+    expect(await page.getAttribute('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
+    expect(await page.getAttribute('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
+    for (const id of ['gameplay-audio-1', 'playfield-1']) {
+      expect(await page.getAttribute(`[data-clip="${id}"]`, 'data-linked')).toBe('true');
+    }
+    await shot('timeline-linked-selected');
+    // Dragged, it carries its partner.
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y, { steps: 6 });
+    await page.mouse.up();
+    const together = (await clip('gameplay-audio-1')).start - audio.start;
+    expect(together).toBeGreaterThan(0);
+    expect((await clip('playfield-1')).start - picture.start).toBeCloseTo(together, 6);
+    await page.keyboard.press('Control+KeyZ');
+    // With Alt a drag moves the sound alone.
+    await page.keyboard.down('Alt');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 60, at.y, { steps: 6 });
@@ -202,7 +214,7 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
-  it('groups tracks with Ctrl+G, collapses with Ctrl+Shift+C, and moves a collapsed group’s unit', async () => {
+  it('groups tracks with Ctrl+G, collapses with Ctrl+Shift+C, and moves a collapsed group’s block', async () => {
     await page.click('[data-act="add-video"]');
     await page.click('[data-act="add-video"]');
     const empty = (await saved()).video.filter(
@@ -233,7 +245,6 @@ describe('the timeline', () => {
       group,
     );
     expect((await saved()).groups.find((entry) => entry.id === group)!.name).toBe('Cam');
-    expect(await page.getAttribute(`[data-group-head="${group}"]`, 'aria-selected')).toBe('true');
     await page.keyboard.press('Control+Shift+KeyC');
     await page.waitForFunction(
       (id) => document.querySelector(`[data-row="track"][data-group-of="${id}"]`) === null,
@@ -250,16 +261,16 @@ describe('the timeline', () => {
     expect((await saved()).video.find((track) => track.id === a.id)!.group).toBeNull();
   });
 
-  it('moves a collapsed group’s unit: every clip in it and what is linked to them', async () => {
+  it('moves a collapsed group’s block: every clip in it and what is linked to them', async () => {
     const timeline = await saved();
     const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.collapsed)!;
     const members = timeline.video.filter((track) => track.group === group.id);
     const starts = members.flatMap((track) =>
       track.clips.map((entry) => [entry.id, entry.start] as const),
     );
-    const unit = page.locator(`[data-lane-group="${group.id}"] .tl-unit`).first();
-    await unit.scrollIntoViewIfNeeded();
-    const box = (await unit.boundingBox())!;
+    const span = page.locator(`[data-lane-group="${group.id}"] .tl-gspan`).first();
+    await span.scrollIntoViewIfNeeded();
+    const box = (await span.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 6 });
@@ -271,7 +282,7 @@ describe('the timeline', () => {
     const deltas = new Set(
       moved.map(([id, start]) => start - starts.find(([other]) => other === id)![1]),
     );
-    // Every clip of the unit moved by the same, positive amount.
+    // Every clip of the group moved by the same, positive amount.
     expect(deltas.size).toBe(1);
     expect([...deltas][0]!).toBeGreaterThan(0);
     await page.keyboard.press('Control+KeyZ');

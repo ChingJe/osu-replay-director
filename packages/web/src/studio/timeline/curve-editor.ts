@@ -2,7 +2,7 @@
  * The curve editor: shows the curve that leaves the selected keyframe (how the value goes to the
  * next keyframe) and edits it: the presets (linear, ease in, ease out, ease in-out, hold), the two
  * handles of a cubic Bézier curve that are dragged in the plot, and the four numbers that can be
- * typed. A change to a group's thin row (several keys at one instant) goes to all of them. The
+ * typed. A change goes to every keyframe selected. The
  * drag of a handle is one step of the history, like each preset and each typed number.
  */
 
