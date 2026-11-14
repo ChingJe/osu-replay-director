@@ -10,6 +10,8 @@ import type {
   IpcResponse,
   IpcResult,
   LibraryKind,
+  MediaInspection,
+  MediaJudgePrefs,
   OrdBridge,
 } from '@ord/core';
 
@@ -43,6 +45,14 @@ export async function call<C extends IpcChannel>(
 function resultValue<T>(result: IpcResult<T>): T {
   if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
   return result.value;
+}
+
+/** What importing each file dropped on the page would do, or why not (`OrdBridge.dropMediaFiles`). */
+export async function dropMediaFiles(
+  files: readonly File[],
+  prefs: MediaJudgePrefs,
+): Promise<MediaInspection[]> {
+  return resultValue(await bridge().dropMediaFiles(files, prefs));
 }
 
 /** Tokens for files dropped on the page, or why each is refused (`OrdBridge.dropFiles`). */

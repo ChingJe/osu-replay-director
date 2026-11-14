@@ -65,6 +65,7 @@ import {
 import type { LaneMarks, ViewModel } from './view-model.ts';
 import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
+import type { PendingBlockView } from './pending-view.ts';
 
 /** The beatmap's breaks, beatmap ms. */
 interface BreakSpan {
@@ -98,6 +99,8 @@ export interface StudioTimelineConfig {
   readonly songUrl: string | null;
   /** What the library's items dropped on a track do (see `attachLibraryDrop`). */
   readonly drop: LibraryDropHost['drop'];
+  /** The places held for files that are being imported, to be drawn on the tracks. */
+  pending(): readonly PendingBlockView[];
   /** The mixer that takes the panel's area in its Mixer tab, the tab the panel starts on, and a switch of tab. */
   readonly mixer: {
     readonly element: HTMLElement;
@@ -533,6 +536,7 @@ export class StudioTimeline {
       inOut: state.project.inOut,
       solo: this.solo,
       zones: this.zones,
+      pending: this.config.pending(),
       open: this.keys.open,
       pointSel: this.audio.selection,
       keySel: this.keys.selection,

@@ -89,7 +89,7 @@ export function previewTimelineDrop(input: DropPreviewInput): TimelineDropPrevie
   const { state, kinds } = input;
   if (kinds.length === 0) return { ok: false, text: 'Nothing to place' };
   const base = state.committed;
-  const added = addCustomElement(base.layout, 'image', input.scene);
+  const added = addCustomElement(base.layout, 'video', input.scene);
   if (added === null) {
     return { ok: false, text: 'The layout has no room for another picture or video' };
   }

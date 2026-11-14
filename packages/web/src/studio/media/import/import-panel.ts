@@ -26,6 +26,14 @@ import type { PartsHost } from './import-parts.ts';
 const NOTE_WHILE_IMPORTING =
   'You can keep editing while it runs, and cancel at any time. The original file is never modified.';
 
+/** Where the files of a drop go once they are imported: said in the panel, and on its main button. */
+export interface Destination {
+  /** "Dropped on the timeline: the clips are laid one after another on V2 from 0:41.20." */
+  readonly text: string;
+  /** What the main button adds to its label: "place" or "add"; null for a drop that only imports. */
+  readonly then: 'place' | 'add' | null;
+}
+
 /** What the panel needs of the rest of the page. */
 export interface ImportPanelHost {
   /** The user's ffmpeg now (shown as the converter); null when it cannot be asked. */
@@ -77,6 +85,7 @@ function oneBody(
 export function openImportPanel(
   first: readonly MediaInspection[],
   host: ImportPanelHost,
+  destination: Destination | null = null,
 ): Promise<MediaImportItem[] | null> {
   return new Promise((resolve) => {
     let inspections = [...first];
@@ -136,6 +145,13 @@ export function openImportPanel(
           : null;
       const change = (): void => draw();
       body.replaceChildren(
+        ...(destination === null
+          ? []
+          : [
+              el('div', { class: 'ip-destination', attrs: { 'data-part': 'destination' } }, [
+                el('span', { text: destination.text }),
+              ]),
+            ]),
         ...(several()
           ? manyBody(inspections, choices, parts, expanded, change, draw)
           : oneBody(inspections[0]!, choices.get(inspections[0]!.token)!, parts, change)),
@@ -143,14 +159,16 @@ export function openImportPanel(
       const items = importItems(inspections, choices);
       confirm.disabled = items.length === 0;
       if (several()) {
-        confirm.textContent = items.length === 0 ? 'Import all' : `Import all (${items.length})`;
+        const then = destination?.then ?? null;
+        const all = items.length === 0 ? 'Import all' : `Import all (${items.length})`;
+        confirm.textContent = then === null ? all : `${all} & ${then}`;
         summary.textContent = summaryOf(inspections, choices);
         note.hidden = true;
       } else {
         const one = inspections[0]!;
-        confirm.textContent = importable(one)
-          ? primaryLabel(one, choices.get(one.token)!)
-          : 'Import';
+        const then = destination?.then ?? null;
+        const label = importable(one) ? primaryLabel(one, choices.get(one.token)!) : 'Import';
+        confirm.textContent = then === null || !importable(one) ? label : `${label} & ${then}`;
         summary.textContent = '';
         note.hidden = false;
         note.textContent = importable(one) ? NOTE_WHILE_IMPORTING : 'Nothing has been imported.';

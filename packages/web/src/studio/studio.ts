@@ -31,6 +31,8 @@ import { addAndReport } from './library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import type { DropWhere } from './drop/file-drops.ts';
+import { handleDroppedFiles } from './drop/dropped-files.ts';
+import type { PendingPlacements } from './drop/pending-placements.ts';
 import type { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import type { Monitor } from './monitor/monitor.ts';
@@ -91,6 +93,8 @@ export class Studio {
   /** Arrow keys held down: their moves show live and become one step when they stop. */
   private readonly nudging: MonitorNudge;
   private readonly keys: StudioKeys;
+  /** The places held for files being imported. */
+  private readonly pending: PendingPlacements;
   private open = false;
   private looping = false;
   /** What the player's renderer reads of the time line (see `studioTiming`). */
@@ -146,6 +150,7 @@ export class Studio {
     this.scenes = parts.scenes;
     this.preview = parts.preview;
     this.keys = parts.keys;
+    this.pending = parts.pending;
     this.resizeObserver = parts.resizeObserver;
     this.lifetime = parts.lifetime;
     this.stopLayoutPresets = parts.stopLayoutPresets;
@@ -376,8 +381,26 @@ export class Studio {
   }
 
   /** Files from the desktop let go on the studio. */
-  private dropFiles(_files: readonly File[], _where: DropWhere): void {
-    // Placed from the next change on.
+  private dropFiles(files: readonly File[], where: DropWhere): void {
+    const { config } = this;
+    // `handleDroppedFiles` tells the user of its own failures and never rejects.
+    void handleDroppedFiles(
+      {
+        state: config.state,
+        pending: this.pending,
+        prefs: () => config.prefs().media,
+        params: () => projectMediaParams(config.state, config.prefs()),
+        scene: () => this.playhead.card() ?? 'gameplay',
+        playhead: () => this.playhead.time,
+        toast: (message, kind) => config.toast(message, kind),
+        openSettings: () => config.openSettings('video'),
+        convertSpeed: (speed) =>
+          config.setMediaPrefs({ ...config.prefs().media, convertSpeed: speed }),
+        fit: () => this.timeline.zoom('fit'),
+      },
+      files,
+      where,
+    );
   }
 
   // ---- Actions -------------------------------------------------------------------------

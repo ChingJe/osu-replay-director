@@ -37,6 +37,8 @@ export class Monitor {
   private readonly input: MonitorInput;
   private readonly peek = new MonitorPeek(assetName);
   private readonly stopPeek: () => void;
+  /** The boxes held for files being prepared, drawn again when the picture changes size. */
+  private held: Parameters<MonitorView['showPending']>[0] = [];
 
   constructor(config: MonitorConfig) {
     this.config = config;
@@ -97,6 +99,7 @@ export class Monitor {
   /** Draws the selection as the state has it. */
   draw(): void {
     this.input.refreshHover();
+    this.shown.showPending(this.held);
     const { state } = this.config;
     const targets = this.config.targets();
     const byId = new Map(targets.map((target) => [target.clipId, target]));
@@ -123,6 +126,14 @@ export class Monitor {
   /** Shows the dashed box of dragged files at `box` (reference pixels); null hides it. */
   showDropBox(box: Readonly<LayoutRect> | null): void {
     this.shown.showDropBox(box);
+  }
+
+  /** Draws the boxes held for pictures and videos being prepared. */
+  showPending(
+    held: readonly { jobId: string; name: string; text: string; box: Readonly<LayoutRect> }[],
+  ): void {
+    this.held = held;
+    this.shown.showPending(held);
   }
 
   /** Works out again what a click under the pointer would pick (the picture or the selection changed). */

@@ -29,6 +29,8 @@ import { PlanSource } from './plan-source.ts';
 import { studioTiming } from './studio-timing.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { FileDrops } from './drop/file-drops.ts';
+import { PendingPlacements, pendingBlockViews, progressText } from './drop/pending-placements.ts';
+import { onImportsChanged, runningImports } from './media/import/import-jobs.ts';
 import type { DropWhere } from './drop/file-drops.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LibraryPanel } from './library-panel.ts';
@@ -100,6 +102,8 @@ export interface StudioParts {
   readonly scenes: StudioScenes;
   readonly preview: StudioPreview;
   readonly keys: StudioKeys;
+  /** The places held for files that are being imported. */
+  readonly pending: PendingPlacements;
   readonly unsubscribe: () => void;
   readonly resizeObserver: ResizeObserver;
   readonly lifetime: AbortController;
@@ -328,8 +332,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       analyze: () => preview.analyzeLoudness(),
     },
   });
+  const pending = new PendingPlacements();
   const timeline = new StudioTimeline({
     state,
+    pending: () => pendingBlockViews(pending.all, runningImports()),
     mixer: {
       element: mixer.element,
       initial: layout.mixer ? 'mixer' : 'timeline',
@@ -430,6 +436,26 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     drop: (files, where) => hooks.dropFiles(files, where),
   });
   lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
+  // The places held for files being imported follow their jobs on the tracks and the monitor.
+  const drawPending = (): void => {
+    timeline.update();
+    monitor.showPending(
+      pending.all.flatMap((entry) =>
+        entry.box === null
+          ? []
+          : [
+              {
+                jobId: entry.jobId,
+                name: entry.name,
+                text: progressText(runningImports().find((job) => job.jobId === entry.jobId)),
+                box: entry.box,
+              },
+            ],
+      ),
+    );
+  };
+  lifetime.signal.addEventListener('abort', pending.subscribe(drawPending));
+  lifetime.signal.addEventListener('abort', onImportsChanged(drawPending));
   const { keys, unsubscribe, resizeObserver } = wireStudio(config, hooks, lifetime, {
     layout,
     nudging,
@@ -468,6 +494,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     scenes,
     preview,
     keys,
+    pending,
     unsubscribe,
     resizeObserver,
     lifetime,

@@ -78,6 +78,10 @@ export class MonitorView {
   private readonly offline: HTMLElement;
   /** The dashed box that shows where dragged files would be put on the picture. */
   private readonly dropBox: HTMLElement;
+  /** The boxes held for pictures and videos that are still being prepared. */
+  private readonly pending: HTMLElement;
+  /** What the held boxes were drawn from (so that the same boxes are not drawn over again). */
+  private pendingShown = '';
   private safeShown = false;
   /** The guides shown, in reference pixels: drawn again when the picture changes size. */
   private guideLines: readonly Guide[] = [];
@@ -119,10 +123,22 @@ export class MonitorView {
     this.offline = el('div', { class: 'studio-offline-layer' });
     this.dropBox = el('div', { class: 'studio-dropbox', attrs: { 'data-studio': 'drop-box' } });
     this.dropBox.hidden = true;
+    this.pending = el('div', {
+      class: 'studio-offline-layer',
+      attrs: { 'data-studio': 'pending' },
+    });
     this.frame = el(
       'div',
       { class: 'studio-frame', attrs: { 'data-studio': 'monitor', tabindex: '0' } },
-      [this.safe, this.offline, this.hover, this.selection, this.guides, this.dropBox],
+      [
+        this.safe,
+        this.offline,
+        this.pending,
+        this.hover,
+        this.selection,
+        this.guides,
+        this.dropBox,
+      ],
     );
     this.layer = el('div', { class: 'studio-overlay' }, [this.corners, this.frame]);
     host.append(this.layer);
@@ -176,6 +192,26 @@ export class MonitorView {
   showDropBox(box: Readonly<LayoutRect> | null): void {
     this.dropBox.hidden = box === null;
     if (box !== null) placeQuad(this.dropBox, quadOfRect(box), this.fit.scale);
+  }
+
+  /** Draws the boxes held for pictures and videos being prepared (`text`: how far each is). */
+  showPending(
+    held: readonly { jobId: string; name: string; text: string; box: Readonly<LayoutRect> }[],
+  ): void {
+    const key = JSON.stringify([held, this.fit.scale]);
+    if (key === this.pendingShown) return;
+    this.pendingShown = key;
+    this.pending.replaceChildren(
+      ...held.map((entry) => {
+        const node = el(
+          'div',
+          { class: 'studio-pending', attrs: { 'data-pending': entry.jobId } },
+          [el('b', { text: entry.name }), el('span', { text: entry.text })],
+        );
+        placeQuad(node, quadOfRect(entry.box), this.fit.scale);
+        return node;
+      }),
+    );
   }
 
   /** The pointer's place in reference pixels, kept inside the picture. */

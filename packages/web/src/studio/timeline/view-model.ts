@@ -12,6 +12,7 @@ import type { ElementNames } from './labels.ts';
 import type { KeyViewModel } from './key-view.ts';
 import type { OpenKeys } from './model.ts';
 import type { Span } from './regions.ts';
+import type { PendingBlockView } from './pending-view.ts';
 
 /** What is marked on the marker lane, in video time. */
 export interface LaneMarks {
@@ -49,4 +50,6 @@ export interface ViewModel extends KeyViewModel {
   readonly solo: ReadonlySet<string>;
   /** A transition is dragged over the timeline: the places it may go are drawn. */
   readonly zones: boolean;
+  /** The places held for files that are being imported (not clips of the project). */
+  readonly pending: readonly PendingBlockView[];
 }

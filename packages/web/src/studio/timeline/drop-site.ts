@@ -40,7 +40,7 @@ export function dropSiteAt(
     at,
     lane,
     track: lane?.dataset.lane ?? null,
-    laneX: (ms) => AXIS_PAD + ms * pxPerMs,
+    laneX: (ms) => ms * pxPerMs,
     gridX: (ms) => HEAD_W + AXIS_PAD + ms * pxPerMs,
     pxPerMs,
     grid,

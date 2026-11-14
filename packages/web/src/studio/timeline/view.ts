@@ -30,6 +30,7 @@ import type { Span } from './regions.ts';
 import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
 import { groupHead, trackHead } from './view-heads.ts';
+import { pendingNodes } from './pending-view.ts';
 import type { ViewModel } from './view-model.ts';
 import { button, place } from './view-parts.ts';
 
@@ -261,6 +262,7 @@ function trackLane(
   for (const clip of track.clips) {
     lane.append(clipNode(model, clip, { linked, locked, transitioned }));
   }
+  lane.append(...pendingNodes(model.pending, model.axis, track.id, track.kind));
   if (track.kind === 'video') {
     lane.append(
       ...transitionNodes(
@@ -513,6 +515,18 @@ export function renderRows(model: ViewModel): HTMLElement[] {
     ),
   );
   const entries = timelineRows(model.timeline, model.open);
+  // The places held for clips that will go on a track of their own: a row for each kind.
+  const ghost = (kind: 'video' | 'audio'): HTMLElement | null => {
+    const nodes = pendingNodes(model.pending, model.axis, null, kind);
+    if (nodes.length === 0) return null;
+    const lane = el('div', { class: 'tl-lane', attrs: { 'data-lane-ghost': kind } }, nodes);
+    const head = el('div', { class: 'tl-head' }, [
+      el('span', { class: 'tl-label', text: 'New track' }),
+    ]);
+    return row(head, lane, kind === 'video' ? ROW_H.video : ROW_H.audio, {
+      'data-row': `ghost-${kind}`,
+    });
+  };
   const linked = new Set(model.timeline.links.flatMap((link) => link.clips));
   // A group's headers and lanes are marked while its row is hovered, selected or moving.
   const on = groupsMarked(entries, model.selection.clips, model.moving, model.hotGroup);
@@ -546,6 +560,9 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           'tl-row--section',
         ),
       );
+      // New video tracks go on top of the others, new sound tracks after them.
+      const held = entry.section === 'video' ? ghost('video') : null;
+      if (held !== null) add(held);
     } else if (entry.kind === 'group') {
       const lane = el('div', {
         class: 'tl-lane tl-lane--group',
@@ -604,5 +621,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
       add(node);
     }
   }
+  const heldAudio = ghost('audio');
+  if (heldAudio !== null) add(heldAudio);
   return rows;
 }

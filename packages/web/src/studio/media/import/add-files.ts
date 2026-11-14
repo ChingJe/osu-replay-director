@@ -37,12 +37,31 @@ async function ffmpegNow(): Promise<FfmpegInfo | null> {
   }
 }
 
+/**
+ * What happens to the files of a drop that is put on the timeline or the monitor: a place is held
+ * for each while it imports, and what the import came to is told (the files are put in the
+ * project, and the user told, by whoever places them).
+ */
+export interface Placing {
+  /** The job `jobId` was started for the file `inspection` describes. */
+  started(inspection: MediaInspection, jobId: string): void;
+  /** The job of the file `token` ended. */
+  ended(token: string, end: ImportEnd): void;
+}
+
 /** What the panel and the end of a job tell the user. */
-function ended(host: AddFilesHost, end: ImportEnd, retryAsLink: (() => void) | null): void {
+function ended(
+  host: AddFilesHost,
+  end: ImportEnd,
+  retryAsLink: (() => void) | null,
+  placing: boolean,
+): void {
   const name = end.job.name;
   if (end.asset !== null) {
     rememberAsset(end.asset);
     if (end.speed !== null) host.convertSpeed(end.speed);
+    // A file that is placed is put in the project, and told of, by the placing.
+    if (placing) return;
     host.addToProject(end.asset);
     host.toast(
       end.job.kind === 'convert'
@@ -68,16 +87,18 @@ function ended(host: AddFilesHost, end: ImportEnd, retryAsLink: (() => void) | n
   host.toast(message, 'error');
 }
 
-/** Starts the jobs for what the user confirmed in the panel. */
-async function startImports(
+/** Starts the jobs for what the user confirmed in the panel; `placing`: the files go on the timeline or monitor when they arrive. */
+export async function startImports(
   host: AddFilesHost,
   inspections: readonly MediaInspection[],
   items: Parameters<typeof call<'media.import'>>[1]['items'],
+  placing: Placing | null = null,
 ): Promise<void> {
   const { jobs } = await call('media.import', { items });
   for (const started of jobs) {
     const inspection = inspections.find((entry) => entry.token === started.token);
     const item = items.find((entry) => entry.token === started.token);
+    if (placing !== null && inspection !== undefined) placing.started(inspection, started.jobId);
     trackImport(
       {
         jobId: started.jobId,
@@ -87,18 +108,25 @@ async function startImports(
         copyOf: null,
         label: inspection?.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
       },
-      (end) =>
+      (end) => {
         ended(
           host,
           end,
-          inspection?.linkable === true && item !== undefined && item.store === 'copy'
+          placing === null &&
+            inspection?.linkable === true &&
+            item !== undefined &&
+            item.store === 'copy'
             ? () => {
                 void startImports(host, [inspection], [{ ...item, store: 'link' }]).catch(
                   (error: unknown) => host.toast(describeError(error), 'error'),
                 );
               }
             : null,
-        ),
+          placing !== null,
+        );
+        // After the file is known to the page, which the placing needs.
+        placing?.ended(started.token, end);
+      },
     );
   }
 }
