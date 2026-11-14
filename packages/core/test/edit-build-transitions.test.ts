@@ -198,7 +198,6 @@ describe('transitions in a layout preset’s tracks', () => {
       keepKeyframes: true,
       context: CTX,
     });
-    if (!saved.ok) throw new Error(saved.reason);
     const savedTrack = saved.tracks.video.find(
       (entry) => 'clips' in entry && entry.id === 'titles',
     );
@@ -236,7 +235,6 @@ describe('transitions in a layout preset’s tracks', () => {
       keepKeyframes: true,
       context: CTX,
     });
-    if (!saved.ok) throw new Error(saved.reason);
     for (const entry of saved.tracks.video) {
       if ('clips' in entry) expect(entry.transitions).toEqual([]);
     }

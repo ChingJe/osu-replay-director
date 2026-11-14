@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import type { EditTimeline, ElementClip, VideoGroup } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
@@ -51,7 +51,6 @@ function save(
     context: CONTEXT,
     ...extra,
   });
-  if (!result.ok) throw new Error(result.reason);
   return result;
 }
 
@@ -82,24 +81,6 @@ describe('savableTree', () => {
     // Top of the screen first: the overlays are the highest tracks, the video's sound is last.
     expect(ids[0]).toBe('element-25');
     expect(ids[ids.length - 1]).toBe('element-24-audio');
-  });
-
-  it('tells which groups scale or turn their tracks', () => {
-    const turning = (timeline: EditTimeline) =>
-      Object.fromEntries(
-        savableTree(timeline, LAYOUT).flatMap((entry) =>
-          entry.group === null ? [] : [[entry.group.id, entry.group.turns]],
-        ),
-      );
-    expect(turning(base())).toEqual({ overlays: false, widgets: false, 'skin-hud': false });
-    const scaled = base();
-    (scaled.groups.find((g) => g.id === 'widgets') as VideoGroup).adjust.scale.value = 1.5;
-    const turned = base();
-    (turned.groups.find((g) => g.id === 'overlays') as VideoGroup).adjust.rotation.keys = [
-      { id: 'k1', at: 0, value: 10, curve: [0, 0, 1, 1] },
-    ];
-    expect(turning(scaled)).toEqual({ overlays: false, widgets: true, 'skin-hud': false });
-    expect(turning(turned)).toEqual({ overlays: true, widgets: false, 'skin-hud': false });
   });
 
   it('names the partners of a linked clip, all of its link', () => {
@@ -195,22 +176,13 @@ describe('layoutPresetTracksOf', () => {
     expect(droppedLinks).toBe(1);
   });
 
-  it('saves a group of one track as a track, with the group’s adjustment in it', () => {
-    let timeline = base();
-    timeline = edit(timeline, {
-      op: 'setGroupProperty',
-      group: 'overlays',
-      property: 'opacity',
-      at: null,
-      value: 0.5,
-    });
+  it('saves a group of one track as a plain track', () => {
+    const timeline = base();
     const result = save(timeline, without(timeline, 'element-25'));
     expect(result.dissolved).toEqual([{ id: 'overlays', name: 'Overlays' }]);
     expect(result.tracks.groups.map((group) => group.id)).toEqual(['skin-hud', 'widgets']);
     const track = result.tracks.video.find((entry) => 'id' in entry && entry.id === 'element-24');
     expect(track !== undefined && 'group' in track ? track.group : 'missing').toBeNull();
-    const clip = track !== undefined && 'clips' in track ? track.clips[0]! : null;
-    expect(clip?.transform.opacity).toEqual({ value: 0.5, keys: [] });
   });
 
   it('does not save a group none of whose tracks are saved', () => {
@@ -220,40 +192,33 @@ describe('layoutPresetTracksOf', () => {
     expect(result.dissolved).toEqual([]);
   });
 
-  it('saves a locked group and track, taking the unticked ones out', () => {
-    let timeline = base();
-    timeline = edit(timeline, {
-      op: 'setGroup',
-      group: 'widgets',
-      patch: { locked: true },
-    });
+  it('saves a group as a folder with no values, leaving the unticked tracks out', () => {
+    const timeline = base();
     const result = save(timeline, without(timeline, 'element-9'));
     const group = result.tracks.groups.find((entry) => entry.id === 'widgets');
-    expect(group?.locked).toBe(true);
+    expect(group).toEqual(timeline.groups.find((entry) => entry.id === 'widgets'));
     expect(result.tracks.video.some((track) => 'id' in track && track.id === 'element-9')).toBe(
       false,
     );
   });
 
-  it('keeps the group’s priority and flags, and the tracks’', () => {
+  it('keeps the flags and the priority of the tracks, whether a group row set them or not', () => {
     let timeline = base();
-    timeline = edit(timeline, {
-      op: 'setGroup',
-      group: 'overlays',
-      patch: { priority: 4, hidden: true },
-    });
+    timeline = edit(timeline, { op: 'setGroup', group: 'overlays', patch: { hidden: true } });
     timeline = edit(timeline, {
       op: 'setTrack',
       track: 'element-25',
       patch: { priority: -3, locked: true },
     });
     const { tracks } = save(timeline);
-    const group = tracks.groups.find((entry) => entry.id === 'overlays') as VideoGroup;
-    expect([group.priority, group.hidden]).toEqual([4, true]);
-    const track = tracks.video.find((entry) => 'id' in entry && entry.id === 'element-25');
-    expect(
-      track !== undefined && 'priority' in track ? [track.priority, track.locked] : null,
-    ).toEqual([-3, true]);
+    const flags = (id: string) => {
+      const track = tracks.video.find((entry) => 'id' in entry && entry.id === id);
+      return track !== undefined && 'priority' in track
+        ? [track.hidden, track.priority, track.locked]
+        : null;
+    };
+    expect(flags('element-25')).toEqual([true, -3, true]);
+    expect(flags('element-24')).toEqual([true, null, false]);
   });
 
   it('puts the place of a structure track the project lacks where a new time line has it', () => {
@@ -338,20 +303,5 @@ describe('layoutPresetTracksOf keyframes', () => {
     expect(clip?.transform.opacity).toEqual({ value: 0, keys: [] });
     // Properties without keys are as they were.
     expect(clip?.transform.scale).toEqual({ value: 1, keys: [] });
-  });
-
-  it('gives a group’s keys as ms from its first saved clip, with the anchor', () => {
-    const timeline = base();
-    const start = elementClip(timeline, 'element-24-1').start;
-    const overlays = timeline.groups.find((group) => group.id === 'overlays') as VideoGroup;
-    overlays.adjust.scale = { value: 1, keys: [key('s1', start, 1), key('s2', start + 2000, 2)] };
-    const kept = save(timeline).tracks.groups.find((group) => group.id === 'overlays')!;
-    expect(kept.keysFrom).toEqual({ to: 'gameplayStart', offset: 0 });
-    expect((kept as VideoGroup).adjust.scale.keys.map((k) => k.at)).toEqual([0, 2000]);
-    const flat = save(timeline, undefined, { keepKeyframes: false }).tracks.groups.find(
-      (group) => group.id === 'overlays',
-    )!;
-    expect(flat.keysFrom).toBeNull();
-    expect((flat as VideoGroup).adjust.scale).toEqual({ value: 1, keys: [] });
   });
 });

@@ -70,12 +70,6 @@ export type LayoutPresetVideoTrack = Omit<VideoTrack, 'clips'> & {
 export type LayoutPresetAudioTrack = Omit<AudioTrack, 'clips'> & { clips: LayoutPresetMediaClip[] };
 
 /**
- * A saved group. Its adjustment's keys are in ms from `keysFrom` (the start of the group's first
- * saved clip, as an anchor) instead of video time; `keysFrom` is null when it has no keys.
- */
-export type LayoutPresetGroup = Group & { keysFrom: ClipAnchor | null };
-
-/**
  * The tracks part: video tracks bottom to top with the places of the background, the playfield
  * and the cards (each exactly once), audio tracks with the gameplay audio's and the cards' music's
  * places (each exactly once), the groups,
@@ -84,7 +78,7 @@ export type LayoutPresetGroup = Group & { keysFrom: ClipAnchor | null };
 export interface LayoutPresetTracks {
   video: (LayoutPresetVideoTrack | LayoutPresetTrackPlace)[];
   audio: (LayoutPresetAudioTrack | LayoutPresetTrackPlace)[];
-  groups: LayoutPresetGroup[];
+  groups: Group[];
   links: Link[];
 }
 

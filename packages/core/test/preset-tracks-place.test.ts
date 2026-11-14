@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import type {
-  EditTimeline,
-  ElementClip,
-  VideoGroup,
-  VideoTrack,
-} from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -27,14 +22,11 @@ import type {
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
-import { drawnLook } from './edit-bake-fixtures.ts';
-import type { PlanElements } from './edit-bake-fixtures.ts';
 import { addedElement, facts, fullSelection, layoutWithMedia } from './edit-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 
 const LAYOUT: VideoLayout = layoutWithMedia();
 LAYOUT.elements.push(addedElement('custom-note', 'text'));
-// Boxes far apart, so that the pivot of a group depends on which of its tracks are there.
 const BOXES: Record<string, { x: number; y: number; width: number; height: number }> = {
   'custom-video': { x: 1300, y: 700, width: 320, height: 180 },
   'custom-text': { x: 100, y: 80, width: 320, height: 180 },
@@ -49,9 +41,6 @@ const CONTEXT: EditContext = {
   mediaLengths: new Map(),
   resolvedRects: new Map(LAYOUT.elements.map((element) => [element.id, element.rect ?? BOX])),
 };
-const PLAN: PlanElements = new Map(
-  LAYOUT.elements.map((element) => [element.id, { type: element.type, asset: null }]),
-);
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
   const copy = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
@@ -97,7 +86,6 @@ function save(
     keepKeyframes: true,
     context: CONTEXT,
   });
-  if (!result.ok) throw new Error(result.reason);
   return result.tracks;
 }
 
@@ -129,7 +117,7 @@ describe('a new time line from saved tracks', () => {
     original = edit(original, {
       op: 'setGroup',
       group: 'overlays',
-      patch: { priority: 5, locked: true },
+      patch: { locked: true },
     });
     original = edit(original, { op: 'setTrack', track: 'element-25', patch: { priority: -2 } });
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
@@ -189,50 +177,7 @@ describe('a new time line from saved tracks', () => {
   });
 });
 
-describe('what a saved group and link keep', () => {
-  const linear = [0, 0, 1, 1] as [number, number, number, number];
-  const key = (id: string, at: number, value: number) => ({ id, at, value, curve: linear });
-
-  /** The overlays group scaled up over the 2 s after its first clip starts. */
-  function keyedGroup(): EditTimeline {
-    const original = build(null);
-    const start = clipOf(original, 'element-24-1').start;
-    const group = original.groups.find((entry) => entry.id === 'overlays') as VideoGroup;
-    group.adjust.scale = { value: 1, keys: [key('s1', start, 1), key('s2', start + 2000, 2)] };
-    return original;
-  }
-  const scaleKeys = (timeline: EditTimeline) =>
-    (timeline.groups.find((entry) => entry.id === 'overlays') as VideoGroup).adjust.scale.keys.map(
-      (k) => k.at,
-    );
-
-  it('move the keys of a group with the start of the play it is laid on', () => {
-    const original = keyedGroup();
-    expect(scaleKeys(original)).toEqual([10_000, 12_000]);
-    const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
-    expect(scaleKeys(build(saved))).toEqual([10_000, 12_000]);
-    // Without the player card the play starts 5 s sooner: so do the keys.
-    const sooner = rules((r) => (r.intro.playerCard.enabled = false));
-    const built = build(saved, { rules: sooner });
-    expect(clipOf(built, 'element-24-1').start).toBe(5000);
-    expect(scaleKeys(built)).toEqual([5000, 7000]);
-  });
-
-  it('are at the first clip of the group when the anchor they are from is not there', () => {
-    const saved = JSON.parse(JSON.stringify(save(keyedGroup()))) as LayoutPresetTracks;
-    const group = saved.groups.find((entry) => entry.id === 'overlays')!;
-    // This play has no results.
-    group.keysFrom = { to: 'sceneStart', scene: 'results', offset: 0 };
-    const built = build(saved, { rules: rules((r) => (r.outro.results.enabled = false)) });
-    const first = Math.min(
-      ...built.video
-        .filter((track) => track.group === 'overlays')
-        .flatMap((track) => track.clips.map((clip) => clip.start)),
-    );
-    expect(first).toBe(10_000);
-    expect(scaleKeys(built)).toEqual([first, first + 2000]);
-  });
-
+describe('what a saved link keeps', () => {
   it('keep a link, with its fades setting, as the clips of it are placed on their own', () => {
     const original = build(null);
     original.links.find((link) => link.id === 'link-element-24-1')!.fadesLinked = false;
@@ -419,41 +364,7 @@ describe('placing clips', () => {
   });
 });
 
-describe('saved groups keep what the picture showed', () => {
-  /** The overlays group scaled, turned and moved, with three tracks in it. */
-  function grouped(): EditTimeline {
-    let timeline = build(null);
-    const group = timeline.groups.find((entry) => entry.id === 'overlays') as VideoGroup;
-    group.adjust.scale = { value: 1.5, keys: [] };
-    group.adjust.rotation = { value: 20, keys: [] };
-    group.adjust.position = { value: [30, -12], keys: [] };
-    group.adjust.opacity = { value: 0.8, keys: [] };
-    timeline = structuredClone(timeline);
-    return timeline;
-  }
-
-  const frames = (timeline: EditTimeline, clip: string): number[] => {
-    const c = clipOf(timeline, clip);
-    const out: number[] = [];
-    for (let t = c.start; t < c.start + c.duration; t += 1000) out.push(t);
-    return out;
-  };
-
-  function expectSame(before: EditTimeline, after: EditTimeline, clip: string): void {
-    for (const t of frames(before, clip)) {
-      const a = drawnLook(before, clip, t, t, PLAN);
-      const b = drawnLook(after, clip, t, t, PLAN);
-      expect(b, `${clip} at ${t}`).not.toBeNull();
-      expect(a).not.toBeNull();
-      expect(Math.hypot(a!.centre[0] - b!.centre[0], a!.centre[1] - b!.centre[1])).toBeLessThan(
-        1e-6,
-      );
-      expect(Math.abs(a!.scale - b!.scale)).toBeLessThan(1e-6);
-      expect(Math.abs(a!.rotation - b!.rotation)).toBeLessThan(1e-6);
-      expect(Math.abs(a!.opacity - b!.opacity)).toBeLessThan(1e-6);
-    }
-  }
-
+describe('saved groups are plain folders', () => {
   // The layout the layout preset is laid with has only the elements it saved a clip of, so that no
   // default track joins the group again.
   const without = (id: string): VideoLayout => ({
@@ -461,29 +372,45 @@ describe('saved groups keep what the picture showed', () => {
     elements: LAYOUT.elements.filter((element) => element.id !== id),
   });
 
-  it('shows the single saved track as the group showed it', () => {
-    const original = grouped();
+  it('saves the single saved track of a group as a plain track', () => {
+    const original = build(null);
     const saved = save(original, only(original, 'element-25'));
     expect(saved.groups.find((group) => group.id === 'overlays')).toBeUndefined();
-    const layout = without('custom-video');
-    const built = build(saved, { layout });
+    const built = build(saved, { layout: without('custom-video') });
     expect(built.groups.some((group) => group.id === 'overlays')).toBe(false);
-    expectSame(original, built, 'element-25-1');
+    expect(videoTrack(built, 'element-25').group).toBeNull();
+    expect(clipOf(built, 'element-25-1')).toEqual(clipOf(original, 'element-25-1'));
   });
 
-  it('shows the tracks that stay as the group showed them when another leaves', () => {
-    let original = grouped();
-    original = edit(original, { op: 'setTrack', track: 'element-26', patch: { name: 'Note' } });
-    // The video leaves the group (the tracks left are the two texts).
-    const saved = save(original, (all) => {
-      const picked = only(original, 'element-25', 'element-26')(all);
-      return picked;
-    });
+  it('keeps the tracks that stay in the group when another is left out', () => {
+    const original = build(null);
+    // The video is left out of the group: the two texts stay in it.
+    const saved = save(original, only(original, 'element-25', 'element-26'));
     const group = saved.groups.find((entry) => entry.id === 'overlays');
-    expect(group).toBeDefined();
+    expect(group).toEqual(original.groups.find((entry) => entry.id === 'overlays'));
     const built = build(saved, { layout: without('custom-video') });
-    expectSame(original, built, 'element-25-1');
-    expectSame(original, built, 'element-26-1');
+    expect(videoTrack(built, 'element-25').group).toBe('overlays');
+    expect(videoTrack(built, 'element-26').group).toBe('overlays');
+  });
+
+  it('carries no value of its own: a group row`s flags were written to its tracks', () => {
+    const original = edit(build(null), {
+      op: 'setGroup',
+      group: 'overlays',
+      patch: { hidden: true },
+    });
+    const saved = save(original);
+    expect(saved.groups.find((entry) => entry.id === 'overlays')).toEqual({
+      id: 'overlays',
+      kind: 'video',
+      name: 'Overlays',
+      collapsed: expect.any(Boolean),
+    });
+    expect(
+      saved.video
+        .filter((entry) => 'group' in entry && entry.group === 'overlays')
+        .map((t) => (t as LayoutPresetVideoTrack).hidden),
+    ).toEqual([true, true, true]);
   });
 });
 

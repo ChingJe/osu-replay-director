@@ -1,8 +1,7 @@
 /**
  * The strict check of an edit time line from outside (a project, an export job, a style
  * layout preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
- * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of their own kind, links between a video clip and
- * an audio clip, references to the layout's elements and the job's files, and the limits.
+ * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of their own kind, links between clips, references to the layout's elements and the job's files, and the limits.
  *
  * Only references are checked, never whether a file exists: a missing file draws a placeholder
  * and is silent, it does not make a job invalid.
@@ -14,11 +13,7 @@ import {
   checkAnimated,
   checkAudioClip,
   checkId,
-  checkOpacity,
   checkPriority,
-  checkRotation,
-  checkScale,
-  checkVec2,
   checkVideoClip,
 } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
@@ -47,9 +42,6 @@ import {
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { trackTransitions } from './transition-windows.ts';
-
-/** Keys of a group's adjustment: video time, from the video's start to its longest. */
-const GROUP_KEY_TIMES = Object.freeze({ min: 0, max: MAX_VIDEO_MS });
 
 function checkTrackVolume(value: unknown, path: string): void {
   number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
@@ -100,7 +92,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   checkMasterBus(fields.master, `${path}.master`);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
-  const groupKinds = checkGroups(fields.groups, `${path}.groups`, unique, counts);
+  const groupKinds = checkGroups(fields.groups, `${path}.groups`, unique);
   const clips = { count: 0 };
   const video = list(fields.video, `${path}.video`, EDIT_LIMITS.videoTracks).map((track, index) =>
     checkTrack(track, `${path}.video[${index}]`, 'video', { clockRate, unique, counts, clips }),
@@ -117,11 +109,8 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     for (const clip of track.clips) clipIds.add(clip.id);
   }
   checkLinks(fields.links, `${path}.links`, clipIds, unique);
-  const off = new Set(
-    timeline.groups.filter((group) => group.kind === 'video' && group.disabled).map((g) => g.id),
-  );
   checkSimultaneousPlays(
-    video.filter((track) => !track.disabled && (track.group === null || !off.has(track.group))),
+    video.filter((track) => !track.disabled),
     path,
     clockRate,
     { start: extentStart, end: extentEnd },
@@ -135,17 +124,11 @@ export function editTimelineProblem(value: unknown, context: EditCheckContext): 
   return firstProblem(() => checkEditTimeline(value, 'timeline', context));
 }
 
-/**
- * Checks the groups; their kinds by id. Their keys' times are within `keyTimes`; a group has
- * `extra` fields besides its own (a layout preset's `keysFrom`), each given to `checkExtra`.
- */
+/** Checks the groups (plain folders: an id, a kind, a name and whether they are collapsed); their kinds by id. */
 export function checkGroups(
   value: unknown,
   path: string,
   unique: Unique,
-  counts: CheckCounts,
-  keyTimes: { min: number; max: number } = GROUP_KEY_TIMES,
-  extra: { keys: readonly string[]; check: (fields: Fields, at: string) => void } | null = null,
 ): Map<string, 'video' | 'audio'> {
   const kinds = new Map<string, 'video' | 'audio'>();
   list(value, path, EDIT_LIMITS.groups).forEach((group, index) => {
@@ -155,55 +138,13 @@ export function checkGroups(
       'video',
       'audio',
     ]);
-    const shared = ['id', 'kind', 'name', 'collapsed', 'locked', 'adjust', ...(extra?.keys ?? [])];
-    const fields =
-      kind === 'video'
-        ? object(group, at, [...shared, 'hidden', 'disabled', 'priority'])
-        : object(group, at, [...shared, 'muted']);
+    const fields = object(group, at, ['id', 'kind', 'name', 'collapsed']);
     const id = unique(fields.id, `${at}.id`);
     text(fields.name, `${at}.name`, NAME_LIMITS.group);
     boolean(fields.collapsed, `${at}.collapsed`);
-    boolean(fields.locked, `${at}.locked`);
-    if (kind === 'video') {
-      boolean(fields.hidden, `${at}.hidden`);
-      boolean(fields.disabled, `${at}.disabled`);
-      checkPriority(fields.priority, `${at}.priority`);
-      checkVideoAdjust(fields.adjust, `${at}.adjust`, counts, keyTimes);
-    } else {
-      boolean(fields.muted, `${at}.muted`);
-      const adjust = object(fields.adjust, `${at}.adjust`, ['volumeDb']);
-      checkAnimated(adjust.volumeDb, `${at}.adjust.volumeDb`, checkTrackVolume, counts, keyTimes);
-    }
-    // After the adjustment, so that `extra.check` can read its keys.
-    extra?.check(fields, at);
     kinds.set(id, kind);
   });
   return kinds;
-}
-
-/**
- * Whether a checked group's adjustment has any keyframes.
- */
-export function groupHasKeys(adjust: unknown): boolean {
-  const properties = Object.values(adjust as Record<string, unknown>);
-  return properties.some((property) => {
-    const keys = (property as { keys?: unknown } | null)?.keys;
-    return Array.isArray(keys) && keys.length > 0;
-  });
-}
-
-function checkVideoAdjust(
-  value: unknown,
-  path: string,
-  counts: CheckCounts,
-  keyTimes: { min: number; max: number },
-): void {
-  const adjust = object(value, path, ['pivot', 'opacity', 'position', 'scale', 'rotation']);
-  if (adjust.pivot !== null) checkVec2(adjust.pivot, `${path}.pivot`);
-  checkAnimated(adjust.opacity, `${path}.opacity`, checkOpacity, counts, keyTimes);
-  checkAnimated(adjust.position, `${path}.position`, checkVec2, counts, keyTimes);
-  checkAnimated(adjust.scale, `${path}.scale`, checkScale, counts, keyTimes);
-  checkAnimated(adjust.rotation, `${path}.rotation`, checkRotation, counts, keyTimes);
 }
 
 interface TrackCheck {

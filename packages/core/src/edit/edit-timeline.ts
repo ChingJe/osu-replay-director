@@ -97,9 +97,9 @@ export interface Link {
 }
 
 /**
- * A group: a folder of adjacent tracks of one kind (at least one; groups do not nest). Every clip
- * on its tracks is a member. Membership is only `track.group`, so putting a clip in a group is
- * moving it onto one of the group's tracks.
+ * A group: a plain folder of adjacent tracks of one kind (at least one; groups do not nest). It
+ * holds no values of its own: no adjustment, no draw priority, no flags. Membership is only
+ * `track.group`; the interface selects the clips on a group's tracks when its row is clicked.
  */
 export type Group = VideoGroup | AudioGroup;
 
@@ -108,67 +108,19 @@ interface GroupBase {
   /** 1–40 characters. */
   name: string;
   /**
-   * Collapsed: only the member tracks' rows are hidden in the interface; the group row still edits
-   * the members. A view state: kept in the project, not in the undo history, no effect on the
-   * picture or the sound.
+   * Collapsed: only the member tracks' rows are hidden in the interface; the group row still
+   * stands for the members. A view state: kept in the project, not in the undo history, no effect
+   * on the picture or the sound.
    */
   collapsed: boolean;
-  /** Or-ed with each member track's own: a locked group locks every member track. */
-  locked: boolean;
 }
 
 export interface VideoGroup extends GroupBase {
   kind: 'video';
-  /** Or-ed with each member track's own `hidden`. */
-  hidden: boolean;
-  /** Or-ed with each member track's own `disabled`. */
-  disabled: boolean;
-  /**
-   * The group's draw priority: what a member track whose own `priority` is null draws by (see
-   * `drawOrder`). Null: none. A whole number from -99 to 99 except 0 (0 would mean the same as
-   * null, so it is refused rather than look set and do nothing).
-   */
-  priority: number | null;
-  /** The group's adjustment; at its defaults it changes nothing. */
-  adjust: VideoGroupAdjust;
 }
 
 export interface AudioGroup extends GroupBase {
   kind: 'audio';
-  /** Or-ed with each member track's own `muted`. */
-  muted: boolean;
-  adjust: {
-    /** -60 (taken as silence) to +12 dB, added to every member's gain (multiplying linearly). */
-    volumeDb: Animated<number>;
-  };
-}
-
-/**
- * A video group's adjustment. Its keyframes' `at` is **video time** (absolute: a group has no start
- * of its own). Before the first keyframe the first value holds, after the last the last; curves
- * as for `ClipTransform`.
- *
- * Position, scale and rotation are a similarity applied to each member after the member's own
- * transform: scaled by `scale` and turned by `rotation` about the **pivot** P, then moved by
- * `position`, so a point q goes to `P + position + scale·R(rotation)·(q − P)`. Opacity multiplies
- * each member's own (members are adjusted one by one, not composited first: two overlapping
- * members at 50 % let the lower one show through).
- */
-export interface VideoGroupAdjust {
-  /**
-   * A fixed pivot, in pixels of the 1920×1080 reference frame (not animated): members appearing or
-   * leaving do not move it. Null (the default, "auto"): every frame's pivot is the centre of the
-   * union of the members' own boxes (`groupPivot`).
-   */
-  pivot: Vec2 | null;
-  /** 0–1, multiplying every member's opacity. */
-  opacity: Animated<number>;
-  /** Reference pixels; [0, 0] by default; x within ±19,200, y within ±10,800. */
-  position: Animated<Vec2>;
-  /** 1 by default; 0.01–20. */
-  scale: Animated<number>;
-  /** Degrees clockwise, 0 by default; -3,600 to 3,600 (keyframes can turn several times). */
-  rotation: Animated<number>;
 }
 
 interface TrackBase {
@@ -188,8 +140,8 @@ export interface VideoTrack extends TrackBase {
   /** Disabled: drawn neither in the preview nor in the export. */
   disabled: boolean;
   /**
-   * Draw priority (see `drawOrder`): null takes the group's; when that is null too the track
-   * draws by its position. A whole number from -99 to 99 except 0. Audio tracks have none.
+   * Draw priority (see `drawOrder`): null draws by the track's position. A whole number from -99
+   * to 99 except 0. Audio tracks have none.
    */
   priority: number | null;
   /** Sorted by start, not overlapping (touching is fine); gaps are transparent. */
@@ -382,7 +334,7 @@ export interface Keyframe<T> {
   id: string;
   /**
    * When, ms from the clip's start (video time); it may be outside the clip (kept when the clip is
-   * trimmed, there again when it is extended). A group's keys are in video time.
+   * trimmed, there again when it is extended).
    */
   at: number;
   value: T;

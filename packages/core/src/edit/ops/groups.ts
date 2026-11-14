@@ -4,8 +4,7 @@
  */
 
 import { firstProblem, text } from '../../field-checks.ts';
-import type { AudioGroup, VideoGroup } from '../edit-timeline.ts';
-import { fixed } from '../keyframes.ts';
+import type { Group } from '../edit-timeline.ts';
 import { EDIT_LIMITS, NAME_LIMITS } from '../limits.ts';
 import { findGroup, findTrack, moved, newId, refuse, trackLabel } from './draft.ts';
 import type { AnyTrack, Draft } from './draft.ts';
@@ -46,24 +45,7 @@ export function groupTracks(draft: Draft, trackIds: readonly string[], name: str
   const arranged = [...others.slice(0, place), ...members, ...others.slice(place)];
   list.splice(0, list.length, ...(kind === 'video' ? arranged.reverse() : arranged));
   for (const track of members) track.group = id;
-  const common = { id, name: checked, collapsed: false, locked: false };
-  const group: VideoGroup | AudioGroup =
-    kind === 'video'
-      ? {
-          ...common,
-          kind: 'video',
-          hidden: false,
-          disabled: false,
-          priority: null,
-          adjust: {
-            pivot: null,
-            opacity: fixed(1),
-            position: fixed([0, 0]),
-            scale: fixed(1),
-            rotation: fixed(0),
-          },
-        }
-      : { ...common, kind: 'audio', muted: false, adjust: { volumeDb: fixed(0) } };
+  const group: Group = { id, kind, name: checked, collapsed: false };
   draft.tl.groups.push(group);
   moved(draft);
   return {
@@ -72,7 +54,7 @@ export function groupTracks(draft: Draft, trackIds: readonly string[], name: str
   };
 }
 
-/** Dissolves a group; its tracks stay where they are and keep what they showed (the adjustment is baked in). */
+/** Dissolves a group; its tracks stay where they are and are left as they are. */
 export function ungroup(draft: Draft, groupId: string): Outcome {
   const group = findGroup(draft, groupId);
   const ids = membersOf(draft, group).map((track) => track.id);

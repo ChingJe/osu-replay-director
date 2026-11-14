@@ -5,15 +5,14 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
-import type { VideoClip, VideoGroup, VideoTrack } from '../edit-timeline.ts';
+import type { VideoClip, VideoTrack } from '../edit-timeline.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
-import { drawOrder, groupPivot } from '../groups.ts';
+import { drawOrder } from '../draw-order.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
 import { trackTransitions } from '../transition-windows.ts';
 import type { TransitionWindow } from '../transition-windows.ts';
 import { fadeToBlack } from './fade.ts';
-import { groupFrameAt, placementOf } from './placement.ts';
-import type { GroupFrame } from './placement.ts';
+import { placementOf } from './placement.ts';
 import { clipAt } from './presence.ts';
 import { clampMaxWins, ease, fadeBlack, fraction } from './window-math.ts';
 
@@ -23,7 +22,6 @@ type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
 interface TrackFrame {
   index: number;
   track: VideoTrack;
-  group: VideoGroup | null;
   /** Null when the track draws nothing this frame. */
   make: (() => Layer[]) | null;
   /** 1 for tracks without element clips, 2 with: elements wait for the plays' times. */
@@ -46,29 +44,8 @@ export function buildFramePlan(
   // The replay's extent: one source for what a clip reads and what a transition holds at.
   const range = timeline.playExtent;
 
-  const groups = new Map<string, VideoGroup>();
-  for (const group of timeline.groups) if (group.kind === 'video') groups.set(group.id, group);
-  const frames = new Map<string, GroupFrame>();
-  const pivots = new Map<string, [number, number]>();
-  const frameOf = (group: VideoGroup | null): GroupFrame | null => {
-    if (group === null) return null;
-    let frame = frames.get(group.id);
-    if (frame === undefined) {
-      frame = groupFrameAt(group, time);
-      frames.set(group.id, frame);
-    }
-    return frame;
-  };
   /** The placement of `clip` at the frame's time. */
-  const place = (group: VideoGroup | null, clip: Readonly<VideoClip>): Placement =>
-    placementOf(clip, rate, time, frameOf(group), () => {
-      let pivot = pivots.get(group!.id);
-      if (pivot === undefined) {
-        pivot = groupPivot(timeline, group!.id, time, input.resolvedRects);
-        pivots.set(group!.id, pivot);
-      }
-      return [pivot[0], pivot[1]];
-    });
+  const place = (clip: Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
 
   // The beatmap time each session is at this frame: every layer reading a session shows the
   // same time, so that the session is brought there once.
@@ -95,14 +72,14 @@ export function buildFramePlan(
   };
 
   /** The layer of `clip` at the frame's time, drawn past its ends where a transition asks (held there). */
-  const clipLayer = (index: number, group: VideoGroup | null, clip: VideoClip): ClipLayer => {
+  const clipLayer = (index: number, clip: VideoClip): ClipLayer => {
     switch (clip.kind) {
       case 'background':
         return {
           kind: 'background',
           clipId: clip.id,
           track: index,
-          placement: place(group, clip),
+          placement: place(clip),
           dim: clip.dim,
           blur: clip.blur,
           colour: clip.colour,
@@ -115,7 +92,7 @@ export function buildFramePlan(
           session,
           track: index,
           time: sessionTime(session, replayTime(clip.inPoint, clip.start, time, rate, range)),
-          placement: place(group, clip),
+          placement: place(clip),
         };
         return layer;
       }
@@ -128,7 +105,7 @@ export function buildFramePlan(
           scene: clip.scene,
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
-          placement: place(group, clip),
+          placement: place(clip),
         };
       }
       case 'fail':
@@ -138,7 +115,7 @@ export function buildFramePlan(
           track: index,
           style: clip.style,
           progress: fraction(time - clip.start, clip.duration),
-          placement: place(group, clip),
+          placement: place(clip),
         };
       case 'element': {
         // Each reads its own range of the replay, or the result.
@@ -157,7 +134,7 @@ export function buildFramePlan(
           clipId: clip.id,
           track: index,
           elementId: clip.elementId,
-          placement: place(group, clip),
+          placement: place(clip),
           clock: MEDIA_ELEMENT_TYPES.includes(info.type)
             ? mediaClock(clip, info.loop === true)
             : null,
@@ -170,10 +147,9 @@ export function buildFramePlan(
 
   /** What `track` shows: its clip, or what its transition at this frame makes of its clips. */
   const trackFrame = (index: number, track: VideoTrack): TrackFrame | null => {
-    const group = track.group === null ? null : (groups.get(track.group) ?? null);
-    if (track.disabled || group?.disabled === true) return null;
-    if (input.preview && (track.hidden || group?.hidden === true)) return null;
-    const state: TrackFrame = { index, track, group, make: null, pass: 1, layers: [] };
+    if (track.disabled) return null;
+    if (input.preview && track.hidden) return null;
+    const state: TrackFrame = { index, track, make: null, pass: 1, layers: [] };
     const window =
       track.transitions.length === 0
         ? null
@@ -182,7 +158,7 @@ export function buildFramePlan(
       const clip = clipAt(track, rate, frameTime);
       if (clip === null) return state;
       state.pass = clip.kind === 'element' ? 2 : 1;
-      state.make = () => [clipLayer(index, group, clip)];
+      state.make = () => [clipLayer(index, clip)];
       return state;
     }
     const { transition, left, right } = window;
@@ -196,13 +172,13 @@ export function buildFramePlan(
       if (transition.kind === 'crossDissolve') {
         const mix = transition.at.edge === 'start' ? ease(u) : 1 - ease(u);
         state.make = () => {
-          const layer = clipLayer(index, group, clip);
+          const layer = clipLayer(index, clip);
           layer.placement.opacity *= mix;
           return [layer];
         };
       } else {
         const black = transition.at.edge === 'start' ? 1 - ease(u) : ease(u);
-        state.make = () => [clipLayer(index, group, clip), { kind: 'cover', track: index, black }];
+        state.make = () => [clipLayer(index, clip), { kind: 'cover', track: index, black }];
       }
       return state;
     }
@@ -213,8 +189,8 @@ export function buildFramePlan(
         {
           kind: 'dissolve',
           track: index,
-          from: clipLayer(index, group, from),
-          to: clipLayer(index, group, to),
+          from: clipLayer(index, from),
+          to: clipLayer(index, to),
           amount: ease(u),
         },
       ];
@@ -222,7 +198,7 @@ export function buildFramePlan(
       // By the frame's time, not the subframe's: no frame shows both clips at full strength.
       const shown = fraction(frameTime - window.start, window.end - window.start) < 0.5 ? from : to;
       state.make = () => [
-        clipLayer(index, group, shown),
+        clipLayer(index, shown),
         { kind: 'cover', track: index, black: fadeBlack(u) },
       ];
     }

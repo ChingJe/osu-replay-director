@@ -204,14 +204,11 @@ export function layLayoutPresetTracks(
     if ('role' in entry && id !== null) rename.set(entry.id, id);
   }
 
-  const groups = tracks.groups.map((saved) => {
-    const { keysFrom, ...group } = copyData(saved);
+  const groups = tracks.groups.map((saved): Group => {
+    const group = copyData(saved);
     group.id = fresh(saved.id);
-    return { group: group as Group, keysFrom, clips: [] as { start: number }[] };
+    return group;
   });
-  /** The saved group with the time line's id `id`. */
-  const groupOf = (id: string | null) =>
-    id === null ? undefined : groups.find((entry) => entry.group.id === id);
 
   const videoOut: VideoTrack[] = [];
   const audioOut: AudioTrack[] = [];
@@ -318,7 +315,6 @@ export function layLayoutPresetTracks(
             ...fades,
           });
         }
-        groupOf(track.group)?.clips.push({ start: item.start });
       }
       if (left.length === 0) break;
       if (list.length >= room) {
@@ -332,21 +328,6 @@ export function layLayoutPresetTracks(
       list.splice(list.indexOf(current) + 1, 0, extra);
       current = extra;
       rest = left;
-    }
-  }
-
-  // Groups: keys given in ms from an anchor go to video time.
-  for (const { group, keysFrom, clips } of groups) {
-    if (keysFrom === null) continue;
-    // Where the anchor is; with its structure missing, where the group's first clip is.
-    const from =
-      resolveAnchors(where, { start: keysFrom, end: { duration: 0 } })?.start ??
-      (clips.length === 0 ? 0 : Math.min(...clips.map((clip) => clip.start)));
-    const adjust = group.adjust as unknown as Record<string, { keys: { at: number }[] }>;
-    for (const property of Object.values(adjust)) {
-      if (property !== null && typeof property === 'object' && 'keys' in property) {
-        for (const key of property.keys) key.at += from;
-      }
     }
   }
 
@@ -367,7 +348,7 @@ export function layLayoutPresetTracks(
     owner.transitions.push({ ...saved, id: fresh(saved.id), at });
   }
   settleTimelineTransitions(result);
-  result.groups = [...result.groups, ...groups.map((entry) => entry.group)];
+  result.groups = [...result.groups, ...groups];
   // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
   // one may be unplaced); fewer than two of them and it is not made.
   for (const link of tracks.links) {

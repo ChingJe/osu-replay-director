@@ -13,9 +13,8 @@ import { settleTimelineTransitions } from '../settle-transitions.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
 import type { Draft } from './draft.ts';
-import { setGroupPivot } from './group-pivot.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
-import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
+import { keyframe, setProperty, volumePoint } from './keys.ts';
 import { linkClips, unlinkClips } from './links.ts';
 import { placeMedia } from './place-media.ts';
 import { monitorDrag } from './monitor-drag.ts';
@@ -81,12 +80,6 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setTrack(draft, edit);
     case 'setGroup':
       return setGroup(draft, edit);
-    case 'setGroupProperty':
-      return setGroupProperty(draft, edit);
-    case 'groupKeyframe':
-      return groupKeyframe(draft, edit);
-    case 'groupPivot':
-      return setGroupPivot(draft, edit);
     case 'addClip':
       return addClip(draft, edit.track, edit.clip);
     case 'placeMedia':

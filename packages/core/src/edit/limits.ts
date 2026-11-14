@@ -11,11 +11,11 @@ export const EDIT_LIMITS = Object.freeze({
   /** Clips of all tracks together. */
   clips: 2000,
   links: 1000,
-  /** Keyframes of the whole time line, the groups' adjustments included. */
+  /** Keyframes of the whole time line. */
   keys: 20_000,
 });
 
-/** Keyframes of one property (of a clip or of a group) at most. */
+/** Keyframes of one property of a clip at most. */
 export const MAX_KEYS_PER_PROPERTY = 500;
 /** Volume points of one audio clip at most. */
 export const MAX_VOLUME_POINTS = 500;
@@ -58,7 +58,7 @@ export const NAME_LIMITS = Object.freeze({ group: 40, track: 40, clip: 80 });
 /** A draw priority: a whole number in this range, never 0. */
 export const PRIORITY_LIMITS = Object.freeze({ min: -99, max: 99 });
 
-/** The values of transforms and group adjustments. */
+/** The values of transforms. */
 export const TRANSFORM_LIMITS = Object.freeze({
   /** Reference pixels: ten frames either way. */
   position: { x: 19_200, y: 10_800 },
@@ -67,7 +67,7 @@ export const TRANSFORM_LIMITS = Object.freeze({
 });
 
 /**
- * Volumes, dB: `track` for a track's, an audio group's and the master bus's; `gain` for a clip's
+ * Volumes, dB: `track` for a track's and the master bus's; `gain` for a clip's
  * gain, a volume point and a stem (the stems of a clip, of the mix rules and of the mixer alike).
  */
 export const VOLUME_LIMITS = Object.freeze({

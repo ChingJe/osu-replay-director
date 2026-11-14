@@ -12,16 +12,7 @@ import { videoGroup } from './edit-fixtures.ts';
 import { clipOf, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function audioGroup(id: string, extra: Partial<AudioGroup> = {}): AudioGroup {
-  return {
-    id,
-    kind: 'audio',
-    name: 'Voices',
-    collapsed: false,
-    locked: false,
-    muted: false,
-    adjust: { volumeDb: { value: 0, keys: [] } },
-    ...extra,
-  };
+  return { id, kind: 'audio', name: 'Voices', collapsed: false, ...extra };
 }
 
 /** The scenario with `over` and `cam` in the group `cam-group` (named "Cam"). */
@@ -43,17 +34,8 @@ describe('group', () => {
   it('makes a group of tracks that are next to each other', () => {
     const result = ok(scenario(), group('Cam'));
     const created = result.timeline.groups[0] as VideoGroup;
-    expect(created).toMatchObject({
-      kind: 'video',
-      name: 'Cam',
-      collapsed: false,
-      locked: false,
-      hidden: false,
-      disabled: false,
-      priority: null,
-    });
-    expect(created.adjust.opacity).toEqual({ value: 1, keys: [] });
-    expect(created.adjust.pivot).toBeNull();
+    // A folder: an id, a kind, a name and whether it is collapsed, nothing else.
+    expect(created).toEqual({ id: created.id, kind: 'video', name: 'Cam', collapsed: false });
     expect(video(result.timeline)).toEqual(['main', 'over', 'cam']);
     expect(track(result.timeline, 'over').group).toBe(created.id);
     expect(result.select).toEqual([created.id]);
@@ -80,7 +62,7 @@ describe('group', () => {
     } as AudioTrack);
     const result = ok(base, { op: 'group', tracks: ['extra', 'game'], name: 'Sounds' });
     expect(audio(result.timeline)).toEqual(['game', 'extra', 'voice']);
-    expect(result.timeline.groups[0]).toMatchObject({ kind: 'audio', muted: false });
+    expect(result.timeline.groups[0]).toMatchObject({ kind: 'audio', name: 'Sounds' });
     expect(result.timeline.groups[0]!.id).toBe('group');
   });
 
@@ -114,8 +96,10 @@ describe('group', () => {
 });
 
 describe('ungroup', () => {
-  it('dissolves the group and writes its flags and priority onto the tracks', () => {
-    const base = grouped({ locked: true, hidden: true, disabled: true, priority: 5 });
+  it('dissolves the group and leaves every track as it is', () => {
+    const base = grouped();
+    base.video[1]!.locked = true;
+    base.video[1]!.hidden = true;
     base.video[2]!.priority = 7;
     const result = ok(base, { op: 'ungroup', group: 'cam-group' });
     expect(result.timeline.groups).toEqual([]);
@@ -125,65 +109,38 @@ describe('ungroup', () => {
       null,
       true,
       true,
-      true,
-      5,
+      false,
+      null,
     ]);
     expect(cam.priority).toBe(7);
     expect(video(result.timeline)).toEqual(['main', 'over', 'cam']);
     expect(result.label).toBe('Ungroup ‘Cam’');
   });
 
-  it('writes an audio group’s mute and bakes a constant volume into the tracks', () => {
-    const base = scenario();
-    base.groups = [
-      audioGroup('voices', { muted: true, adjust: { volumeDb: { value: -6, keys: [] } } }),
-    ];
-    base.audio[0]!.group = 'voices';
-    base.audio[1]!.group = 'voices';
-    base.audio[1]!.volumeDb = 2;
-    const result = ok(base, { op: 'ungroup', group: 'voices' });
-    expect(result.timeline.groups).toEqual([]);
-    expect(track(result.timeline, 'game')).toMatchObject({
-      muted: true,
-      volumeDb: -6,
+  it('leaves the values of the clips and the volumes of the tracks alone', () => {
+    const base = grouped();
+    const e1 = base.video[1]!.clips[0] as ElementClip;
+    e1.transform.opacity = { value: 0.8, keys: [] };
+    const audioBase = scenario();
+    audioBase.groups = [audioGroup('voices')];
+    audioBase.audio[0]!.group = 'voices';
+    audioBase.audio[1]!.group = 'voices';
+    audioBase.audio[1]!.volumeDb = 2;
+    const result = ok(base, { op: 'ungroup', group: 'cam-group' });
+    expect((clipOf(result.timeline, 'e1') as ElementClip).transform).toEqual(e1.transform);
+    const sounds = ok(audioBase, { op: 'ungroup', group: 'voices' });
+    expect(track(sounds.timeline, 'game')).toMatchObject({
+      muted: false,
+      volumeDb: 0,
       group: null,
     });
-    expect(track(result.timeline, 'voice')).toMatchObject({ volumeDb: -4 });
+    expect(track(sounds.timeline, 'voice')).toMatchObject({ volumeDb: 2, group: null });
   });
 
-  it('bakes a constant opacity and position into the clips of every member', () => {
+  it('ungroups tracks that are locked', () => {
     const base = grouped();
-    const adjust = (base.groups[0] as VideoGroup).adjust;
-    adjust.opacity = { value: 0.5, keys: [] };
-    adjust.position = { value: [10, 20], keys: [] };
-    const e1 = base.video[1]!.clips[0] as ElementClip;
-    e1.transform.opacity = {
-      value: 0.8,
-      keys: [{ id: 'k1', at: 0, value: 0.4, curve: [0, 0, 1, 1] }],
-    };
-    e1.transform.position = {
-      value: [1, 2],
-      keys: [{ id: 'k1', at: 100, value: [3, 4], curve: 'hold' }],
-    };
-    const result = ok(base, { op: 'ungroup', group: 'cam-group' });
-    const baked = clipOf(result.timeline, 'e1') as ElementClip;
-    expect(baked.transform.opacity.value).toBeCloseTo(0.4, 12);
-    expect(baked.transform.opacity.keys[0]!.value).toBeCloseTo(0.2, 12);
-    expect(baked.transform.position.value).toEqual([11, 22]);
-    expect(baked.transform.position.keys[0]!.value).toEqual([13, 24]);
-    const v1 = clipOf(result.timeline, 'v1') as ElementClip;
-    expect(v1.transform.opacity.value).toBe(0.5);
-    expect(v1.transform.position.value).toEqual([10, 20]);
-  });
-
-  it('refuses to bake into a locked track, but ungroups a default group of locked tracks', () => {
-    const base = grouped();
-    (base.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
     base.video[1]!.locked = true;
-    expect(refused(base, { op: 'ungroup', group: 'cam-group' })).toBe('V2 is locked');
-    const plain = grouped();
-    plain.video[1]!.locked = true;
-    ok(plain, { op: 'ungroup', group: 'cam-group' });
+    ok(base, { op: 'ungroup', group: 'cam-group' });
   });
 
   it('refuses an unknown group', () => {
@@ -201,10 +158,7 @@ describe('delete a group or a track', () => {
     expect(result.label).toBe('Delete group ‘Cam’');
   });
 
-  it('refuses a locked group or a group with a locked track', () => {
-    expect(refused(grouped({ locked: true }), { op: 'removeGroup', group: 'cam-group' })).toBe(
-      'V2 is locked',
-    );
+  it('refuses a group with a locked track', () => {
     const base = grouped();
     base.video[2]!.locked = true;
     expect(refused(base, { op: 'removeGroup', group: 'cam-group' })).toBe('V3 is locked');
@@ -341,24 +295,49 @@ describe('set a track or group', () => {
     expect(ok(base, setTrack('over', { locked: false })).label).toBe('Unlock V2');
   });
 
-  it('sets the fields of a group; only collapsing is no step of the history', () => {
+  it('sets the name and the fold of a group; only collapsing is no step of the history', () => {
     const base = grouped();
     const collapsed = ok(base, setGroup('cam-group', { collapsed: true }));
     expect(collapsed.history).toBe(false);
     expect(collapsed.label).toBe('Collapse ‘Cam’');
-    expect(ok(base, setGroup('cam-group', { collapsed: true, locked: true })).history).toBe(true);
+    expect(collapsed.timeline.groups[0]).toMatchObject({ collapsed: true });
     expect(ok(base, setGroup('cam-group', { name: 'Webcams' })).history).toBe(true);
-    expect(ok(base, setGroup('cam-group', { priority: 3 })).timeline.groups[0]).toMatchObject({
-      priority: 3,
-    });
-    expect(ok(base, setGroup('cam-group', { hidden: true })).label).toBe('Hide ‘Cam’');
+    expect(ok(base, setGroup('cam-group', { name: 'Webcams' })).timeline.groups[0]!.name).toBe(
+      'Webcams',
+    );
   });
 
-  it('refuses group fields of the other kind, a bad name and an empty name', () => {
+  it('writes a flag set on the group row to every member track, in one step', () => {
+    const base = grouped();
+    const hidden = ok(base, setGroup('cam-group', { hidden: true }));
+    expect(hidden.label).toBe('Hide ‘Cam’');
+    expect(hidden.history).toBe(true);
+    expect(hidden.timeline.video.map((t) => t.hidden)).toEqual([false, true, true]);
+    expect(hidden.timeline.groups[0]).toEqual(base.groups[0]);
+    const locked = ok(base, setGroup('cam-group', { locked: true }));
+    expect(locked.timeline.video.map((t) => t.locked)).toEqual([false, true, true]);
+    // A locked member can be unlocked from the row.
+    const open = ok(locked.timeline, setGroup('cam-group', { locked: false }));
+    expect(open.timeline.video.map((t) => t.locked)).toEqual([false, false, false]);
+    const muted = grouped();
+    muted.groups = [audioGroup('voices')];
+    muted.audio[0]!.group = 'voices';
+    muted.audio[1]!.group = 'voices';
+    muted.video[1]!.group = null;
+    muted.video[2]!.group = null;
+    expect(
+      ok(muted, setGroup('voices', { muted: true })).timeline.audio.map((t) => t.muted),
+    ).toEqual([true, true]);
+    expect(ok(base, setGroup('cam-group', { disabled: true, hidden: true })).label).toBe(
+      'Change ‘Cam’',
+    );
+  });
+
+  it('refuses group fields of the other kind, fields a group no longer has, a bad name and an empty name', () => {
     const base = grouped();
     expect(refused(base, setGroup('cam-group', { muted: true }))).toContain('no mute');
+    expect(refused(base, setGroup('cam-group', { priority: 3 }))).toContain('no draw priority');
     expect(refused(base, setGroup('cam-group', { name: '' }))).toContain('Not a valid');
-    expect(refused(base, setGroup('cam-group', { priority: 0.5 }))).toContain('Not a valid');
     expect(refused(base, setGroup('nope', { locked: true }))).toContain('no group');
   });
 });
@@ -378,30 +357,24 @@ describe('move tracks', () => {
     expect(audio(ok(scenario(), move(['game'], 1)).timeline)).toEqual(['voice', 'game']);
   });
 
-  it('adds a track to a group; the label says that the group’s adjustments now apply', () => {
+  it('adds a track to a group, changing nothing but the list', () => {
     const base = grouped();
-    const plain = ok(base, move(['main'], 0, 'cam-group'));
-    expect(track(plain.timeline, 'main').group).toBe('cam-group');
-    expect(plain.label).toBe('V1 joined ‘Cam’');
-    const adjusted = grouped();
-    (adjusted.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
-    expect(ok(adjusted, move(['main'], 0, 'cam-group')).label).toBe(
-      "V1 joined ‘Cam’ (the group's adjustments and priority now apply)",
-    );
-    expect(ok(grouped({ priority: 3 }), move(['main'], 2, 'cam-group')).label).toContain(
-      'priority now apply',
+    const result = ok(base, move(['main'], 0, 'cam-group'));
+    expect(track(result.timeline, 'main').group).toBe('cam-group');
+    expect(result.label).toBe('V1 joined ‘Cam’');
+    expect(result.timeline.video.map((t) => ({ ...t, group: null }))).toEqual(
+      base.video.map((t) => ({ ...t, group: null })),
     );
   });
 
-  it('takes a track out of its group: the group’s flags and priority go onto the track, its clips are baked', () => {
-    const base = grouped({ hidden: true, priority: 4 });
-    (base.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
+  it('takes a track out of its group without changing it', () => {
+    const base = grouped();
+    base.video[2]!.hidden = true;
+    base.video[2]!.priority = 4;
     const result = ok(base, move(['cam'], 2));
     const cam = track(result.timeline, 'cam') as VideoTrack;
     expect([cam.group, cam.hidden, cam.priority]).toEqual([null, true, 4]);
-    expect((clipOf(result.timeline, 'v1') as ElementClip).transform.opacity.value).toBe(0.5);
-    // What stays in the group is untouched.
-    expect((clipOf(result.timeline, 'e1') as ElementClip).transform.opacity.value).toBe(1);
+    expect(clipOf(result.timeline, 'v1')).toEqual(clipOf(base, 'v1'));
     expect(track(result.timeline, 'over').group).toBe('cam-group');
     expect(result.timeline.groups).toHaveLength(1);
   });
@@ -431,7 +404,8 @@ describe('move tracks', () => {
     expect(result.label).toBe('Move ‘Cam’');
     expect(result.timeline.groups).toHaveLength(1);
     // Locks do not stop moving tracks.
-    const locked = grouped({ locked: true });
+    const locked = grouped();
+    for (const member of locked.video) member.locked = true;
     ok(locked, move(['over', 'cam'], 0, 'cam-group'));
   });
 
@@ -462,14 +436,10 @@ describe('move tracks', () => {
     expect(refused(mixed, move(['main'], 0, 'voices'))).toContain('cannot go into');
   });
 
-  it('refuses to take a track out of a group that locks the track', () => {
+  it('takes a locked track out of its group', () => {
     const locked = grouped();
-    (locked.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
     locked.video[2]!.locked = true;
-    expect(refused(locked, move(['cam'], 2))).toBe('V3 is locked');
-    const plain = grouped();
-    plain.video[2]!.locked = true;
-    ok(plain, move(['cam'], 2));
+    ok(locked, move(['cam'], 2));
   });
 
   it('keeps the result valid when a track moves with clips linked to others', () => {

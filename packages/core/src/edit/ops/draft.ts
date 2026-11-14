@@ -151,12 +151,6 @@ export function quoted(draft: Draft, clip: Readonly<AnyClip>): string {
   return `‘${clipName(draft, clip)}’`;
 }
 
-/** Whether a track is locked, by its own flag or its group's. */
-export function isLocked(timeline: Readonly<EditTimeline>, track: Readonly<AnyTrack>): boolean {
-  if (track.locked) return true;
-  return track.group !== null && timeline.groups.some((g) => g.id === track.group && g.locked);
-}
-
 /** A clip's end, video ms. */
 export function endOf(draft: Draft, clip: Readonly<AnyClip>): number {
   return clipEnd(clip, draft.tl.clockRate);
@@ -165,7 +159,7 @@ export function endOf(draft: Draft, clip: Readonly<AnyClip>): number {
 /** Marks a clip as changed by the edit; refuses when its track is locked. */
 export function touch(draft: Draft, clipId: string, role: 'own' | 'partner' = 'own'): ClipPlace {
   const place = placeOf(draft, clipId);
-  if (isLocked(draft.tl, place.track)) {
+  if (place.track.locked) {
     refuse(
       role === 'own'
         ? `${trackLabel(draft.tl, place.track)} is locked`
@@ -179,7 +173,7 @@ export function touch(draft: Draft, clipId: string, role: 'own' | 'partner' = 'o
 
 /** Marks a track as changed (a clip arrives on it or leaves it); refuses when it is locked. */
 export function touchTrack(draft: Draft, track: AnyTrack): void {
-  if (isLocked(draft.tl, track)) refuse(`${trackLabel(draft.tl, track)} is locked`);
+  if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
   draft.tracks.add(track.id);
 }
 

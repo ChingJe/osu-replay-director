@@ -40,7 +40,6 @@ describe('the shells of later steps', () => {
             rotation: 0,
             opacity: 1,
             crop: [0, 0, 0, 0],
-            group: null,
           },
         },
       ],
@@ -84,7 +83,7 @@ describe('the shells of later steps', () => {
     };
     const edits: TimelineEdit[] = [
       { op: 'move', clips: ['playfield-1'], delta: 100, alone: false },
-      { op: 'trim', clips: ['playfield-1'], edge: 'end', to: 50_000, push: true, alone: false },
+      { op: 'trim', clips: ['playfield-1'], edge: 'end', to: 50_000, alone: false },
       {
         op: 'monitorDrag',
         clips: ['element-2-1'],

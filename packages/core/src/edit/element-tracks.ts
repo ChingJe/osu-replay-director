@@ -202,17 +202,6 @@ export function foldered(above: readonly { track: VideoTrack; category: ElementC
       kind: 'video',
       name: group.name,
       collapsed: group.collapsed,
-      locked: false,
-      hidden: false,
-      disabled: false,
-      priority: null,
-      adjust: {
-        pivot: null,
-        opacity: fixed(1),
-        position: fixed([0, 0]),
-        scale: fixed(1),
-        rotation: fixed(0),
-      },
     });
   }
   return { tracks, groups };

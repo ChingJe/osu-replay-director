@@ -222,24 +222,7 @@ export function audioTrack(
 }
 
 export function videoGroup(id: string, extra: Partial<VideoGroup> = {}): VideoGroup {
-  return {
-    id,
-    kind: 'video',
-    name: 'Group',
-    collapsed: false,
-    locked: false,
-    hidden: false,
-    disabled: false,
-    priority: null,
-    adjust: {
-      pivot: null,
-      opacity: { value: 1, keys: [] },
-      position: { value: [0, 0], keys: [] },
-      scale: { value: 1, keys: [] },
-      rotation: { value: 0, keys: [] },
-    },
-    ...extra,
-  };
+  return { id, kind: 'video', name: 'Group', collapsed: false, ...extra };
 }
 
 export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {

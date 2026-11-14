@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  AudioGroup,
   EditTimeline,
   ElementClip,
   FailClip,
   GameplayAudioClip,
   MediaAudioClip,
-  VideoGroup,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { fail, videoGroup } from './edit-fixtures.ts';
+import { fail } from './edit-fixtures.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 const LINEAR = [0, 0, 1, 1] as [number, number, number, number];
@@ -169,170 +167,6 @@ describe('keyframes', () => {
     let base = scenario();
     for (let n = 0; n < 500; n++) base = ok(base, key({ kind: 'add', at: n * 20 - 5000 })).timeline;
     expect(refused(base, key({ kind: 'add', at: 5000 }))).toContain('at most 500 keyframes');
-  });
-});
-
-describe('group adjustments', () => {
-  function withGroups(): EditTimeline {
-    const base = scenario();
-    base.groups = [
-      videoGroup('cam-group', { name: 'Cam' }),
-      {
-        id: 'voices',
-        kind: 'audio',
-        name: 'Voices',
-        collapsed: false,
-        locked: false,
-        muted: false,
-        adjust: { volumeDb: { value: 0, keys: [] } },
-      } as AudioGroup,
-    ];
-    base.video[1]!.group = 'cam-group';
-    base.video[2]!.group = 'cam-group';
-    base.audio[0]!.group = 'voices';
-    base.audio[1]!.group = 'voices';
-    return base;
-  }
-  const adjust = (timeline: EditTimeline) => (timeline.groups[0] as VideoGroup).adjust;
-
-  it('sets a value, or a key in video time when the property has keys', () => {
-    const base = withGroups();
-    const result = ok(base, {
-      op: 'setGroupProperty',
-      group: 'cam-group',
-      property: 'scale',
-      at: null,
-      value: 1.5,
-    });
-    expect(adjust(result.timeline).scale).toEqual({ value: 1.5, keys: [] });
-    expect(result.label).toBe('Set scale of ‘Cam’');
-    const keyedGroup = ok(base, {
-      op: 'groupKeyframe',
-      group: 'cam-group',
-      property: 'opacity',
-      action: { kind: 'add', at: 4000 },
-    });
-    expect(adjust(keyedGroup.timeline).opacity.keys).toEqual([
-      { id: 'k1', at: 4000, value: 1, curve: LINEAR },
-    ]);
-    const at = ok(keyedGroup.timeline, {
-      op: 'setGroupProperty',
-      group: 'cam-group',
-      property: 'opacity',
-      at: 9000,
-      value: 0.2,
-    });
-    expect(adjust(at.timeline).opacity.keys.map((k) => [k.at, k.value])).toEqual([
-      [4000, 1],
-      [9000, 0.2],
-    ]);
-  });
-
-  it('sets an audio group’s volume and its keyframes', () => {
-    const base = withGroups();
-    const result = ok(base, {
-      op: 'setGroupProperty',
-      group: 'voices',
-      property: 'volumeDb',
-      at: null,
-      value: -6,
-    });
-    expect((result.timeline.groups[1] as AudioGroup).adjust.volumeDb.value).toBe(-6);
-    const added = ok(base, {
-      op: 'groupKeyframe',
-      group: 'voices',
-      property: 'volumeDb',
-      action: { kind: 'add', at: 1000 },
-    });
-    expect((added.timeline.groups[1] as AudioGroup).adjust.volumeDb.keys).toHaveLength(1);
-    expect(added.label).toBe('Add volume keyframe of ‘Voices’');
-  });
-
-  it('removes and moves group keys like clip keys', () => {
-    const one = ok(withGroups(), {
-      op: 'groupKeyframe',
-      group: 'cam-group',
-      property: 'rotation',
-      action: { kind: 'add', at: 0 },
-    }).timeline;
-    const moved = ok(one, {
-      op: 'groupKeyframe',
-      group: 'cam-group',
-      property: 'rotation',
-      action: { kind: 'move', key: 'k1', at: 2000 },
-    });
-    expect(adjust(moved.timeline).rotation.keys[0]!.at).toBe(2000);
-    const removed = ok(moved.timeline, {
-      op: 'groupKeyframe',
-      group: 'cam-group',
-      property: 'rotation',
-      action: { kind: 'remove', key: 'k1' },
-    });
-    expect(adjust(removed.timeline).rotation).toEqual({ value: 0, keys: [] });
-  });
-
-  it('refuses a property the group’s kind does not have, bad values, and an animated property without a time', () => {
-    const base = withGroups();
-    expect(
-      refused(base, {
-        op: 'setGroupProperty',
-        group: 'cam-group',
-        property: 'volumeDb',
-        at: null,
-        value: 0,
-      }),
-    ).toContain('has no volume');
-    expect(
-      refused(base, {
-        op: 'setGroupProperty',
-        group: 'voices',
-        property: 'opacity',
-        at: null,
-        value: 0,
-      }),
-    ).toContain('has no opacity');
-    expect(
-      refused(base, {
-        op: 'setGroupProperty',
-        group: 'cam-group',
-        property: 'opacity',
-        at: null,
-        value: 2,
-      }),
-    ).toContain('Not a valid opacity');
-    expect(
-      refused(base, {
-        op: 'setGroupProperty',
-        group: 'voices',
-        property: 'volumeDb',
-        at: null,
-        value: 20,
-      }),
-    ).toContain('Not a valid volume');
-    const animated = ok(base, {
-      op: 'groupKeyframe',
-      group: 'cam-group',
-      property: 'scale',
-      action: { kind: 'add', at: 0 },
-    }).timeline;
-    expect(
-      refused(animated, {
-        op: 'setGroupProperty',
-        group: 'cam-group',
-        property: 'scale',
-        at: null,
-        value: 2,
-      }),
-    ).toContain('has keyframes');
-    expect(
-      refused(base, {
-        op: 'setGroupProperty',
-        group: 'nope',
-        property: 'scale',
-        at: null,
-        value: 2,
-      }),
-    ).toContain('no group');
   });
 });
 

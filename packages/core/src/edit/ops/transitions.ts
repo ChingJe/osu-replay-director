@@ -11,7 +11,7 @@ import type {
   VideoTransition,
 } from '../edit-timeline.ts';
 import { settleTrackTransitions, slotsOf, touchesNext } from '../settle-transitions.ts';
-import { allIds, findTrack, isLocked, newId, refuse, trackLabel } from './draft.ts';
+import { allIds, findTrack, newId, refuse, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 
@@ -33,7 +33,7 @@ function findTransition(
 }
 
 function unlocked(draft: Draft, track: VideoTrack): void {
-  if (isLocked(draft.tl, track)) refuse(`${trackLabel(draft.tl, track)} is locked`);
+  if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
 }
 
 /**

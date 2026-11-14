@@ -477,15 +477,8 @@ describe('buildEditTimeline', () => {
     expect(byGroup('widgets').map((t) => (t.clips[0] as { elementId: string }).elementId)).toEqual(
       widgets.map((e) => e.id),
     );
-    // Groups start at their defaults.
-    expect(value.groups[0]).toMatchObject({
-      kind: 'video',
-      locked: false,
-      hidden: false,
-      disabled: false,
-      priority: null,
-      adjust: { pivot: null, opacity: { value: 1, keys: [] }, scale: { value: 1, keys: [] } },
-    });
+    // A group is a folder: an id, a kind, a name and whether it is collapsed.
+    expect(Object.keys(value.groups[0]!).sort()).toEqual(['collapsed', 'id', 'kind', 'name']);
     // One overlay: no folder.
     const single = defaultLayout();
     single.elements.push(addedElement('custom-text', 'text'));

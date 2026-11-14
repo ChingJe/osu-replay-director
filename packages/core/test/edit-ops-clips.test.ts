@@ -74,12 +74,12 @@ describe('move', () => {
     expect(idsOf(result.timeline, 'over')).toEqual(['e1', 'e2', 'v1']);
   });
 
-  it('says in the label when the clip changes folders (it is not baked)', () => {
+  it('leaves a clip as it is when it changes folders', () => {
     const base = scenario();
     base.groups = [videoGroup('fx', { name: 'Effects' })];
     base.video[1]!.group = 'fx';
     const result = ok(base, { op: 'move', clips: ['v1'], delta: 0, toTrack: 'over', alone: false });
-    expect(result.label).toContain('in the group ‘Effects’');
+    expect(result.label).toBe('Move ‘video’ to V2');
     expect(clipOf(result.timeline, 'v1')).toEqual(clipOf(base, 'v1'));
   });
 
@@ -101,16 +101,10 @@ describe('move', () => {
     );
   });
 
-  it('refuses a locked track, also through its group', () => {
+  it('refuses a locked track', () => {
     expect(
       refused(locked(scenario(), 'over'), { op: 'move', clips: ['e1'], delta: 100, alone: false }),
     ).toBe('V2 is locked');
-    const base = scenario();
-    base.groups = [videoGroup('fx', { locked: true })];
-    base.video[1]!.group = 'fx';
-    expect(refused(base, { op: 'move', clips: ['e1'], delta: 100, alone: false })).toBe(
-      'V2 is locked',
-    );
   });
 
   it('refuses when the partner sits on a locked track', () => {

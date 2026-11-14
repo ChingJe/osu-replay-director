@@ -51,16 +51,8 @@ function valid(): EditTimeline {
       audioTrack('video-sound', [media('m2', 0, 5000)], { group: 'voices' }),
     ],
     groups: [
-      videoGroup('cam-group', { priority: -2 }),
-      {
-        id: 'voices',
-        kind: 'audio',
-        name: 'Voices',
-        collapsed: true,
-        locked: false,
-        muted: false,
-        adjust: { volumeDb: { value: -6, keys: [{ id: 'v1', at: 100, value: 0, curve: 'hold' }] } },
-      },
+      videoGroup('cam-group'),
+      { id: 'voices', kind: 'audio', name: 'Voices', collapsed: true },
     ],
     links: [
       { id: 'l-e1', clips: ['e1', 'm2'], fadesLinked: true },
@@ -95,7 +87,9 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.video[0].clips[0].extra = 1))).toMatch(
       /video\[0\]\.clips\[0\] must be/,
     );
-    expect(problem((v) => (v.groups[0].adjust.extra = 1))).toMatch(/groups\[0\]\.adjust must be/);
+    expect(problem((v) => (v.groups[0].adjust = {}))).toMatch(/groups\[0\] must be an object/);
+    expect(problem((v) => (v.groups[0].priority = 1))).toMatch(/groups\[0\] must be an object/);
+    expect(problem((v) => (v.groups[1].locked = false))).toMatch(/groups\[1\] must be an object/);
   });
 
   it('refuses prototype keys anywhere', () => {
@@ -326,17 +320,15 @@ describe('checkEditTimeline', () => {
   it('refuses priorities of 0, out of range or not whole', () => {
     for (const priority of [0, 100, -100, 1.5, '1', true]) {
       expect(problem((v) => (v.video[1].priority = priority))).toMatch(/video\[1\]\.priority/);
-      expect(problem((v) => (v.groups[0].priority = priority))).toMatch(/groups\[0\]\.priority/);
     }
     expect(problem((v) => (v.video[1].priority = 99))).toBe(null);
-    expect(problem((v) => (v.groups[0].priority = -99))).toBe(null);
     // Audio tracks and groups have none.
     expect(problem((v) => (v.audio[0].priority = 1))).toMatch(
       /audio\[0\] must be an object with the fields/,
     );
   });
 
-  it('refuses transforms and adjustments out of range', () => {
+  it('refuses transforms out of range', () => {
     const t = (v: Damaged) => v.video[1].clips[0].transform;
     expect(problem((v) => (t(v).opacity.value = 1.01))).toMatch(
       /opacity\.value must be a number from 0 to 1/,
@@ -369,16 +361,6 @@ describe('checkEditTimeline', () => {
     ).toMatch(/curve/);
     expect(problem((v) => (v.video[2].clips[0].transform.position.keys[1].at = 0))).toMatch(
       /keys\[1\]\.at must be later/,
-    );
-    expect(problem((v) => (v.groups[0].adjust.pivot = [0, 20_000]))).toMatch(/adjust\.pivot\[1\]/);
-    expect(problem((v) => (v.groups[0].adjust.pivot = [960, 540]))).toBe(null);
-    expect(problem((v) => (v.groups[0].adjust.scale.value = 21))).toMatch(/adjust\.scale\.value/);
-    expect(problem((v) => (v.groups[1].adjust.volumeDb.value = 13))).toMatch(
-      /adjust\.volumeDb\.value must be a number from -60 to 12/,
-    );
-    // A group's keys are in video time: not before the video.
-    expect(problem((v) => (v.groups[1].adjust.volumeDb.keys[0].at = -1))).toMatch(
-      /volumeDb\.keys\[0\]\.at/,
     );
   });
 

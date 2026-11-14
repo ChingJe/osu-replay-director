@@ -169,7 +169,6 @@ describe('fades of the clips', () => {
       clips: ['m1'],
       edge: 'end',
       to: 36_000,
-      push: false,
       alone: true,
     });
     const other = ok(shorter.timeline, patch('v1', { fadeOutMs: 500 }));
@@ -310,7 +309,6 @@ describe('fades and the other edits', () => {
       clips: ['e1'],
       edge: 'end',
       to: 6000,
-      push: false,
       alone: false,
     });
     const clip = clipOf(trimmed.timeline, 'e1')!;

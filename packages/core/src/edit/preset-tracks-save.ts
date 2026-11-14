@@ -4,11 +4,9 @@
  *
  * What is saved: the element clips and the user's sound clips of the tracks the user ticked, their
  * groups, and the links between two saved clips. The structure tracks (see `structure-tracks.ts`)
- * are saved as places only. A track that leaves its group because it was not ticked is taken out
- * the way the time line's own edit takes it out, so the tracks that stay keep the picture they
- * had (the group's adjustment is baked into a track that is saved alone, and the group's pivot
- * is made up for). The result is the data of `LayoutPresetTracks`: clip times as anchors, group keys
- * relative to an anchor.
+ * are saved as places only. A group is a plain folder: it keeps the tracks that are saved, and a
+ * group left with one saved track is saved as a plain track. The result is the data of
+ * `LayoutPresetTracks`: clip times as anchors.
  *
  * This is in `edit/` and not in `layout-preset/` because the time line's own code uses it and
  * `layout-preset/` builds on `edit/`, never the other way round.
@@ -33,15 +31,12 @@ import type {
 } from './edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from './keyframes.ts';
 import { linkOf } from './links.ts';
-import { applyEdit } from './ops/apply-edit.ts';
-import type { EditContext, TimelineEdit } from './ops/timeline-edit.ts';
+import type { EditContext } from './ops/timeline-edit.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
 import { playfieldTimeAt } from './replay.ts';
 import type {
-  ClipAnchor,
   LayoutPresetAudioTrack,
   LayoutPresetElementClip,
-  LayoutPresetGroup,
   LayoutPresetMediaClip,
   LayoutPresetTrackPlace,
   LayoutPresetTracks,
@@ -88,8 +83,6 @@ export type SavableEntry =
         id: string;
         name: string;
         kind: 'video' | 'audio';
-        /** Whether it scales or turns its tracks (so that its pivot matters to what they show). */
-        turns: boolean;
       };
       tracks: SavableTrack[];
     }
@@ -178,15 +171,7 @@ export function savableTree(
     }
     let entry = groups.get(group.id);
     if (entry === undefined) {
-      const turns =
-        group.kind === 'video' &&
-        [group.adjust.scale, group.adjust.rotation].some(
-          (property, index) => property.keys.length > 0 || property.value !== (index === 0 ? 1 : 0),
-        );
-      entry = {
-        group: { id: group.id, name: group.name, kind: group.kind, turns },
-        tracks: [],
-      };
+      entry = { group: { id: group.id, name: group.name, kind: group.kind }, tracks: [] };
       groups.set(group.id, entry);
       entries.push(entry);
     }
@@ -204,16 +189,14 @@ export interface SavedTracks {
   droppedLinks: number;
 }
 
-export type SaveTracksResult = ({ ok: true } & SavedTracks) | { ok: false; reason: string };
-
 export interface SaveTracksInput {
   timeline: Readonly<EditTimeline>;
   layout: Readonly<VideoLayout>;
   selection: TracksSelection;
   /** Whether the keyframes stay; else every property keeps its value where its clip starts. */
   keepKeyframes: boolean;
-  /** As for `applyEdit`: the frame length, and the boxes of clips whose `rect` is null. */
-  context: EditContext;
+  /** The project's frame length is the one anchors are rounded to. */
+  context: Pick<EditContext, 'frameMs'>;
 }
 
 /** `animated` without keys, at the value it has at `at` (in its keys' time). */
@@ -233,42 +216,6 @@ function settledTransform(transform: Readonly<ClipTransform>): ClipTransform {
     opacity: settled(transform.opacity, numberAt),
     crop: settled(transform.crop, cropAt),
   };
-}
-
-/**
- * A group's adjustment for the layout preset: keyframes in ms from `from` (the video time of the
- * group's first saved clip), or without keys the value at `from`. Whether any key is left.
- */
-function groupAdjust(
-  group: Readonly<Group>,
-  from: number,
-  keep: boolean,
-): { group: Group; keyed: boolean } {
-  const copy = copyData(group);
-  let keyed = false;
-  const settle = <T>(
-    animated: Animated<T>,
-    valueAt: (a: Animated<T>, at: number) => T,
-  ): Animated<T> => {
-    if (animated.keys.length === 0) return animated;
-    if (!keep) return { value: valueAt(animated, from), keys: [] };
-    keyed = true;
-    return { ...animated, keys: animated.keys.map((key) => ({ ...key, at: key.at - from })) };
-  };
-  if (copy.kind === 'video') {
-    const { adjust } = copy;
-    adjust.opacity = settle(adjust.opacity, numberAt);
-    adjust.position = settle(adjust.position, vec2At);
-    adjust.scale = settle(adjust.scale, numberAt);
-    adjust.rotation = settle(adjust.rotation, numberAt);
-  } else {
-    copy.adjust.volumeDb = settle(copy.adjust.volumeDb, numberAt);
-  }
-  return { group: copy, keyed };
-}
-
-function fail(reason: string): { ok: false; reason: string } {
-  return { ok: false, reason };
 }
 
 /**
@@ -307,12 +254,8 @@ function placeMissingRoles(
   }
 }
 
-/**
- * The tracks part of a layout preset from `input.timeline`: see the module's notes. Fails (with the
- * reason) when a track that leaves a group cannot be taken out the way an edit would (a group
- * animation too long to bake, a box not known for a clip).
- */
-export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
+/** The tracks part of a layout preset from `input.timeline`: see the module's notes. */
+export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
   const { timeline, layout, selection, keepKeyframes, context } = input;
   const structure = structureTracks(timeline);
   const saved = new Set<string>();
@@ -322,52 +265,16 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   const wasSaved = (clip: { id: string }, track: { id: string }): boolean =>
     saved.has(track.id) && selection.clips.has(clip.id);
 
-  // Take the tracks that are not saved out of their groups, the way an edit does, so that the
-  // saved tracks keep their picture; the group of a single saved track goes with it.
-  //
-  // Only whole tracks are made up for. An automatic pivot is the centre of the boxes of the
-  // clips on the picture at each frame, so a clip left out of a saved track moves the pivot in the
-  // frames it was in, and what is left shifts there if the group scales or turns. Taking such a
-  // clip out of the work copy first would need the compensation for every frame it covers; the
-  // save dialog says so instead (a group that turns, with a clip left out).
-  let work = copyData(timeline) as EditTimeline;
-  const lockedGroups = new Map(timeline.groups.map((group) => [group.id, group.locked]));
-  const lockedTracks = new Map(
-    [...timeline.video, ...timeline.audio].map((track) => [track.id, track.locked]),
-  );
-  for (const group of work.groups) group.locked = false;
-  for (const track of [...work.video, ...work.audio]) track.locked = false;
+  // The group each saved track is saved in: its own, unless it is the only saved track of the
+  // group, which is then saved as a plain track.
+  const groupOf = new Map<string, string | null>();
   const dissolved: SavedTracks['dissolved'] = [];
-  try {
-    for (const group of timeline.groups) {
-      const members = (group.kind === 'video' ? work.video : work.audio).filter(
-        (track) => track.group === group.id,
-      );
-      const staying = members.filter((track) => saved.has(track.id));
-      if (staying.length === 0) continue;
-      const list = (): readonly unknown[] => (group.kind === 'video' ? work.video : work.audio);
-      for (const track of members.filter((entry) => !saved.has(entry.id))) {
-        // To the end of the list: out of the group, and not into another.
-        const edit: TimelineEdit = {
-          op: 'moveTracks',
-          tracks: [track.id],
-          index: list().length - 1,
-          group: null,
-        };
-        const result = applyEdit(work, layout, edit, context);
-        if (!result.ok) return fail(`‘${group.name}’ cannot be saved: ${result.reason}`);
-        work = result.timeline;
-      }
-      if (staying.length === 1) {
-        const result = applyEdit(work, layout, { op: 'ungroup', group: group.id }, context);
-        if (!result.ok) return fail(`‘${group.name}’ cannot be saved: ${result.reason}`);
-        work = result.timeline;
-      }
-      if (staying.length === 1) dissolved.push({ id: group.id, name: group.name });
-    }
-  } catch (error) {
-    if (error instanceof RangeError) return fail(`The tracks cannot be saved: ${error.message}`);
-    throw error;
+  for (const group of timeline.groups) {
+    const members = (group.kind === 'video' ? timeline.video : timeline.audio).filter(
+      (track) => track.group === group.id && saved.has(track.id),
+    );
+    if (members.length === 1) dissolved.push({ id: group.id, name: group.name });
+    for (const track of members) groupOf.set(track.id, members.length === 1 ? null : group.id);
   }
 
   const rate = timeline.clockRate;
@@ -375,19 +282,13 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   const timingOf = (clip: VideoClip | AudioClip) =>
     anchorsOf(where, { start: clip.start, end: clipEnd(clip, rate) }, context.frameMs);
   const savedIds = new Set<string>();
-  const firstStart = new Map<string, number>();
 
-  const trackOf = <T extends VideoTrack | AudioTrack>(track: T) => {
-    const original = [...timeline.video, ...timeline.audio].find((entry) => entry.id === track.id)!;
-    const lockedByGroup =
-      original.group !== null && track.group === null && lockedGroups.get(original.group) === true;
-    return {
-      id: track.id,
-      name: track.name,
-      group: track.group,
-      locked: lockedTracks.get(track.id) === true || lockedByGroup,
-    };
-  };
+  const trackOf = <T extends VideoTrack | AudioTrack>(track: T) => ({
+    id: track.id,
+    name: track.name,
+    group: groupOf.get(track.id) ?? null,
+    locked: track.locked,
+  });
 
   const placeOf = (
     role: LayoutPresetTrackPlace['role'],
@@ -397,7 +298,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     id: id ?? STRUCTURE_IDS[role],
   });
   const video: LayoutPresetTracks['video'] = [];
-  for (const track of work.video) {
+  for (const track of timeline.video) {
     const role = VIDEO_ROLES.find((entry) => structure[entry] === track.id);
     if (role !== undefined) {
       video.push(placeOf(role, track.id));
@@ -407,7 +308,6 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     const clips = track.clips.flatMap((clip): LayoutPresetElementClip[] => {
       if (clip.kind !== 'element' || !wasSaved(clip, track)) return [];
       savedIds.add(clip.id);
-      firstStart.set(track.id, Math.min(firstStart.get(track.id) ?? Infinity, clip.start));
       const { start: _start, duration: _duration, ...rest } = clip as ElementClip;
       return [
         {
@@ -445,7 +345,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   placeMissingRoles(video, structure, layout, placeOf);
 
   const audio: LayoutPresetTracks['audio'] = [];
-  for (const track of work.audio) {
+  for (const track of timeline.audio) {
     if (track.id === structure.gameplayAudio) {
       audio.push(placeOf('gameplayAudio', track.id));
       continue;
@@ -458,7 +358,6 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
     const clips = track.clips.flatMap((clip): LayoutPresetMediaClip[] => {
       if (clip.kind !== 'media' || !wasSaved(clip, track)) return [];
       savedIds.add(clip.id);
-      firstStart.set(track.id, Math.min(firstStart.get(track.id) ?? Infinity, clip.start));
       const { start: _start, duration: _duration, ...rest } = clip as MediaAudioClip;
       return [{ ...rest, timing: timingOf(clip) }];
     });
@@ -475,21 +374,9 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   if (structure.gameplayAudio === null) audio.unshift(placeOf('gameplayAudio', null));
 
   const kept = new Set([...video, ...audio].flatMap((entry) => ('group' in entry ? [entry] : [])));
-  const groups: LayoutPresetGroup[] = [];
-  for (const group of work.groups) {
-    const members = [...kept].filter((track) => track.group === group.id);
-    if (members.length === 0) continue;
-    const starts = members.flatMap((track) => {
-      const start = firstStart.get(track.id);
-      return start === undefined ? [] : [start];
-    });
-    const from = starts.length === 0 ? 0 : Math.min(...starts);
-    const { group: adjusted, keyed } = groupAdjust(group, from, keepKeyframes);
-    adjusted.locked = lockedGroups.get(group.id) === true;
-    const keysFrom: ClipAnchor | null = keyed
-      ? anchorsOf(where, { start: from, end: from + context.frameMs }, context.frameMs).start
-      : null;
-    groups.push({ ...adjusted, keysFrom } as LayoutPresetGroup);
+  const groups: Group[] = [];
+  for (const group of timeline.groups) {
+    if ([...kept].some((track) => track.group === group.id)) groups.push(copyData(group));
   }
 
   // A link is saved with the clips of it that are saved, when that is two or more.
@@ -501,5 +388,5 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SaveTracksResult {
   });
 
   const tracks: LayoutPresetTracks = copyData({ video, audio, groups, links });
-  return { ok: true, tracks, dissolved, droppedLinks };
+  return { tracks, dissolved, droppedLinks };
 }

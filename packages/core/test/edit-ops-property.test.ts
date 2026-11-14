@@ -7,10 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
-import { isLocked } from '../src/edit/ops/draft.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import { unitEdgeMembers, unitsOf } from '../src/edit/groups.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -49,15 +47,13 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
   if (tracks.length === 0) return { op: 'addTrack', kind: 'video', index: 0, group: null };
   const alone = r() < 0.2;
   const some = () => (clips.length === 0 ? 'none' : pick(r, clips).clip.id);
-  // Sometimes a group row's unit: its clips together.
+  // Sometimes a group's clips together, as a multi-selection.
   let list = [some()];
-  let unit: { clips: string[] } | null = null;
   if (timeline.groups.length > 0 && r() < 0.35) {
-    const units = unitsOf(timeline, pick(r, timeline.groups).id);
-    if (units.length > 0) {
-      unit = pick(r, units);
-      list = unit.clips;
-    }
+    const group = pick(r, timeline.groups);
+    const inGroup = tracks.filter((track) => track.group === group.id);
+    const ids = inGroup.flatMap((track) => track.clips.map((clip) => clip.id));
+    if (ids.length > 0) list = ids;
   }
   const timeAt = () => whole(r, 4000) * 20;
   switch (whole(r, 30)) {
@@ -68,15 +64,15 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
         op: 'move',
         clips: list,
         delta: frames(r, 40),
-        ...(unit === null && r() < 0.2 ? { toTrack: pick(r, tracks).id } : {}),
-        alone: unit === null && alone,
+        ...(list.length === 1 && r() < 0.2 ? { toTrack: pick(r, tracks).id } : {}),
+        alone: alone,
       };
     case 3:
       return {
         op: 'nudge',
         clips: list,
         frames: r() < 0.5 ? -1 : 1,
-        alone: unit === null && alone,
+        alone: alone,
       };
     case 4:
     case 5: {
@@ -88,14 +84,12 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           : edge === 'start'
             ? first.clip.start
             : clipEnd(first.clip, timeline.clockRate);
-      const members = unit === null ? list : unitEdgeMembers(timeline, unit, edge, CTX.frameMs);
       return {
         op: 'trim',
-        clips: members,
+        clips: list,
         edge,
         to: Math.max(0, at + frames(r, 60)),
-        push: unit === null,
-        alone: unit === null && alone,
+        alone: alone,
       };
     }
     case 6:
@@ -107,16 +101,16 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           : first.clip.start +
             Math.round((r() * (clipEnd(first.clip, timeline.clockRate) - first.clip.start)) / 20) *
               20;
-      return { op: 'split', clips: list, at, alone: unit === null && alone };
+      return { op: 'split', clips: list, at, alone: alone };
     }
     case 8:
-      return { op: 'delete', clips: list, alone: unit === null && alone };
+      return { op: 'delete', clips: list, alone: alone };
     case 9:
-      return { op: 'rippleDelete', clips: list, alone: unit === null && alone };
+      return { op: 'rippleDelete', clips: list, alone: alone };
     case 10:
       return { op: 'closeGap', track: pick(r, tracks).id, at: timeAt() };
     case 11:
-      return { op: 'setEnabled', clips: list, enabled: r() < 0.5, alone: unit === null && alone };
+      return { op: 'setEnabled', clips: list, enabled: r() < 0.5, alone: alone };
     case 12:
       return { op: 'link', clips: [some(), some(), some()] };
     case 13:
@@ -152,6 +146,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
         name: 'G',
       };
     case 22:
+    case 23:
       return timeline.groups.length === 0
         ? { op: 'setTrack', track: pick(r, tracks).id, patch: { name: 'T' } }
         : r() < 0.5
@@ -161,28 +156,9 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
             : {
                 op: 'setGroup',
                 group: pick(r, timeline.groups).id,
-                patch: { collapsed: r() < 0.5, priority: r() < 0.5 ? 3 : null },
+                patch:
+                  r() < 0.5 ? { collapsed: r() < 0.5 } : { locked: r() < 0.3, hidden: r() < 0.3 },
               };
-    case 23:
-      return timeline.groups.length === 0
-        ? { op: 'setTrack', track: pick(r, tracks).id, patch: { name: 'T' } }
-        : (() => {
-            const group = pick(r, timeline.groups);
-            return group.kind === 'video'
-              ? {
-                  op: 'setGroupProperty',
-                  group: group.id,
-                  property: pick(r, ['opacity', 'position', 'scale'] as const),
-                  at: r() < 0.5 ? null : timeAt(),
-                  value: 0.5,
-                }
-              : {
-                  op: 'groupKeyframe',
-                  group: group.id,
-                  property: 'volumeDb',
-                  action: { kind: 'add', at: timeAt() },
-                };
-          })();
     case 24:
       return {
         op: 'addClip',
@@ -366,7 +342,7 @@ function checkEdit(
   const tracksAfter = new Map([...after.video, ...after.audio].map((track) => [track.id, track]));
   for (const track of [...before.video, ...before.audio]) {
     const next = tracksAfter.get(track.id);
-    if (next === undefined || !isLocked(before, track) || !isLocked(after, next)) continue;
+    if (next === undefined || !track.locked || !next.locked) continue;
     expect(JSON.stringify(next.clips), `locked ${track.id} after ${where}`).toBe(
       JSON.stringify(track.clips),
     );
@@ -510,8 +486,6 @@ describe('random sequences of edits', () => {
       'ungroup',
       'removeGroup',
       'setGroup',
-      'setGroupProperty',
-      'groupKeyframe',
       'volumePoint',
       'monitorDrag',
     ]) {

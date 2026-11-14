@@ -41,7 +41,7 @@ import { FAILURE_STYLES, MIN_SEGMENT_MS } from './play-facts.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
-  /** Keyframes so far, the groups' included. */
+  /** Keyframes so far. */
   keys: number;
 }
 

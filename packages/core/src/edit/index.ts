@@ -56,8 +56,7 @@ export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.
 export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './replay.ts';
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
-export { unitsOf, unitEdgeMembers, drawOrder, groupPivot } from './groups.ts';
-export type { Unit } from './groups.ts';
+export { drawOrder } from './draw-order.ts';
 export { linkOf, linkedPartners } from './links.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';

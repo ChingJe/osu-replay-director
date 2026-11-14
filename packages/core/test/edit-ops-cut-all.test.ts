@@ -110,11 +110,13 @@ describe('splitAll: cut every unlocked track', () => {
     expect(result.timeline.links.find((link) => link.clips.includes('g1'))).toBeUndefined();
   });
 
-  it('skips the tracks of a locked group', () => {
+  it('skips the locked tracks of a group', () => {
     const base = scenario();
-    base.groups = [videoGroup('cam-group', { name: 'Cam', locked: true })];
+    base.groups = [videoGroup('cam-group', { name: 'Cam' })];
     base.video[1]!.group = 'cam-group';
     base.video[2]!.group = 'cam-group';
+    base.video[1]!.locked = true;
+    base.video[2]!.locked = true;
     const result = ok(base, cut(6000));
     expect(idsOf(result.timeline, 'over')).toEqual(['e1', 'e2']);
     expect(result.label).toBe('Cut 2 tracks at 6.00 s');
@@ -317,11 +319,6 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
     expect(result.label).toBe('Ripple delete · removed 3.00 s from 4 tracks');
     expect(startsOf(result.timeline, 'v1')).toEqual([30_000]);
     expect(startsOf(result.timeline, 'g2')).toEqual([17_000]);
-    // A track of a locked group is not touched either.
-    const grouped = scenario();
-    grouped.groups = [videoGroup('cam-group', { name: 'Cam', locked: true })];
-    grouped.video[2]!.group = 'cam-group';
-    expect(startsOf(ok(grouped, ripple(['e1'])).timeline, 'v1')).toEqual([30_000]);
   });
 
   it('leaves the linked sound on a locked track, where it was', () => {

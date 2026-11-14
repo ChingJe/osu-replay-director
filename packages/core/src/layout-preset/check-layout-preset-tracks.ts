@@ -12,7 +12,7 @@ import {
   checkVolumeLine,
 } from '../edit/check-clips.ts';
 import type { CheckCounts } from '../edit/check-clips.ts';
-import { checkGroups, groupHasKeys } from '../edit/check-edit-timeline.ts';
+import { checkGroups } from '../edit/check-edit-timeline.ts';
 import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
   checkElementRefs,
@@ -34,7 +34,7 @@ import {
   VOLUME_LIMITS,
 } from '../edit/limits.ts';
 
-/** Offsets of anchors and the saved groups' key times: within the longest video either way. */
+/** Offsets of anchors: within the longest video either way. */
 const OFFSETS = Object.freeze({ min: -MAX_VIDEO_MS, max: MAX_VIDEO_MS });
 
 const ROLES = {
@@ -205,19 +205,7 @@ export function checkLayoutPresetTracks(
   const fields = object(value, path, ['video', 'audio', 'groups', 'links']);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
-  const kinds = checkGroups(fields.groups, `${path}.groups`, unique, counts, OFFSETS, {
-    keys: ['keysFrom'],
-    check: (group, at) => {
-      if (group.keysFrom !== null) checkAnchor(group.keysFrom, `${at}.keysFrom`);
-      // Keys are ms from `keysFrom`: without an anchor they have no meaning, and an anchor
-      // without keys would be dead data.
-      const keyed = groupHasKeys(group.adjust);
-      if (keyed && group.keysFrom === null)
-        fail(`${at}.keysFrom`, 'an anchor: the group has keyframes');
-      if (!keyed && group.keysFrom !== null)
-        fail(`${at}.keysFrom`, 'null: the group has no keyframes');
-    },
-  });
+  const kinds = checkGroups(fields.groups, `${path}.groups`, unique);
   const saved: SavedTracks = { clips: new Set(), elementClips: [], sounds: [] };
   const lists = { unique, counts, clips: { count: 0 } };
   const video = checkTrackList(fields.video, `${path}.video`, 'video', saved, lists);

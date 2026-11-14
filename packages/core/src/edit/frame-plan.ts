@@ -17,7 +17,7 @@ export interface PlanInput {
   facts: PlayFacts;
   /** The project's frame length, ms (`1000 / fps`). */
   frameMs: number;
-  /** True for the preview: hidden tracks and groups are left out (the export draws them). */
+  /** True for the preview: hidden tracks are left out (the export draws them). */
   preview: boolean;
   /**
    * Missing files: asset hash → file name. Given by the caller (the preview: the asset library;
@@ -37,8 +37,7 @@ export interface PlanInput {
   /**
    * The boxes actually drawn of clips whose `rect` is null (element id → box; playfield clips under
    * `playfield`; cards and failure effects always fill the frame), worked out once by the caller
-   * from the layout and the skin when the job (or the preview's session) starts. Only the pivots
-   * of group adjustments need them, so without adjustments it can be empty.
+   * from the layout and the skin when the job (or the preview's session) starts.
    */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
   /**
@@ -61,9 +60,8 @@ export interface FramePlan {
 }
 
 /**
- * Where a layer is drawn: the clip's own transform (rect, position, scale, rotation, crop) and its
- * group's similarity, applied after it. `opacity` is the clip's own times its group's and its
- * fades'.
+ * Where a layer is drawn: the clip's own transform (rect, position, scale, rotation, crop).
+ * `opacity` is the clip's own times its fades'.
  */
 export interface Placement {
   rect: LayoutRect | null;
@@ -72,18 +70,6 @@ export interface Placement {
   rotation: number;
   opacity: number;
   crop: Crop;
-  /**
-   * The group's similarity, with `pivot` this frame's (`groupPivot`). Null when the clip is in no
-   * group or its group's position, scale and rotation are at their defaults: the layer is then
-   * drawn exactly as outside any group.
-   */
-  group: {
-    pivot: Vec2;
-    position: Vec2;
-    scale: number;
-    /** Degrees, positive clockwise with y pointing down (a point `q` goes to `pivot + position + scale × R(rotation) × (q − pivot)`). */
-    rotation: number;
-  } | null;
 }
 
 /**

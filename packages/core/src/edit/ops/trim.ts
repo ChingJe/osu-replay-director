@@ -1,8 +1,7 @@
 /**
  * Trimming an edge of clips. The listed clips go to the new time; so do the linked clips that
  * cover the same time as one of them (same start and end), at the same edge. Going outward
- * into a clip that touches pushes the later clips of the track (a clip's own trim); on a group
- * row nothing is pushed, so the trim stops at the next clip (the edit is refused naming it).
+ * into a clip that touches pushes the later clips of the track (a clip's own trim).
  */
 
 import { TIME_EPSILON } from '../clips.ts';
@@ -38,7 +37,7 @@ export function trimClips(draft: Draft, edit: Extract<TimelineEdit, { op: 'trim'
       ? other !== first.clip && Math.abs(endOf(draft, other) - first.clip.start) <= TIME_EPSILON
       : other !== first.clip && Math.abs(other.start - old) <= TIME_EPSILON,
   );
-  const pushing = edit.push && outward && touching;
+  const pushing = outward && touching;
   const shifts = new Map<string, number>();
   if (pushing) {
     const limit = edit.edge === 'start' ? first.clip.start : old;

@@ -11,16 +11,7 @@ import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import { playfieldTimeAt } from '../replay.ts';
-import {
-  isLocked,
-  levelPartnersOf,
-  placeOf,
-  placesOf,
-  quoted,
-  refuse,
-  touch,
-  trackLabel,
-} from './draft.ts';
+import { levelPartnersOf, placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import { inPointOf, slipClip, sourceRate } from './geometry.ts';
@@ -83,7 +74,7 @@ function followFade(
   for (const id of joined.clips) {
     const place = placeOf(draft, id);
     const partner = place.clip;
-    if (isLocked(draft.tl, place.track)) {
+    if (place.track.locked) {
       refuse(
         `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
       );

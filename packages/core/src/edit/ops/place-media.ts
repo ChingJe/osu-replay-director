@@ -25,7 +25,7 @@ import {
 } from '../project-media.ts';
 import type { MediaSort, ProjectMedia, ProjectMediaParams } from '../project-media.ts';
 import { addClip } from './clips.ts';
-import { isLocked, newId, refuse, sortLinks, snap, trackLabel } from './draft.ts';
+import { newId, refuse, sortLinks, snap, trackLabel } from './draft.ts';
 import type { AnyTrack, Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip } from './timeline-edit.ts';
@@ -147,8 +147,7 @@ function trackFor(
   const to = Math.max(...clips.map((clip) => clipEnd(standIn(clip), rate)));
   const list: readonly AnyTrack[] = lane === 'video' ? draft.tl.video : draft.tl.audio;
   // Like a video editor's, the search skips only locked tracks: a hidden or muted track is as good.
-  const fits = (track: AnyTrack): boolean =>
-    !isLocked(draft.tl, track) && freeAt(draft, track, from, to);
+  const fits = (track: AnyTrack): boolean => !track.locked && freeAt(draft, track, from, to);
   const target = pointed === null ? undefined : list.find((track) => track.id === pointed);
   if (target !== undefined && fits(target)) return { track: target, created: false };
   const order = lane === 'video' ? [...list].reverse() : [...list];

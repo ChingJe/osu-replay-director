@@ -13,9 +13,7 @@ import {
   allIds,
   clipName,
   endOf,
-  findGroup,
   findTrack,
-  isLocked,
   moved,
   newId,
   placeOf,
@@ -39,13 +37,6 @@ function describe(draft: Draft, ids: readonly string[]): string {
   return ids.length === 1 ? quoted(draft, placeOf(draft, ids[0]!).clip) : `${ids.length} clips`;
 }
 
-/** Where a move leaves a clip's group: said in the label when a clip changes folders. */
-function folderNote(draft: Draft, from: string | null, to: string | null): string {
-  if (from === to) return '';
-  const what = to === null ? 'outside any group' : `in the group ‘${findGroup(draft, to).name}’`;
-  return ` (now ${what}: that track's group adjustments apply to it)`;
-}
-
 /** Moves the clips by `delta` ms, and the one clip of a single-clip move to `toTrack`. */
 export function moveClips(
   draft: Draft,
@@ -62,7 +53,6 @@ export function moveClips(
   if (delta === 0 && sameTrack) refuse('Nothing to move');
   const moving = new Set([...own, ...partners]);
   const label = describe(draft, own);
-  let folders = '';
   let destination: VideoTrack | AudioTrack | null = null;
   for (const id of moving) {
     const role = partners.includes(id) ? 'partner' : 'own';
@@ -76,7 +66,6 @@ export function moveClips(
     if (target !== track) {
       touchTrack(draft, target);
       destination = target;
-      folders = folderNote(draft, track.group, target.group);
       continue;
     }
     const from = Math.min(clip.start, start);
@@ -108,7 +97,7 @@ export function moveClips(
   }
   const verb = edit.op === 'nudge' ? 'Nudge' : 'Move';
   const where = destination === null ? '' : ` to ${trackLabel(draft.tl, destination)}`;
-  return { label: `${verb} ${label}${where}${folders}`, select: own };
+  return { label: `${verb} ${label}${where}`, select: own };
 }
 
 /** Enables or disables the clips (and their partners). */
@@ -141,7 +130,7 @@ const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
 /** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */
 export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
   const track = findTrack(draft, trackId);
-  if (isLocked(draft.tl, track)) refuse(`${trackLabel(draft.tl, track)} is locked`);
+  if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
   const kinds = track.kind === 'video' ? VIDEO_KINDS : AUDIO_KINDS;
   if (!kinds.includes(input.kind))
     refuse(`A ${input.kind} clip does not go on ${trackLabel(draft.tl, track)}`);

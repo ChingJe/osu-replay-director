@@ -73,16 +73,7 @@ export function playTimeline(
 }
 
 export function audioGroup(id: string, extra: Partial<AudioGroup> = {}): AudioGroup {
-  return {
-    id,
-    kind: 'audio',
-    name: 'Group',
-    collapsed: false,
-    locked: false,
-    muted: false,
-    adjust: { volumeDb: { value: 0, keys: [] } },
-    ...extra,
-  };
+  return { id, kind: 'audio', name: 'Group', collapsed: false, ...extra };
 }
 
 export function key(id: string, at: number, value: number) {

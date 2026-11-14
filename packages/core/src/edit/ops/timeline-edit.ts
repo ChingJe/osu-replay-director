@@ -4,8 +4,8 @@
  * interface only drags and selects, every rule of editing is in the edits.
  *
  * Common rules of the edits that take a list of clips: each clip listed brings its linked partner
- * along, unless `alone` (the interface's Alt). A group row's unit is only a list of clips the
- * interface works out with `unitsOf`: the edits do not read `collapsed` and have no unit mode.
+ * along, unless `alone` (the interface's Alt). A group is only a folder of tracks: the edits do not
+ * read `collapsed` and have no group mode, the interface lists the clips of a group's tracks.
  */
 
 import type { LayoutRect } from '../../layout/resolution.ts';
@@ -26,8 +26,6 @@ import type { ProjectMedia, ProjectMediaParams } from '../project-media.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
-/** A group's adjustment property: a video group's position, scale, rotation and opacity; an audio group's volume. */
-export type GroupProperty = 'opacity' | 'position' | 'scale' | 'rotation' | 'volumeDb';
 
 /**
  * What to do with a property's keyframes. `add` keys the value the property has at `at` (in the
@@ -90,7 +88,11 @@ export interface TrackPatch {
   priority?: number | null;
 }
 
-/** The fields of a group an edit can set (see {@link TrackPatch}); `collapsed` is no step of the history. */
+/**
+ * The fields of a group an edit can set: its `name`, and `collapsed` (no step of the history). The
+ * flags (`locked`, `hidden`, `disabled`, `muted`) are not the group's: they are written to every
+ * member track at once, as one step.
+ */
 export interface GroupPatch {
   name?: string;
   collapsed?: boolean;
@@ -98,25 +100,16 @@ export interface GroupPatch {
   hidden?: boolean;
   disabled?: boolean;
   muted?: boolean;
-  priority?: number | null;
 }
 
 export type TimelineEdit =
   /** Move clips by `delta` ms; `toTrack` (one clip only) moves it to another track of its kind. */
   | { op: 'move'; clips: string[]; delta: number; toTrack?: string; alone: boolean }
   /**
-   * Trim the `edge` of clips level with each other (within half a frame) to `to`: one clip, or the
-   * members level with a unit's edge (`unitEdgeMembers`). `push`: a clip's own trim (pushes what
-   * touches it); false on a group row (stops at the next clip).
+   * Trim the `edge` of the clips (level with each other, within half a frame) to `to`; trimming
+   * outward into a clip that touches pushes what follows it.
    */
-  | {
-      op: 'trim';
-      clips: string[];
-      edge: 'start' | 'end';
-      to: number;
-      push: boolean;
-      alone: boolean;
-    }
+  | { op: 'trim'; clips: string[]; edge: 'start' | 'end'; to: number; alone: boolean }
   /** Split the clips at `at` (the razor splits the clip it hits). */
   | { op: 'split'; clips: string[]; at: number; alone: boolean }
   /**
@@ -136,7 +129,7 @@ export type TimelineEdit =
   | { op: 'removeTrack'; track: string }
   /**
    * Move tracks in the track list: one track, or all of a group's (dragging the group row's grip,
-   * in their order). `index`: the place in the list without those tracks; `group`: the group
+   * in their order). Only the list changes, whatever the group. `index`: the place in the list without those tracks; `group`: the group
    * dropped into (the group itself when it moves as a whole).
    */
   | { op: 'moveTracks'; tracks: string[]; index: number; group: string | null }
@@ -145,20 +138,6 @@ export type TimelineEdit =
   | { op: 'removeGroup'; group: string }
   | { op: 'setTrack'; track: string; patch: TrackPatch }
   | { op: 'setGroup'; group: string; patch: GroupPatch }
-  /** Set a group property at video time `at` (keyed when it has keys) or, `at` null, its value. */
-  | {
-      op: 'setGroupProperty';
-      group: string;
-      property: GroupProperty;
-      at: number | null;
-      value: unknown;
-    }
-  | { op: 'groupKeyframe'; group: string; property: GroupProperty; action: KeyframeAction }
-  /**
-   * Sets a video group's pivot: null = auto (the centre of its members' boxes), a point = fixed.
-   * The group's position is compensated so that the picture at video time `at` does not change.
-   */
-  | { op: 'groupPivot'; group: string; at: number; pivot: Vec2 | null }
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
   /**
@@ -224,7 +203,7 @@ export type TimelineEdit =
   /**
    * Drag one or more clips on the monitor at video time `at`: moved by `delta` on screen
    * (reference pixels), or scaled by `factor` about `anchor`. Each clip changes its own position
-   * and scale (keyed at `at` when keyed), through the inverse of its group's adjustment.
+   * and scale (keyed at `at` when keyed).
    */
   | {
       op: 'monitorDrag';

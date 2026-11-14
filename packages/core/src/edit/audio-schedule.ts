@@ -14,7 +14,7 @@ import { addPlay, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
-import type { AudioGroup, EditTimeline } from './edit-timeline.ts';
+import type { EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -150,7 +150,7 @@ function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: 
  *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
  *   40 ms). The skin's failsound plays to its own end: the failure clip's fade out does not cut
  *   it off, so it goes on past the failure effect, into the results.
- * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
+ * - **Levels** multiply: the track, the clip's gain, its fades, its volume line,
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose file is missing (`options.offline`) is left out.
@@ -176,14 +176,11 @@ export function audioSchedule(
     from = Math.min(total, Math.max(0, start));
     to = Math.min(total, Math.max(from, end));
   }
-  const groups = new Map<string, AudioGroup>();
-  for (const group of timeline.groups) if (group.kind === 'audio') groups.set(group.id, group);
   const ctx: Context = {
     timeline,
     facts,
     options,
     places: clipPlaces(timeline),
-    groups,
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
     failJoins: [],
     playEnds: [],

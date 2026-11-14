@@ -423,24 +423,12 @@ describe('audioSchedule: songs and media', () => {
 });
 
 describe('audioSchedule: what is mixed', () => {
-  it('leaves out muted tracks, tracks of muted groups and disabled clips', () => {
+  it('leaves out muted tracks and disabled clips', () => {
     const value = playTimeline(RANGES);
     const [track] = value.audio;
-    value.groups = [
-      {
-        id: 'g',
-        kind: 'audio',
-        name: 'G',
-        collapsed: false,
-        locked: false,
-        muted: true,
-        adjust: { volumeDb: { value: 0, keys: [] } },
-      },
-    ];
     value.audio = [
       { ...track!, id: 'a', clips: [track!.clips[0]!, { ...track!.clips[1]!, disabled: true }] },
       { ...track!, id: 'muted', muted: true, clips: [media('mm', 0, 1000)] },
-      { ...track!, id: 'grouped', group: 'g', clips: [media('mg', 0, 1000)] },
     ];
     const sounds = schedule(value, {
       elements: new Map([

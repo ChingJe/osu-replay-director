@@ -11,7 +11,6 @@ import {
   song,
   timeline,
   transform,
-  videoGroup,
   videoTrack,
   audioTrack,
 } from './edit-fixtures.ts';
@@ -180,7 +179,6 @@ describe('framePlanAt: one track', () => {
       rotation: 30,
       opacity: 0.5,
       crop: [0.1, 0, 0.2, 0],
-      group: null,
     });
   });
 });
@@ -188,37 +186,33 @@ describe('framePlanAt: one track', () => {
 describe('framePlanAt: tracks that do not draw', () => {
   const clips = () => [gameplay('g', 0, 0, 5000)];
 
-  it('leaves out disabled tracks and tracks of a disabled group, in the preview and the export', () => {
+  it('leaves out disabled tracks, in the preview and the export', () => {
     for (const preview of [false, true]) {
       const off = input(
         timeline({
-          groups: [videoGroup('grp', { disabled: true })],
           video: [
             videoTrack('a', clips(), { disabled: true }),
-            videoTrack('b', [gameplay('h', 0, 0, 5000)], { group: 'grp' }),
-            videoTrack('c', [gameplay('k', 0, 0, 5000)]),
+            videoTrack('b', [gameplay('k', 0, 0, 5000)]),
           ],
         }),
         { preview },
       );
-      expect(layersAt(off, 1000).map((layer) => layer.track)).toEqual([2]);
+      expect(layersAt(off, 1000).map((layer) => layer.track)).toEqual([1]);
     }
   });
 
-  it('leaves out hidden tracks and groups in the preview only', () => {
+  it('leaves out hidden tracks in the preview only', () => {
     const hidden = timeline({
-      groups: [videoGroup('grp', { hidden: true })],
       video: [
         videoTrack('a', clips(), { hidden: true }),
-        videoTrack('b', [gameplay('h', 0, 0, 5000)], { group: 'grp' }),
-        videoTrack('c', [gameplay('k', 0, 0, 5000)]),
+        videoTrack('b', [gameplay('k', 0, 0, 5000)]),
       ],
     });
     expect(layersAt(input(hidden, { preview: true }), 1000).map((layer) => layer.track)).toEqual([
-      2,
+      1,
     ]);
     expect(layersAt(input(hidden, { preview: false }), 1000).map((layer) => layer.track)).toEqual([
-      0, 1, 2,
+      0, 1,
     ]);
   });
 

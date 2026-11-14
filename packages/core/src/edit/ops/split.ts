@@ -12,7 +12,6 @@ import { shapeOf, splitAnimated } from './animated.ts';
 import {
   allIds,
   endOf,
-  isLocked,
   listed,
   moved,
   newId,
@@ -261,7 +260,7 @@ export function splitAll(draft: Draft, rawAt: number): Outcome {
   const tracks = new Set<string>();
   const notes = new Set<string>();
   for (const track of [...draft.tl.video, ...draft.tl.audio]) {
-    if (isLocked(draft.tl, track)) continue;
+    if (track.locked) continue;
     for (const clip of track.clips) {
       if (!crossedBy(draft, clip.id, at)) continue;
       const problem = problemAt(draft, clip, at);

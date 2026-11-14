@@ -37,8 +37,7 @@ export interface OfflineMedia {
 
 /**
  * The files of `job` that `has` says the library lacks and an enabled clip uses: the file of an
- * element clip's element, the file of a sound clip. A clip is enabled when it, its track and its
- * track's group are. A missing file no enabled clip uses is of no concern.
+ * element clip's element, the file of a sound clip. A clip is enabled when it and its track are. A missing file no enabled clip uses is of no concern.
  */
 export function findOfflineMedia(
   job: Pick<ExportJob, 'look' | 'timeline'>,
@@ -46,7 +45,6 @@ export function findOfflineMedia(
 ): OfflineMedia {
   const { timeline } = job;
   const elements = jobElements(job.look.layout, job.look.assets);
-  const groups = new Map(timeline.groups.map((group) => [group.id, group]));
   const found = new Map<string, OfflineFile>();
   const use = (asset: AssetRef | null, entry: OfflineUse): void => {
     if (asset === null || has(asset.sha256)) return;
@@ -57,13 +55,8 @@ export function findOfflineMedia(
     }
     file.uses.push(entry);
   };
-  const enabled = (track: { group: string | null; disabled?: boolean; muted?: boolean }) => {
-    if (track.disabled === true) return false;
-    const group = track.group === null ? undefined : groups.get(track.group);
-    return group === undefined || !('disabled' in group && group.disabled);
-  };
   timeline.video.forEach((track, index) => {
-    if (!enabled(track)) return;
+    if (track.disabled) return;
     const label = track.name === '' ? `V${index + 1}` : track.name;
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'element') continue;
@@ -78,8 +71,6 @@ export function findOfflineMedia(
   });
   timeline.audio.forEach((track, index) => {
     if (track.muted) return;
-    const group = track.group === null ? undefined : groups.get(track.group);
-    if (group?.kind === 'audio' && group.muted) return;
     const label = track.name === '' ? `A${index + 1}` : track.name;
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'media') continue;

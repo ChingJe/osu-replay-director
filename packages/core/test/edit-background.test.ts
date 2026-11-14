@@ -238,7 +238,6 @@ describe('editing a background clip', () => {
       clips: ['b2'],
       edge: 'start',
       to: 7000,
-      push: false,
       alone: false,
     });
     expect(span(start.timeline.video[0]!.clips[1] as BackgroundClip)).toEqual(['b2', 7000, 10_000]);
@@ -247,7 +246,6 @@ describe('editing a background clip', () => {
       clips: ['b1'],
       edge: 'end',
       to: 4000,
-      push: false,
       alone: false,
     });
     expect(span(end.timeline.video[0]!.clips[0] as BackgroundClip)).toEqual(['b1', 0, 4000]);

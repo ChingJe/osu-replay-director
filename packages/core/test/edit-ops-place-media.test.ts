@@ -281,17 +281,6 @@ describe('placeMedia: the tracks', () => {
       kind: 'video',
       name: 'G',
       collapsed: false,
-      locked: false,
-      hidden: false,
-      disabled: false,
-      priority: null,
-      adjust: {
-        pivot: null,
-        opacity: { value: 1, keys: [] },
-        position: { value: [0, 0], keys: [] },
-        scale: { value: 1, keys: [] },
-        rotation: { value: 0, keys: [] },
-      },
     });
     grouped.video[index]!.group = 'g';
     grouped.video[index + 1]!.group = 'g';

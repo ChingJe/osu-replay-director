@@ -10,7 +10,6 @@ import { TIME_EPSILON } from '../clips.ts';
 import {
   endOf,
   findTrack,
-  isLocked,
   partnersOf,
   placeOf,
   quoted,
@@ -98,7 +97,7 @@ export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolea
     removed += end - start;
     const open = (): { id: string; track: string }[] =>
       [...draft.tl.video, ...draft.tl.audio]
-        .filter((track) => !isLocked(draft.tl, track))
+        .filter((track) => !track.locked)
         .flatMap((track) => track.clips.map((clip) => ({ id: clip.id, track: track.id })));
     for (const at of [end, start]) {
       const crossing = open().filter(({ id }) => crossedBy(draft, id, at));

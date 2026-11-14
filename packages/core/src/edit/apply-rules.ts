@@ -21,7 +21,6 @@ import { editTimelineProblem } from './check-edit-timeline.ts';
 import { linkOf } from './links.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
 import { applyEdit } from './ops/apply-edit.ts';
-import { isLocked } from './ops/draft.ts';
 import type { EditContext, EditResult, TimelineEdit } from './ops/timeline-edit.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { timelineAssets } from './media-assets.ts';
@@ -80,7 +79,7 @@ function rippleAt(timeline: Readonly<EditTimeline>, at: number, delta: number): 
   const result = copyData(timeline) as EditTimeline;
   const rate = result.clockRate;
   for (const track of [...result.video, ...result.audio]) {
-    if (isLocked(result, track)) continue;
+    if (track.locked) continue;
     for (const clip of track.clips as (VideoClip | AudioClip)[]) {
       const end = clipEnd(clip, rate);
       if (clip.start >= at - TIME_EPSILON) {

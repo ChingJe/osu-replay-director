@@ -15,7 +15,7 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
-import { isLocked, trackLabel } from './ops/draft.ts';
+import { trackLabel } from './ops/draft.ts';
 import { removeClipsAndEmptyTracks } from './reconcile.ts';
 
 /** An element of the layout that names the file. */
@@ -147,7 +147,7 @@ export function removeAssetUses(
   const tracks = [...timeline.video, ...timeline.audio];
   for (const use of uses.clips) {
     const track = tracks.find((t) => t.clips.some((clip) => clip.id === use.id))!;
-    if (isLocked(timeline, track)) return { ok: false, reason: `${use.track} is locked` };
+    if (track.locked) return { ok: false, reason: `${use.track} is locked` };
   }
   const doomed = new Set(uses.clips.map((use) => use.id));
   const gone = new Set(uses.elements.map((element) => element.id));

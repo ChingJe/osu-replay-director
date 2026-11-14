@@ -1,6 +1,6 @@
 /**
- * The edits of values: a clip's or a group's properties (a static value, or a keyframe at a time
- * when the property has keys), the keyframes themselves, and an audio clip's volume line.
+ * The edits of values: a clip's properties (a static value, or a keyframe at a time when the
+ * property has keys), the keyframes themselves, and an audio clip's volume line.
  */
 
 import {
@@ -12,7 +12,7 @@ import {
   checkVec2,
 } from '../check-clips.ts';
 import type { Animated, Keyframe } from '../edit-timeline.ts';
-import { firstProblem, number } from '../../field-checks.ts';
+import { firstProblem } from '../../field-checks.ts';
 import {
   MAX_KEYS_PER_PROPERTY,
   MAX_SOURCE_MS,
@@ -22,16 +22,11 @@ import {
 import { TIME_EPSILON } from '../clips.ts';
 import { copyValue, freshKeyId, shapeOf, valueAt } from './animated.ts';
 import type { AnyAnimated } from './animated.ts';
-import { endOf, findGroup, quoted, refuse, snap, touch } from './draft.ts';
+import { endOf, quoted, refuse, snap, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { fieldName } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
-import type {
-  GroupProperty,
-  KeyframeAction,
-  TransformProperty,
-  VolumePointAction,
-} from './timeline-edit.ts';
+import type { KeyframeAction, TransformProperty, VolumePointAction } from './timeline-edit.ts';
 
 type Value = number | [number, number] | [number, number, number, number];
 type Key = Keyframe<Value>;
@@ -42,9 +37,6 @@ const CHECKS: Readonly<Record<string, (value: unknown, path: string) => void>> =
   rotation: checkRotation,
   position: checkVec2,
   crop: checkCrop,
-  volumeDb: (value, path) => {
-    number(value, path, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
-  },
 };
 
 /** A value of `property`, copied; refuses one that is not valid for it. */
@@ -62,7 +54,7 @@ function sortKeys(animated: AnyAnimated): void {
   keysOf(animated).sort((a, b) => a.at - b.at);
 }
 
-/** Where a key time is, in the keys' time: `base` is the clip's start (0 for a group), `at` counts from it. */
+/** Where a key time is, in the keys' time: `base` is the clip's start, `at` counts from it. */
 function keyTime(draft: Draft, base: number, at: number): number {
   if (!Number.isFinite(at)) refuse('A keyframe needs a time');
   return snap(draft, base + at) - base;
@@ -188,53 +180,6 @@ export function keyframe(
     edit.action,
   );
   return { label: `${label} of ${quoted(draft, clip)}`, select: [edit.clip] };
-}
-
-const VIDEO_GROUP_PROPERTIES: readonly GroupProperty[] = [
-  'opacity',
-  'position',
-  'scale',
-  'rotation',
-];
-
-/** A group's adjustment property by name; refuses one its kind does not have. */
-function groupProperty(
-  draft: Draft,
-  groupId: string,
-  property: GroupProperty,
-): { animated: AnyAnimated; name: string } {
-  const group = findGroup(draft, groupId);
-  const fits =
-    group.kind === 'video' ? VIDEO_GROUP_PROPERTIES.includes(property) : property === 'volumeDb';
-  if (!fits) refuse(`A ${group.kind} group has no ${fieldName(property)} to adjust`);
-  const adjust = group.adjust as unknown as Record<string, AnyAnimated>;
-  return { animated: adjust[property]!, name: group.name };
-}
-
-export function setGroupProperty(
-  draft: Draft,
-  edit: { group: string; property: GroupProperty; at: number | null; value: unknown },
-): Outcome {
-  const { animated, name } = groupProperty(draft, edit.group, edit.property);
-  const value = validValue(edit.property, edit.value);
-  if (edit.at === null || keysOf(animated).length === 0) {
-    if (edit.at === null && keysOf(animated).length > 0) {
-      refuse(`${fieldName(edit.property)} of ‘${name}’ has keyframes: set it at a time instead`);
-    }
-    (animated as Animated<Value>).value = value;
-  } else {
-    writeValue(animated, snap(draft, edit.at), value);
-  }
-  return { label: `Set ${fieldName(edit.property)} of ‘${name}’`, select: [edit.group] };
-}
-
-export function groupKeyframe(
-  draft: Draft,
-  edit: { group: string; property: GroupProperty; action: KeyframeAction },
-): Outcome {
-  const { animated, name } = groupProperty(draft, edit.group, edit.property);
-  const label = applyKeyAction(draft, animated, edit.property, 0, edit.action);
-  return { label: `${label} of ‘${name}’`, select: [edit.group] };
 }
 
 /** An audio clip's volume line: add, remove or move a point. */

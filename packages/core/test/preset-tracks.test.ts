@@ -233,18 +233,6 @@ describe('checkLayoutPresetTracks', () => {
           kind: 'video',
           name: 'Cam',
           collapsed: false,
-          locked: false,
-          hidden: false,
-          disabled: false,
-          priority: null,
-          keysFrom: { to: 'gameplayStart', offset: 0 },
-          adjust: {
-            pivot: [960, 540],
-            opacity: { value: 1, keys: [{ id: 'k', at: -500, value: 0.5, curve: 'hold' }] },
-            position: { value: [0, 0], keys: [] },
-            scale: { value: 1.5, keys: [] },
-            rotation: { value: 20, keys: [] },
-          },
         },
       ],
       links: [{ id: 'l1', clips: ['e1', 'm1'], fadesLinked: true }],
@@ -329,32 +317,16 @@ describe('checkLayoutPresetTracks', () => {
     );
   });
 
-  it('checks the groups as the time line’s, with key times from their anchor', () => {
-    expect(problem((v) => (v.groups[0].keysFrom = { to: 'here', offset: 0 }))).toMatch(
-      /keysFrom\.to/,
-    );
-    expect(problem((v) => delete v.groups[0].keysFrom)).toMatch(
-      /groups\[0\]\.keysFrom must be present/,
-    );
-    expect(problem((v) => (v.groups[0].priority = 0))).toMatch(/groups\[0\]\.priority/);
-    expect(problem((v) => (v.groups[0].adjust.scale.value = 0))).toMatch(/adjust\.scale\.value/);
-  });
-
-  it('requires an anchor exactly for a group that has keyframes', () => {
-    // A group with keyframes needs its anchor…
+  it('checks the groups as the time line’s: a folder of an id, a kind, a name and its fold', () => {
     expect(problem((v) => (v.groups[0].keysFrom = null))).toMatch(
-      /groups\[0\]\.keysFrom must be an anchor/,
+      /groups\[0\] must be an object with the fields/,
     );
-    // …and one without any must not have one.
-    const unkeyed = (v: Damaged) => {
-      v.groups[0].adjust.opacity.keys = [];
-    };
-    expect(problem(unkeyed)).toMatch(/groups\[0\]\.keysFrom must be null/);
-    expect(
-      problem((v) => {
-        unkeyed(v);
-        v.groups[0].keysFrom = null;
-      }),
-    ).toBe(null);
+    expect(problem((v) => (v.groups[0].priority = 0))).toMatch(
+      /groups\[0\] must be an object with the fields/,
+    );
+    expect(problem((v) => delete v.groups[0].collapsed)).toMatch(
+      /groups\[0\]\.collapsed must be present/,
+    );
+    expect(problem((v) => (v.groups[0].name = ''))).toMatch(/groups\[0\]\.name/);
   });
 });

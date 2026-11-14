@@ -1,13 +1,12 @@
 /**
  * The edits of tracks: add, delete, set a track's own fields, and move tracks in the list (the
- * tree drop: into a group, out of it, or a whole group). A track that leaves its group takes the
- * group's adjustment with it (baked), so that nothing on the picture or in the sound changes.
+ * tree drop: into a group, out of it, or a whole group). A group is a plain folder, so a track
+ * entering or leaving one changes the list and nothing else.
  */
 
 import { boolean, firstProblem, integer, number, text } from '../../field-checks.ts';
-import type { AudioTrack, Group, VideoTrack } from '../edit-timeline.ts';
+import type { Group } from '../edit-timeline.ts';
 import { EDIT_LIMITS, NAME_LIMITS, PRIORITY_LIMITS, VOLUME_LIMITS } from '../limits.ts';
-import { bakeGroupAdjust, isDefaultAdjust } from './bake.ts';
 import {
   findGroup,
   findTrack,
@@ -135,17 +134,14 @@ const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
   },
 };
 
+/** What a group row sets: its own name and fold, and the flags of every member track at once. */
 const GROUP_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
-  video: {
-    name: NAME_GROUP,
-    collapsed: FLAG,
-    locked: FLAG,
-    hidden: FLAG,
-    disabled: FLAG,
-    priority: PRIORITY,
-  },
+  video: { name: NAME_GROUP, collapsed: FLAG, locked: FLAG, hidden: FLAG, disabled: FLAG },
   audio: { name: NAME_GROUP, collapsed: FLAG, locked: FLAG, muted: FLAG },
 };
+
+/** The fields a group keeps itself; the others are flags written to each member track. */
+const GROUP_OWN_FIELDS: ReadonlySet<string> = new Set(['name', 'collapsed']);
 
 /** Checks a patch against the fields its target has; the values to write, or a refusal. */
 function checkedPatch(
@@ -201,7 +197,12 @@ export function setTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'setTra
 export function setGroup(draft: Draft, edit: Extract<TimelineEdit, { op: 'setGroup' }>): Outcome {
   const group = findGroup(draft, edit.group);
   const entries = checkedPatch(edit.patch, GROUP_RULES[group.kind], `A ${group.kind} group`);
-  Object.assign(group, Object.fromEntries(entries));
+  const own = entries.filter(([field]) => GROUP_OWN_FIELDS.has(field));
+  const flags = entries.filter(([field]) => !GROUP_OWN_FIELDS.has(field));
+  Object.assign(group, Object.fromEntries(own));
+  if (flags.length > 0) {
+    for (const track of membersOf(draft, group)) Object.assign(track, Object.fromEntries(flags));
+  }
   return {
     label: changeLabel(entries, `‘${group.name}’`),
     select: [group.id],
@@ -209,42 +210,11 @@ export function setGroup(draft: Draft, edit: Extract<TimelineEdit, { op: 'setGro
   };
 }
 
-/**
- * Takes `trackIds` out of `group` without changing what they show: bakes the group's adjustment
- * into them, writes the group's flags and priority onto them, and deletes the group when none
- * of its tracks stay.
- */
+/** Takes `trackIds` out of `group`, and deletes the group when none of its tracks stay. */
 export function leaveGroup(draft: Draft, group: Group, trackIds: readonly string[]): void {
-  const leaving = trackIds.map((id) => findTrack(draft, id));
   const remaining = membersOf(draft, group).filter((track) => !trackIds.includes(track.id));
-  bakeGroupAdjust(
-    draft,
-    group,
-    trackIds,
-    remaining.map((track) => track.id),
-  );
-  for (const track of leaving) {
-    track.locked ||= group.locked;
-    if (group.kind === 'video') {
-      const video = track as VideoTrack;
-      video.hidden ||= group.hidden;
-      video.disabled ||= group.disabled;
-      video.priority ??= group.priority;
-    } else {
-      (track as AudioTrack).muted ||= group.muted;
-    }
-    track.group = null;
-  }
+  for (const id of trackIds) findTrack(draft, id).group = null;
   if (remaining.length === 0) draft.tl.groups = draft.tl.groups.filter((g) => g.id !== group.id);
-}
-
-/** Whether a group changes anything for its members (an adjustment, a priority, a flag). */
-function affectsMembers(group: Readonly<Group>): boolean {
-  if (!isDefaultAdjust(group)) return true;
-  if (group.locked) return true;
-  return group.kind === 'video'
-    ? group.priority !== null || group.hidden || group.disabled
-    : group.muted;
 }
 
 export function moveTracks(
@@ -300,10 +270,9 @@ export function moveTracks(
   list.splice(0, list.length, ...next);
   moved(draft);
   const name = wholeGroup ? `‘${findGroup(draft, edit.group!).name}’` : trackLabel(draft.tl, track);
-  let label = `Move ${name}`;
-  if (target !== null && target.id !== from) {
-    label = `${trackLabel(draft.tl, track)} joined ‘${target.name}’`;
-    if (affectsMembers(target)) label += " (the group's adjustments and priority now apply)";
-  }
+  const label =
+    target !== null && target.id !== from
+      ? `${trackLabel(draft.tl, track)} joined ‘${target.name}’`
+      : `Move ${name}`;
   return { label, select: ids };
 }

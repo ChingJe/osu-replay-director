@@ -169,7 +169,6 @@ function cutOut(
       clips: [id],
       edge: 'end',
       to: from,
-      push: false,
       alone: true,
     });
   }
@@ -184,7 +183,6 @@ function cutOut(
             clips: [span.id],
             edge: 'start',
             to,
-            push: false,
             alone: true,
           });
   }

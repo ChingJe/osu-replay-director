@@ -202,7 +202,6 @@ describe('transitions through other edits', () => {
       clips: ['g1'],
       edge: 'end',
       to: 18_000,
-      push: false,
       alone: true,
     });
     expect(trackOf(result.timeline, 'main').transitions.map((t) => t.id)).toEqual(['out']);
@@ -230,7 +229,6 @@ describe('transitions through other edits', () => {
       clips: ['e2'],
       edge: 'end',
       to: 13_000,
-      push: false,
       alone: true,
     });
     expect(trackOf(trimmed.timeline, 'over').transitions.map((t) => t.id)).toEqual(['t1', 't2']);

@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  dbGain,
-  groupVolumeGain,
-  GROUP_GAIN_STEP_MS,
-  volumeLineGain,
-} from '../src/edit/audio-levels.ts';
+import { dbGain, volumeLineGain } from '../src/edit/audio-levels.ts';
 import type { AudioClip, SongClip } from '../src/edit/edit-timeline.ts';
-import {
-  audioGroup,
-  failAudio,
-  key,
-  levelAt,
-  playTimeline,
-  schedule,
-} from './edit-audio-fixtures.ts';
+import { failAudio, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { audioTrack, facts, fail, scene, song, videoTrack } from './edit-fixtures.ts';
 
 const near = (value: number, expected: number, digits = 3): void =>
@@ -46,12 +34,17 @@ describe('audioSchedule: levels multiply', () => {
     expect(entry!.level).toStrictEqual({ constant: 1, curves: [] });
   });
 
-  it('multiplies the track, the clip gain and the audio group', () => {
-    const value = withSong({ gainDb: 6 }, { volumeDb: -3, group: 'g' });
-    value.groups = [audioGroup('g', { adjust: { volumeDb: { value: -4, keys: [] } } })];
+  it('multiplies the track and the clip gain', () => {
+    const value = withSong({ gainDb: 6 }, { volumeDb: -3 });
     const [entry] = schedule(value).songs;
     expect(entry!.level.curves).toEqual([]);
-    expect(entry!.level.constant).toBe(dbGain(-3) * dbGain(6) * dbGain(-4));
+    expect(entry!.level.constant).toBe(dbGain(-3) * dbGain(6));
+  });
+
+  it('is not changed by the group a track is in', () => {
+    const grouped = withSong({}, { group: 'g' });
+    grouped.groups = [{ id: 'g', kind: 'audio', name: 'Group', collapsed: false }];
+    expect(schedule(grouped).songs[0]!.level).toStrictEqual(schedule(withSong()).songs[0]!.level);
   });
 
   it('puts the stems of a gameplay sound in their own levels', () => {
@@ -165,73 +158,6 @@ describe('audioSchedule: volume line', () => {
     const sound = schedule(value).gameplay.find((entry) => entry.clipId === 'fs')!;
     near(levelAt(sound.level, 5500), dbGain(-30), 2);
     expect(levelAt(sound.level, 6000)).toBe(0);
-  });
-});
-
-describe('audioSchedule: audio group volume', () => {
-  it('has a point at every keyframe and one every 5 ms between keyframes of different values', () => {
-    const value = withSong({}, { group: 'g' });
-    value.groups = [
-      audioGroup('g', {
-        adjust: { volumeDb: { value: 0, keys: [key('k1', 1000, 0), key('k2', 1100, -12)] } },
-      }),
-    ];
-    const [entry] = schedule(value).songs;
-    expect(entry!.level.constant).toBe(1);
-    expect(entry!.level.curves).toHaveLength(1);
-    const curve = entry!.level.curves[0]!;
-    const times = curve.map((point) => point.at);
-    // The window's ends, the keys, and a point every 5 ms between the keys.
-    expect(times[0]).toBe(0);
-    expect(times[times.length - 1]).toBe(20_000);
-    expect(times).toContain(1000);
-    expect(times).toContain(1100);
-    const between = times.filter((at) => at > 1000 && at < 1100);
-    expect(between).toEqual(Array.from({ length: 19 }, (_, i) => 1005 + 5 * i));
-    expect(GROUP_GAIN_STEP_MS).toBe(5);
-    for (const point of curve) {
-      const expected = dbGain(-12 * Math.min(1, Math.max(0, (point.at - 1000) / 100)));
-      near(point.gain, expected, 12);
-    }
-    near(levelAt(entry!.level, 1050), dbGain(-6), 3);
-    expect(levelAt(entry!.level, 1100)).toBe(dbGain(-12));
-    expect(levelAt(entry!.level, 5000)).toBe(dbGain(-12));
-  });
-
-  it('makes no curve of keyframes that are all 0 dB', () => {
-    const value = withSong({}, { group: 'g' });
-    value.groups = [
-      audioGroup('g', {
-        adjust: { volumeDb: { value: 0, keys: [key('k1', 1000, 0), key('k2', 2000, 0)] } },
-      }),
-    ];
-    expect(schedule(value).songs[0]!.level).toStrictEqual({ constant: 1, curves: [] });
-  });
-
-  it('holds the value of a hold keyframe until the next, then jumps', () => {
-    const group = audioGroup('g', {
-      adjust: {
-        volumeDb: {
-          value: 0,
-          keys: [{ id: 'k1', at: 1000, value: -12, curve: 'hold' }, key('k2', 2000, 0)],
-        },
-      },
-    });
-    const { constant, curve } = groupVolumeGain(group, 0, 5000);
-    expect(constant).toBe(1);
-    const at = (t: number) => curve.find((point) => point.at === t)?.gain;
-    expect(at(1000)).toBe(dbGain(-12));
-    expect(at(1999)).toBe(dbGain(-12));
-    expect(at(2000)).toBe(1);
-    expect(curve.some((point) => point.at > 1000 && point.at < 1999)).toBe(false);
-  });
-
-  it('is only sampled over the span the sound covers', () => {
-    const group = audioGroup('g', {
-      adjust: { volumeDb: { value: 0, keys: [key('k1', 0, 0), key('k2', 600_000, -12)] } },
-    });
-    const { curve } = groupVolumeGain(group, 1000, 1030);
-    expect(curve.map((point) => point.at)).toEqual([1000, 1005, 1010, 1015, 1020, 1025, 1030]);
   });
 });
 

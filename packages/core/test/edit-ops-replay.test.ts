@@ -21,7 +21,6 @@ const trim = (edge: 'start' | 'end', to: number): TimelineEdit => ({
   clips: ['e1'],
   edge,
   to,
-  push: true,
   alone: false,
 });
 

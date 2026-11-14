@@ -8,7 +8,6 @@ import {
   scene,
   timeline,
   transition,
-  videoGroup,
   videoTrack,
 } from './edit-fixtures.ts';
 import { FRAME, input, kinds, layersAt, ofKind } from './edit-plan-fixtures.ts';
@@ -134,20 +133,6 @@ describe('transitions in the frame plan', () => {
     const plan = joined('crossDissolve', 'center');
     plan.timeline.video[0]!.clips[1]!.disabled = true;
     expect(kinds(layersAt(plan, 9750))).toEqual(['play']);
-  });
-
-  it('multiplies the opacity of the clip’s group into a start dissolve’s fade', () => {
-    const track = videoTrack('t', [background('bg', 0, 5000)], {
-      group: 'g',
-      transitions: [transition('x', 'crossDissolve', 1000, { edge: 'start', clip: 'bg' })],
-    });
-    const half = videoGroup('g');
-    half.adjust.opacity = { value: 0.5, keys: [] };
-    const plan = input(timeline({ video: [track], groups: [half] }));
-    expect(ofKind(layersAt(plan, 500), 'background')[0]!.placement.opacity).toBeCloseTo(
-      0.5 * ease(0.5),
-    );
-    expect(ofKind(layersAt(plan, 3000), 'background')[0]!.placement.opacity).toBeCloseTo(0.5);
   });
 
   describe('subframes across a window edge (motion blur)', () => {

@@ -22,7 +22,6 @@ const trim = (clip: string, edge: 'start' | 'end', to: number, extra = {}): Time
   clips: [clip],
   edge,
   to,
-  push: true,
   alone: false,
   ...extra,
 });
@@ -157,12 +156,6 @@ describe('trim', () => {
     const result = ok(scenario(), trim('card', 'end', 47_000));
     expect((clipOf(result.timeline, 'card') as SceneClip).duration).toBe(7000);
     expect(result.label).toBe('Trim ‘Player card’');
-  });
-
-  it('does not push on a group row: it is refused naming the clip in the way', () => {
-    expect(refused(scenario(), trim('g1', 'end', 21_000, { push: false }))).toBe(
-      '‘Playfield’ would run into ‘Playfield’ (on V1)',
-    );
   });
 
   it('refuses a clip that is too short, or past the source', () => {

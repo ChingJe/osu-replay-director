@@ -225,13 +225,6 @@ describe('removeAssetUses', () => {
     expect(removeAssetUses(layout(), tl, VIDEO)).toEqual({ ok: false, reason: 'A1 is locked' });
   });
 
-  it('refuses when the group of the track is locked', () => {
-    const tl = scenario();
-    tl.groups = [videoGroup('g', { locked: true })];
-    tl.video[1]!.group = 'g';
-    expect(removeAssetUses(layout(), tl, PICTURE)).toEqual({ ok: false, reason: 'V2 is locked' });
-  });
-
   it('is not stopped by a locked track that holds no clip of the file', () => {
     const tl = scenario();
     tl.video[2]!.locked = true;
