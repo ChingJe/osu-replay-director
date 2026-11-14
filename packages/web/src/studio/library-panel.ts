@@ -18,6 +18,7 @@ import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
 import { MediaTab } from './media/media-tab.ts';
+import { projectMediaParams } from './media/project-section.ts';
 import { LayoutsTab } from './layouts-tab.ts';
 import type { LayoutsTabConfig } from './layouts-tab.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
@@ -79,6 +80,7 @@ export class LibraryPanel {
       toast: (message, kind) => config.toast(message, kind),
       refresh: () => this.update(),
       ...config.media,
+      appPrefs: () => config.prefs(),
       add: (item) => this.add(item),
       draggable: (node, item) => this.draggable(node, item),
     });
@@ -140,7 +142,12 @@ export class LibraryPanel {
     return addAndReport(
       this.config.state,
       item,
-      { scene: this.config.scene(), playhead: this.config.playhead(), drop: null },
+      {
+        scene: this.config.scene(),
+        playhead: this.config.playhead(),
+        drop: null,
+        params: projectMediaParams(this.config.state, this.config.prefs()),
+      },
       (problem) => this.config.toast(problem, 'error'),
     );
   }

@@ -36,6 +36,8 @@ import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
+import { projectSection } from './project-section.ts';
+import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength } from '../../ui/time-format.ts';
@@ -49,6 +51,8 @@ export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
   prefs(): MediaPrefs;
   /** Keeps changed media prefs (how fast this computer converts). */
   setPrefs(media: MediaPrefs): void;
+  /** The player's settings now (the project's own media take their lengths and looks from them). */
+  appPrefs(): Prefs;
   /** The settings' ffmpeg row. */
   openSettings(page: 'video'): void;
   toast(message: string, kind?: ToastKind): void;
@@ -544,9 +548,17 @@ export class MediaTab {
       });
     }
     return [
+      ...projectSection({
+        state,
+        prefs: () => this.config.appPrefs(),
+        add: (item) => this.config.add(item),
+        draggable: (node, item) => this.config.draggable(node, item),
+      }),
       el('div', { class: 'studio-sec studio-media__head' }, [
+        el('span', { text: 'Imported' }),
         el('span', {
-          text: `Media · ${assets.length} file${assets.length === 1 ? '' : 's'}`,
+          class: 'studio-media__sub',
+          text: `${assets.length} file${assets.length === 1 ? '' : 's'}`,
           attrs: { 'data-media-count': String(assets.length) },
         }),
         this.addFileButton(),
@@ -564,7 +576,7 @@ export class MediaTab {
       legend(),
       el('p', {
         class: 'studio-note',
-        text: 'Drag a file onto a track of the timeline, or press Add. Select a file and press Del to remove it from the project. Replace a file from the panel of its clip.',
+        text: 'Drag a row onto a track of the timeline, or press Add: it goes at the playhead on a free track of the same kind, or opens a new one, and never covers a clip. Select a file and press Del to remove it from the project. Replace a file from the panel of its clip.',
       }),
     ];
   }

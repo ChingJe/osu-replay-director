@@ -11,11 +11,20 @@ import type { AssetRef, ElementType, VideoLayout, VideoScene } from '@ord/core';
 import {
   EDIT_LIMITS,
   MIN_CLIP_MS,
+  PROJECT_MEDIA,
+  PROJECT_MEDIA_NAMES,
   applyEdit,
   placeElementClip,
+  projectMediaLane,
   reconcileElementClips,
 } from '@ord/core/edit';
-import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
+import type {
+  EditTimeline,
+  NewClip,
+  ProjectMedia,
+  ProjectMediaParams,
+  TimelineEdit,
+} from '@ord/core/edit';
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
@@ -38,7 +47,9 @@ export type LibraryItem =
   | { kind: 'builtin'; id: string }
   | { kind: 'type'; type: ElementType }
   | { kind: 'custom'; type: AddedType }
-  | { kind: 'file'; sha256: string };
+  | { kind: 'file'; sha256: string }
+  /** The project's own media: a card, the song, the play, the background, the failure effect. */
+  | { kind: 'project'; item: ProjectMedia };
 
 /** Where a drop put the item: a track, and the video time under the pointer. */
 export interface DropTarget {
@@ -51,6 +62,7 @@ export const LIBRARY_DRAG_TYPE = 'application/x-ord-library';
 
 /** The kind of lane an item goes on. */
 function laneKindOf(item: LibraryItem): 'video' | 'audio' {
+  if (item.kind === 'project') return projectMediaLane(item.item);
   if (item.kind !== 'file') return 'video';
   const type = assetType(item.sha256);
   return type !== null && (SOUND_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
@@ -67,6 +79,9 @@ export function itemOfDrag(data: string): LibraryItem | null {
     const value: unknown = JSON.parse(data);
     if (typeof value !== 'object' || value === null) return null;
     const item = value as LibraryItem;
+    if (item.kind === 'project') {
+      return (PROJECT_MEDIA as readonly unknown[]).includes(item.item) ? item : null;
+    }
     return item.kind === 'builtin' ||
       item.kind === 'type' ||
       item.kind === 'custom' ||
@@ -82,7 +97,7 @@ export function itemOfDrag(data: string): LibraryItem | null {
 function withElement(
   layout: Readonly<VideoLayout>,
   item:
-    | Exclude<LibraryItem, { kind: 'file' }>
+    | Exclude<LibraryItem, { kind: 'file' | 'project' }>
     | { kind: 'file'; sha256: string; type: AddedType; shape: MediaShape | null },
   scene: VideoScene,
 ): { layout: VideoLayout; id: string } | null {
@@ -117,6 +132,8 @@ function itemName(item: LibraryItem): string {
       return ELEMENT_TYPE_INFO[item.type].name;
     case 'file':
       return knownAssets().get(item.sha256)?.name ?? 'file';
+    case 'project':
+      return PROJECT_MEDIA_NAMES[item.item];
   }
 }
 
@@ -242,6 +259,8 @@ export interface AddOptions {
   readonly playhead: number;
   /** Where the item was dropped; null when its button was pressed. */
   readonly drop: DropTarget | null;
+  /** What the project's own media take from the rules and the settings. */
+  readonly params: ProjectMediaParams;
 }
 
 /**
@@ -254,6 +273,7 @@ function addLibraryItem(
   item: LibraryItem,
   options: AddOptions,
 ): string | null | Promise<string | null> {
+  if (item.kind === 'project') return addProjectMedia(state, item.item, options);
   if (item.kind === 'file') {
     const type = assetType(item.sha256);
     if (type === null) return 'That file is not in the library any more';
@@ -284,6 +304,25 @@ function addLibraryItem(
     );
   }
   return addElement(state, item, options);
+}
+
+/**
+ * Puts the project's own media on the time line as one step (a new track and the clips together):
+ * where it was dropped, else where the rules of `placeMedia` say.
+ */
+function addProjectMedia(
+  state: StudioState,
+  item: ProjectMedia,
+  options: AddOptions,
+): string | null {
+  const outcome = state.edit({
+    op: 'placeMedia',
+    item,
+    at: Math.max(0, options.drop?.at ?? options.playhead),
+    track: options.drop?.track ?? null,
+    params: options.params,
+  });
+  return outcome.ok ? null : outcome.reason;
 }
 
 /** The sound files being read for their length: pressing Add again must not add a second clip. */
