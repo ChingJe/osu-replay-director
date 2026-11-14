@@ -58,9 +58,12 @@ export class MonitorPeek {
   private release(): void {
     const opened = this.opened;
     this.opened = null;
-    void opened?.frames.then((frames) => {
-      if (typeof frames !== 'string') frames.close();
-    });
+    // A file that could not be opened has nothing to close.
+    void opened?.frames
+      .then((frames) => {
+        if (typeof frames !== 'string') frames.close();
+      })
+      .catch(() => undefined);
   }
 
   /** Shows the frame `target` names; the same target again changes nothing. */
