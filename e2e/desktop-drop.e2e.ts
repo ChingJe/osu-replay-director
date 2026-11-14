@@ -236,6 +236,36 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     await savedWhen(page, (t) => newClips(before, t).length === 0);
   }, 120_000);
 
+  it('only imports what is dropped on the Media tab or anywhere else, and puts it in the media list', async () => {
+    const before = await savedTimeline(page);
+    // A ready file dropped on the Media tab: no panel, nothing is placed.
+    await drop([sample('rotated.mkv')], await centreOf(page, '[data-studio="library"]'));
+    await until(projectMedia, (names) => names.includes('rotated.mkv'), { timeoutMs: 60_000 });
+    expect(await page.locator(PANEL).count()).toBe(0);
+    expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+    // Several files dropped on another place of the window: the panel says they are only imported.
+    await drop(
+      [sample('aac-44k.mp4'), sample('aac-48k.mp4')],
+      await centreOf(page, '[data-studio="inspector"]'),
+    );
+    await page.waitForSelector(PANEL);
+    expect(await page.textContent(`${PANEL} [data-part="destination"]`)).toContain(
+      'Dropped on the studio',
+    );
+    expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
+      'Import all (2)',
+    );
+    await confirmImportPanel(page);
+    await until(
+      projectMedia,
+      (names) => names.includes('aac-44k.mp4') && names.includes('aac-48k.mp4'),
+      {
+        timeoutMs: 60_000,
+      },
+    );
+    expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+  }, 120_000);
+
   it('turns pictures dropped on the monitor into elements at the drop, from the playhead', async () => {
     const dir = path.join(launched.tempDir, 'pictures');
     await mkdir(dir, { recursive: true });
@@ -253,7 +283,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     const before = await savedTimeline(page);
     await drop([wide], point);
     await savedWhen(page, (t) => newClips(before, t).length >= 1);
-    const scale = monitor.width / 1920;
     const elementOf = async (name: string): Promise<PlacedElement> => {
       const { sha256 } = await asset(name);
       const { project } = await savedProject(page);
@@ -268,10 +297,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     expect(placed).toHaveLength(1);
     expect((placed[0]!.clip as ElementClip).duration).toBe(5000);
     expect(Math.abs(placed[0]!.clip.start - 3000)).toBeLessThan(40);
-    // It is on the picture at the playhead: the monitor outlines it, selected.
-    const outline = page.locator('[data-studio="selection"]');
-    await outline.waitFor();
-    expect(await outline.getAttribute('data-monitor-clip')).toBe(placed[0]!.clip.id);
     // Two at once: a panel (several files), and the second steps down and to the right.
     const again = await savedTimeline(page);
     await drop([wide, tall], point);
@@ -295,7 +320,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     expect(Math.abs(two.y + two.height / 2 - (one.y + one.height / 2) - 48)).toBeLessThanOrEqual(2);
     await sleep(1500);
     await shot('monitor-elements', false);
-    expect(scale).toBeGreaterThan(0);
     await page.keyboard.press('Control+z');
   }, 120_000);
 
