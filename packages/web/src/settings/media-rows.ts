@@ -1,8 +1,8 @@
 /**
  * The rows of the Media category: from what size a file is linked instead of copied, which sound
  * tracks of a video come with it, the quality of a conversion (what the import panel starts
- * from; the panel can change them for one file), and whether the results card follows a longer
- * video, and what a long video placed whole does.
+ * from; the panel can change them for one file), whether the results card follows a longer video,
+ * and what a long video placed whole does.
  */
 
 import type { ConvertQuality } from '@ord/core';

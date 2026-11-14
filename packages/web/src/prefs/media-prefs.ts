@@ -2,9 +2,9 @@
  * What the user chose for the media files they bring in (part of the prefs, see `prefs.ts`): from
  * what size a file is linked instead of copied, which sound tracks of a video come with it, the
  * quality of a conversion, how fast this computer converted last time (kept to make the next
- * estimate; a setting of this computer, never shown) and whether the card at the end of the video
- * follows a longer video, and what to do with a long video placed whole. Anything missing or malformed in what is
- * read back falls back to the default.
+ * estimate; a setting of this computer, never shown), whether the card at the end of the video
+ * follows a longer video, and what to do with a long video placed whole. Anything missing or
+ * malformed in what is read back falls back to the default.
  */
 
 import type { ConvertQuality, MediaJudgePrefs } from '@ord/core';
@@ -24,7 +24,7 @@ export const LINK_THRESHOLDS: readonly { readonly bytes: number; readonly label:
   { bytes: 0, label: 'Never' },
 ];
 
-/** What happens when a long video would make the project much longer: ask, or the choice remembered. */
+/** What happens when a long video would make the project much longer: ask, or the answer kept. */
 export interface LongVideoPrefs {
   /** Whether to ask (the question's "Don't ask again" turns it off). */
   readonly ask: boolean;
@@ -32,7 +32,7 @@ export interface LongVideoPrefs {
   readonly remembered: 'trim' | 'all';
   /** A video is long from this many minutes (1 to 720). */
   readonly minMinutes: number;
-  /** ...and the question is asked when placing it makes the project this many times as long (1.5 to 20). */
+  /** ...and it is asked about when placing it makes the project this many times as long (1.5–20). */
   readonly ratio: number;
 }
 
@@ -97,7 +97,7 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
   };
 }
 
-/** A number of `source` within `limits`, else `fallback`. */
+/** `value` when it is a number within `limits`, else `fallback`. */
 function within(
   value: unknown,
   limits: { readonly min: number; readonly max: number },

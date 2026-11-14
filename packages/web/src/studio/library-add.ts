@@ -108,7 +108,10 @@ function itemName(item: Exclude<LibraryItem, { kind: 'file' | 'project' }>): str
   }
 }
 
-/** Puts the element clip `elementId` on the track of `drop` at its time, and drops the track it was made on if now empty. */
+/**
+ * Puts the element clip `elementId` on the track of `drop` at its time, and removes the track it
+ * was made on if that is empty now.
+ */
 function dropElementClip(
   state: StudioState,
   timeline: EditTimeline,

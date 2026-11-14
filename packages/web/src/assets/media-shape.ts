@@ -1,8 +1,8 @@
 /**
  * The size of a picture or video of the library, and what a video holds (its length, how many
- * sound tracks it has): a picture is read once through `ord://asset/` by the reader that draws it, a video
- * from its media index. The studio asks when a file is put on the time line, to give its element a
- * box of the file's proportions and a video's clip the video's length.
+ * sound tracks it has): a picture is read once through `ord://asset/` by the reader that draws it,
+ * a video from its media index. The studio asks when a file is put on the time line, to give its
+ * element a box of the file's proportions and a video's clip the video's length.
  */
 
 import { VIDEO_TYPES, probeImage } from '@ord/core';

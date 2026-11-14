@@ -87,7 +87,7 @@ function chosenSounds(asset: Readonly<AssetInfo>, tracks: number): SoundPick[] {
   });
 }
 
-/** What was found out of a file (the part that takes a wait), before anything of the project is touched. */
+/** What was found out of a file (the part that takes a wait), before the project is touched. */
 type Looked =
   | { readonly kind: 'sound'; readonly length: number }
   | {

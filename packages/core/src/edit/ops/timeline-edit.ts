@@ -146,8 +146,9 @@ export type TimelineEdit =
    * picture, video or sound file of the user. On `track` when the clips fit there, else on the
    * first free track holding the same sort of clip, else on a new track. Nothing is overwritten
    * or pushed; but a file that makes the video longer lengthens the card that ended it, with what
-   * is linked to it, when `params.extendEndCard` says so. A picture or video comes with a clip for each sound track chosen, all linked to
-   * it; the failure effect brings its sound, linked to it.
+   * is linked to it, when `params.extendEndCard` says so. A picture or video comes with a clip
+   * for each sound track chosen, all linked to it; the failure effect brings its sound, linked to
+   * it.
    */
   | {
       op: 'placeMedia';

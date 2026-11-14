@@ -1,8 +1,9 @@
 /**
- * A long video put on the time line whole: when a video of more than a quarter of an hour would make the project three times as long or more (both numbers are settings), the user
- * is asked what to do: cut the clip where the video ends, or place all of it. "Don't ask again"
- * remembers the answer in the settings. The rule and the answer are decided here; the dialog is
- * in `long-video-dialog.ts`.
+ * A long video put on the time line whole: when a video is longer than a number of minutes and
+ * would make the project a number of times as long or more (both are settings, 15 minutes and 3
+ * times by default), the user is asked what to do: cut the clip where the video ends, or place
+ * all of it. "Don't ask again" remembers the answer in the settings. The rule and the answer are
+ * decided here; the dialog is in `long-video-dialog.ts`.
  */
 
 import { MIN_CLIP_MS } from '@ord/core/edit';
@@ -21,7 +22,7 @@ export interface LongQuestion {
   readonly at: number;
   /** The length of the project now, ms. */
   readonly end: number;
-  /** How long the clip would be if it were cut where the video ends; null when there is no room for one. */
+  /** How long the clip is if cut where the video ends; null when there is no room for one. */
   readonly trimmed: number | null;
 }
 
