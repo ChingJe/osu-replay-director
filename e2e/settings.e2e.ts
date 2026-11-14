@@ -533,8 +533,10 @@ describe('the settings screen', () => {
     await page.locator(row).scrollIntoViewIfNeeded();
     expect(await page.textContent(row)).toContain('New projects only');
     expect(await page.textContent(row)).toContain('Media › Project');
+    // The stored prefs keep only what was changed: none until then.
     const music = async (): Promise<string> =>
-      ((await stored()).export as { timeline: { intro: { music: string } } }).timeline.intro.music;
+      ((await stored()).export as { timeline?: { intro?: { music?: string } } } | undefined)
+        ?.timeline?.intro?.music ?? 'none';
     expect(await music()).toBe('none');
     await page.click(`${row} [data-segmented="intro-music"] [data-value="preview"]`);
     expect(await music()).toBe('preview');

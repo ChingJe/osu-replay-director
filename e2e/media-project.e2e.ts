@@ -142,20 +142,26 @@ describe('the Project section (Auto)', () => {
   });
 
   it('drags the gameplay audio onto a sound track, and onto a busy one for a new track', async () => {
+    // An empty sound track to drop on (the play's sound is about 43 s: the others are busy).
     const before = await savedTimeline(page);
-    const music = before.audio.find((track) => track.id === 'card-music')!;
-    const lane = page.locator(`[data-lane="${music.id}"]`);
+    await page.locator('[data-act="add-audio"]').first().click();
+    const withTrack = await savedWhen(page, (t) => t.audio.length === before.audio.length + 1);
+    const empty = withTrack.audio.find(
+      (track) => !before.audio.some((old) => old.id === track.id),
+    )!;
+    const lane = page.locator(`[data-lane="${empty.id}"]`);
     await lane.scrollIntoViewIfNeeded();
     const box = (await lane.boundingBox())!;
-    const x = await xOfTime(page, 15_000);
+    const x = await xOfTime(page, 12_000);
     await page.locator(row('gameplayAudio')).dragTo(lane, {
       targetPosition: { x: x - box.x, y: box.height / 2 },
     });
     const dropped = await savedWhen(page, (t) =>
-      clipsOf(t, 'card-music').some((clip) => clip.kind === 'gameplayAudio'),
+      clipsOf(t, empty.id).some((clip) => clip.kind === 'gameplayAudio'),
     );
-    const clip = clipsOf(dropped, 'card-music').find((entry) => entry.kind === 'gameplayAudio')!;
-    expect(Math.abs(clip.start - 15_000)).toBeLessThan(40);
+    const clip = clipsOf(dropped, empty.id).find((entry) => entry.kind === 'gameplayAudio')!;
+    expect(dropped.audio.length).toBe(withTrack.audio.length);
+    expect(Math.abs(clip.start - 12_000)).toBeLessThan(40);
     expect(clip).toMatchObject({ part: 'play' });
     expect(await useOf(page, 'gameplayAudio')).toBe('used · 2 clips');
 
@@ -164,7 +170,7 @@ describe('the Project section (Auto)', () => {
     await game.scrollIntoViewIfNeeded();
     const gameBox = (await game.boundingBox())!;
     await page.locator(row('gameplayAudio')).dragTo(game, {
-      targetPosition: { x: (await xOfTime(page, 12_000)) - gameBox.x, y: gameBox.height / 2 },
+      targetPosition: { x: (await xOfTime(page, 14_000)) - gameBox.x, y: gameBox.height / 2 },
     });
     const third = await savedWhen(page, (t) => t.audio.length === dropped.audio.length + 1);
     const made = third.audio.find((track) => !dropped.audio.some((old) => old.id === track.id))!;
@@ -177,14 +183,15 @@ describe('the Project section (Auto)', () => {
     const before = await savedTimeline(page);
     const playfield = clipsOf(before, 'playfield')[0]!;
     if (playfield.kind !== 'playfield') throw new Error('expected a playfield clip');
-    await playheadAt(page, 0);
+    // The playhead: a click on the ruler, clear of the track headers at the left.
+    await playheadAt(page, 14_000);
     await press(page, 'playfield');
     const withPlay = await savedWhen(page, (t) => t.video.length === before.video.length + 1);
     const made = withPlay.video.find((track) => !before.video.some((old) => old.id === track.id))!;
     const clip = made.clips[0]!;
+    expect(Math.abs(clip.start - 14_000)).toBeLessThan(60);
     expect(clip).toMatchObject({
       kind: 'playfield',
-      start: 0,
       inPoint: playfield.inPoint,
       outPoint: playfield.outPoint,
     });
@@ -200,16 +207,14 @@ describe('the Project section (Auto)', () => {
       (track) => !withPlay.video.some((old) => old.id === track.id),
     )!;
     expect(background.name).toBe('Background');
-    expect(clipEnd(background.clips[0]!, 1)).toBeCloseTo(
-      (playfield.outPoint - playfield.inPoint) / before.clockRate,
-      3,
-    );
+    const length = clipEnd(background.clips[0]!, 1) - background.clips[0]!.start;
+    expect(length).toBeCloseTo((playfield.outPoint - playfield.inPoint) / before.clockRate, 3);
     await saveShot(page, 'media-project-play-background');
   });
 
   it('adds the song from its preview point to its end, under no card', async () => {
     const before = await savedTimeline(page);
-    await playheadAt(page, 1000);
+    await playheadAt(page, 14_000);
     await press(page, 'songPreview');
     const after = await savedWhen(
       page,
@@ -217,10 +222,10 @@ describe('the Project section (Auto)', () => {
         t.audio.flatMap((track) => track.clips).filter((c) => c.kind === 'song').length >
         before.audio.flatMap((track) => track.clips).filter((c) => c.kind === 'song').length,
     );
-    const track = trackOfClip(after, 'song', 1000)!;
+    const track = trackOfClip(after, 'song', 14_000)!;
     expect(track.name).toBe('Card music');
     const song = track.clips.find(
-      (clip) => clip.kind === 'song' && Math.abs(clip.start - 1000) < 60,
+      (clip) => clip.kind === 'song' && Math.abs(clip.start - 14_000) < 60,
     )!;
     expect(song).toMatchObject({ kind: 'song', speed: 'normal' });
     expect(after.links).toEqual(before.links);
