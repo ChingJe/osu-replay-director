@@ -69,8 +69,10 @@ export function showPlacedNotice(
   const message = placedMessage(name, notes, audioTrackLimit);
   if (message === null) return;
   showToast(message.text, message.kind, {
-    // Long enough to read it and press a button.
+    // Long enough to read it and press a button; at the bottom of the page, where the message wraps
+    // (the top bar's slot has no room for it).
     durationMs: 8000,
+    inPage: true,
     ...(notes.cardExtended === null
       ? {}
       : {

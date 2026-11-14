@@ -112,6 +112,6 @@ describe('a length in words', () => {
     expect(longLength(45 * MIN)).toBe('45 min');
     expect(longLength(60 * MIN)).toBe('1 h');
     expect(longLength(121 * MIN)).toBe('2 h 1 min');
-    expect(longLength(20_000)).toBe('1 min');
+    expect(longLength(20_000)).toBe('20 s');
   });
 });
