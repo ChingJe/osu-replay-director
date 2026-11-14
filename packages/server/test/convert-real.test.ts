@@ -54,7 +54,8 @@ const CHOICES: Omit<ImportRequest, 'file'> = {
   store: 'copy',
   quality: 'balanced',
   size: 'full',
-  sounds: { tracks: [0, 1], mix: false },
+  // No track picked: the choices of a file that may have no sound; a test that wants the sound says which.
+  sounds: { tracks: [], mix: false },
 };
 
 /** Runs one conversion of `file` and returns what the library kept. */
@@ -126,7 +127,9 @@ afterEach(async () => {
 describeWithFfmpeg('converting files with ffmpeg', () => {
   describeWithLocalData('the media samples', [LOCAL_FILES.mediaSampleManifest], () => {
     it("tone maps a phone's HLG movie, turns it upright and makes its frame rate constant", async () => {
-      const result = await importOne(path.join(SAMPLES, 'iphone-hlg.mov'));
+      const result = await importOne(path.join(SAMPLES, 'iphone-hlg.mov'), {
+        sounds: { tracks: [0], mix: false },
+      });
       expect(result.error).toBeNull();
       expect(result.asset).toMatchObject({ type: 'mp4', name: 'iphone-hlg.mp4' });
       const facts = factsOf(result.asset!.sha256, 'mp4');
@@ -173,7 +176,9 @@ describeWithFfmpeg('converting files with ffmpeg', () => {
     });
 
     it('converts MPEG-4 in an AVI, which only ffmpeg reads', async () => {
-      const result = await importOne(path.join(SAMPLES, 'mpeg4.avi'));
+      const result = await importOne(path.join(SAMPLES, 'mpeg4.avi'), {
+        sounds: { tracks: [0], mix: false },
+      });
       expect(result.error).toBeNull();
       const facts = factsOf(result.asset!.sha256, 'mp4');
       expect(readAsItIs(facts)).toBe(true);
@@ -335,7 +340,7 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, wait);
       ...['-map', '0:v', '-map', '1:a', '-map', '2:a', '-c:v', 'prores_ks', '-c:a', 'ac3'],
       ...['-ac:a:0', '6', '-ac:a:1', '2'],
     ]);
-    const each = await importOne(source);
+    const each = await importOne(source, { sounds: { tracks: [0, 1], mix: false } });
     expect(each.error).toBeNull();
     const eachFacts = factsOf(each.asset!.sha256, 'mp4');
     expect(eachFacts.sounds.map((sound) => sound.channels)).toEqual([2, 2]);
