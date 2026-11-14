@@ -106,7 +106,9 @@ describe('a registry that cannot be read', () => {
     const old = JSON.stringify({
       format: 'osu-replay-director/media',
       version: 1,
-      files: { [SHA]: { origin: 'a.mov', converted: null, sounds: { mode: 'each' }, source: null } },
+      files: {
+        [SHA]: { origin: 'a.mov', converted: null, sounds: { mode: 'each' }, source: null },
+      },
       links: {},
     });
     await writeFile(file, old);
@@ -124,7 +126,12 @@ describe('a registry that cannot be read', () => {
       { tracks: [0], mix: 'yes' },
       { tracks: [0], mix: true },
     ];
-    const record = (sounds: unknown) => ({ origin: 'a.mov', converted: null, sounds, source: null });
+    const record = (sounds: unknown) => ({
+      origin: 'a.mov',
+      converted: null,
+      sounds,
+      source: null,
+    });
     const files: Record<string, unknown> = {
       [SHA]: record({ tracks: [0, 2], mix: true }),
     };

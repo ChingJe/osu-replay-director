@@ -293,11 +293,7 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
 
 function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
-  const sound = soundArgs(
-    facts,
-    soundOnlyChoice(options.sounds),
-    tools,
-  );
+  const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools);
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],

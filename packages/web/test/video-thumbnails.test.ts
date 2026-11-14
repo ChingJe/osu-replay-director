@@ -34,7 +34,13 @@ vi.mock('../src/render/media/source-frames.ts', () => ({
   },
 }));
 
-type FakeCanvas = { dataset: Record<string, string>; className: string; width: number; height: number; getContext: () => null };
+type FakeCanvas = {
+  dataset: Record<string, string>;
+  className: string;
+  width: number;
+  height: number;
+  getContext: () => null;
+};
 const canvas = (): FakeCanvas => ({
   dataset: {},
   className: '',

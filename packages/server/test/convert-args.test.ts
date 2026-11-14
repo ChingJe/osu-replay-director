@@ -475,10 +475,7 @@ describe('the sound bitrate and the frame rate option', () => {
 
 describe('the sound a converted file holds', () => {
   const three = facts({ sounds: [sound(0), sound(1), sound(2)] });
-  const held = (
-    sounds: ConvertRequest['options']['sounds'],
-    over: Partial<ConvertRequest> = {},
-  ) =>
+  const held = (sounds: ConvertRequest['options']['sounds'], over: Partial<ConvertRequest> = {}) =>
     convertedSounds(
       request({
         facts: three,
