@@ -31,7 +31,7 @@ export interface Destination {
   /** "Dropped on the timeline: the clips are laid one after another on V2 from 0:41.20." */
   readonly text: string;
   /** What the main button adds to its label: "place" or "add"; null for a drop that only imports. */
-  readonly then: 'place' | 'add' | null;
+  readonly after: 'place' | 'add' | null;
 }
 
 /** What the panel needs of the rest of the page. */
@@ -159,14 +159,14 @@ export function openImportPanel(
       const items = importItems(inspections, choices);
       confirm.disabled = items.length === 0;
       if (several()) {
-        const then = destination?.then ?? null;
+        const then = destination?.after ?? null;
         const all = items.length === 0 ? 'Import all' : `Import all (${items.length})`;
         confirm.textContent = then === null ? all : `${all} & ${then}`;
         summary.textContent = summaryOf(inspections, choices);
         note.hidden = true;
       } else {
         const one = inspections[0]!;
-        const then = destination?.then ?? null;
+        const then = destination?.after ?? null;
         const label = importable(one) ? primaryLabel(one, choices.get(one.token)!) : 'Import';
         confirm.textContent = then === null || !importable(one) ? label : `${label} & ${then}`;
         summary.textContent = '';

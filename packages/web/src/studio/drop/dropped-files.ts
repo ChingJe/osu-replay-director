@@ -87,12 +87,12 @@ function destinationOf(
       pointed: where.track,
       at: where.at,
     });
-    return { text: `Dropped on the timeline. ${preview.text}.`, then: 'place' };
+    return { text: `Dropped on the timeline. ${preview.text}.`, after: 'place' };
   }
   if (where.kind === 'monitor') {
     return {
       text: 'Dropped on the monitor: each picture or video is added as an on-screen element at the drop position; sounds are only imported.',
-      then: 'add',
+      after: 'add',
     };
   }
   return {
@@ -100,7 +100,7 @@ function destinationOf(
       where.kind === 'media'
         ? 'Dropped on the Media tab: the files are only added to the library. Nothing is placed.'
         : 'Dropped on the studio: the files are only added to the library. Nothing is placed.',
-    then: null,
+    after: null,
   };
 }
 
@@ -157,7 +157,7 @@ function placingOf(
       where.track,
       where.at,
     );
-    shown.forEach(({ item }, index) => blocks.set(item.token, found[index] ?? []));
+    for (const [index, { item }] of shown.entries()) blocks.set(item.token, found[index] ?? []);
   }
   const boxes = new Map(
     shown.map(({ item, inspection }, index) => [

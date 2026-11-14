@@ -245,7 +245,11 @@ function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made 
       video.owners.push(owner);
     }
     made.audio.forEach((clips, n) => {
-      const group = (audio[n] ??= { clips: [], owners: [], stream: file.sounds[n]!.stream });
+      let group = audio[n];
+      if (group === undefined) {
+        group = { clips: [], owners: [], stream: file.sounds[n]!.stream };
+        audio[n] = group;
+      }
       for (const clip of clips) {
         group.clips.push(clip);
         group.owners.push(owner);

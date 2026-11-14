@@ -3,7 +3,7 @@
  * only between a picture and its sounds, so a card's fade leaves its background alone.
  */
 import { describe, expect, it } from 'vitest';
-import { ok, refused, clipOf } from './edit-ops-fixtures.ts';
+import { ok, refused } from './edit-ops-fixtures.ts';
 import { cards, fades, trackOf } from './edit-card-fixtures.ts';
 
 describe("a card's fade", () => {
