@@ -32,6 +32,10 @@ export function isLocalPath(value: unknown): value is string {
   return isPath(value) && path.isAbsolute(value) && !/^[\\/]{2}/.test(value);
 }
 
+/** What a dropped file on a network share is told. */
+export const NETWORK_SHARE_MESSAGE =
+  'Files on a network share cannot be imported; copy them to this computer first.';
+
 export interface OfferedPaths {
   /** A new token for `file` (a path the user chose or dropped). */
   offer(file: string): string;

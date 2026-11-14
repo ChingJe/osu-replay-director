@@ -30,7 +30,7 @@ import type {
 } from '@ord/server';
 import type { CloseAnswer } from './close-guard.ts';
 import type { IpcHandlers } from './dispatcher.ts';
-import { createOfferedPaths, isLocalPath } from './offered-paths.ts';
+import { NETWORK_SHARE_MESSAGE, createOfferedPaths, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
@@ -239,7 +239,7 @@ function fileName(file: string): string {
 function droppedFile(offered: OfferedPaths, file: string): DroppedFile {
   if (isLocalPath(file)) return { ok: true, token: offered.offer(file) };
   const message = /^[\\/]{2}/.test(file)
-    ? 'Files on a network share cannot be imported; copy them to this computer first.'
+    ? NETWORK_SHARE_MESSAGE
     : 'This is not a file on this computer.';
   return { ok: false, name: fileName(file), error: { code: 'BAD_REQUEST', message } };
 }

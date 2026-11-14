@@ -10,7 +10,7 @@ import { OrdError, refusedInspection } from '@ord/server';
 import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import { isLocalPath } from './offered-paths.ts';
+import { NETWORK_SHARE_MESSAGE, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
 
 export interface MediaHandlerContext {
@@ -25,9 +25,6 @@ export interface MediaHandlerContext {
 
 /** Most files offered to relink linked files to (a folder of recordings that moved); older tokens are forgotten. */
 const MAX_OFFERED_RELINKS = 1024;
-
-/** Why a dropped path on a network share is not inspected. */
-const NOT_LOCAL = 'Files on a network share cannot be imported; copy them to this computer first.';
 
 /** The extensions of the files "Add file…" lists: what the application reads or converts. */
 export const MEDIA_EXTENSIONS: readonly string[] = [
@@ -77,7 +74,7 @@ export function createMediaHandlers(
       const found = [];
       for (const file of paths) {
         if (!isLocalPath(file)) {
-          found.push(refusedInspection(file, prefs, NOT_LOCAL));
+          found.push(refusedInspection(file, prefs, NETWORK_SHARE_MESSAGE));
           continue;
         }
         const token = offered.offer(file);
