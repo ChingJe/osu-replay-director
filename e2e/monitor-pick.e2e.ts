@@ -1,14 +1,15 @@
-// End-to-end check of picking and dragging on the studio's monitor, on a synthetic map played by
-// Auto: a video of one colour (the "webcam", made by ffmpeg at test time) and a border-only
-// picture (made in code) are added over the same box. A click in the middle of the box picks the
-// video under the empty picture, a click on the border the picture; a click again on the same
-// spot goes a layer deeper and wraps; the right-click list names everything under the pointer
-// front to back and outlines a row on hover; the pointer outlines in amber what a click would
-// pick; Ctrl selects two, which move together by a drag in their shared box and come back with
-// one Ctrl+Z; a group has no box on the monitor and a click on its row selects its clips; a
-// scaled and turned member stays under the pointer while it is dragged; a locked track cannot be picked; dragging an animated clip sets a keyframe; and a picture in
-// picture is made by splitting the play, moving the half to a new track and scaling it down.
-// Screenshots at 1920×1080 and 1280×720 go to test-results/e2e.
+// End-to-end check of picking and dragging on the studio's monitor, on a synthetic map played
+// by Auto: a video of one colour (the "webcam", made by ffmpeg at test time) and a border-only
+// picture (made in code) are added over the same box. A click in the middle of the box picks
+// the video under the empty picture, a click on the border the picture; a click again on the
+// same spot goes a layer deeper and wraps; the right-click list names everything under the
+// pointer front to back and outlines a row on hover; the pointer outlines in amber what a click
+// would pick; Ctrl selects two, which move together by a drag in their shared box and come back
+// with one Ctrl+Z; a group has no box on the monitor and a click on its row selects its clips;
+// a scaled and turned member stays under the pointer while it is dragged; a locked track cannot
+// be picked; dragging an animated clip sets a keyframe; and a picture in picture is made by
+// splitting the play, moving the half to a new track and scaling it down. Screenshots at
+// 1920×1080 and 1280×720 go to test-results/e2e.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, VideoClip } from '@ord/core/edit';
@@ -35,7 +36,10 @@ const MIDDLE = { x: BOX.x + BOX.width / 2, y: BOX.y + BOX.height / 2 };
 /** On the picture's border, which is 8 of its 100 pixels wide: 25 reference pixels. */
 const BORDER = { x: BOX.x + 10, y: MIDDLE.y };
 
-/** A spot over nothing added: a click there leaves the next click on a spot of the box a first one. */
+/**
+ * A spot over nothing added: a click there leaves the next click on a spot of the box a first
+ * one.
+ */
 const AWAY = { x: 200, y: 900 };
 
 const SIZES = [
@@ -344,7 +348,10 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
   it('snaps a dragged box to the frame’s centre with a guide, and not with Alt', async () => {
     await page.locator(`[data-clip="${webcam}"]`).click();
     await expect.poll(selected).toEqual([webcam]);
-    /** The page pixels the guides across `axis` are drawn at (the box's edges snap as well as its centre). */
+    /**
+     * The page pixels the guides across `axis` are drawn at (the box's edges snap as well as its
+     * centre).
+     */
     const guidesAt = async (axis: 'x' | 'y'): Promise<number[]> => {
       const boxes = await page
         .locator(`.studio-guide--${axis}`)
@@ -685,7 +692,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
   });
 
   it('keeps the name tags of a box at the top of the picture inside the monitor', async () => {
-    // The webcam moved up to the picture's top edge: the tag above its box would be above the monitor.
+    // The webcam moved up to the picture's top edge: the tag above its box would be above the
+    // monitor.
     await page.locator(`[data-clip="${webcam}"]`).click();
     await expect.poll(selected).toEqual([webcam]);
     await page.waitForSelector('[data-field="prop-position-y"]');

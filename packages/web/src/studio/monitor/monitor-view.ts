@@ -1,7 +1,8 @@
 /**
  * What the studio's monitor draws over the picture: the viewfinder corners, the safe areas, the
  * outline and the name of what a click would pick (amber), the boxes of the clips selected with
- * their corner handles, the shared box of several, the snapping guides, and the "Media offline" cards. It only draws; the pointer is the input's.
+ * their corner handles, the shared box of several, the snapping guides, and the "Media offline"
+ * cards. It only draws; the pointer is the input's.
  *
  * The overlay is a layer over the renderer's canvas: `frame` has the canvas's size, and every
  * shape in it is placed in reference pixels scaled to it.

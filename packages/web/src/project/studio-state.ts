@@ -2,9 +2,10 @@
  * The state of the studio, without its DOM: the project being edited with its undo history, the
  * edit in progress (a drag shows live and becomes one step of the history when it ends, or is
  * taken back with Esc), and what is selected (an element of the layout; clips, tracks, a gap or a
- * transition of the time line). Everything that changes the project goes through here, so that every edit
- * can be undone and the views are told. Edits of the time line are `TimelineEdit`s applied by
- * `applyEdit`; a refused one leaves the project as it was and says why in the status line.
+ * transition of the time line). Everything that changes the project goes through here, so that
+ * every edit can be undone and the views are told. Edits of the time line are `TimelineEdit`s
+ * applied by `applyEdit`; a refused one leaves the project as it was and says why in the status
+ * line.
  */
 
 import { applyEdit, clipEnd, layoutAfterClipsLeft, reconcileElementClips } from '@ord/core/edit';

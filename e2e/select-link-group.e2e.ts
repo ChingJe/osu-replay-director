@@ -7,7 +7,8 @@
 // all of them are, its block follows them while they are dragged, its tracks are marked while it
 // is hovered or selected, and its lock button sets the flag of every member track.
 // Screenshots go to test-results/e2e.
-import type { EditTimeline } from '@ord/core/edit';
+import { clipEnd } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
@@ -292,5 +293,194 @@ describe('a group row', () => {
         groupClips(timeline, 'skin-hud').length === groupClips(before, 'skin-hud').length,
     );
     expect(back.groups).toHaveLength(before.groups.length);
+  });
+});
+
+/** The clip `id` of the saved time line, and its end in video ms. */
+async function clipInfo(id: string): Promise<{ start: number; end: number }> {
+  const timeline = await savedTimeline(page);
+  const clip = [...timeline.video, ...timeline.audio]
+    .flatMap((track) => track.clips as (VideoClip | AudioClip)[])
+    .find((entry) => entry.id === id)!;
+  return { start: clip.start, end: clipEnd(clip, timeline.clockRate) };
+}
+
+const centreOf = async (selector: string): Promise<{ x: number; y: number }> => {
+  const box = (await page.locator(selector).first().boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+describe('edits on a selection of several clips', () => {
+  it('drags the whole selection, and with Alt only the clip under the pointer', async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+    const names = ['playfield-1', 'results'];
+    await clipNode('playfield-1').click();
+    await page.waitForTimeout(600);
+    await clipNode('results').click({ modifiers: ['Control'] });
+    await expect.poll(selectedClips).toEqual([...names].sort());
+    const was = await Promise.all(
+      ['playfield-1', 'gameplay-audio-1', 'results'].map(
+        async (id) => [id, await startOf(id)] as const,
+      ),
+    );
+    // Without Alt the press does not narrow the selection: both clips and their partners move.
+    await page.waitForTimeout(600);
+    const at = await centreOf('[data-clip="playfield-1"]');
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y, { steps: 6 });
+    await page.mouse.up();
+    const moved = await savedWhen(page, (line) => {
+      const now = [...line.video, ...line.audio].flatMap(
+        (t) => t.clips as { id: string; start: number }[],
+      );
+      return now.find((clip) => clip.id === 'playfield-1')!.start !== was[0]![1];
+    });
+    const startIn = (line: EditTimeline, id: string) =>
+      [...line.video, ...line.audio]
+        .flatMap((t) => t.clips as { id: string; start: number }[])
+        .find((clip) => clip.id === id)!.start;
+    const delta = startIn(moved, 'playfield-1') - was[0]![1];
+    expect(delta).toBeGreaterThan(0);
+    for (const [id, start] of was) expect(startIn(moved, id) - start).toBeCloseTo(delta, 6);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => startOf('playfield-1')).toBe(was[0]![1]);
+    // With Alt only the clip pressed moves: the selection's other clip and the partners stay.
+    await page.waitForTimeout(600);
+    await page.keyboard.down('Alt');
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await expect.poll(() => startOf('playfield-1')).not.toBe(was[0]![1]);
+    expect(await startOf('gameplay-audio-1')).toBe(was[1]![1]);
+    expect(await startOf('results')).toBe(was[2]![1]);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Escape');
+  });
+
+  it('outlines, while an edge is trimmed, only the partners that the trim carries', async () => {
+    await page.waitForTimeout(600);
+    const edge = '[data-clip="playfield-1"] [data-edge="end"]';
+    const trim = async (selector: string, by: number, alt: boolean): Promise<void> => {
+      const at = await centreOf(selector);
+      if (alt) await page.keyboard.down('Alt');
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x - by, at.y, { steps: 6 });
+      await page.mouse.up();
+      if (alt) await page.keyboard.up('Alt');
+    };
+    const picture = await clipInfo('playfield-1');
+    const sound = await clipInfo('gameplay-audio-1');
+    expect(sound.end).toBeCloseTo(picture.end, 6);
+    // Level with the picture: the sound follows the trim and is outlined while it goes.
+    let at = await centreOf(edge);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x - 30, at.y, { steps: 6 });
+    expect(await attr('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('true');
+    await page.mouse.up();
+    await expect.poll(async () => (await clipInfo('gameplay-audio-1')).end).toBeLessThan(sound.end);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeCloseTo(picture.end, 6);
+    // The picture trimmed alone with Alt is no longer level with its sound: a further trim of the
+    // picture leaves the sound, and does not outline it.
+    await page.waitForTimeout(600);
+    await trim(edge, 30, true);
+    await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeLessThan(picture.end);
+    const shorter = (await clipInfo('playfield-1')).end;
+    expect((await clipInfo('gameplay-audio-1')).end).toBeCloseTo(sound.end, 6);
+    await page.waitForTimeout(600);
+    at = await centreOf(edge);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x - 30, at.y, { steps: 6 });
+    expect(await attr('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
+    await page.mouse.up();
+    await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeLessThan(shorter);
+    expect((await clipInfo('gameplay-audio-1')).end).toBeCloseTo(sound.end, 6);
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeCloseTo(picture.end, 6);
+    await page.keyboard.press('Escape');
+  });
+});
+
+describe('a group with a locked member track', () => {
+  it('selects the clips of the other tracks, and a drag moves them while the locked ones stay', async () => {
+    await page.keyboard.press('Escape');
+    const before = await savedTimeline(page);
+    const members = groupTracks(before, 'skin-hud');
+    if ((await page.locator('[data-row="track"][data-group-of="skin-hud"]').count()) === 0) {
+      await page.click('[data-group-head="skin-hud"] [data-act="collapse"]');
+    }
+    await page.waitForSelector('[data-row="track"][data-group-of="skin-hud"]');
+    const lockedTrack = members[0]!;
+    await page.click(`[data-track="${lockedTrack.id}"] [data-act="lock"]`);
+    await savedWhen(page, (line) => line.video.find((t) => t.id === lockedTrack.id)!.locked);
+    await head('skin-hud').click(press);
+    const open = members.slice(1).flatMap((track) => track.clips.map((clip) => clip.id));
+    await expect.poll(selectedClips).toEqual([...open].sort());
+    // The row is selected when all of what can be selected is; the locked clip is left alone.
+    expect(await attr('[data-group-head="skin-hud"]', 'aria-selected')).toBe('true');
+    expect(await attr(`[data-clip="${lockedTrack.clips[0]!.id}"]`, 'aria-selected')).toBe('false');
+    await page.waitForTimeout(600);
+    await shot('select-group-locked-member');
+    const span = page.locator('[data-lane-group="skin-hud"] .tl-gspan').first();
+    const box = (await span.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const after = await savedWhen(page, (line) =>
+      groupClips(line, 'skin-hud').some(
+        (clip, i) => clip.start !== groupClips(before, 'skin-hud')[i]!.start,
+      ),
+    );
+    const startOfIn = (line: EditTimeline, id: string) =>
+      groupClips(line, 'skin-hud').find((clip) => clip.id === id)!.start;
+    expect(startOfIn(after, lockedTrack.clips[0]!.id)).toBe(lockedTrack.clips[0]!.start);
+    for (const id of open) expect(startOfIn(after, id)).toBeGreaterThan(startOfIn(before, id));
+    await page.keyboard.press('Control+KeyZ');
+    await page.click(`[data-track="${lockedTrack.id}"] [data-act="lock"]`);
+    await savedWhen(page, (line) => !line.video.find((t) => t.id === lockedTrack.id)!.locked);
+  });
+});
+
+describe('the chain of a linked clip', () => {
+  /** The left and right edges of the chain, the kind tag and the name of the clip `id`. */
+  const parts = (id: string) =>
+    page.evaluate((clip) => {
+      const label = document.querySelector(`[data-clip="${clip}"] .tl-clip__label`)!;
+      const edges = ['svg', '.tl-clip__tag', '.tl-clip__name'].map((selector) => {
+        const box = label.querySelector(selector)!.getBoundingClientRect();
+        return { left: box.left, right: box.right };
+      });
+      return edges;
+    }, id);
+
+  it('sits before the kind tag and the name, side by side, at every width', async () => {
+    await page.keyboard.press('Escape');
+    const ids = ['playfield-1', 'gameplay-audio-1', 'results', 'song-results'];
+    for (const zoom of ['in', 'out', 'out', 'out']) {
+      await page.click(`[data-studio="zoom-${zoom}"]`);
+      await page.waitForTimeout(300);
+      for (const id of ids) {
+        if ((await page.locator(`[data-clip="${id}"] svg.icon`).count()) === 0) continue;
+        const [chain, tag, name] = await parts(id);
+        expect(tag!.left - chain!.right, `${id} gap chain to tag`).toBeGreaterThanOrEqual(4);
+        expect(name!.left - tag!.right, `${id} gap tag to name`).toBeGreaterThanOrEqual(4);
+      }
+    }
+    await clipNode('gameplay-audio-1').scrollIntoViewIfNeeded();
+    await saveShot(page.locator('[data-studio="timeline"]'), 'select-chain-layout-timeline');
+    await page.click('[data-studio="zoom-in"]');
+    await page.waitForTimeout(300);
+    for (const id of ['playfield-1', 'gameplay-audio-1']) {
+      await saveShot(clipNode(id), `select-chain-${id}`);
+    }
   });
 });

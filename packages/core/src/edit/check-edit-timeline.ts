@@ -1,7 +1,9 @@
 /**
- * The strict check of an edit time line from outside (a project, an export job, a style
- * layout preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
- * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of their own kind, links between clips, references to the layout's elements and the job's files, and the limits.
+ * The strict check of an edit time line from outside (a project, an export job, a style layout
+ * preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
+ * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of
+ * their own kind, links between clips, references to the layout's elements and the job's files,
+ * and the limits.
  *
  * Only references are checked, never whether a file exists: a missing file draws a placeholder
  * and is silent, it does not make a job invalid.
@@ -118,7 +120,10 @@ export function editTimelineProblem(value: unknown, context: EditCheckContext): 
   return firstProblem(() => checkEditTimeline(value, 'timeline', context));
 }
 
-/** Checks the groups (plain folders: an id, a kind, a name and whether they are collapsed); their kinds by id. */
+/**
+ * Checks the groups (plain folders: an id, a kind, a name and whether they are collapsed); their
+ * kinds by id.
+ */
 export function checkGroups(
   value: unknown,
   path: string,

@@ -129,8 +129,9 @@ export type TimelineEdit =
   | { op: 'removeTrack'; track: string }
   /**
    * Move tracks in the track list: one track, or all of a group's (dragging the group row's grip,
-   * in their order). Only the list changes, whatever the group. `index`: the place in the list without those tracks; `group`: the group
-   * dropped into (the group itself when it moves as a whole).
+   * in their order). Only the list changes, whatever the group. `index`: the place in the list
+   * without those tracks; `group`: the group dropped into (the group itself when it moves as a
+   * whole).
    */
   | { op: 'moveTracks'; tracks: string[]; index: number; group: string | null }
   | { op: 'group'; tracks: string[]; name: string }

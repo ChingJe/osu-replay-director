@@ -22,7 +22,10 @@ const CONTEXT: EditContext = {
 };
 const AT = 10_500;
 
-/** The frame's corners as the compositor draws the layer of clip `id`: its own turn about the clip's rectangle (the playfield's by default, the frame's centre for a card). */
+/**
+ * The frame's corners as the compositor draws the layer of clip `id`: its own turn about the
+ * clip's rectangle (the playfield's by default, the frame's centre for a card).
+ */
 function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
   const plan = framePlanAt(
     {

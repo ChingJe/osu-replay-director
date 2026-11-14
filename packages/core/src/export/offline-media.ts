@@ -37,7 +37,8 @@ export interface OfflineMedia {
 
 /**
  * The files of `job` that `has` says the library lacks and an enabled clip uses: the file of an
- * element clip's element, the file of a sound clip. A clip is enabled when it and its track are. A missing file no enabled clip uses is of no concern.
+ * element clip's element, the file of a sound clip. A clip is enabled when it and its track
+ * are. A missing file no enabled clip uses is of no concern.
  */
 export function findOfflineMedia(
   job: Pick<ExportJob, 'look' | 'timeline'>,

@@ -46,7 +46,10 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
   ];
 }
 
-/** "In group Cam — select group" for a clip whose track is in a group; nothing otherwise: the button selects every clip of the group's tracks. */
+/**
+ * "In group Cam — select group" for a clip whose track is in a group; nothing otherwise: the
+ * button selects every clip of the group's tracks.
+ */
 export function groupRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const { state } = ctx;
   const place = clipPlaces(state.timeline).get(clipId);

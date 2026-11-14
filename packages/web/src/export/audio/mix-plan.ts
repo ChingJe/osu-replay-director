@@ -17,7 +17,7 @@
  * - **media**: a file's sound from `inPoint`, ramping over 40 ms (`MEDIA_FADE_MS`) at its own
  *   start and stop, inside the part that sounds.
  *
- * Volumes: the schedule's levels (the time line's own: clips, tracks, groups, master) × the
+ * Volumes: the schedule's levels (the time line's own: clips, tracks, master) × the
  * stems; a sample's own volume for the hit sounds and skin sounds; a video element's sound × its
  * own volume (the caller's `gainOf`). The volumes of the player's sliders are not applied: the mix
  * is the project's.
