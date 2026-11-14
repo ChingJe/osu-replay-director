@@ -43,6 +43,7 @@ const media = {
   source: { kind: 'asset' },
   inPoint: 500,
   duration: 2000,
+  stream: 0,
   loop: false,
 } as unknown as AudioClip;
 const fail = {

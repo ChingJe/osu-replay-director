@@ -93,6 +93,7 @@ describe('the files a saved project names', () => {
       source: { kind: 'asset', asset: { sha256: hash('d'), type: 'wav', name: 'voice.wav' } },
       inPoint: 0,
       duration: 1000,
+      stream: 0,
       loop: false,
     } as never);
     expect(savedHashes({ ...base, timeline })).toEqual(new Set([hash('d')]));

@@ -538,6 +538,7 @@ describe('buildEditTimeline', () => {
         start: 10_000,
         duration: 60_000,
         inPoint: 0,
+        stream: 0,
         loop: true,
         source: { kind: 'element', elementId: 'custom-video' },
       },

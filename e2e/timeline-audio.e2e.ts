@@ -263,6 +263,7 @@ describe('a long sound file', () => {
             source: { kind: 'asset', asset },
             inPoint: 30_000,
             duration: 8000,
+            stream: 0,
             loop: false,
           },
         ],
