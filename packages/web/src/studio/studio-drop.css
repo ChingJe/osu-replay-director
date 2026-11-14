@@ -124,3 +124,38 @@
   text-align: center;
   pointer-events: none;
 }
+
+/* The card that points files of the library, dropped on the studio, to the library. */
+.studio-libcard {
+  position: fixed;
+  z-index: 900;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 360px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-surface-3);
+  color: var(--color-text);
+  font-size: 12px;
+}
+.studio-libcard p,
+.studio-libcard ul {
+  margin: 0;
+}
+.studio-libcard__list {
+  padding-left: var(--space-4);
+  color: var(--color-text-2);
+}
+.studio-libcard__note,
+.studio-libcard__name {
+  color: var(--color-text-2);
+}
+.studio-libcard__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

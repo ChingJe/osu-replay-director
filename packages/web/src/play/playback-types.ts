@@ -68,8 +68,11 @@ export interface PlaybackOptions {
   readonly layoutPresets: LayoutPresetLibrary;
   /** Asks whether the player may be left (what it changed is written first); false stays. */
   canLeave(): Promise<boolean>;
-  /** Leaves the player; `show`: the library opens on the Projects tab, on this play's versions. */
-  onExit(show?: ProjectPlay): void;
+  /**
+   * Leaves the player; `show`: the library opens on the Projects tab, on this play's versions;
+   * `importTokens`: the library imports the files they name (dropped on the studio) as it opens.
+   */
+  onExit(show?: ProjectPlay, importTokens?: readonly string[]): void;
 }
 
 /**
@@ -155,8 +158,8 @@ export interface PlayContext {
   applyVolumes(): void;
   /** Where the playback is, for one reloaded in its place. */
   here(): Resume;
-  /** Leaves the playback (after asking whether it may be left). */
-  exit(show?: ProjectPlay): void;
+  /** Leaves the playback (after asking whether it may be left); see `onExit` for the arguments. */
+  exit(show?: ProjectPlay, importTokens?: readonly string[]): void;
   /** Whatever the user does may change the picture. */
   wake(): void;
   /** Takes the settings a layout preset gives (see `mountPlayback`). */

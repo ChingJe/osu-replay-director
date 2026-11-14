@@ -57,6 +57,8 @@ export interface StudioHost {
   readonly file: StudioConfig['file'];
   /** Leaves the player for the library's Projects tab, on this play's versions. */
   showInProjects(): void;
+  /** Leaves the player for the library, which imports the files `tokens` name. */
+  showInLibrary(tokens: readonly string[]): void;
   /** How the user sized the studio's panels, and the place to keep a new size. */
   readonly layout: StudioConfig['layout'];
   /** The difficulty played (the scenes look the website's data up by it). */
@@ -173,6 +175,7 @@ export function mountStudio(host: StudioHost): Studio {
     layoutPresets: host.layoutPresets,
     file: host.file,
     showInProjects: () => host.showInProjects(),
+    showInLibrary: (tokens) => host.showInLibrary(tokens),
     layout: host.layout,
     prefs: () => host.prefs(),
     setListenVolume: (percent) => host.setListenVolume(percent),

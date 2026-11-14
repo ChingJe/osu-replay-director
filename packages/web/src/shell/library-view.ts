@@ -21,6 +21,9 @@ import type { LibraryViewOptions, MountedLibrary } from './library-types.ts';
 export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): MountedLibrary {
   const lib = new LibraryScreen(root, options);
   lib.start();
+  if (options.importTokens !== undefined && options.importTokens.length > 0) {
+    lib.importTokens(options.importTokens);
+  }
   return {
     dispose: () => lib.dispose(),
     setPrefs: (prefs) => lib.setPrefs(prefs),

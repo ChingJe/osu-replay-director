@@ -30,6 +30,8 @@ export interface LibraryViewOptions {
   onLeave(position: LibraryPosition): void;
   onPrefsChange(prefs: Prefs): void;
   onPlay(request: PlayRequest): void;
+  /** Files (named by tokens) to import as the screen opens: what was dropped on the studio that belongs here. */
+  readonly importTokens?: readonly string[] | undefined;
 }
 
 /** The library screen on the page. */

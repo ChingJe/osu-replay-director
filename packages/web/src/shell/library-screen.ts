@@ -171,6 +171,11 @@ export class LibraryScreen {
     await this.data.importFiles(dropped.flatMap((entry) => (entry.ok ? [entry.token] : [])));
   }
 
+  /** Imports the files `tokens` name (handed over by the studio). */
+  importTokens(tokens: readonly string[]): void {
+    this.data.importFiles([...tokens]).catch((error: unknown) => this.reportError(error));
+  }
+
   /** Asks for files to import (the import dialog) and imports them. */
   pickFiles(): void {
     void (async () => this.data.importFiles(await call('dialog.openImportFiles', {})))().catch(

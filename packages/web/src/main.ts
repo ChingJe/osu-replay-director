@@ -205,7 +205,7 @@ function applyVolume(volume: VolumeSettings): void {
 }
 
 /** `show`: the library opens on its Projects tab (the user asked for a play's versions). */
-function showLibrary(show?: ProjectPlay): void {
+function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void {
   dispose();
   if (show !== undefined) {
     libraryPosition = showingProjects(libraryPosition ?? initialState(prefs.library));
@@ -217,6 +217,7 @@ function showLibrary(show?: ProjectPlay): void {
   const view = mountLibrary(app, {
     prefs,
     position: libraryPosition,
+    importTokens,
     onLeave(position) {
       libraryPosition = position;
     },

@@ -28,6 +28,7 @@ import { putInProject } from '../media/media-list.ts';
 import { placeFiles } from '../place-file.ts';
 import { showPlacedNotice } from '../place-notice.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
+import { showLibraryCard } from './library-card.ts';
 import { placeholderBlocks } from './drop-placeholders.ts';
 import type { FilePlan } from './drop-placeholders.ts';
 import { previewTimelineDrop, STAND_IN_MS } from './drop-preview.ts';
@@ -53,6 +54,8 @@ export interface DroppedFilesHost {
   convertSpeed(pixelsPerSecond: number): void;
   /** Zooms the timeline to show the whole video. */
   fit(): void;
+  /** Leaves the studio for the library, which imports the files `tokens` name. */
+  openLibrary(tokens: readonly string[]): void;
 }
 
 /** Whether a file is a picture, video or sound (what the application imports), whatever came of looking at it. */
@@ -312,9 +315,15 @@ export async function handleDroppedFiles(
   }
 }
 
-/** Tells of the files that are not a picture, video or sound. */
+/**
+ * Tells of the files that are not a picture, video or sound: those that belong in the library get
+ * a card that opens it, the others are skipped with a note.
+ */
 function reportNotMedia(host: DroppedFilesHost, rest: readonly MediaInspection[]): void {
-  if (rest.length === 0) return;
-  const names = rest.map((inspection) => inspection.name).join(', ');
+  const library = rest.filter((inspection) => inspection.kind === 'library');
+  if (library.length > 0) showLibraryCard(library, (tokens) => host.openLibrary(tokens));
+  const others = rest.filter((inspection) => inspection.kind !== 'library');
+  if (others.length === 0) return;
+  const names = others.map((inspection) => inspection.name).join(', ');
   host.toast(`${names}: not a picture, video or sound · skipped.`, 'info');
 }

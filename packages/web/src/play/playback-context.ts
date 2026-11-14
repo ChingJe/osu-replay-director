@@ -70,11 +70,11 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         studio: ctx.loaded?.studio.active ?? resume?.studio ?? false,
       };
     },
-    exit(show?: ProjectPlay) {
+    exit(show?: ProjectPlay, importTokens?: readonly string[]) {
       void options.canLeave().then((leave) => {
         if (!leave) return;
         parts.dispose();
-        options.onExit(show);
+        options.onExit(show, importTokens);
       });
     },
     wake: () => controller.wake(),

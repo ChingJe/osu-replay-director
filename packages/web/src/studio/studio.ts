@@ -397,6 +397,7 @@ export class Studio {
         convertSpeed: (speed) =>
           config.setMediaPrefs({ ...config.prefs().media, convertSpeed: speed }),
         fit: () => this.timeline.zoom('fit'),
+        openLibrary: (tokens) => config.showInLibrary(tokens),
       },
       files,
       where,
