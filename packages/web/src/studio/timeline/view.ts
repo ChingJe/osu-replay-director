@@ -461,6 +461,30 @@ export function placeChildren(parent: HTMLElement, nodes: readonly Node[]): void
   }
 }
 
+/**
+ * The groups whose rows and member tracks are marked: the one whose row is hovered (`hot`), those
+ * whose clips are all selected, and those a drag in progress is moving clips of.
+ */
+export function groupsMarked(
+  entries: readonly TimelineRow[],
+  selected: readonly string[],
+  moving: ReadonlySet<string>,
+  hot: string | null,
+): Set<string> {
+  const on = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind !== 'group') continue;
+    if (
+      hot === entry.group.id ||
+      groupIsSelected(entry.clips, selected) ||
+      entry.clips.some((id) => moving.has(id))
+    ) {
+      on.add(entry.group.id);
+    }
+  }
+  return on;
+}
+
 /** The rows of the grid (the ruler and the marker lane first). */
 export function renderRows(model: ViewModel): HTMLElement[] {
   const width = laneWidth(model);
@@ -491,16 +515,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
   const entries = timelineRows(model.timeline, model.open);
   const linked = new Set(model.timeline.links.flatMap((link) => link.clips));
   // A group's headers and lanes are marked while its row is hovered, selected or moving.
-  const on = new Set(
-    entries.flatMap((entry) =>
-      entry.kind === 'group' &&
-      (model.hotGroup === entry.group.id ||
-        groupIsSelected(entry.clips, model.selection.clips) ||
-        entry.clips.some((id) => model.moving.has(id)))
-        ? [entry.group.id]
-        : [],
-    ),
-  );
+  const on = groupsMarked(entries, model.selection.clips, model.moving, model.hotGroup);
   const groupOn = (id: string): string => String(on.has(id));
   for (const entry of entries) {
     if (entry.kind === 'section') {

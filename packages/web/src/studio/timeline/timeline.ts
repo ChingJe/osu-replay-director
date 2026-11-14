@@ -40,6 +40,7 @@ import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
+import { timelineRows } from './model.ts';
 import type { MenuHost } from './menus.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
@@ -53,6 +54,7 @@ import type { WaveLayer } from './wave/wave-layer.ts';
 import type { createWaveformStore } from './wave/wave-store.ts';
 import {
   HEAD_W,
+  groupsMarked,
   keepRows,
   laneWidth,
   placeChildren,
@@ -227,11 +229,20 @@ export class StudioTimeline {
     );
   }
 
-  /** Marks the group whose row is under the pointer (not while a drag goes on: it would redraw under it). */
+  /**
+   * Marks the group whose row is under the pointer (not while a drag goes on). The rows are only
+   * given another attribute: drawing them again would take them out from under the pointer.
+   */
   private setHotGroup(group: string | null): void {
     if (group === this.hotGroup || this.drag !== null) return;
     this.hotGroup = group;
-    this.render();
+    const { state } = this.config;
+    const entries = timelineRows(state.timeline, this.keys.open);
+    const on = groupsMarked(entries, state.selected.clips, this.movingClips(), group);
+    for (const node of this.grid.querySelectorAll<HTMLElement>('[data-group-on]')) {
+      const id = node.dataset.row === 'group' ? node.dataset.id : node.dataset.groupOf;
+      if (id) node.dataset.groupOn = String(on.has(id));
+    }
   }
 
   // ---- State of the view ----------------------------------------------------------------
