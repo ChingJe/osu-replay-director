@@ -87,7 +87,7 @@
     "VideoProblem The video file is damaged (the box \"stts\" does not fit).",
     "VideoProblem The video file is damaged (it has no minf box).",
     "ok {\"type\":\"mp4\",\"codec\":\"h264\",\"codecString\":\"avc1.64001f\",\"width\":64,\"height\":48,\"durationMs\":55968,\"frames\":4,\"keyFrames\":1,\"audio\":null}",
-    "VideoProblem The video has more than 10368000 frames.",
+    "VideoProblem The video has more than 5184000 frames.",
     "ok {\"type\":\"mp4\",\"codec\":\"h264\",\"codecString\":\"avc1.64001f\",\"width\":64,\"height\":85,\"durationMs\":160,\"frames\":4,\"keyFrames\":1,\"audio\":null}",
     "VideoProblem The video file is damaged (it has no mdhd box).",
     "VideoProblem The video file is damaged (the box \"stss\" does not fit).",
