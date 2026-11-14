@@ -7,7 +7,7 @@
 // keeps its changes. Screenshots go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp } from './launch.ts';
+import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedProjectWhen } from './saved.ts';
@@ -257,6 +257,36 @@ describe('the versions of a play', () => {
     // Renaming is no edit: the file's time is the one it had, so the last edited version is the same.
     expect(after.modifiedAt).toBe(before.modifiedAt);
     expect((await listed())[0]!.id).toBe(secondId);
+  });
+
+  it('keeps the time of a version when only a measure of its sound is written on opening it', async () => {
+    await switchTo(secondId, `${title} 2`);
+    // A version whose file has no measure of the loudness yet (made by a build that did not keep it).
+    const stored = await fileOf(firstId);
+    await invoke(page, 'projects.save', {
+      id: firstId,
+      meta: stored.meta,
+      project: { ...(stored.project as object), loudness: null },
+      create: false,
+    });
+    const before = (await listed()).find((entry) => entry.id === firstId)!;
+    expect((await fileOf(firstId)).project).toMatchObject({ loudness: null });
+    await switchTo(firstId, 'Rough cut');
+    // The preview measures the mix once the version is open, and the page writes the measure.
+    const measured = await until(
+      async () => {
+        await page.evaluate(() => window.__ordTestFlush?.());
+        return (await fileOf(firstId)).project as { loudness: unknown };
+      },
+      (project) => project.loudness !== null,
+      { timeoutMs: 30_000 },
+    );
+    expect(measured.loudness).not.toBeNull();
+    // Measuring is no edit: the file's time is the one it had.
+    expect((await listed()).find((entry) => entry.id === firstId)!.modifiedAt).toBe(
+      before.modifiedAt,
+    );
+    await switchTo(secondId, `${title} 2`);
   });
 
   it('does not stack a second dialog when the key comes twice before the first has opened', async () => {

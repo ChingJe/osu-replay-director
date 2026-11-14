@@ -178,7 +178,7 @@ export class ProjectHost {
       state: () => this.current,
       facts: () => this.facts,
       metaOf: (project) => this.metaOf(project),
-      queueWrite: (state) => this.queueWrite(state),
+      queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.seeListing(listed),
       gone: (id) => this.markGone(id, writeStatusOf(id).unwritten),
@@ -424,7 +424,9 @@ export class ProjectHost {
         if (state.dragging || this.fitting) return;
         // A measure of the loudness is kept with a project that has a file; one that has none (a play
         // nobody edited) gets it with its first write, which takes the project as it is.
-        if (change === 'project' || (change === 'stored' && this.ident.hasFile)) this.write(state);
+        if (change === 'project') this.write(state, false);
+        // A measure is no edit: the file takes it, and keeps the time of the last edit.
+        else if (change === 'stored' && this.ident.hasFile) this.write(state, true);
       });
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
@@ -509,18 +511,18 @@ export class ProjectHost {
   }
 
   /** Writes the project, a moment from now, unless a file operation is under way (it does that after). */
-  private write(state: StudioState): void {
-    if (this.ops.deferWrite()) return;
-    this.queueWrite(state);
+  private write(state: StudioState, keepTime = false): void {
+    if (this.ops.deferWrite(keepTime)) return;
+    this.queueWrite(state, keepTime);
   }
 
-  private queueWrite(state: StudioState): void {
+  private queueWrite(state: StudioState, keepTime = false): void {
     this.orphaned = false;
     // The first write makes the version: its id, name and time are fixed from here on.
     this.ident.id ??= newProjectId();
     const meta = this.metaOf(state.committed);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
-    saveProject(this.ident.id, meta, state.committed, !this.ident.hasFile);
+    saveProject(this.ident.id, meta, state.committed, !this.ident.hasFile, keepTime);
   }
 }

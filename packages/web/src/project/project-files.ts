@@ -26,6 +26,8 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
+  /** Every change waiting is no edit of the user's (see `projects.save`). */
+  readonly keepTime: boolean;
 }
 
 /** Projects not written yet, by id (the latest change of each). */
@@ -118,7 +120,13 @@ function hasBridge(): boolean {
  * written with.
  */
 async function send(id: string, entry: Pending): Promise<ProjectMeta> {
-  const request = { id, meta: entry.meta, project: entry.project, create: entry.create };
+  const request = {
+    id,
+    meta: entry.meta,
+    project: entry.project,
+    create: entry.create,
+    keepTime: entry.keepTime,
+  };
   try {
     await call('projects.save', request);
     return entry.meta;
@@ -267,13 +275,16 @@ async function writeAndKeep(): Promise<void> {
 /**
  * Keeps `project` (plain data) as the project `id`, described by `meta`: written within
  * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
- * project); a change that comes before that write has been made is still part of it.
+ * project); a change that comes before that write has been made is still part of it. `keepTime`:
+ * the change is no edit of the user's, so the file keeps the time it was saved last, unless an
+ * edit is waiting with it.
  */
 export function saveProject(
   id: string,
   meta: ProjectMeta,
   project: unknown,
   create: boolean,
+  keepTime = false,
 ): void {
   if (!hasBridge()) return;
   queued++;
@@ -282,6 +293,7 @@ export function saveProject(
     meta,
     project: JSON.parse(JSON.stringify(project)) as unknown,
     create: create || pending.get(id)?.create === true,
+    keepTime: keepTime && (pending.get(id)?.keepTime ?? true),
   });
   if (listeningOn !== window) {
     listeningOn = window;

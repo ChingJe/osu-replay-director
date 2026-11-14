@@ -367,6 +367,42 @@ describe('project files', () => {
     expect(latestVersion(await handlers['projects.list']({}), META.plays[0]!)?.id).toBe(copy.id);
   });
 
+  it('are not made the version a play opens with by a save that asks to keep the time', async () => {
+    const { handlers } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    await handlers['projects.save']({
+      id: idOf(2),
+      meta: { ...META, name: 'Newer' },
+      project: {},
+      create: true,
+    });
+    const { utimes } = await import('node:fs/promises');
+    const old = new Date(Date.now() - 100_000);
+    await utimes(path.join(root, 'projects', `${ID}.json`), old, old);
+    const before = await handlers['projects.list']({});
+    const oldTime = before.find((entry) => entry.id === ID)!.modifiedAt;
+    // A measure kept with the project is no edit: the content changes, the time does not.
+    await handlers['projects.save']({
+      id: ID,
+      meta: META,
+      project: { a: 2 },
+      create: false,
+      keepTime: true,
+    });
+    const kept = await handlers['projects.list']({});
+    expect(kept.find((entry) => entry.id === ID)!.modifiedAt).toBe(oldTime);
+    expect(latestVersion(kept, META.plays[0]!)?.id).toBe(idOf(2));
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
+      status: 'ok',
+      project: { a: 2 },
+    });
+    // An edit (no `keepTime`) is the last edit, as before.
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 3 }, create: false });
+    const edited = await handlers['projects.list']({});
+    expect(edited.find((entry) => entry.id === ID)!.modifiedAt).toBeGreaterThan(oldTime);
+    expect(latestVersion(edited, META.plays[0]!)?.id).toBe(ID);
+  });
+
   it('are not renamed to a name another version of the play has, a name that is none, or when absent', async () => {
     const { handlers, changes } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });

@@ -48,7 +48,7 @@ export interface VersionOpsHost {
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
   /** Writes the project as it is now (the host's write, whether or not an operation is under way). */
-  queueWrite(state: StudioState): void;
+  queueWrite(state: StudioState, keepTime: boolean): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
@@ -70,16 +70,27 @@ export class VersionOps {
   /** A file operation is under way: changes made meanwhile are written once it is over. */
   private operating = false;
   private missed = false;
+  /** Among what was missed there is an edit of the user's (not only a measure kept with the project). */
+  private missedEdit = false;
 
   constructor(host: VersionOpsHost) {
     this.h = host;
   }
 
   /** Whether the host is to hold back a write of the project (and be told when to make it). */
-  deferWrite(): boolean {
+  deferWrite(keepTime: boolean): boolean {
     if (!this.operating) return false;
     this.missed = true;
+    if (!keepTime) this.missedEdit = true;
     return true;
+  }
+
+  /** Writes what was missed, as the edit it holds, or as no edit when there was none. */
+  private writeMissed(state: StudioState): void {
+    const keepTime = !this.missedEdit;
+    this.missed = false;
+    this.missedEdit = false;
+    this.h.queueWrite(state, keepTime);
   }
 
   /** Whether an operation is under way. */
@@ -191,8 +202,7 @@ export class VersionOps {
       // until nothing more comes (the state is replaced in the same turn the last check is made).
       for (let round = 0; this.missed; round++) {
         if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
-        this.missed = false;
-        this.h.queueWrite(state);
+        this.writeMissed(state);
         await flushProjects();
       }
       const { project, origin } = projectOf(opened, this.h.rules(), facts, this.h.backgroundDim());
@@ -214,7 +224,6 @@ export class VersionOps {
   private endOperation(state: StudioState): void {
     this.operating = false;
     if (!this.missed) return;
-    this.missed = false;
-    this.h.queueWrite(state);
+    this.writeMissed(state);
   }
 }

@@ -100,10 +100,19 @@ export interface ProjectChannels {
    * `project`, at once and whole. With `create` the file must not be there yet (CONFLICT when the
    * id is taken, or when another version of the same play already has the name `meta.name`);
    * without it the file must be there (NOT_FOUND when it is not: the version was deleted
-   * meanwhile). WRITE_FAILED (or NO_SPACE) when the file cannot be written.
+   * meanwhile). WRITE_FAILED (or NO_SPACE) when the file cannot be written. With `keepTime` the
+   * file keeps the time it was saved last (a change that is no edit of the user's, such as a
+   * measure made of the sound, must not make the version the play opens with); it has no
+   * effect with `create`.
    */
   'projects.save': {
-    request: { id: string; meta: ProjectMeta; project: unknown; create: boolean };
+    request: {
+      id: string;
+      meta: ProjectMeta;
+      project: unknown;
+      create: boolean;
+      keepTime?: boolean;
+    };
     response: null;
   };
   /**

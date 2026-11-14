@@ -49,8 +49,14 @@ export class ProjectService {
   }
 
   /** Saves `project` as the project `id` (a new one with `create`, see `projects.save`); the project list is told. */
-  async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
-    await this.#store.save(checkedId(id), checkedMeta(meta), project, create);
+  async save(
+    id: string,
+    meta: ProjectMeta,
+    project: unknown,
+    create: boolean,
+    keepTime = false,
+  ): Promise<void> {
+    await this.#store.save(checkedId(id), checkedMeta(meta), project, create, keepTime);
     this.#options.onChange();
   }
 

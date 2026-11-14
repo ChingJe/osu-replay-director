@@ -262,9 +262,16 @@ export class ProjectStore {
    * the write are one step, however many saves are asked for). Without it the project must be
    * there: NOT_FOUND when it was deleted meanwhile; its name, play and creation time stay as the
    * file has them (another window may have renamed it), and the rest of `meta` and the project
-   * are replaced.
+   * are replaced. With `keepTime` (and no `create`) the file keeps the time it was saved last:
+   * the change is no edit of the user's, so it does not make the version the play opens with.
    */
-  async save(id: string, meta: ProjectMeta, project: unknown, create: boolean): Promise<void> {
+  async save(
+    id: string,
+    meta: ProjectMeta,
+    project: unknown,
+    create: boolean,
+    keepTime = false,
+  ): Promise<void> {
     if (Buffer.byteLength(projectFileText(id, meta, project), 'utf-8') > MAX_PROJECT_BYTES) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
@@ -285,7 +292,9 @@ export class ProjectStore {
         }
       }
       await mkdir(this.#folder(), { recursive: true });
+      const timeBefore = keepTime && !create ? await this.#modifiedMs(id) : null;
       await writeFileAtomic(this.#file(id), projectFileText(id, written, project));
+      if (timeBefore !== null) await this.#setModifiedMs(id, timeBefore);
     });
   }
 
@@ -359,11 +368,21 @@ export class ProjectStore {
         this.#file(id),
         `${headerLine(id, { ...meta, name: wanted })}\n${rest}`,
       );
-      // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
-      const time = (modifiedMs + 0.5) / 1000;
-      await utimes(this.#file(id), time, time);
+      await this.#setModifiedMs(id, modifiedMs);
     });
     return this.#summaryOf(id);
+  }
+
+  /** The time the file of `id` was saved last, in whole milliseconds (as listed). */
+  async #modifiedMs(id: string): Promise<number> {
+    return Math.floor((await stat(this.#file(id))).mtimeMs);
+  }
+
+  /** Gives the file of `id` the time `ms` (whole milliseconds, as listed) as the time it was saved last. */
+  async #setModifiedMs(id: string, ms: number): Promise<void> {
+    // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
+    const time = (ms + 0.5) / 1000;
+    await utimes(this.#file(id), time, time);
   }
 
   /**

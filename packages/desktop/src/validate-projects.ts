@@ -41,7 +41,9 @@ export const PROJECT_VALIDATORS: {
     isProjectId(value.id),
   'projects.setAside': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.save': (value) =>
-    hasExactKeys(value, ['id', 'meta', 'project', 'create']) &&
+    (hasExactKeys(value, ['id', 'meta', 'project', 'create']) ||
+      (hasExactKeys(value, ['id', 'meta', 'project', 'create', 'keepTime']) &&
+        typeof value.keepTime === 'boolean')) &&
     isProjectId(value.id) &&
     typeof value.create === 'boolean' &&
     isMeta(value.meta) &&

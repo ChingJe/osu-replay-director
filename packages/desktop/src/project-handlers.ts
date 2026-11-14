@@ -67,8 +67,8 @@ export function createProjectHandlers(
     'projects.list': () => projects.list(),
     'projects.get': ({ id, peek }) => projects.get(id, peek === true),
     'projects.setAside': async ({ id }) => ({ fileName: await projects.setAside(id) }),
-    'projects.save': async ({ id, meta, project, create }) => {
-      await projects.save(id, meta, project, create);
+    'projects.save': async ({ id, meta, project, create, keepTime }) => {
+      await projects.save(id, meta, project, create, keepTime === true);
       return null;
     },
     'projects.rename': ({ id, name }) => projects.rename(id, name),

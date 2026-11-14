@@ -44,7 +44,14 @@ const ID_B = 'bbbbbbbbbbbb';
 
 interface Call {
   channel: string;
-  request: { id: string; project?: unknown; meta?: ProjectMeta; create?: boolean; name?: string };
+  request: {
+    id: string;
+    project?: unknown;
+    meta?: ProjectMeta;
+    create?: boolean;
+    keepTime?: boolean;
+    name?: string;
+  };
 }
 
 /** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
@@ -200,6 +207,26 @@ describe('writing projects', () => {
     await vi.advanceTimersByTimeAsync(1100);
     expect(files.get(ID_A)).toEqual({ i: 20 });
     expect(saves(calls)).toHaveLength(3);
+  });
+
+  it('asks to keep the time of the file only while no edit is waiting with the changes', async () => {
+    const { calls } = page();
+    saveProject(ID_A, META, { x: 1 }, true);
+    await flushProjects();
+    // Changes that are no edit (a measure kept with the project) alone keep the time...
+    saveProject(ID_A, META, { x: 2 }, false, true);
+    saveProject(ID_A, META, { x: 3 }, false, true);
+    await flushProjects();
+    expect(saves(calls).at(-1)!.request.keepTime).toBe(true);
+    // ...an edit among them, in either order, does not.
+    saveProject(ID_A, META, { x: 4 }, false, true);
+    saveProject(ID_A, META, { x: 5 }, false);
+    await flushProjects();
+    expect(saves(calls).at(-1)!.request.keepTime).toBe(false);
+    saveProject(ID_A, META, { x: 6 }, false);
+    saveProject(ID_A, META, { x: 7 }, false, true);
+    await flushProjects();
+    expect(saves(calls).at(-1)!.request.keepTime).toBe(false);
   });
 
   it('writes what is waiting at once on a flush, and when the page is hidden', async () => {
