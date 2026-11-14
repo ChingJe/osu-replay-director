@@ -173,6 +173,8 @@ describe('the checks of the media requests', () => {
       { tracks: [1, 1], mix: false },
       { tracks: [0] },
       { tracks: [0], mix: 'yes' },
+      { tracks: [0], mix: true },
+      { tracks: [], mix: true },
     ]) {
       expect(isValidRequest('media.import', { items: [{ ...item, sounds }] })).toBe(false);
     }

@@ -37,7 +37,9 @@ interface FakeBitmap {
 }
 
 /** A `SourceFrames` over the fake decoder, whose bitmaps say which frame they are and how they were asked for. */
-async function open(options: { budget?: number; unsupported?: string | null } = {}) {
+async function open(
+  options: { budget?: number; unsupported?: string | null; bitmapDelay?: number } = {},
+) {
   const codec = fakeCodec();
   const made: { bitmap: FakeBitmap; resize: unknown }[] = [];
   const backend: VideoBackend = {
@@ -49,6 +51,7 @@ async function open(options: { budget?: number; unsupported?: string | null } = 
     },
   };
   const makeBitmap: MakeBitmap = async (frame, resize) => {
+    if (options.bitmapDelay !== undefined) await sleep(options.bitmapDelay);
     const bitmap: FakeBitmap = {
       label: frame.timestamp,
       width: 16,
@@ -184,6 +187,30 @@ describe('SourceFrames', () => {
     expect(made[0]!.bitmap.closed).toBe(true);
     frames.close();
     expect(made.every(({ bitmap }) => bitmap.closed)).toBe(true);
+  });
+
+  it('stops every request that is waiting when it is closed, not only the last', async () => {
+    const { frames } = await open();
+    const asked = [frames.keyFrameAt(0, 32), frames.keyFrameAt(200, 32), frames.keyFrameAt(400, 32)];
+    frames.close();
+    const settled = await Promise.allSettled(asked);
+    expect(settled.map((s) => s.status)).toEqual(['rejected', 'rejected', 'rejected']);
+    for (const one of settled) {
+      expect((one as PromiseRejectedResult).reason).toBeInstanceOf(SourceFrameCancelled);
+    }
+  });
+
+  it('closes a bitmap that was made for a decode that then stopped', async () => {
+    const { frames, made } = await open({ bitmapDelay: 30 });
+    const first = frames.exactAt(0);
+    await sleep(10);
+    const second = frames.exactAt(400);
+    await expect(first).rejects.toBeInstanceOf(SourceFrameCancelled);
+    await second;
+    await sleep(60);
+    expect(made[0]!.bitmap.closed).toBe(true);
+    expect(made.slice(1).some(({ bitmap }) => !bitmap.closed)).toBe(true);
+    frames.close();
   });
 
   it('refuses what is asked after it is closed', async () => {

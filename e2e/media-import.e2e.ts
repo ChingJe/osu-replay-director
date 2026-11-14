@@ -215,6 +215,16 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await listed('three-b.mkv');
       expect((await library()).get('three-b.mkv')!.sounds).toEqual({ tracks: [1, 2], mix: true });
 
+      // Mix asked for and then down to one track: the choice is that one track, not mixed.
+      await openImportPanel(launched, [make('three-d.mkv', 4)]);
+      await page.locator(`${PANEL} [data-sound="mix"]`).check();
+      await page.locator(`${PANEL} [data-sound="track-0"]`).uncheck();
+      await page.locator(`${PANEL} [data-sound="track-1"]`).uncheck();
+      expect(await page.locator(`${PANEL} [data-sound="mix"]`).isDisabled()).toBe(true);
+      await confirmImportPanel(page);
+      await listed('three-d.mkv');
+      expect((await library()).get('three-d.mkv')!.sounds).toEqual({ tracks: [2], mix: false });
+
       // Nothing checked: no sound.
       await openImportPanel(launched, [make('three-c.mkv', 3)]);
       for (const n of [0, 1, 2]) await page.locator(`${PANEL} [data-sound="track-${n}"]`).uncheck();

@@ -136,14 +136,22 @@ export function soundsBlock(
   // One checkbox for each track; the checked ones come with the video, each as a clip of its own
   // or, when asked, mixed into one. Nothing checked: no sound.
   const picked = new Set(choice.sounds.tracks);
-  const apply = (mix: boolean): void => {
-    choice.sounds = { tracks: [...picked].sort((a, b) => a - b), mix };
+  // What the checkbox says is kept while fewer than two are checked; the choice mixes only two or more.
+  let wantMix = choice.sounds.mix;
+  const apply = (): void => {
+    choice.sounds = {
+      tracks: [...picked].sort((a, b) => a - b),
+      mix: wantMix && picked.size >= 2,
+    };
     change();
   };
   const mix = el('input', { attrs: { type: 'checkbox', 'data-sound': 'mix' } });
   mix.checked = choice.sounds.mix;
   mix.disabled = picked.size < 2;
-  mix.addEventListener('change', () => apply(mix.checked));
+  mix.addEventListener('change', () => {
+    wantMix = mix.checked;
+    apply();
+  });
   const boxes = tracks.map((track) => {
     const box = el('input', {
       attrs: { type: 'checkbox', 'data-sound': `track-${track.index}` },
@@ -152,7 +160,7 @@ export function soundsBlock(
     box.addEventListener('change', () => {
       if (box.checked) picked.add(track.index);
       else picked.delete(track.index);
-      apply(choice.sounds.mix);
+      apply();
     });
     // Laid out as the track rows are, with the box in front.
     return el('label', { class: 'ip-track', attrs: { 'data-track': String(track.index) } }, [

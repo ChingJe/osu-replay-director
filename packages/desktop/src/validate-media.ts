@@ -17,6 +17,8 @@ function isSoundChoice(value: unknown): boolean {
   if (!hasExactKeys(value, ['tracks', 'mix']) || typeof value.mix !== 'boolean') return false;
   const { tracks } = value;
   if (!Array.isArray(tracks) || tracks.length > MEDIA_LIMITS.soundTracks) return false;
+  // A mix is of two tracks or more.
+  if (value.mix && tracks.length < 2) return false;
   // Ascending, so that each track is named once.
   return tracks.every(
     (track, place) =>

@@ -105,6 +105,9 @@ class Lane {
   private decoder: TrackDecoder | null = null;
   private sink: ((index: number, frame: DecodedFrame) => void) | null = null;
   private tail: Promise<unknown> = Promise.resolve();
+  /** The requests not finished, so that closing stops every one of them. */
+  private readonly live = new Set<AbortController>();
+  /** The latest request, which a superseding one stops. */
   private controller: AbortController | null = null;
   private closed = false;
   /** The frame this lane handed out last: never forgotten while it may be on screen. */
@@ -141,6 +144,7 @@ class Lane {
     if (options.supersede) this.controller?.abort(new SourceFrameCancelled());
     const own = new AbortController();
     this.controller = own;
+    this.live.add(own);
     const outside = options.signal;
     const stop = (): void => own.abort(outside?.reason ?? new SourceFrameCancelled());
     if (outside?.aborted) stop();
@@ -153,7 +157,10 @@ class Lane {
       () => undefined,
       () => undefined,
     );
-    return result.finally(() => outside?.removeEventListener('abort', stop));
+    return result.finally(() => {
+      outside?.removeEventListener('abort', stop);
+      this.live.delete(own);
+    });
   }
 
   /** Decodes frame `index` and makes its bitmap. */
@@ -171,7 +178,16 @@ class Lane {
       made = this.source.makeBitmap(frame, resize).finally(() => frame.close());
     };
     try {
-      await this.track.decode(index, 1, signal);
+      try {
+        await this.track.decode(index, 1, signal);
+      } catch (error) {
+        // A bitmap made before the decode failed is nobody's: it is closed here.
+        (made as Promise<ImageBitmap> | null)?.then(
+          (bitmap) => bitmap.close(),
+          () => undefined,
+        );
+        throw error;
+      }
       if (made === null) throw new Error(`Frame ${index} of the video was not decoded.`);
       const bitmap = await (made as Promise<ImageBitmap>);
       if (signal.aborted) {
@@ -186,7 +202,7 @@ class Lane {
 
   close(): void {
     this.closed = true;
-    this.controller?.abort(new SourceFrameCancelled());
+    for (const controller of this.live) controller.abort(new SourceFrameCancelled());
     this.decoder?.close();
     this.decoder = null;
   }
