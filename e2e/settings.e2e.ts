@@ -528,6 +528,26 @@ describe('the settings screen', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
   });
 
+  it('chooses the music under the intro cards for new projects, and has no card transitions row', async () => {
+    const row = '[data-setting="intro-music"]';
+    await page.locator(row).scrollIntoViewIfNeeded();
+    expect(await page.textContent(row)).toContain('New projects only');
+    expect(await page.textContent(row)).toContain('Media › Project');
+    const music = async (): Promise<string> =>
+      ((await stored()).export as { timeline: { intro: { music: string } } }).timeline.intro.music;
+    expect(await music()).toBe('none');
+    await page.click(`${row} [data-segmented="intro-music"] [data-value="preview"]`);
+    expect(await music()).toBe('preview');
+    // Card transitions are made on the time line (the Transitions tab), not in the settings.
+    expect(await page.locator('[data-setting="card-transition"]').count()).toBe(0);
+    expect(await page.textContent('.settings__page')).not.toContain(
+      'Card transitions',
+    );
+    await shot('settings-intro-music.png');
+    await page.click(`${row} [data-segmented="intro-music"] [data-value="none"]`);
+    expect(await music()).toBe('none');
+  });
+
   it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
     await openSettings('shortcuts');
     expect(await keyOf('player.toggleHud')).toBe('H');
