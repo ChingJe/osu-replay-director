@@ -376,7 +376,7 @@ export class PointerRouter {
       clips = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
       state.select({ clips });
       if (!clips.includes(id)) return;
-    } else if (current.includes(id) && edge === undefined) {
+    } else if (current.includes(id) && current.length > 1 && edge === undefined) {
       clips = [...current];
     } else {
       clips = [id];
