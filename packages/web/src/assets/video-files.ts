@@ -33,7 +33,16 @@ const THUMBNAIL_TIMEOUT = 10_000;
 const thumbnails = new Map<string, Promise<HTMLCanvasElement | null>>();
 
 // A linked file's key stays when its original is replaced: its thumbnail is made again.
-onAssetContentChanged((key) => thumbnails.delete(key));
+onAssetContentChanged((key) => {
+  thumbnails.delete(key);
+  failedUntil.delete(key);
+});
+
+/** How long a video whose thumbnail failed is left alone before it is tried again, ms. */
+const FAILURE_MEMORY = 60_000;
+
+/** When each video whose thumbnail failed may be tried again (the time of `Date.now()`). */
+const failedUntil = new Map<string, number>();
 
 /** The thumbnails are made one at a time, so that a long list does not open every video at once. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -41,6 +50,9 @@ let queue: Promise<unknown> = Promise.resolve();
 /** The thumbnail of the video `sha256` (kept once per page), upright; null when it cannot be decoded. */
 function thumbnailOf(sha256: string): Promise<HTMLCanvasElement | null> {
   let pending = thumbnails.get(sha256);
+  if (pending === undefined && (failedUntil.get(sha256) ?? 0) > Date.now()) {
+    return Promise.resolve(null);
+  }
   if (pending === undefined) {
     const make = async (): Promise<HTMLCanvasElement | null> => {
       const timer = new AbortController();
@@ -59,9 +71,12 @@ function thumbnailOf(sha256: string): Promise<HTMLCanvasElement | null> {
         const work = (async () => {
           const opened = await SourceFrames.open(sha256);
           if (typeof opened === 'string') return null;
+          // The time ran out while it was opening: nobody waits for it, and it is closed here.
+          if (limit.aborted) {
+            opened.close();
+            return null;
+          }
           frames = opened;
-          // The time ran out while it was opening: nobody waits for it.
-          if (limit.aborted) return null;
           const frame = await opened.keyFrameAt(
             Math.min(opened.durationMs * 0.3, THUMBNAIL_AT_MAX),
             THUMBNAIL_HEIGHT,
@@ -79,8 +94,12 @@ function thumbnailOf(sha256: string): Promise<HTMLCanvasElement | null> {
       }
     };
     const own: Promise<HTMLCanvasElement | null> = queue.then(make).catch(() => {
-      // A failure is not kept: the next request for this video tries again.
-      if (thumbnails.get(sha256) === own) thumbnails.delete(sha256);
+      // A failure is remembered for a while, not for good: a video that stalls would cost the
+      // queue its whole time limit again at every redraw of the list.
+      if (thumbnails.get(sha256) === own) {
+        thumbnails.delete(sha256);
+        failedUntil.set(sha256, Date.now() + FAILURE_MEMORY);
+      }
       return null;
     });
     pending = own;

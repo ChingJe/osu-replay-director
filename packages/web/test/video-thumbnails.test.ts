@@ -10,6 +10,8 @@ const frames = vi.hoisted(() => ({
   closed: [] as string[],
   fails: new Set<string>(),
   stalls: new Set<string>(),
+  /** Videos whose opening takes this long, ms. */
+  slowOpen: new Map<string, number>(),
 }));
 
 vi.mock('../src/render/media/video-clip.ts', () => ({ BROWSER_VIDEO_BACKEND: {} }));
@@ -17,20 +19,24 @@ vi.mock('../src/render/media/source-frames.ts', () => ({
   openVideo: async () => 'unused',
   paintFrame: () => undefined,
   SourceFrames: {
-    open: async (key: string) => ({
-      durationMs: 1000,
-      keyFrameAt: (_ms: number, _height: number, request: { signal?: AbortSignal }) => {
-        frames.log.push(key);
-        if (frames.stalls.has(key)) {
-          return new Promise((_, reject) =>
-            request.signal?.addEventListener('abort', () => reject(request.signal?.reason)),
-          );
-        }
-        if (frames.fails.has(key)) return Promise.reject(new Error('decode failed'));
-        return Promise.resolve({});
-      },
-      close: () => frames.closed.push(key),
-    }),
+    open: async (key: string) => {
+      const wait = frames.slowOpen.get(key);
+      if (wait !== undefined) await new Promise((resolve) => setTimeout(resolve, wait));
+      return {
+        durationMs: 1000,
+        keyFrameAt: (_ms: number, _height: number, request: { signal?: AbortSignal }) => {
+          frames.log.push(key);
+          if (frames.stalls.has(key)) {
+            return new Promise((_, reject) =>
+              request.signal?.addEventListener('abort', () => reject(request.signal?.reason)),
+            );
+          }
+          if (frames.fails.has(key)) return Promise.reject(new Error('decode failed'));
+          return Promise.resolve({});
+        },
+        close: () => frames.closed.push(key),
+      };
+    },
   },
 }));
 
@@ -61,6 +67,7 @@ afterEach(() => {
   frames.closed.length = 0;
   frames.fails.clear();
   frames.stalls.clear();
+  frames.slowOpen.clear();
 });
 
 describe('video thumbnails', () => {
@@ -76,12 +83,28 @@ describe('video thumbnails', () => {
     expect(frames.closed).toEqual(['stalled', 'behind']);
   });
 
-  it('try a failed video again on the next request, and keep a good one', async () => {
+  it('close a video that was still opening when the time ran out', async () => {
+    frames.slowOpen.set('slow', 15_000);
+    const slow = videoThumbnail('slow') as unknown as FakeCanvas;
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(slow.dataset.thumb).toBe('failed');
+    expect(frames.closed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(frames.closed).toEqual(['slow']);
+    expect(frames.log).toEqual([]);
+  });
+
+  it('leave a failed video alone for a minute, then try it again, and keep a good one', async () => {
     frames.fails.add('flaky');
     const first = videoThumbnail('flaky') as unknown as FakeCanvas;
     await vi.advanceTimersByTimeAsync(0);
     expect(first.dataset.thumb).toBe('failed');
     frames.fails.clear();
+    const soon = videoThumbnail('flaky') as unknown as FakeCanvas;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(soon.dataset.thumb).toBe('failed');
+    expect(frames.log).toEqual(['flaky']);
+    await vi.advanceTimersByTimeAsync(61_000);
     const again = videoThumbnail('flaky') as unknown as FakeCanvas;
     await vi.advanceTimersByTimeAsync(0);
     expect(again.dataset.thumb).toBe('ready');
