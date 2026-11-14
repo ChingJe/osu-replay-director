@@ -191,7 +191,11 @@ describe('SourceFrames', () => {
 
   it('stops every request that is waiting when it is closed, not only the last', async () => {
     const { frames } = await open();
-    const asked = [frames.keyFrameAt(0, 32), frames.keyFrameAt(200, 32), frames.keyFrameAt(400, 32)];
+    const asked = [
+      frames.keyFrameAt(0, 32),
+      frames.keyFrameAt(200, 32),
+      frames.keyFrameAt(400, 32),
+    ];
     frames.close();
     const settled = await Promise.allSettled(asked);
     expect(settled.map((s) => s.status)).toEqual(['rejected', 'rejected', 'rejected']);
