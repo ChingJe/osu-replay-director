@@ -553,6 +553,9 @@ describe('a file that is gone', () => {
       .flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
+    // The playhead on the clip (a picture put on the timeline lasts 5 s from where it was put).
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, made.start + 500), ruler.y + ruler.height / 2);
     const shown = (await savedProject(page)).project.layout.elements.find((e) =>
       e.id.startsWith('custom-'),
     )!.options.file as string;

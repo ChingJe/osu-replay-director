@@ -10,10 +10,11 @@ import type { ElementType, VideoLayout, VideoScene } from '@ord/core';
 import {
   EDIT_LIMITS,
   PROJECT_MEDIA,
+  applyEdit,
   projectMediaLane,
   reconcileElementClips,
 } from '@ord/core/edit';
-import type { PlaceParams, ProjectMedia } from '@ord/core/edit';
+import type { EditTimeline, PlaceParams, ProjectMedia } from '@ord/core/edit';
 import { assetType } from '../assets/asset-catalogue.ts';
 import {
   addBuiltin,
@@ -105,6 +106,46 @@ function itemName(item: Exclude<LibraryItem, { kind: 'file' | 'project' }>): str
     case 'custom':
       return ELEMENT_TYPE_INFO[item.type].name;
   }
+}
+
+/** Puts the element clip `elementId` on the track of `drop` at its time, and drops the track it was made on if now empty. */
+function dropElementClip(
+  state: StudioState,
+  timeline: EditTimeline,
+  layout: VideoLayout,
+  elementId: string,
+  drop: DropTarget,
+): EditTimeline | string {
+  const found = timeline.video.flatMap((track) =>
+    track.clips.flatMap((clip) =>
+      clip.kind === 'element' && clip.elementId === elementId ? [{ clip, track }] : [],
+    ),
+  );
+  const made = found.at(-1);
+  if (made === undefined) return timeline;
+  const moved = applyEdit(
+    timeline,
+    layout,
+    {
+      op: 'move',
+      clips: [made.clip.id],
+      delta: drop.at - made.clip.start,
+      toTrack: drop.track,
+      alone: false,
+    },
+    state.editContext(),
+  );
+  if (!moved.ok) return moved.reason;
+  const emptied =
+    moved.timeline.video.find((track) => track.id === made.track.id)?.clips.length === 0;
+  if (!emptied || made.track.id === drop.track) return moved.timeline;
+  const removed = applyEdit(
+    moved.timeline,
+    layout,
+    { op: 'removeTrack', track: made.track.id },
+    state.editContext(),
+  );
+  return removed.ok ? removed.timeline : removed.reason;
 }
 
 export interface AddOptions {
@@ -230,12 +271,18 @@ function addElement(
   const base = state.committed;
   const added = withElement(base.layout, item, options.scene);
   if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
-  const timeline = reconcileElementClips(
+  let timeline = reconcileElementClips(
     base.timeline,
     added.layout,
     base.layout,
     state.editContext().facts.appears,
   );
+  if (options.drop !== null) {
+    const dropped = dropElementClip(state, timeline, added.layout, added.id, options.drop);
+    // A drop that cannot be made leaves the clip where the rules put it.
+    if (typeof dropped === 'string') state.say(`${dropped}; the clip was added over the play`);
+    else timeline = dropped;
+  }
   const element = added.layout.elements.find((entry) => entry.id === added.id);
   state.commit(
     { layout: added.layout, timeline },

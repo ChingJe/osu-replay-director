@@ -536,6 +536,31 @@ describe('adding a library file to the time line', () => {
     expect(state.project.media.map((asset) => asset.sha256)).toEqual([OTHER, PICTURE]);
   });
 
+  it('puts an element dropped on a track on that track at the time it was dropped, as one step', async () => {
+    const state = newState(project(), FACTS);
+    state.edit({
+      op: 'addTrack',
+      kind: 'video',
+      index: state.timeline.video.length,
+      group: null,
+    });
+    const track = state.timeline.video.at(-1)!;
+    const before = state.undoLabel;
+    await addAndReport(
+      state,
+      { kind: 'custom', type: 'text' },
+      { ...OPTIONS, drop: { track: track.id, at: 4000 } },
+      () => {},
+    );
+    const dropped = state.timeline.video.find((entry) => entry.id === track.id)!;
+    expect(dropped.clips).toHaveLength(1);
+    expect(dropped.clips[0]!.start).toBeCloseTo(4000, 0);
+    // The track the element was first put on is gone with the move; one undo takes it all back.
+    expect(state.undo()).not.toBeNull();
+    expect(state.layout.elements.some((e) => e.id.startsWith('custom-'))).toBe(false);
+    expect(state.undoLabel).toBe(before);
+  });
+
   it('does not list an element that is no file', async () => {
     const state = newState(project(), FACTS);
     await addAndReport(state, { kind: 'custom', type: 'text' }, OPTIONS, () => {});
