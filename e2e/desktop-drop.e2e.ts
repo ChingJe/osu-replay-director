@@ -290,9 +290,9 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     };
     const first = await elementOf('wide.png');
     // The longer side is a third of the picture's, the box is centred on the drop.
-    expect(first.rect).toMatchObject({ width: 640, height: 320 });
-    expect(Math.abs(first.rect.x - 640)).toBeLessThanOrEqual(2);
-    expect(Math.abs(first.rect.y - 380)).toBeLessThanOrEqual(2);
+    expect(first.rect!).toMatchObject({ width: 640, height: 320 });
+    expect(Math.abs(first.rect!.x - 640)).toBeLessThanOrEqual(2);
+    expect(Math.abs(first.rect!.y - 380)).toBeLessThanOrEqual(2);
     const placed = newClips(before, await savedTimeline(page));
     expect(placed).toHaveLength(1);
     expect((placed[0]!.clip as ElementClip).duration).toBe(5000);
@@ -309,7 +309,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     await savedWhen(page, (t) => newClips(again, t).length >= 2);
     const { project } = await savedProject(page);
     const files = project.layout.elements.filter((element) => element.options.file !== undefined);
-    const rects = files.slice(-2).map((element) => element.rect);
+    const rects = files.slice(-2).map((element) => element.rect!);
     expect(rects.map(({ width, height }) => [width, height])).toEqual([
       [640, 320],
       [320, 640],
