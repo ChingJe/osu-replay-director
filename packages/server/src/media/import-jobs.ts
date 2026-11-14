@@ -261,7 +261,7 @@ export class ImportJobs {
       if (kept.length !== request.sounds.tracks.length && request.copyOf === undefined) {
         throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
       }
-      request.sounds = { tracks: kept, mix: request.sounds.mix };
+      request.sounds = { tracks: kept, mix: request.sounds.mix && kept.length >= 2 };
     }
     if (judgement.outcome === 'blocked') {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));
