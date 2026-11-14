@@ -147,16 +147,16 @@ describeWithLocalData('a video with two sound tracks', [LOCAL_FILES.mediaSampleM
     expect(first!.channels).toBe(2);
     expect(second!.channels).toBe(1);
     expect(first!.hash).not.toBe(second!.hash);
-    // The plan: a cue for the first track (twice), one for the second (twice), in the clips' places.
+    // The plan: a cue for the first track (twice), one for the second (twice), each at the start of its clip.
     const cues = (seen.plan as { media: { at: number; sample: string }[] }).media.map((cue) => [
       cue.at,
       cue.sample.endsWith('#1') ? 1 : 0,
     ]);
     expect(cues.sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!)).toEqual([
-      [expect.any(Number), 0],
-      [expect.any(Number), 1],
-      [expect.any(Number), 0],
-      [expect.any(Number), 1],
+      [0, 0],
+      [1000, 1],
+      [2000, 0],
+      [2000, 1],
     ]);
 
     // Each track has a waveform of its own: the stereo 440 Hz and the mono 880 Hz tracks differ in length of window and level.
