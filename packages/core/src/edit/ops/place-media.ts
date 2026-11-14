@@ -12,15 +12,17 @@
  *   after the last one. A new track is never put in a group.
  *
  * The pictures of an item go together, and so do the clips of each of its sound tracks (so each
- * sound track of a video has a track of its own). Placing is one step: the new tracks and the
- * clips arrive together; the clips of one item are linked.
+ * sound track of a video has a track of its own). Several files in a row are one item whose files
+ * follow each other: their pictures go together on one track, and so do the clips of each of
+ * their sound tracks. Placing is one step: the new tracks and the clips arrive together; the
+ * clips of one file are linked to each other.
  */
 
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { elementCategory } from '../element-tracks.ts';
 import { fileMediaClips } from '../file-media.ts';
-import type { MediaItem, PlaceNotes } from '../file-media.ts';
+import type { FileItem, MediaItem, PlaceNotes } from '../file-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS } from '../limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { STRUCTURE_IDS } from '../structure-tracks.ts';
@@ -160,6 +162,8 @@ function sortOf(draft: Draft, clip: NewClip): MediaSort {
 interface PlaceGroup {
   readonly lane: 'video' | 'audio';
   readonly clips: readonly NewClip[];
+  /** Which file of the item each clip is of (always 0 but for a row of files). */
+  readonly owners: readonly number[];
   /** The sound track of a sound group (from 0); null for pictures. */
   readonly stream: number | null;
 }
@@ -207,52 +211,96 @@ function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
   return track;
 }
 
-/** The groups of the clips an item makes, pictures first; a file's clips are cut at the longest video. */
+/** What an item is placed as: the groups of its clips, and which lane the item is dropped as. */
+interface Made {
+  groups: PlaceGroup[];
+  primary: 'video' | 'audio';
+  trimmedAtMax: boolean;
+}
+
+/**
+ * The groups of the clips of `files` laid one after another from `at`: all the pictures, and the
+ * clips of each sound track. A file's clips end by the longest video at the latest; a file after
+ * that is left out (the first has to fit).
+ */
+function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made {
+  const video: { clips: NewClip[]; owners: number[] } = { clips: [], owners: [] };
+  const audio: { clips: NewClip[]; owners: number[]; stream: number }[] = [];
+  let cursor = at;
+  let trimmedAtMax = false;
+  files.forEach((file, owner) => {
+    if (file.kind === 'sound' && file.sounds.length === 0)
+      refuse('That file has no sound track to play');
+    const room = MAX_VIDEO_MS - cursor;
+    if (room < MIN_CLIP_MS) {
+      if (owner === 0) refuse('A video is at most 6 hours long, and there is no room left there');
+      trimmedAtMax = true;
+      return;
+    }
+    const duration = Math.max(MIN_CLIP_MS, Math.min(file.duration, room));
+    const made = fileMediaClips({ ...file, duration }, draft.layout, cursor);
+    if (made === null) refuse('The layout has no such element');
+    for (const clip of made.video) {
+      video.clips.push(clip);
+      video.owners.push(owner);
+    }
+    made.audio.forEach((clips, n) => {
+      const group = (audio[n] ??= { clips: [], owners: [], stream: file.sounds[n]!.stream });
+      for (const clip of clips) {
+        group.clips.push(clip);
+        group.owners.push(owner);
+      }
+    });
+    if (duration < file.duration) trimmedAtMax = true;
+    cursor += duration;
+  });
+  const groups: PlaceGroup[] = [];
+  if (video.clips.length > 0) groups.push({ lane: 'video', stream: null, ...video });
+  for (const group of audio) groups.push({ lane: 'audio', ...group });
+  return {
+    groups,
+    primary: files.some((file) => file.kind !== 'sound') ? 'video' : 'audio',
+    trimmedAtMax,
+  };
+}
+
+/** The groups of the clips an item makes, pictures first. */
 function groupsOf(
   draft: Draft,
   edit: { item: MediaItem; params: Readonly<ProjectMediaParams> },
   at: number,
-): { groups: PlaceGroup[]; primary: 'video' | 'audio'; trimmedAtMax: boolean } | null {
+): Made | null {
   const { item } = edit;
-  if (item.kind === 'project') {
-    const made = projectMediaClips(
-      item.item,
-      draft.tl,
-      draft.layout,
-      draft.ctx.facts,
-      edit.params,
-      at,
-    );
-    if (made === null) return null;
-    const groups: PlaceGroup[] = [];
-    if (made.video.length > 0) groups.push({ lane: 'video', clips: made.video, stream: null });
-    if (made.audio.length > 0) groups.push({ lane: 'audio', clips: made.audio, stream: null });
-    return { groups, primary: projectMediaLane(item.item), trimmedAtMax: false };
+  if (item.kind === 'row') {
+    if (item.items.length === 0) refuse('There is no file to place');
+    return fileGroups(draft, item.items, at);
   }
-  if (item.kind === 'sound' && item.sounds.length === 0)
-    refuse('That file has no sound track to play');
-  // A file's clips end by the longest video at the latest.
-  const room = MAX_VIDEO_MS - at;
-  if (room < MIN_CLIP_MS)
-    refuse('A video is at most 6 hours long, and there is no room left there');
-  const duration = Math.max(MIN_CLIP_MS, Math.min(item.duration, room));
-  const made = fileMediaClips({ ...item, duration }, draft.layout, at);
-  if (made === null) refuse('The layout has no such element');
+  if (item.kind !== 'project') return fileGroups(draft, [item], at);
+  const made = projectMediaClips(
+    item.item,
+    draft.tl,
+    draft.layout,
+    draft.ctx.facts,
+    edit.params,
+    at,
+  );
+  if (made === null) return null;
   const groups: PlaceGroup[] = [];
-  if (made.video.length > 0) groups.push({ lane: 'video', clips: made.video, stream: null });
-  for (const [n, clips] of made.audio.entries()) {
-    groups.push({ lane: 'audio', clips, stream: item.sounds[n]!.stream });
-  }
-  return {
-    groups,
-    primary: item.kind === 'sound' ? 'audio' : 'video',
-    trimmedAtMax: duration < item.duration,
-  };
+  const group = (lane: 'video' | 'audio', clips: readonly NewClip[]): PlaceGroup => ({
+    lane,
+    clips,
+    owners: clips.map(() => 0),
+    stream: null,
+  });
+  if (made.video.length > 0) groups.push(group('video', made.video));
+  if (made.audio.length > 0) groups.push(group('audio', made.audio));
+  return { groups, primary: projectMediaLane(item.item), trimmedAtMax: false };
 }
 
 /** What a placed item is called in the label of the step. */
 function itemName(draft: Draft, item: MediaItem, first: NewClip): string {
   if (item.kind === 'project') return PROJECT_MEDIA_NAMES[item.item];
+  if (item.kind === 'row') return `${item.items.length} files`;
   if (item.kind === 'sound') return item.asset.name;
   return nameOf(draft, first);
 }
@@ -277,6 +325,8 @@ export function placeMedia(
   const made = groupsOf(draft, edit, at);
   if (made === null) refuse('This play did not fail, so it has no failure effect');
   const ids: string[] = [];
+  /** Each clip placed with the file it is of. */
+  const owned: { id: string; owner: number }[] = [];
   const notes: PlaceNotes = {
     where: [],
     pointedBusy: false,
@@ -302,7 +352,11 @@ export function placeMedia(
     }
     track ??= newTrack(draft, group);
     if (wanted !== null && track.id !== wanted) notes.pointedBusy = true;
-    for (const clip of group.clips) ids.push(pushClip(draft, track.id, clip).id);
+    group.clips.forEach((clip, n) => {
+      const id = pushClip(draft, track.id, clip).id;
+      ids.push(id);
+      owned.push({ id, owner: group.owners[n]! });
+    });
     if (group.lane === 'audio') notes.soundClips += group.clips.length;
     notes.where.push(`${trackLabel(draft.tl, track)}${isNew ? ' (new track)' : ''}`);
   }
@@ -311,19 +365,28 @@ export function placeMedia(
       `A time line holds at most ${EDIT_LIMITS.audioTracks} audio tracks, and there is no room for a track for this sound`,
     );
   }
-  if (ids.length > 1) {
+  // The clips of one file are linked to each other, never to those of another file.
+  const owners = [...new Set(owned.map((entry) => entry.owner))];
+  let linked = false;
+  for (const owner of owners) {
+    const own = owned.filter((entry) => entry.owner === owner).map((entry) => entry.id);
+    if (own.length < 2) continue;
     draft.tl.links.push({
-      id: newId(draft, `link-${ids[0]}`),
-      clips: [...ids].sort(),
+      id: newId(draft, `link-${own[0]}`),
+      clips: [...own].sort(),
       fadesLinked: true,
     });
-    sortLinks(draft);
+    linked = true;
   }
+  if (linked) sortLinks(draft);
   const first = made.groups.find((group) => group.lane === 'video') ?? made.groups[0]!;
   return {
     label: `Add ${itemName(draft, edit.item, first.clips[0]!)} to ${notes.where.join(' and ')}`,
     // The project's own media select all they placed; a file selects its first clip (the picture).
-    select: edit.item.kind === 'project' ? ids : [ids[0]!],
+    select:
+      edit.item.kind === 'project'
+        ? ids
+        : owners.map((owner) => owned.find((entry) => entry.owner === owner)!.id),
     notes,
   };
 }

@@ -148,6 +148,7 @@ export type TimelineEdit =
    * first free track holding the same sort of clip, else on a new track. Nothing is overwritten,
    * pushed or lengthened: no other clip changes. A picture or video comes with a clip for each
    * sound track chosen, all linked to it; the failure effect brings its sound, linked to it.
+   * Several files (`row`) follow each other from `at`, each linked by itself.
    */
   | {
       op: 'placeMedia';

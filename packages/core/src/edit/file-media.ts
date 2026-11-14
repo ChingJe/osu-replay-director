@@ -38,6 +38,16 @@ export type MediaItem =
   /** The project's own media: a card, the song, the play, the background, the failure effect. */
   | { kind: 'project'; item: ProjectMedia }
   /**
+   * Several files one after another, in this order, from the time `placeMedia` is given: the
+   * pictures and videos share a track, and so do the clips of each sound track (a sound file
+   * is on the track of the first). Each file's clips are linked to each other, not to the others'.
+   */
+  | { kind: 'row'; items: readonly FileItem[] }
+  | FileItem;
+
+/** One file of the user: a picture or video, or a sound file. */
+export type FileItem =
+  /**
    * A picture or video element of the layout (added before the edit): its clip plays `duration`
    * ms of the file from `inPoint`, and each of `sounds` is a clip of the video's sound.
    */
@@ -105,7 +115,7 @@ function soundClip(
  * `null` when the layout has no such element.
  */
 export function fileMediaClips(
-  item: Exclude<MediaItem, { kind: 'project' }>,
+  item: FileItem,
   layout: Readonly<VideoLayout>,
   at: number,
 ): FileMediaClips | null {

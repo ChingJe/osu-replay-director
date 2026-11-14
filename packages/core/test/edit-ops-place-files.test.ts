@@ -10,7 +10,7 @@ import type {
 } from '../src/edit/edit-timeline.ts';
 import { audioTrack, videoTrack } from '../src/edit/element-tracks.ts';
 import { soundPicks } from '../src/edit/file-media.ts';
-import type { MediaItem, SoundPick } from '../src/edit/file-media.ts';
+import type { FileItem, MediaItem, SoundPick } from '../src/edit/file-media.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../src/edit/limits.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
@@ -75,7 +75,7 @@ function video(
   duration: number,
   sounds: readonly SoundPick[] = [],
   inPoint = 0,
-): MediaItem {
+): FileItem {
   return { kind: 'element', elementId, inPoint, duration, sounds };
 }
 
@@ -627,5 +627,120 @@ describe('placeMedia: a sound file', () => {
       full.audio.push(audioTrack(`pad-${full.audio.length}`, '', []));
     }
     expect(refused(full, sound(5000), 0)).toMatch(/audio tracks/);
+  });
+});
+
+describe('placeMedia: several files in a row', () => {
+  const lengthOf = (clip: AudioClip | VideoClip): number => (clip as { duration: number }).duration;
+  const row = (...items: FileItem[]): MediaItem => ({ kind: 'row', items });
+  const picture = (duration: number): FileItem => ({
+    kind: 'element',
+    elementId: 'custom-2',
+    inPoint: 0,
+    duration,
+    sounds: [],
+  });
+
+  it('lays the pictures one after another on one track, each from where the last ended', () => {
+    const base = project();
+    const result = placed(base, row(picture(5000), picture(3000), picture(2000)), 10_000);
+    const clips = added(base, result.timeline);
+    expect(clips.map(({ clip }) => [clip.start, lengthOf(clip)])).toEqual([
+      [10_000, 5000],
+      [15_000, 3000],
+      [18_000, 2000],
+    ]);
+    expect(new Set(clips.map(({ track }) => track.id)).size).toBe(1);
+    // One step, one new track; no clip is linked to another file's.
+    expect(result.timeline.video.length).toBe(base.video.length + 1);
+    expect(result.timeline.links).toEqual(base.links);
+    expect(result.label).toMatch(/^Add 3 files to /);
+    expect(result.select).toEqual(clips.map(({ clip }) => clip.id));
+  });
+
+  it('puts the clips of each sound track of the row on one sound track, and links each file by itself', () => {
+    const base = project();
+    const files = [
+      video('custom-1', 4000, [{ stream: 0 }, { stream: 1 }]),
+      video('custom-1', 6000, [{ stream: 0 }]),
+    ];
+    const result = placed(base, row(...files), 0);
+    const clips = added(base, result.timeline);
+    const pictures = clips.filter(({ clip }) => clip.kind === 'element');
+    const sounds = clips.filter(({ clip }) => clip.kind === 'media');
+    expect(pictures.map(({ clip }) => clip.start)).toEqual([0, 4000]);
+    // Track 0 of both files on one sound track, track 1 of the first on another.
+    const byStream = (stream: number) =>
+      sounds.filter(({ clip }) => (clip as MediaAudioClip).stream === stream);
+    expect(byStream(0).map(({ clip }) => [clip.start, lengthOf(clip)])).toEqual([
+      [0, 4000],
+      [4000, 6000],
+    ]);
+    expect(new Set(byStream(0).map(({ track }) => track.id)).size).toBe(1);
+    expect(byStream(1)).toHaveLength(1);
+    expect(byStream(1)[0]!.track.id).not.toBe(byStream(0)[0]!.track.id);
+    // Each file has its own link: the first three clips, the second two.
+    const links = result.timeline.links.slice(base.links.length);
+    expect(links.map((link) => link.clips.length).sort()).toEqual([2, 3]);
+    for (const link of links) expect(link.fadesLinked).toBe(true);
+    expect(result.notes!.where).toHaveLength(3);
+  });
+
+  it('puts a sound file of the row on the track of the first sound track', () => {
+    const base = project();
+    const result = placed(
+      base,
+      row(video('custom-1', 4000, [{ stream: 0 }]), {
+        kind: 'sound',
+        asset: { sha256: 'a'.repeat(64), type: 'wav', name: 'voice.wav' },
+        inPoint: 0,
+        duration: 3000,
+        sounds: [{ stream: 0 }],
+      }),
+      2000,
+    );
+    const sounds = added(base, result.timeline).filter(({ clip }) => clip.kind === 'media');
+    expect(sounds.map(({ clip }) => [clip.start, lengthOf(clip)])).toEqual([
+      [2000, 4000],
+      [6000, 3000],
+    ]);
+    expect(new Set(sounds.map(({ track }) => track.id)).size).toBe(1);
+  });
+
+  it('finds the track for the whole row: the pointed one only when all of it is free', () => {
+    const base = project();
+    const first = placed(base, row(picture(5000)), 0);
+    const track = added(base, first.timeline)[0]!.track.id;
+    // Free from 6 s on, but not for a row that runs into the picture at 0.
+    const fits = applyEdit(
+      first.timeline,
+      LAYOUT,
+      {
+        op: 'placeMedia',
+        item: row(picture(2000), picture(2000)),
+        at: 6000,
+        track,
+        params: PARAMS,
+      },
+      CONTEXT,
+    );
+    expect(fits.ok && fits.notes!.pointedBusy).toBe(false);
+    const runs = applyEdit(
+      first.timeline,
+      LAYOUT,
+      { op: 'placeMedia', item: row(picture(2000), picture(5000)), at: 0, track, params: PARAMS },
+      CONTEXT,
+    );
+    expect(runs.ok && runs.notes!.pointedBusy).toBe(true);
+  });
+
+  it('cuts the row at the longest video and leaves out what does not fit', () => {
+    const base = project();
+    const result = placed(base, row(picture(MAX_VIDEO_MS), picture(5000)), 0);
+    const clips = added(base, result.timeline);
+    expect(clips).toHaveLength(1);
+    expect(result.notes!.trimmedAtMax).toBe(true);
+    expect(refused(project(), row(picture(5000)), MAX_VIDEO_MS)).toMatch(/no room/);
+    expect(refused(project(), row(), 0)).toMatch(/no file/);
   });
 });
