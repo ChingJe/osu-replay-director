@@ -22,7 +22,8 @@ import type {
   VideoTransition,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
-import type { ProjectMedia, ProjectMediaParams } from '../project-media.ts';
+import type { MediaItem, PlaceNotes } from '../file-media.ts';
+import type { ProjectMediaParams } from '../project-media.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
@@ -142,13 +143,15 @@ export type TimelineEdit =
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
   /**
-   * Put the project's own media on the time line from video time `at`: on `track` when the clips
-   * fit there, else on the first free track holding the same sort of clip, else on a new track.
-   * Nothing is overwritten or pushed. The failure effect brings its sound, linked to it.
+   * Put media on the time line from video time `at`: the project's own (a card, the song…) or a
+   * picture, video or sound file of the user. On `track` when the clips fit there, else on the
+   * first free track holding the same sort of clip, else on a new track. Nothing is overwritten
+   * or pushed. A picture or video comes with a clip for each sound track chosen, all linked to
+   * it; the failure effect brings its sound, linked to it.
    */
   | {
       op: 'placeMedia';
-      item: ProjectMedia;
+      item: MediaItem;
       at: number;
       track: string | null;
       params: ProjectMediaParams;
@@ -230,5 +233,13 @@ export interface EditContext {
  * time line is then unchanged).
  */
 export type EditResult =
-  | { ok: true; timeline: EditTimeline; label: string; select?: string[]; history: boolean }
+  | {
+      ok: true;
+      timeline: EditTimeline;
+      label: string;
+      select?: string[];
+      history: boolean;
+      /** What a placing of media did besides adding clips (see `PlaceNotes`). */
+      notes?: PlaceNotes;
+    }
   | { ok: false; reason: string };

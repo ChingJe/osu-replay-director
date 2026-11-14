@@ -75,3 +75,5 @@ export {
 } from './project-media.ts';
 export type { ProjectMedia, ProjectMediaParams } from './project-media.ts';
 export { previewPoint } from './media-clips.ts';
+export { soundPicks } from './file-media.ts';
+export type { MediaItem, PlaceNotes, SoundPick } from './file-media.ts';

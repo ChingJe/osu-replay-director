@@ -133,6 +133,7 @@ export function applyEdit(
       label: outcome.label,
       ...(outcome.select === undefined ? {} : { select: outcome.select }),
       history: outcome.history ?? true,
+      ...(outcome.notes === undefined ? {} : { notes: outcome.notes }),
     };
   } catch (error) {
     // A value rejected by a field check is a refusal as well.

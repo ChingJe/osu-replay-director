@@ -1,3 +1,5 @@
+import type { PlaceNotes } from '../file-media.ts';
+
 /** What an operation of the edit gives back, besides the changes it made to the draft. */
 export interface Outcome {
   /** The undo step's label. */
@@ -6,4 +8,6 @@ export interface Outcome {
   select?: string[];
   /** False when the edit is no step of the undo history (only a group's `collapsed` changed). */
   history?: boolean;
+  /** What a placing of media did besides adding clips. */
+  notes?: PlaceNotes;
 }

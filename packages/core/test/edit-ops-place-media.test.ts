@@ -38,7 +38,13 @@ function place(
   track: string | null = null,
   play: PlayFacts = FACTS,
 ) {
-  const edit: TimelineEdit = { op: 'placeMedia', item, at, track, params: PARAMS };
+  const edit: TimelineEdit = {
+    op: 'placeMedia',
+    item: { kind: 'project', item },
+    at,
+    track,
+    params: PARAMS,
+  };
   const result = applyEdit(timeline, LAYOUT, edit, context(play));
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
   return result;
@@ -323,7 +329,13 @@ describe('placeMedia: the items', () => {
     const result = applyEdit(
       project(),
       LAYOUT,
-      { op: 'placeMedia', item: 'failure', at: 0, track: null, params: PARAMS },
+      {
+        op: 'placeMedia',
+        item: { kind: 'project', item: 'failure' },
+        at: 0,
+        track: null,
+        params: PARAMS,
+      },
       context(FACTS),
     );
     expect(result.ok).toBe(false);

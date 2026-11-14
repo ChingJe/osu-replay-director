@@ -24,6 +24,7 @@ import {
   sceneClip,
   songClip,
 } from './media-clips.ts';
+import { elementCategory } from './element-tracks.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -67,15 +68,24 @@ export interface ProjectMediaParams {
 }
 
 /**
- * The kind of track an item's clips go on, by what is on it: the tracks of one sort are kept
- * apart from the others, as a new project keeps the cards, the play and the background on tracks
- * of their own. The failure effect is of the playfield's sort (a new project has it after the play
- * on that track), its sound of the game sound's.
+ * The kind of track a clip goes on, by what is on it: the tracks of one sort are kept apart from
+ * the others, as a new project keeps the cards, the play and the background on tracks of their
+ * own. The failure effect is of the playfield's sort (a new project has it after the play on that
+ * track), its sound of the game sound's. `overlay` and `sound` are the user's: a picture, a video,
+ * a text or a logo of the layout's own category (`overlays`), and the sound of a file.
  */
-export type MediaSort = 'card' | 'playfield' | 'background' | 'song' | 'gameplay';
+export type MediaSort =
+  'card' | 'playfield' | 'background' | 'song' | 'gameplay' | 'overlay' | 'sound';
 
-/** The sort of a clip; null for a clip that is no project media (an element, a file of the user). */
-export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | null {
+/**
+ * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or the
+ * application's widgets). An element's sort is its layout's category, so the layout is needed to
+ * tell an element clip.
+ */
+export function mediaSortOf(
+  clip: Readonly<VideoClip | AudioClip>,
+  layout: Readonly<VideoLayout>,
+): MediaSort | null {
   switch (clip.kind) {
     case 'scene':
       return 'card';
@@ -88,8 +98,12 @@ export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | 
       return 'song';
     case 'gameplayAudio':
       return 'gameplay';
-    default:
-      return null;
+    case 'media':
+      return 'sound';
+    case 'element': {
+      const element = layout.elements.find((entry) => entry.id === clip.elementId);
+      return element !== undefined && elementCategory(element) === 'overlays' ? 'overlay' : null;
+    }
   }
 }
 

@@ -127,8 +127,11 @@ export function deleteClips(draft: Draft, ids: readonly string[], alone: boolean
 const VIDEO_KINDS = ['background', 'playfield', 'scene', 'fail', 'element'];
 const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
 
-/** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */
-export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
+/**
+ * Puts `input` on the track `trackId` as a new clip: refuses a locked track, a clip of a kind the
+ * track does not take, the clip limit and an invalid clip. Nothing else is added with it.
+ */
+export function pushClip(draft: Draft, trackId: string, input: NewClip): AnyClip {
   const track = findTrack(draft, trackId);
   if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
   const kinds = track.kind === 'video' ? VIDEO_KINDS : AUDIO_KINDS;
@@ -148,8 +151,14 @@ export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome 
   (track.clips as AnyClip[]).push(clip);
   draft.touched.add(id);
   moved(draft);
-  if (clip.kind === 'element') addElementSound(draft, clip, taken);
-  return { label: `Add ${clipName(draft, clip)}`, select: [id] };
+  return clip;
+}
+
+/** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */
+export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
+  const clip = pushClip(draft, trackId, input);
+  if (clip.kind === 'element') addElementSound(draft, clip, allIds(draft));
+  return { label: `Add ${clipName(draft, clip)}`, select: [clip.id] };
 }
 
 /** The sound of a video element's clip: a media sound clip of the element on a new audio track, linked (sync 0). */
