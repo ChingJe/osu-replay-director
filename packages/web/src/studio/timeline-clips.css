@@ -133,6 +133,7 @@
   flex: none;
   width: 12px;
   height: 12px;
+  margin-right: 2px;
   color: var(--color-text-3);
 }
 /* The partners a timeline action on the selection carries along: a dashed outline in the link colour and a lit chain. */
@@ -147,6 +148,7 @@
 .tl-clip[data-follow='true'] .tl-clip__label .icon {
   width: 14px;
   height: 14px;
+  margin-right: 0;
   stroke-width: 2.4;
 }
 /* The part of a clip past the end of its file: hatched (the last frame stays, or silence). */
@@ -199,7 +201,7 @@
 .tl-clip__label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 2px 6px;
   font-size: 11px;
   white-space: nowrap;
