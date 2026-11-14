@@ -67,7 +67,6 @@ function inspection(over: Partial<MediaInspection> = {}): MediaInspection {
       store: 'link',
       sounds: { tracks: [0, 1], mix: false },
       quality: 'balanced',
-      openSource: false,
     },
     freeBytes: 1e12,
     existing: null,
@@ -83,7 +82,6 @@ const converting = (): MediaInspection =>
       store: 'copy',
       sounds: { tracks: [0, 1], mix: false },
       quality: 'balanced',
-      openSource: false,
     },
     conversion: {
       label: 'HEVC HDR MOV → H.264 SDR MP4',

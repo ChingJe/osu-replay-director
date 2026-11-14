@@ -87,7 +87,6 @@ export interface MediaInspection {
     readonly store: 'copy' | 'link';
     readonly sounds: SoundChoice;
     readonly quality: ConvertQuality;
-    readonly openSource: boolean;
   };
   /** The free space of the disk of the library, bytes. */
   readonly freeBytes: number;

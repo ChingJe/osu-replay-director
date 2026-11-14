@@ -509,19 +509,17 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(judgeMedia(hevc, big)).toMatchObject({ linkable: false, defaults: { store: 'copy' } });
   });
 
-  it('takes the sound choice, the quality and the source monitor from the settings and the length', () => {
-    const two = media({ sounds: [aac(0), aac(1)], durationMs: 11 * 60_000 });
+  it('takes the sound choice and the quality from the settings', () => {
+    const two = media({ sounds: [aac(0), aac(1)] });
     const choose = (sounds: 'each' | 'first' | 'mixed' | 'none') =>
       judgeMedia(two, env({ prefs: { linkAboveBytes: 1, sounds, quality: 'high' } })).defaults;
     expect(choose('each')).toMatchObject({
       sounds: { tracks: [0, 1], mix: false },
       quality: 'high',
-      openSource: true,
     });
     expect(choose('first').sounds).toEqual({ tracks: [0], mix: false });
     expect(choose('mixed').sounds).toEqual({ tracks: [0, 1], mix: true });
     expect(choose('none').sounds).toEqual({ tracks: [], mix: false });
-    expect(judgeMedia(media({ durationMs: 10 * 60_000 }), env()).defaults.openSource).toBe(false);
   });
 
   it('estimates larger and slower for better quality, and smaller at half size', () => {

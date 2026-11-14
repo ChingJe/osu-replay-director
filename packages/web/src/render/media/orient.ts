@@ -1,6 +1,6 @@
 /**
  * Drawing a frame upright when its file turns it (the rotation tag of a phone's video): one
- * transform for everything that draws frames to a canvas (the thumbnails, the source monitor), and
+ * transform for everything that draws frames to a canvas (the thumbnails, the monitor), and
  * the same turn for the video element's texture (`groupD8Of`). Orientation numbers are those of
  * the media facts: the matrix `[a, b, c, d]` of each (see core's `orientation.ts`) takes a point
  * `(x, y)` of the stored frame to `(a x + c y, b x + d y)` of the shown one.

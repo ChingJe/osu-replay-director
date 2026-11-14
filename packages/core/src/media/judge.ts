@@ -407,7 +407,6 @@ function refused(facts: MediaFacts, refusal: string): MediaJudgement {
       store: 'copy',
       sounds: { tracks: [], mix: false },
       quality: 'balanced',
-      openSource: false,
     },
   };
 }
@@ -632,7 +631,6 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
           : 'copy',
       sounds: soundChoice(env.prefs.sounds, facts.sounds.length),
       quality: env.prefs.quality,
-      openSource: video !== null && facts.durationMs !== null && facts.durationMs > 10 * 60_000,
     },
   };
 }
