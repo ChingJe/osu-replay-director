@@ -54,7 +54,13 @@ describe('the switch that links the fades of a picture and its sounds', () => {
     expect(linkFadesRow(context(timeline), 'background-results')).toEqual([]);
   });
 
-  it('is shown for the music, which follows both pictures', () => {
-    expect(label(linkFadesRow(context(built()), 'results-music'))).toContain('2 linked clips');
+  it('is shown for the music, which follows its card and not the background', () => {
+    const named = label(linkFadesRow(context(built()), 'results-music'));
+    expect(named).toContain('Link fades with');
+    expect(named).not.toContain('2 linked clips');
+  });
+
+  it('is not shown for a background, which takes no part in a fade link', () => {
+    expect(linkFadesRow(context(built()), 'background-results')).toEqual([]);
   });
 });

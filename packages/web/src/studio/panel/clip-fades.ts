@@ -5,7 +5,7 @@
  * game sound beside the Picture section.
  */
 
-import { clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
+import { clipDuration, clipPlaces, fadeFollowers, linkOf } from '@ord/core/edit';
 import type { AudioClip, ClipPlace, Link, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -69,11 +69,11 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   if (found === null) return [];
   const { state } = ctx;
   const { link } = found;
-  // A picture's fades follow its sounds, never another picture (a card's background): those are not named.
-  const own = clipPlaces(ctx.state.timeline).get(clipId);
-  const partners = found.partners.filter(
-    (partner) => !(own?.kind === 'video' && partner.kind === 'video'),
+  // Only the clips whose fades follow this clip's are named (core's one rule).
+  const following = new Set(
+    fadeFollowers(ctx.state.timeline, clipId, clipPlaces(ctx.state.timeline)),
   );
+  const partners = found.partners.filter((partner) => following.has(partner.clip.id));
   if (partners.length === 0) return [];
   const name =
     partners.length === 1

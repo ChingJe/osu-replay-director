@@ -38,6 +38,35 @@ describe("a card's fade", () => {
     expect(trackOf(done.timeline, 'background-results').locked).toBe(true);
   });
 
+  it("leaves the background alone when the music's fade changes, even on a locked Background track", () => {
+    const base = cards();
+    trackOf(base, 'background-results').locked = true;
+    const backgroundFades = fades(base, 'background-results');
+    const done = ok(base, {
+      op: 'setClip',
+      clip: 'results-music',
+      patch: { fadeInMs: 650 },
+      alone: false,
+    });
+    expect(fades(done.timeline, 'results-music')[0]).toBe(650);
+    // The card is the music's picture: it follows. The background does not.
+    expect(fades(done.timeline, 'results')[0]).toBe(650);
+    expect(fades(done.timeline, 'background-results')).toEqual(backgroundFades);
+  });
+
+  it('gives a background no fade link of its own', () => {
+    const base = cards();
+    const done = ok(base, {
+      op: 'setClip',
+      clip: 'background-results',
+      patch: { fadeInMs: 200 },
+      alone: false,
+    });
+    expect(fades(done.timeline, 'background-results')[0]).toBe(200);
+    expect(fades(done.timeline, 'results')).toEqual(fades(base, 'results'));
+    expect(fades(done.timeline, 'results-music')).toEqual(fades(base, 'results-music'));
+  });
+
   it('changes only the card when it has no music, without saying anything is not linked', () => {
     const base = cards();
     // The player card has no music with the default rules' intro, and does here too: take it out.
