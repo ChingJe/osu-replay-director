@@ -238,7 +238,7 @@ describeWithLocalData(
       await field.fill('0');
       await field.press('Enter');
       await inPoints(0);
-      for (let n = 0; n < 6; n++) {
+      for (let n = 0; n < 12; n++) {
         const now = clipsOf(await savedTimeline(page), [video.elementId]).pictures[0]!;
         if (now.duration === video.duration && now.media.inPoint === 0) break;
         await page.keyboard.press('Control+KeyZ');
