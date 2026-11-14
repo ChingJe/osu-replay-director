@@ -9,20 +9,12 @@ import type { MediaInspection } from '@ord/core';
 import { el } from '../../../dom.ts';
 import { formatBytes } from '../../../messages.ts';
 import { icon } from '../../../ui/icons.ts';
-import type { IconName } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import { importable, isLibraryFile, oneLine, resultWord, soundSummary } from './import-model.ts';
 import type { ImportChoice } from './import-model.ts';
+import { poster } from './import-poster.ts';
 import { soundsBlock, whatIsInTheFile } from './import-parts.ts';
 import type { PartsHost } from './import-parts.ts';
-
-const KIND_ICONS: Readonly<Record<MediaInspection['kind'], IconName>> = {
-  video: 'film',
-  audio: 'music',
-  image: 'image',
-  library: 'folder',
-  other: 'film',
-};
 
 function resultBadge(inspection: MediaInspection): HTMLElement {
   const tone = isLibraryFile(inspection)
@@ -150,7 +142,7 @@ function row(
       attrs: { 'data-file': inspection.token, 'data-outcome': inspection.outcome },
     },
     [
-      el('div', { class: 'ip-row__thumb' }, [icon(KIND_ICONS[inspection.kind], 'lg')]),
+      el('div', { class: 'ip-row__thumb' }, [poster(inspection)]),
       el('div', { class: 'ip-row__main' }, [
         el('div', { class: 'ip-row__name', text: inspection.name }),
         el('div', {

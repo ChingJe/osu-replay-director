@@ -205,7 +205,7 @@ describeWithFfmpeg('the video element', () => {
   let id: string;
   const out = () => path.join(launched.tempDir, 'out');
 
-  it('is added in the studio, with its first frame as its thumbnail', async () => {
+  it('is added in the studio, with a key frame from a third of the way in as its thumbnail', async () => {
     await page.click('[data-tab="elements"]');
     await page.click('[data-add-custom="video"]');
     const kind = await page.waitForFunction(() => {
@@ -229,7 +229,7 @@ describeWithFfmpeg('the video element', () => {
     await page.waitForSelector('.studio-file__thumb canvas[data-thumb="ready"]', {
       timeout: 30_000,
     });
-    // The thumbnail is the first frame: red.
+    // The thumbnail is the key frame at 0.6 s (30 % of the two seconds): the second colour, not the first.
     const thumb = await page.evaluate(() => {
       const canvas = document.querySelector(
         '.studio-file__thumb canvas',
@@ -239,7 +239,7 @@ describeWithFfmpeg('the video element', () => {
         ?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
       return data === undefined ? null : [...data].slice(0, 3);
     });
-    expect(colourName(thumb!)).toBe('red');
+    expect(colourName(thumb!)).toBe('green');
     await placeBox(id);
     const element = (await savedLayout()).find((entry) => entry.id === id)!;
     expect(element).toMatchObject({

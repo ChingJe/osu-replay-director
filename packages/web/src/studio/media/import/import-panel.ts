@@ -7,8 +7,6 @@
 
 import type { FfmpegInfo, MediaImportItem, MediaInspection } from '@ord/core';
 import { el } from '../../../dom.ts';
-import { icon } from '../../../ui/icons.ts';
-import type { IconName } from '../../../ui/icons.ts';
 import { openDialog } from '../../../ui/dialog.ts';
 import { manyBody } from './import-many.ts';
 import {
@@ -20,6 +18,7 @@ import {
   summaryOf,
 } from './import-model.ts';
 import type { ImportChoice } from './import-model.ts';
+import { poster } from './import-poster.ts';
 import { soundsBlock, storageOptions, verdictCard, whatIsInTheFile } from './import-parts.ts';
 import type { PartsHost } from './import-parts.ts';
 
@@ -37,18 +36,10 @@ export interface ImportPanelHost {
   recheck(tokens: readonly string[]): Promise<MediaInspection[]>;
 }
 
-const KIND_ICONS: Readonly<Record<MediaInspection['kind'], IconName>> = {
-  video: 'film',
-  audio: 'music',
-  image: 'image',
-  library: 'folder',
-  other: 'film',
-};
-
 /** The picture at the top of the one-file panel: the file's kind, its name and where it is. */
 function fileHead(inspection: MediaInspection): HTMLElement {
   return el('div', { class: 'ip-head' }, [
-    el('div', { class: 'ip-head__icon' }, [icon(KIND_ICONS[inspection.kind], 'lg')]),
+    el('div', { class: 'ip-head__icon' }, [poster(inspection)]),
     el('div', {}, [
       el('div', { class: 'ip-head__name', text: inspection.name }),
       el('div', { class: 'ip-head__path', text: inspection.displayPath }),

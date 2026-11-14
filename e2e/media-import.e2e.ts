@@ -149,6 +149,21 @@ describeWithFfmpeg('Add file and the import panel', () => {
       // Nothing of the file is in the library folder.
       const state = await invoke(page, 'media.status', { keys: [info.sha256] });
       expect(state).toMatchObject([{ state: 'ok', note: null, indexed: true }]);
+
+      // Offered again, the file is in the library: the panel shows a frame of it, not an icon.
+      await openImportPanel(launched, [file]);
+      await page.waitForSelector(`${PANEL} .ip-head__icon canvas[data-thumb="ready"]`, {
+        timeout: 30_000,
+      });
+      expect(
+        await page.locator(`${PANEL} .ip-head__icon canvas`).evaluate((canvas) => {
+          const { width, height } = canvas as HTMLCanvasElement;
+          return { width, height };
+        }),
+      ).toMatchObject({ height: 108 });
+      await shot('ready-known');
+      await page.click(`${PANEL} [data-action="cancel"]`);
+      await page.waitForSelector(PANEL, { state: 'detached' });
     });
 
     it('copies a file into the library when that is chosen', async () => {
