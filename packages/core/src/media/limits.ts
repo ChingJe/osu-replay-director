@@ -20,7 +20,8 @@ export const TOO_LONG = 'longer than 6 hours, the longest video this program mak
 export const MEDIA_LIMITS = Object.freeze({
   /**
    * The longest file taken, ms: the longest video the program makes (`MAX_VIDEO_MS` of the time
-   * line, which a test keeps equal), so that a file is placed whole and never cut.
+   * line, which a test keeps equal), so that a file placed from the start is whole (placed later, the end of the video cuts it
+   * and the notice says so).
    */
   durationMs: 6 * 60 * 60 * 1000,
   /** The most pixels on a side; a larger video is converted and scaled down. */
