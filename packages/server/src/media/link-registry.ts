@@ -29,7 +29,7 @@ import { isRecord } from '../fs/json-guards.ts';
 import { OrdError } from '../errors.ts';
 
 const FORMAT = 'osu-replay-director/media';
-const VERSION = 1;
+const VERSION = 2;
 /** The file of the registry in the asset folder. */
 export const MEDIA_FILE = 'media.json';
 /** How much of each end of a file its fingerprint reads, bytes. */
@@ -179,8 +179,23 @@ function driveOf(file: string): string | null {
   return match === null ? null : `${match[1]!.toUpperCase()}:`;
 }
 
+/** A sound choice as the registry writes it: ascending track numbers, and `mix` only with two or more. */
+function isSoundChoice(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.mix !== 'boolean' || !Array.isArray(value.tracks)) {
+    return false;
+  }
+  const { tracks } = value;
+  if (value.mix && tracks.length < 2) return false;
+  return tracks.every(
+    (track, place) =>
+      Number.isInteger(track) &&
+      (track as number) >= 0 &&
+      (place === 0 || (track as number) > (tracks[place - 1] as number)),
+  );
+}
+
 function isFileRecord(value: unknown): value is FileRecord {
-  return isRecord(value) && typeof value.origin === 'string' && isRecord(value.sounds);
+  return isRecord(value) && typeof value.origin === 'string' && isSoundChoice(value.sounds);
 }
 
 function isLinkRecord(value: unknown): value is LinkRecord {
@@ -193,7 +208,7 @@ function isLinkRecord(value: unknown): value is LinkRecord {
     typeof value.head === 'string' &&
     typeof value.tail === 'string' &&
     typeof value.type === 'string' &&
-    isRecord(value.sounds)
+    isSoundChoice(value.sounds)
   );
 }
 

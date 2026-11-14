@@ -19,6 +19,8 @@ let root: string;
 let folder: string;
 let now: number;
 
+const SHA = 'a'.repeat(64);
+
 const DETAILS = {
   type: 'mp4',
   durationMs: 40,
@@ -99,6 +101,47 @@ describe('a registry that cannot be read', () => {
     expect((await readdir(folder)).filter((name) => name.includes('damaged'))).toEqual([]);
   });
 
+  it('refuses a record of the first version, whose sound choice had another shape', async () => {
+    const file = path.join(folder, 'media.json');
+    const old = JSON.stringify({
+      format: 'osu-replay-director/media',
+      version: 1,
+      files: { [SHA]: { origin: 'a.mov', converted: null, sounds: { mode: 'each' }, source: null } },
+      links: {},
+    });
+    await writeFile(file, old);
+    await expect(library().links.links()).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(await readFile(file, 'utf8')).toBe(old);
+  });
+
+  it('keeps a record whose sound choice is not of this shape as an entry it does not understand', async () => {
+    const file = path.join(folder, 'media.json');
+    const bad = [
+      { mode: 'each' },
+      { tracks: [1, 1], mix: false },
+      { tracks: [-1], mix: false },
+      { tracks: [0.5], mix: false },
+      { tracks: [0], mix: 'yes' },
+      { tracks: [0], mix: true },
+    ];
+    const record = (sounds: unknown) => ({ origin: 'a.mov', converted: null, sounds, source: null });
+    const files: Record<string, unknown> = {
+      [SHA]: record({ tracks: [0, 2], mix: true }),
+    };
+    bad.forEach((sounds, place) => {
+      files[String(place).repeat(64)] = record(sounds);
+    });
+    await writeFile(
+      file,
+      JSON.stringify({ format: 'osu-replay-director/media', version: 2, files, links: {} }),
+    );
+    const assets = library();
+    expect((await assets.links.fileRecord(SHA))?.sounds).toEqual({ tracks: [0, 2], mix: true });
+    for (let place = 0; place < bad.length; place += 1) {
+      expect(await assets.links.fileRecord(String(place).repeat(64))).toBeNull();
+    }
+  });
+
   it('is set aside when it is not JSON, and a new one is made', async () => {
     const file = path.join(folder, 'media.json');
     await writeFile(file, 'this is not a registry');
@@ -120,7 +163,7 @@ describe('a registry that cannot be read', () => {
       file,
       JSON.stringify({
         format: 'osu-replay-director/media',
-        version: 1,
+        version: 2,
         files: {},
         links: { [oddKey]: odd },
       }),
