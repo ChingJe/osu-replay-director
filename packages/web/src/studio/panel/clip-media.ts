@@ -5,7 +5,6 @@
  * playhead. Replacing a file changes nothing else of the clips.
  */
 
-import { clipEnd } from '@ord/core/edit';
 import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { formRow, timeField } from '../../ui/options-form.ts';
@@ -14,6 +13,7 @@ import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
+import { sourceRange } from './source-range.ts';
 import type { AssetType } from '@ord/core';
 
 /** What replacing the file of a clip does: the kinds of file it takes, and the replacement. */
@@ -122,10 +122,7 @@ export function inPointRows(
     patch: { inPoint: ms },
     alone: false,
   });
-  const rate = state.timeline.clockRate;
-  const lasts = clipEnd(clip, rate) - clip.start;
-  // A song played at the play's speed covers that much more of its file.
-  const covers = clip.kind === 'song' && clip.speed === 'play' ? rate : 1;
+  const { lasts, out } = sourceRange(clip, inPoint, state.timeline.clockRate);
   const rows: HTMLElement[] = [
     section('Source'),
     formRow(
@@ -152,7 +149,7 @@ export function inPointRows(
   ];
   if (length !== undefined) {
     rows.push(
-      infoRow('Source out', formatClock(inPoint + lasts * covers)),
+      infoRow('Source out', formatClock(out)),
       infoRow('Length', `${formatClock(lasts)} of ${formatClock(length)}`),
     );
   }
