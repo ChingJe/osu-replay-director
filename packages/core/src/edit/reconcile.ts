@@ -157,6 +157,7 @@ function addSound(
       source: { kind: 'element', elementId: element.id },
       inPoint: clip.media.inPoint,
       duration: clip.duration,
+      stream: 0,
       loop: element.options.loop !== false,
     };
     const link: Link = {

@@ -53,8 +53,8 @@ export interface MixSources {
   /** The URL of the skin's `failsound`, or null. */
   failSound: string | null;
   /**
-   * The sound files of the time line's media clips (by hash): the key of the decoded sound and
-   * the file's duration, ms (where a looping file's time wraps). A file without one is silent.
+   * The sound tracks of the time line's media clips (by `mediaKey`): the key of the decoded sound
+   * and the file's duration, ms (where a looping file's time wraps). A track without one is silent.
    */
   files: ReadonlyMap<string, { sample: string; durationMs: number }>;
   /** The base volume of a media clip, linear (a video element's volume option; 1 for a sound clip). */
@@ -154,9 +154,18 @@ function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]
   }
 }
 
-/** The cue of one media item of the schedule, or null when its file has no sound or nothing sounds. */
-function planMedia(item: AudioSchedule['media'][number], sources: MixSources): MediaCue | null {
-  const file = sources.files.get(item.asset.sha256);
+/** The key of sound track `stream` of the file `sha256` in `MixSources.files`: the hash alone for the first track. */
+export function mediaKey(sha256: string, stream: number): string {
+  return stream === 0 ? sha256 : `${sha256}:${stream}`;
+}
+
+/** The cue of one sound track of a media item of the schedule, or null when it has no sound or nothing sounds. */
+function planMedia(
+  item: AudioSchedule['media'][number],
+  stream: number,
+  sources: MixSources,
+): MediaCue | null {
+  const file = sources.files.get(mediaKey(item.asset.sha256, stream));
   if (file === undefined) return null;
   let { duration } = item;
   // Not looping, nothing sounds past the file's end.
@@ -221,10 +230,12 @@ export function planMix(sources: MixSources): MixPlan {
       });
     }
   }
-  const media = schedule.media.flatMap((item) => {
-    const cue = planMedia(item, sources);
-    return cue === null ? [] : [cue];
-  });
+  const media = schedule.media.flatMap((item) =>
+    item.streams.flatMap((stream) => {
+      const cue = planMedia(item, stream, sources);
+      return cue === null ? [] : [cue];
+    }),
+  );
   return {
     durationMs: schedule.durationMs,
     music,

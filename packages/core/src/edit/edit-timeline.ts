@@ -477,6 +477,13 @@ export interface MediaAudioClip extends AudioClipBase {
   inPoint: number;
   /** At least 100 ms. */
   duration: number;
+  /** Which sound track of the file plays, from 0 (a sound file has only 0). */
+  stream: number;
+  /**
+   * Sound tracks played together (a mix of them, one clip) when the clip is made from more than one;
+   * absent for a clip of one track. At least two different tracks, the first being `stream`.
+   */
+  streams?: readonly number[];
   /** No clock option: at video time t the file plays at `inPoint + (t − start)`, looping when `loop`. */
   loop: boolean;
 }

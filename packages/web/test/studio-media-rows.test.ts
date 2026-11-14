@@ -114,6 +114,7 @@ describe('mediaRows', () => {
           source: { kind: 'asset', asset: ref(SOUND, 'voice.wav', 'wav') },
           inPoint: 0,
           duration: 1000,
+          stream: 0,
           loop: false,
         },
       ],

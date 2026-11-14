@@ -17,6 +17,8 @@ import type { WavePeaks } from './wave-store.ts';
 
 /** The part of a file's time a clip shows: from its in point for its length, wrapping when it loops. */
 export interface ShownRange {
+  /** The sound track of the file, from 0. */
+  readonly stream: number;
   readonly inPoint: number;
   readonly duration: number;
   readonly loop: boolean;
@@ -35,7 +37,7 @@ async function storedPeaks(key: string, stream: number): Promise<PeaksFile | nul
 
 /** The numbers of the windows holding the file times `shown` shows, for a track at `rate` that has `windows` windows and a file `durationMs` long. */
 export function shownWindows(
-  shown: ShownRange,
+  shown: Omit<ShownRange, 'stream'>,
   rate: number,
   windows: number,
   durationMs: number,
@@ -59,22 +61,22 @@ export function shownWindows(
 }
 
 /**
- * The peaks of the first sound track of the file `sha256` for the windows `shown` needs, kept ones
+ * The peaks of sound track `shown.stream` of the file `sha256` for the windows `shown` needs, kept ones
  * read, the others decoded and saved; null when the file has no sound that can be decoded.
  */
 export async function containerPeaks(sha256: string, shown: ShownRange): Promise<WavePeaks | null> {
   const file = await MediaFile.open(sha256);
   if (file === null) return null;
   try {
-    const track = file.header.sounds[0];
+    const track = file.header.sounds[shown.stream];
     if (track === undefined || (await soundProblem(track)) !== null) return null;
-    const windows = new SoundWindows(file, 0);
+    const windows = new SoundWindows(file, shown.stream);
     const durationMs =
       file.header.video === null
         ? (windows.endFrame * 1000) / track.sampleRate
         : file.header.video.durationUs / 1000;
     const wanted = shownWindows(shown, track.sampleRate, windows.windows, durationMs);
-    const stored = await storedPeaks(sha256, 0);
+    const stored = await storedPeaks(sha256, shown.stream);
     const kept = stored !== null && stored.windows === windows.windows ? stored : null;
     const peaks = new Float32Array(windows.windows * PEAKS_PER_WINDOW);
     for (const w of wanted) {
@@ -90,9 +92,12 @@ export async function containerPeaks(sha256: string, shown: ShownRange): Promise
       const reduced = windowPeaks(decoded.channels);
       peaks.set(reduced, w * PEAKS_PER_WINDOW);
       // Kept for the next time; a cache that cannot be written only costs the decoding again.
-      void call('media.savePeaks', { key: sha256, stream: 0, window: w, peaks: reduced }).catch(
-        () => undefined,
-      );
+      void call('media.savePeaks', {
+        key: sha256,
+        stream: shown.stream,
+        window: w,
+        peaks: reduced,
+      }).catch(() => undefined);
     }
     return { binMs: (PEAK_FRAMES * 1000) / track.sampleRate, peaks };
   } finally {

@@ -26,6 +26,12 @@ vi.mock('../src/render/media/media-file.ts', () => ({
             outputFrames: 100_000,
             primingFrames: 0,
           },
+          {
+            sampleRate: 44_100,
+            channels: 1,
+            outputFrames: 88_200,
+            primingFrames: 0,
+          },
         ],
       },
       close: () => {},
@@ -36,6 +42,9 @@ vi.mock('../src/render/media/sound-windows.ts', () => ({
   soundProblem: async () => state.problem,
   SoundWindows: class {
     endFrame = 100_000;
+    constructor(_file: unknown, stream: number) {
+      if (stream === 1) this.endFrame = 88_200;
+    }
     async window(): Promise<never> {
       if (state.windowFails) throw new Error('The sound decodes to 1 channels at 24000 Hz.');
       throw new Error('not asked');
@@ -46,7 +55,7 @@ vi.mock('../src/render/media/sound-windows.ts', () => ({
 
 const HASH = 'a'.repeat(64);
 
-function job() {
+function job(clip: Record<string, unknown> = {}) {
   const timeline = newTimeline(defaultLayout());
   timeline.audio = [
     {
@@ -56,8 +65,10 @@ function job() {
         {
           id: 'c',
           kind: 'media',
+          stream: 0,
           disabled: false,
           source: { kind: 'asset', asset: { sha256: HASH, type: 'mp4', name: 'v.mp4' } },
+          ...clip,
         },
       ],
     },
@@ -90,5 +101,27 @@ describe('the sound of a media file that cannot be played', () => {
     const read = media.ready([{ plan: { media: [cue] }, from: 0, to: 1000 }]);
     await expect(read).rejects.toBeInstanceOf(MediaSoundError);
     await expect(read).rejects.toThrow('The sound decodes to 1 channels at 24000 Hz.');
+  });
+
+  it('opens each sound track a clip plays on its own, the first under the plain key', async () => {
+    state.problem = null;
+    state.windowFails = false;
+    const media = await mixMediaOf(job({ stream: 1, streams: [1, 0] }) as never, new Set());
+    expect([...media.sounds.keys()].sort()).toEqual([
+      `ord://asset/${HASH}`,
+      `ord://asset/${HASH}#1`,
+    ]);
+    expect(media.sounds.get(`ord://asset/${HASH}#1`)).toMatchObject({
+      sampleRate: 44_100,
+      channelCount: 1,
+    });
+    expect(media.sounds.get(`ord://asset/${HASH}`)).toMatchObject({
+      sampleRate: 48_000,
+      channelCount: 2,
+    });
+    expect([...media.files.keys()].sort()).toEqual([HASH, `${HASH}:1`]);
+    // A track the file does not have is silent.
+    const none = await mixMediaOf(job({ stream: 5 }) as never, new Set());
+    expect(none.sounds.size).toBe(0);
   });
 });

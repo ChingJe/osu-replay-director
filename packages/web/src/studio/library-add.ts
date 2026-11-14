@@ -212,6 +212,7 @@ function soundClip(sha256: string, start: number): NewClip | null {
     inPoint: 0,
     // The length is known by now (the header's, or the decoder's); 10 s only for a file with none.
     duration: Math.max(100, Math.min(length ?? 10_000, 30 * 60_000)),
+    stream: 0,
     loop: false,
   };
 }

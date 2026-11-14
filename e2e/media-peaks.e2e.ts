@@ -73,6 +73,7 @@ describeWithFfmpeg('the waveform of a media file', () => {
     const part = await page.evaluate(
       (hash) =>
         window.__ordTestPeaks!.containerPeaks(hash, {
+          stream: 0,
           inPoint: 22_000,
           duration: 2000,
           loop: false,
@@ -102,7 +103,12 @@ describeWithFfmpeg('the waveform of a media file', () => {
     // time nothing is read from the file at all.
     const whole = await page.evaluate(
       (hash) =>
-        window.__ordTestPeaks!.containerPeaks(hash, { inPoint: 0, duration: 25_000, loop: false }),
+        window.__ordTestPeaks!.containerPeaks(hash, {
+          stream: 0,
+          inPoint: 0,
+          duration: 25_000,
+          loop: false,
+        }),
       info.sha256,
     );
     await until(
@@ -112,7 +118,12 @@ describeWithFfmpeg('the waveform of a media file', () => {
     const before = await servedAssets();
     const again = await page.evaluate(
       (hash) =>
-        window.__ordTestPeaks!.containerPeaks(hash, { inPoint: 0, duration: 25_000, loop: false }),
+        window.__ordTestPeaks!.containerPeaks(hash, {
+          stream: 0,
+          inPoint: 0,
+          duration: 25_000,
+          loop: false,
+        }),
       info.sha256,
     );
     expect(await servedAssets()).toBe(before);

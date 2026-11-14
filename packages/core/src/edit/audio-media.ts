@@ -32,6 +32,7 @@ export function addMedia(
     at: clip.start,
     duration: clip.duration,
     inPoint: clip.inPoint,
+    streams: clip.streams === undefined ? [clip.stream] : [...clip.streams],
     loop: clip.loop,
     level: clipLevel(ctx, track, clip, span, toVideo, []),
   });

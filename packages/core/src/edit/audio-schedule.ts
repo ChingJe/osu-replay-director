@@ -114,6 +114,8 @@ export interface AudioSchedule {
     at: number;
     duration: number;
     inPoint: number;
+    /** The file's sound tracks the clip plays, mixed (one for most clips). */
+    streams: number[];
     loop: boolean;
     level: Level;
   }[];

@@ -159,7 +159,7 @@ const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
   gameplayAudio: ['stems', 'part'],
   song: ['inPoint', 'duration', 'speed'],
-  media: ['source', 'inPoint', 'duration', 'loop'],
+  media: ['source', 'inPoint', 'duration', 'stream', 'loop'],
 } as const;
 
 function clipFields(
@@ -301,13 +301,32 @@ export function checkMediaSource(value: unknown, path: string): void {
   text(asset.name, `${path}.asset.name`, 255);
 }
 
+/** The most sound tracks of a file a clip can name (the media index holds 16). */
+export const MAX_STREAMS = 16;
+
+/** A media clip's `stream` and optional `streams`: track numbers, `streams` at least two, distinct, and starting with `stream`. */
+export function checkStreams(fields: Fields, path: string): void {
+  const stream = integer(fields.stream, `${path}.stream`, 0, MAX_STREAMS - 1);
+  if (fields.streams === undefined) return;
+  const streams = list(fields.streams, `${path}.streams`, MAX_STREAMS);
+  streams.forEach((entry, n) => integer(entry, `${path}.streams[${n}]`, 0, MAX_STREAMS - 1));
+  if (streams.length < 2 || new Set(streams).size !== streams.length || streams[0] !== stream) {
+    fail(`${path}.streams`, 'at least two different track numbers, the first being the stream');
+  }
+}
+
 /** An audio clip's own fields; `clockRate` gives a gameplay audio clip's length. */
 export function checkAudioClip(value: unknown, path: string, clockRate: number): AudioClip {
   const { kind, extra } = clipFields(value, path, AUDIO_CLIP_KEYS);
   const part = kind === 'gameplayAudio' ? (value as { part?: unknown }).part : null;
   const partKeys = part === 'play' ? ['inPoint', 'outPoint'] : part === 'fail' ? ['duration'] : [];
   if (kind === 'gameplayAudio' && partKeys.length === 0) fail(`${path}.part`, 'one of play, fail');
-  const fields = object(value, path, [...CLIP_KEYS, ...AUDIO_KEYS, ...extra, ...partKeys]);
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, ...AUDIO_KEYS, ...extra, ...partKeys],
+    kind === 'media' ? ['streams'] : [],
+  );
   checkClipBase(fields, path);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
   checkVolumeLine(fields.volume, `${path}.volume`);
@@ -336,6 +355,7 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
       checkMediaSource(fields.source, `${path}.source`);
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
+      checkStreams(fields, path);
       boolean(fields.loop, `${path}.loop`);
   }
   checkFades(fields, path, length);

@@ -110,6 +110,7 @@ function jobWithMedia(): ExportJob {
     source: { kind: 'asset', asset: SOUND_FILE },
     inPoint: 0,
     duration: 3000,
+    stream: 0,
     loop: false,
   };
   job.timeline.audio.push({
@@ -201,10 +202,10 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of another format, saying which it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(3);
+    expect(EXPORT_JOB_VERSION).toBe(4);
     for (const version of [1, 2, 5, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
-        error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format 3.`,
+        error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format 4.`,
       });
     }
   });
@@ -290,6 +291,7 @@ describe('findOfflineMedia', () => {
       source: { kind: 'element', elementId: 'cam' },
       inPoint: 0,
       duration: 1000,
+      stream: 0,
       loop: false,
     });
     const found = findOfflineMedia(job, (hash) => hash !== VIDEO_FILE.sha256);

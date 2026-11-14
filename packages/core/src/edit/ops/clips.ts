@@ -189,6 +189,7 @@ function addElementSound(
     source: { kind: 'element', elementId: clip.elementId },
     inPoint: clip.media.inPoint,
     duration: clip.duration,
+    stream: 0,
     loop: false,
   };
   const audio: AudioTrack = {

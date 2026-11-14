@@ -94,6 +94,7 @@ describe('replacing a file', () => {
       source: { kind: 'asset', asset: { sha256: VIDEO, type: 'wav', name: 'old.wav' } },
       inPoint: 250,
       duration: 3000,
+      stream: 0,
       loop: true,
     };
     const timeline = newTimeline();

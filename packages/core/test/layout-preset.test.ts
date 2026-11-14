@@ -61,7 +61,15 @@ const REGISTRY = createStyleRegistry([
 /** Saved tracks: a logo over the play and a voice-over file, linked, in the sample layout. */
 function sampleTracks(): LayoutPresetTracks {
   const track = { name: '', group: null, locked: false };
-  const sound = { gainDb: 0, fadeInMs: 0, fadeOutMs: 0, volume: [], inPoint: 0, loop: false };
+  const sound = {
+    gainDb: 0,
+    fadeInMs: 0,
+    fadeOutMs: 0,
+    volume: [],
+    inPoint: 0,
+    stream: 0,
+    loop: false,
+  };
   const timing = { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } } as const;
   return {
     video: [
@@ -251,7 +259,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 3', edited((p) => Object.assign(p, { version: 4 }))],
+      ['layoutPreset.version must be 4', edited((p) => Object.assign(p, { version: 3 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -645,7 +653,7 @@ describe('reading layout preset JSON', () => {
   });
 
   it('refuses a layout preset of any other version, saying which version it is', () => {
-    for (const version of [1, 2, 4, 99]) {
+    for (const version of [1, 2, 3, 99]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
         error: `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
       });
@@ -657,7 +665,7 @@ describe('reading layout preset JSON', () => {
   });
 
   it('refuses newer versions, other files and oversized JSON before checking them', () => {
-    for (const version of [0, 1.5, '3', null]) {
+    for (const version of [0, 1.5, '4', null]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
         error: 'This layout preset has no format version this version can read.',
       });

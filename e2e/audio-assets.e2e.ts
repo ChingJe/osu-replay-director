@@ -202,6 +202,7 @@ describeWithFfmpeg('sound files as assets', () => {
         source: { kind: 'asset', asset: refs[index]! },
         inPoint: 0,
         duration: TONE_MS,
+        stream: 0,
         loop: false,
       })),
     });
@@ -260,6 +261,7 @@ describeWithFfmpeg('sound files as assets', () => {
           source: { kind: 'asset', asset: ref },
           inPoint: 0,
           duration: TONE_MS,
+          stream: 0,
           loop: false,
         },
       ],

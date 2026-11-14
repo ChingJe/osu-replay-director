@@ -126,7 +126,7 @@ const INVALID: Record<string, unknown[]> = {
     {},
     { job: {} },
     { job: { ...sampleExportJob(), version: 5 } },
-    { job: { ...sampleExportJob(), version: 4 } },
+    { job: { ...sampleExportJob(), version: 5 } },
     { job: { ...sampleExportJob(), version: 6 } },
     {
       job: {

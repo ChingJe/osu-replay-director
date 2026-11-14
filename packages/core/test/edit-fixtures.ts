@@ -180,6 +180,7 @@ export function media(
     source: { kind: 'element', elementId: 'custom-video' },
     inPoint: 0,
     duration,
+    stream: 0,
     loop: false,
     ...extra,
   };

@@ -147,7 +147,15 @@ describe('checkLayoutPresetTracks', () => {
   const context = { layout: layoutWithMedia(), assets: [ASSET] };
 
   function tracks(): LayoutPresetTracks {
-    const audio = { gainDb: 0, fadeInMs: 0, fadeOutMs: 100, volume: [], inPoint: 0, loop: false };
+    const audio = {
+      gainDb: 0,
+      fadeInMs: 0,
+      fadeOutMs: 100,
+      volume: [],
+      inPoint: 0,
+      stream: 0,
+      loop: false,
+    };
     return {
       video: [
         { role: 'playfield', id: 'playfield' },

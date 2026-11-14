@@ -26,10 +26,12 @@ import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { MediaFile } from '../../render/media/media-file.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import { SoundWindows, soundProblem } from '../../render/media/sound-windows.ts';
+import { mediaKey } from './mix-plan.ts';
 import type { MediaCue, MixPlan, MixSound } from './mix-types.ts';
 
-/** The URL a file of the library is read from, and its sound's key in the mix. */
-const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
+/** The URL a file of the library is read from; with a track number other than the first, the key of that track's sound in the mix. */
+const assetUrl = (sha256: string, stream = 0): string =>
+  stream === 0 ? `ord://asset/${sha256}` : `ord://asset/${sha256}#${stream}`;
 
 /** The windows of a sound that are kept for the mixer at most (about 8 s of each is read at a time, with the neighbours). */
 const HELD_WINDOWS = 6;
@@ -60,8 +62,8 @@ async function decodeSoundFile(sha256: string): Promise<DecodedFile | null> {
   }
 }
 
-/** Opens the container file `sha256`: its duration and its first sound track's windows. */
-async function openContainer(sha256: string): Promise<DecodedFile | null> {
+/** Opens the container file `sha256`: its duration and the windows of its sound track `stream`. */
+async function openContainer(sha256: string, stream: number): Promise<DecodedFile | null> {
   let file: MediaFile | null;
   try {
     file = await MediaFile.open(sha256);
@@ -71,7 +73,7 @@ async function openContainer(sha256: string): Promise<DecodedFile | null> {
   }
   if (file === null) return null;
   const { video, sounds } = file.header;
-  const track = sounds[0];
+  const track = sounds[stream];
   const durationMs =
     video !== null
       ? video.durationUs / 1000
@@ -88,7 +90,7 @@ async function openContainer(sha256: string): Promise<DecodedFile | null> {
     file.close();
     return { durationMs, sound: null, windows: null, problem };
   }
-  const windows = new SoundWindows(file, 0);
+  const windows = new SoundWindows(file, stream);
   return {
     durationMs,
     sound: new SparsePcm(track.sampleRate, windows.endFrame, track.channels),
@@ -96,7 +98,7 @@ async function openContainer(sha256: string): Promise<DecodedFile | null> {
   };
 }
 
-/** What was decoded of the files already, by hash: kept by a caller that makes the plan again and again. */
+/** What was decoded of the sound tracks already, by `mediaKey`: kept by a caller that makes the plan again and again. */
 export type MediaDecodeCache = Map<string, DecodedFile>;
 
 /** Lets go of the files of `cache` (their bytes and decoded windows) and empties it: the caller that kept it is done with them. */
@@ -107,7 +109,7 @@ export function closeMedia(cache: MediaDecodeCache): void {
 
 /** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their sound. */
 export interface MixedMedia {
-  /** By the file's hash: the key of its sound in `sounds`, and the file's duration, ms. */
+  /** By the track's `mediaKey`: the key of its sound in `sounds`, and the file's duration, ms. */
   readonly files: Map<string, { sample: string; durationMs: number }>;
   /** The sounds by key: whole for a sound file, sparse for a container's. */
   readonly sounds: Map<string, MixSound>;
@@ -207,7 +209,7 @@ export async function mixMediaOf(
 ): Promise<MixedMedia> {
   const elements = jobElements(job.look.layout, job.look.assets);
   const volumes = new Map<string, number>();
-  const wanted = new Map<string, AssetRef>();
+  const wanted = new Map<string, { asset: AssetRef; stream: number }>();
   for (const track of job.timeline.audio) {
     if (track.muted) continue;
     for (const clip of track.clips) {
@@ -227,25 +229,31 @@ export async function mixMediaOf(
           volumes.set(clip.id, volumeGain(Number(options.volume ?? 100)));
         }
       }
-      if (asset !== null && !offline.has(asset.sha256)) wanted.set(asset.sha256, asset);
+      if (asset === null || offline.has(asset.sha256)) continue;
+      // A sound file has one track; the numbers of a container's tracks are the clip's own.
+      const streams = isAudioType(asset.type) ? [0] : (clip.streams ?? [clip.stream]);
+      for (const stream of streams) wanted.set(mediaKey(asset.sha256, stream), { asset, stream });
     }
   }
   const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, MixSound>();
   const filling = new Map<string, DecodedFile>();
   const problems: string[] = [];
-  for (const [hash, asset] of wanted) {
-    let file = cache.get(hash) ?? null;
+  for (const [key, { asset, stream }] of wanted) {
+    const hash = asset.sha256;
+    let file = cache.get(key) ?? null;
     if (file === null) {
-      file = isAudioType(asset.type) ? await decodeSoundFile(hash) : await openContainer(hash);
+      file = isAudioType(asset.type)
+        ? await decodeSoundFile(hash)
+        : await openContainer(hash, stream);
       // A file that could not be read is asked for again next time (it may be there by then).
-      if (file !== null) cache.set(hash, file);
+      if (file !== null) cache.set(key, file);
     }
     if (file?.problem != null && !problems.includes(file.problem)) problems.push(file.problem);
     if (file?.sound == null) continue;
-    sounds.set(assetUrl(hash), file.sound);
-    files.set(hash, { sample: assetUrl(hash), durationMs: file.durationMs });
-    if (file.windows !== null) filling.set(assetUrl(hash), file);
+    sounds.set(assetUrl(hash, stream), file.sound);
+    files.set(key, { sample: assetUrl(hash, stream), durationMs: file.durationMs });
+    if (file.windows !== null) filling.set(assetUrl(hash, stream), file);
   }
   return {
     files,

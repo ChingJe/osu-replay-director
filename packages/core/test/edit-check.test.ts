@@ -212,6 +212,17 @@ describe('checkEditTimeline', () => {
     ).toMatch(/within 20000 keys in all/);
   });
 
+  it('holds a media clip to a stream and a list of distinct streams that starts with it', () => {
+    const m = (v: any) => v.audio[1].clips[0];
+    expect(problem((v) => delete m(v).stream)).toMatch(/stream must be present/);
+    expect(problem((v) => (m(v).stream = 16))).toMatch(/stream must be a number from 0 to 15/);
+    expect(problem((v) => (m(v).stream = 1.5))).toMatch(/stream/);
+    expect(problem((v) => Object.assign(m(v), { stream: 1, streams: [1, 0] }))).toBe(null);
+    expect(problem((v) => Object.assign(m(v), { streams: [0] }))).toMatch(/streams/);
+    expect(problem((v) => Object.assign(m(v), { streams: [0, 0] }))).toMatch(/streams/);
+    expect(problem((v) => Object.assign(m(v), { streams: [1, 0] }))).toMatch(/streams/);
+  });
+
   it('refuses wrong kinds', () => {
     expect(problem((v) => (v.video[0].clips[0].kind = 'song'))).toMatch(
       /clips\[0\]\.kind must be one of background, playfield, scene, fail, element/,

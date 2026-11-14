@@ -392,6 +392,18 @@ describe('audioSchedule: songs and media', () => {
     expect(sounds[1]).toMatchObject({ asset: ASSET, loop: false });
   });
 
+  it('names the sound tracks a media clip plays: its stream, or the streams it mixes', () => {
+    const value = playTimeline(RANGES);
+    value.audio.push(
+      audioTrack('m', [
+        media('second', 0, 1000, { stream: 1 }),
+        media('both', 1000, 1000, { stream: 0, streams: [0, 1] }),
+      ]),
+    );
+    const { media: sounds } = schedule(value, { elements: ELEMENTS });
+    expect(sounds.map((s) => s.streams)).toEqual([[1], [0, 1]]);
+  });
+
   it('leaves out media of a missing file, a missing element, or an element that is not a video', () => {
     const value = playTimeline(RANGES);
     value.audio.push(audioTrack('m', [media('x', 0, 3000)]));

@@ -7,6 +7,7 @@ import {
   checkId,
   checkMediaSource,
   checkPriority,
+  checkStreams,
   checkTransform,
   checkVolumeLine,
 } from '../edit/check-clips.ts';
@@ -92,20 +93,19 @@ function checkElementClip(
 }
 
 function checkMediaClip(value: unknown, path: string): MediaAudioClip {
-  const fields = object(value, path, [
-    ...CLIP_KEYS,
-    'gainDb',
-    'volume',
-    'source',
-    'inPoint',
-    'loop',
-  ]);
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, 'gainDb', 'volume', 'source', 'inPoint', 'stream', 'loop'],
+    ['streams'],
+  );
   oneOf(fields.kind, `${path}.kind`, ['media']);
   checkClipShared(fields, path);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
   checkVolumeLine(fields.volume, `${path}.volume`);
   checkMediaSource(fields.source, `${path}.source`);
   number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
+  checkStreams(fields, path);
   boolean(fields.loop, `${path}.loop`);
   return value as MediaAudioClip;
 }

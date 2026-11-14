@@ -60,12 +60,18 @@ export function waveSourceOf(clip: Readonly<AudioClip>, env: WaveEnvironment): W
       if (asset === null) return null;
       if (!isAudioType(asset.type)) {
         // A container file: only the windows the clip shows are decoded, and the peaks are kept.
-        const shown = { inPoint: clip.inPoint, duration: clip.duration, loop: clip.loop };
+        // A mix of tracks shows the first one's waveform.
+        const shown = {
+          stream: clip.stream,
+          inPoint: clip.inPoint,
+          duration: clip.duration,
+          loop: clip.loop,
+        };
         return {
           key: keyOf(
             assetWaveName(
               asset.sha256,
-              `${shown.inPoint}+${shown.duration}${shown.loop ? 'L' : ''}`,
+              `${shown.stream}:${shown.inPoint}+${shown.duration}${shown.loop ? 'L' : ''}`,
             ),
           ),
           load: async () => null,

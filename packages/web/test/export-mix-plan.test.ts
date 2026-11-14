@@ -5,7 +5,7 @@ import { HitSoundFlags, defaultLayout, gainAt } from '@ord/core';
 import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import type { Level } from '@ord/core/edit';
-import { MEDIA_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
+import { MEDIA_FADE_MS, mediaKey, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixSources } from '../src/export/audio/mix-plan.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
 import type { TimedSound } from '../src/playback/sounds.ts';
@@ -270,6 +270,7 @@ describe('planMix media', () => {
           at: 5000,
           duration: 10_000,
           inPoint: 2000,
+          streams: [0],
           loop: false,
           level: { constant: 0.5, curves: [] },
           ...extra,
@@ -279,6 +280,20 @@ describe('planMix media', () => {
   }
 
   const files = new Map([[FILE.sha256, { sample: 'file', durationMs: 20_000 }]]);
+
+  it('makes a cue for each sound track of a clip, each from its own sound', () => {
+    const second = `${FILE.sha256}:1`;
+    const both = new Map([...files, [second, { sample: 'file#1', durationMs: 18_000 }]]);
+    const plan = planMix(
+      sources(mediaSchedule({ streams: [0, 1] }), { files: both, mediaGain: () => 1 }),
+    );
+    expect(plan.media.map((cue) => cue.sample)).toEqual(['file', 'file#1']);
+    // Only the tracks whose sound the mixer has are played.
+    const first = planMix(sources(mediaSchedule({ streams: [1] }), { files, mediaGain: () => 1 }));
+    expect(first.media).toEqual([]);
+    expect(mediaKey(FILE.sha256, 0)).toBe(FILE.sha256);
+    expect(mediaKey(FILE.sha256, 2)).toBe(`${FILE.sha256}:2`);
+  });
 
   it('plays the file from its inPoint, ramping 40 ms at the start and the stop', () => {
     const plan = planMix(sources(mediaSchedule(), { files, mediaGain: () => 0.25 }));
