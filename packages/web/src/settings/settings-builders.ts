@@ -59,8 +59,6 @@ import {
 import {
   mediaEndCardControl,
   mediaLinkControl,
-  mediaLongThresholdControl,
-  mediaLongVideoControl,
   mediaQualityControl,
   mediaSoundsControl,
 } from './media-rows.ts';
@@ -101,8 +99,6 @@ export const BUILDERS: Readonly<
   'media-sounds': { build: mediaSoundsControl },
   'media-quality': { build: mediaQualityControl },
   'media-end-card': { build: mediaEndCardControl },
-  'media-long-video': { build: mediaLongVideoControl },
-  'media-long-threshold': { build: mediaLongThresholdControl },
   api: { build: apiControl },
   'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
   theme: { build: themeControl },

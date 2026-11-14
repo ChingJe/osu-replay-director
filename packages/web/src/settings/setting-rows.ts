@@ -222,24 +222,6 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'results card end longer video extend lengthen follow outro',
     help: 'settings-media-end-card',
   },
-  {
-    id: 'media-long-video',
-    category: 'media',
-    label: 'When a long video is placed whole',
-    description:
-      'What to do when a video you put on the timeline would make the project much longer (see the next setting): ask each time, cut the clip where the video ends, or place all of it.',
-    keywords: 'long video recording hour trim cut end whole place ask dont ask again',
-    help: 'settings-media-long-video',
-  },
-  {
-    id: 'media-long-threshold',
-    category: 'media',
-    label: 'Ask for videos longer than',
-    description:
-      'A video counts as long from this many minutes, and is asked about when placing it makes the project this many times as long or more.',
-    keywords: 'long video minutes length times ratio threshold ask',
-    help: 'settings-media-long-video',
-  },
   // ---- osu! API
   {
     id: 'api',

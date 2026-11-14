@@ -12,8 +12,6 @@ import {
 } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
-import { DEFAULT_MEDIA_PREFS } from '../src/prefs/media-prefs.ts';
-import type { LongAnswer, LongQuestion } from '../src/studio/media/long-video.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -47,6 +45,9 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   mediaLengths: () => new Map([[SOUND, 2000]]),
 }));
 
+/** Held back while a test wants the reading of a file to take a while. */
+let shapeGate: Promise<void> = Promise.resolve();
+
 /** The shapes the files have; a file not listed cannot be read. */
 const shapes = new Map<
   string,
@@ -54,6 +55,7 @@ const shapes = new Map<
 >();
 vi.mock('../src/assets/media-shape.ts', () => ({
   mediaShape: async (sha256: string) => {
+    await shapeGate;
     const shape = shapes.get(sha256);
     return shape === undefined ? null : { durationMs: null, soundTracks: 0, ...shape };
   },
@@ -109,12 +111,6 @@ const OPTIONS = {
   drop: null,
   params: PARAMS,
   fit: () => {},
-  // Nothing in these tests is long: a question would be a failure.
-  long: {
-    prefs: () => DEFAULT_MEDIA_PREFS.longVideo,
-    ask: () => Promise.reject(new Error('A long video was asked about')),
-    remember: () => {},
-  },
 } as const;
 
 describe('adding a library file to the time line', () => {
@@ -389,34 +385,22 @@ describe('adding a library file to the time line', () => {
       expect(state.undoLabel).toBeNull();
     });
 
-    it('does not ask about a long video again when Keep card length puts it again', async () => {
+    it('puts a long video whole again when Keep card length is pressed', async () => {
       shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * 3_600_000, soundTracks: 0 });
       const state = newState(project(), FACTS);
       const end = timelineEnd(state.timeline);
       toasts.length = 0;
-      const asked: LongQuestion[] = [];
-      const ask = vi.fn(async (question: LongQuestion) => {
-        asked.push(question);
-        return { choice: 'all', remember: false } as const;
-      });
       await addAndReport(
         state,
         { kind: 'file', sha256: VIDEO },
-        {
-          ...OPTIONS,
-          playhead: end - 2000,
-          params: { ...PARAMS, extendEndCard: true },
-          long: { prefs: () => DEFAULT_MEDIA_PREFS.longVideo, ask, remember: () => {} },
-        },
+        { ...OPTIONS, playhead: end - 2000, params: { ...PARAMS, extendEndCard: true } },
         () => {},
       );
-      expect(ask).toHaveBeenCalledTimes(1);
       expect(card(state).duration).toBeGreaterThan(3_600_000);
       toasts[0]!.actions[0]!.run();
       await vi.waitFor(() => expect(timelineEnd(state.timeline)).toBeGreaterThan(3_600_000));
-      // The same file, as long as it was, with the card as it was; the question was not asked again.
+      // The same file, as long as it was, with the card as it was.
       expect(card(state).duration).toBe(9000);
-      expect(ask).toHaveBeenCalledTimes(1);
       expect(timelineEnd(state.timeline)).toBeCloseTo(end - 2000 + 2 * 3_600_000, -1);
     });
 
@@ -478,112 +462,60 @@ describe('adding a library file to the time line', () => {
 
   describe('a long video', () => {
     const HOUR = 3_600_000;
-    const clipOf = (state: ReturnType<typeof newState>) =>
-      state.timeline.video
+    const clipOf = (state: ReturnType<typeof newState>) => {
+      const id = state.layout.elements.find((e) => e.options.file === VIDEO)!.id;
+      return state.timeline.video
         .flatMap((track) => track.clips)
-        .find(
-          (clip): clip is ElementClip =>
-            clip.kind === 'element' && clip.elementId === elementOf(state),
-        )!;
-    const elementOf = (state: ReturnType<typeof newState>) =>
-      state.layout.elements.find((e) => e.options.file === VIDEO)!.id;
-    const asking = (answer: LongAnswer, asked: LongQuestion[] = []) => ({
-      prefs: () => DEFAULT_MEDIA_PREFS.longVideo,
-      ask: async (question: LongQuestion) => {
-        asked.push(question);
-        return answer;
-      },
-      remember: vi.fn(),
-    });
+        .find((clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === id)!;
+    };
 
-    it('is cut where the video ends when the user says so', async () => {
+    it('is placed whole, whatever its length, and nothing is asked', async () => {
       shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * HOUR, soundTracks: 0 });
       const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
-      const asked: LongQuestion[] = [];
+      const told: string[] = [];
       await addAndReport(
         state,
         { kind: 'file', sha256: VIDEO },
-        { ...OPTIONS, playhead: 20_000, long: asking({ choice: 'trim', remember: false }, asked) },
-        () => {},
+        { ...OPTIONS, playhead: 20_000 },
+        (problem) => told.push(problem),
       );
-      expect(asked).toHaveLength(1);
-      expect(asked[0]).toMatchObject({ name: 'clip.mp4', end });
-      expect(asked[0]!.length).toBeCloseTo(2 * HOUR, 3);
-      const clip = clipOf(state);
-      expect(clip.start + clip.duration).toBeCloseTo(end, 6);
-      // The project did not get longer, and the card was not touched.
-      expect(timelineEnd(state.timeline)).toBeCloseTo(end, 6);
-    });
-
-    it('is placed whole when the user says so, up to the longest video, and the card follows', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * HOUR, soundTracks: 0 });
-      const state = newState(project(), FACTS);
-      await addAndReport(
-        state,
-        { kind: 'file', sha256: VIDEO },
-        {
-          ...OPTIONS,
-          playhead: 20_000,
-          params: { ...PARAMS, extendEndCard: true },
-          long: asking({ choice: 'all', remember: false }),
-        },
-        () => {},
-      );
+      expect(told).toEqual([]);
       expect(clipOf(state).duration).toBeCloseTo(2 * HOUR, -1);
       expect(timelineEnd(state.timeline)).toBeCloseTo(20_000 + 2 * HOUR, -1);
     });
 
-    it('keeps what was changed while the question was open', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * HOUR, soundTracks: 0 });
+    it('is cut at the longest video, and the card follows', async () => {
+      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 8 * HOUR, soundTracks: 0 });
       const state = newState(project(), FACTS);
-      let answer!: (value: LongAnswer) => void;
-      const long = {
-        prefs: () => DEFAULT_MEDIA_PREFS.longVideo,
-        ask: () => new Promise<LongAnswer>((resolve) => (answer = resolve)),
-        remember: vi.fn(),
-      };
-      const placing = addAndReport(
-        state,
-        { kind: 'file', sha256: VIDEO },
-        { ...OPTIONS, long },
-        () => {},
-      );
-      await vi.waitFor(() => expect(answer).toBeDefined());
-      // A text is added to the layout while the dialog is open.
-      await addAndReport(state, { kind: 'custom', type: 'text' }, OPTIONS, () => {});
-      const text = state.layout.elements.find(
-        (e) => e.type === 'text' && e.id.startsWith('custom-'),
-      )!;
-      answer({ choice: 'trim', remember: false });
-      await placing;
-      expect(state.layout.elements.some((e) => e.id === text.id)).toBe(true);
-      expect(state.layout.elements.some((e) => e.options.file === VIDEO)).toBe(true);
-    });
-
-    it('places nothing, and says nothing, when the user cancels', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * HOUR, soundTracks: 0 });
-      const state = newState(project(), FACTS);
-      const told: string[] = [];
       toasts.length = 0;
       await addAndReport(
         state,
         { kind: 'file', sha256: VIDEO },
-        { ...OPTIONS, long: asking({ choice: 'cancel' }) },
-        (problem) => told.push(problem),
+        { ...OPTIONS, playhead: 20_000, params: { ...PARAMS, extendEndCard: true } },
+        () => {},
       );
-      expect(told).toEqual([]);
-      expect(toasts).toEqual([]);
-      expect(state.undoLabel).toBeNull();
-      expect(state.layout.elements.some((e) => e.options.file === VIDEO)).toBe(false);
-      expect(state.project.media).toEqual([]);
+      expect(timelineEnd(state.timeline)).toBeCloseTo(6 * HOUR, -1);
+      expect(toasts[0]!.message).toContain('cut at the longest video');
     });
 
-    it('is not asked about when it is a short one', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 10 * 60_000, soundTracks: 0 });
+    it('keeps what was changed while the file was being read', async () => {
+      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 10_000, soundTracks: 0 });
       const state = newState(project(), FACTS);
-      await addAndReport(state, { kind: 'file', sha256: VIDEO }, OPTIONS, () => {});
-      expect(clipOf(state).duration).toBeCloseTo(10 * 60_000, -1);
+      let release!: () => void;
+      shapeGate = new Promise<void>((resolve) => (release = resolve));
+      const placing = addAndReport(state, { kind: 'file', sha256: VIDEO }, OPTIONS, () => {});
+      try {
+        // A text is added to the layout while the file is read.
+        await addAndReport(state, { kind: 'custom', type: 'text' }, OPTIONS, () => {});
+      } finally {
+        release();
+        shapeGate = Promise.resolve();
+      }
+      await placing;
+      expect(
+        state.layout.elements.some((e) => e.type === 'text' && e.id.startsWith('custom-')),
+      ).toBe(true);
+      expect(state.layout.elements.some((e) => e.options.file === VIDEO)).toBe(true);
     });
   });
 

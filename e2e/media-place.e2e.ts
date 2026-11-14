@@ -4,7 +4,7 @@
 // Source in slips the picture and the linked sounds together while the monitor shows the frame of
 // the file there, and dragging the clip's edge shows the frame it would start or end at; a video
 // that makes the video longer lengthens the results card, with a notice that can keep its length;
-// and a recording of two hours asks what to do first, remembering the answer when told to.
+// and a recording of two hours is placed whole, the results card following it.
 // Screenshots go to test-results/e2e.
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
@@ -16,7 +16,7 @@ import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/l
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
-import { savedPrefs, savedProject } from './saved.ts';
+import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
@@ -330,60 +330,33 @@ describeWithLocalData(
       expect(card(undone).duration).toBe(card(timeline).duration);
     }, 120_000);
 
-    it('asks before a recording of two hours is placed whole, and remembers the answer when told to', async () => {
+    it('places a recording of two hours whole, without asking, and the results card follows', async () => {
       await addFileThroughPanel(launched, sample('long-2h.mkv'));
       const long = await asset('long-2h.mkv');
       await page.click('[data-tab="media"]');
       const before = await savedTimeline(page);
       const end = timelineEnd(before);
-      // The playhead early in the video, so that the clip cut to the video's end has room.
+      // The playhead early in the video: the whole file is placed from there.
       const ruler = await rulerBox(page);
       await page.mouse.click(await xOfTime(page, 1000), ruler.y + ruler.height / 2);
-      const dialog = page.locator('dialog[data-dialog="long-video"]');
-      const placements = async (): Promise<ElementClip[]> =>
-        clipsOf(await savedTimeline(page), await elementsShowing(long.sha256)).pictures;
       await putRowOnTimeline(page, 'long-2h.mkv');
-      await dialog.waitFor({ state: 'visible' });
-      expect(await dialog.locator('[data-long="text"]').textContent()).toContain('is 2 h long');
-      // The dialog fades in: the picture is taken when it is all there.
-      await page.waitForFunction(() =>
-        document.getAnimations().every((a) => a.playState !== 'running'),
+      const placed = await until(
+        async () => clipsOf(await savedTimeline(page), await elementsShowing(long.sha256)).pictures,
+        (found) => found.length === 1,
       );
-      await shot('long-video-question');
-      // Cancel places nothing.
-      await dialog.locator('[data-action="cancel"]').click();
-      await dialog.waitFor({ state: 'detached' });
-      expect(await placements()).toEqual([]);
-      expect(timelineEnd(await savedTimeline(page))).toBe(end);
-      // Trim to the end of the video: the clip ends where the video does, and it is asked again next time.
-      await putRowOnTimeline(page, 'long-2h.mkv');
-      await dialog.waitFor({ state: 'visible' });
-      await dialog.locator('[data-action="trim"]').click();
-      await dialog.waitFor({ state: 'detached' });
-      await until(placements, (found) => found.length === 1);
-      const [first] = await placements();
-      expect(Math.abs(first!.start + first!.duration - end)).toBeLessThan(FRAME_MS);
-      expect(first!.duration).toBeGreaterThan(20_000);
-      expect(Math.abs(timelineEnd(await savedTimeline(page)) - end)).toBeLessThan(FRAME_MS);
-      await putRowOnTimeline(page, 'long-2h.mkv');
-      await dialog.waitFor({ state: 'visible' });
-      // Don't ask again, and trim: the settings keep the choice, and the next one is not asked about.
-      await dialog.locator('[data-long="remember"]').check();
-      await dialog.locator('[data-action="trim"]').click();
-      await dialog.waitFor({ state: 'detached' });
-      await until(
-        async () =>
-          ((await savedPrefs(page)).media as { longVideo?: { ask?: boolean } } | undefined)
-            ?.longVideo,
-        (longVideo) => longVideo?.ask === false,
+      expect(await page.locator('dialog[open]').count()).toBe(0);
+      expect(Math.abs(placed[0]!.duration - long.durationMs!)).toBeLessThan(FRAME_MS);
+      // The video is as long as the recording now, and the results card ends with it.
+      const after = await savedTimeline(page);
+      expect(Math.abs(timelineEnd(after) - (placed[0]!.start + placed[0]!.duration))).toBeLessThan(
+        1,
       );
-      await until(placements, (found) => found.length === 2);
-      await putRowOnTimeline(page, 'long-2h.mkv');
-      const all = await until(placements, (found) => found.length === 3);
-      expect(await dialog.count()).toBe(0);
-      for (const clip of all)
-        expect(Math.abs(clip.start + clip.duration - end)).toBeLessThan(FRAME_MS);
-      expect(Math.abs(timelineEnd(await savedTimeline(page)) - end)).toBeLessThan(FRAME_MS);
+      expect(timelineEnd(after)).toBeGreaterThan(end + 3_600_000);
+      const card = after.video
+        .flatMap((track) => track.clips)
+        .find((clip): clip is SceneClip => clip.id === 'results')!;
+      expect(card.start + card.duration).toBeCloseTo(timelineEnd(after), 3);
+      await shot('long-video-whole');
       expect(launched.consoleErrors).toEqual([]);
     }, 300_000);
   },

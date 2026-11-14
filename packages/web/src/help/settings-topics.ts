@@ -90,15 +90,6 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['results', 'card', 'end', 'longer', 'extend', 'lengthen', 'outro', 'video', 'media'],
   ),
   topic(
-    'settings-media-long-video',
-    'Long videos placed whole',
-    [
-      'A recording of an hour or two is usually used for a few minutes of it, and putting all of it on the timeline would make a video many times longer than the play. When you put a video that is longer than the first number (15 minutes) on the timeline, and that would make the project at least the second number (3) times as long, you are asked: “Trim to the end of the video” cuts the clip where the video ends, from the playhead; “Place all of it” puts the whole file, up to the longest video the app makes (6 hours).',
-      '“Don’t ask again” keeps the answer here; choose Ask to be asked again. Either way you can trim the clip’s start and end on the timeline afterwards, and change which part of the file it shows with Source in in the inspector.',
-    ],
-    ['long', 'video', 'recording', 'hour', 'trim', 'cut', 'whole', 'ask', 'obs', 'minutes'],
-  ),
-  topic(
     'settings-api',
     'Connecting the osu! API',
     [

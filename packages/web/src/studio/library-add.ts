@@ -23,7 +23,6 @@ import {
   elementName,
 } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
-import type { LongVideoHost } from './media/long-video.ts';
 import { placeFile } from './place-file.ts';
 import { showPlacedNotice } from './place-notice.ts';
 import { showToast } from '../ui/toast.ts';
@@ -162,8 +161,6 @@ export interface AddOptions {
   readonly params: PlaceParams;
   /** Zooms the timeline to show the whole video (a button of the notice). */
   readonly fit: () => void;
-  /** How a long video is asked about. */
-  readonly long: LongVideoHost;
 }
 
 /**
@@ -190,8 +187,8 @@ async function addLibraryItem(
 }
 
 /**
- * Takes the placing back and puts the file again without lengthening the card, as long as the
- * length it came to: still one step, and nothing is asked again. Only while that placing is the
+ * Takes the placing back and puts the file again without lengthening the card: still one step.
+ * Only while that placing is the
  * last step (`step` is the time line it made): after other edits Undo would take back something
  * else. If the second placing fails the first is done again. A problem is told in a toast; never
  * rejects.
@@ -200,7 +197,7 @@ async function keepCardLength(
   state: StudioState,
   sha256: string,
   options: AddOptions,
-  placed: { step: EditTimeline; duration: number },
+  placed: { step: EditTimeline },
 ): Promise<void> {
   if (state.committed.timeline !== placed.step) return;
   state.undo();
@@ -208,10 +205,9 @@ async function keepCardLength(
     const again = await placeFile(state, sha256, {
       ...options,
       params: { ...options.params, extendEndCard: false },
-      duration: placed.duration,
     });
     if (again.ok) return;
-    if (again.problem !== null) showToast(again.problem, 'error');
+    showToast(again.problem, 'error');
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), 'error');
   }

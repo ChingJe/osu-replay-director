@@ -299,7 +299,6 @@ describe('remembered choices', () => {
         quality: 'high',
         convertSpeed: 3_000_000,
         extendEndCard: false,
-        longVideo: { ask: false, remembered: 'all', minMinutes: 20, ratio: 4 },
       },
       studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true, mixer: false },
     };

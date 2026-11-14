@@ -8,7 +8,7 @@
 
 import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
-import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
+import { MIN_CLIP_MS, applyEdit, soundPicks } from '@ord/core/edit';
 import type {
   EditTimeline,
   MediaItem,
@@ -25,8 +25,6 @@ import { addCustomElement, setOption } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { VideoLayout, VideoScene } from '@ord/core';
-import { settleLength, trimmedLength } from './media/long-video.ts';
-import type { LongVideoHost } from './media/long-video.ts';
 import { MEDIA_FULL, withMedia } from './media/media-list.ts';
 
 /** What a file of the library is put on the time line as. */
@@ -45,10 +43,6 @@ export interface PlaceOptions {
   readonly drop: { readonly track: string; readonly at: number } | null;
   /** What `placeMedia` takes. */
   readonly params: PlaceParams;
-  /** How a long video is asked about. */
-  readonly long: LongVideoHost;
-  /** The length the file lasts, ms, when it is already settled (nothing is asked then). */
-  readonly duration?: number;
 }
 
 /** What putting a file on the time line came to. */
@@ -57,16 +51,14 @@ export type PlaceResult =
       readonly ok: true;
       readonly name: string;
       readonly label: string;
-      /** How long it lasts as placed, ms. */
-      readonly duration: number;
       readonly notes: PlaceNotes;
       /** The time line the step made: the step is the last one while the project still has it. */
       readonly step: EditTimeline;
     }
-  /** `problem`: why it was not placed; null when the user cancelled (nothing to tell). */
-  | { readonly ok: false; readonly problem: string | null };
+  /** `problem`: why it was not placed. */
+  | { readonly ok: false; readonly problem: string };
 
-const refuse = (problem: string | null): PlaceResult => ({ ok: false, problem });
+const refuse = (problem: string): PlaceResult => ({ ok: false, problem });
 
 /** `sha256` as the media list names it. */
 function referenceOf(asset: Readonly<AssetInfo>): AssetRef {
@@ -168,39 +160,11 @@ function itemOf(
 }
 
 /**
- * How long the file lasts as placed: its own length, or, for a long video, what the user answers
- * (or has said they want without asking), which may cut it where the video ends; null when they
- * cancelled. Only a video is asked about: a sound file is no recording of hours, and a picture
- * lasts 5 s.
- */
-async function settleDuration(
-  state: StudioState,
-  name: string,
-  looked: Looked,
-  options: PlaceOptions,
-): Promise<number | null> {
-  if (looked.kind !== 'video') return looked.length;
-  const { frameMs } = state.editContext();
-  const at = Math.max(0, Math.round((options.drop?.at ?? options.playhead) / frameMs) * frameMs);
-  const end = timelineEnd(state.committed.timeline);
-  const choice = await settleLength(options.long, {
-    name,
-    length: looked.length,
-    at,
-    end,
-    frameMs,
-  });
-  if (choice === 'cancel') return null;
-  // `settleLength` gave `trim` only when there is room for a clip.
-  return choice === 'whole' ? looked.length : trimmedLength(at, end, frameMs)!;
-}
-
-/**
  * Puts the file `sha256` of the library on the time line from the playhead (or where it was
  * dropped) as one step of the history: its element (for a picture or video), its clips and its
- * place in the project's media list. What takes a wait (reading the file, the question about a
- * long video) is done first; the project is read after it, so that nothing changed meanwhile is
- * overwritten. With `options.duration` the file lasts that long and nothing is asked.
+ * place in the project's media list. What takes a wait (reading the file) is done first; the
+ * project is read after it, so that nothing changed meanwhile is overwritten. A video lasts its
+ * whole length (a clip is cut at the longest video); to use a part of it, trim the clip.
  */
 export async function placeFile(
   state: StudioState,
@@ -211,8 +175,7 @@ export async function placeFile(
   if (asset === undefined) return refuse('That file is not in the library any more');
   const looked = await look(asset, state.editContext().frameMs);
   if (typeof looked === 'string') return refuse(looked);
-  const duration = options.duration ?? (await settleDuration(state, asset.name, looked, options));
-  if (duration === null) return refuse(null);
+  const duration = looked.length;
   const base = state.committed;
   const made = itemOf(asset, looked, duration, base.layout, options.scene);
   if (typeof made === 'string') return refuse(made);
@@ -244,7 +207,6 @@ export async function placeFile(
     ok: true,
     name: asset.name,
     label: result.label,
-    duration: item.duration,
     notes,
     step: state.committed.timeline,
   };
