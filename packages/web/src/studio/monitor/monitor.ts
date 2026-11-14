@@ -7,11 +7,15 @@
  * and `monitor-view.ts` for what is drawn.
  */
 
+import { VIDEO_TYPES } from '@ord/core';
 import type { LayoutRect, SceneKind } from '@ord/core';
+import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { MonitorInput } from './monitor-input.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickSurface, PickTarget } from './monitor-pick.ts';
+import { MonitorPeek } from './monitor-peek.ts';
 import { MonitorView } from './monitor-view.ts';
+import { peekTarget } from './peek-target.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface MonitorConfig {
@@ -31,6 +35,8 @@ export class Monitor {
   private readonly config: MonitorConfig;
   private readonly shown: MonitorView;
   private readonly input: MonitorInput;
+  private readonly peek = new MonitorPeek(assetName);
+  private readonly stopPeek: () => void;
 
   constructor(config: MonitorConfig) {
     this.config = config;
@@ -43,6 +49,30 @@ export class Monitor {
       surface: config.surface,
       playhead: () => config.playhead(),
     });
+    this.shown.frame.append(this.peek.element);
+    this.stopPeek = config.state.subscribe((change) => {
+      if (change === 'project' || change === 'status') this.syncPeek();
+    });
+  }
+
+  /**
+   * While a clip's in or out point is being dragged (its start or end on the time line, its
+   * Source in in the inspector), the monitor shows the frame of its file there.
+   */
+  private syncPeek(): void {
+    const { state } = this.config;
+    const target = state.dragging
+      ? peekTarget(
+          state.committed.timeline,
+          state.timeline,
+          state.layout,
+          (sha256) => (VIDEO_TYPES as readonly string[]).includes(assetType(sha256) ?? ''),
+          state.selected.clips,
+          state.editContext().frameMs,
+        )
+      : null;
+    if (target === null) this.peek.hide();
+    else this.peek.show(target);
   }
 
   /** Whether the safe areas are shown. */
@@ -101,6 +131,8 @@ export class Monitor {
   }
 
   dispose(): void {
+    this.stopPeek();
+    this.peek.destroy();
     this.input.dispose();
     this.shown.dispose();
   }

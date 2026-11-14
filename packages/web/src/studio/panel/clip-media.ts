@@ -10,7 +10,7 @@ import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
-import { formatLength, formatTenths } from '../../ui/time-format.ts';
+import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
@@ -102,9 +102,10 @@ export function fileRows(
 }
 
 /**
- * The rows of where the clip is in its file: the in-point (dragging it slips the content under
- * the clip), the length of the file, and the file's time at the playhead. `setInPoint` is the edit
- * that moves the in-point to `ms`.
+ * The rows of where the clip is in its file: Source in (dragging it slips the content under the
+ * clip: the clip stays, and so do the linked clips that cover the same time, which slip with it),
+ * Source out and the clip's length against the file's, and the file's time at the playhead.
+ * While Source in is dragged the monitor shows the frame of the file there (see `monitor-peek.ts`).
  */
 export function inPointRows(
   ctx: PanelContext,
@@ -114,17 +115,21 @@ export function inPointRows(
   length: number | undefined,
 ): HTMLElement[] {
   const { state, frameMs, playhead } = ctx;
-  const label = 'In-point of the clip';
+  const label = 'Source in of the clip';
   const edit = (ms: number): TimelineEdit => ({
     op: 'setClip',
     clip: clip.id,
     patch: { inPoint: ms },
     alone: false,
   });
+  const rate = state.timeline.clockRate;
+  const lasts = clipEnd(clip, rate) - clip.start;
+  // A song played at the play's speed covers that much more of its file.
+  const covers = clip.kind === 'song' && clip.speed === 'play' ? rate : 1;
   const rows: HTMLElement[] = [
-    section('Media'),
+    section('Source'),
     formRow(
-      'In-point',
+      'Source in',
       numberField({
         value: inPoint / 1000,
         name: 'clip-in-point',
@@ -145,8 +150,13 @@ export function inPointRows(
       }),
     ),
   ];
-  if (length !== undefined) rows.push(infoRow('File length', formatLength(length)));
-  const end = clipEnd(clip, state.timeline.clockRate);
+  if (length !== undefined) {
+    rows.push(
+      infoRow('Source out', formatClock(inPoint + lasts * covers)),
+      infoRow('Length', `${formatClock(lasts)} of ${formatClock(length)}`),
+    );
+  }
+  const end = clip.start + lasts;
   if (playhead >= clip.start && playhead < end) {
     const at = inPoint + (playhead - clip.start);
     rows.push(
@@ -155,6 +165,13 @@ export function inPointRows(
         media?.spentFrom != null && playhead - clip.start >= media.spentFrom
           ? `${formatTenths(at)} (past the end of the file)`
           : formatTenths(at),
+      ),
+    );
+  }
+  if (length !== undefined) {
+    rows.push(
+      note(
+        'Changing Source in keeps the clip where it is, and the same length, and shows another part of the file. Dragging the clip’s edge on the timeline trims it.',
       ),
     );
   }

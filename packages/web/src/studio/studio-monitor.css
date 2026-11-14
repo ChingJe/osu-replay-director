@@ -400,3 +400,49 @@
     width: 120px;
   }
 }
+
+/* The frame of a file shown over the picture while a clip's in or out point is dragged. */
+.studio-peek {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050506;
+  pointer-events: none;
+}
+.studio-peek[hidden] {
+  display: none;
+}
+.studio-peek canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+.studio-peek__tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-md);
+  background: rgba(12, 12, 14, 0.86);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+.studio-peek__tag b {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent-hover);
+}
+.studio-peek__tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

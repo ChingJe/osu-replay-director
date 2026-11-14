@@ -306,6 +306,79 @@ describe('placeMedia: a picture or a video of the user', () => {
   });
 });
 
+describe('a placed video slips with the clips linked to it that cover the same time', () => {
+  const placedWithSounds = () => {
+    const base = project();
+    const result = placed(
+      base,
+      video('custom-1', 30_000, [{ stream: 0 }, { stream: 1 }], 10_000),
+      5000,
+    );
+    const [picture, first, second] = added(base, result.timeline);
+    return {
+      timeline: result.timeline,
+      picture: picture!.clip,
+      first: first!.clip,
+      second: second!.clip,
+    };
+  };
+  const inPointOf = (timeline: EditTimeline, id: string): number =>
+    [...timeline.video, ...timeline.audio]
+      .flatMap((track) => track.clips)
+      .map((clip) => ({
+        id: clip.id,
+        in: 'media' in clip ? clip.media.inPoint : 'inPoint' in clip ? clip.inPoint : 0,
+      }))
+      .find((entry) => entry.id === id)!.in;
+
+  it('slips the picture and every sound clip together, as one step', () => {
+    const { timeline, picture, first, second } = placedWithSounds();
+    const result = applyEdit(
+      timeline,
+      LAYOUT,
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: false },
+      CONTEXT,
+    );
+    if (!result.ok) throw new Error(result.reason);
+    expect([picture, first, second].map((clip) => inPointOf(result.timeline, clip.id))).toEqual([
+      40_000, 40_000, 40_000,
+    ]);
+    // Alone, only the picture slips.
+    const alone = applyEdit(
+      timeline,
+      LAYOUT,
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: true },
+      CONTEXT,
+    );
+    if (!alone.ok) throw new Error(alone.reason);
+    expect([picture, first, second].map((clip) => inPointOf(alone.timeline, clip.id))).toEqual([
+      40_000, 10_000, 10_000,
+    ]);
+  });
+
+  it('leaves a sound clip that was trimmed on its own where it was', () => {
+    const { timeline, picture, first, second } = placedWithSounds();
+    const trimmed = applyEdit(
+      timeline,
+      LAYOUT,
+      { op: 'trim', clips: [first.id], edge: 'end', to: 20_000, alone: true },
+      CONTEXT,
+    );
+    if (!trimmed.ok) throw new Error(trimmed.reason);
+    const result = applyEdit(
+      trimmed.timeline,
+      LAYOUT,
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: false },
+      CONTEXT,
+    );
+    if (!result.ok) throw new Error(result.reason);
+    expect(inPointOf(result.timeline, picture.id)).toBe(40_000);
+    expect(inPointOf(result.timeline, second.id)).toBe(40_000);
+    // The shortened one no longer covers the same time, so it keeps showing the part it showed.
+    expect(inPointOf(result.timeline, first.id)).toBe(10_000);
+  });
+});
+
 describe('placeMedia: a sound file', () => {
   const asset = { sha256: 'a'.repeat(64), type: 'wav', name: 'voice.wav' } as const;
   const sound = (duration: number, sounds: readonly SoundPick[] = [{ stream: 0 }]): MediaItem => ({

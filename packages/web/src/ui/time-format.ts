@@ -28,3 +28,19 @@ export function formatTick(ms: number, label: number): string {
 export function formatLength(ms: number): string {
   return Math.abs(ms) < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatSeconds(ms);
 }
+
+/**
+ * A time in a file: `1:25:07.90` from an hour, `5:07.90` before it (hundredths of a second), the
+ * way a source time is read and typed.
+ */
+export function formatClock(ms: number): string {
+  const sign = ms < 0 ? '-' : '';
+  const hundredths = Math.round(Math.abs(ms) / 10);
+  const hours = Math.floor(hundredths / 360_000);
+  const minutes = Math.floor((hundredths % 360_000) / 6000);
+  const seconds = Math.floor((hundredths % 6000) / 100);
+  const rest = String(hundredths % 100).padStart(2, '0');
+  const mm = hours > 0 ? String(minutes).padStart(2, '0') : String(minutes);
+  const ss = String(seconds).padStart(2, '0');
+  return `${sign}${hours > 0 ? `${hours}:` : ''}${mm}:${ss}.${rest}`;
+}
