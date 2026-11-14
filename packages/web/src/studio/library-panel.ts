@@ -45,6 +45,8 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   styleName(element: Readonly<PlacedElement>): string;
   /** The playhead, video ms: new sound clips start there. */
   playhead(): number;
+  /** Zooms the timeline to show the whole video. */
+  fitTimeline(): void;
   /** How files are chosen (the Media tab's buttons). */
   readonly files: FileChooser;
   /** The id of the project's file; null while it is a draft with none. */
@@ -147,6 +149,7 @@ export class LibraryPanel {
         playhead: this.config.playhead(),
         drop: null,
         params: projectMediaParams(this.config.state, this.config.prefs()),
+        fit: () => this.config.fitTimeline(),
       },
       (problem) => this.config.toast(problem, 'error'),
     );

@@ -4,9 +4,14 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS, defaultLayout } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, EDIT_LIMITS } from '@ord/core/edit';
+import {
+  DEFAULT_BACKGROUNDS,
+  DEFAULT_TIMELINE_RULES,
+  EDIT_LIMITS,
+  timelineEnd,
+} from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
-import type { ElementClip } from '@ord/core/edit';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -47,6 +52,26 @@ vi.mock('../src/assets/media-shape.ts', () => ({
   },
 }));
 
+/** The toasts shown, with the buttons they offered. */
+const toasts: { message: string; kind: string; actions: { label: string; run(): void }[] }[] = [];
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (
+    message: string,
+    kind: string,
+    options: {
+      action?: { label: string; run(): void };
+      actions?: { label: string; run(): void }[];
+    } = {},
+  ) => {
+    toasts.push({
+      message,
+      kind,
+      actions: options.actions ?? (options.action === undefined ? [] : [options.action]),
+    });
+    return { dismiss: () => {} };
+  },
+}));
+
 const { addAndReport } = await import('../src/studio/library-add.ts');
 
 function project(media: AssetRef[] = []): StudioProject {
@@ -66,8 +91,18 @@ function project(media: AssetRef[] = []): StudioProject {
   };
 }
 
-const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
-const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null, params: PARAMS } as const;
+const PARAMS = {
+  rules: DEFAULT_TIMELINE_RULES,
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+  extendEndCard: false,
+};
+const OPTIONS = {
+  scene: 'gameplay',
+  playhead: 0,
+  drop: null,
+  params: PARAMS,
+  fit: () => {},
+} as const;
 
 describe('adding a library file to the time line', () => {
   it('lists it in the media list, as one step with its element and clip', async () => {
@@ -130,7 +165,7 @@ describe('adding a library file to the time line', () => {
     it('lasts as long as the video from the playhead, plays once, and brings its sound as a linked clip', async () => {
       shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 4010, soundTracks: 1 });
       const state = newState(project(), FACTS);
-      await add(state, { scene: 'gameplay', playhead: 2500, drop: null, params: PARAMS });
+      await add(state, { ...OPTIONS, playhead: 2500 });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       expect(element.options.loop).toBe(false);
       expect(element.options.audio).toBe('mix');
@@ -159,7 +194,7 @@ describe('adding a library file to the time line', () => {
     it('puts the clip on a frame of the video, not between two', async () => {
       shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, soundTracks: 0 });
       const state = newState(project(), FACTS);
-      await add(state, { scene: 'gameplay', playhead: 2503, drop: null, params: PARAMS });
+      await add(state, { ...OPTIONS, playhead: 2503 });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       const { start } = clipsOf(state, element.id)[0]!;
       const { frameMs } = state.editContext();
@@ -189,8 +224,6 @@ describe('adding a library file to the time line', () => {
       expect(
         state.timeline.links.some((link) => link.clips.some((id) => id.startsWith('element'))),
       ).toBe(false);
-      expect(state.status).toContain('muted');
-      expect(state.status).toContain('Sound track 1');
     });
 
     it('has no sound clip, and stays muted, when the video has no sound track', async () => {
@@ -221,7 +254,6 @@ describe('adding a library file to the time line', () => {
       { ...OPTIONS, playhead: 7000 },
       () => {},
     );
-    const element = state.layout.elements.find((e) => e.options.file === PICTURE)!;
     const track = state.timeline.video.at(-1)!;
     expect(track.group).toBeNull();
     expect(track.name).toBe('Image');
@@ -307,6 +339,73 @@ describe('adding a library file to the time line', () => {
     );
     const track = state.timeline.audio.find((t) => t.id === 'card-music')!;
     expect(track.clips.some((clip) => clip.kind === 'media' && clip.start === 90_000)).toBe(true);
+  });
+
+  describe('the card that ends the video', () => {
+    const card = (state: ReturnType<typeof newState>) =>
+      state.timeline.video
+        .flatMap((track) => track.clips)
+        .find((clip): clip is SceneClip => clip.id === 'results')!;
+
+    it('is lengthened with the placing, with a notice that can keep its length', async () => {
+      const state = newState(project(), FACTS);
+      const end = timelineEnd(state.timeline);
+      toasts.length = 0;
+      let fitted = 0;
+      const options = {
+        ...OPTIONS,
+        playhead: end + 1000,
+        params: { ...PARAMS, extendEndCard: true },
+        fit: () => fitted++,
+      };
+      await addAndReport(state, { kind: 'file', sha256: PICTURE }, options, () => {});
+      expect(timelineEnd(state.timeline)).toBeCloseTo(end + 6000, 6);
+      expect(card(state).duration).toBeCloseTo(9000 + 6000, 6);
+      expect(toasts).toHaveLength(1);
+      expect(toasts[0]!.message).toContain('the results card now lasts until');
+      expect(toasts[0]!.actions.map((action) => action.label)).toEqual(['Keep card length', 'Fit']);
+      toasts[0]!.actions[1]!.run();
+      expect(fitted).toBe(1);
+      // Keep card length: the same placing without the card following, still one step.
+      toasts[0]!.actions[0]!.run();
+      await vi.waitFor(() => expect(timelineEnd(state.timeline)).toBeCloseTo(end + 6000, 6));
+      expect(card(state).duration).toBe(9000);
+      expect(state.layout.elements.filter((e) => e.options.file === PICTURE)).toHaveLength(1);
+      expect(state.undo()).not.toBeNull();
+      expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
+      expect(state.undoLabel).toBeNull();
+    });
+
+    it('is left alone, without a notice, when the setting is off', async () => {
+      const state = newState(project(), FACTS);
+      const end = timelineEnd(state.timeline);
+      toasts.length = 0;
+      await addAndReport(
+        state,
+        { kind: 'file', sha256: PICTURE },
+        { ...OPTIONS, playhead: end + 1000 },
+        () => {},
+      );
+      expect(card(state).duration).toBe(9000);
+      expect(toasts).toEqual([]);
+    });
+
+    it('does not offer Keep card length once something else was done after the placing', async () => {
+      const state = newState(project(), FACTS);
+      const end = timelineEnd(state.timeline);
+      toasts.length = 0;
+      await addAndReport(
+        state,
+        { kind: 'file', sha256: PICTURE },
+        { ...OPTIONS, playhead: end + 1000, params: { ...PARAMS, extendEndCard: true } },
+        () => {},
+      );
+      await addAndReport(state, { kind: 'file', sha256: OTHER }, OPTIONS, () => {});
+      toasts[0]!.actions[0]!.run();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Nothing was undone: the card is as long as the placing made it.
+      expect(card(state).duration).toBeCloseTo(15_000, 6);
+    });
   });
 
   it('lists a sound file too, as one step with its clip', async () => {

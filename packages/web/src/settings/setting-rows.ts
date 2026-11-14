@@ -213,6 +213,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'convert conversion quality efficient balanced high ffmpeg h264 hevc iphone',
     help: 'settings-media-quality',
   },
+  {
+    id: 'media-end-card',
+    category: 'media',
+    label: 'Results card follows the end',
+    description:
+      'When a file you put on the timeline makes the video longer, the results card at the end is lengthened to the new end, with the song under it. Nothing else is lengthened. The notice has Keep card length to undo just that.',
+    keywords: 'results card end longer video extend lengthen follow outro',
+    help: 'settings-media-end-card',
+  },
   // ---- osu! API
   {
     id: 'api',

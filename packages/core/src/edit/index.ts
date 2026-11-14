@@ -40,7 +40,6 @@ export {
   MAX_VIDEO_MS,
   MIN_CLIP_MS,
   RANGE_FADE_LIMITS,
-  SCENE_CLIP_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSFORM_LIMITS,
   TRANSITION_DEFAULT_MS,
@@ -78,4 +77,4 @@ export {
 export type { ProjectMedia, ProjectMediaParams } from './project-media.ts';
 export { previewPoint } from './media-clips.ts';
 export { soundPicks } from './file-media.ts';
-export type { MediaItem, PlaceNotes, SoundPick } from './file-media.ts';
+export type { MediaItem, PlaceNotes, PlaceParams, SoundPick } from './file-media.ts';

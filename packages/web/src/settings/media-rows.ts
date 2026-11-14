@@ -1,7 +1,8 @@
 /**
  * The rows of the Media category: from what size a file is linked instead of copied, which sound
- * tracks of a video come with it, and the quality of a conversion (what the import panel starts
- * from; the panel can change them for one file).
+ * tracks of a video come with it, the quality of a conversion (what the import panel starts
+ * from; the panel can change them for one file), and whether the results card follows a longer
+ * video.
  */
 
 import type { ConvertQuality } from '@ord/core';
@@ -9,6 +10,7 @@ import { LINK_THRESHOLDS } from '../prefs/media-prefs.ts';
 import type { MediaPrefs, MediaSoundChoice } from '../prefs/media-prefs.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
+import { createSwitch } from '../ui/switch.ts';
 import type { SettingsContext } from './settings-context.ts';
 
 function setMedia(ctx: SettingsContext, change: Partial<MediaPrefs>): void {
@@ -59,4 +61,14 @@ export function mediaQualityControl(ctx: SettingsContext): HTMLElement {
     value: ctx.prefs().media.quality,
     onChange: (quality) => setMedia(ctx, { quality }),
   }).element;
+}
+
+export function mediaEndCardControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Results card follows the end',
+    stateText: { on: 'On', off: 'Off' },
+    checked: ctx.prefs().media.extendEndCard,
+    name: 'media-end-card',
+    onChange: (extendEndCard) => setMedia(ctx, { extendEndCard }),
+  });
 }

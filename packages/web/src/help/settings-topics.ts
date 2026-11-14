@@ -81,6 +81,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ],
   ),
   topic(
+    'settings-media-end-card',
+    'Results card follows the end',
+    [
+      'A video you put on the timeline can make the video longer than it was: a long clip after the last card, say. With this on, the results card that ended the video is lengthened to the new end, as if you dragged its right edge there. What is linked to the card follows it (the song under it in a new project); a clip that is not linked to it, such as the background under the card, stays where it was.',
+      'The notice that says so has “Keep card length”, which puts the file there again without lengthening anything, and “Fit”, which shows the whole video on the timeline. Turn this off to never lengthen a card.',
+    ],
+    ['results', 'card', 'end', 'longer', 'extend', 'lengthen', 'outro', 'video', 'media'],
+  ),
+  topic(
     'settings-api',
     'Connecting the osu! API',
     [

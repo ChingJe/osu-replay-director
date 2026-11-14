@@ -366,6 +366,7 @@ export class Studio {
         playhead: this.playhead.time,
         drop,
         params: projectMediaParams(this.config.state, this.config.prefs()),
+        fit: () => this.timeline.zoom('fit'),
       },
       (problem) => this.config.toast(problem, 'error'),
     );

@@ -293,6 +293,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     styleName,
     scene: () => playhead.card() ?? 'gameplay',
     playhead: () => playhead.time,
+    fitTimeline: () => timeline.zoom('fit'),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
     projectId: () => config.file.id(),
     media: {

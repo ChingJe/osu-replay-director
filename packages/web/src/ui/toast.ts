@@ -13,9 +13,17 @@ import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 import { ToastPlacement, titleIfTruncated } from './toast-placement.ts';
 
-/** What more a toast offers: a button (Undo) that runs `run` and dismisses the toast, and how long it stays. */
+/** A button of a toast: it runs `run` and dismisses the toast. */
+interface ToastAction {
+  readonly label: string;
+  run(): void;
+}
+
+/** What more a toast offers: a button (Undo) or several, and how long it stays. */
 export interface ToastOptions {
-  readonly action?: { readonly label: string; run(): void };
+  readonly action?: ToastAction;
+  /** Several buttons, in the order shown (instead of `action`). */
+  readonly actions?: readonly ToastAction[];
   /** Replaces the usual time on screen, ms. */
   readonly durationMs?: number;
   /** Shows it at the bottom of the page, where a long message wraps, though a top bar has a slot. */
@@ -64,21 +72,26 @@ export function showToast(
     attrs: { type: 'button', 'aria-label': 'Dismiss' },
   });
   close.append(icon('x'));
-  const action =
-    options.action === undefined
-      ? null
-      : el('button', {
-          class: 'btn btn--sm btn--ghost act',
-          text: options.action.label,
-          attrs: { type: 'button', 'data-toast-action': options.action.label.toLowerCase() },
-        });
+  const offered = options.actions ?? (options.action === undefined ? [] : [options.action]);
+  const buttons = offered.map((action) => {
+    const button = el('button', {
+      class: 'btn btn--sm btn--ghost act',
+      text: action.label,
+      attrs: { type: 'button', 'data-toast-action': action.label.toLowerCase() },
+    });
+    button.addEventListener('click', () => {
+      action.run();
+      dismiss();
+    });
+    return button;
+  });
   const toast = el(
     'div',
     {
       class: `toast toast--${kind}`,
       attrs: { role: kind === 'error' ? 'alert' : 'status', 'data-kind': kind },
     },
-    [icon(ICONS[kind]), text, action, close],
+    [icon(ICONS[kind]), text, ...buttons, close],
   );
   let remaining = options.durationMs ?? (kind === 'error' ? ERROR_DURATION_MS : DURATION_MS);
   let startedAt = performance.now();
@@ -102,10 +115,6 @@ export function showToast(
   });
   toast.addEventListener('pointerleave', run);
   close.addEventListener('click', dismiss);
-  action?.addEventListener('click', () => {
-    options.action?.run();
-    dismiss();
-  });
   placement.add(toast, options.inPage === true);
   run();
   return { dismiss };

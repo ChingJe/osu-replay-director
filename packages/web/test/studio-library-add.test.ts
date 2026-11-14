@@ -46,8 +46,18 @@ function project(): StudioProject {
   };
 }
 
-const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
-const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null, params: PARAMS } as const;
+const PARAMS = {
+  rules: DEFAULT_TIMELINE_RULES,
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+  extendEndCard: false,
+};
+const OPTIONS = {
+  scene: 'gameplay',
+  playhead: 0,
+  drop: null,
+  params: PARAMS,
+  fit: () => {},
+} as const;
 
 describe('adding a library item and reporting what goes wrong', () => {
   it('reports a sound that cannot be read, and is ready to add again', async () => {

@@ -9,13 +9,7 @@
 import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
 import { MIN_CLIP_MS, applyEdit, soundPicks } from '@ord/core/edit';
-import type {
-  MediaItem,
-  PlaceNotes,
-  ProjectMediaParams,
-  SoundPick,
-  TimelineEdit,
-} from '@ord/core/edit';
+import type { MediaItem, PlaceNotes, PlaceParams, SoundPick, TimelineEdit } from '@ord/core/edit';
 import { knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
 import { mediaShape } from '../assets/media-shape.ts';
@@ -26,7 +20,7 @@ import type { VideoLayout, VideoScene } from '@ord/core';
 import { MEDIA_FULL, withMedia } from './media/media-list.ts';
 
 /** How long a picture lasts on the time line, ms. */
-export const PICTURE_MS = 5000;
+const PICTURE_MS = 5000;
 
 /** Where and how a file is put on the time line. */
 export interface PlaceOptions {
@@ -37,12 +31,17 @@ export interface PlaceOptions {
   /** Where the file was dropped (a track and a video time); null when its button was pressed. */
   readonly drop: { readonly track: string; readonly at: number } | null;
   /** What `placeMedia` takes. */
-  readonly params: ProjectMediaParams;
+  readonly params: PlaceParams;
 }
 
 /** What putting a file on the time line came to. */
 export type PlaceResult =
-  | { readonly ok: true; readonly label: string; readonly notes: PlaceNotes }
+  | {
+      readonly ok: true;
+      readonly name: string;
+      readonly label: string;
+      readonly notes: PlaceNotes;
+    }
   | { readonly ok: false; readonly problem: string };
 
 const refuse = (problem: string): PlaceResult => ({ ok: false, problem });
@@ -165,5 +164,5 @@ export async function placeFile(
     made.element !== null,
   );
   state.select({ clips: result.select ?? [] });
-  return { ok: true, label: result.label, notes };
+  return { ok: true, name: asset.name, label: result.label, notes };
 }
