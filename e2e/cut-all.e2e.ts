@@ -1,7 +1,8 @@
 // End-to-end check of cutting every track and of linking many clips: the razor with Shift draws one
 // line across the unlocked tracks and cuts them all with a click, Ctrl+Shift+K cuts at the playhead
 // and says what it did, Shift+Delete takes the time of the selected clips out of every unlocked
-// track, and any number of clips linked together are selected together (Alt+click selects one).
+// track, and any number of clips linked together move together (Alt leaves the others), while a
+// click selects only one of them and outlines the rest.
 import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
@@ -259,7 +260,7 @@ describe('Ripple delete across the tracks', () => {
 });
 
 describe('linking many clips', () => {
-  it('links six clips with Ctrl+L, selects them together, and moves them together', async () => {
+  it('links six clips with Ctrl+L, selects one of them alone, and moves them together', async () => {
     // Tall, so that the track list shows its rows without scrolling.
     await page.setViewportSize({ width: 1600, height: 1500 });
     await openFresh();
@@ -290,14 +291,17 @@ describe('linking many clips', () => {
       line.links.some((link) => six.every((id) => link.clips.includes(id))),
     );
     expect(made.links.find((link) => link.clips.includes(six[0]!))!.clips).toEqual([...six].sort());
-    // Selecting nothing, then one of them: all six are selected.
+    // Selecting nothing, then one of them: only it is selected, and the other five are outlined.
     await page.keyboard.press('Control+Shift+KeyA');
     await page.waitForFunction(
       () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length === 0,
     );
     const at = await centre(clipNode(six[2]!));
     await page.mouse.click(at.x, at.y);
-    await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([...six].sort());
+    await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([six[2]!]);
+    await expect
+      .poll(() => page.locator('.tl-clip[data-follow="true"]').count(), { timeout: 10_000 })
+      .toBe(5);
     await saveShot(page, 'cutall-linked-six', { stable: ['[data-studio="timeline"]'] });
     // A drag moves all six by the same time.
     const was = new Map(clipsOf(made).map((clip) => [clip.id, clip.start]));
@@ -319,12 +323,14 @@ describe('linking many clips', () => {
       page,
       (line) => clipsOf(line).find((clip) => clip.id === six[2])!.start === was.get(six[2]!),
     );
-    // Alt+click selects one of them alone.
+    // Alt+drag moves one of them alone.
     await page.keyboard.down('Alt');
-    await page.mouse.click(at.x, at.y);
+    await dragTo(page, at.x, at.y, at.x + 80);
     await page.keyboard.up('Alt');
-    await page.waitForFunction(
-      () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length === 1,
+    const alone = await savedWhen(
+      page,
+      (line) => clipsOf(line).find((clip) => clip.id === six[2])!.start !== was.get(six[2]!),
     );
+    expect(clipsOf(alone).find((clip) => clip.id === six[3])!.start).toBe(was.get(six[3]!));
   }, 300_000);
 });

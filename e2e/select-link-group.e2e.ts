@@ -21,7 +21,6 @@ let page: Page;
 
 const STABLE = ['.playback-stage canvas', '[data-studio="timeline"]'];
 const shot = (name: string): Promise<unknown> => saveShot(page, name, { stable: STABLE });
-const inspector = '[data-studio="inspector"]';
 const head = (id: string) => page.locator(`[data-group-head="${id}"]`);
 const clipNode = (id: string) => page.locator(`[data-clip="${id}"]`);
 const press = { position: { x: 110, y: 10 } } as const;
