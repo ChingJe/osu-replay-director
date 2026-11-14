@@ -137,6 +137,8 @@ async function settleLong(
   item: FileItem,
   options: PlaceOptions,
 ): Promise<FileItem | null> {
+  // Only a video is asked about: a sound file is no recording of hours, and a picture lasts 5 s.
+  if (item.kind !== 'element') return item;
   const { frameMs } = state.editContext();
   const at = Math.max(0, Math.round((options.drop?.at ?? options.playhead) / frameMs) * frameMs);
   const end = timelineEnd(state.committed.timeline);

@@ -1,6 +1,5 @@
 /**
- * A long video put on the time line whole: when a video (or sound) of more than a quarter of an
- * hour would make the project three times as long or more (both numbers are settings), the user
+ * A long video put on the time line whole: when a video of more than a quarter of an hour would make the project three times as long or more (both numbers are settings), the user
  * is asked what to do: cut the clip where the video ends, or place all of it. "Don't ask again"
  * remembers the answer in the settings. The rule and the answer are decided here; the dialog is
  * in `long-video-dialog.ts`.
