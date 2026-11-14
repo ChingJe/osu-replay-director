@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS, defaultLayout } from '@ord/core';
-import { EDIT_LIMITS } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, EDIT_LIMITS } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
@@ -58,7 +58,8 @@ function project(media: AssetRef[] = []): StudioProject {
   };
 }
 
-const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null } as const;
+const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null, params: PARAMS } as const;
 
 describe('adding a library file to the time line', () => {
   it('lists it in the media list, as one step with its element and clip', async () => {
@@ -121,7 +122,7 @@ describe('adding a library file to the time line', () => {
     it('lasts as long as the video from the playhead, plays once, and brings its sound as a linked clip', async () => {
       shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 4010, hasAudio: true });
       const state = newState(project(), FACTS);
-      await add(state, { scene: 'gameplay', playhead: 2500, drop: null });
+      await add(state, { scene: 'gameplay', playhead: 2500, drop: null, params: PARAMS });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       expect(element.options.loop).toBe(false);
       expect(element.options.audio).toBe('mix');
@@ -150,7 +151,7 @@ describe('adding a library file to the time line', () => {
     it('puts the clip on a frame of the video, not between two', async () => {
       shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: false });
       const state = newState(project(), FACTS);
-      await add(state, { scene: 'gameplay', playhead: 2503, drop: null });
+      await add(state, { scene: 'gameplay', playhead: 2503, drop: null, params: PARAMS });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       const { start } = clipsOf(state, element.id)[0]!;
       const { frameMs } = state.editContext();

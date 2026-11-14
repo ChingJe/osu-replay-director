@@ -166,7 +166,13 @@ export type TimelineEdit =
    * fit there, else on the first free track holding the same sort of clip, else on a new track.
    * Nothing is overwritten or pushed. The failure effect brings its sound, linked to it.
    */
-  | { op: 'placeMedia'; item: ProjectMedia; at: number; track: string | null; params: ProjectMediaParams }
+  | {
+      op: 'placeMedia';
+      item: ProjectMedia;
+      at: number;
+      track: string | null;
+      params: ProjectMediaParams;
+    }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**
    * Put a transition on a clip's start, a clip's end or the cut between two clips of a video track,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { AudioTrack, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { PROJECT_MEDIA, projectMediaUses } from '../src/edit/project-media.ts';
@@ -10,6 +10,7 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
+import { videoTrack } from '../src/edit/element-tracks.ts';
 
 const LAYOUT = defaultLayout();
 const PARAMS: ProjectMediaParams = {
@@ -22,7 +23,12 @@ function context(play: PlayFacts): EditContext {
 }
 
 function project(play: PlayFacts = FACTS): EditTimeline {
-  return buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, layout: LAYOUT, tracks: null, facts: play });
+  return buildEditTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    layout: LAYOUT,
+    tracks: null,
+    facts: play,
+  });
 }
 
 function place(
@@ -41,7 +47,9 @@ function place(
 function without(timeline: EditTimeline, ...ids: string[]): EditTimeline {
   const copy = structuredClone(timeline);
   for (const track of [...copy.video, ...copy.audio]) {
-    (track.clips as { id: string }[]) = track.clips.filter((clip) => !ids.includes(clip.id));
+    (track as { clips: { id: string }[] }).clips = track.clips.filter(
+      (clip) => !ids.includes(clip.id),
+    );
   }
   copy.links = copy.links.filter((link) => link.clips.every((id) => !ids.includes(id)));
   return copy;
@@ -62,7 +70,9 @@ describe('placeMedia: the tracks', () => {
     expect(projectMediaUses(placed.timeline, 'beatmapCard')).toBe(1);
     expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('cards');
     expect(placed.timeline.video.length).toBe(base.video.length);
-    const clip = placed.timeline.video.find((t) => t.id === 'cards')!.clips.find((c) => c.id === placed.select![0])!;
+    const clip = placed.timeline.video
+      .find((t) => t.id === 'cards')!
+      .clips.find((c) => c.id === placed.select![0])!;
     expect(clip.start).toBe(card.start);
     expect(clipEnd(clip, 1)).toBe(card.start + DEFAULT_TIMELINE_RULES.intro.beatmapCard.duration);
     expect(placed.timeline.links).toEqual(cut.links);
@@ -85,40 +95,58 @@ describe('placeMedia: the tracks', () => {
     expect(placed.label).toContain('new track');
   });
 
-  it('puts a card on the second card track when the first is busy and the second free', () => {
-    const base = project();
-    const first = place(base, 'playerCard', 1000);
+  it('puts a card on the topmost card track that is free for it', () => {
+    const first = place(project(), 'playerCard', 1000);
     const second = place(first.timeline, 'playerCard', 1000);
-    // Both tracks are busy now at 1 s, a third card needs a third track; the earlier time is free on none.
     const third = place(second.timeline, 'playerCard', 1000);
-    expect(new Set([first, second, third].map((r) => trackOf(r.timeline, r.select![0]!).id)).size).toBe(3);
-    // Over the cards' time but after both new clips: the topmost track holding cards that is free.
-    const later = place(second.timeline, 'results', 20_000);
-    expect(trackOf(later.timeline, later.select![0]!).id).toBe(
-      second.timeline.video[second.timeline.video.findIndex((t) => t.id === 'cards') + 1]!.id,
-    );
+    // Each time the new track goes above the topmost one.
+    const tracks = [first, second, third].map((r) => trackOf(r.timeline, r.select![0]!).id);
+    expect(new Set(tracks).size).toBe(3);
+    // Free for a card at 20 s on every card track: the topmost one takes it.
+    const later = place(third.timeline, 'results', 20_000);
+    expect(trackOf(later.timeline, later.select![0]!).id).toBe(tracks[2]);
   });
 
-  it('puts the intro song in a new sound track after the last card music track when none holds one', () => {
-    const base = project();
+  it('puts the song on the empty card music track, and the next one on a new track after it', () => {
+    const base = without(project(), 'results-music');
     expect(base.audio.find((t) => t.id === 'card-music')!.clips).toEqual([]);
     const placed = place(base, 'songPreview', 0);
     expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('card-music');
     const again = place(placed.timeline, 'songStart', 500);
-    const made = trackOf(again.timeline, again.select![0]!);
+    const made = trackOf(again.timeline, again.select![0]!) as AudioTrack;
+    expect(made.id).not.toBe('card-music');
     expect(made.name).toBe('Card music');
-    expect(again.timeline.audio.indexOf(made)).toBe(again.timeline.audio.findIndex((t) => t.id === 'card-music') + 1);
+    expect(again.timeline.audio.indexOf(made)).toBe(
+      again.timeline.audio.findIndex((t) => t.id === 'card-music') + 1,
+    );
   });
 
   it('makes the song clips as long as the song from the preview point, or from the start', () => {
     const preview = place(project(), 'songPreview', 2000);
-    const clip = trackOf(preview.timeline, preview.select![0]!).clips.find((c) => c.id === preview.select![0])!;
-    expect(clip).toMatchObject({ kind: 'song', start: 2000, inPoint: 30_000, duration: 90_000, speed: 'normal' });
+    const clip = trackOf(preview.timeline, preview.select![0]!).clips.find(
+      (c) => c.id === preview.select![0],
+    )!;
+    expect(clip).toMatchObject({
+      kind: 'song',
+      start: 2000,
+      inPoint: 30_000,
+      duration: 90_000,
+      speed: 'normal',
+    });
     const start = place(project(), 'songStart', 0);
     const whole = trackOf(start.timeline, start.select![0]!).clips[0]!;
     expect(whole).toMatchObject({ kind: 'song', inPoint: 0, duration: 120_000 });
-    const noPoint = place(project(facts({}, { previewTime: -1 })), 'songPreview', 0, null, facts({}, { previewTime: -1 }));
-    expect(trackOf(noPoint.timeline, noPoint.select![0]!).clips[0]).toMatchObject({ inPoint: 48_000, duration: 72_000 });
+    const noPoint = place(
+      project(facts({}, { previewTime: -1 })),
+      'songPreview',
+      0,
+      null,
+      facts({}, { previewTime: -1 }),
+    );
+    expect(trackOf(noPoint.timeline, noPoint.select![0]!).clips[0]).toMatchObject({
+      inPoint: 48_000,
+      duration: 72_000,
+    });
   });
 
   it('puts a dropped clip on the pointed track when it is free and of the right kind', () => {
@@ -128,7 +156,7 @@ describe('placeMedia: the tracks', () => {
     const placed = place(base, 'playerCard', gap, 'playfield');
     expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('playfield');
     // Busy: the cards track (first holding cards and free) takes it instead.
-    const busy = place(base, 'playerCard', 100_000, 'background');
+    const busy = place(base, 'playerCard', 20_000, 'background');
     expect(trackOf(busy.timeline, busy.select![0]!).id).toBe('cards');
   });
 
@@ -149,7 +177,13 @@ describe('placeMedia: the tracks', () => {
     const dropped = place(cut, 'gameplayAudio', 5000, 'card-music');
     expect(trackOf(dropped.timeline, dropped.select![0]!).id).toBe('card-music');
     const clip = trackOf(dropped.timeline, dropped.select![0]!).clips[0]!;
-    expect(clip).toMatchObject({ kind: 'gameplayAudio', part: 'play', inPoint: 1000, outPoint: 61_000, start: 5000 });
+    expect(clip).toMatchObject({
+      kind: 'gameplayAudio',
+      part: 'play',
+      inPoint: 1000,
+      outPoint: 61_000,
+      start: 5000,
+    });
     const busy = place(base, 'gameplayAudio', 10_000, 'gameplay-audio');
     const made = trackOf(busy.timeline, busy.select![0]!);
     expect(made.id).not.toBe('gameplay-audio');
@@ -168,19 +202,35 @@ describe('placeMedia: the tracks', () => {
   it('opens a new track beside, not inside, a group', () => {
     const base = project();
     const index = base.video.findIndex((t) => t.id === 'cards');
-    // The cards track is the only one of its group: new tracks go above or below the group.
     const grouped = structuredClone(base);
-    grouped.groups = [
-      { id: 'g', kind: 'video', name: 'G', collapsed: false, locked: false, hidden: false, disabled: false, priority: null,
-        adjust: { pivot: null, opacity: { value: 1, keys: [] }, position: { value: [0, 0], keys: [] }, scale: { value: 1, keys: [] }, rotation: { value: 0, keys: [] } } },
-    ];
+    // The cards track and an empty one above it make a group: a new card track would be put
+    // between them, which a group does not take.
+    grouped.video.splice(index + 1, 0, videoTrack('extra', 'Extra', []));
+    grouped.groups.push({
+      id: 'g',
+      kind: 'video',
+      name: 'G',
+      collapsed: false,
+      locked: false,
+      hidden: false,
+      disabled: false,
+      priority: null,
+      adjust: {
+        pivot: null,
+        opacity: { value: 1, keys: [] },
+        position: { value: [0, 0], keys: [] },
+        scale: { value: 1, keys: [] },
+        rotation: { value: 0, keys: [] },
+      },
+    });
     grouped.video[index]!.group = 'g';
-    grouped.video[index - 1]!.group = 'g';
+    grouped.video[index + 1]!.group = 'g';
     const placed = place(grouped, 'playerCard', 1000);
     const list = placed.timeline.video;
     const made = list.findIndex((t) => t.id === trackOf(placed.timeline, placed.select![0]!).id);
     expect(list[made]!.group).toBeNull();
     expect(list[made - 1]!.group).toBe('g');
+    expect(list[made]!.name).toBe('Cards');
   });
 });
 
@@ -188,7 +238,9 @@ describe('placeMedia: the items', () => {
   it('puts the playfield over the whole range the time line was cut from', () => {
     const base = without(project(), 'playfield-1', 'link-playfield-1');
     const placed = place(base, 'playfield', 3000);
-    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find((c) => c.id === placed.select![0])!;
+    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find(
+      (c) => c.id === placed.select![0],
+    )!;
     expect(clip).toMatchObject({ kind: 'playfield', start: 3000, inPoint: 1000, outPoint: 61_000 });
     expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('playfield');
   });
@@ -196,7 +248,9 @@ describe('placeMedia: the items', () => {
   it('makes a background as long as the play, under the gameplay look', () => {
     const base = project();
     const placed = place(base, 'background', 200_000);
-    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find((c) => c.id === placed.select![0])!;
+    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find(
+      (c) => c.id === placed.select![0],
+    )!;
     expect(clip).toMatchObject({
       kind: 'background',
       start: 200_000,
@@ -207,7 +261,12 @@ describe('placeMedia: the items', () => {
   });
 
   it('refuses the failure effect of a play that did not fail', () => {
-    const result = applyEdit(project(), LAYOUT, { op: 'placeMedia', item: 'failure', at: 0, track: null, params: PARAMS }, context(FACTS));
+    const result = applyEdit(
+      project(),
+      LAYOUT,
+      { op: 'placeMedia', item: 'failure', at: 0, track: null, params: PARAMS },
+      context(FACTS),
+    );
     expect(result.ok).toBe(false);
   });
 
@@ -221,9 +280,11 @@ describe('placeMedia: the items', () => {
     const [video, sound] = placed.select!.map((id) => trackOf(placed.timeline, id));
     expect(video!.id).toBe('playfield');
     expect(sound!.id).toBe('gameplay-audio');
-    expect(placed.timeline.links.find((link) => link.clips.every((id) => placed.select!.includes(id)))).toBeDefined();
+    expect(
+      placed.timeline.links.find((link) => link.clips.every((id) => placed.select!.includes(id))),
+    ).toBeDefined();
     expect(projectMediaUses(placed.timeline, 'failure')).toBe(1);
-    const fail = video!.clips.find((c) => c.id === placed.select![0] || c.kind === 'fail' && c.start === 40_000)!;
+    const fail = video!.clips.find((c) => c.id === placed.select![0])!;
     expect(fail).toMatchObject({ kind: 'fail', duration: DEFAULT_TIMELINE_RULES.failure.effectMs });
   });
 });
@@ -237,7 +298,7 @@ describe('projectMediaUses', () => {
     expect(projectMediaUses(base, 'songStart')).toBe(1);
     expect(projectMediaUses(base, 'gameplayAudio')).toBe(1);
     expect(projectMediaUses(base, 'playfield')).toBe(1);
-    expect(projectMediaUses(base, 'background')).toBe(3);
+    expect(projectMediaUses(base, 'background')).toBe(4);
     expect(projectMediaUses(base, 'failure')).toBe(0);
   });
 });

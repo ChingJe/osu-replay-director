@@ -3,6 +3,7 @@
  * that is still being read is not added twice.
  */
 import { defaultLayout } from '@ord/core';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
@@ -42,7 +43,8 @@ function project(): StudioProject {
   };
 }
 
-const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null } as const;
+const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null, params: PARAMS } as const;
 
 describe('adding a library item and reporting what goes wrong', () => {
   it('reports a sound that cannot be read, and is ready to add again', async () => {

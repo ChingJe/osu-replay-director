@@ -16,6 +16,7 @@
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { elementCategory } from '../element-tracks.ts';
+import { STRUCTURE_IDS } from '../structure-tracks.ts';
 import { mediaSortOf, projectMediaClips, projectMediaLane } from '../project-media.ts';
 import type { MediaSort, ProjectMedia, ProjectMediaParams } from '../project-media.ts';
 import { addClip } from './clips.ts';
@@ -44,16 +45,28 @@ function standIn(clip: NewClip): VideoClip | AudioClip {
 function freeAt(draft: Draft, track: AnyTrack, from: number, to: number): boolean {
   const rate = draft.tl.clockRate;
   return track.clips.every(
-    (clip) =>
-      clip.start >= to - TIME_EPSILON || clipEnd(clip, rate) <= from + TIME_EPSILON,
+    (clip) => clip.start >= to - TIME_EPSILON || clipEnd(clip, rate) <= from + TIME_EPSILON,
   );
 }
 
-/** Whether `track` holds a clip of `sort`. */
+/** The track a new time line keeps for each sort. */
+const STRUCTURE_TRACKS: Readonly<Record<MediaSort, string>> = {
+  card: STRUCTURE_IDS.cards,
+  playfield: STRUCTURE_IDS.playfield,
+  background: STRUCTURE_IDS.background,
+  song: STRUCTURE_IDS.cardMusic,
+  gameplay: STRUCTURE_IDS.gameplayAudio,
+};
+
+/**
+ * Whether `track` holds a clip of `sort`; so does the empty track a new time line has for it (the
+ * Cards track after its last card was deleted, say), which is where such a clip belongs.
+ */
 function holds(track: Readonly<AnyTrack>, sort: MediaSort): boolean {
-  return (track.clips as readonly (VideoClip | AudioClip)[]).some(
-    (clip) => mediaSortOf(clip) === sort,
-  );
+  const clips = track.clips as readonly (VideoClip | AudioClip)[];
+  return clips.length === 0
+    ? track.id === STRUCTURE_TRACKS[sort]
+    : clips.some((clip) => mediaSortOf(clip) === sort);
 }
 
 /** `index` moved out of a group: a new track cannot go between two tracks of one group. */
@@ -62,7 +75,12 @@ function outsideGroups(list: readonly AnyTrack[], index: number): number {
   for (;;) {
     const before = at > 0 ? list[at - 1]! : null;
     const after = at < list.length ? list[at]! : null;
-    if (before === null || after === null || before.group === null || before.group !== after.group) {
+    if (
+      before === null ||
+      after === null ||
+      before.group === null ||
+      before.group !== after.group
+    ) {
       return at;
     }
     while (at < list.length && list[at]!.group === before.group) at++;
@@ -84,7 +102,8 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
   const same = top((track) => holds(track, sort));
   if (same >= 0) return outsideGroups(list, same + 1);
   if (sort === 'background') return 0;
-  if (sort === 'playfield') return outsideGroups(list, top((track) => holds(track, 'background')) + 1);
+  if (sort === 'playfield')
+    return outsideGroups(list, top((track) => holds(track, 'background')) + 1);
   const own = (id: string): boolean => {
     const element = draft.layout.elements.find((entry) => entry.id === id);
     return element !== undefined && elementCategory(element) !== 'overlays';
@@ -149,7 +168,14 @@ export function placeMedia(
   },
 ): Outcome {
   const at = Math.max(0, snap(draft, edit.at));
-  const made = projectMediaClips(edit.item, draft.tl, draft.layout, draft.ctx.facts, edit.params, at);
+  const made = projectMediaClips(
+    edit.item,
+    draft.tl,
+    draft.layout,
+    draft.ctx.facts,
+    edit.params,
+    at,
+  );
   if (made === null) refuse('This play did not fail, so it has no failure effect');
   const primary = projectMediaLane(edit.item);
   const ids: string[] = [];
@@ -181,4 +207,3 @@ export function placeMedia(
     select: ids,
   };
 }
-

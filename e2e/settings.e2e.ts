@@ -540,9 +540,7 @@ describe('the settings screen', () => {
     expect(await music()).toBe('preview');
     // Card transitions are made on the time line (the Transitions tab), not in the settings.
     expect(await page.locator('[data-setting="card-transition"]').count()).toBe(0);
-    expect(await page.textContent('.settings__page')).not.toContain(
-      'Card transitions',
-    );
+    expect(await page.textContent('.settings__page')).not.toContain('Card transitions');
     await shot('settings-intro-music.png');
     await page.click(`${row} [data-segmented="intro-music"] [data-value="none"]`);
     expect(await music()).toBe('none');

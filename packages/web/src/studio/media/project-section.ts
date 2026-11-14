@@ -6,7 +6,13 @@
  * can be added again.
  */
 
-import { PROJECT_MEDIA, PROJECT_MEDIA_NAMES, projectMediaAvailable, projectMediaUses, timelineRulesOf } from '@ord/core/edit';
+import {
+  PROJECT_MEDIA,
+  PROJECT_MEDIA_NAMES,
+  projectMediaAvailable,
+  projectMediaUses,
+  timelineRulesOf,
+} from '@ord/core/edit';
 import type { PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
@@ -110,9 +116,11 @@ function row(
       attrs: { 'data-project': media, 'data-uses': String(uses), tabindex: '0' },
     },
     [
-      el('div', { class: 'studio-file__thumb studio-media__tag', attrs: { 'aria-hidden': 'true' } }, [
-        el('span', { text: TAGS[media] }),
-      ]),
+      el(
+        'div',
+        { class: 'studio-file__thumb studio-media__tag', attrs: { 'aria-hidden': 'true' } },
+        [el('span', { text: TAGS[media] })],
+      ),
       el('div', { class: 'studio-media__body' }, [
         el('span', { class: 'studio-media__name', text: PROJECT_MEDIA_NAMES[media] }),
         el('span', { class: 'studio-media__detail', text: detail }),

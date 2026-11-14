@@ -103,24 +103,26 @@ const SCENES: Readonly<Partial<Record<ProjectMedia, SceneKind>>> = {
  * items count every song clip: they are one source.
  */
 export function projectMediaUses(timeline: Readonly<EditTimeline>, item: ProjectMedia): number {
-  let count = 0;
   const scene = SCENES[item];
-  for (const track of [...timeline.video, ...timeline.audio]) {
-    for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) {
-      const counts =
-        scene !== undefined
-          ? clip.kind === 'scene' && clip.scene === scene
-          : item === 'songPreview' || item === 'songStart'
-            ? clip.kind === 'song'
-            : item === 'gameplayAudio'
-              ? clip.kind === 'gameplayAudio' && clip.part === 'play'
-              : item === 'playfield'
-                ? clip.kind === 'playfield'
-                : item === 'background'
-                  ? clip.kind === 'background'
-                  : clip.kind === 'fail';
-      if (counts) count++;
+  const is = (clip: Readonly<VideoClip | AudioClip>): boolean => {
+    if (scene !== undefined) return clip.kind === 'scene' && clip.scene === scene;
+    switch (item) {
+      case 'songPreview':
+      case 'songStart':
+        return clip.kind === 'song';
+      case 'gameplayAudio':
+        return clip.kind === 'gameplayAudio' && clip.part === 'play';
+      case 'playfield':
+        return clip.kind === 'playfield';
+      case 'background':
+        return clip.kind === 'background';
+      default:
+        return clip.kind === 'fail';
     }
+  };
+  let count = 0;
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) if (is(clip)) count++;
   }
   return count;
 }

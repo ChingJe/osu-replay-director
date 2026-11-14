@@ -8,7 +8,11 @@ import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { readPlaysManifest, playReplayPath, stableSongsFolder } from '../test-support/plays-manifest.ts';
+import {
+  readPlaysManifest,
+  playReplayPath,
+  stableSongsFolder,
+} from '../test-support/plays-manifest.ts';
 import { importRealPlays } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -209,12 +213,15 @@ describe('the Project section (Auto)', () => {
     await press(page, 'songPreview');
     const after = await savedWhen(
       page,
-      (t) => t.audio.flatMap((track) => track.clips).filter((c) => c.kind === 'song').length >
+      (t) =>
+        t.audio.flatMap((track) => track.clips).filter((c) => c.kind === 'song').length >
         before.audio.flatMap((track) => track.clips).filter((c) => c.kind === 'song').length,
     );
     const track = trackOfClip(after, 'song', 1000)!;
     expect(track.name).toBe('Card music');
-    const song = track.clips.find((clip) => clip.kind === 'song' && Math.abs(clip.start - 1000) < 60)!;
+    const song = track.clips.find(
+      (clip) => clip.kind === 'song' && Math.abs(clip.start - 1000) < 60,
+    )!;
     expect(song).toMatchObject({ kind: 'song', speed: 'normal' });
     expect(after.links).toEqual(before.links);
   });
@@ -267,7 +274,9 @@ describeWithLocalData(
       const sound = clipsOf(after, 'gameplay-audio').find(
         (clip) => clip.kind === 'gameplayAudio' && clip.part === 'fail',
       )!;
-      expect(after.links.some((link) => link.clips.includes(effect.id) && link.clips.includes(sound.id))).toBe(true);
+      expect(
+        after.links.some((link) => link.clips.includes(effect.id) && link.clips.includes(sound.id)),
+      ).toBe(true);
       expect(await useOf(page, 'failure')).toBe('used · 1 clip');
       await saveShot(page, 'media-project-failure');
     });
