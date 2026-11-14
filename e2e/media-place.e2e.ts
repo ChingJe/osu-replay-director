@@ -172,6 +172,46 @@ describeWithLocalData(
       ).toEqual([0, 0]);
     }, 120_000);
 
+    it('takes a time typed in Source in, in any of the ways to write one, and slips the sounds with it', async () => {
+      await page.locator(`[data-clip="${video.id}"]`).click();
+      const field = page.locator('[data-field="clip-in-point"]');
+      await field.waitFor();
+      // The field shows the time like Source out and Length do.
+      expect(await field.inputValue()).toBe('0:00.00');
+      const inPoints = async (ms: number) => {
+        const timeline = await savedWhen(
+          page,
+          (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint === ms,
+        );
+        const found = clipsOf(timeline, [video.elementId]);
+        expect(found.sounds.map(({ clip }) => clip.inPoint)).toEqual([ms, ms]);
+      };
+      for (const [typed, ms, shown] of [
+        ['0:01.50', 1500, '0:01.50'],
+        ['2', 2000, '0:02.00'],
+        ['0:02', 2000, '0:02.00'],
+      ] as const) {
+        await field.fill(typed);
+        await field.press('Enter');
+        if (typed === '0:02') {
+          // The same time again: nothing to change; text that is no time puts the old one back.
+          await field.fill('nonsense');
+          await field.press('Enter');
+        }
+        await inPoints(ms);
+        await page.waitForFunction(
+          ([name, text]) =>
+            document.querySelector<HTMLInputElement>(`[data-field="${name}"]`)?.value === text,
+          ['clip-in-point', shown],
+        );
+      }
+      await shot('source-in-typed');
+      // Back to the start.
+      await field.fill('0');
+      await field.press('Enter');
+      await inPoints(0);
+    }, 120_000);
+
     it('shows the frame the clip would end at while its end is dragged on the timeline', async () => {
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
       await edge.scrollIntoViewIfNeeded();

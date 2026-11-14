@@ -8,7 +8,7 @@
 import { clipEnd } from '@ord/core/edit';
 import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { formRow, numberField } from '../../ui/options-form.ts';
+import { formRow, timeField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { ClipMedia } from '../media/media-status.ts';
@@ -130,23 +130,23 @@ export function inPointRows(
     section('Source'),
     formRow(
       'Source in',
-      numberField({
-        value: inPoint / 1000,
+      timeField({
+        value: inPoint,
         name: 'clip-in-point',
-        unit: 's',
-        step: 0.1,
         scrub: {
-          perPixel: frameMs / 1000,
+          // A pixel is a frame; with Shift a second, with Ctrl a minute.
+          perPixel: frameMs,
+          stepWith: { shift: 1000, ctrl: 60_000 },
           min: 0,
-          ...(length === undefined ? {} : { max: length / 1000 }),
-          decimals: 3,
-          live: (seconds) => state.previewEdit(edit(Math.round(seconds * 1000))),
+          ...(length === undefined ? {} : { max: length }),
+          decimals: 0,
+          live: (ms) => state.previewEdit(edit(Math.round(ms))),
           end: () => {
             state.finish(label);
           },
           cancel: () => state.cancel(),
         },
-        onCommit: (seconds) => state.edit(edit(Math.round(seconds * 1000))),
+        onCommit: (ms) => state.edit(edit(Math.round(ms))),
       }),
     ),
   ];

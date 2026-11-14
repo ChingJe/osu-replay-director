@@ -44,3 +44,17 @@ export function formatClock(ms: number): string {
   const ss = String(seconds).padStart(2, '0');
   return `${sign}${hours > 0 ? `${hours}:` : ''}${mm}:${ss}.${rest}`;
 }
+
+/**
+ * The time a text means, in ms: `1:23:41.05` (hours, minutes, seconds), `83:41` (minutes and
+ * seconds), `1:05.5`, or plain seconds (`83.5`). Null for text that is none of them.
+ */
+export function parseClock(text: string): number | null {
+  const parts = text.trim().split(':');
+  if (parts.length > 3 || parts.some((part) => !/^\d+(\.\d+)?$/.test(part))) return null;
+  // Only the last part (the seconds) may have a fraction.
+  if (parts.slice(0, -1).some((part) => part.includes('.'))) return null;
+  let seconds = 0;
+  for (const part of parts) seconds = seconds * 60 + Number(part);
+  return Math.round(seconds * 1000);
+}
