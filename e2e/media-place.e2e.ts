@@ -231,7 +231,7 @@ describeWithLocalData(
         await field.inputValue(),
       );
       expect(await page.textContent('[data-studio="inspector"]')).toMatch(
-        new RegExp(`Source out\\s*0:03\\.0[0-4]`),
+        /Source out\s*0:03\.0[0-4]/,
       );
       await shot('source-in-typed');
       // Back to the start, and the clip as long as it was.
