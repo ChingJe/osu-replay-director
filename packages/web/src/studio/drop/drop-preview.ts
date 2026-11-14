@@ -5,14 +5,13 @@
  * lasts {@link STAND_IN_MS}, and a sound is taken to have one sound track.
  */
 
-import { applyEdit } from '@ord/core/edit';
-import type { FileItem, MediaItem, ProjectMediaParams } from '@ord/core/edit';
+import type { ProjectMediaParams } from '@ord/core/edit';
 import type { VideoScene } from '@ord/core';
-import { addCustomElement } from '../../project/layout-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatClock } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { DraggedKind } from './drop-kinds.ts';
+import { placeStandIns } from './drop-stand-ins.ts';
 
 /** How long the stand-in of a file lasts, ms (also the width of the block shown on the track). */
 export const STAND_IN_MS = 5000;
@@ -41,20 +40,6 @@ export interface DropPreviewInput {
   readonly pointed: string | null;
   /** The video time under the pointer, on a frame, ms. */
   readonly at: number;
-}
-
-/** The stand-in of a file of `kind`; `element` is the stand-in picture's id. */
-function standIn(kind: DraggedKind, element: string): FileItem {
-  if (kind === 'sound') {
-    return {
-      kind: 'sound',
-      asset: { sha256: '0'.repeat(64), type: 'wav', name: 'sound' },
-      inPoint: 0,
-      duration: STAND_IN_MS,
-      sounds: [{ stream: 0 }],
-    };
-  }
-  return { kind: 'element', elementId: element, inPoint: 0, duration: STAND_IN_MS, sounds: [] };
 }
 
 /** The word for where a new track goes: "above V4", "below A2", "at the bottom". */
@@ -87,31 +72,29 @@ function whyNotPointed(state: StudioState, pointed: string): string {
  */
 export function previewTimelineDrop(input: DropPreviewInput): TimelineDropPreview {
   const { state, kinds } = input;
-  if (kinds.length === 0) return { ok: false, text: 'Nothing to place' };
-  const base = state.committed;
-  const added = addCustomElement(base.layout, 'video', input.scene);
-  if (added === null) {
-    return { ok: false, text: 'The layout has no room for another picture or video' };
-  }
-  const items = kinds.map((kind) => standIn(kind, added.id));
-  const item: MediaItem = items.length === 1 ? items[0]! : { kind: 'row', items };
-  const result = applyEdit(
-    base.timeline,
-    added.layout,
-    { op: 'placeMedia', item, at: input.at, track: input.pointed, params: input.params },
-    state.editContext(),
+  const placing = placeStandIns(
+    state,
+    input.params,
+    input.scene,
+    kinds.map((kind) => ({
+      sound: kind === 'sound',
+      durationMs: STAND_IN_MS,
+      soundTracks: kind === 'sound' ? 1 : 0,
+    })),
+    input.pointed,
+    input.at,
   );
-  if (!result.ok) return { ok: false, text: result.reason };
-  const notes = result.notes!;
+  if (!placing.ok) return { ok: false, text: placing.reason };
+  const { notes } = placing;
   const first = notes.where[0]!;
   const isNew = first.endsWith('(new track)');
   const label = first.replace(' (new track)', '');
-  const clip = result.select?.[0];
-  const placedOn = [...result.timeline.video, ...result.timeline.audio].find((track) =>
+  const clip = placing.select[0];
+  const placedOn = [...placing.after.video, ...placing.after.audio].find((track) =>
     track.clips.some((entry) => entry.id === clip),
   );
   const kind = label.startsWith('V') ? 'video' : 'audio';
-  const list = kind === 'video' ? result.timeline.video : result.timeline.audio;
+  const list = kind === 'video' ? placing.after.video : placing.after.audio;
   const where = isNew
     ? `a new track ${newTrackWhere(
         kind,

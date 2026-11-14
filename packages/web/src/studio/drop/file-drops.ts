@@ -19,6 +19,7 @@ import type { DraggedKind } from './drop-kinds.ts';
 import { DropMarks } from './drop-marks.ts';
 import type { Mark } from './drop-marks.ts';
 import { previewTimelineDrop } from './drop-preview.ts';
+import type { TimelineDropPreview } from './drop-preview.ts';
 
 /** Where files were let go. */
 export type DropWhere =
@@ -57,6 +58,14 @@ export class FileDrops {
   private readonly host: FileDropsHost;
   private readonly marks: DropMarks;
   private readonly lifetime = new AbortController();
+  /** The preview worked out for the last event of a drag, and what it was worked out for. */
+  private lastPreview: {
+    project: object;
+    pointed: string | null;
+    at: number;
+    kinds: readonly DraggedKind[];
+    preview: TimelineDropPreview;
+  } | null = null;
 
   constructor(host: FileDropsHost) {
     this.host = host;
@@ -104,14 +113,7 @@ export class FileDrops {
     if (where === 'timeline') {
       const site = host.site(event.clientX, event.clientY);
       if (site !== null) {
-        const preview = previewTimelineDrop({
-          state: host.state,
-          params: host.params(),
-          scene: host.scene(),
-          kinds,
-          pointed: site.track,
-          at: site.at,
-        });
+        const preview = this.previewOf(kinds, site.track, site.at);
         return {
           kind: 'timeline',
           text: preview.text,
@@ -159,6 +161,39 @@ export class FileDrops {
           : 'Import · the file is checked first',
       element: host.regions.screen,
     };
+  }
+
+  /**
+   * What a drop of `kinds` on `pointed` at `at` would do: worked out again only when one of those,
+   * or the project, is not what it was for the last event (a drag sends events all the time).
+   */
+  private previewOf(
+    kinds: readonly DraggedKind[],
+    pointed: string | null,
+    at: number,
+  ): TimelineDropPreview {
+    const project = this.host.state.committed;
+    const last = this.lastPreview;
+    if (
+      last !== null &&
+      last.project === project &&
+      last.pointed === pointed &&
+      last.at === at &&
+      last.kinds.length === kinds.length &&
+      last.kinds.every((kind, index) => kind === kinds[index])
+    ) {
+      return last.preview;
+    }
+    const preview = previewTimelineDrop({
+      state: this.host.state,
+      params: this.host.params(),
+      scene: this.host.scene(),
+      kinds,
+      pointed,
+      at,
+    });
+    this.lastPreview = { project, pointed, at, kinds, preview };
+    return preview;
   }
 
   private over(event: DragEvent): void {
