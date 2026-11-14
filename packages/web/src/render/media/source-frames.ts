@@ -57,17 +57,23 @@ export interface FrameRequest {
   readonly signal?: AbortSignal;
 }
 
-/** Makes the bitmap of a decoded frame, `scale` times smaller when `height` says so (tests replace it). */
+/** Makes the bitmap of a decoded frame, scaled so that one side is the size given (tests replace it). */
 export type MakeBitmap = (
   frame: DecodedFrame,
   resize: { width: number } | { height: number } | null,
 ) => Promise<ImageBitmap>;
 
-const browserBitmap: MakeBitmap = (frame, resize) =>
-  createImageBitmap(
-    frame as VideoFrame,
-    resize === null ? undefined : ({ ...resize, resizeQuality: 'medium' } as never),
+const browserBitmap: MakeBitmap = (frame, resize) => {
+  const picture = frame as VideoFrame;
+  if (resize === null) return createImageBitmap(picture);
+  // One side given: the other follows, keeping the picture's shape.
+  return createImageBitmap(
+    picture,
+    'width' in resize
+      ? { resizeWidth: resize.width, resizeQuality: 'medium' }
+      : { resizeHeight: resize.height, resizeQuality: 'medium' },
   );
+};
 
 /** The video of `sha256` opened for its frames; a sentence for the user when it cannot be. */
 export async function openVideo(
