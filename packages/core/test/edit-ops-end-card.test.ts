@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd, timelineEnd } from '../src/edit/clips.ts';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import type { MediaItem, PlaceParams } from '../src/edit/file-media.ts';
 import { MAX_VIDEO_MS, SCENE_CLIP_LIMITS } from '../src/edit/limits.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
@@ -71,8 +71,10 @@ function place(
   return result;
 }
 
-const clip = (timeline: EditTimeline, id: string) =>
-  [...timeline.video, ...timeline.audio].flatMap((track) => track.clips).find((c) => c.id === id)!;
+const clip = (timeline: EditTimeline, id: string): VideoClip | AudioClip =>
+  [...timeline.video, ...timeline.audio]
+    .flatMap((track): (VideoClip | AudioClip)[] => track.clips)
+    .find((c) => c.id === id)!;
 const end = (timeline: EditTimeline, id: string) => clipEnd(clip(timeline, id), 1);
 
 describe('placeMedia: the card that ends the video follows', () => {

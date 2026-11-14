@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { AudioTrack, EditTimeline, MediaAudioClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioClip,
+  AudioTrack,
+  EditTimeline,
+  MediaAudioClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
 import { audioTrack, videoTrack } from '../src/edit/element-tracks.ts';
 import { soundPicks } from '../src/edit/file-media.ts';
 import type { MediaItem, PlaceParams, SoundPick } from '../src/edit/file-media.ts';
@@ -324,7 +330,7 @@ describe('a placed video slips with the clips linked to it that cover the same t
   };
   const inPointOf = (timeline: EditTimeline, id: string): number =>
     [...timeline.video, ...timeline.audio]
-      .flatMap((track) => track.clips)
+      .flatMap((track): (VideoClip | AudioClip)[] => track.clips)
       .map((clip) => ({
         id: clip.id,
         in: 'media' in clip ? clip.media.inPoint : 'inPoint' in clip ? clip.inPoint : 0,
@@ -437,6 +443,10 @@ describe('placeMedia: a sound file', () => {
     expect(clips.map(({ clip }) => (clip as MediaAudioClip).stream)).toEqual([0, 1]);
     expect(new Set(clips.map(({ track }) => track.id)).size).toBe(2);
     expect(result.timeline.links).toHaveLength(base.links.length + 1);
+  });
+
+  it('is refused when it has no sound track to play', () => {
+    expect(refused(project(), sound(5000, []), 0)).toMatch(/no sound track/);
   });
 
   it('is refused when no audio track can be added', () => {

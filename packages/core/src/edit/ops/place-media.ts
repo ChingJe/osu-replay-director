@@ -230,6 +230,8 @@ function groupsOf(
     if (made.audio.length > 0) groups.push({ lane: 'audio', clips: made.audio, stream: null });
     return { groups, primary: projectMediaLane(item.item), trimmedAtMax: false };
   }
+  if (item.kind === 'sound' && item.sounds.length === 0)
+    refuse('That file has no sound track to play');
   // A file's clips end by the longest video at the latest.
   const room = MAX_VIDEO_MS - at;
   if (room < MIN_CLIP_MS)
