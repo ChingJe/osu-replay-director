@@ -192,7 +192,6 @@ describe('compareMixPlans', () => {
     sounds: [{ at: 10 }, { at: 20 }],
     media: [],
     master: { fade: 2 },
-    whooshes: [],
   };
 
   it('finds nothing in the same plan', () => {
@@ -208,7 +207,7 @@ describe('compareMixPlans', () => {
   });
 
   it('only reports the rest', () => {
-    const changed = { ...plan, music: [{ at: 0, fade: 2 }], whooshes: [{ at: 5 }] };
+    const changed = { ...plan, music: [{ at: 0, fade: 2 }], master: { fade: 3 } };
     expect(compareMixPlans(plan, changed)).toEqual({ hard: null, soft: '$.music.0.fade' });
   });
 

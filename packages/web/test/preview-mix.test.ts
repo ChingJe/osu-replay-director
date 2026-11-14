@@ -84,7 +84,6 @@ vi.mock('../src/export/audio/audio-plan.ts', () => ({
         (sample) => ({ at: 0, sample, level: { constant: 1, curves: [] } }),
       ),
       master: [],
-      whooshes: [],
       media: [],
       start: input.range?.start ?? 0,
     };

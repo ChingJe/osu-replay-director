@@ -8,7 +8,6 @@ function plan(overrides: Partial<MixPlan> = {}): MixPlan {
     music: [],
     sounds: [{ at: 100, sample: 'ord://hit', level: { base: 1, curves: [] } }] as never,
     master: [],
-    whooshes: [],
     media: [],
     ...overrides,
   } as MixPlan;

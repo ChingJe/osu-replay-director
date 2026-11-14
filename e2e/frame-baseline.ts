@@ -480,9 +480,9 @@ const HARD_PLAN_KEYS = ['sounds', 'media'] as const;
  * cues and the media cues, or in the length of the mix (those stay the same through the steps;
  * the length must be exactly `shorterBy` ms shorter when that is given: the video lost its idle
  * tail, see `parseShorter`);
- * `soft` is the first difference anywhere else (the song's cues and fades, the whooshes, the
- * master), which some steps change by design and which is only reported. The new plan goes through
- * JSON first, as the recorded one did (so `-0` and `NaN` are not told apart from what a file keeps).
+ * `soft` is the first difference anywhere else (the song's cues and fades, the master), which some
+ * steps change by design and which is only reported. The new plan goes through JSON first, as the
+ * recorded one did (so `-0` and `NaN` are not told apart from what a file keeps).
  */
 export function compareMixPlans(
   recorded: unknown,

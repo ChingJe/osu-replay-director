@@ -34,7 +34,6 @@ const plan = {
   music: [],
   sounds: [],
   master: [],
-  whooshes: [],
   media: [],
 } as unknown as MixPlan;
 

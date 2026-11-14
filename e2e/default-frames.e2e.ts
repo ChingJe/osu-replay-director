@@ -20,7 +20,7 @@
 //                                if the baseline's last 60 are one picture (nothing drawn); the mix
 //                                plan's length may be shorter too
 //   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
-//   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades, the whooshes) must
+//   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades) must
 //                                be the same too; it is only told otherwise
 //
 // Without ORD_FRAME_BASELINE the suite is skipped. The hashes depend on the renderer that drew
