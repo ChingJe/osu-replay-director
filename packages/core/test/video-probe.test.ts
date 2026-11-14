@@ -278,9 +278,9 @@ describe('readVideo: limits and hostile files', () => {
     );
     expect(problem(makeMp4({ samples: samples(2), height: 0 }))).toMatch(/no pixels/);
     const long = [{ size: 4, duration: MEDIA_LIMITS.durationMs + 1, key: true }];
-    expect(problem(makeMp4({ samples: long }))).toMatch(/longer than 12 hours/);
+    expect(problem(makeMp4({ samples: long }))).toMatch(/longer than 6 hours/);
     expect(problem(makeWebm({ frames: frames(2), duration: MEDIA_LIMITS.durationMs + 1 }))).toMatch(
-      /longer than 12 hours/,
+      /longer than 6 hours/,
     );
     expect(problem(Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8))).toMatch(/not an MP4 or WebM/);
   });

@@ -69,7 +69,7 @@ export interface MediaInspection {
    * HEIC, or it has no encoder for H.264 or AAC.
    */
   readonly blockedBy: 'noFfmpeg' | 'oldFfmpeg' | 'noEncoder' | null;
-  /** Why a file is refused (longer than 12 hours, damaged, encrypted, not media), a sentence for the user. */
+  /** Why a file is refused (longer than 6 hours, damaged, encrypted, not media), a sentence for the user. */
   readonly refusal: string | null;
   readonly conversion: {
     readonly label: string;

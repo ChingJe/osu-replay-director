@@ -4,6 +4,8 @@ import { measuredPixelsPerSecond } from '../src/media/estimate.ts';
 import { judgeMedia } from '../src/media/judge.ts';
 import type { JudgeEnv } from '../src/media/judge.ts';
 import type { MediaFact } from '../src/media/inspection.ts';
+import { MAX_VIDEO_MS } from '../src/edit/limits.ts';
+import { MEDIA_LIMITS } from '../src/media/limits.ts';
 
 const video = (extra: Partial<VideoFacts> = {}): VideoFacts => ({
   codec: 'h264',
@@ -428,9 +430,14 @@ describe('judgeMedia: no ffmpeg, a weak one, and files that are refused', () => 
     });
     expect(refusal(media({ video: video({ encrypted: true }) })).refusal).toMatch(/encrypted/);
     expect(refusal(media({ sounds: [aac(0, { encrypted: true })] })).refusal).toMatch(/encrypted/);
-    expect(refusal(media({ durationMs: 12 * 3_600_000 + 1 })).refusal).toMatch(/12 hours/);
-    expect(refusal(media({ durationMs: 12 * 3_600_000 })).outcome).toBe('ready');
-    expect(refusal(media({ video: video({ frames: 12 * 3600 * 240 + 1 }) })).outcome).toBe(
+    // The longest file is the longest video the program makes, so that a file is placed whole.
+    expect(MEDIA_LIMITS.durationMs).toBe(MAX_VIDEO_MS);
+    expect(refusal(media({ durationMs: 6 * 3_600_000 + 1 })).refusal).toBe(
+      'The file is longer than 6 hours, the longest video this program makes.',
+    );
+    expect(refusal(media({ durationMs: 12 * 3_600_000 })).outcome).toBe('refused');
+    expect(refusal(media({ durationMs: 6 * 3_600_000 })).outcome).toBe('ready');
+    expect(refusal(media({ video: video({ frames: 6 * 3600 * 240 + 1 }) })).outcome).toBe(
       'refused',
     );
     expect(

@@ -5,6 +5,8 @@
  * is no limit on the bytes of a file: it is read a part at a time.
  */
 
+import { MAX_VIDEO_MS } from '../edit/limits.ts';
+
 /**
  * The free space a write leaves on the disk beyond the bytes written: 5 % of them, at least
  * 100 MB. The disk is shared (with the settings, the cache and other programs), and the file
@@ -14,15 +16,18 @@ export function spaceMargin(bytes: number): number {
   return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
 }
 
+/** What the refusal of a file that is too long says: the longest file is the longest video the program makes. */
+export const TOO_LONG = `longer than ${MAX_VIDEO_MS / 3_600_000} hours, the longest video this program makes`;
+
 export const MEDIA_LIMITS = Object.freeze({
-  /** The longest file taken, ms (a guard against corrupt lengths, not a working limit). */
-  durationMs: 12 * 60 * 60 * 1000,
+  /** The longest file taken, ms: the longest video the program makes, so that a file is placed whole. */
+  durationMs: MAX_VIDEO_MS,
   /** The most pixels on a side; a larger video is converted and scaled down. */
   side: 3840,
   /** The most frames a second; a faster video is converted to this. */
   fps: 240,
-  /** The most frames a file may hold: 12 hours at 240 frames a second. */
-  frames: 12 * 60 * 60 * 240,
+  /** The most frames a file may hold: the longest file at 240 frames a second. */
+  frames: (MAX_VIDEO_MS / 1000) * 240,
   /** A plain WAV, MP3, Ogg or FLAC file is decoded whole: a longer one is converted, ms. */
   wholeSoundMs: 60 * 60 * 1000,
   /** The most sound tracks of a file that are used (the first ones; the others are left out). */

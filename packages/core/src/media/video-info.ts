@@ -14,7 +14,7 @@ export type VideoType = (typeof VIDEO_TYPES)[number];
 /** The video codecs taken (in MP4: H.264, VP9, AV1; in WebM: VP8, VP9, AV1). */
 export type VideoCodec = 'h264' | 'vp8' | 'vp9' | 'av1';
 
-import { MEDIA_LIMITS } from './limits.ts';
+import { MEDIA_LIMITS, TOO_LONG } from './limits.ts';
 
 /** What reading a video told about it (plain data). */
 export interface VideoInfo {
@@ -67,7 +67,7 @@ export function checkVideoLimits(info: Readonly<VideoInfo>): void {
   if (info.frames < 1) throw new VideoProblem('The video has no frames.');
   if (info.frames > frames) throw new VideoProblem(`The video has more than ${frames} frames.`);
   if (!(info.durationMs <= durationMs)) {
-    throw new VideoProblem(`The video is longer than ${durationMs / 3_600_000} hours.`);
+    throw new VideoProblem(`The video is ${TOO_LONG}.`);
   }
 }
 

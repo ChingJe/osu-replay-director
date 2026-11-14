@@ -27,7 +27,7 @@ import type {
   Verdict,
 } from './inspection.ts';
 import { estimatesFor } from './estimate.ts';
-import { MEDIA_LIMITS } from './limits.ts';
+import { MEDIA_LIMITS, TOO_LONG } from './limits.ts';
 
 export interface JudgeEnv {
   /** The user's ffmpeg; null when there is none. */
@@ -441,7 +441,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
   if (facts.sounds.some((sound) => sound.encrypted))
     return refused(facts, 'A sound track is encrypted.');
   if (facts.durationMs !== null && facts.durationMs > MEDIA_LIMITS.durationMs) {
-    return refused(facts, `The file is longer than ${MEDIA_LIMITS.durationMs / 3_600_000} hours.`);
+    return refused(facts, `The file is ${TOO_LONG}.`);
   }
   if (facts.video?.frames != null && facts.video.frames > MEDIA_LIMITS.frames) {
     return refused(facts, 'The video has too many frames.');
