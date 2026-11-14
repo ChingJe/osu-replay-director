@@ -136,15 +136,9 @@ describe('the layers a click can pick', () => {
     expect(ids(targetsOf(w))).not.toContain(pp.id);
     pp.transform.opacity.value = 0.006;
     expect(ids(targetsOf(w))).toContain(pp.id);
-    // The group’s opacity multiplies in.
-    const w2 = world();
-    const group = w2.timeline.groups.find((g) => g.kind === 'video' && g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.adjust.opacity.value = 0.004;
-    expect(ids(targetsOf(w2))).not.toContain(clipOfElement(w2.timeline, 'pp').id);
   });
 
-  it('are listed but cannot be hit on a locked track or in a locked group', () => {
+  it('are listed but cannot be hit on a locked track', () => {
     const w = world();
     const pp = clipOfElement(w.timeline, 'pp');
     const point = { x: 1800, y: 150 };
@@ -154,9 +148,6 @@ describe('the layers a click can pick', () => {
     const locked = targetsOf(w);
     expect(locked.find((t) => t.clipId === pp.id)!.locked).toBe(true);
     expect(ids(hitsAt(locked, point, NO_SURFACE))).not.toContain(pp.id);
-    track.locked = false;
-    w.timeline.groups.find((g) => g.id === track.group)!.locked = true;
-    expect(ids(hitsAt(targetsOf(w), point, NO_SURFACE))).not.toContain(pp.id);
   });
 
   it('leave out a hidden track in the preview and keep it for the export', () => {
@@ -197,33 +188,6 @@ describe('the box a layer has after its transform', () => {
     expect(target.shown).toEqual({ x: 1805, y: 134, width: 95, height: 40 });
     expect(hitsAt([target], { x: 1720, y: 150 }, NO_SURFACE)).toHaveLength(0);
     expect(hitsAt([target], { x: 1850, y: 150 }, NO_SURFACE)).toHaveLength(1);
-  });
-
-  it('follows the group’s scale and turn about the pivot', () => {
-    const w = world();
-    const group = w.timeline.groups.find((g) => g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.adjust.scale.value = 1.5;
-    group.adjust.rotation.value = 20;
-    const pp = clipOfElement(w.timeline, 'pp');
-    const target = targetsOf(w).find((t) => t.clipId === pp.id)!;
-    const plan = planOf(w, T, true);
-    const layer = plan.layers.find((l) => l.kind === 'element' && l.clipId === pp.id)!;
-    if (layer.kind !== 'element' || layer.placement.group === null) throw new Error('grouped');
-    const { pivot, scale, rotation } = layer.placement.group;
-    const radians = (rotation * Math.PI) / 180;
-    // The centre of pp goes to pivot + scale·R·(centre − pivot).
-    const dx = 1805 - pivot[0];
-    const dy = 154 - pivot[1];
-    const expectX = pivot[0] + scale * (Math.cos(radians) * dx - Math.sin(radians) * dy);
-    const expectY = pivot[1] + scale * (Math.sin(radians) * dx + Math.cos(radians) * dy);
-    const centre = {
-      x: target.quad.reduce((sum, p) => sum + p.x, 0) / 4,
-      y: target.quad.reduce((sum, p) => sum + p.y, 0) / 4,
-    };
-    expect(centre.x).toBeCloseTo(expectX, 6);
-    expect(centre.y).toBeCloseTo(expectY, 6);
-    expect(hitsAt([target], centre, NO_SURFACE)).toHaveLength(1);
   });
 });
 

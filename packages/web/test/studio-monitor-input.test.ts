@@ -91,7 +91,6 @@ describe('a drag on the monitor that loses its pointer', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
-      group: () => null,
     });
     // A spot at the middle of the front-most clip that can be picked.
     const spot = targets
@@ -191,7 +190,6 @@ describe('a click on the black around the picture', () => {
       targets: () => targetsOf(layout, timeline),
       surface: SURFACE,
       playhead: () => T,
-      group: () => null,
     });
     state.selectElement('element-2');
     state.select({ clips: ['results'] });

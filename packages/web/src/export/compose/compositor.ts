@@ -6,7 +6,7 @@
  * - **The background** is the beatmap's picture (`BackgroundView`, from the renderer's texture)
  *   under a clip's blur and dimming; the plays and the cards draw none of their own.
  * - **A play** is a session's picture (`Shot`, one per session key) without a background. A play
- *   with no transform or group is drawn straight onto what is there; any other (a picture in
+ *   with no transform is drawn straight onto what is there; any other (a picture in
  *   picture) is drawn into a transparent texture of its own and laid on the target after its map,
  *   crop and opacity.
  * - **Failure effects** are drawn like the play; the one that takes the colour out (freeze) takes

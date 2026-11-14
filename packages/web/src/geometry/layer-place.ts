@@ -36,7 +36,7 @@ export function boxOfPlay(
 
 /**
  * Where a frame's play puts the playfield (a rectangle of the reference frame): the play's box
- * (its clip's rectangle, else the playfield's) moved, scaled and grouped as the compositor draws
+ * (its clip's rectangle, else the playfield's) moved and scaled as the compositor draws
  * its picture. Of several plays the front one. Null where the layout's playfield is
  * where it is drawn: no play, a play at rest without a rectangle of its own, or no playfield known.
  * A turn and a crop of the play are not drawn by the live player, so they are not in the result.

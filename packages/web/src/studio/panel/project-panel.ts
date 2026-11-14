@@ -97,12 +97,10 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     section('What the export mixes'),
   ];
   timeline.audio.forEach((track, index) => {
-    const group = timeline.groups.find((entry) => entry.id === track.group);
-    const silent = track.muted || (group?.kind === 'audio' && group.muted);
     rows.push(
       infoRow(
         `${trackLabel('audio', index)} ${track.name}`.trim(),
-        silent
+        track.muted
           ? 'muted — not in the video'
           : `${track.clips.filter((clip) => !clip.disabled).length} clips, ${track.volumeDb.toFixed(1)} dB`,
       ),

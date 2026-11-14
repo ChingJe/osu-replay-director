@@ -330,22 +330,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
         const n = preview.droppedLinks;
         lines.push(note('links', `${n} link${n === 1 ? '' : 's'} will be dropped`));
       }
-      // A group that scales or turns its tracks does so about the centre of their clips: a clip
-      // left out of a saved track moves that centre, and what is left shifts.
-      for (const entry of input.entries) {
-        if (entry.group === null || !entry.group.turns) continue;
-        const leaves = entry.tracks.some(
-          (track) => tracks.has(track.id) && track.clips.some((clip) => !clips.has(clip.id)),
-        );
-        if (leaves) {
-          lines.push(
-            note(
-              'pivot',
-              `‘${entry.group.name}’ scales or turns its tracks about the centre of their clips: with clips left out, what is saved may sit a little differently.`,
-            ),
-          );
-        }
-      }
       const named = preview.files.filter((file) => !file.packed);
       if (preview.files.length > 0) {
         const packed = preview.files.filter((file) => file.packed);
@@ -442,7 +426,7 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       el('label', { class: 'save-keep' }, [keep, el('span', { text: 'Keep keyframes' })]),
       el('small', {
         class: 'faint save-keep__hint',
-        text: 'When off, every property keeps the value where its clip starts, and so does what a track that left its group had baked in from the group (its adjustments become one value).',
+        text: 'When off, every property keeps the value where its clip starts.',
       }),
       notes,
     );

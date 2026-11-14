@@ -8,7 +8,6 @@ import {
   isRest,
   placedBox,
   placementMap,
-  chain,
 } from '../src/geometry/affine.ts';
 import {
   MAX_NAME_CHARS,
@@ -26,7 +25,6 @@ function placement(extra: Partial<Placement> = {}): Placement {
     rotation: 0,
     opacity: 1,
     crop: [0, 0, 0, 0],
-    group: null,
     ...extra,
   };
 }
@@ -48,14 +46,7 @@ describe('about', () => {
 
   it('is exactly the identity at rest, with no rounding from the trigonometry', () => {
     expect(about([960, 540], 1, 0, [0, 0])).toEqual({ a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 });
-    expect(chain(IDENTITY, about([3, 4], 1, 0, [0, 0]))).toEqual(IDENTITY);
-  });
-
-  it('composes in the order given: the first map, then the second', () => {
-    const grow = about([0, 0], 2, 0, [0, 0]);
-    const shift = about([0, 0], 1, 0, [10, 0]);
-    near(apply(chain(grow, shift), [1, 1]), [12, 2]);
-    near(apply(chain(shift, grow), [1, 1]), [22, 2]);
+    expect(about([3, 4], 1, 0, [0, 0])).toEqual(IDENTITY);
   });
 });
 
@@ -64,23 +55,6 @@ describe('placementMap', () => {
     // A 2x frame (2160 high): the box centre (100, 100) and a 30-reference-pixel move.
     const map = placementMap(placement({ position: [30, 0] }), [100, 100], 2);
     near(apply(map, [200, 200]), [260, 200]);
-  });
-
-  it('applies the group’s map after the clip’s own, about the group’s pivot', () => {
-    const own = placement({
-      scale: 2,
-      group: { pivot: [0, 0], position: [0, 0], scale: 0.5, rotation: 0 },
-    });
-    // Doubled about (10, 10), then halved about (0, 0): (12, 10) → (14, 10) → (7, 5).
-    const map = placementMap(own, [10, 10], 1);
-    near(apply(map, [12, 10]), [7, 5]);
-  });
-
-  it('turns clockwise, in degrees, at the group level too', () => {
-    const grouped = placement({
-      group: { pivot: [0, 0], position: [0, 0], scale: 1, rotation: 90 },
-    });
-    near(apply(placementMap(grouped, [0, 0], 1), [10, 0]), [0, 10]);
   });
 });
 
@@ -91,19 +65,6 @@ describe('placedBox', () => {
     near(
       [placed.rect.x, placed.rect.y, placed.rect.width, placed.rect.height, placed.rotation],
       [100 + 100 + 30 - 200, 150 - 10 - 100, 400, 200, 90],
-    );
-  });
-
-  it('includes the group’s similarity about its pivot', () => {
-    const box = { x: 0, y: 0, width: 20, height: 20 };
-    const grouped = placement({
-      group: { pivot: [0, 0], position: [5, 0], scale: 2, rotation: 0 },
-    });
-    // The centre (10, 10) doubles about (0, 0) to (20, 20), then moves by (5, 0).
-    const placed = placedBox(box, grouped);
-    near(
-      [placed.rect.x, placed.rect.y, placed.rect.width, placed.rect.height],
-      [25 - 20, 20 - 20, 40, 40],
     );
   });
 });
@@ -117,7 +78,6 @@ describe('isRest and croppedBox', () => {
       placement({ scale: 1.01 }),
       placement({ rotation: 0.1 }),
       placement({ crop: [0, 0, 0, 0.1] }),
-      placement({ group: { pivot: [0, 0], position: [0, 0], scale: 1, rotation: 0 } }),
     ]) {
       expect(isRest(moved)).toBe(false);
     }

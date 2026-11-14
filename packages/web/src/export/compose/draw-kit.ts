@@ -1,6 +1,6 @@
 /**
  * The few ways the compositor puts things on a target: clearing it to black, drawing a display
- * object under a map (the clip's and its group's transform) and a crop, blending pictures. All of
+ * object under a map (the clip's transform) and a crop, blending pictures. All of
  * it draws as a child of a container of its own, because the alpha and blend mode of the container
  * a render starts from are not applied. `target` null is the renderer's canvas.
  */

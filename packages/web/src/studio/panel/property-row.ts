@@ -1,6 +1,6 @@
 /**
  * The rows of the property panel for the animated properties of a clip (Position, Scale,
- * Rotation, Opacity, Crop) and of a group (its adjustments): the number fields for the value at
+ * Rotation, Opacity, Crop): the number fields for the value at
  * the playhead, and the keyframe controls (the diamond adds a keyframe at the playhead or deletes
  * the one there, the arrows jump to the previous and next one). Typing or dragging a field sets
  * the value at the playhead: the property's own value, or, when it has keyframes, the keyframe
@@ -13,13 +13,7 @@ import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
 import { numberField } from '../../ui/options-form.ts';
 import { addKey, deleteKeys, selectionAt } from '../timeline/key-actions.ts';
-import {
-  animatedOf,
-  groupProperties,
-  keyBase,
-  neighbourKeyTime,
-  CLIP_PROPERTIES,
-} from '../timeline/key-model.ts';
+import { animatedOf, keyBase, neighbourKeyTime, CLIP_PROPERTIES } from '../timeline/key-model.ts';
 import type { KeyOwner, KeyProperty } from '../timeline/key-model.ts';
 import type { PanelContext } from './context.ts';
 
@@ -105,11 +99,6 @@ const DEFINITIONS: Readonly<Record<KeyProperty, PropertyDef>> = {
       cropAt(animated as Animated<Crop>, rel).map((side) => round(side * 100)),
     write: (shown) => shown.map((side) => round(side / 100)),
   },
-  volumeDb: {
-    fields: [{ name: '', unit: 'dB', perPixel: 0.1, min: -60, max: 12, decimals: 1 }],
-    read: (animated, rel) => [numberAt(animated as Animated<number>, rel)],
-    write: (shown) => shown[0],
-  },
 };
 
 const LABELS: Readonly<Record<KeyProperty, string>> = {
@@ -118,14 +107,11 @@ const LABELS: Readonly<Record<KeyProperty, string>> = {
   rotation: 'Rotation',
   opacity: 'Opacity',
   crop: 'Crop',
-  volumeDb: 'Volume',
 };
 
 /** The edit that sets `property` of `owner` to `value` at the playhead. */
 function setEdit(owner: KeyOwner, property: KeyProperty, at: number, value: unknown): TimelineEdit {
-  return owner.kind === 'clip'
-    ? { op: 'setProperty', clip: owner.id, property: property as never, at, value }
-    : { op: 'setGroupProperty', group: owner.id, property: property as never, at, value };
+  return { op: 'setProperty', clip: owner.id, property, at, value };
 }
 
 /** The small buttons before the fields: previous keyframe, the diamond, next keyframe. */
@@ -274,13 +260,4 @@ function propertyRow(
 /** The rows of a video clip's animated properties. */
 export function clipPropertyRows(ctx: PanelContext, clip: string, name: string): HTMLElement[] {
   return CLIP_PROPERTIES.map(({ id }) => propertyRow(ctx, { kind: 'clip', id: clip }, id, name));
-}
-
-/** The rows of a group's adjustments. */
-export function groupPropertyRows(ctx: PanelContext, group: string, name: string): HTMLElement[] {
-  const found = ctx.state.timeline.groups.find((entry) => entry.id === group);
-  if (found === undefined) return [];
-  return groupProperties(found).map(({ id }) =>
-    propertyRow(ctx, { kind: 'group', id: group }, id, name),
-  );
 }

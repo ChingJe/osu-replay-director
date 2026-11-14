@@ -49,18 +49,14 @@ export function monitorBadges(
       tip: 'Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip slipped against it is another.',
     });
   }
-  const groups = timeline.groups.filter((group) => group.kind === 'video');
-  if (
-    timeline.video.some((track) => track.priority !== null) ||
-    groups.some((group) => group.priority !== null)
-  ) {
+  if (timeline.video.some((track) => track.priority !== null)) {
     badges.push({
       id: 'priority',
       text: 'DRAW PRIORITY ON',
       tip: 'At least one video track has a draw priority, so the drawing order is not just the track order. Open Draw order in the timeline bar to see it.',
     });
   }
-  if (timeline.video.some((track) => track.hidden) || groups.some((group) => group.hidden)) {
+  if (timeline.video.some((track) => track.hidden)) {
     badges.push({
       id: 'hidden',
       text: 'TRACKS HIDDEN IN PREVIEW',

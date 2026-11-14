@@ -16,8 +16,6 @@ import type { PanelContext } from './context.ts';
 import { button, infoRow, note, section } from './parts.ts';
 import { signalPath } from './signal-path.ts';
 
-const db = (value: number): string => `${value > 0 ? '+' : ''}${value.toFixed(1)} dB`;
-
 /** The rows of the clip's sound itself: gain, fades, stems, loop, volume points. */
 export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
   const { state } = ctx;
@@ -145,7 +143,6 @@ export function mixRows(
 ): HTMLElement[] {
   const { state } = ctx;
   const track: AudioTrack = place.track;
-  const group = state.timeline.groups.find((entry) => entry.id === track.group);
   const trackName = track.name === '' ? `A${place.trackIndex + 1}` : track.name;
   const label = `Volume of ${trackName}`;
   const edit = (volumeDb: number): TimelineEdit => ({
@@ -176,15 +173,7 @@ export function mixRows(
       }),
     ),
   ];
-  if (group?.kind === 'audio') {
-    rows.push(
-      infoRow(
-        `Group ${group.name}`,
-        group.adjust.volumeDb.keys.length > 0 ? 'animated' : db(group.adjust.volumeDb.value),
-      ),
-    );
-  }
-  if (track.muted || (group?.kind === 'audio' && group.muted)) {
+  if (track.muted) {
     rows.push(infoRow('Sound', 'muted (not in the video)'));
   } else {
     rows.push(

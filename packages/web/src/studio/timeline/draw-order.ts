@@ -90,7 +90,7 @@ export class DrawOrderList {
           min: '-99',
           max: '99',
           step: '1',
-          placeholder: info.fromGroup === null ? '—' : String(info.effective),
+          placeholder: '—',
           'data-priority': track.id,
           'aria-label': `Draw priority of ${trackLabel('video', index)}`,
         },

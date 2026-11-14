@@ -7,14 +7,13 @@
  * released; Esc takes it back (`cancel`).
  */
 
-import type { LayoutRect } from '@ord/core';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { chooseHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
-import { moveClips, moveGroup, movePivot, scaleClips, scaleGroup } from './monitor-sessions.ts';
-import type { DragSession, GroupDrag } from './monitor-sessions.ts';
+import { moveClips, scaleClips } from './monitor-sessions.ts';
+import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
@@ -29,15 +28,6 @@ function addsToSelection(event: { ctrlKey: boolean; metaKey: boolean }): boolean
 /** How far (CSS pixels) the pointer moves before a press becomes a drag: a click moves nothing. */
 const DRAG_THRESHOLD = 3;
 
-/** The group whose box is shown, with what its drags need. */
-export interface GroupShown {
-  /** The playhead on the frame grid: the frame the group's edits keep as it is. */
-  readonly at: number;
-  readonly drag: GroupDrag;
-  readonly box: LayoutRect;
-  readonly members: readonly PickTarget[];
-}
-
 export interface MonitorInputConfig {
   readonly state: StudioState;
   readonly view: MonitorView;
@@ -46,8 +36,6 @@ export interface MonitorInputConfig {
   readonly surface: PickSurface;
   /** The playhead, video ms. */
   playhead(): number;
-  /** The group box shown now; null for none. */
-  group(): GroupShown | null;
 }
 
 /** A press that may become a drag. */
@@ -173,24 +161,6 @@ export class MonitorInput {
     const ctrl = addsToSelection(event);
     const at = this.config.playhead();
     const targets = this.config.targets();
-    if (owner === 'pivot') {
-      const group = this.config.group();
-      if (group !== null)
-        this.begin(event, movePivot(group.drag, group.members, group.at, from), null);
-      return;
-    }
-    if (owner === 'group') {
-      const group = this.config.group();
-      if (group === null) return;
-      const session =
-        handle === undefined
-          ? moveGroup(group.drag, group.members, targets, at, from)
-          : scaleGroup(group.drag, at, from);
-      // A press in the group's box that moves nothing picks the clip under it: a click on the
-      // picture always selects a clip, never the group.
-      this.begin(event, session, () => this.pickOnly(from));
-      return;
-    }
     const selected = state.selected.clips;
     if (owner === 'multi' && (handle !== undefined || !(ctrl || event.altKey))) {
       const session =

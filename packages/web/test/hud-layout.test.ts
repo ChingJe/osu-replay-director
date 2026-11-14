@@ -323,7 +323,6 @@ describe('an element as the time line shows it', () => {
     rotation: 0,
     opacity: 1,
     crop: [0, 0, 0, 0],
-    group: null,
   };
   const frame = computeLayout(1920, 1080);
 
@@ -368,29 +367,18 @@ describe('an element as the time line shows it', () => {
     expect(drawnOf(hud, 'judgements').visible).toBe(false);
   });
 
-  it('follows the clip’s turn and a group’s similarity, and takes the layout’s box for a clip without one', () => {
+  it('follows the clip’s turn, and takes the layout’s box for a clip without one', () => {
     const shown = new Map<string, ElementShown>([
-      [
-        'pp',
-        {
-          placement: {
-            ...REST,
-            rotation: 10,
-            group: { pivot: [0, 0], position: [100, 0], scale: 2, rotation: 90 },
-          },
-          opacity: 1,
-        },
-      ],
+      ['pp', { placement: { ...REST, rotation: 10 }, opacity: 1 }],
     ]);
     const hud = followed(() => shown);
     const pp = drawnOf(hud, 'pp');
-    // The layout's box (1710, 134, 190x40), centre (1805, 154): the group turns it a quarter about
-    // (0, 0) (to (-154, 1805)), doubles its distance and moves it by (100, 0).
-    expect(pp.box.width).toBeCloseTo(380);
-    expect(pp.box.height).toBeCloseTo(80);
-    expect(pp.box.x + pp.box.width / 2).toBeCloseTo(-308 + 100);
-    expect(pp.box.y + pp.box.height / 2).toBeCloseTo(3610);
-    expect(pp.rotation).toBeCloseTo(100);
+    // The layout's box (1710, 134, 190x40), turned by the clip's 10 degrees about its centre.
+    expect(pp.box.x).toBeCloseTo(1710);
+    expect(pp.box.y).toBeCloseTo(134);
+    expect(pp.box.width).toBeCloseTo(190);
+    expect(pp.box.height).toBeCloseTo(40);
+    expect(pp.rotation).toBeCloseTo(10);
   });
 
   it('is the layout’s own where the time line has nothing to say, and when the look has none', () => {

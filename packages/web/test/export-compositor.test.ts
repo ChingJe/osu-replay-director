@@ -130,7 +130,6 @@ function placement(extra: Partial<Placement> = {}): Placement {
     rotation: 0,
     opacity: 1,
     crop: [0, 0, 0, 0],
-    group: null,
     ...extra,
   };
 }
@@ -341,22 +340,6 @@ describe('the plays', () => {
     frame(rigged, planOf(play(), play({ clipId: 'b', session: 'b' })));
     expect(rigged.stages.map((stage) => stage.target)).toEqual([null, null]);
     expect(callsOf('drawTexture')).toEqual([]);
-  });
-
-  it('puts the group’s map after the clip’s own and draws a grouped play through a texture', () => {
-    const group = {
-      pivot: [400, 300] as [number, number],
-      position: [20, 0] as [number, number],
-      scale: 0.5,
-      rotation: 30,
-    };
-    // The plan has already multiplied the group's opacity into the placement's.
-    const own = placement({ opacity: 0.8, scale: 1.2, group });
-    const rigged = rig();
-    frame(rigged, planOf(play({ placement: own })));
-    const [draw] = callsOf('drawTexture');
-    expect(draw).toMatchObject({ opacity: 0.8, map: placementMap(own, [960, 540], PER) });
-    expect(draw!.map).not.toEqual(placementMap({ ...own, group: null }, [960, 540], PER));
   });
 
   it('does nothing visible in a dry frame, but goes through the sessions', () => {

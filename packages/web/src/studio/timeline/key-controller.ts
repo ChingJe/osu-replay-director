@@ -1,5 +1,5 @@
 /**
- * The timeline's keyframes as a whole: which tracks and groups show their keyframe rows, which
+ * The timeline's keyframes as a whole: which tracks show their keyframe rows, which
  * keyframe is selected (the curve editor shows its curve), and what the controls of the rows do
  * (the header's toggle and its previous and next buttons, a double-click on a row, the diamonds'
  * menu, Delete). The timeline draws the rows from `open` and `selection` and hands this its
@@ -12,8 +12,8 @@ import { onFrame } from './axis.ts';
 import { CurveEditor } from './curve-editor.ts';
 import { CURVE_CHOICES } from './curve.ts';
 import { addKey, deleteKeys, setCurve, targetOf, toggleKey } from './key-actions.ts';
-import { isLastSelection, keyOf, neighbourOf, ownerOf, toggleState } from './key-model.ts';
-import type { KeyProperty, KeySelection } from './key-model.ts';
+import { isLastSelection, keyOf, neighbourOf, toggleState } from './key-model.ts';
+import type { KeyOwner, KeyProperty, KeySelection } from './key-model.ts';
 import type { Drag } from './pointer.ts';
 
 /** What the controller needs of the timeline. */
@@ -36,7 +36,7 @@ export interface KeyControllerHost {
 }
 
 export class KeyController {
-  /** The tracks and groups whose keyframe rows are shown. */
+  /** The tracks whose keyframe rows are shown. */
   readonly open = new Set<string>();
   /** The keyframes selected; null for none. */
   selection: KeySelection | null = null;
@@ -55,13 +55,13 @@ export class KeyController {
     });
   }
 
-  /** Selects `selection` (and the clip or group it belongs to); null selects no keyframe. */
+  /** Selects `selection` (and the clip it belongs to); null selects no keyframe. */
   select(selection: KeySelection | null): void {
     this.selection = selection;
     const owner = selection?.refs[0]?.owner;
     const { state } = this.host;
     if (owner !== undefined) {
-      state.select(owner.kind === 'clip' ? { clips: [owner.id] } : { groups: [owner.id] });
+      state.select({ clips: [owner.id] });
     }
     this.host.render();
   }
@@ -82,12 +82,7 @@ export class KeyController {
     if (this.selection !== null) {
       const live = this.selection.refs.filter((ref) => keyOf(state.timeline, ref) !== null);
       const owner = live[0]?.owner;
-      const selected = state.selected;
-      const ownerSelected =
-        owner !== undefined &&
-        (owner.kind === 'clip'
-          ? selected.clips.includes(owner.id)
-          : selected.groups.length === 1 && selected.groups[0] === owner.id);
+      const ownerSelected = owner !== undefined && state.selected.clips.includes(owner.id);
       this.selection = ownerSelected ? { refs: live } : null;
     }
     this.curve.update();
@@ -103,7 +98,7 @@ export class KeyController {
     const { state, grid } = this.host;
     const frameMs = this.host.frameMs();
     for (const node of grid.querySelectorAll<HTMLButtonElement>('[data-act="key-toggle"]')) {
-      const of = targetOf(state.timeline, node.dataset.keyKind, node.dataset.keyOf);
+      const of = targetOf(state.timeline, node.dataset.keyOf);
       const property = node.dataset.keyProp as KeyProperty | undefined;
       if (of === null || property === undefined) continue;
       const here = toggleState(state.timeline, of, property, this.host.playhead(), frameMs);
@@ -117,14 +112,14 @@ export class KeyController {
     const { state } = this.host;
     const act = button.dataset.act;
     if (act === 'keys') {
-      const id = button.dataset.track ?? button.dataset.group;
+      const id = button.dataset.track;
       if (id === undefined) return false;
       if (!this.open.delete(id)) this.open.add(id);
       this.host.render();
       return true;
     }
     if (act !== 'key-toggle' && act !== 'key-prev' && act !== 'key-next') return false;
-    const of = targetOf(state.timeline, button.dataset.keyKind, button.dataset.keyOf);
+    const of = targetOf(state.timeline, button.dataset.keyOf);
     const property = button.dataset.keyProp as KeyProperty | undefined;
     if (of === null || property === undefined) return true;
     const frameMs = this.host.frameMs();
@@ -157,31 +152,19 @@ export class KeyController {
     const region = stack.find((node): node is HTMLElement => node.hasAttribute('data-key-region'));
     const row = stack.find((node): node is HTMLElement => node.getAttribute('data-row') === 'keys');
     if (region === undefined || row === undefined) return false;
-    const property = row.dataset.keyProp as KeyProperty | '' | undefined;
-    if (property === undefined || property === '') {
-      this.host.state.say('Show the group’s keyframe rows to add a keyframe to one adjustment');
-      return true;
-    }
-    const owner = ownerOf(region.dataset.keyRegionKind, region.dataset.keyRegion!);
+    const property = row.dataset.keyProp as KeyProperty | undefined;
+    if (property === undefined) return true;
+    const owner: KeyOwner = { kind: 'clip', id: region.dataset.keyRegion! };
     const time = onFrame(this.host.timeAt(event.clientX), this.host.frameMs());
     this.selection = addKey(this.host.state, owner, property, time, this.host.frameMs());
     this.host.render();
     return true;
   }
 
-  /** The selection a diamond node stands for: its key, with the keys at its instant for a group's thin row. */
+  /** The selection a diamond node stands for: its key. */
   selectionOf(node: HTMLElement): KeySelection | null {
-    const owner = ownerOf(node.dataset.keyOwnerKind, node.dataset.keyOwner!);
+    const owner: KeyOwner = { kind: 'clip', id: node.dataset.keyOwner! };
     const property = node.dataset.keyProp as KeyProperty;
-    const together = (node.dataset.keyWith ?? '').split(',').filter((entry) => entry !== '');
-    if (together.length > 1) {
-      return {
-        refs: together.map((entry) => {
-          const [prop, key] = entry.split(':') as [KeyProperty, string];
-          return { owner, property: prop, key };
-        }),
-      };
-    }
     return { refs: [{ owner, property, key: node.dataset.key! }] };
   }
 

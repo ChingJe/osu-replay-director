@@ -256,8 +256,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
           : (config.controller.current?.renderer.textLines(id, onCard) ?? null),
     }),
     playhead: () => playhead.time,
-    frameMs: () => config.frameMs(),
-    pivot: (id, at) => plans.pivotAt(id, at),
   });
   const inspector = new Inspector({
     state,

@@ -249,7 +249,6 @@ function lengthRow(
     clips: [clip.id],
     edge: 'end',
     to: clip.start + Math.round(seconds * 1000),
-    push: true,
     alone: false,
   });
   return formRow(
@@ -349,24 +348,6 @@ function audioRows(
   return rows;
 }
 
-/** A note that the group's own adjustments apply on top of the clip's transform. */
-function groupNote(ctx: PanelContext, place: Extract<ClipPlace, { kind: 'video' }>): HTMLElement[] {
-  const group = ctx.state.timeline.groups.find((entry) => entry.id === place.track.group);
-  if (group?.kind !== 'video') return [];
-  const { adjust } = group;
-  const keyed = [adjust.opacity, adjust.position, adjust.scale, adjust.rotation].some(
-    (animated) => animated.keys.length > 0,
-  );
-  const plain =
-    !keyed &&
-    adjust.opacity.value === 1 &&
-    adjust.scale.value === 1 &&
-    adjust.rotation.value === 0 &&
-    adjust.position.value[0] === 0 &&
-    adjust.position.value[1] === 0;
-  return plain ? [] : [note(`In group ${group.name}: the group's transform also applies.`)];
-}
-
 /** The panel's rows for the clip `clipId`; empty when the project has no such clip. */
 export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   const { state } = ctx;
@@ -403,7 +384,6 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
     rows.push(
       ...drawOrderRows(ctx, clipId),
       section('Transform'),
-      ...groupNote(ctx, place),
       ...clipPropertyRows(ctx, clipId, name),
       ...crossfadeRows(ctx, clipId),
       ...curveRows(ctx),

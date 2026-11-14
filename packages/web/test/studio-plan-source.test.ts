@@ -64,10 +64,8 @@ describe('the plan the studio draws from', () => {
   it('says a failure once, however often it is asked again', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const line = project();
-    // A group that turns its members needs their boxes, which are not given.
-    const group = line.timeline.groups.find((entry) => entry.kind === 'video')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.adjust.scale.value = 2;
+    // A clip of an element the layout no longer has cannot be drawn.
+    line.layout.elements = line.layout.elements.filter((element) => element.id !== 'pp');
     const plans = source(newState(line), () => new Map());
     for (const ms of [12_000, 12_020, 12_040]) expect(plans.at(ms)).toBeNull();
     expect(log).toHaveBeenCalledTimes(1);

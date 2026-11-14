@@ -51,9 +51,6 @@ function worked(
     keepKeyframes: choice.keepKeyframes,
     context,
   });
-  if (!saved.ok) {
-    return { preview: { problem: saved.reason, ...none }, parts: null, files: [] };
-  }
   const parts = orderedParts({
     ...now,
     layout: layoutWithout(project.layout, choice.leftOut),

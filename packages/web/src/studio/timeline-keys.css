@@ -1,31 +1,18 @@
-/* The keyframe rows of the timeline (clips and groups) and the curve editor. */
+/* The keyframe rows of the timeline and the curve editor. */
 
-/* Rows of a property: a lower, quieter row under its track or group. */
+/* Rows of a property: a lower, quieter row under its track. */
 .tl-row--keys {
-  --gc: var(--color-border);
   background: var(--color-surface-1);
 }
 .tl-row--keys .tl-head {
   padding-left: 40px;
   color: var(--color-text-3);
 }
-.tl-row--keys.tl-row--member .tl-head,
-.tl-row--keys.tl-row--group-keys .tl-head {
-  box-shadow: inset 3px 0 0 var(--gc);
-}
 .tl-row--keys.tl-row--member .tl-head {
   padding-left: 48px;
 }
 .tl-row--keys .tl-lane {
   background: color-mix(in srgb, var(--color-surface-1) 70%, #000);
-}
-.tl-row--keys.tl-row--member .tl-lane,
-.tl-row--keys.tl-row--group-keys .tl-lane {
-  background: color-mix(
-    in srgb,
-    var(--gc) 7%,
-    color-mix(in srgb, var(--color-surface-1) 70%, #000)
-  );
 }
 .tl-name--prop {
   flex: 1;

@@ -149,23 +149,13 @@
 .studio-sel--thin {
   box-shadow: 0 0 0 1px var(--color-accent-border);
 }
-/* The box of each of several selected groups: dashed, and the pointer goes through it. */
-.studio-sel--group-outline {
-  border: 1px dashed var(--color-accent);
-  box-shadow: none;
-}
-/* The box around several, and a group's box: they take the pointer (a press moves what is in them). */
-.studio-sel--shared,
-.studio-sel--group {
+/* The box around several: it takes the pointer (a press moves what is in it). */
+.studio-sel--shared {
   pointer-events: auto;
   cursor: move;
   box-shadow: none;
   outline: 1.5px dashed #fff;
   outline-offset: 0;
-}
-.studio-sel--group {
-  outline-color: var(--color-accent-fill);
-  outline-width: 2px;
 }
 .studio-sel__tag {
   position: absolute;
@@ -188,7 +178,6 @@
   border-radius: 2px;
   background: #fff;
   pointer-events: auto;
-  /* Above the pivot's cross, which may lie on a corner. */
   z-index: 2;
 }
 .studio-sel__handle--nw {
@@ -210,36 +199,6 @@
   left: 0;
   top: 100%;
   cursor: nesw-resize;
-}
-/* The small cross a group's members are scaled and turned about. */
-.studio-pivot {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  /* A fixed pivot is dragged; an automatic one only says (in a tooltip) how to make it movable. */
-  pointer-events: auto;
-  cursor: move;
-  z-index: 1;
-}
-.studio-pivot::before,
-.studio-pivot::after {
-  content: '';
-  position: absolute;
-  background: #fff;
-  box-shadow: 0 0 0 1px #000;
-}
-.studio-pivot::before {
-  left: 8px;
-  top: 0;
-  width: 2px;
-  height: 18px;
-}
-.studio-pivot::after {
-  left: 0;
-  top: 8px;
-  width: 18px;
-  height: 2px;
 }
 .studio-guides {
   position: absolute;

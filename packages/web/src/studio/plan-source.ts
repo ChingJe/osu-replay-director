@@ -6,12 +6,12 @@
 
 import { jobElements } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt, groupPivot } from '@ord/core/edit';
+import { framePlanAt } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor/monitor-pick.ts';
-import type { PickTarget, Point } from './monitor/monitor-pick.ts';
+import type { PickTarget } from './monitor/monitor-pick.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { elementNames } from './timeline/labels.ts';
 
@@ -97,16 +97,6 @@ export class PlanSource {
       resolvedRects: this.resolvedRects(),
     });
     return entry.targets;
-  }
-
-  /** The pivot of the video group `id` at video time `ms`; null when it cannot be worked out. */
-  pivotAt(id: string, ms: number): Point | null {
-    try {
-      const [x, y] = groupPivot(this.config.state.timeline, id, ms, this.resolvedRects());
-      return { x, y };
-    } catch {
-      return null;
-    }
   }
 
   /** The plan of video time `ms`; null when the time line cannot be drawn there. */

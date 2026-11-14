@@ -1,11 +1,11 @@
 /**
  * What the ruler and the marker lane show of the video's time: where the play's misses and
  * breaks fall in video time, where the video is black (no picture at all), where more than one
- * play is on screen at once, and the groups' adjustment states.
+ * play is on screen at once.
  */
 
 import { clipEnd } from '@ord/core/edit';
-import type { EditTimeline, Group, PlayfieldClip } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 
 /** A stretch of video time. */
 export interface Span {
@@ -13,13 +13,10 @@ export interface Span {
   end: number;
 }
 
-/** The enabled playfield clips on enabled tracks (and groups). */
+/** The enabled playfield clips on enabled tracks. */
 export function enabledPlays(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
-  const off = new Set(
-    timeline.groups.filter((g) => g.kind === 'video' && g.disabled).map((g) => g.id),
-  );
   return timeline.video.flatMap((track) =>
-    track.disabled || (track.group !== null && off.has(track.group))
+    track.disabled
       ? []
       : track.clips.filter(
           (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
@@ -69,12 +66,9 @@ function union(spans: readonly Span[]): Span[] {
  * background clip does not count: it may have no picture to draw.
  */
 export function blackRegions(timeline: Readonly<EditTimeline>, end: number): Span[] {
-  const off = new Set(
-    timeline.groups.filter((g) => g.kind === 'video' && g.disabled).map((g) => g.id),
-  );
   const covered = union(
     timeline.video.flatMap((track) =>
-      track.disabled || (track.group !== null && off.has(track.group))
+      track.disabled
         ? []
         : track.clips
             .filter(
@@ -109,48 +103,4 @@ export function multiPlayRegions(timeline: Readonly<EditTimeline>): Span[] {
     from = edge.at;
   }
   return union(spans);
-}
-
-/** Whether a group's adjustment differs from the defaults (it then shows the ADJ badge). */
-export function adjustIsSet(group: Readonly<Group>): boolean {
-  const animated = (a: { keys: readonly unknown[] }): boolean => a.keys.length > 0;
-  if (group.kind === 'audio') {
-    const v = group.adjust.volumeDb;
-    return animated(v) || v.value !== 0;
-  }
-  const a = group.adjust;
-  return (
-    a.pivot !== null ||
-    animated(a.opacity) ||
-    animated(a.position) ||
-    animated(a.scale) ||
-    animated(a.rotation) ||
-    a.opacity.value !== 1 ||
-    a.position.value[0] !== 0 ||
-    a.position.value[1] !== 0 ||
-    a.scale.value !== 1 ||
-    a.rotation.value !== 0
-  );
-}
-
-/** A short description of what a group's adjustment sets, for its badge's tip. */
-export function adjustSummary(group: Readonly<Group>): string {
-  const parts: string[] = [];
-  const note = (
-    name: string,
-    a: { keys: readonly unknown[]; value: unknown },
-    plain: unknown,
-  ): void => {
-    if (a.keys.length > 0) parts.push(`${name} animated`);
-    else if (JSON.stringify(a.value) !== JSON.stringify(plain)) parts.push(name);
-  };
-  if (group.kind === 'audio') note('volume', group.adjust.volumeDb, 0);
-  else {
-    note('opacity', group.adjust.opacity, 1);
-    note('position', group.adjust.position, [0, 0]);
-    note('scale', group.adjust.scale, 1);
-    note('rotation', group.adjust.rotation, 0);
-    if (group.adjust.pivot !== null) parts.push('fixed pivot');
-  }
-  return `Group adjustments are set (${parts.join(', ')}); they apply on top of every member. Select the group row to see them.`;
 }

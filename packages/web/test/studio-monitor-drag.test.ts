@@ -1,9 +1,8 @@
 /**
  * The drags of the monitor as edits: a move snaps to the frame and the other boxes, a corner
- * scales about the corner across (one clip) or the centre of the shared box (several), a group's
- * box moves or scales its adjustments, and where the edits land in the project: the dragged clip
- * follows the pointer through its group's scale and turn, a locked clip stays, one drag is one
- * step and an animated value gets a keyframe.
+ * scales about the corner across (one clip) or the centre of the shared box (several), and where
+ * the edits land in the project: the dragged clip follows the pointer, a locked clip stays, one
+ * drag is one step and an animated value gets a keyframe.
  */
 import { defaultLayout } from '@ord/core';
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
@@ -18,14 +17,7 @@ import {
 import { nudgeClips } from '../src/studio/monitor/monitor-nudge.ts';
 import { clipsOnPicture } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
-import {
-  moveClips,
-  moveGroup,
-  movePivot,
-  scaleClips,
-  scaleGroup,
-} from '../src/studio/monitor/monitor-sessions.ts';
-import type { GroupDrag } from '../src/studio/monitor/monitor-sessions.ts';
+import { moveClips, scaleClips } from '../src/studio/monitor/monitor-sessions.ts';
 import { pictureSpot } from '../src/studio/monitor/pick-surface.ts';
 import { snapLines } from '../src/geometry/snapping.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -120,14 +112,13 @@ describe('a drag of clips as edits of the time line', () => {
     expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([0, 0]);
   });
 
-  it('keeps a clip in a scaled and turned group under the pointer', () => {
+  it('keeps a scaled and turned clip in a group under the pointer', () => {
     const timeline = newTimeline(layout, FACTS);
-    const group = timeline.groups.find((g) => g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.adjust.scale.value = 1.5;
-    group.adjust.rotation.value = 20;
-    const state = newState(project(layout, timeline));
     const pp = clipOf(timeline, 'pp');
+    pp.transform.scale.value = 1.5;
+    pp.transform.rotation.value = 20;
+    expect(timeline.groups.some((g) => g.id === 'widgets')).toBe(true);
+    const state = newState(project(layout, timeline));
     const targets = targetsOf(layout, timeline);
     const before = targets.find((t) => t.clipId === pp.id)!;
     const centre = (t: PickTarget) => ({
@@ -222,128 +213,6 @@ describe('a drag of clips as edits of the time line', () => {
     });
     expect(outcome.ok).toBe(false);
     expect(state.dragging).toBe(false);
-  });
-});
-
-describe('a drag of a group', () => {
-  const layout = defaultLayout();
-
-  it('moves the group’s position by the pointer and scales it about its pivot', () => {
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
-    const targets = targetsOf(layout, timeline);
-    const members = targets.filter((t) => t.group === 'widgets');
-    expect(members.length).toBeGreaterThan(1);
-    const drag: GroupDrag = {
-      id: 'widgets',
-      name: 'Widgets',
-      position: [0, 0],
-      scale: 1,
-      rotation: 0,
-      base: { x: 1000, y: 500 },
-      fixed: false,
-      pivot: { x: 1000, y: 500 },
-    };
-    const move = moveGroup(drag, members, targets, T, { x: 0, y: 0 })!;
-    expect(move.label).toBe('Move group Widgets');
-    const moved = move.edit({ x: 33, y: -12 }, false).edit;
-    expect(moved).toEqual({
-      op: 'setGroupProperty',
-      group: 'widgets',
-      property: 'position',
-      at: T,
-      value: [33, -12],
-    });
-    expect(state.previewEdit(moved).ok).toBe(true);
-    const group = state.timeline.groups.find((g) => g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    expect(group.adjust.position.value).toEqual([33, -12]);
-    // Pulling the corner twice as far from the pivot doubles the scale (within the range).
-    const grow = scaleGroup(drag, T, { x: 1200, y: 500 });
-    const doubled = grow.edit({ x: 1400, y: 500 }, true).edit;
-    expect(doubled).toMatchObject({ property: 'scale', value: 2 });
-    expect(grow.edit({ x: 1000 + 200 * 100, y: 500 }, true).edit).toMatchObject({ value: 20 });
-    expect(grow.edit({ x: 1000, y: 500 }, true).edit).toMatchObject({ value: 0.01 });
-  });
-});
-
-describe('a drag of the pivot cross', () => {
-  const layout = defaultLayout();
-
-  /** The widgets group turned and scaled, with its pivot fixed at (1000, 500). */
-  function turned(): EditTimeline {
-    const timeline = newTimeline(layout, FACTS);
-    const group = timeline.groups.find((g) => g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.adjust.pivot = [1000, 500];
-    group.adjust.scale = { value: 1.5, keys: [] };
-    group.adjust.rotation = { value: 20, keys: [] };
-    group.adjust.position = { value: [30, -20], keys: [] };
-    return timeline;
-  }
-
-  const dragOf = (): GroupDrag => ({
-    id: 'widgets',
-    name: 'Widgets',
-    position: [30, -20],
-    scale: 1.5,
-    rotation: 20,
-    base: { x: 1000, y: 500 },
-    fixed: true,
-    pivot: { x: 1030, y: 480 },
-  });
-
-  it('puts the cross under the pointer and leaves every member where it was', () => {
-    const timeline = turned();
-    const state = newState(project(layout, timeline));
-    const targets = targetsOf(layout, timeline);
-    const members = targets.filter((t) => t.group === 'widgets');
-    const session = movePivot(dragOf(), members, T, { x: 1030, y: 480 })!;
-    expect(session.label).toBe('Move the pivot of Widgets');
-    const { edit } = session.edit({ x: 1230, y: 640 }, false);
-    expect(edit).toMatchObject({ op: 'groupPivot', group: 'widgets', at: T });
-    expect(state.previewEdit(edit).ok).toBe(true);
-    const after = targetsOf(layout, state.timeline);
-    for (const target of members) {
-      const now = after.find((t) => t.clipId === target.clipId)!;
-      for (const [n, corner] of target.quad.entries()) {
-        expect(now.quad[n]!.x).toBeCloseTo(corner.x, 1);
-        expect(now.quad[n]!.y).toBeCloseTo(corner.y, 1);
-      }
-    }
-    // The cross is drawn at the pivot moved by the position: it follows the pointer.
-    const group = state.timeline.groups.find((g) => g.id === 'widgets')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    const [px, py] = group.adjust.pivot!;
-    const [gx, gy] = group.adjust.position.value;
-    expect(px + gx).toBeCloseTo(1230, 0);
-    expect(py + gy).toBeCloseTo(640, 0);
-  });
-
-  it('is no step of the history when the pivot stays where it is', () => {
-    const timeline = turned();
-    const state = newState(project(layout, timeline));
-    const same = state.edit({ op: 'groupPivot', group: 'widgets', at: T, pivot: [1000, 500] });
-    expect(same.ok).toBe(true);
-    expect(state.undoLabel).toBeNull();
-    state.edit({ op: 'groupPivot', group: 'widgets', at: T, pivot: [1001, 500] });
-    expect(state.undoLabel).toBe('Move the pivot of ‘Widgets’');
-  });
-
-  it('snaps to the frame centre and the members, and not with Alt', () => {
-    const timeline = turned();
-    const members = targetsOf(layout, timeline).filter((t) => t.group === 'widgets');
-    const session = movePivot(dragOf(), members, T, { x: 1030, y: 480 })!;
-    // 960 is the frame's centre; the pointer is 5 pixels off it.
-    const near = session.edit({ x: 965, y: 480 }, true);
-    expect(near.guides).toContainEqual({ axis: 'x', at: 960 });
-    expect(session.edit({ x: 965, y: 480 }, false).guides).toEqual([]);
-  });
-
-  it('is no drag while the pivot is automatic', () => {
-    const timeline = turned();
-    const members = targetsOf(layout, timeline).filter((t) => t.group === 'widgets');
-    expect(movePivot({ ...dragOf(), fixed: false }, members, T, { x: 0, y: 0 })).toBeNull();
   });
 });
 

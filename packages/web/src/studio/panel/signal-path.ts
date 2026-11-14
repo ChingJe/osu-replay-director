@@ -5,7 +5,7 @@
  */
 
 import { dbGain, masterGain } from '@ord/core/edit';
-import type { AudioClip, AudioGroup, AudioTrack, EditTimeline } from '@ord/core/edit';
+import type { AudioClip, AudioTrack, EditTimeline } from '@ord/core/edit';
 
 /** One line of the path: what it is for (a stem, or the clip) and the text. */
 export interface PathLine {
@@ -39,30 +39,20 @@ export function signalPath(
   track: Readonly<AudioTrack>,
   trackName: string,
 ): PathLine[] {
-  const group: AudioGroup | undefined = timeline.groups.find(
-    (entry): entry is AudioGroup => entry.id === track.group && entry.kind === 'audio',
-  );
-  const animated = group !== undefined && group.adjust.volumeDb.keys.length > 0;
-  const groupDb = group === undefined || animated ? 0 : group.adjust.volumeDb.value;
   const { master } = timeline;
   const masterDb = master.normalize ? 0 : master.volumeDb;
-  const groupText =
-    group === undefined ? 'group —' : animated ? 'group animated' : `group ${signed(groupDb)}`;
   const masterText = master.normalize
     ? 'Master — (normalization sets the level)'
     : `Master ${signed(master.volumeDb)}`;
   // A stage at its floor (the same rule as the mix's: -60 dB is silence) silences the whole path,
   // whatever the other stages add.
   const stageSilent =
-    dbGain(clip.gainDb) === 0 ||
-    dbGain(track.volumeDb) === 0 ||
-    (group !== undefined && !animated && dbGain(groupDb) === 0) ||
-    masterGain(master) === 0;
+    dbGain(clip.gainDb) === 0 || dbGain(track.volumeDb) === 0 || masterGain(master) === 0;
   const line = (label: string, parts: string[], sum: number, silent: boolean): PathLine => ({
     label,
-    text: `${[...parts, `${trackName} ${signed(track.volumeDb)}`, groupText, masterText].join(' · ')} = ${total(sum, silent)}`,
+    text: `${[...parts, `${trackName} ${signed(track.volumeDb)}`, masterText].join(' · ')} = ${total(sum, silent)}`,
   });
-  const base = clip.gainDb + track.volumeDb + groupDb + masterDb;
+  const base = clip.gainDb + track.volumeDb + masterDb;
   if (clip.kind !== 'gameplayAudio') {
     return [line('Signal path', [`clip ${signed(clip.gainDb)}`], base, stageSilent)];
   }

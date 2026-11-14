@@ -57,7 +57,6 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
       }
     }
   };
-  for (const group of timeline.groups) addKeys(group.id, 0, group.adjust);
   for (const track of [...timeline.video, ...timeline.audio]) {
     for (const clip of track.clips) {
       if (exclude.has(clip.id)) continue;

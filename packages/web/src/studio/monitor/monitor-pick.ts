@@ -1,7 +1,7 @@
 /**
  * What a click on the studio's monitor can pick, worked out from the frame plan of the playhead
  * and not from what the screen happens to show: the layers in their real draw order (priority
- * included), each with the place its clip's transform and its group's give it, and the shape that
+ * included), each with the place its clip's transform gives it, and the shape that
  * counts as being on it. Pure, in the 1920x1080 reference frame, so that the same code serves
  * when the monitor draws the full composition.
  *
@@ -63,7 +63,6 @@ export interface PickTarget {
   /** The place of its track in `timeline.video`. */
   readonly track: number;
   readonly trackId: string;
-  readonly group: string | null;
   /** The clip's name, its track's label (V9) and its kind tag (VID), for the hover and the list. */
   readonly name: string;
   readonly trackLabel: string;
@@ -84,9 +83,9 @@ export interface PickTarget {
   /** Where the box's points go, and the way back (null for a layer flattened to nothing). */
   readonly map: Affine;
   readonly inverse: Affine | null;
-  /** Its opacity as drawn: its own, its group's and the clip's fades. */
+  /** Its opacity as drawn: its own and the clip's fades. */
   readonly opacity: number;
-  /** On a locked track (or in a locked group): drawn, but it cannot be picked. */
+  /** On a locked track: drawn, but it cannot be picked. */
   readonly locked: boolean;
 }
 
@@ -208,7 +207,6 @@ export function pickTargets(input: PickInput): PickTarget[] {
   const { plan, timeline, names } = input;
   const clips = new Map<string, VideoClip>();
   for (const track of timeline.video) for (const clip of track.clips) clips.set(clip.id, clip);
-  const lockedGroups = new Set(timeline.groups.filter((g) => g.locked).map((g) => g.id));
   const targets: PickTarget[] = [];
   const layers = clipLayers(plan.layers);
   for (let index = layers.length - 1; index >= 0; index--) {
@@ -228,7 +226,6 @@ export function pickTargets(input: PickInput): PickTarget[] {
       clipId: layer.clipId,
       track: layer.track,
       trackId: track.id,
-      group: track.group,
       name: clipName(clip, names),
       trackLabel: trackLabel('video', layer.track),
       tag: clipTag(clip, names),
@@ -243,7 +240,7 @@ export function pickTargets(input: PickInput): PickTarget[] {
       map,
       inverse: invert(map),
       opacity: placed.opacity,
-      locked: track.locked || (track.group !== null && lockedGroups.has(track.group)),
+      locked: track.locked,
     });
   }
   return targets;

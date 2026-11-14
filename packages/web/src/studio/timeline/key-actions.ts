@@ -10,16 +10,11 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { keyAt, keyBase, keyEdit, keyTimeFor, toggleOwner } from './key-model.ts';
 import type { KeyOwner, KeyProperty, KeySelection, KeyTarget } from './key-model.ts';
 
-/** The target a header's `data-key-kind` and `data-key-of` name; null when it is gone. */
+/** The target a header's `data-key-of` names; null when it is gone. */
 export function targetOf(
   timeline: Readonly<EditTimeline>,
-  kind: string | undefined,
   id: string | undefined,
 ): KeyTarget | null {
-  if (kind === 'group') {
-    const group = timeline.groups.find((entry) => entry.id === id);
-    return group === undefined ? null : { kind: 'group', group };
-  }
   const track = timeline.video.find((entry) => entry.id === id);
   return track === undefined ? null : { kind: 'track', track };
 }

@@ -1,17 +1,14 @@
 /**
- * The keyframes the timeline shows, worked out without any DOM: which properties a clip or a group
- * has to animate, the animated value of one, the time base of its keyframes (a clip's keys count
- * from its start; a group's are in video time and do not move with its units), and the edits that
- * add, move, delete and shape a keyframe.
+ * The keyframes the timeline shows, worked out without any DOM: which properties a clip has to
+ * animate, the animated value of one, the time base of its keyframes (a clip's keys count from its
+ * start), and the edits that add, move, delete and shape a keyframe.
  */
 
-import { clipEnd, clipPlaces, timelineEnd } from '@ord/core/edit';
+import { clipEnd, clipPlaces } from '@ord/core/edit';
 import type {
   Animated,
   ClipPlace,
   EditTimeline,
-  Group,
-  GroupProperty,
   Keyframe,
   KeyframeAction,
   TimelineEdit,
@@ -22,19 +19,17 @@ import type {
 /** Keyframe times closer than this (ms) are the same instant. */
 export const KEY_EPSILON = 1e-6;
 
-/** Whose keyframes: a clip's own, or a group's adjustments. */
-export type KeyOwner =
-  { readonly kind: 'clip'; readonly id: string } | { readonly kind: 'group'; readonly id: string };
-
-/** The owner a node's `data-*` names (`kind` is 'group' or anything else for a clip). */
-export function ownerOf(kind: string | undefined, id: string): KeyOwner {
-  return kind === 'group' ? { kind: 'group', id } : { kind: 'clip', id };
+/** Whose keyframes: a clip's own. */
+export interface KeyOwner {
+  readonly kind: 'clip';
+  readonly id: string;
 }
 
-/** What a keyframe row shows: the clips of a video track, or the adjustments of a group. */
-export type KeyTarget =
-  | { readonly kind: 'track'; readonly track: VideoTrack }
-  | { readonly kind: 'group'; readonly group: Group };
+/** What a keyframe row shows: the clips of a video track. */
+export interface KeyTarget {
+  readonly kind: 'track';
+  readonly track: VideoTrack;
+}
 
 /**
  * The clips of `timeline` by id, worked out once per timeline (a timeline is never changed after
@@ -50,7 +45,7 @@ function placesOf(timeline: Readonly<EditTimeline>): ReadonlyMap<string, ClipPla
   return places;
 }
 
-export type KeyProperty = TransformProperty | GroupProperty;
+export type KeyProperty = TransformProperty;
 
 /** One keyframe, by where it is. */
 export interface KeyRef {
@@ -68,38 +63,12 @@ export const CLIP_PROPERTIES: readonly { id: TransformProperty; label: string }[
   { id: 'crop', label: 'Crop' },
 ];
 
-const VIDEO_GROUP_PROPERTIES: readonly { id: GroupProperty; label: string }[] = [
-  { id: 'position', label: 'Position' },
-  { id: 'scale', label: 'Scale' },
-  { id: 'rotation', label: 'Rotation' },
-  { id: 'opacity', label: 'Opacity' },
-];
-
-const AUDIO_GROUP_PROPERTIES: readonly { id: GroupProperty; label: string }[] = [
-  { id: 'volumeDb', label: 'Volume' },
-];
-
-/** The adjustments of a group that can be animated: a video group's picture, an audio group's volume. */
-export function groupProperties(
-  group: Readonly<Group>,
-): readonly { id: GroupProperty; label: string }[] {
-  return group.kind === 'video' ? VIDEO_GROUP_PROPERTIES : AUDIO_GROUP_PROPERTIES;
-}
-
 /** The name of a property, as the rows and the status line say it. */
 export function propertyLabel(property: KeyProperty): string {
-  return (
-    [...CLIP_PROPERTIES, ...VIDEO_GROUP_PROPERTIES, ...AUDIO_GROUP_PROPERTIES].find(
-      (entry) => entry.id === property,
-    )?.label ?? property
-  );
+  return CLIP_PROPERTIES.find((entry) => entry.id === property)?.label ?? property;
 }
 
-/**
- * What is selected of the keyframes: one keyframe, or the keys of a group's adjustments that sit
- * at one instant (a group's thin row shows one diamond for them all). The first is the one the
- * curve editor names.
- */
+/** What is selected of the keyframes: the first is the one the curve editor names. */
 export interface KeySelection {
   readonly refs: readonly KeyRef[];
 }
@@ -120,14 +89,9 @@ export function animatedOf(
   owner: KeyOwner,
   property: KeyProperty,
 ): Readonly<Animated<unknown>> | null {
-  if (owner.kind === 'clip') {
-    const clip = placesOf(timeline).get(owner.id)?.clip;
-    if (clip === undefined || !('transform' in clip)) return null;
-    return (clip.transform as unknown as Record<string, Animated<unknown>>)[property] ?? null;
-  }
-  const group = timeline.groups.find((entry) => entry.id === owner.id);
-  if (group === undefined) return null;
-  return (group.adjust as unknown as Record<string, Animated<unknown>>)[property] ?? null;
+  const clip = placesOf(timeline).get(owner.id)?.clip;
+  if (clip === undefined || !('transform' in clip)) return null;
+  return (clip.transform as unknown as Record<string, Animated<unknown>>)[property] ?? null;
 }
 
 /** The keyframe `ref` names; null when it is gone. */
@@ -153,21 +117,16 @@ export function isLastSelection(
   return selection.refs.every((ref) => isLastKey(timeline, ref));
 }
 
-/**
- * The video time keyframe times count from: a clip's start (its keys are relative to it, so they
- * move with it), 0 for a group (its keys are in video time).
- */
+/** The video time keyframe times count from: a clip's start (its keys are relative to it, so they move with it). */
 export function keyBase(timeline: Readonly<EditTimeline>, owner: KeyOwner): number {
-  if (owner.kind === 'group') return 0;
   return placesOf(timeline).get(owner.id)?.clip.start ?? 0;
 }
 
-/** The video times a keyframe of `owner` can sit in: its clip's range, or the whole video. */
+/** The video times a keyframe of `owner` can sit in: its clip's range. */
 export function keySpan(
   timeline: Readonly<EditTimeline>,
   owner: KeyOwner,
 ): { start: number; end: number } {
-  if (owner.kind === 'group') return { start: 0, end: timelineEnd(timeline as EditTimeline) };
   const clip = placesOf(timeline).get(owner.id)?.clip;
   if (clip === undefined) return { start: 0, end: 0 };
   return { start: clip.start, end: clipEnd(clip, timeline.clockRate) };
@@ -188,9 +147,7 @@ export function keyEdit(
   property: KeyProperty,
   action: KeyframeAction,
 ): TimelineEdit {
-  return owner.kind === 'clip'
-    ? { op: 'keyframe', clip: owner.id, property: property as TransformProperty, action }
-    : { op: 'groupKeyframe', group: owner.id, property: property as GroupProperty, action };
+  return { op: 'keyframe', clip: owner.id, property, action };
 }
 
 /**
@@ -271,13 +228,12 @@ export function clipAtTime(
   return null;
 }
 
-/** The owner a row's toggle acts on at `time`: the clip of its track under it, or its group. */
+/** The owner a row's toggle acts on at `time`: the clip of its track under it. */
 export function toggleOwner(
   timeline: Readonly<EditTimeline>,
   of: KeyTarget,
   time: number,
 ): KeyOwner | null {
-  if (of.kind === 'group') return { kind: 'group', id: of.group.id };
   const id = clipAtTime(timeline, of.track.clips, time);
   return id === null ? null : { kind: 'clip', id };
 }
@@ -297,7 +253,7 @@ export function toggleState(
 
 /**
  * Where the previous (`direction` -1) or next keyframe of `property` is from `playhead` among a
- * row's clips (or its group); null for none that way.
+ * row's clips; null for none that way.
  */
 export function neighbourOf(
   timeline: Readonly<EditTimeline>,
@@ -308,16 +264,6 @@ export function neighbourOf(
   direction: -1 | 1,
 ): number | null {
   const half = frameMs / 2;
-  if (of.kind === 'group') {
-    return neighbourKeyTime(
-      timeline,
-      { kind: 'group', id: of.group.id },
-      property,
-      playhead,
-      direction,
-      half,
-    );
-  }
   let found: number | null = null;
   for (const clip of of.track.clips) {
     const at = neighbourKeyTime(

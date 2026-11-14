@@ -303,7 +303,6 @@ describe('a layout preset with tracks applied to a project', () => {
       keepKeyframes: true,
       context: newState(base).editContext(),
     });
-    if (!saved.ok) throw new Error(saved.reason);
     return saved.tracks;
   }
 

@@ -1,8 +1,7 @@
 /**
  * What the studio's monitor draws over the picture: the viewfinder corners, the safe areas, the
  * outline and the name of what a click would pick (amber), the boxes of the clips selected with
- * their corner handles, the shared box of several, the box of a selected group with its pivot,
- * the snapping guides, and the "Media offline" cards. It only draws; the pointer is the input's.
+ * their corner handles, the shared box of several, the snapping guides, and the "Media offline" cards. It only draws; the pointer is the input's.
  *
  * The overlay is a layer over the renderer's canvas: `frame` has the canvas's size, and every
  * shape in it is placed in reference pixels scaled to it.
@@ -23,21 +22,6 @@ export interface SelectionShape {
   readonly items: readonly PickTarget[];
   /** The box around them all (several only). */
   readonly shared: LayoutRect | null;
-  /** The box of each of several selected groups: an outline only (no pivot, no handles). */
-  readonly groupBoxes: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly box: LayoutRect;
-  }[];
-  /** The selected group's box with its pivot, where the pivot is drawn. */
-  readonly group: {
-    readonly id: string;
-    readonly name: string;
-    readonly box: LayoutRect;
-    readonly pivot: Point;
-    /** Whether the pivot is fixed: the cross can then be dragged. */
-    readonly fixed: boolean;
-  } | null;
 }
 
 /** The text a target is named by in the hover and the lists: "Webcam · V9 · VID". */
@@ -198,8 +182,8 @@ export class MonitorView {
   }
 
   /**
-   * Draws what is selected: a box with handles for one clip, outlines and a shared box for more,
-   * the box and pivot of a group. A shape that stays is moved, not made again, so that what the
+   * Draws what is selected: a box with handles for one clip, outlines and a shared box for more.
+   * A shape that stays is moved, not made again, so that what the
    * pointer or a test holds stays in the page.
    */
   showSelection(shape: SelectionShape): void {
@@ -250,59 +234,6 @@ export class MonitorView {
             handles(),
           ),
         (node) => placeQuad(node, quadOfRect(shared), scale),
-      );
-    }
-    for (const outline of shape.groupBoxes) {
-      take(
-        `outline:${outline.id}`,
-        () =>
-          el(
-            'div',
-            {
-              class: 'studio-sel studio-sel--thin studio-sel--group-outline',
-              attrs: { 'data-studio': 'group-outline', 'data-group': outline.id },
-            },
-            [el('span', { class: 'studio-sel__tag' })],
-          ),
-        (node) => {
-          const tag = node.querySelector('.studio-sel__tag');
-          if (tag !== null) tag.textContent = `Group · ${outline.name}`;
-          placeQuad(node, quadOfRect(outline.box), scale);
-        },
-      );
-    }
-    const { group } = shape;
-    if (group !== null) {
-      take(
-        `group:${group.id}`,
-        () =>
-          el(
-            'div',
-            {
-              class: 'studio-sel studio-sel--group',
-              attrs: { 'data-studio': 'group-box', 'data-box': 'group', 'data-group': group.id },
-            },
-            [el('span', { class: 'studio-sel__tag' }), ...handles()],
-          ),
-        (node) => {
-          const tag = node.querySelector('.studio-sel__tag');
-          if (tag !== null) tag.textContent = `Group · ${group.name}`;
-          placeQuad(node, quadOfRect(group.box), scale);
-        },
-      );
-      take(
-        'pivot',
-        () => el('div', { class: 'studio-pivot', attrs: { 'data-studio': 'pivot' } }),
-        (node) => {
-          node.dataset.fixed = String(group.fixed);
-          // A fixed cross is dragged itself. An automatic one is no handle: a press on it moves
-          // the group like a press on the group's box beneath it, and a tooltip says why it stays.
-          node.dataset.box = group.fixed ? 'pivot' : 'group';
-          if (group.fixed) delete node.dataset.tip;
-          else node.dataset.tip = 'Set the pivot to Fixed in the panel to move it';
-          node.style.left = `${group.pivot.x * scale}px`;
-          node.style.top = `${group.pivot.y * scale}px`;
-        },
       );
     }
     const same =

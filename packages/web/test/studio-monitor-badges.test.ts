@@ -51,19 +51,13 @@ describe('the monitor’s marks', () => {
     ]);
   });
 
-  it('show a draw priority on a track or a group, and hidden tracks and groups', () => {
+  it('show a draw priority on a track, and hidden tracks', () => {
     const timeline = newTimeline(layout, FACTS);
     timeline.video[0]!.priority = 3;
     expect(monitorBadges(timeline, null).map((badge) => badge.id)).toEqual(['priority']);
     timeline.video[0]!.priority = null;
-    const group = timeline.groups.find((entry) => entry.kind === 'video')!;
-    if (group.kind !== 'video') throw new Error('video group expected');
-    group.priority = -2;
-    expect(monitorBadges(timeline, null).map((badge) => badge.id)).toEqual(['priority']);
-    group.priority = null;
-    group.hidden = true;
+    timeline.video[1]!.hidden = true;
     expect(monitorBadges(timeline, null).map((badge) => badge.id)).toEqual(['hidden']);
-    group.hidden = false;
     timeline.video[1]!.hidden = true;
     timeline.video[0]!.priority = 1;
     expect(monitorBadges(timeline, null).map((badge) => badge.id)).toEqual(['priority', 'hidden']);

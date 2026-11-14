@@ -147,7 +147,7 @@ export class PlanRenderer {
     const resolvedRects = new Map<string, LayoutRect>();
     for (const id of clipped) if (elements.has(id)) resolvedRects.set(id, elements.box(id, null));
     // An element whose file is missing has no part, but its clips draw the placeholder in the
-    // box the style gives (and a group's pivot is worked out from it).
+    // box the style gives.
     for (const element of layout.elements) {
       const box = lost.has(element.id) ? styleDefaultBox(element) : null;
       if (box !== null) resolvedRects.set(element.id, box);
