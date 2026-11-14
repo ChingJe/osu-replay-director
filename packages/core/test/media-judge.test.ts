@@ -163,7 +163,7 @@ describe('judgeMedia: what is read as it is', () => {
   it('reads files with no sound and without a length', () => {
     const judged = judgeMedia(media({ sounds: [], durationMs: null }), env());
     expect(judged.outcome).toBe('ready');
-    expect(judged.defaults.sounds).toEqual({ mode: 'none' });
+    expect(judged.defaults.sounds).toEqual({ tracks: [], mix: false });
     expect(judged.facts.some((fact) => fact.property === 'length')).toBe(false);
   });
 });
@@ -507,13 +507,13 @@ describe('judgeMedia: the defaults and the estimates', () => {
     const choose = (sounds: 'each' | 'first' | 'mixed' | 'none') =>
       judgeMedia(two, env({ prefs: { linkAboveBytes: 1, sounds, quality: 'high' } })).defaults;
     expect(choose('each')).toMatchObject({
-      sounds: { mode: 'each' },
+      sounds: { tracks: [0, 1], mix: false },
       quality: 'high',
       openSource: true,
     });
-    expect(choose('first').sounds).toEqual({ mode: 'one', index: 0 });
-    expect(choose('mixed').sounds).toEqual({ mode: 'mixed' });
-    expect(choose('none').sounds).toEqual({ mode: 'none' });
+    expect(choose('first').sounds).toEqual({ tracks: [0], mix: false });
+    expect(choose('mixed').sounds).toEqual({ tracks: [0, 1], mix: true });
+    expect(choose('none').sounds).toEqual({ tracks: [], mix: false });
     expect(judgeMedia(media({ durationMs: 10 * 60_000 }), env()).defaults.openSource).toBe(false);
   });
 

@@ -30,11 +30,14 @@ export interface MediaFact {
   readonly reason: { readonly title: string; readonly detail: string } | null;
 }
 
-export type SoundChoice =
-  | { readonly mode: 'each' }
-  | { readonly mode: 'one'; readonly index: number }
-  | { readonly mode: 'mixed' }
-  | { readonly mode: 'none' };
+/**
+ * Which sound tracks of a file come with it: the numbers of the picked tracks, ascending (none: no
+ * sound), each as a sound clip of its own, or, with `mix` and at least two of them, mixed into one.
+ */
+export interface SoundChoice {
+  readonly tracks: readonly number[];
+  readonly mix: boolean;
+}
 
 export type ConvertQuality = 'efficient' | 'balanced' | 'high';
 

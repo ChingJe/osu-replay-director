@@ -650,7 +650,7 @@ describe('library files', () => {
             store: 'copy',
             quality: 'balanced',
             size: 'full',
-            sounds: { mode: 'each' },
+            sounds: { tracks: [0, 1], mix: false },
           },
         ],
       },

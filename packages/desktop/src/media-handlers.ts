@@ -3,6 +3,7 @@
  * and named by tokens from then on; the page never sends a path), the state of the files the
  * library points to, and the peaks the page keeps of a sound.
  */
+import { MEDIA_LIMITS } from '@ord/core';
 import { randomBytes } from 'node:crypto';
 import type { MediaChannels, RelinkCandidate } from '@ord/core';
 import { OrdError } from '@ord/server';
@@ -129,7 +130,11 @@ export function createMediaHandlers(
           copyOf: key,
           quality: 'balanced',
           size: 'full',
-          sounds: { mode: 'each' },
+          // Every track the file has (the job keeps those it holds).
+          sounds: {
+            tracks: Array.from({ length: MEDIA_LIMITS.soundTracks }, (_, index) => index),
+            mix: false,
+          },
         }),
       };
     },

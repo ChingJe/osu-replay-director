@@ -14,15 +14,15 @@ const MAX_STATUS_KEYS = 500;
 const QUALITIES: readonly unknown[] = ['efficient', 'balanced', 'high'];
 
 function isSoundChoice(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) return false;
-  const mode = (value as { mode?: unknown }).mode;
-  if (mode === 'one') {
-    return (
-      hasExactKeys(value, ['mode', 'index']) &&
-      isIntegerIn(value.index, 0, MEDIA_LIMITS.soundTracks - 1)
-    );
-  }
-  return (mode === 'each' || mode === 'mixed' || mode === 'none') && hasExactKeys(value, ['mode']);
+  if (!hasExactKeys(value, ['tracks', 'mix']) || typeof value.mix !== 'boolean') return false;
+  const { tracks } = value;
+  if (!Array.isArray(tracks) || tracks.length > MEDIA_LIMITS.soundTracks) return false;
+  // Ascending, so that each track is named once.
+  return tracks.every(
+    (track, place) =>
+      isIntegerIn(track, 0, MEDIA_LIMITS.soundTracks - 1) &&
+      (place === 0 || track > (tracks[place - 1] as number)),
+  );
 }
 
 function isPrefs(value: unknown): boolean {

@@ -54,7 +54,7 @@ const CHOICES: Omit<ImportRequest, 'file'> = {
   store: 'copy',
   quality: 'balanced',
   size: 'full',
-  sounds: { mode: 'each' },
+  sounds: { tracks: [0, 1], mix: false },
 };
 
 /** Runs one conversion of `file` and returns what the library kept. */
@@ -342,13 +342,13 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, wait);
     expect(readAsItIs(eachFacts)).toBe(true);
 
     done = [];
-    const mixed = await importOne(source, { sounds: { mode: 'mixed' } });
+    const mixed = await importOne(source, { sounds: { tracks: [0, 1], mix: true } });
     expect(factsOf(mixed.asset!.sha256, 'mp4').sounds).toHaveLength(1);
     done = [];
-    const none = await importOne(source, { sounds: { mode: 'none' } });
+    const none = await importOne(source, { sounds: { tracks: [], mix: false } });
     expect(factsOf(none.asset!.sha256, 'mp4').sounds).toHaveLength(0);
     done = [];
-    const second = await importOne(source, { sounds: { mode: 'one', index: 1 } });
+    const second = await importOne(source, { sounds: { tracks: [1], mix: false } });
     expect(factsOf(second.asset!.sha256, 'mp4').sounds).toHaveLength(1);
   }, 120_000);
 

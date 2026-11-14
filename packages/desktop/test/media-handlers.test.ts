@@ -89,7 +89,7 @@ describe('media handlers', () => {
       store: 'link',
       quality: 'high',
       size: 'half',
-      sounds: { mode: 'one', index: 1 },
+      sounds: { tracks: [1], mix: false },
     } as const;
     const started = await handlers['media.import']({ items: [item] });
     expect(started).toEqual({ jobs: [{ token: first!.token, jobId: 'c'.repeat(32) }] });
@@ -98,7 +98,7 @@ describe('media handlers', () => {
       store: 'link',
       quality: 'high',
       size: 'half',
-      sounds: { mode: 'one', index: 1 },
+      sounds: { tracks: [1], mix: false },
     });
     imports.start.mockClear();
     await expect(
@@ -128,7 +128,7 @@ describe('the checks of the media requests', () => {
     store: 'copy',
     quality: 'balanced',
     size: 'full',
-    sounds: { mode: 'each' },
+    sounds: { tracks: [0, 1], mix: false },
   };
 
   it('accepts what the contract describes and nothing else', () => {
@@ -158,14 +158,29 @@ describe('the checks of the media requests', () => {
     expect(isValidRequest('media.import', { items: [{ ...item, path: '/x' }] })).toBe(false);
     expect(isValidRequest('media.import', { items: [{ ...item, size: 'quarter' }] })).toBe(false);
     expect(
-      isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one', index: 16 } }] }),
+      isValidRequest('media.import', {
+        items: [{ ...item, sounds: { tracks: [16], mix: false } }],
+      }),
     ).toBe(false);
     expect(
-      isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one', index: 15 } }] }),
+      isValidRequest('media.import', {
+        items: [{ ...item, sounds: { tracks: [15], mix: false } }],
+      }),
     ).toBe(true);
-    expect(isValidRequest('media.import', { items: [{ ...item, sounds: { mode: 'one' } }] })).toBe(
-      false,
-    );
+    // Tracks come once each, ascending, with a flag that says whether they are mixed.
+    for (const sounds of [
+      { tracks: [1, 0], mix: false },
+      { tracks: [1, 1], mix: false },
+      { tracks: [0] },
+      { tracks: [0], mix: 'yes' },
+    ]) {
+      expect(isValidRequest('media.import', { items: [{ ...item, sounds }] })).toBe(false);
+    }
+    expect(
+      isValidRequest('media.import', {
+        items: [{ ...item, sounds: { tracks: [0, 2], mix: true } }],
+      }),
+    ).toBe(true);
     expect(isValidRequest('media.cancelImport', { jobId: 'c'.repeat(32) })).toBe(true);
     expect(isValidRequest('media.cancelImport', { jobId: 'nope' })).toBe(false);
     expect(isValidRequest('media.importCount', {})).toBe(true);

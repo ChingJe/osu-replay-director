@@ -4,7 +4,7 @@
  * needs conversion, cannot import) and the choice between copying and linking.
  */
 
-import type { FfmpegInfo, MediaFact, MediaInspection, SoundChoice, Verdict } from '@ord/core';
+import type { FfmpegInfo, MediaFact, MediaInspection, Verdict } from '@ord/core';
 import { el } from '../../../dom.ts';
 import { formatBytes } from '../../../messages.ts';
 import { icon } from '../../../ui/icons.ts';
@@ -94,7 +94,7 @@ export function whatIsInTheFile(inspection: MediaInspection): HTMLElement {
 
 /**
  * The sound tracks of a file and the choice of which come with it: a checkbox for one track; for
- * several, each as its own clip (the default), one of them only, all mixed into one clip, or none.
+ * several, a checkbox for each, and one to mix the checked tracks into a single clip.
  */
 export function soundsBlock(
   inspection: MediaInspection,
@@ -119,9 +119,9 @@ export function soundsBlock(
   });
   if (tracks.length === 1) {
     const box = el('input', { attrs: { type: 'checkbox', 'data-sound': 'bring' } });
-    box.checked = choice.sounds.mode !== 'none';
+    box.checked = choice.sounds.tracks.length > 0;
     box.addEventListener('change', () => {
-      choice.sounds = box.checked ? { mode: 'each' } : { mode: 'none' };
+      choice.sounds = box.checked ? { tracks: [0], mix: false } : { tracks: [], mix: false };
       change();
     });
     return el('div', { class: 'ip-sounds' }, [
@@ -133,39 +133,44 @@ export function soundsBlock(
       ]),
     ]);
   }
-  const options: { value: string; label: string; sounds: SoundChoice }[] = [
-    { value: 'each', label: 'Each track as its own sound clip', sounds: { mode: 'each' } },
-    ...tracks.map((track) => ({
-      value: `one-${track.index}`,
-      label: `Track ${track.index + 1} only`,
-      sounds: { mode: 'one', index: track.index } as SoundChoice,
-    })),
-    { value: 'mixed', label: 'All mixed into one clip', sounds: { mode: 'mixed' } },
-    { value: 'none', label: 'No sound', sounds: { mode: 'none' } },
-  ];
-  const current = (sounds: SoundChoice): string =>
-    sounds.mode === 'one' ? `one-${sounds.index}` : sounds.mode;
-  const group = el(
-    'div',
-    { class: 'ip-radios', attrs: { role: 'radiogroup', 'aria-label': 'Sound tracks' } },
-    options.map((option) => {
-      const input = el('input', {
-        attrs: {
-          type: 'radio',
-          name: 'ip-sounds',
-          value: option.value,
-          'data-sound': option.value,
-        },
-      });
-      input.checked = current(choice.sounds) === option.value;
-      input.addEventListener('change', () => {
-        choice.sounds = option.sounds;
-        change();
-      });
-      return el('label', { class: 'ip-radio' }, [input, option.label]);
-    }),
-  );
-  return el('div', { class: 'ip-sounds' }, [heading, list, group]);
+  // One checkbox for each track; the checked ones come with the video, each as a clip of its own
+  // or, when asked, mixed into one. Nothing checked: no sound.
+  const picked = new Set(choice.sounds.tracks);
+  const apply = (mix: boolean): void => {
+    choice.sounds = { tracks: [...picked].sort((a, b) => a - b), mix };
+    change();
+  };
+  const mix = el('input', { attrs: { type: 'checkbox', 'data-sound': 'mix' } });
+  mix.checked = choice.sounds.mix;
+  mix.disabled = picked.size < 2;
+  mix.addEventListener('change', () => apply(mix.checked));
+  const boxes = tracks.map((track) => {
+    const box = el('input', {
+      attrs: { type: 'checkbox', 'data-sound': `track-${track.index}` },
+    });
+    box.checked = picked.has(track.index);
+    box.addEventListener('change', () => {
+      if (box.checked) picked.add(track.index);
+      else picked.delete(track.index);
+      apply(choice.sounds.mix);
+    });
+    // Laid out as the track rows are, with the box in front.
+    return el('label', { class: 'ip-track', attrs: { 'data-track': String(track.index) } }, [
+      box,
+      el('span', { class: 'ip-track__n', text: `Track ${track.index + 1}` }),
+      el('span', { class: 'ip-track__name', text: track.name }),
+      el('span', { class: 'ip-track__detail', text: trackDetail(track) }),
+    ]);
+  });
+  return el('div', { class: 'ip-sounds' }, [
+    heading,
+    el(
+      'div',
+      { class: 'ip-tracks', attrs: { role: 'group', 'aria-label': 'Sound tracks' } },
+      boxes,
+    ),
+    el('label', { class: 'ip-check' }, [mix, ' Mix the checked tracks into one clip']),
+  ]);
 }
 
 function segmented<T extends string>(
@@ -269,7 +274,7 @@ export function verdictCard(
       el('ul', {}, reasonItems(inspection)),
     );
     const also = [...(conversion?.also ?? [])];
-    if (inspection.sounds.length > 0 && choice.sounds.mode !== 'none')
+    if (inspection.sounds.length > 0 && choice.sounds.tracks.length > 0)
       also.push('Sound is re-encoded to AAC');
     if (also.length > 0) {
       card.append(

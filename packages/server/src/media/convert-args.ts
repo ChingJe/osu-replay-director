@@ -206,22 +206,15 @@ function soundArgs(
 ): { maps: string[]; graph: string[]; any: boolean; mono: number[] } {
   const count = Math.min(facts.sounds.length, MEDIA_LIMITS.soundTracks);
   const known = facts.kind !== 'other';
-  if (sounds.mode === 'none') return { maps: [], graph: [], any: false, mono: [] };
-  if (sounds.mode === 'one') {
-    return {
-      maps: ['-map', `0:a:${sounds.index}`],
-      graph: [],
-      any: true,
-      mono: monoOf(facts, [sounds.index]),
-    };
-  }
-  if (sounds.mode === 'mixed' && tools.filters.amix && count > 1) {
-    const inputs = Array.from(
-      { length: count },
-      (_, index) => `[0:a:${index}]aresample=48000,aformat=channel_layouts=stereo[s${index}]`,
+  const picked = sounds.tracks.filter((track) => track < count);
+  if (sounds.tracks.length === 0 || (picked.length === 0 && known))
+    return { maps: [], graph: [], any: false, mono: [] };
+  if (sounds.mix && tools.filters.amix && picked.length > 1) {
+    const inputs = picked.map(
+      (track) => `[0:a:${track}]aresample=48000,aformat=channel_layouts=stereo[s${track}]`,
     );
-    const joined = Array.from({ length: count }, (_, index) => `[s${index}]`).join('');
-    const graph = `${inputs.join(';')};${joined}amix=inputs=${count}:normalize=0[mixed]`;
+    const joined = picked.map((track) => `[s${track}]`).join('');
+    const graph = `${inputs.join(';')};${joined}amix=inputs=${picked.length}:normalize=0[mixed]`;
     return {
       maps: ['-map', '[mixed]'],
       graph: ['-filter_complex', graph],
@@ -229,16 +222,13 @@ function soundArgs(
       mono: [],
     };
   }
-  // Each track as its own stream (a mixed choice of one track is that track).
+  // Each picked track as its own stream (a mixed choice of one track is that track).
   if (!known) return { maps: ['-map', '0:a?'], graph: [], any: true, mono: [] };
   return {
-    maps: Array.from({ length: count }, (_, index) => ['-map', `0:a:${index}`]).flat(),
+    maps: picked.flatMap((track) => ['-map', `0:a:${track}`]),
     graph: [],
-    any: count > 0,
-    mono: monoOf(
-      facts,
-      Array.from({ length: count }, (_, index) => index),
-    ),
+    any: picked.length > 0,
+    mono: monoOf(facts, picked),
   };
 }
 
@@ -272,7 +262,13 @@ function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
   const sound = soundArgs(
     facts,
-    options.sounds.mode === 'none' ? { mode: 'each' } : options.sounds,
+    // A sound-only conversion keeps every track when none were picked.
+    options.sounds.tracks.length === 0
+      ? {
+          tracks: Array.from({ length: MEDIA_LIMITS.soundTracks }, (_, index) => index),
+          mix: false,
+        }
+      : options.sounds,
     tools,
   );
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);

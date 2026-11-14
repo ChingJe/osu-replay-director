@@ -254,12 +254,14 @@ export class ImportJobs {
       throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
     }
     // The page chooses a track from what it was shown; the file is read again here.
-    if (
-      request.sounds.mode === 'one' &&
-      inspected.facts.kind !== 'other' &&
-      request.sounds.index >= inspected.facts.sounds.length
-    ) {
-      throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
+    if (inspected.facts.kind !== 'other') {
+      const count = inspected.facts.sounds.length;
+      const kept = request.sounds.tracks.filter((track) => track < count);
+      // A copy of a linked file asks for every track the file may have.
+      if (kept.length !== request.sounds.tracks.length && request.copyOf === undefined) {
+        throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
+      }
+      request.sounds = { tracks: kept, mix: request.sounds.mix };
     }
     if (judgement.outcome === 'blocked') {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));

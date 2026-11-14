@@ -19,7 +19,12 @@ let root: string;
 let folder: string;
 let now: number;
 
-const DETAILS = { type: 'mp4', durationMs: 40, sounds: { mode: 'each' }, video: true } as const;
+const DETAILS = {
+  type: 'mp4',
+  durationMs: 40,
+  sounds: { tracks: [], mix: false },
+  video: true,
+} as const;
 
 function library(): AssetLibrary {
   return new AssetLibrary({

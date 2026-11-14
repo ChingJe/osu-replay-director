@@ -33,7 +33,7 @@ const COPY: Omit<ImportRequest, 'file'> = {
   store: 'copy',
   quality: 'balanced',
   size: 'full',
-  sounds: { mode: 'each' },
+  sounds: { tracks: [], mix: false },
 };
 
 function setup(freeSpace?: (folder: string) => Promise<number | null>) {
@@ -93,7 +93,7 @@ describe('import jobs', () => {
           name: 'clip.mp4',
           bytes: bytes.length,
           durationMs: 40,
-          sounds: { mode: 'each' },
+          sounds: { tracks: [], mix: false },
         },
       },
     ]);
@@ -234,7 +234,7 @@ describe('import jobs', () => {
   it('refuses a sound track the file does not have', async () => {
     const { jobs } = setup();
     const { file } = await video('clip.mp4');
-    jobs.start({ file, ...COPY, sounds: { mode: 'one', index: 0 } });
+    jobs.start({ file, ...COPY, sounds: { tracks: [0], mix: false } });
     await jobs.idle();
     expect(done[0]).toMatchObject({ asset: null, error: { code: 'BAD_REQUEST' } });
     expect(await folderEntries()).toEqual([]);

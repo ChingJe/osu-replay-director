@@ -476,3 +476,8 @@
   max-height: 100%;
   object-fit: contain;
 }
+/* A track row with its checkbox in front (the tracks of a video that has several). */
+label.ip-track {
+  grid-template-columns: auto 52px 1fr auto;
+  cursor: pointer;
+}

@@ -65,7 +65,7 @@ function inspection(over: Partial<MediaInspection> = {}): MediaInspection {
     stillWriting: false,
     defaults: {
       store: 'link',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [0, 1], mix: false },
       quality: 'balanced',
       openSource: false,
     },
@@ -79,7 +79,12 @@ const converting = (): MediaInspection =>
   inspection({
     outcome: 'convert',
     linkable: false,
-    defaults: { store: 'copy', sounds: { mode: 'each' }, quality: 'balanced', openSource: false },
+    defaults: {
+      store: 'copy',
+      sounds: { tracks: [0, 1], mix: false },
+      quality: 'balanced',
+      openSource: false,
+    },
     conversion: {
       label: 'HEVC HDR MOV → H.264 SDR MP4',
       also: ['Rotation applied'],
@@ -93,7 +98,7 @@ describe('the choices a file starts with', () => {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [0, 1], mix: false },
     });
   });
 
@@ -169,21 +174,21 @@ describe('what is imported', () => {
         store: 'link',
         quality: 'balanced',
         size: 'full',
-        sounds: { mode: 'each' },
+        sounds: { tracks: [0, 1], mix: false },
       },
       {
         token: convert.token,
         store: 'copy',
         quality: 'balanced',
         size: 'full',
-        sounds: { mode: 'each' },
+        sounds: { tracks: [0, 1], mix: false },
       },
     ]);
     const changed = new Map(choices);
     changed.set(ready.token, {
       ...initialChoice(ready),
       store: 'copy',
-      sounds: { mode: 'one', index: 1 },
+      sounds: { tracks: [1], mix: false },
     });
     expect(importItems([ready], changed)).toEqual([
       {
@@ -191,7 +196,7 @@ describe('what is imported', () => {
         store: 'copy',
         quality: 'balanced',
         size: 'full',
-        sounds: { mode: 'one', index: 1 },
+        sounds: { tracks: [1], mix: false },
       },
     ]);
   });

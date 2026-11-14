@@ -87,7 +87,8 @@ function soundColumn(
   if (inspection.sounds.length === 1) {
     return el('div', { class: 'ip-sound' }, [el('small', { text: soundSummary(inspection) })]);
   }
-  const mode = choice.sounds.mode === 'one' ? 'each' : choice.sounds.mode;
+  const all = inspection.sounds.map((track) => track.index);
+  const mode = choice.sounds.tracks.length === 0 ? 'none' : choice.sounds.mix ? 'mixed' : 'each';
   const control = new Segmented<'each' | 'mixed' | 'none'>({
     label: 'Sound',
     name: 'import-sound',
@@ -98,7 +99,7 @@ function soundColumn(
     ],
     value: mode,
     onChange: (value) => {
-      choice.sounds = { mode: value };
+      choice.sounds = { tracks: value === 'none' ? [] : all, mix: value === 'mixed' };
       change();
     },
   });

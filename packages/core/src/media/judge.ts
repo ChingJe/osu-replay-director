@@ -405,7 +405,7 @@ function refused(facts: MediaFacts, refusal: string): MediaJudgement {
     linkable: false,
     defaults: {
       store: 'copy',
-      sounds: { mode: 'none' },
+      sounds: { tracks: [], mix: false },
       quality: 'balanced',
       openSource: false,
     },
@@ -413,10 +413,10 @@ function refused(facts: MediaFacts, refusal: string): MediaJudgement {
 }
 
 function soundChoice(preferred: JudgeEnv['prefs']['sounds'], count: number): SoundChoice {
-  if (count === 0 || preferred === 'none') return { mode: 'none' };
-  if (preferred === 'mixed') return { mode: 'mixed' };
-  if (preferred === 'first') return { mode: 'one', index: 0 };
-  return { mode: 'each' };
+  if (count === 0 || preferred === 'none') return { tracks: [], mix: false };
+  if (preferred === 'first') return { tracks: [0], mix: false };
+  const all = Array.from({ length: count }, (_, index) => index);
+  return { tracks: all, mix: preferred === 'mixed' };
 }
 
 /** Whether the ffmpeg can write what a conversion of `facts` writes. */

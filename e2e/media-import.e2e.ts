@@ -16,6 +16,7 @@ import type { LaunchedApp } from './launch.ts';
 import { canToneMap, withFfmpegFound, withoutZscale } from './ffmpeg-tools.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
+import { ffmpeg } from './test-videos.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
@@ -173,8 +174,54 @@ describeWithFfmpeg('Add file and the import panel', () => {
       const info = (await library()).get('vp9-opus.webm')!;
       expect(info.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(info.linked).toBeUndefined();
-      expect(info.sounds).toEqual({ mode: 'each' });
+      expect(info.sounds).toEqual({ tracks: [0], mix: false });
       await page.waitForSelector(`[data-media="${info.sha256}"] [data-mark="copied"]`);
+    });
+
+    it('picks any of the sound tracks of a video, each as a clip or mixed into one', async () => {
+      // Three tracks (440, 660 and 880 Hz); the files differ so that each is a file of its own.
+      const make = (name: string, tone: number): string => {
+        const file = path.join(launched.tempDir, name);
+        ffmpeg([
+          ...['-f', 'lavfi', '-i', `testsrc=size=160x90:rate=10:duration=1.${tone}`],
+          ...[440, 660, 880].flatMap((hz) => [
+            ...['-f', 'lavfi', '-i', `sine=frequency=${hz}:sample_rate=48000:duration=1`],
+          ]),
+          ...['-map', '0:v', '-map', '1:a', '-map', '2:a', '-map', '3:a'],
+          ...['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', file],
+        ]);
+        return file;
+      };
+      const boxes = `${PANEL} .ip-sounds input[type="checkbox"]`;
+      await openImportPanel(launched, [make('three-a.mkv', 1)]);
+      // One box for each track, all checked, and the mix box unchecked.
+      expect(
+        await page
+          .locator(boxes)
+          .evaluateAll((all) => all.map((b) => (b as HTMLInputElement).checked)),
+      ).toEqual([true, true, true, false]);
+      await page.locator(`${PANEL} [data-sound="track-1"]`).uncheck();
+      await shot('tracks-1-and-3');
+      await confirmImportPanel(page);
+      await listed('three-a.mkv');
+      expect((await library()).get('three-a.mkv')!.sounds).toEqual({ tracks: [0, 2], mix: false });
+
+      await openImportPanel(launched, [make('three-b.mkv', 2)]);
+      await page.locator(`${PANEL} [data-sound="mix"]`).check();
+      await page.locator(`${PANEL} [data-sound="track-0"]`).uncheck();
+      // Two tracks are left; the mix applies.
+      expect(await page.locator(`${PANEL} [data-sound="mix"]`).isChecked()).toBe(true);
+      await confirmImportPanel(page);
+      await listed('three-b.mkv');
+      expect((await library()).get('three-b.mkv')!.sounds).toEqual({ tracks: [1, 2], mix: true });
+
+      // Nothing checked: no sound.
+      await openImportPanel(launched, [make('three-c.mkv', 3)]);
+      for (const n of [0, 1, 2]) await page.locator(`${PANEL} [data-sound="track-${n}"]`).uncheck();
+      expect(await page.locator(`${PANEL} [data-sound="mix"]`).isDisabled()).toBe(true);
+      await confirmImportPanel(page);
+      await listed('three-c.mkv');
+      expect((await library()).get('three-c.mkv')!.sounds).toEqual({ tracks: [], mix: false });
     });
 
     it("explains why a phone's HDR movie is converted, and converts it with the choices made", async () => {

@@ -87,7 +87,7 @@ async function link(jobs: ImportJobs, file: string): Promise<string> {
     store: 'link',
     quality: 'balanced',
     size: 'full',
-    sounds: { mode: 'each' },
+    sounds: { tracks: [], mix: false },
   });
   await jobs.idle();
   const result = done.at(-1)!;
@@ -149,7 +149,7 @@ describe('linking a file', () => {
         bytes: info.size,
         durationMs: 40,
         linked: true,
-        sounds: { mode: 'each' },
+        sounds: { tracks: [], mix: false },
       },
     ]);
   });
@@ -175,7 +175,7 @@ describe('linking a file', () => {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     expect(done.at(-1)).toMatchObject({ asset: null, error: { code: 'IN_USE' } });
@@ -189,7 +189,7 @@ describe('linking a file', () => {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     expect(done.at(-1)).toMatchObject({ asset: null, error: { code: 'UNSUPPORTED_TYPE' } });
@@ -304,7 +304,7 @@ describe('relinking and copying', () => {
       copyOf: key,
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     expect(done.at(-1)).toMatchObject({

@@ -83,7 +83,7 @@ function request(over: Partial<ConvertRequest> & { facts?: MediaFacts } = {}): C
     facts: facts(),
     input: 'in.mov',
     output: 'out.mp4',
-    options: { quality: 'balanced', size: 'full', sounds: { mode: 'each' } },
+    options: { quality: 'balanced', size: 'full', sounds: { tracks: [0, 1], mix: false } },
     tools: ALL_TOOLS,
     encoder: 'libx264',
     ...over,
@@ -132,7 +132,9 @@ describe('video conversion arguments', () => {
   it('takes the quality: efficient is faster and smaller, high is slower and larger', () => {
     const quality = (name: 'efficient' | 'balanced' | 'high') =>
       convertArguments(
-        request({ options: { quality: name, size: 'full', sounds: { mode: 'each' } } }),
+        request({
+          options: { quality: name, size: 'full', sounds: { tracks: [0, 1], mix: false } },
+        }),
       );
     expect([after(quality('efficient'), '-preset'), after(quality('efficient'), '-crf')]).toEqual([
       'faster',
@@ -243,7 +245,9 @@ describe('video conversion arguments', () => {
       'scale=3840:2160:flags=lanczos',
     );
     const half = convertArguments(
-      request({ options: { quality: 'balanced', size: 'half', sounds: { mode: 'each' } } }),
+      request({
+        options: { quality: 'balanced', size: 'half', sounds: { tracks: [0, 1], mix: false } },
+      }),
     );
     expect(filterOf(half)[0]).toBe('scale=960:540:flags=lanczos');
     // Odd sides are made even even when nothing else changes.
@@ -287,27 +291,27 @@ describe('video conversion arguments', () => {
       );
       return args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []));
     };
-    expect(maps({ mode: 'each' })).toEqual(['0:v:0', '0:a:0', '0:a:1']);
-    expect(maps({ mode: 'one', index: 1 })).toEqual(['0:v:0', '0:a:1']);
-    expect(maps({ mode: 'none' })).toEqual(['0:v:0']);
+    expect(maps({ tracks: [0, 1], mix: false })).toEqual(['0:v:0', '0:a:0', '0:a:1']);
+    expect(maps({ tracks: [1], mix: false })).toEqual(['0:v:0', '0:a:1']);
+    expect(maps({ tracks: [], mix: false })).toEqual(['0:v:0']);
     const mixed = convertArguments(
       request({
         facts: two,
-        options: { quality: 'balanced', size: 'full', sounds: { mode: 'mixed' } },
+        options: { quality: 'balanced', size: 'full', sounds: { tracks: [0, 1], mix: true } },
       }),
     );
     expect(after(mixed, '-filter_complex')).toBe(
       '[0:a:0]aresample=48000,aformat=channel_layouts=stereo[s0];' +
         '[0:a:1]aresample=48000,aformat=channel_layouts=stereo[s1];[s0][s1]amix=inputs=2:normalize=0[mixed]',
     );
-    expect(maps({ mode: 'mixed' })).toEqual(['0:v:0', '[mixed]']);
+    expect(maps({ tracks: [0, 1], mix: true })).toEqual(['0:v:0', '[mixed]']);
     // A build without amix keeps the tracks apart.
     const noMix = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, amix: false } };
-    expect(maps({ mode: 'mixed' }, noMix)).toEqual(['0:v:0', '0:a:0', '0:a:1']);
+    expect(maps({ tracks: [0, 1], mix: true }, noMix)).toEqual(['0:v:0', '0:a:0', '0:a:1']);
     const none = convertArguments(
       request({
         facts: two,
-        options: { quality: 'balanced', size: 'full', sounds: { mode: 'none' } },
+        options: { quality: 'balanced', size: 'full', sounds: { tracks: [], mix: false } },
       }),
     );
     expect(none).toContain('-an');
@@ -434,14 +438,14 @@ describe('the sound bitrate and the frame rate option', () => {
     const one = convertArguments(
       request({
         facts: mixedKinds,
-        options: { quality: 'balanced', size: 'full', sounds: { mode: 'one', index: 1 } },
+        options: { quality: 'balanced', size: 'full', sounds: { tracks: [1], mix: false } },
       }),
     );
     expect(after(one, '-b:a:0')).toBe('96k');
     const mixed = convertArguments(
       request({
         facts: mixedKinds,
-        options: { quality: 'balanced', size: 'full', sounds: { mode: 'mixed' } },
+        options: { quality: 'balanced', size: 'full', sounds: { tracks: [0, 1], mix: true } },
       }),
     );
     expect(mixed).not.toContain('-b:a:0');

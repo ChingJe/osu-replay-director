@@ -156,7 +156,7 @@ function setup() {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     return done.at(-1)!.asset!.sha256;
@@ -258,7 +258,7 @@ describe('copying and removing', () => {
       copyOf: key,
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     await expect(service.copyableOriginal(key)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
@@ -391,7 +391,7 @@ describe('what a relink or an accepted change must be', () => {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     const key = done.at(-1)!.asset!.sha256;
@@ -433,7 +433,7 @@ describe('a copy of a linked file', () => {
       copyOf: key,
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     const listed = (await assets.list()).map((asset) => asset.sha256).sort();
@@ -453,7 +453,7 @@ describe('a copy of a linked file', () => {
       copyOf: key,
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(1);
@@ -510,7 +510,7 @@ describe('a drive mapped to a letter', () => {
       store: 'link',
       quality: 'balanced',
       size: 'full',
-      sounds: { mode: 'each' },
+      sounds: { tracks: [], mix: false },
     });
     await jobs.idle();
     const key = done.at(-1)!.asset!.sha256;
