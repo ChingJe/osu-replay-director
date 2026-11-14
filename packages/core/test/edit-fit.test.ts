@@ -5,6 +5,7 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { CARD_RULE_LIMITS } from '../src/edit/limits.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
@@ -224,6 +225,21 @@ describe('fitTimelineToPlay', () => {
     expect(clip(fitted, 'card').start).toBe(10_000);
     expect(clip(fitted, 'h1')).toMatchObject({ start: 1000, duration: 500 });
     expect(clip(fitted, 'h2')).toMatchObject({ start: 4000, duration: 500 });
+    expect(valid(fitted)).toBe(null);
+  });
+
+  it('keeps a card fitted to a play within the length the rules give a card', () => {
+    // A card a minute and a half long (it was lengthened with the video): fitting to a play
+    // takes it back to the longest a card of the rules is, not to the longest card clip.
+    const value = timeline({
+      video: [
+        videoTrack('play', [gameplay('g', 0, 1000, 21_000)]),
+        videoTrack('cards', [scene('card', 20_000, 90_000)]),
+      ],
+    });
+    expect(valid(value)).toBe(null);
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    expect(clip(fitted, 'card').duration).toBe(CARD_RULE_LIMITS.max);
     expect(valid(fitted)).toBe(null);
   });
 

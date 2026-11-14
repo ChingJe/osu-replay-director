@@ -21,7 +21,7 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
-import { CLOCK_RATE_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
+import { CARD_RULE_LIMITS, CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -244,7 +244,7 @@ function fitClip(
   }
   switch (clip.kind) {
     case 'scene':
-      clip.duration = Math.min(SCENE_CLIP_LIMITS.max, Math.max(SCENE_CLIP_LIMITS.min, end - start));
+      clip.duration = Math.min(CARD_RULE_LIMITS.max, Math.max(CARD_RULE_LIMITS.min, end - start));
       break;
     case 'background':
     case 'element':
