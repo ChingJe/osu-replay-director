@@ -259,7 +259,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 4', edited((p) => Object.assign(p, { version: 3 }))],
+      ['layoutPreset.version must be 5', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),

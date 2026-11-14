@@ -204,7 +204,7 @@ describe('export handlers', () => {
     const { dispatch } = await setup();
     const queued = await dispatch('export.enqueue', { job: sampleExportJob() });
     expect(queued).toMatchObject({ ok: true, value: { job: sampleExportJob() } });
-    const old = await dispatch('export.enqueue', { job: { ...sampleExportJob(), version: 5 } });
+    const old = await dispatch('export.enqueue', { job: { ...sampleExportJob(), version: 6 } });
     expect(old).toMatchObject({ ok: false });
   });
 

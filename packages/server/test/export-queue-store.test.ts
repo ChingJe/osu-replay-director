@@ -45,7 +45,7 @@ describe('the export queue file', () => {
     // Jobs of the former formats (the last one before the edit time line was 5) are dropped.
     for (const [id, version] of [
       ['b', 1],
-      ['c', 5],
+      ['c', 4],
       ['d', 7],
     ] as const) {
       const other = { ...item(id), job: { ...sampleExportJob(), version } };

@@ -31,7 +31,7 @@ export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
  * The version of the layout preset format (not of the application). Only this version is read
  * (`readLayoutPresetJson`); any other is refused.
  */
-export const LAYOUT_PRESET_FORMAT_VERSION = 4;
+export const LAYOUT_PRESET_FORMAT_VERSION = 5;
 
 /**
  * The parts a layout preset can have:

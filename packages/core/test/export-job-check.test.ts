@@ -28,20 +28,20 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(4);
-    for (const version of [1, 2, 3, 5, 6, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(5);
+    for (const version of [1, 2, 3, 4, 6, 7, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
     }
     // Whatever else the job holds: an old job is not read, not even to say what is wrong with it.
-    expect(parseExportJob({ version: 5, timeline: { clips: [], spans: [] } })).toEqual({
-      error: `This job was made by another version of osu-replay-director (format 5); this version reads format ${EXPORT_JOB_VERSION}.`,
+    expect(parseExportJob({ version: 4, timeline: { clips: [], spans: [] } })).toEqual({
+      error: `This job was made by another version of osu-replay-director (format 4); this version reads format ${EXPORT_JOB_VERSION}.`,
     });
   });
 
   it('refuses a version that is not a whole number as a job that has none', () => {
-    for (const version of [undefined, '4', 1.5, null, Number.NaN]) {
+    for (const version of [undefined, '5', 1.5, null, Number.NaN]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `job.version must be ${EXPORT_JOB_VERSION}`,
       });
