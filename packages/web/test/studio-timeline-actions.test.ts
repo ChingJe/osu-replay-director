@@ -43,12 +43,13 @@ const select = (state: ReturnType<typeof newState>, ...clips: string[]) =>
   state.select({ clips, tracks: [] });
 
 describe('the timeline actions of a selection', () => {
-  it('split the selected clips and what they are linked to, and cut every unlocked track when nothing is selected', () => {
+  it('split the selected clips and what they are linked to, and cut nothing when nothing is selected', () => {
     const state = newState(project());
+    const before = JSON.stringify(state.timeline);
     splitSelection(state, 15_000, false);
-    expect(state.status).toMatch(/^Cut \d+ tracks? at 15\.00 s/);
-    expect(state.undoLabel).toMatch(/^Cut /);
-    state.undo();
+    expect(state.status).toBe('Nothing is selected');
+    expect(state.undoLabel).toBeNull();
+    expect(JSON.stringify(state.timeline)).toBe(before);
     select(state, 'playfield-1');
     splitSelection(state, 15_000, false);
     const main = state.timeline.video.find((track) => track.id === 'playfield')!;

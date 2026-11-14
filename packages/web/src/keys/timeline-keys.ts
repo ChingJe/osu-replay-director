@@ -98,13 +98,13 @@ const ROWS: readonly TimelineRow[] = [
   },
   {
     id: 'studio.split',
-    text: 'Split the selected clips at the playhead (Alt: only this side of a link); with nothing selected, cut every unlocked track',
+    text: 'Split the selected clips at the playhead (Alt: only this side of a link)',
     action: { type: 'split' },
     premiere: [k('C+KeyK')],
     resolve: [k('C+Backslash'), k('C+KeyB')],
   },
   {
-    // Resolve has no key of its own: its Split with nothing selected cuts every unlocked track.
+    // Resolve has no key of its own; Shift with the razor cuts every unlocked track there.
     id: 'studio.splitAll',
     text: 'Cut every unlocked track at the playhead',
     action: { type: 'splitAll' },

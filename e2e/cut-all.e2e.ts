@@ -1,6 +1,6 @@
 // End-to-end check of cutting every track and of linking many clips: the razor with Shift draws one
 // line across the unlocked tracks and cuts them all with a click, Ctrl+Shift+K cuts at the playhead
-// and says what it did, Shift+Delete takes the time of the selected clips out of every unlocked
+// and says what it did, Split with nothing selected cuts nothing, Shift+Delete takes the time of the selected clips out of every unlocked
 // track, and any number of clips linked together move together (Alt leaves the others), while a
 // click selects only one of them and outlines the rest.
 import { clipEnd } from '@ord/core/edit';
@@ -205,6 +205,37 @@ describe('Ctrl+Shift+K', () => {
     await saveShot(page, 'cutall-note', { stable: ['[data-studio="timeline"]'] });
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (line) => clipsOf(line).length === clipsOf(before).length);
+  }, 300_000);
+});
+
+describe('Split with nothing selected', () => {
+  it('cuts nothing and says so, from the key and from the button', async () => {
+    await openFresh();
+    const before = await savedTimeline(page);
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, 20_000), ruler.y + ruler.height / 2);
+    await focusTimeline();
+    expect(await selectedClips()).toEqual([]);
+    const status = page.locator('[data-studio="status-line"]');
+    await page.keyboard.press('Control+KeyK');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-studio="status-line"]')?.textContent ===
+        'Nothing is selected',
+    );
+    await page.evaluate(() => {
+      document.querySelector('[data-studio="status-line"]')!.textContent = '';
+    });
+    await page.click('.tl-tool[data-studio="split"]');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-studio="status-line"]')?.textContent ===
+        'Nothing is selected',
+    );
+    expect(await status.textContent()).toBe('Nothing is selected');
+    // Nothing was cut: the saved time line has the clips it had.
+    await page.waitForTimeout(1500);
+    expect(clipsOf(await savedTimeline(page)).length).toBe(clipsOf(before).length);
   }, 300_000);
 });
 

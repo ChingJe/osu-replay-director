@@ -34,13 +34,14 @@ export function cutAllTracks(state: StudioState, at: number): void {
 }
 
 /**
- * Splits the selected clips (and what they are linked to) at video time `at`; with nothing
- * selected, every unlocked track is cut there.
+ * Splits the selected clips (and what they are linked to) at video time `at`. With nothing
+ * selected nothing is cut, as a wrong cut across every track is easy to miss; cutting every
+ * unlocked track is its own command (`cutAllTracks`).
  */
 export function splitSelection(state: StudioState, at: number, alone: boolean): void {
   const clips = [...state.selected.clips];
   if (clips.length === 0) {
-    cutAllTracks(state, at);
+    state.say('Nothing is selected');
     return;
   }
   const across = crossing(state.timeline, clips, at);
