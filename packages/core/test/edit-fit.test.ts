@@ -5,7 +5,7 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { CARD_RULE_LIMITS } from '../src/edit/limits.ts';
+import { SCENE_CLIP_LIMITS } from '../src/edit/limits.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
@@ -228,18 +228,30 @@ describe('fitTimelineToPlay', () => {
     expect(valid(fitted)).toBe(null);
   });
 
-  it('keeps a card fitted to a play within the length the rules give a card', () => {
-    // A card a minute and a half long (it was lengthened with the video): fitting to a play
-    // takes it back to the longest a card of the rules is, not to the longest card clip.
+  it('keeps the length of a card that was lengthened past a minute when the play is fitted again', () => {
+    // A card ten minutes long (it was lengthened with a longer video) keeps its length.
     const value = timeline({
       video: [
         videoTrack('play', [gameplay('g', 0, 1000, 21_000)]),
-        videoTrack('cards', [scene('card', 20_000, 90_000)]),
+        videoTrack('cards', [scene('card', 20_000, 600_000)]),
       ],
     });
     expect(valid(value)).toBe(null);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
-    expect(clip(fitted, 'card').duration).toBe(CARD_RULE_LIMITS.max);
+    expect(clip(fitted, 'card').duration).toBe(600_000);
+    expect(valid(fitted)).toBe(null);
+  });
+
+  it('keeps a card within the longest card clip when the play is fitted', () => {
+    const value = timeline({
+      video: [
+        videoTrack('play', [gameplay('g', 0, 1000, 21_000)]),
+        videoTrack('cards', [scene('card', 20_000, SCENE_CLIP_LIMITS.max - 20_000)]),
+      ],
+    });
+    // The play ends sooner at twice the speed, and the card moves with it: still inside the limit.
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    expect(clip(fitted, 'card').duration).toBeLessThanOrEqual(SCENE_CLIP_LIMITS.max);
     expect(valid(fitted)).toBe(null);
   });
 
