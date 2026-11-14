@@ -11,7 +11,7 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
-export { layoutAfterClipsLeft, placeElementClip, reconcileElementClips } from './reconcile.ts';
+export { layoutAfterClipsLeft, reconcileElementClips } from './reconcile.ts';
 export {
   withCategoryFolders,
   withoutLayoutPresetTracks,

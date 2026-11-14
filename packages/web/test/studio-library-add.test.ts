@@ -20,7 +20,10 @@ vi.mock('../src/assets/audio-files.ts', () => ({
 }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
   assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : null),
-  knownAssets: () => new Map(),
+  knownAssets: () =>
+    new Map([
+      [SOUND, { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: null }],
+    ]),
   mediaLengths: () => new Map(),
 }));
 

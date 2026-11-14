@@ -15,27 +15,35 @@ const OTHER = 'e'.repeat(64);
 const SOUND = 'c'.repeat(64);
 const VIDEO = 'd'.repeat(64);
 
+/** What the library records of a file's sound tracks (`AssetInfo.sounds`), by hash. */
+const recorded = new Map<string, { tracks: number[]; mix: boolean }>();
+
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
   assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : sha256 === VIDEO ? 'mp4' : 'png'),
   knownAssets: () =>
-    new Map([
-      [SOUND, { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: 2000 }],
-      [VIDEO, { sha256: VIDEO, type: 'mp4', name: 'clip.mp4', bytes: 1, durationMs: 4010 }],
-      [PICTURE, { sha256: PICTURE, type: 'png', name: 'logo.png', bytes: 1, durationMs: null }],
-      [OTHER, { sha256: OTHER, type: 'png', name: 'other.png', bytes: 1, durationMs: null }],
-    ]),
+    new Map(
+      [
+        { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: 2000 },
+        { sha256: VIDEO, type: 'mp4', name: 'clip.mp4', bytes: 1, durationMs: 4010 },
+        { sha256: PICTURE, type: 'png', name: 'logo.png', bytes: 1, durationMs: null },
+        { sha256: OTHER, type: 'png', name: 'other.png', bytes: 1, durationMs: null },
+      ].map((asset) => [
+        asset.sha256,
+        recorded.has(asset.sha256) ? { ...asset, sounds: recorded.get(asset.sha256) } : asset,
+      ]),
+    ),
   mediaLengths: () => new Map([[SOUND, 2000]]),
 }));
 
 /** The shapes the files have; a file not listed cannot be read. */
 const shapes = new Map<
   string,
-  { width: number; height: number; durationMs?: number; hasAudio?: boolean }
+  { width: number; height: number; durationMs?: number; soundTracks?: number }
 >();
 vi.mock('../src/assets/media-shape.ts', () => ({
   mediaShape: async (sha256: string) => {
     const shape = shapes.get(sha256);
-    return shape === undefined ? null : { durationMs: null, hasAudio: false, ...shape };
+    return shape === undefined ? null : { durationMs: null, soundTracks: 0, ...shape };
   },
 }));
 
@@ -120,7 +128,7 @@ describe('adding a library file to the time line', () => {
       );
 
     it('lasts as long as the video from the playhead, plays once, and brings its sound as a linked clip', async () => {
-      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 4010, hasAudio: true });
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 4010, soundTracks: 1 });
       const state = newState(project(), FACTS);
       await add(state, { scene: 'gameplay', playhead: 2500, drop: null, params: PARAMS });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
@@ -149,7 +157,7 @@ describe('adding a library file to the time line', () => {
     });
 
     it('puts the clip on a frame of the video, not between two', async () => {
-      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: false });
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, soundTracks: 0 });
       const state = newState(project(), FACTS);
       await add(state, { scene: 'gameplay', playhead: 2503, drop: null, params: PARAMS });
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
@@ -160,15 +168,21 @@ describe('adding a library file to the time line', () => {
     });
 
     it('mutes the video, and says why, when its sound has no audio track to be on', async () => {
-      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: true });
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, soundTracks: 1 });
       const state = newState(project(), FACTS);
       // A time line with as many audio tracks as there may be.
       const template = state.timeline.audio[0]!;
-      state.timeline.audio = Array.from({ length: EDIT_LIMITS.audioTracks }, (_, n) => ({
-        ...structuredClone(template),
-        id: `full-${n}`,
-        clips: [],
-      }));
+      state.timeline.audio = [
+        ...state.timeline.audio,
+        ...Array.from(
+          { length: EDIT_LIMITS.audioTracks - state.timeline.audio.length },
+          (_, n) => ({
+            ...structuredClone(template),
+            id: `full-${n}`,
+            clips: [],
+          }),
+        ),
+      ];
       await add(state);
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       expect(element.options.audio).toBe('muted');
@@ -176,10 +190,11 @@ describe('adding a library file to the time line', () => {
         state.timeline.links.some((link) => link.clips.some((id) => id.startsWith('element'))),
       ).toBe(false);
       expect(state.status).toContain('muted');
+      expect(state.status).toContain('Sound track 1');
     });
 
     it('has no sound clip, and stays muted, when the video has no sound track', async () => {
-      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, hasAudio: false });
+      shapes.set(VIDEO, { width: 1280, height: 720, durationMs: 1000, soundTracks: 0 });
       const state = newState(project(), FACTS);
       const before = state.timeline.audio.length;
       await add(state);
@@ -189,13 +204,109 @@ describe('adding a library file to the time line', () => {
     });
 
     it('lasts at least 100 ms', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 10, hasAudio: false });
+      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 10, soundTracks: 0 });
       const state = newState(project(), FACTS);
       await add(state);
       const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
       const clip = clipsOf(state, element.id)[0]!;
       expect(clip.duration).toBeGreaterThanOrEqual(100);
     });
+  });
+
+  it('puts a picture on a track of its own for 5 s from the playhead, outside the groups', async () => {
+    const state = newState(project(), FACTS);
+    await addAndReport(
+      state,
+      { kind: 'file', sha256: PICTURE },
+      { ...OPTIONS, playhead: 7000 },
+      () => {},
+    );
+    const element = state.layout.elements.find((e) => e.options.file === PICTURE)!;
+    const track = state.timeline.video.at(-1)!;
+    expect(track.group).toBeNull();
+    expect(track.name).toBe('Image');
+    expect(track.clips).toHaveLength(1);
+    expect(track.clips[0]).toMatchObject({ kind: 'element', duration: 5000 });
+    expect(track.clips[0]!.start).toBeCloseTo(7000, 6);
+    // The clip is what is selected afterwards.
+    expect(state.selected.clips).toEqual([track.clips[0]!.id]);
+  });
+
+  describe('the sound tracks of a video', () => {
+    const add = async (state: ReturnType<typeof newState>) => {
+      await addAndReport(state, { kind: 'file', sha256: VIDEO }, OPTIONS, () => {});
+      const element = state.layout.elements.find((e) => e.options.file === VIDEO)!;
+      const sounds = state.timeline.audio.flatMap((track) =>
+        track.clips.flatMap((clip) =>
+          clip.kind === 'media' && clip.source.kind === 'element'
+            ? [{ clip, track: track.id }]
+            : [],
+        ),
+      );
+      return { element, sounds };
+    };
+    const two = () => shapes.set(VIDEO, { width: 16, height: 9, durationMs: 3000, soundTracks: 2 });
+
+    it('has a clip for each track of a file whose choice was not recorded', async () => {
+      two();
+      const { sounds } = await add(newState(project(), FACTS));
+      expect(sounds.map(({ clip }) => (clip as { stream: number }).stream)).toEqual([0, 1]);
+      expect(new Set(sounds.map(({ track }) => track)).size).toBe(2);
+    });
+
+    it('has a clip for each track chosen when the file was imported, linked to the picture', async () => {
+      two();
+      recorded.set(VIDEO, { tracks: [1], mix: false });
+      try {
+        const state = newState(project(), FACTS);
+        const { element, sounds } = await add(state);
+        expect(sounds.map(({ clip }) => (clip as { stream: number }).stream)).toEqual([1]);
+        const picture = state.timeline.video
+          .flatMap((track) => track.clips)
+          .find((clip) => clip.kind === 'element' && clip.elementId === element.id)!;
+        const link = state.timeline.links.find((l) => l.clips.includes(picture.id))!;
+        expect(link.clips.sort()).toEqual([picture.id, sounds[0]!.clip.id].sort());
+        expect(element.options.audio).toBe('mix');
+      } finally {
+        recorded.delete(VIDEO);
+      }
+    });
+
+    it('mixes the tracks into one clip when they were imported mixed', async () => {
+      two();
+      recorded.set(VIDEO, { tracks: [0, 1], mix: true });
+      try {
+        const { sounds } = await add(newState(project(), FACTS));
+        expect(sounds).toHaveLength(1);
+        expect(sounds[0]!.clip).toMatchObject({ stream: 0, streams: [0, 1] });
+      } finally {
+        recorded.delete(VIDEO);
+      }
+    });
+
+    it('has no sound clip, and is muted, when no track was chosen', async () => {
+      two();
+      recorded.set(VIDEO, { tracks: [], mix: false });
+      try {
+        const { element, sounds } = await add(newState(project(), FACTS));
+        expect(sounds).toEqual([]);
+        expect(element.options.audio).toBe('muted');
+      } finally {
+        recorded.delete(VIDEO);
+      }
+    });
+  });
+
+  it('puts a dropped file on the track it was dropped on when it is free there', async () => {
+    const state = newState(project(), FACTS);
+    await addAndReport(
+      state,
+      { kind: 'file', sha256: SOUND },
+      { ...OPTIONS, drop: { track: 'card-music', at: 90_000 } },
+      () => {},
+    );
+    const track = state.timeline.audio.find((t) => t.id === 'card-music')!;
+    expect(track.clips.some((clip) => clip.kind === 'media' && clip.start === 90_000)).toBe(true);
   });
 
   it('lists a sound file too, as one step with its clip', async () => {

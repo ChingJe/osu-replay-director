@@ -22,6 +22,7 @@ import { elementCategory } from '../element-tracks.ts';
 import { fileMediaClips } from '../file-media.ts';
 import type { MediaItem, PlaceNotes } from '../file-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS } from '../limits.ts';
+import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { STRUCTURE_IDS } from '../structure-tracks.ts';
 import {
   PROJECT_MEDIA_NAMES,
@@ -181,6 +182,16 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
   return order.find((track) => holds(draft, track, sort) && fits(track)) ?? null;
 }
 
+/** What a picture or video clip is called: its element's name, else its kind's (Picture, Video). */
+function nameOf(draft: Draft, clip: NewClip): string {
+  if (clip.kind !== 'element') return clipName(draft, standIn(clip));
+  const element = draft.layout.elements.find((entry) => entry.id === clip.elementId);
+  return (
+    element?.name ??
+    (element === undefined ? clipName(draft, standIn(clip)) : ELEMENT_TYPE_INFO[element.type].name)
+  );
+}
+
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
 function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
   const sort = sortOf(draft, group.clips[0]!);
@@ -192,7 +203,7 @@ function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
   )!;
   const fixed = TRACK_NAMES[sort];
   if (fixed !== null) track.name = fixed;
-  else if (group.lane === 'video') track.name = clipName(draft, standIn(group.clips[0]!));
+  else if (group.lane === 'video') track.name = nameOf(draft, group.clips[0]!);
   return track;
 }
 
@@ -241,7 +252,7 @@ function groupsOf(
 function itemName(draft: Draft, item: MediaItem, first: NewClip): string {
   if (item.kind === 'project') return PROJECT_MEDIA_NAMES[item.item];
   if (item.kind === 'sound') return item.asset.name;
-  return clipName(draft, standIn(first));
+  return nameOf(draft, first);
 }
 
 /**

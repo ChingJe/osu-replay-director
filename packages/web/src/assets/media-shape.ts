@@ -1,6 +1,6 @@
 /**
- * The size of a picture or video of the library, and what a video holds (its length, whether it
- * has sound): a picture is read once through `ord://asset/` by the reader that draws it, a video
+ * The size of a picture or video of the library, and what a video holds (its length, how many
+ * sound tracks it has): a picture is read once through `ord://asset/` by the reader that draws it, a video
  * from its media index. The studio asks when a file is put on the time line, to give its element a
  * box of the file's proportions and a video's clip the video's length.
  */
@@ -18,8 +18,8 @@ export interface MediaShape {
   readonly height: number;
   /** How long a video plays, ms; null for a picture. */
   readonly durationMs: number | null;
-  /** Whether a video has a sound track; false for a picture. */
-  readonly hasAudio: boolean;
+  /** How many sound tracks a video has; 0 for a picture. */
+  readonly soundTracks: number;
 }
 
 const shapes = new Map<string, Promise<MediaShape | null>>();
@@ -39,7 +39,7 @@ async function read(sha256: string, type: AssetType): Promise<MediaShape | null>
         width: video.width,
         height: video.height,
         durationMs: video.durationUs / 1000,
-        hasAudio: sounds.length > 0,
+        soundTracks: sounds.length,
       };
     } finally {
       file.close();
@@ -49,7 +49,7 @@ async function read(sha256: string, type: AssetType): Promise<MediaShape | null>
   if (bytes === null) return null;
   const probe = probeImage(bytes);
   if (!probe.ok) return null;
-  return { width: probe.info.width, height: probe.info.height, durationMs: null, hasAudio: false };
+  return { width: probe.info.width, height: probe.info.height, durationMs: null, soundTracks: 0 };
 }
 
 /**

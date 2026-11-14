@@ -5,11 +5,7 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
-import {
-  layoutAfterClipsLeft,
-  placeElementClip,
-  reconcileElementClips,
-} from '../src/edit/reconcile.ts';
+import { layoutAfterClipsLeft, reconcileElementClips } from '../src/edit/reconcile.ts';
 import { checkTimelineRules, DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -124,57 +120,6 @@ describe('reconcileElementClips', () => {
     valid(silent, quiet);
     expect(silent.links.some((link) => link.clips.includes(video!.id))).toBe(false);
     expect(silent.audio.length).toBe(next.audio.length - 1);
-  });
-
-  it('puts a video element on one clip of the video’s length, with its linked sound in step', () => {
-    const before = defaultLayout();
-    const layout = withElement(
-      before,
-      addedElement('custom-v', 'video', { options: { audio: 'mix', loop: false } }),
-    );
-    const covering = reconcileElementClips(build(before), layout, before, ALWAYS_SEEN);
-    // A second clip of the element, with a sound of its own (a layout with the element in
-    // scenes that do not touch makes such pairs).
-    const first = elementClips(covering, 'custom-v')[0]!;
-    const track = covering.video.find((t) => t.clips.includes(first))!;
-    track.clips.push({ ...structuredClone(first), id: 'extra', start: first.start + 90_000 });
-    const link = covering.links.find((l) => l.clips.includes(first.id))!;
-    const soundId = link.clips.find((id) => id !== first.id)!;
-    const soundTrack = covering.audio.find((t) => t.clips.some((c) => c.id === soundId))!;
-    soundTrack.clips.push({
-      ...structuredClone(soundTrack.clips.find((c) => c.id === soundId)!),
-      id: 'extra-sound',
-      start: first.start + 90_000,
-    });
-    covering.links.push({ ...link, id: 'extra-link', clips: ['extra', 'extra-sound'] });
-    expect(elementClips(covering, 'custom-v')).toHaveLength(2);
-    const next = placeElementClip(covering, 'custom-v', 12_345, 4_000);
-    valid(next, layout);
-    const clips = elementClips(next, 'custom-v');
-    expect(clips).toHaveLength(1);
-    expect(clips[0]).toMatchObject({ start: 12_345, duration: 4_000, replay: null });
-    expect(clips[0]!.media.inPoint).toBe(0);
-    const sounds = next.audio.flatMap((track) => track.clips);
-    const sound = sounds.find((clip) => clip.kind === 'media' && clip.source.kind === 'element');
-    expect(sound).toMatchObject({ start: 12_345, duration: 4_000, inPoint: 0 });
-    // One link joins them, and no sound is left over from the other clips.
-    const links = next.links.filter((link) => link.clips.includes(clips[0]!.id));
-    expect(links).toEqual([expect.objectContaining({ clips: [clips[0]!.id, sound!.id].sort() })]);
-    expect(
-      sounds.filter((clip) => clip.kind === 'media' && clip.source.kind === 'element'),
-    ).toHaveLength(1);
-    // The input is left as it was.
-    expect(elementClips(covering, 'custom-v')).toHaveLength(2);
-  });
-
-  it('puts a video element without sound on one clip, and leaves a time line without it alone', () => {
-    const before = defaultLayout();
-    const layout = withElement(before, addedElement('custom-v', 'video', { options: {} }));
-    const covering = reconcileElementClips(build(before), layout, before, ALWAYS_SEEN);
-    const next = placeElementClip(covering, 'custom-v', 0, 100);
-    expect(elementClips(next, 'custom-v')).toHaveLength(1);
-    expect(next.links).toEqual(covering.links);
-    expect(placeElementClip(covering, 'nothing', 0, 100)).toEqual(covering);
   });
 
   it('disables the clips of an element hidden, and enables them when it shows again', () => {

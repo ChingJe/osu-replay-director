@@ -32,7 +32,7 @@ import {
 } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { EDIT_LIMITS } from './limits.ts';
-import { linkOf, withoutClips } from './links.ts';
+import { withoutClips } from './links.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /**
@@ -312,50 +312,5 @@ export function reconcileElementClips(
     placeTrack(result, track, element, playfieldAt >= 0 && index < playfieldAt);
     if (hasSound(element)) addSound(result, element, key, made, taken);
   });
-  return result;
-}
-
-/**
- * `timeline` with the clips of the video element `elementId` made one clip of `duration` ms
- * from `start`, free of the playfield (a video put on the time line plays once from its start
- * instead of covering the play). The sound that came with the clip, linked to it, gets the same
- * start and length, so that the two stay together. The other clips of the element and their
- * sounds are taken out. The input is not changed; a time line without clips of the element is
- * returned as a copy.
- */
-export function placeElementClip(
-  timeline: Readonly<EditTimeline>,
-  elementId: string,
-  start: number,
-  duration: number,
-): EditTimeline {
-  const result = copyData(timeline) as EditTimeline;
-  const clips = result.video.flatMap((track) =>
-    track.clips.filter(
-      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
-    ),
-  );
-  const [kept, ...others] = clips.sort((a, b) => a.start - b.start);
-  if (kept === undefined) return result;
-  const otherIds = new Set(others.map((clip) => clip.id));
-  const gone = new Set(otherIds);
-  // The sounds linked to a clip: the audio clips of its link.
-  const sounds = new Set(result.audio.flatMap((track) => track.clips.map((clip) => clip.id)));
-  const soundsOf = (clip: string): string[] =>
-    (linkOf(result, clip)?.clips ?? []).filter((id) => sounds.has(id));
-  for (const id of otherIds) for (const sound of soundsOf(id)) gone.add(sound);
-  removeClipsAndEmptyTracks(result, gone);
-  kept.start = start;
-  kept.duration = duration;
-  kept.media = { ...kept.media, inPoint: 0 };
-  const partners = new Set(soundsOf(kept.id));
-  for (const track of result.audio) {
-    for (const clip of track.clips) {
-      if (!partners.has(clip.id) || clip.kind !== 'media') continue;
-      clip.start = start;
-      clip.duration = duration;
-      clip.inPoint = 0;
-    }
-  }
   return result;
 }
