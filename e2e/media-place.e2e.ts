@@ -4,7 +4,7 @@
 // Source in slips the picture and the linked sounds together while the monitor shows the frame of
 // the file there, and dragging the clip's edge shows the frame it would start or end at; a video
 // that makes the video longer says so and leaves the results card alone, whose edge lengthens it
-// with its song; and a recording of two hours is placed whole.
+// with its song and its background; and a recording of two hours is placed whole.
 // Screenshots go to test-results/e2e.
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
@@ -289,7 +289,7 @@ describeWithLocalData(
       );
     }, 120_000);
 
-    it('leaves the results card alone when the video gets longer, and its edge lengthens it with its song', async () => {
+    it('leaves the results card alone when the video gets longer, and its edge lengthens it with its song and its background', async () => {
       const timeline = await savedTimeline(page);
       const end = timelineEnd(timeline);
       const clipById = (t: EditTimeline, id: string) =>
@@ -328,13 +328,18 @@ describeWithLocalData(
       const cardEnd = card(lengthened).start + card(lengthened).duration;
       expect(cardEnd).toBeGreaterThan(end + 500);
       expect(song.start + (song as { duration: number }).duration).toBeCloseTo(cardEnd, 3);
-      expect(clipById(lengthened, 'background-results')).toEqual(
-        clipById(timeline, 'background-results'),
-      );
-      // One step for the drag: undone, the card and the song are as they were.
+      // The background under the card is in its link, so it is lengthened with it.
+      const background = clipById(lengthened, 'background-results') as {
+        start: number;
+        duration: number;
+      };
+      expect(background.start + background.duration).toBeCloseTo(cardEnd, 3);
+      // One step for the drag: undone, the card, the song and the background are as they were.
       await page.keyboard.press('Control+KeyZ');
       const back = await savedWhen(page, (t) => card(t).duration === card(timeline).duration);
-      expect(clipById(back, 'results-music')).toEqual(clipById(timeline, 'results-music'));
+      for (const id of ['results-music', 'background-results']) {
+        expect(clipById(back, id), id).toEqual(clipById(timeline, id));
+      }
       // And the recording goes the way the other tests of this file expect.
       await page.keyboard.press('Control+KeyZ');
       await savedWhen(page, (t) => timelineEnd(t) <= end + 1);

@@ -80,7 +80,7 @@ describe('selection', () => {
       expect(await attr(`[data-clip="${id}"]`, 'data-linked')).toBe('true');
     }
     // A clip with no link has no chain and no outline.
-    expect(await attr('[data-clip="player-card"]', 'data-linked')).toBe('false');
+    expect(await attr('[data-clip="background-gameplay"]', 'data-linked')).toBe('false');
     // The inspector shows the one clip, and the monitor has no box for the partner.
     await page.waitForFunction(
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Audio clip',

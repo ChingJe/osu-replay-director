@@ -209,33 +209,31 @@ describe('Ctrl+Shift+K', () => {
 });
 
 describe('Split with nothing selected', () => {
-  it('cuts nothing and says so, from the key and from the button', async () => {
+  /** Puts the playhead inside the clips, makes `split`, and checks that nothing was cut. */
+  async function splitsNothing(split: () => Promise<void>): Promise<void> {
     await openFresh();
     const before = await savedTimeline(page);
     const ruler = await rulerBox(page);
     await page.mouse.click(await xOfTime(page, 20_000), ruler.y + ruler.height / 2);
     await focusTimeline();
     expect(await selectedClips()).toEqual([]);
-    const status = page.locator('[data-studio="status-line"]');
-    await page.keyboard.press('Control+KeyK');
+    await split();
     await page.waitForFunction(
       () =>
         document.querySelector('[data-studio="status-line"]')?.textContent ===
         'Nothing is selected',
     );
-    await page.evaluate(() => {
-      document.querySelector('[data-studio="status-line"]')!.textContent = '';
-    });
-    await page.click('.tl-tool[data-studio="split"]');
-    await page.waitForFunction(
-      () =>
-        document.querySelector('[data-studio="status-line"]')?.textContent ===
-        'Nothing is selected',
-    );
-    expect(await status.textContent()).toBe('Nothing is selected');
     // Nothing was cut: the saved time line has the clips it had.
     await page.waitForTimeout(1500);
     expect(clipsOf(await savedTimeline(page)).length).toBe(clipsOf(before).length);
+  }
+
+  it('cuts nothing and says so with Ctrl+K', async () => {
+    await splitsNothing(() => page.keyboard.press('Control+KeyK'));
+  }, 300_000);
+
+  it('cuts nothing and says so with the Split button', async () => {
+    await splitsNothing(() => page.click('.tl-tool[data-studio="split"]'));
   }, 300_000);
 });
 
