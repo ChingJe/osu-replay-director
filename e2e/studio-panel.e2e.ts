@@ -487,28 +487,6 @@ describe('putting things on tracks', () => {
     await savedWhen(page, (t) => t.video.at(-1)!.clips.length === 1);
   });
 
-  it('crossfades a picture over the play it overlaps with two opacity keyframes', async () => {
-    const timeline = await savedTimeline(page);
-    const clip = timeline.video
-      .at(-1)!
-      .clips.find((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'))!;
-    await page.locator(`[data-clip="${clip.id}"]`).first().click();
-    await page.click('[data-studio="crossfade-overlap"]');
-    const faded = await savedWhen(
-      page,
-      (t) => (property(t, clip.id, 'opacity') as Animated<number>).keys.length === 2,
-    );
-    const keys = (property(faded, clip.id, 'opacity') as Animated<number>).keys;
-    // It starts inside the play: in from nothing to opaque across the shared time.
-    expect(keys.map((key) => key.value)).toEqual([0, 1]);
-    expect(keys[1]!.at).toBeGreaterThan(keys[0]!.at);
-    await page.keyboard.press('Control+KeyZ');
-    await savedWhen(
-      page,
-      (t) => (property(t, clip.id, 'opacity') as Animated<number>).keys.length === 0,
-    );
-  });
-
   it('hatches the part of a clip that outlasts its file', async () => {
     // A picture that plays once for 0.6 s, on a clip of several seconds.
     const frames = [0, 1, 2].map((shade) => ({ pixels: () => shade, delayMs: 200 }));

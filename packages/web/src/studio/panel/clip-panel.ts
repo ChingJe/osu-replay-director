@@ -39,7 +39,6 @@ import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
 import { mixRows, soundRows } from './clip-audio.ts';
-import { crossfadeRows } from './clip-crossfade.ts';
 import { pictureFadeRows } from './clip-fades.ts';
 import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
@@ -385,7 +384,6 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
       ...drawOrderRows(ctx, clipId),
       section('Transform'),
       ...clipPropertyRows(ctx, clipId, name),
-      ...crossfadeRows(ctx, clipId),
       ...curveRows(ctx),
     );
   }
