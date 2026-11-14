@@ -299,18 +299,6 @@ function groupSpanNode(
     axis.x(span.start),
     axis.x(span.end - span.start),
   );
-  const rate = model.timeline.clockRate;
-  row.members.forEach((track, index) => {
-    for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) {
-      const stripe = place(
-        el('i', { class: `tl-gspan__stripe tl-clip--${kindClass(clip)}` }),
-        axis.x(clip.start - span.start),
-        axis.x(clipEnd(clip, rate) - clip.start),
-      );
-      stripe.style.bottom = `${1 + index * 4}px`;
-      node.append(stripe);
-    }
-  });
   node.append(
     el('span', { class: 'tl-gspan__label' }, [
       el('span', { text: group.name }),

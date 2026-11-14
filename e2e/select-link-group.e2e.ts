@@ -20,7 +20,11 @@ let launched: LaunchedApp;
 let page: Page;
 
 const STABLE = ['.playback-stage canvas', '[data-studio="timeline"]'];
-const shot = (name: string): Promise<unknown> => saveShot(page, name, { stable: STABLE });
+/** The whole window, and the timeline alone (at full size, to see the marks on the clips). */
+const shot = async (name: string): Promise<void> => {
+  await saveShot(page, name, { stable: STABLE });
+  await saveShot(page.locator('[data-studio="timeline"]'), `${name}-timeline`);
+};
 const head = (id: string) => page.locator(`[data-group-head="${id}"]`);
 const clipNode = (id: string) => page.locator(`[data-clip="${id}"]`);
 const press = { position: { x: 110, y: 10 } } as const;
@@ -104,15 +108,22 @@ describe('selection', () => {
       () => document.querySelector('.studio-insp__name')?.textContent === '2 items',
     );
     await shot('select-two-clips');
+    // Not a double press with the click before (two quick presses on one spot add a volume point).
+    await page.waitForTimeout(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Control'] });
     await expect.poll(selectedClips).toEqual(['playfield-1']);
     // A click on one clip of a selection of several, without a drag, leaves just that clip.
+    await page.waitForTimeout(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Control'] });
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
+    await page.waitForTimeout(600);
     await clipNode('gameplay-audio-1').click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
   });
 
   it('carries the partner in a drag and marks both as moving, which Alt does not', async () => {
+    // Not a double press with the click before.
+    await page.waitForTimeout(600);
     const audio = await startOf('gameplay-audio-1');
     const picture = await startOf('playfield-1');
     const box = (await clipNode('gameplay-audio-1').boundingBox())!;

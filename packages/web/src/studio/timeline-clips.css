@@ -30,7 +30,7 @@
   cursor: pointer;
 }
 .tl-row--tail {
-  border-bottom: 2px solid color-mix(in srgb, var(--gc) 45%, var(--color-border-subtle));
+  border-bottom: 2px solid var(--color-border);
   margin-bottom: 3px;
 }
 .tl-row[data-dragging='true'] {
@@ -404,13 +404,6 @@
     inset 0 0 0 2px var(--color-accent),
     0 0 0 1px #000;
   cursor: grabbing;
-}
-.tl-gspan__stripe {
-  position: absolute;
-  height: 3px;
-  background: var(--clip, var(--color-text-3));
-  border: 0;
-  opacity: 0.8;
 }
 .tl-gspan__label {
   position: absolute;
