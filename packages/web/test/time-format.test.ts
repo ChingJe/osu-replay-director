@@ -10,10 +10,28 @@ describe('a time in a file', () => {
     expect(parseClock('83.5')).toBe(83_500);
     expect(parseClock(' 90 ')).toBe(90_000);
     expect(parseClock('0')).toBe(0);
+    expect(parseClock('6:00:00')).toBe(21_600_000);
+    expect(parseClock('1:75')).toBe(135_000);
+    expect(parseClock('5.')).toBeNull();
   });
 
   it('is no time for anything else', () => {
-    for (const text of ['', ':', 'abc', '1:2:3:4', '1.5:20', '-5', '1:-5', '1::5', '1,5']) {
+    for (const text of [
+      '',
+      ':',
+      'abc',
+      '1:2:3:4',
+      '1.5:20',
+      '-5',
+      '1:-5',
+      '1::5',
+      '1,5',
+      '1e3',
+      // More than the longest video, and a number too large to be one.
+      '6:00:01',
+      '99999999',
+      '9'.repeat(400),
+    ]) {
       expect(parseClock(text), text).toBeNull();
     }
   });
