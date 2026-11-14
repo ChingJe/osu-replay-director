@@ -9,6 +9,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { savedTimeline } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -164,6 +165,38 @@ describe('the box dragged from empty space', () => {
     const now = await selected();
     expect(now).not.toContain('results');
     expect(now).toContain('player-card');
+  });
+
+  it('over the rows of collapsed groups selects the clips of their tracks that it covers in time', async () => {
+    await page.keyboard.press('Control+Shift+KeyA');
+    await expect.poll(selected).toEqual([]);
+    const timeline = await savedTimeline(page);
+    const groups = timeline.groups.filter((group) => group.collapsed && group.kind === 'video');
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+    const expected = groups.flatMap((group) =>
+      timeline.video
+        .filter((track) => track.group === group.id)
+        .flatMap((track) => track.clips.map((clip) => clip.id)),
+    );
+    // From the empty part of the cards lane (between the beatmap card and the results), down over
+    // the rows of the collapsed groups, within the time the groups' clips cover.
+    const results = await clipBox('results');
+    const cards = await laneBox('cards');
+    const spans = await Promise.all(
+      groups.map((group) => boxOf(`[data-lane-group="${group.id}"] .tl-gspan`)),
+    );
+    const span = spans.reduce((low, next) => (next.y > low.y ? next : low));
+    const x = span.x + span.width / 2;
+    expect(x).toBeLessThan(results.x);
+    await drag({ x, y: cards.y + cards.height / 2 }, { x: x + 30, y: span.y + span.height / 2 });
+    await page.waitForFunction(
+      (n) => document.querySelector('.studio-insp__name')?.textContent === `${n} items`,
+      expected.length,
+    );
+    // The same clips as a click on the rows would pick, none outside the box's time.
+    const outside = await clipBox('player-card');
+    expect(outside.x).toBeLessThan(x);
+    await page.keyboard.press('Control+Shift+KeyA');
   });
 
   it('over nothing it clears the selection, and a click clears it and puts the playhead there', async () => {

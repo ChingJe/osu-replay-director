@@ -2,12 +2,17 @@
  * The box drawn by a drag from empty space on the lanes: every clip it touches is selected (the
  * way video editors do it; the box does not have to hold a clip whole). Shift adds what the box
  * touches to the selection, Ctrl toggles it; without either the selection is what the box
- * touches. The box follows the pointer while the
- * lanes scroll under it when the pointer is held at their edge.
+ * touches. Over the row of a collapsed group it touches the clips of the group's tracks that
+ * the box covers in time. The box follows the pointer while the lanes scroll under it when the
+ * pointer is held at their edge.
  */
 
+import { clipEnd, clipPlaces } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
+import { groupClips } from './actions.ts';
+import { AXIS_PAD } from './axis.ts';
 import { DRAG_PX, isClick } from './pointer.ts';
 import type { Drag } from './pointer.ts';
 import { HEAD_W } from './view.ts';
@@ -35,6 +40,24 @@ export function marqueeMode(
 ): MarqueeMode {
   if (event.ctrlKey || event.metaKey) return 'toggle';
   return event.shiftKey ? 'add' : 'replace';
+}
+
+/**
+ * The clips on the tracks of the group `group` (not the locked ones) that overlap the video times
+ * `from` to `to`: what a box over the group's row selects while the group is collapsed and its
+ * tracks are not on screen. The same clips the box would touch over the expanded tracks.
+ */
+export function collapsedGroupTouched(
+  timeline: Readonly<EditTimeline>,
+  group: string,
+  from: number,
+  to: number,
+): string[] {
+  const places = clipPlaces(timeline);
+  return groupClips(timeline, group).filter((id) => {
+    const clip = places.get(id)?.clip;
+    return clip !== undefined && clip.start <= to && clipEnd(clip, timeline.clockRate) >= from;
+  });
 }
 
 /** The selection a box that touches `touched` gives, from `base` and the mode. */
@@ -139,6 +162,23 @@ export function marqueeDrag(
       const r = node.getBoundingClientRect();
       if (r.right < left || r.left > right || r.bottom < top || r.top > bottom) continue;
       add(node.dataset.clip!);
+    }
+    // A collapsed group's tracks are not on screen: a box over its row takes the clips of its
+    // tracks that the box covers in time, as it would over the expanded tracks.
+    const grid = scroller.querySelector<HTMLElement>('.tl-grid');
+    const pxPerMs = Number(grid?.dataset.pxPerMs);
+    if (grid !== null && pxPerMs > 0) {
+      const origin = grid.getBoundingClientRect().left + HEAD_W + AXIS_PAD;
+      for (const node of scroller.querySelectorAll<HTMLElement>('.tl-gspan')) {
+        const group = node.dataset.groupSpan!;
+        if (state.timeline.groups.find((entry) => entry.id === group)?.collapsed !== true) continue;
+        const r = node.getBoundingClientRect();
+        const row = node.closest('.tl-row')!.getBoundingClientRect();
+        if (row.bottom < top || row.top > bottom || r.right < left || r.left > right) continue;
+        const from = (Math.max(left, r.left) - origin) / pxPerMs;
+        const to = (Math.min(right, r.right) - origin) / pxPerMs;
+        for (const id of collapsedGroupTouched(state.timeline, group, from, to)) add(id);
+      }
     }
     return ids;
   };
