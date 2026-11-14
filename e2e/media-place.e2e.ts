@@ -307,6 +307,10 @@ describeWithLocalData(
       await putRowOnTimeline(page, 'long-2h.mkv');
       await dialog.waitFor({ state: 'visible' });
       expect(await dialog.locator('[data-long="text"]').textContent()).toContain('is 2 h long');
+      // The dialog fades in: the picture is taken when it is all there.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== 'running'),
+      );
       await shot('long-video-question');
       // Cancel places nothing.
       await dialog.locator('[data-action="cancel"]').click();
