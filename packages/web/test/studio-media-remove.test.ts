@@ -126,6 +126,19 @@ describe('removeFromProject', () => {
     expect(state.project.media).toEqual([]);
   });
 
+  it('does not undo a later step that has the same label', async () => {
+    shown.length = 0;
+    const state = newState(project([ref(SPARE, 'spare.png')]), FACTS);
+    await removeFromProject(state, ref(SPARE, 'spare.png'));
+    const first = shown.at(-1)!.options.action!.run;
+    state.undo();
+    await removeFromProject(state, ref(SPARE, 'spare.png'));
+    first();
+    expect(state.project.media).toEqual([]);
+    expect(state.undoLabel).toBe('Remove ‘spare.png’ from the project');
+    expect(shown.at(-1)!.message).toMatch(/not the last one/);
+  });
+
   it('tells a locked track and changes nothing', async () => {
     shown.length = 0;
     const base = project([ref(PICTURE, 'logo.png')]);

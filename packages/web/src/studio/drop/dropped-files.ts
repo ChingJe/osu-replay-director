@@ -228,8 +228,8 @@ export function placingOf(
           return;
         }
         const how = placed.length === 1 ? [howWord(placed[0]!.inspection, placed[0]!.item)] : [];
-        // The step the placing made (named by its label, as the history keeps it): Undo takes it back only while it is the last one.
-        const made = result.label;
+        // The step the placing made: Undo takes it back only while it is the last one.
+        const made = result.step;
         showPlacedNotice(
           result.name,
           result.notes,
@@ -239,7 +239,7 @@ export function placingOf(
           {
             how,
             undo: () => {
-              if (state.undoLabel === made) state.undo();
+              if (state.undoStep === made) state.undo();
               else toast('That step is not the last one any more, so Undo leaves it.', 'info');
             },
           },

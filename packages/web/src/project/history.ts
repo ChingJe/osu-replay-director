@@ -26,6 +26,14 @@ export class EditHistory<T> {
     return this.index > 0 ? this.entries[this.index]!.label : null;
   }
 
+  /**
+   * The step an undo would take back, told by identity (labels repeat); null when there is none.
+   * It stays the same through `mapAll`, and a `push` makes a new one.
+   */
+  get undoStep(): object | null {
+    return this.index > 0 ? this.entries[this.index]! : null;
+  }
+
   /** The label of the action a redo would do again; null when there is none. */
   get redoLabel(): string | null {
     return this.entries[this.index + 1]?.label ?? null;

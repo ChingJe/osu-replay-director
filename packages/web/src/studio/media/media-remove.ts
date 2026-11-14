@@ -135,14 +135,15 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     showToast(problem, 'error');
     return false;
   }
-  const label = removalLabel(asset);
+  const made = state.undoStep;
   showToast(`Removed “${asset.name}” from the project`, 'info', {
     durationMs: UNDO_OFFER_MS,
     action: {
       label: 'Undo',
       // Only the step this made: after other edits Undo would take back something else.
       run: () => {
-        if (state.undoLabel === label) state.undo();
+        if (state.undoStep === made) state.undo();
+        else showToast('That step is not the last one any more, so Undo leaves it.', 'info');
       },
     },
   });

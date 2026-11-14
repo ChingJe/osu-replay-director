@@ -45,7 +45,8 @@ export type PlaceResult =
   | {
       readonly ok: true;
       readonly name: string;
-      readonly label: string;
+      /** The step the placing made in the history (see `StudioState.undoStep`). */
+      readonly step: object | null;
       readonly notes: PlaceNotes;
       /** The end of the video after the placing when the file made the video longer; else null. */
       readonly longerTo: number | null;
@@ -286,7 +287,7 @@ export async function placeFiles(
   return {
     ok: true,
     name: assets.length === 1 ? assets[0]!.name : `${assets.length} files`,
-    label,
+    step: state.undoStep,
     notes: merged,
     longerTo,
   };

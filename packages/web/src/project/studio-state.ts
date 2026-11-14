@@ -220,6 +220,11 @@ export class StudioState {
     return this.history.undoLabel;
   }
 
+  /** The step an undo would take back, by identity: it is the same object only while that step is the last one. */
+  get undoStep(): object | null {
+    return this.history.undoStep;
+  }
+
   get redoLabel(): string | null {
     return this.history.redoLabel;
   }
