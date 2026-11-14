@@ -196,9 +196,79 @@ describe('placeMedia: the tracks', () => {
       if (item === 'failure') continue;
       const placed = place(base, item, 6000);
       expect(placed.timeline.links).toEqual(base.links);
+      for (const track of [...placed.timeline.video, ...placed.timeline.audio]) {
+        const clips = [...track.clips].sort((a, b) => a.start - b.start);
+        clips.forEach((clip, i) => {
+          if (i > 0) expect(clip.start).toBeGreaterThanOrEqual(clipEnd(clips[i - 1]!, 1) - 1e-6);
+        });
+        // What was on the track stays as it was.
+        const was = [...base.video, ...base.audio].find((t) => t.id === track.id);
+        if (was !== undefined) {
+          for (const old of was.clips) expect(track.clips).toContainEqual(old);
+        }
+      }
     }
   });
 
+  it('puts a card above the background when no track holds a card, the play or an element', () => {
+    const base = project();
+    const bare = structuredClone(base);
+    bare.video = bare.video.filter((track) => track.id === 'background');
+    bare.groups = [];
+    bare.links = [];
+    bare.audio = [];
+    const placed = place(bare, 'playerCard', 0);
+    const ids = placed.timeline.video.map((track) => track.id);
+    expect(ids[0]).toBe('background');
+    expect(ids.length).toBe(2);
+    const empty = structuredClone(bare);
+    empty.video = [];
+    expect(place(empty, 'playerCard', 0).timeline.video).toHaveLength(1);
+  });
+
+  it('is one step: a new track and its clip arrive and go together', () => {
+    const base = project();
+    const taken = base.video.find((track) => track.id === 'cards')!.clips[0]!;
+    const placed = place(base, 'playerCard', taken.start);
+    expect(placed.timeline.video.length).toBe(base.video.length + 1);
+    // The edit is one result of one call; undoing it is the history's return to `base`.
+    expect(base.video.length).toBe(project().video.length);
+    expect(placed.history).toBe(true);
+  });
+
+  it('makes the same clips as a new project does, apart from where they are', () => {
+    const play = facts({ failTime: 31_000, end: 61_000 });
+    const built = project(play);
+    const all = [...built.video, ...built.audio].flatMap(
+      (track) => track.clips as { id: string; start: number }[],
+    );
+    const strip = (clip: { id: string; start: number }) => {
+      const { id: _id, start: _start, ...rest } = clip;
+      return rest;
+    };
+    const find = (id: string) => strip(all.find((clip) => clip.id === id)!);
+    const cases: [ProjectMedia, string, string][] = [
+      ['playerCard', 'player-card', 'video'],
+      ['beatmapCard', 'beatmap-card', 'video'],
+      ['results', 'results', 'video'],
+      ['playfield', 'playfield-1', 'video'],
+      ['gameplayAudio', 'gameplay-audio-1', 'audio'],
+      ['failure', 'fail', 'video'],
+    ];
+    for (const [item, id, lane] of cases) {
+      const emptied = without(built, id);
+      const placed = place(emptied, item, 0, null, play);
+      const made = [...placed.timeline.video, ...placed.timeline.audio]
+        .flatMap((track) => track.clips as { id: string; start: number }[])
+        .find((clip) => placed.select![0] === clip.id)!;
+      expect(strip(made), `${item} (${lane})`).toEqual(find(id));
+    }
+    const sound = place(without(built, 'fail-audio'), 'failure', 0, null, play);
+    const audio = [...sound.timeline.audio]
+      .flatMap((track) => track.clips as { id: string; start: number }[])
+      .find((clip) => clip.id === sound.select![1])!;
+    expect(strip(audio)).toEqual(find('fail-audio'));
+  });
   it('opens a new track beside, not inside, a group', () => {
     const base = project();
     const index = base.video.findIndex((t) => t.id === 'cards');

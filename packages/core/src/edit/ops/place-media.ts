@@ -17,7 +17,12 @@ import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { elementCategory } from '../element-tracks.ts';
 import { STRUCTURE_IDS } from '../structure-tracks.ts';
-import { mediaSortOf, projectMediaClips, projectMediaLane } from '../project-media.ts';
+import {
+  PROJECT_MEDIA_NAMES,
+  mediaSortOf,
+  projectMediaClips,
+  projectMediaLane,
+} from '../project-media.ts';
 import type { MediaSort, ProjectMedia, ProjectMediaParams } from '../project-media.ts';
 import { addClip } from './clips.ts';
 import { isLocked, newId, refuse, sortLinks, snap, trackLabel } from './draft.ts';
@@ -25,7 +30,6 @@ import type { AnyTrack, Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip } from './timeline-edit.ts';
 import { addTrack } from './tracks.ts';
-import { PROJECT_MEDIA_NAMES } from '../project-media.ts';
 
 /** What a new track of a sort is called. */
 const TRACK_NAMES: Readonly<Record<MediaSort, string>> = {
@@ -108,9 +112,13 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
     const element = draft.layout.elements.find((entry) => entry.id === id);
     return element !== undefined && elementCategory(element) !== 'overlays';
   };
-  const under = top((track) =>
-    track.clips.some(
-      (clip) => clip.kind === 'playfield' || (clip.kind === 'element' && own(clip.elementId)),
+  // Over the background and the play and what is drawn from the replay, never under the background.
+  const under = Math.max(
+    top((track) => holds(track, 'background')),
+    top((track) =>
+      track.clips.some(
+        (clip) => clip.kind === 'playfield' || (clip.kind === 'element' && own(clip.elementId)),
+      ),
     ),
   );
   return outsideGroups(list, under + 1);
@@ -138,6 +146,7 @@ function trackFor(
   const from = Math.min(...clips.map((clip) => clip.start));
   const to = Math.max(...clips.map((clip) => clipEnd(standIn(clip), rate)));
   const list: readonly AnyTrack[] = lane === 'video' ? draft.tl.video : draft.tl.audio;
+  // Like a video editor's, the search skips only locked tracks: a hidden or muted track is as good.
   const fits = (track: AnyTrack): boolean =>
     !isLocked(draft.tl, track) && freeAt(draft, track, from, to);
   const target = pointed === null ? undefined : list.find((track) => track.id === pointed);
