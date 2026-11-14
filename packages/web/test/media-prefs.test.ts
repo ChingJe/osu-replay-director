@@ -11,6 +11,7 @@ describe('the media prefs', () => {
       quality: 'balanced',
       convertSpeed: null,
       extendEndCard: true,
+      longVideo: { ask: true, remembered: 'trim', minMinutes: 15, ratio: 3 },
     });
   });
 
@@ -23,6 +24,7 @@ describe('the media prefs', () => {
         quality: 'high',
         convertSpeed: 2e6,
         extendEndCard: false,
+        longVideo: { ask: false, remembered: 'all', minMinutes: 30, ratio: 2.5 },
       }),
     ).toEqual({
       linkAboveBytes: 5,
@@ -30,6 +32,16 @@ describe('the media prefs', () => {
       quality: 'high',
       convertSpeed: 2e6,
       extendEndCard: false,
+      longVideo: { ask: false, remembered: 'all', minMinutes: 30, ratio: 2.5 },
+    });
+    // Numbers out of range and answers it does not know fall back one by one.
+    expect(
+      parseMediaPrefs({ longVideo: { ask: 'no', remembered: 'cut', minMinutes: 0, ratio: 99 } })
+        .longVideo,
+    ).toEqual(DEFAULT_MEDIA_PREFS.longVideo);
+    expect(parseMediaPrefs({ longVideo: { remembered: 'all' } }).longVideo).toEqual({
+      ...DEFAULT_MEDIA_PREFS.longVideo,
+      remembered: 'all',
     });
     expect(parseMediaPrefs({ extendEndCard: 'no' }).extendEndCard).toBe(true);
     expect(
@@ -49,6 +61,7 @@ describe('the media prefs', () => {
         quality: 'high',
         convertSpeed: 3e6,
         extendEndCard: false,
+        longVideo: { ask: false, remembered: 'all', minMinutes: 15, ratio: 3 },
       },
     } as const;
     const { portable, machine } = changedHalves(prefs);
@@ -57,6 +70,8 @@ describe('the media prefs', () => {
       sounds: 'none',
       quality: 'high',
       extendEndCard: false,
+      // Only what differs from the defaults is written, down to the field.
+      longVideo: { ask: false, remembered: 'all' },
     });
     expect(machine.media).toEqual({ convertSpeed: 3e6 });
     // Nothing is written for what is as it was.

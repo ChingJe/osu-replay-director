@@ -8,7 +8,7 @@
 
 import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
-import { MIN_CLIP_MS, applyEdit, soundPicks } from '@ord/core/edit';
+import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
 import type { MediaItem, PlaceNotes, PlaceParams, SoundPick, TimelineEdit } from '@ord/core/edit';
 import { knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
@@ -17,7 +17,12 @@ import { addCustomElement, setOption } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { VideoLayout, VideoScene } from '@ord/core';
+import { settleLength, trimmedLength } from './media/long-video.ts';
+import type { LongVideoHost } from './media/long-video.ts';
 import { MEDIA_FULL, withMedia } from './media/media-list.ts';
+
+/** What a file of the library is put on the time line as. */
+type FileItem = Exclude<MediaItem, { kind: 'project' }>;
 
 /** How long a picture lasts on the time line, ms. */
 const PICTURE_MS = 5000;
@@ -32,6 +37,8 @@ export interface PlaceOptions {
   readonly drop: { readonly track: string; readonly at: number } | null;
   /** What `placeMedia` takes. */
   readonly params: PlaceParams;
+  /** How a long video is asked about. */
+  readonly long: LongVideoHost;
 }
 
 /** What putting a file on the time line came to. */
@@ -42,9 +49,10 @@ export type PlaceResult =
       readonly label: string;
       readonly notes: PlaceNotes;
     }
-  | { readonly ok: false; readonly problem: string };
+  /** `problem`: why it was not placed; null when the user cancelled (nothing to tell). */
+  | { readonly ok: false; readonly problem: string | null };
 
-const refuse = (problem: string): PlaceResult => ({ ok: false, problem });
+const refuse = (problem: string | null): PlaceResult => ({ ok: false, problem });
 
 /** `sha256` as the media list names it. */
 function referenceOf(asset: Readonly<AssetInfo>): AssetRef {
@@ -75,7 +83,7 @@ async function itemOf(
   layout: Readonly<VideoLayout>,
   scene: VideoScene,
   frameMs: number,
-): Promise<{ item: MediaItem; layout: VideoLayout; element: string | null } | string> {
+): Promise<{ item: FileItem; layout: VideoLayout; element: string | null } | string> {
   if ((SOUND_TYPES as readonly string[]).includes(asset.type)) {
     // The length is known by now (the header's, or the decoder's); 10 s only for a file with none.
     if (!mediaLengths().has(asset.sha256) && asset.type !== 'm4a') {
@@ -120,6 +128,32 @@ async function itemOf(
 }
 
 /**
+ * The item as it is placed: a long file may be cut where the video ends, or placed whole, as the
+ * user answers (or has said they want without asking); null when they cancelled.
+ */
+async function settleLong(
+  state: StudioState,
+  name: string,
+  item: FileItem,
+  options: PlaceOptions,
+): Promise<FileItem | null> {
+  const { frameMs } = state.editContext();
+  const at = Math.max(0, Math.round((options.drop?.at ?? options.playhead) / frameMs) * frameMs);
+  const end = timelineEnd(state.committed.timeline);
+  const choice = await settleLength(options.long, {
+    name,
+    length: item.duration,
+    at,
+    end,
+    frameMs,
+  });
+  if (choice === 'cancel') return null;
+  if (choice === 'whole') return item;
+  // `settleLength` gave `trim` only when there is room for a clip.
+  return { ...item, duration: trimmedLength(at, end, frameMs)! };
+}
+
+/**
  * Puts the file `sha256` of the library on the time line from the playhead (or where it was
  * dropped) as one step of the history: its element (for a picture or video), its clips and its
  * place in the project's media list. A sound file whose length the library could not tell from its
@@ -139,13 +173,16 @@ export async function placeFile(
     state.editContext().frameMs,
   );
   if (typeof made === 'string') return refuse(made);
+  // A long file may be asked about, which takes as long as the user does.
+  const long = await settleLong(state, asset.name, made.item, options);
+  if (long === null) return refuse(null);
   // The project is read after the waits above: it may have changed meanwhile.
   const base = state.committed;
   const media = withMedia(base.media, [referenceOf(asset)]);
   if (media === null) return refuse(MEDIA_FULL);
   const edit: TimelineEdit = {
     op: 'placeMedia',
-    item: made.item,
+    item: long,
     at: Math.max(0, options.drop?.at ?? options.playhead),
     track: options.drop?.track ?? null,
     params: options.params,
@@ -155,8 +192,8 @@ export async function placeFile(
   if (!result.ok) return refuse(result.reason);
   const notes = result.notes!;
   // The sound of a video that has no audio track to be on is not mixed in: the element is muted.
-  if (made.item.kind === 'element' && made.item.sounds.length > 0 && notes.soundClips === 0) {
-    layout = setOption(layout, made.item.elementId, 'audio', 'muted');
+  if (long.kind === 'element' && long.sounds.length > 0 && notes.soundClips === 0) {
+    layout = setOption(layout, long.elementId, 'audio', 'muted');
   }
   state.commit(
     { ...(made.element === null ? {} : { layout }), timeline: result.timeline, media },

@@ -17,6 +17,7 @@ import { icon } from '../ui/icons.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
+import { longVideoHost } from './media/long-video-dialog.ts';
 import { MediaTab } from './media/media-tab.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LayoutsTab } from './layouts-tab.ts';
@@ -150,6 +151,10 @@ export class LibraryPanel {
         drop: null,
         params: projectMediaParams(this.config.state, this.config.prefs()),
         fit: () => this.config.fitTimeline(),
+        long: longVideoHost(
+          () => this.config.media.prefs(),
+          (media) => this.config.media.setPrefs(media),
+        ),
       },
       (problem) => this.config.toast(problem, 'error'),
     );

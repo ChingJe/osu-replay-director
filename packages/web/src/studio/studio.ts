@@ -28,6 +28,7 @@ import type { StudioPlayhead } from './studio-playhead.ts';
 import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
 import type { PlanSource } from './plan-source.ts';
 import { addAndReport } from './library-add.ts';
+import { longVideoHost } from './media/long-video-dialog.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import type { LibraryPanel } from './library-panel.ts';
@@ -367,6 +368,10 @@ export class Studio {
         drop,
         params: projectMediaParams(this.config.state, this.config.prefs()),
         fit: () => this.timeline.zoom('fit'),
+        long: longVideoHost(
+          () => this.config.prefs().media,
+          (media) => this.config.setMediaPrefs(media),
+        ),
       },
       (problem) => this.config.toast(problem, 'error'),
     );

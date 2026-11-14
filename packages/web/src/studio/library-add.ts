@@ -22,6 +22,7 @@ import {
   elementName,
 } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
+import type { LongVideoHost } from './media/long-video.ts';
 import { placeFile } from './place-file.ts';
 import { showPlacedNotice } from './place-notice.ts';
 import { showToast } from '../ui/toast.ts';
@@ -117,6 +118,8 @@ export interface AddOptions {
   readonly params: PlaceParams;
   /** Zooms the timeline to show the whole video (a button of the notice). */
   readonly fit: () => void;
+  /** How a long video is asked about. */
+  readonly long: LongVideoHost;
 }
 
 /**
@@ -160,7 +163,7 @@ async function keepCardLength(
       ...options,
       params: { ...options.params, extendEndCard: false },
     });
-    if (!again.ok) showToast(again.problem, 'error');
+    if (!again.ok && again.problem !== null) showToast(again.problem, 'error');
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), 'error');
   }

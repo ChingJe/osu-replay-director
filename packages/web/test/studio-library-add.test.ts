@@ -5,6 +5,7 @@
 import { defaultLayout } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_MEDIA_PREFS } from '../src/prefs/media-prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -57,6 +58,12 @@ const OPTIONS = {
   drop: null,
   params: PARAMS,
   fit: () => {},
+  // Nothing in these tests is long: a question would be a failure.
+  long: {
+    prefs: () => DEFAULT_MEDIA_PREFS.longVideo,
+    ask: () => Promise.reject(new Error('A long video was asked about')),
+    remember: () => {},
+  },
 } as const;
 
 describe('adding a library item and reporting what goes wrong', () => {
