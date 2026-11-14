@@ -357,6 +357,24 @@ export function audioCodecControl(ctx: SettingsContext): HTMLElement {
   }).element;
 }
 
+/** What the intro cards of a new project play under them: nothing, or the song from its preview point. */
+export function introMusicControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<'none' | 'preview'>({
+    label: 'Music under the intro cards',
+    name: 'intro-music',
+    options: [
+      { value: 'none', label: 'None' },
+      { value: 'preview', label: 'Song preview' },
+    ],
+    value: exportPrefs(ctx).timeline.intro.music,
+    onChange: (music) => {
+      const current = exportPrefs(ctx);
+      const timeline = { ...current.timeline, intro: { ...current.timeline.intro, music } };
+      ctx.update({ export: { ...current, timeline } });
+    },
+  }).element;
+}
+
 export function loudnessControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'New projects: to -14 LUFS',

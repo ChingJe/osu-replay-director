@@ -250,6 +250,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['audio', 'codec', 'opus', 'aac', 'bitrate'],
   ),
   topic(
+    'settings-intro-music',
+    'Music under the intro cards',
+    [
+      'What a new project plays under its player card and beatmap card: nothing (the default), or the beatmap’s song from its preview point, carried on from one card to the next.',
+      'This is what a new project starts with. In any project the song is a clip of its own: add it, or take it out, from Media › Project in the studio.',
+    ],
+    ['music', 'song', 'preview', 'intro', 'cards'],
+  ),
+  topic(
     'settings-loudness',
     'Loudness normalisation',
     [

@@ -72,12 +72,8 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Failure',
       `${rules.failure.style} effect ${formatLength(rules.failure.effectMs)}, then the results`,
     ),
-    infoRow(
-      'Music',
-      `${rules.intro.music === 'preview' ? 'preview under the cards' : 'none under the cards'}, ${rules.outro.music === 'continue' ? 'plays on under the results of a passed play' : 'stops at the results'}`,
-    ),
     note(
-      'Select a clip, a group or a track to change them. The cards, the failure and the music are clips on the timeline.',
+      'Select a clip, a group or a track to change them. The cards, the failure and the music are clips on the timeline; add them back from Media › Project.',
     ),
     section('In and Out'),
     infoRow('In', marks.in === null ? 'not set' : formatTenths(marks.in)),

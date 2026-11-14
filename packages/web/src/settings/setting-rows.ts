@@ -463,6 +463,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'intro-music',
+    category: 'video',
+    group: 'Cards',
+    label: 'Music under the intro cards',
+    description:
+      'New projects only. In any project you can add or remove the song from Media › Project.',
+    keywords: 'song preview music intro cards player beatmap',
+    help: 'settings-intro-music',
+  },
+  {
     id: 'audio-codec',
     category: 'video',
     group: 'Audio',
