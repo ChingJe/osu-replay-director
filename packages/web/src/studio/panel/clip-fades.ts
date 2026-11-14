@@ -68,7 +68,13 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const found = linkedClips(ctx, clipId);
   if (found === null) return [];
   const { state } = ctx;
-  const { link, partners } = found;
+  const { link } = found;
+  // A picture's fades follow its sounds, never another picture (a card's background): those are not named.
+  const own = clipPlaces(ctx.state.timeline).get(clipId);
+  const partners = found.partners.filter(
+    (partner) => !(own?.kind === 'video' && partner.kind === 'video'),
+  );
+  if (partners.length === 0) return [];
   const name =
     partners.length === 1
       ? `‘${clipName(partners[0]!.clip, ctx.elements)}’`

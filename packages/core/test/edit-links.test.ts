@@ -110,11 +110,32 @@ describe('fadeLinkOf', () => {
   });
 
   it('names every member that starts and ends with the clip, and only those', () => {
-    // g, e, ga and m cover 2000–6000 ms; q is at 7000–8000.
-    expect(of(many(), 'e')).toEqual({ kind: 'partner', clips: ['g', 'ga', 'm'], link: 'l1' });
+    // g, e, ga and m cover 2000–6000 ms; q is at 7000–8000. A picture's fade reaches the sounds
+    // only, so e does not name the picture g.
+    expect(of(many(), 'e')).toEqual({ kind: 'partner', clips: ['ga', 'm'], link: 'l1' });
     expect(of(many(), 'm')).toEqual({ kind: 'partner', clips: ['e', 'g', 'ga'], link: 'l1' });
     // q covers other time: nothing starts and ends with it.
     expect(of(many(), 'q')).toEqual({ kind: 'apart', clips: [], link: 'l1' });
+  });
+
+  it('never names a picture for a picture, and is null for a picture whose link holds no sound', () => {
+    const pictures = timeline({
+      video: [
+        videoTrack('v', [element('e', 'custom-text', 0, 4000)]),
+        videoTrack('w', [element('f', 'custom-text', 0, 4000)]),
+      ],
+      links: [{ id: 'l', clips: ['e', 'f'], fadesLinked: true }],
+    });
+    expect(of(pictures, 'e')).toBe(null);
+    expect(of(pictures, 'f')).toBe(null);
+    // With a sound beside them each picture follows the sound, and the sound both pictures.
+    const withSound = timeline({
+      video: pictures.video,
+      audio: [audioTrack('a', [media('m', 0, 4000)])],
+      links: [{ id: 'l', clips: ['e', 'f', 'm'], fadesLinked: true }],
+    });
+    expect(of(withSound, 'e')).toEqual({ kind: 'partner', clips: ['m'], link: 'l' });
+    expect(of(withSound, 'm')).toEqual({ kind: 'partner', clips: ['e', 'f'], link: 'l' });
   });
 
   it('is apart when no member starts or ends with the clip (half a frame is level)', () => {

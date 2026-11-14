@@ -79,7 +79,10 @@ export function levelPartners(
  * other member starts and ends together with it (within half a frame): setting the clip's fade
  * sets that member's (the `clips`). `apart`: the link's fades are linked but no member covers the
  * same time, so the clip's fades are its own for now. Null: the clip is in no link, or its link's
- * fades are not linked.
+ * fades are not linked, or the clip is a picture and the link holds no sound to follow.
+ *
+ * Fades follow between a picture and its sounds, never from one picture to another: a card linked
+ * to the background under it does not change that background's fade.
  */
 export type FadeLink = { kind: 'partner' | 'apart'; clips: string[]; link: string };
 
@@ -91,15 +94,24 @@ export function fadeLinkOf(
   places: ReadonlyMap<string, ClipPlace>,
 ): FadeLink | null {
   const link = linkOf(timeline, clipId);
-  const own = places.get(clipId)?.clip;
+  const placeOwn = places.get(clipId);
+  const own = placeOwn?.clip;
   if (link === undefined || !link.fadesLinked || own === undefined) return null;
   const rate = timeline.clockRate;
   const half = frameMs / 2;
-  const clips = link.clips.filter((id) => {
-    const other = places.get(id)?.clip;
+  // A picture's fade is followed by the sounds of the link only.
+  const followers = link.clips.filter((id) => {
+    const other = places.get(id);
     return (
       id !== clipId &&
       other !== undefined &&
+      !(placeOwn?.kind === 'video' && other.kind === 'video')
+    );
+  });
+  if (followers.length === 0) return null;
+  const clips = followers.filter((id) => {
+    const other = places.get(id)!.clip;
+    return (
       Math.abs(own.start - other.start) < half &&
       Math.abs(clipEnd(own, rate) - clipEnd(other, rate)) < half
     );
