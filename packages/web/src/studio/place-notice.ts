@@ -17,8 +17,9 @@ export function placedMessage(
   notes: PlaceNotes,
   audioTrackLimit: number,
   longerTo: number | null,
+  how: readonly string[] = [],
 ): { text: string; kind: ToastKind } | null {
-  const parts: string[] = [];
+  const parts: string[] = [...how];
   let kind: ToastKind = 'info';
   if (longerTo !== null) parts.push(`the video is now ${formatSeconds(longerTo)} long`);
   if (notes.trimmedAtMax) {
@@ -44,14 +45,20 @@ export function showPlacedNotice(
   audioTrackLimit: number,
   longerTo: number | null,
   fit: () => void,
+  /** For files dropped from the desktop: how they were brought in ("linked"), and the Undo that takes the placing back. */
+  dropped?: { how: readonly string[]; undo(): void },
 ): void {
-  const message = placedMessage(name, notes, audioTrackLimit, longerTo);
+  const message = placedMessage(name, notes, audioTrackLimit, longerTo, dropped?.how);
   if (message === null) return;
+  const actions = [
+    ...(dropped === undefined ? [] : [{ label: 'Undo', run: dropped.undo }]),
+    ...(longerTo === null ? [] : [{ label: 'Fit', run: fit }]),
+  ];
   showToast(message.text, message.kind, {
     // Long enough to read it and press a button; at the bottom of the page, where the message wraps
     // (the top bar's slot has no room for it).
     durationMs: 8000,
     inPage: true,
-    ...(longerTo === null ? {} : { actions: [{ label: 'Fit', run: fit }] }),
+    ...(actions.length === 0 ? {} : { actions }),
   });
 }

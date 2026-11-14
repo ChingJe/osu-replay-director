@@ -6,7 +6,9 @@
  */
 
 import { MAX_ASSETS } from '@ord/core';
-import type { AssetRef } from '@ord/core';
+import type { AssetInfo, AssetRef } from '@ord/core';
+import type { StudioState } from '../../project/studio-state.ts';
+import type { ToastKind } from '../../messages.ts';
 
 /**
  * `media` with `added` after it (a file it has already stays where it is); null when the list
@@ -33,3 +35,21 @@ export function withoutMedia(media: readonly AssetRef[], sha256: string): AssetR
 
 /** What is said when a file does not fit in the list. */
 export const MEDIA_FULL = `A project lists at most ${MAX_ASSETS} files.`;
+
+/** Puts a file the library just got in the project's media list, as one step; `toast` tells when the list is full. */
+export function putInProject(
+  state: StudioState,
+  asset: Readonly<AssetInfo>,
+  toast: (message: string, kind?: ToastKind) => void,
+): void {
+  const base = state.committed;
+  const media = withMedia(base.media, [
+    { sha256: asset.sha256, type: asset.type, name: asset.name },
+  ]);
+  if (media === null) {
+    toast(MEDIA_FULL, 'error');
+    return;
+  }
+  if (media.length === base.media.length) return;
+  state.commit({ media }, `Add ${asset.name} to the project`, false);
+}

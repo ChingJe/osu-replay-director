@@ -8,7 +8,7 @@
  * linked or converted; what arrives is put in the project's media list.
  */
 
-import type { AssetInfo, AssetRef } from '@ord/core';
+import type { AssetRef } from '@ord/core';
 import {
   assetName,
   hasAsset,
@@ -28,7 +28,7 @@ import { addFiles } from './import/add-files.ts';
 import { cancelImport, onImportsChanged, runningImports } from './import/import-jobs.ts';
 import type { ImportJob } from './import/import-jobs.ts';
 import { copyIntoLibrary, relink, removeLink, showFile, useChangedFile } from './media-links.ts';
-import { MEDIA_FULL, withMedia } from './media-list.ts';
+import { putInProject } from './media-list.ts';
 import { isBeingAdded } from '../library-add.ts';
 import type { LibraryItem } from '../library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
@@ -175,7 +175,10 @@ export class MediaTab {
         prefs: () => this.config.prefs(),
         toast: (message, kind) => this.config.toast(message, kind),
         openSettings: () => this.config.openSettings('video'),
-        addToProject: (asset) => this.putInProject(asset),
+        addToProject: (asset) =>
+          putInProject(this.config.state, asset, (message, kind) =>
+            this.config.toast(message, kind),
+          ),
         convertSpeed: (speed) =>
           this.config.setPrefs({ ...this.config.prefs(), convertSpeed: speed }),
       }).finally(() => {
@@ -183,20 +186,6 @@ export class MediaTab {
       });
     });
     return button;
-  }
-
-  /** Puts a file the library just got in the project's media list, as one step. */
-  private putInProject(asset: AssetInfo): void {
-    const base = this.config.state.committed;
-    const media = withMedia(base.media, [
-      { sha256: asset.sha256, type: asset.type, name: asset.name },
-    ]);
-    if (media === null) {
-      this.config.toast(MEDIA_FULL, 'error');
-      return;
-    }
-    if (media.length === base.media.length) return;
-    this.config.state.commit({ media }, `Add ${asset.name} to the project`, false);
   }
 
   /** The button that opens the library's files to put some in the project. */
