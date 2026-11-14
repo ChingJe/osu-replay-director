@@ -4,7 +4,9 @@
 // nothing of what is made for the first time. The same 10 s are played over the cut in a project
 // of 22 minutes and in one of 40 seconds, with the export's motion blur on, and the longest stop
 // of the page and the frames skipped are compared (the software renderer of the run makes every
-// frame slow; the long play must not be worse than the short one).
+// frame slow; the long play must not be worse than the short one). The frames skipped are read
+// against each play's own run-up to the cut: a loaded run skips a large share of its frames
+// everywhere, so only what the cut adds to a play says anything, and that is what is compared.
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +28,13 @@ const LEAD_MS = 12_000;
 // the long play may be well above the short one before it is worse than it.
 const RATIO = 2;
 const MARGIN_MS = 100;
+/**
+ * How many more frames per second the cut may add to the long play than to the short one: the
+ * count of a second varies by a few frames from one second of a loaded run to the next.
+ */
+const EXTRA_DROPPED = 10;
+/** How long the windows are in which the frames skipped before and across the cut are counted, ms. */
+const WINDOW_MS = 4500;
 
 /** The user's settings: motion blur on, eight frames of it. */
 async function blurOn(app: LaunchedApp): Promise<void> {
@@ -49,9 +58,13 @@ interface Cut {
   /** The longest stop of the page before the cut, and across it, ms. */
   readonly before: number;
   readonly across: number;
-  /** The most frames skipped in a second before the cut and across it. */
+  /**
+   * The most frames skipped in a second in a window before the cut and in one across it (of the
+   * same length), and what the cut adds: how much more the second is than before it.
+   */
   readonly droppedBefore: number;
   readonly droppedAcross: number;
+  readonly droppedAdded: number;
 }
 
 /** Opens a project whose play ends at `lastMs`, and plays the last seconds before its results card. */
@@ -104,11 +117,14 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
           .filter((entry) => entry.at >= low && entry.at < high)
           .map((entry) => entry.count),
       );
+    const droppedBefore = most(cut - 2500 - WINDOW_MS, cut - 2500);
+    const droppedAcross = most(cut - 2000, cut - 2000 + WINDOW_MS);
     return {
       before: worst(from + 1500, cut - 2500),
       across: worst(cut - 2000, cut + 2500),
-      droppedBefore: most(from + 1500, cut - 2500),
-      droppedAcross: most(cut - 2000, cut + 2500),
+      droppedBefore,
+      droppedAcross,
+      droppedAdded: droppedAcross - droppedBefore,
     };
   } finally {
     await launched.close();
@@ -134,12 +150,12 @@ describe('the cut into the results card', () => {
     const short = await playOverTheCut(DEFAULT_MAP_MS);
     const long = await playOverTheCut(LONG_MS);
     await note(
-      `40 s play: longest stop before the cut ${short.before.toFixed(0)} ms, across it ${short.across.toFixed(0)} ms; frames skipped per second before ${short.droppedBefore}, across ${short.droppedAcross}`,
+      `40 s play: longest stop before the cut ${short.before.toFixed(0)} ms, across it ${short.across.toFixed(0)} ms; frames skipped per second before ${short.droppedBefore}, across ${short.droppedAcross} (adds ${short.droppedAdded})`,
     );
     await note(
-      `22 min play: longest stop before the cut ${long.before.toFixed(0)} ms, across it ${long.across.toFixed(0)} ms; frames skipped per second before ${long.droppedBefore}, across ${long.droppedAcross}`,
+      `22 min play: longest stop before the cut ${long.before.toFixed(0)} ms, across it ${long.across.toFixed(0)} ms; frames skipped per second before ${long.droppedBefore}, across ${long.droppedAcross} (adds ${long.droppedAdded})`,
     );
     expect(long.across).toBeLessThanOrEqual(short.across * RATIO + MARGIN_MS);
-    expect(long.droppedAcross).toBeLessThanOrEqual(short.droppedAcross + 10);
+    expect(long.droppedAdded).toBeLessThanOrEqual(short.droppedAdded + EXTRA_DROPPED);
   }, 1_800_000);
 });
