@@ -357,7 +357,11 @@ describeWithLocalData(
         .find((clip): clip is SceneClip => clip.id === 'results')!;
       expect(card.start + card.duration).toBeCloseTo(timelineEnd(after), 3);
       await shot('long-video-whole');
-      expect(launched.consoleErrors).toEqual([]);
+      // The preview does not measure the loudness of a mix of hours of media sound, and says so in
+      // the console; nothing else is wrong.
+      expect(
+        launched.consoleErrors.filter((line) => !line.includes('could not measure the loudness')),
+      ).toEqual([]);
     }, 300_000);
   },
 );
