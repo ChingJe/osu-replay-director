@@ -203,12 +203,12 @@ function soundArgs(
   facts: MediaFacts,
   sounds: SoundChoice,
   tools: FfmpegMediaSupport,
-): { maps: string[]; graph: string[]; any: boolean; mono: number[] } {
+): { maps: string[]; graph: string[]; any: boolean; mono: number[]; held: SoundChoice } {
   const count = Math.min(facts.sounds.length, MEDIA_LIMITS.soundTracks);
   const known = facts.kind !== 'other';
   const picked = sounds.tracks.filter((track) => track < count);
   if (sounds.tracks.length === 0 || (picked.length === 0 && known))
-    return { maps: [], graph: [], any: false, mono: [] };
+    return { maps: [], graph: [], any: false, mono: [], held: { tracks: [], mix: false } };
   if (sounds.mix && tools.filters.amix && picked.length > 1) {
     const inputs = picked.map(
       (track) => `[0:a:${track}]aresample=48000,aformat=channel_layouts=stereo[s${track}]`,
@@ -220,16 +220,49 @@ function soundArgs(
       graph: ['-filter_complex', graph],
       any: true,
       mono: [],
+      // One stream holds the mix.
+      held: { tracks: [0], mix: false },
     };
   }
   // Each picked track as its own stream (a mixed choice of one track is that track).
-  if (!known) return { maps: ['-map', '0:a?'], graph: [], any: true, mono: [] };
+  if (!known) {
+    return {
+      maps: ['-map', '0:a?'],
+      graph: [],
+      any: true,
+      mono: [],
+      held: { tracks: numbersBelow(count), mix: false },
+    };
+  }
   return {
     maps: picked.flatMap((track) => ['-map', `0:a:${track}`]),
     graph: [],
     any: picked.length > 0,
     mono: monoOf(facts, picked),
+    // The streams of the output are numbered from 0 whatever the tracks of the input were.
+    held: { tracks: numbersBelow(picked.length), mix: false },
   };
+}
+
+function numbersBelow(count: number): number[] {
+  return Array.from({ length: count }, (_, index) => index);
+}
+
+/** A sound-only conversion keeps every track when none were picked. */
+function soundOnlyChoice(sounds: SoundChoice): SoundChoice {
+  return sounds.tracks.length === 0
+    ? { tracks: numbersBelow(MEDIA_LIMITS.soundTracks), mix: false }
+    : sounds;
+}
+
+/**
+ * The sound the file a conversion writes really holds, in that file's own numbering: the kept
+ * tracks renumbered from 0, one stream for a mix, and what the build without `amix` falls back to.
+ */
+export function convertedSounds(request: ConvertRequest): SoundChoice {
+  const { facts, options, tools } = request;
+  const chosen = convertedKind(facts) === 'm4a' ? soundOnlyChoice(options.sounds) : options.sounds;
+  return soundArgs(facts, chosen, tools).held;
 }
 
 /** Which output streams (by their place) are made of a mono track: they take a lower bitrate. */
@@ -262,13 +295,7 @@ function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
   const sound = soundArgs(
     facts,
-    // A sound-only conversion keeps every track when none were picked.
-    options.sounds.tracks.length === 0
-      ? {
-          tracks: Array.from({ length: MEDIA_LIMITS.soundTracks }, (_, index) => index),
-          mix: false,
-        }
-      : options.sounds,
+    soundOnlyChoice(options.sounds),
     tools,
   );
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);

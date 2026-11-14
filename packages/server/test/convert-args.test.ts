@@ -4,6 +4,7 @@ import {
   constantFrameRate,
   convertArguments,
   convertedKind,
+  convertedSounds,
   hasFpsMode,
   convertedSize,
   pictureFit,
@@ -469,5 +470,58 @@ describe('the sound bitrate and the frame rate option', () => {
     expect(after(old, '-vsync')).toBe('passthrough');
     expect(old).not.toContain('-fps_mode');
     expect(after(convertArguments(request()), '-fps_mode')).toBe('passthrough');
+  });
+});
+
+describe('the sound a converted file holds', () => {
+  const three = facts({ sounds: [sound(0), sound(1), sound(2)] });
+  const held = (
+    sounds: ConvertRequest['options']['sounds'],
+    over: Partial<ConvertRequest> = {},
+  ) =>
+    convertedSounds(
+      request({
+        facts: three,
+        options: { quality: 'balanced', size: 'full', sounds },
+        ...over,
+      }),
+    );
+
+  it('numbers a kept subset from 0, in the order of the -map options', () => {
+    expect(held({ tracks: [1, 2], mix: false })).toEqual({ tracks: [0, 1], mix: false });
+    expect(held({ tracks: [2], mix: false })).toEqual({ tracks: [0], mix: false });
+    const args = convertArguments(
+      request({
+        facts: three,
+        options: { quality: 'balanced', size: 'full', sounds: { tracks: [1, 2], mix: false } },
+      }),
+    );
+    expect(args.filter((arg) => /^0:a:/.test(arg))).toEqual(['0:a:1', '0:a:2']);
+  });
+
+  it('makes a mix one stream', () => {
+    expect(held({ tracks: [0, 2], mix: true })).toEqual({ tracks: [0], mix: false });
+  });
+
+  it('follows the fallback of a build without amix: the tracks stay apart', () => {
+    const noMix = { ...ALL_TOOLS, filters: { ...ALL_TOOLS.filters, amix: false } };
+    expect(held({ tracks: [1, 2], mix: true }, { tools: noMix })).toEqual({
+      tracks: [0, 1],
+      mix: false,
+    });
+  });
+
+  it('holds no sound when none were picked, and every track of a sound file converted with none picked', () => {
+    expect(held({ tracks: [], mix: false })).toEqual({ tracks: [], mix: false });
+    const wav = facts({
+      kind: 'audio',
+      container: 'wav',
+      video: null,
+      sounds: [sound(0), sound(1)],
+    });
+    expect(held({ tracks: [], mix: false }, { facts: wav })).toEqual({
+      tracks: [0, 1],
+      mix: false,
+    });
   });
 });

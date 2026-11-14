@@ -33,7 +33,7 @@ import { TEMPORARY_PREFIX } from '../assets/asset-files.ts';
 import { untilAborted } from '../assets/file-io.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { requireSpace } from './disk-space.ts';
-import { convertArguments, convertedKind } from './convert-args.ts';
+import { convertArguments, convertedKind, convertedSounds } from './convert-args.ts';
 import type { ConversionEncoder } from './convert-args.ts';
 import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
@@ -384,7 +384,7 @@ export class ImportJobs {
       folder,
       `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}.${kind}`,
     );
-    const args = convertArguments({
+    const converting = {
       facts,
       input: request.file,
       output,
@@ -392,7 +392,8 @@ export class ImportJobs {
       tools: info.media,
       encoder,
       version: info.version,
-    });
+    };
+    const args = convertArguments(converting);
     const executable = this.#options.runner?.executable ?? info.path;
     // The time it takes counts from when the conversion starts, not from when it was asked for (it may wait for another).
     let started = Date.now();
@@ -424,7 +425,7 @@ export class ImportJobs {
     await assets.links.recordFile(added.sha256, {
       origin: path.basename(request.file),
       converted: work.label,
-      sounds: request.sounds,
+      sounds: convertedSounds(converting),
       source,
     });
     const asset = await assets.info(added.sha256);
