@@ -26,6 +26,9 @@ const THUMBNAIL_HEIGHT = 108;
 /** How far into a video its thumbnail is taken at most, ms (past a black start, and not far in a long recording). */
 const THUMBNAIL_AT_MAX = 20_000;
 
+/** How long one thumbnail may take, ms: a video that stalls its decoder gives up, and the ones after it are made. */
+const THUMBNAIL_TIMEOUT = 10_000;
+
 /** Thumbnails already made, by file: the picture of the key frame about a third of the way in. */
 const thumbnails = new Map<string, Promise<HTMLCanvasElement | null>>();
 
@@ -40,23 +43,49 @@ function thumbnailOf(sha256: string): Promise<HTMLCanvasElement | null> {
   let pending = thumbnails.get(sha256);
   if (pending === undefined) {
     const make = async (): Promise<HTMLCanvasElement | null> => {
-      const frames = await SourceFrames.open(sha256);
-      if (typeof frames === 'string') return null;
+      const timer = new AbortController();
+      const limit = timer.signal;
+      const clock = setTimeout(
+        () => timer.abort(new Error('The thumbnail took too long.')),
+        THUMBNAIL_TIMEOUT,
+      );
+      let frames: SourceFrames | null = null;
+      // The opening and the decode both end when the time is up (the decode is also aborted).
+      const timedOut = new Promise<never>((_, reject) =>
+        limit.addEventListener('abort', () => reject(limit.reason), { once: true }),
+      );
+      timedOut.catch(() => undefined);
       try {
-        const frame = await frames.keyFrameAt(
-          Math.min(frames.durationMs * 0.3, THUMBNAIL_AT_MAX),
-          THUMBNAIL_HEIGHT,
-        );
-        const canvas = document.createElement('canvas');
-        paintFrame(canvas, frame);
-        return canvas;
+        const work = (async () => {
+          const opened = await SourceFrames.open(sha256);
+          if (typeof opened === 'string') return null;
+          frames = opened;
+          // The time ran out while it was opening: nobody waits for it.
+          if (limit.aborted) return null;
+          const frame = await opened.keyFrameAt(
+            Math.min(opened.durationMs * 0.3, THUMBNAIL_AT_MAX),
+            THUMBNAIL_HEIGHT,
+            { signal: limit },
+          );
+          const canvas = document.createElement('canvas');
+          paintFrame(canvas, frame);
+          return canvas;
+        })();
+        work.catch(() => undefined);
+        return await Promise.race([work, timedOut]);
       } finally {
-        frames.close();
+        clearTimeout(clock);
+        (frames as SourceFrames | null)?.close();
       }
     };
-    pending = queue.then(make).catch(() => null);
-    queue = pending;
-    thumbnails.set(sha256, pending);
+    const own: Promise<HTMLCanvasElement | null> = queue.then(make).catch(() => {
+      // A failure is not kept: the next request for this video tries again.
+      if (thumbnails.get(sha256) === own) thumbnails.delete(sha256);
+      return null;
+    });
+    pending = own;
+    queue = own;
+    thumbnails.set(sha256, own);
   }
   return pending;
 }
