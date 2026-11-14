@@ -70,11 +70,10 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
       typeof convertSpeed === 'number' && Number.isFinite(convertSpeed) && convertSpeed > 0
         ? convertSpeed
         : null,
+    // Out of range it is taken at the nearest end, as the settings row does; not a number: the default.
     pictureSeconds:
-      typeof pictureSeconds === 'number' &&
-      pictureSeconds >= PICTURE_SECONDS_LIMITS.min &&
-      pictureSeconds <= PICTURE_SECONDS_LIMITS.max
-        ? pictureSeconds
+      typeof pictureSeconds === 'number' && !Number.isNaN(pictureSeconds)
+        ? Math.min(PICTURE_SECONDS_LIMITS.max, Math.max(PICTURE_SECONDS_LIMITS.min, pictureSeconds))
         : DEFAULT_MEDIA_PREFS.pictureSeconds,
   };
 }

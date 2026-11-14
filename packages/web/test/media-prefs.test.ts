@@ -31,9 +31,19 @@ describe('the media prefs', () => {
       convertSpeed: 2e6,
       pictureSeconds: 12.5,
     });
-    // A picture lasts 1 to 600 seconds; anything else is the default.
-    for (const bad of [0, 0.5, 601, -3, '5', null, Number.NaN]) {
-      expect(parseMediaPrefs({ pictureSeconds: bad }).pictureSeconds, String(bad)).toBe(5);
+    // A picture lasts 1 to 600 seconds: out of range is taken at the nearest end (as the settings
+    // row does), what is no number is the default.
+    for (const [stored, kept] of [
+      [0, 1],
+      [0.5, 1],
+      [601, 600],
+      [-3, 1],
+      [Number.POSITIVE_INFINITY, 600],
+      ['5', 5],
+      [null, 5],
+      [Number.NaN, 5],
+    ] as const) {
+      expect(parseMediaPrefs({ pictureSeconds: stored }).pictureSeconds, String(stored)).toBe(kept);
     }
     expect(parseMediaPrefs({ pictureSeconds: 1 }).pictureSeconds).toBe(1);
     expect(parseMediaPrefs({ pictureSeconds: 600 }).pictureSeconds).toBe(600);
