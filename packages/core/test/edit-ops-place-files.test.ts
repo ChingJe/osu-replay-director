@@ -445,6 +445,23 @@ describe('placeMedia: a sound file', () => {
     expect(result.timeline.links).toHaveLength(base.links.length + 1);
   });
 
+  it('does not go on a locked sound track it was dropped on, and says so', () => {
+    const base = project();
+    const first = placed(base, sound(5000), 0);
+    const track = added(base, first.timeline)[0]!.track.id;
+    const locked = structuredClone(first.timeline);
+    locked.audio.find((entry) => entry.id === track)!.locked = true;
+    const result = placed(locked, sound(5000), 9000, track);
+    expect(added(locked, result.timeline)[0]!.track.id).not.toBe(track);
+    expect(result.notes!.pointedBusy).toBe(true);
+  });
+
+  it('does not go on a picture track it was dropped on, and says so', () => {
+    const result = placed(project(), sound(5000), 3000, 'playfield');
+    expect(result.notes!.pointedBusy).toBe(true);
+    expect(added(project(), result.timeline)[0]!.track.kind).toBe('audio');
+  });
+
   it('is refused when it has no sound track to play', () => {
     expect(refused(project(), sound(5000, []), 0)).toMatch(/no sound track/);
   });

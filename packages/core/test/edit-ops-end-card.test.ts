@@ -189,6 +189,27 @@ describe('placeMedia: the card that ends the video follows', () => {
     expect(timelineEnd(result.timeline)).toBe(E + 6000);
   });
 
+  it('lengthens the card that ends the video, whichever card it is', () => {
+    // A time line that is only the intro: it ends on the beatmap card.
+    const intro = structuredClone(base);
+    const cards = intro.video.find((track) => track.id === 'cards')!;
+    cards.clips = cards.clips.filter((c) => c.id === 'beatmap-card');
+    cards.transitions = [];
+    intro.video = [cards];
+    intro.audio = [];
+    intro.groups = [];
+    intro.links = [];
+    const last = timelineEnd(intro);
+    expect(end(intro, 'beatmap-card')).toBe(last);
+    const result = place(intro, picture(5000), last + 1000);
+    expect(result.notes!.cardExtended).toEqual({
+      scene: 'beatmapCard',
+      from: last,
+      to: last + 6000,
+    });
+    expect(end(result.timeline, 'beatmap-card')).toBe(last + 6000);
+  });
+
   it('lengthens a card up to the longest video', () => {
     expect(SCENE_CLIP_LIMITS.max).toBe(MAX_VIDEO_MS);
     const result = place(base, picture(60_000), MAX_VIDEO_MS - 30_000);
