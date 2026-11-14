@@ -149,6 +149,7 @@ export class LibraryPanel {
         playhead: this.config.playhead(),
         drop: null,
         params: projectMediaParams(this.config.state, this.config.prefs()),
+        pictureMs: this.config.prefs().media.pictureSeconds * 1000,
         fit: () => this.config.fitTimeline(),
       },
       (problem) => this.config.toast(problem, 'error'),

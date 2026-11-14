@@ -10,6 +10,7 @@ describe('the media prefs', () => {
       sounds: 'each',
       quality: 'balanced',
       convertSpeed: null,
+      pictureSeconds: 5,
     });
   });
 
@@ -21,13 +22,21 @@ describe('the media prefs', () => {
         sounds: 'mixed',
         quality: 'high',
         convertSpeed: 2e6,
+        pictureSeconds: 12.5,
       }),
     ).toEqual({
       linkAboveBytes: 5,
       sounds: 'mixed',
       quality: 'high',
       convertSpeed: 2e6,
+      pictureSeconds: 12.5,
     });
+    // A picture lasts 1 to 600 seconds; anything else is the default.
+    for (const bad of [0, 0.5, 601, -3, '5', null, Number.NaN]) {
+      expect(parseMediaPrefs({ pictureSeconds: bad }).pictureSeconds, String(bad)).toBe(5);
+    }
+    expect(parseMediaPrefs({ pictureSeconds: 1 }).pictureSeconds).toBe(1);
+    expect(parseMediaPrefs({ pictureSeconds: 600 }).pictureSeconds).toBe(600);
     expect(
       parseMediaPrefs({ linkAboveBytes: -1, sounds: 'all', quality: 'best', convertSpeed: 0 }),
     ).toEqual(DEFAULT_MEDIA_PREFS);
@@ -44,6 +53,7 @@ describe('the media prefs', () => {
         sounds: 'none',
         quality: 'high',
         convertSpeed: 3e6,
+        pictureSeconds: 8,
       },
     } as const;
     const { portable, machine } = changedHalves(prefs);
@@ -51,6 +61,7 @@ describe('the media prefs', () => {
       linkAboveBytes: 0,
       sounds: 'none',
       quality: 'high',
+      pictureSeconds: 8,
     });
     expect(machine.media).toEqual({ convertSpeed: 3e6 });
     // Nothing is written for what is as it was.

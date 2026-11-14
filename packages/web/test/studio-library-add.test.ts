@@ -56,6 +56,7 @@ const OPTIONS = {
   drop: null,
   params: PARAMS,
   fit: () => {},
+  pictureMs: 5000,
 } as const;
 
 describe('adding a library item and reporting what goes wrong', () => {

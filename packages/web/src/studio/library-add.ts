@@ -158,6 +158,8 @@ export interface AddOptions {
   readonly drop: DropTarget | null;
   /** What the project's own media take from the rules and the settings. */
   readonly params: ProjectMediaParams;
+  /** How long a picture lasts, ms (the setting). */
+  readonly pictureMs: number;
   /** Zooms the timeline to show the whole video (a button of the notice). */
   readonly fit: () => void;
 }

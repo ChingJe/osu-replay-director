@@ -2,7 +2,8 @@
  * What the user chose for the media files they bring in (part of the prefs, see `prefs.ts`): from
  * what size a file is linked instead of copied, which sound tracks of a video come with it, the
  * quality of a conversion, how fast this computer converted last time (kept to make the next
- * estimate; a setting of this computer, never shown). Anything missing or malformed in what is
+ * estimate; a setting of this computer, never shown) and how long a picture lasts on the
+ * timeline. Anything missing or malformed in what is
  * read back falls back to the default.
  */
 
@@ -23,6 +24,9 @@ export const LINK_THRESHOLDS: readonly { readonly bytes: number; readonly label:
   { bytes: 0, label: 'Never' },
 ];
 
+/** How long a picture may be set to last on the timeline, seconds (like a video editor's still image duration). */
+export const PICTURE_SECONDS_LIMITS = Object.freeze({ min: 1, max: 600 });
+
 export interface MediaPrefs {
   /** Files larger than this many bytes are linked by default; 0 for never (they are copied). */
   readonly linkAboveBytes: number;
@@ -32,6 +36,8 @@ export interface MediaPrefs {
   readonly quality: ConvertQuality;
   /** Pixels a second this computer converted at the balanced quality; null before it converted. */
   readonly convertSpeed: number | null;
+  /** How long a picture put on the timeline lasts, seconds (1–600). */
+  readonly pictureSeconds: number;
 }
 
 export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
@@ -39,13 +45,14 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
   sounds: 'each',
   quality: 'balanced',
   convertSpeed: null,
+  pictureSeconds: 5,
 });
 
 /** The media prefs from their stored form. */
 export function parseMediaPrefs(value: unknown): MediaPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const { linkAboveBytes, sounds, quality, convertSpeed } = source;
+  const { linkAboveBytes, sounds, quality, convertSpeed, pictureSeconds } = source;
   return {
     linkAboveBytes:
       typeof linkAboveBytes === 'number' &&
@@ -63,6 +70,12 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
       typeof convertSpeed === 'number' && Number.isFinite(convertSpeed) && convertSpeed > 0
         ? convertSpeed
         : null,
+    pictureSeconds:
+      typeof pictureSeconds === 'number' &&
+      pictureSeconds >= PICTURE_SECONDS_LIMITS.min &&
+      pictureSeconds <= PICTURE_SECONDS_LIMITS.max
+        ? pictureSeconds
+        : DEFAULT_MEDIA_PREFS.pictureSeconds,
   };
 }
 

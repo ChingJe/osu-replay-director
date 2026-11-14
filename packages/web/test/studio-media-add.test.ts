@@ -110,6 +110,7 @@ const OPTIONS = {
   drop: null,
   params: PARAMS,
   fit: () => {},
+  pictureMs: 5000,
 } as const;
 
 describe('adding a library file to the time line', () => {
@@ -270,6 +271,20 @@ describe('adding a library file to the time line', () => {
     expect(track.clips[0]!.start).toBeCloseTo(7000, 6);
     // The clip is what is selected afterwards.
     expect(state.selected.clips).toEqual([track.clips[0]!.id]);
+  });
+
+  it('makes a picture last as long as the setting says', async () => {
+    const state = newState(project(), FACTS);
+    await addAndReport(
+      state,
+      { kind: 'file', sha256: PICTURE },
+      { ...OPTIONS, pictureMs: 12_500 },
+      () => {},
+    );
+    expect(state.timeline.video.at(-1)!.clips[0]).toMatchObject({
+      kind: 'element',
+      duration: 12_500,
+    });
   });
 
   describe('the sound tracks of a video', () => {

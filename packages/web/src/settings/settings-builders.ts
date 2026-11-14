@@ -56,7 +56,12 @@ import {
   resolutionControl,
   usesFfmpeg,
 } from './video-rows.ts';
-import { mediaLinkControl, mediaQualityControl, mediaSoundsControl } from './media-rows.ts';
+import {
+  mediaLinkControl,
+  mediaPictureControl,
+  mediaQualityControl,
+  mediaSoundsControl,
+} from './media-rows.ts';
 
 export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
   general: 'settings',
@@ -93,6 +98,7 @@ export const BUILDERS: Readonly<
   'media-link-above': { build: mediaLinkControl },
   'media-sounds': { build: mediaSoundsControl },
   'media-quality': { build: mediaQualityControl },
+  'media-picture-length': { build: mediaPictureControl },
   api: { build: apiControl },
   'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
   theme: { build: themeControl },

@@ -1,12 +1,13 @@
 /**
  * The rows of the Media category: from what size a file is linked instead of copied, which sound
  * tracks of a video come with it, the quality of a conversion (what the import panel starts
- * from; the panel can change them for one file).
+ * from; the panel can change them for one file), and how long a picture lasts on the timeline.
  */
 
 import type { ConvertQuality } from '@ord/core';
-import { LINK_THRESHOLDS } from '../prefs/media-prefs.ts';
+import { LINK_THRESHOLDS, PICTURE_SECONDS_LIMITS } from '../prefs/media-prefs.ts';
 import type { MediaPrefs, MediaSoundChoice } from '../prefs/media-prefs.ts';
+import { numberField } from '../ui/options-form.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import type { SettingsContext } from './settings-context.ts';
@@ -59,4 +60,20 @@ export function mediaQualityControl(ctx: SettingsContext): HTMLElement {
     value: ctx.prefs().media.quality,
     onChange: (quality) => setMedia(ctx, { quality }),
   }).element;
+}
+
+export function mediaPictureControl(ctx: SettingsContext): HTMLElement {
+  return numberField({
+    value: ctx.prefs().media.pictureSeconds,
+    name: 'media-picture-seconds',
+    unit: 's',
+    step: 0.5,
+    onCommit: (entered) => {
+      // A length out of range is taken at the nearest end of it, to a tenth of a second.
+      const { min, max } = PICTURE_SECONDS_LIMITS;
+      const pictureSeconds = Math.round(Math.min(max, Math.max(min, entered)) * 10) / 10;
+      setMedia(ctx, { pictureSeconds });
+      ctx.refreshRow('media-picture-length');
+    },
+  });
 }

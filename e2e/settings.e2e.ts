@@ -548,6 +548,36 @@ describe('the settings screen', () => {
     expect(await music()).toBe('none');
   });
 
+  it('sets how long a picture lasts on the timeline, kept between 1 and 600 seconds', async () => {
+    await openSettings('media');
+    const row = '[data-setting="media-picture-length"]';
+    const field = page.locator(`${row} [data-field="media-picture-seconds"]`);
+    await field.waitFor();
+    const seconds = async (): Promise<number | undefined> =>
+      ((await stored()).media as { pictureSeconds?: number } | undefined)?.pictureSeconds;
+    // Five by default, so nothing is stored until it is changed.
+    expect(await field.inputValue()).toBe('5');
+    expect(await seconds()).toBeUndefined();
+    await field.fill('7.5');
+    await field.press('Enter');
+    await expect.poll(seconds).toBe(7.5);
+    // Out of range it is taken at the nearest end.
+    await field.fill('9999');
+    await field.press('Enter');
+    await expect.poll(seconds).toBe(600);
+    await page.waitForFunction(
+      (selector) => document.querySelector<HTMLInputElement>(selector)?.value === '600',
+      `${row} [data-field="media-picture-seconds"]`,
+    );
+    await field.fill('0');
+    await field.press('Enter');
+    await expect.poll(seconds).toBe(1);
+    await shot('settings-picture-length.png');
+    await field.fill('5');
+    await field.press('Enter');
+    await expect.poll(seconds).toBeUndefined();
+  });
+
   it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
     await openSettings('shortcuts');
     expect(await keyOf('player.toggleHud')).toBe('H');

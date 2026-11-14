@@ -29,9 +29,6 @@ import { MEDIA_FULL, withMedia } from './media/media-list.ts';
 /** What a file of the library is put on the time line as. */
 type FileItem = Exclude<MediaItem, { kind: 'project' }>;
 
-/** How long a picture lasts on the time line, ms. */
-const PICTURE_MS = 5000;
-
 /** Where and how a file is put on the time line. */
 export interface PlaceOptions {
   /** The scene the monitor shows: the element of a picture or video is in it. */
@@ -42,6 +39,8 @@ export interface PlaceOptions {
   readonly drop: { readonly track: string; readonly at: number } | null;
   /** What `placeMedia` takes. */
   readonly params: ProjectMediaParams;
+  /** How long a picture lasts, ms (the setting). */
+  readonly pictureMs: number;
 }
 
 /** What putting a file on the time line came to. */
@@ -93,7 +92,11 @@ type Looked =
  * its header), a picture's or video's proportions, sound tracks and length. A sentence for the user
  * when it cannot be used.
  */
-async function look(asset: Readonly<AssetInfo>, frameMs: number): Promise<Looked | string> {
+async function look(
+  asset: Readonly<AssetInfo>,
+  frameMs: number,
+  pictureMs: number,
+): Promise<Looked | string> {
   if ((SOUND_TYPES as readonly string[]).includes(asset.type)) {
     if (!mediaLengths().has(asset.sha256) && asset.type !== 'm4a') {
       const problem = await audioProblem(asset.sha256);
@@ -108,7 +111,7 @@ async function look(asset: Readonly<AssetInfo>, frameMs: number): Promise<Looked
   // The file's size gives its box its proportions; a file that cannot be read gets the default.
   const shape = await mediaShape(asset.sha256, asset.type);
   if (!(VIDEO_TYPES as readonly string[]).includes(asset.type)) {
-    return { kind: 'picture', shape, length: PICTURE_MS };
+    return { kind: 'picture', shape, length: pictureMs };
   }
   const length = shape?.durationMs ?? mediaLengths().get(asset.sha256) ?? null;
   if (length === null) return `The length of ${asset.name} is not known: it cannot be read.`;
@@ -172,7 +175,7 @@ export async function placeFile(
 ): Promise<PlaceResult> {
   const asset = knownAssets().get(sha256);
   if (asset === undefined) return refuse('That file is not in the library any more');
-  const looked = await look(asset, state.editContext().frameMs);
+  const looked = await look(asset, state.editContext().frameMs, options.pictureMs);
   if (typeof looked === 'string') return refuse(looked);
   const duration = looked.length;
   const base = state.committed;

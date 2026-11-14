@@ -81,6 +81,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ],
   ),
   topic(
+    'settings-media-picture',
+    'How long pictures last',
+    [
+      'A picture has no length of its own, so one you put on the timeline lasts this many seconds (5 by default), from the playhead or where you drop it. Videos and sounds last as long as their file.',
+      'The setting only decides the length a picture starts with: drag its edges on the timeline to make one picture shorter or longer.',
+    ],
+    ['picture', 'image', 'still', 'duration', 'length', 'seconds', 'timeline'],
+  ),
+  topic(
     'settings-api',
     'Connecting the osu! API',
     [

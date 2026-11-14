@@ -213,6 +213,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'convert conversion quality efficient balanced high ffmpeg h264 hevc iphone',
     help: 'settings-media-quality',
   },
+  {
+    id: 'media-picture-length',
+    category: 'media',
+    label: 'Pictures last',
+    description:
+      'How long a picture lasts when you put it on the timeline, in seconds (1 to 600), from the playhead or where you drop it. Drag its edges on the timeline to change one picture.',
+    keywords: 'picture image still duration length seconds timeline',
+    help: 'settings-media-picture',
+  },
   // ---- osu! API
   {
     id: 'api',
