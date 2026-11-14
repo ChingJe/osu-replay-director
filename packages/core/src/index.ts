@@ -182,6 +182,7 @@ export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
 export {
   BUILTIN_ELEMENTS,
+  LAYOUT_RECT_LIMITS,
   MAX_ADDED_ELEMENTS,
   MAX_ELEMENT_NAME,
   defaultLayout,

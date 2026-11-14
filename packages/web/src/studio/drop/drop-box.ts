@@ -5,7 +5,7 @@
  * down and to the right so that they do not hide each other.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
+import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 
 /** How far each further file of a drop is moved from the one before it, reference pixels. */
@@ -31,10 +31,18 @@ export function droppedBox(
   const height = landscape ? (LONG_SIDE * shape.height) / shape.width : LONG_SIDE;
   const centreX = point.x + index * STAGGER;
   const centreY = point.y + index * STAGGER;
+  // A picture a thousand times wider than tall would round to a side of 0, which no box can have.
+  const rounded = {
+    width: Math.max(LAYOUT_RECT_LIMITS.size.min, Math.round(width)),
+    height: Math.max(LAYOUT_RECT_LIMITS.size.min, Math.round(height)),
+  };
   return {
-    x: Math.round(Math.min(REFERENCE_FRAME.width - width, Math.max(0, centreX - width / 2))),
-    y: Math.round(Math.min(REFERENCE_FRAME.height - height, Math.max(0, centreY - height / 2))),
-    width: Math.round(width),
-    height: Math.round(height),
+    x: Math.round(
+      Math.min(REFERENCE_FRAME.width - rounded.width, Math.max(0, centreX - width / 2)),
+    ),
+    y: Math.round(
+      Math.min(REFERENCE_FRAME.height - rounded.height, Math.max(0, centreY - height / 2)),
+    ),
+    ...rounded,
   };
 }

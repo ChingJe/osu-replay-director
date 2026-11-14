@@ -3,7 +3,7 @@
  * use, worked out by placing stand-ins on a copy of the project, which stays as it was.
  */
 import { describe, expect, it } from 'vitest';
-import { REFERENCE_FRAME, defaultLayout } from '@ord/core';
+import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME, defaultLayout } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { droppedBox } from '../src/studio/drop/drop-box.ts';
@@ -141,6 +141,25 @@ describe('the box of a dropped picture', () => {
       width: 360,
       height: 640,
     });
+  });
+
+  it('keeps a least side for a picture far wider or taller than the box can follow', () => {
+    const middle = { x: 960, y: 540 };
+    for (const shape of [
+      { width: 4000, height: 1 },
+      { width: 8192, height: 6 },
+      { width: 1, height: 4000 },
+    ]) {
+      const box = droppedBox(middle, shape, 0);
+      expect(Math.min(box.width, box.height), JSON.stringify(shape)).toBeGreaterThanOrEqual(
+        LAYOUT_RECT_LIMITS.size.min,
+      );
+      expect(Math.max(box.width, box.height)).toBe(640);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(REFERENCE_FRAME.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(REFERENCE_FRAME.height);
+    }
   });
 
   it('stays inside the picture and steps down and right for each further file', () => {
