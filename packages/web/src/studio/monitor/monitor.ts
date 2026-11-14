@@ -115,6 +115,16 @@ export class Monitor {
     this.shown.showOffline(cards);
   }
 
+  /** The pointer's place in reference pixels, kept inside the picture. */
+  referencePoint(clientX: number, clientY: number): { x: number; y: number } {
+    return this.shown.clampedPoint({ clientX, clientY });
+  }
+
+  /** Shows the dashed box of dragged files at `box` (reference pixels); null hides it. */
+  showDropBox(box: Readonly<LayoutRect> | null): void {
+    this.shown.showDropBox(box);
+  }
+
   /** Works out again what a click under the pointer would pick (the picture or the selection changed). */
   refreshHover(): void {
     this.input.refreshHover();

@@ -28,6 +28,9 @@ import { StudioPlayhead } from './studio-playhead.ts';
 import { PlanSource } from './plan-source.ts';
 import { studioTiming } from './studio-timing.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
+import { FileDrops } from './drop/file-drops.ts';
+import type { DropWhere } from './drop/file-drops.ts';
+import { projectMediaParams } from './media/project-media-params.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { onAssetsChanged } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor/monitor.ts';
@@ -65,6 +68,8 @@ export interface StudioHooks {
   updateMarks(): void;
   updateStatus(): void;
   dropItem(item: LibraryItem, target: DropTarget): void;
+  /** Files from the desktop were let go at `where`. */
+  dropFiles(files: readonly File[], where: DropWhere): void;
   place(): void;
   changed(change: StudioChange): void;
   listenGain(): number;
@@ -407,6 +412,24 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     place: () => hooks.place(),
   });
 
+  const fileDrops = new FileDrops({
+    active: () => hooks.isOpen(),
+    state,
+    params: () => projectMediaParams(state, config.prefs()),
+    scene: () => playhead.card() ?? 'gameplay',
+    regions: {
+      screen: config.screen,
+      timeline: timeline.element,
+      monitor: config.view,
+      library: library.element,
+    },
+    site: (x, y) => timeline.dropSite(x, y),
+    monitorPoint: (x, y) => monitor.referencePoint(x, y),
+    showBox: (box) => monitor.showDropBox(box),
+    mediaTab: () => library.mediaTabShown,
+    drop: (files, where) => hooks.dropFiles(files, where),
+  });
+  lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
   const { keys, unsubscribe, resizeObserver } = wireStudio(config, hooks, lifetime, {
     layout,
     nudging,

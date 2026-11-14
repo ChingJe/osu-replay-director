@@ -30,6 +30,7 @@ import type { PlanSource } from './plan-source.ts';
 import { addAndReport } from './library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
+import type { DropWhere } from './drop/file-drops.ts';
 import type { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import type { Monitor } from './monitor/monitor.ts';
@@ -117,6 +118,7 @@ export class Studio {
       updateMarks: () => this.updateMarks(),
       updateStatus: () => this.updateStatus(),
       dropItem: (item, target) => this.dropItem(item, target),
+      dropFiles: (files, where) => this.dropFiles(files, where),
       place: () => this.place(),
       changed: (change) => this.changed(change),
       listenGain: () => this.listenGain(),
@@ -371,6 +373,11 @@ export class Studio {
       },
       (problem) => this.config.toast(problem, 'error'),
     );
+  }
+
+  /** Files from the desktop let go on the studio. */
+  private dropFiles(_files: readonly File[], _where: DropWhere): void {
+    // Placed from the next change on.
   }
 
   // ---- Actions -------------------------------------------------------------------------

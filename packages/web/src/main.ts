@@ -32,6 +32,7 @@ import './studio/studio-media.css';
 import './studio/media/import/import-panel.css';
 import './studio/studio-panel.css';
 import './studio/studio-monitor.css';
+import './studio/studio-drop.css';
 import './studio/studio-project.css';
 import './studio/preview/preview.css';
 import './studio/timeline.css';

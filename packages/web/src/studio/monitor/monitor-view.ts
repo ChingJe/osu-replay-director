@@ -76,6 +76,8 @@ export class MonitorView {
   private readonly hoverTag: HTMLElement;
   /** The "Media offline" cards over the pictures whose file is missing. */
   private readonly offline: HTMLElement;
+  /** The dashed box that shows where dragged files would be put on the picture. */
+  private readonly dropBox: HTMLElement;
   private safeShown = false;
   /** The guides shown, in reference pixels: drawn again when the picture changes size. */
   private guideLines: readonly Guide[] = [];
@@ -115,10 +117,12 @@ export class MonitorView {
     ]);
     this.hover.hidden = true;
     this.offline = el('div', { class: 'studio-offline-layer' });
+    this.dropBox = el('div', { class: 'studio-dropbox', attrs: { 'data-studio': 'drop-box' } });
+    this.dropBox.hidden = true;
     this.frame = el(
       'div',
       { class: 'studio-frame', attrs: { 'data-studio': 'monitor', tabindex: '0' } },
-      [this.safe, this.offline, this.hover, this.selection, this.guides],
+      [this.safe, this.offline, this.hover, this.selection, this.guides, this.dropBox],
     );
     this.layer = el('div', { class: 'studio-overlay' }, [this.corners, this.frame]);
     host.append(this.layer);
@@ -166,6 +170,21 @@ export class MonitorView {
     }
     this.showGuides(this.guideLines);
     return true;
+  }
+
+  /** Shows the dashed box of dragged files at `box` (reference pixels); null hides it. */
+  showDropBox(box: Readonly<LayoutRect> | null): void {
+    this.dropBox.hidden = box === null;
+    if (box !== null) placeQuad(this.dropBox, quadOfRect(box), this.fit.scale);
+  }
+
+  /** The pointer's place in reference pixels, kept inside the picture. */
+  clampedPoint(event: { clientX: number; clientY: number }): Point {
+    const { x, y } = this.point(event);
+    return {
+      x: Math.min(REFERENCE_FRAME.width, Math.max(0, x)),
+      y: Math.min(REFERENCE_FRAME.height, Math.max(0, y)),
+    };
   }
 
   /** What the picture is in: its area beyond the frame is the black around the picture. */

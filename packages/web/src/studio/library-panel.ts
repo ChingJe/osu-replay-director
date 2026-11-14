@@ -97,9 +97,16 @@ export class LibraryPanel {
       );
       if (file === undefined) return;
       event.preventDefault();
+      // Handled here: the studio's file drops (on the window) are not for it.
+      event.stopPropagation();
       this.show('layouts');
       void this.layouts.importDropped(file);
     });
+  }
+
+  /** Whether the Media tab is the one shown. */
+  get mediaTabShown(): boolean {
+    return this.tab === 'media';
   }
 
   /** Shows the tab `tab`. */

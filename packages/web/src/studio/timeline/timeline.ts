@@ -63,6 +63,8 @@ import {
   setCompactRows,
 } from './view.ts';
 import type { LaneMarks, ViewModel } from './view-model.ts';
+import { dropSiteAt } from './drop-site.ts';
+import type { DropSite } from './drop-site.ts';
 
 /** The beatmap's breaks, beatmap ms. */
 interface BreakSpan {
@@ -411,6 +413,12 @@ export class StudioTimeline {
   private timeAt(clientX: number): number {
     const left = this.grid.getBoundingClientRect().left + HEAD_W + AXIS_PAD;
     return Math.max(0, (clientX - left) / this.pxPerMs);
+  }
+
+  /** Where files dragged over the timeline at a pointer's place would go; null before the timeline is drawn. */
+  dropSite(clientX: number, clientY: number): DropSite | null {
+    if (this.pxPerMs === 0) return null;
+    return dropSiteAt(this.grid, this.pxPerMs, this.config.frameMs(), clientX, clientY);
   }
 
   private laneAt(clientY: number, kind: 'video' | 'audio'): string | null {
