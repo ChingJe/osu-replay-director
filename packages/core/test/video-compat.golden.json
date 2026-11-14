@@ -79,7 +79,7 @@
     "VideoProblem The video file is damaged (the stco table does not fit its box).",
     "VideoProblem The video file is damaged (the box \"avcC\" does not fit).",
     "VideoProblem The video file is damaged (it has no avcC box).",
-    "VideoProblem The video is longer than 12 hours.",
+    "VideoProblem The video is longer than 6 hours, the longest video this program makes.",
     "VideoProblem The video file is damaged (the box \"stbl\" does not fit).",
     "VideoProblem The video file is damaged (the box \"stco\" does not fit).",
     "VideoProblem The video file is damaged (the box \"trak\" does not fit).",
