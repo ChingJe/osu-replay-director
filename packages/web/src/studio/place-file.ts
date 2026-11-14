@@ -128,19 +128,19 @@ async function look(
 type BoxOf = (shape: MediaShape | null, index: number) => LayoutRect | null;
 
 /**
- * The item for the file number `index` looked at, lasting `duration` ms, and, for a picture or
+ * The item for the file number `index` looked at (it lasts as long as it was found to), and, for a picture or
  * video, `layout` with its element: added by the rules of the layout editor, with the proportions
  * of the file (or the box `boxOf` gives) and a video that plays its own sound once.
  */
 function itemOf(
   asset: Readonly<AssetInfo>,
   looked: Looked,
-  duration: number,
   layout: Readonly<VideoLayout>,
   scene: VideoScene,
   index: number,
   boxOf: BoxOf | undefined,
 ): { item: FileItem; layout: VideoLayout; element: string | null } | string {
+  const duration = looked.length;
   if (looked.kind === 'sound') {
     return {
       item: {
@@ -224,7 +224,7 @@ export async function placeFiles(
   const elements: string[] = [];
   for (const [index, asset] of assets.entries()) {
     const looked = seen[index]!;
-    const made = itemOf(asset, looked, looked.length, layout, options.scene, index, options.boxOf);
+    const made = itemOf(asset, looked, layout, options.scene, index, options.boxOf);
     if (typeof made === 'string') return refuse(made);
     layout = made.layout;
     items.push(made.item);
@@ -261,12 +261,17 @@ export async function placeFiles(
     label = edits.length === 1 ? result.label : `Add ${items.length} files`;
   }
   const merged = mergeNotes(notes);
-  // The sound of a video that has no audio track to be on is not mixed in: the element is muted.
-  if (merged.soundClips === 0) {
-    for (const item of items) {
-      if (item.kind === 'element' && item.sounds.length > 0) {
-        layout = setOption(layout, item.elementId, 'audio', 'muted');
-      }
+  // The sound of a video none of whose sound tracks got a track is not mixed in: its element is muted.
+  const soundOf = new Set(
+    timeline.audio.flatMap((track) =>
+      track.clips.flatMap((clip) =>
+        clip.kind === 'media' && clip.source.kind === 'element' ? [clip.source.elementId] : [],
+      ),
+    ),
+  );
+  for (const item of items) {
+    if (item.kind === 'element' && item.sounds.length > 0 && !soundOf.has(item.elementId)) {
+      layout = setOption(layout, item.elementId, 'audio', 'muted');
     }
   }
   const was = timelineEnd(base.timeline);
