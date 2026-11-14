@@ -195,11 +195,15 @@ describe('slip', () => {
     expect(refused(scenario(), slip('g2', 42_000))).toContain(
       'cannot slip later: the replay ends there',
     );
+  });
+
+  it('stops a slip at the start of the file of the partner that reaches it first, without refusing', () => {
     const base = scenario();
     (base.video[2]!.clips[0] as ElementClip).media.inPoint = 1000;
-    expect(refused(base, slip('v1', 0))).toContain(
-      '‘Video sound’ (linked, on A2) cannot slip earlier: its content begins there. Unlink it or make room first.',
-    );
+    // The sound starts its file where the picture's in-point is 1 s: the shift is 0 at most.
+    const result = ok(base, slip('v1', 0));
+    expect((clipOf(result.timeline, 'v1') as ElementClip).media.inPoint).toBe(1000);
+    expect(clipOf(result.timeline, 'm1')).toMatchObject({ inPoint: 0 });
   });
 
   describe('keeps the in-point within the file', () => {

@@ -383,6 +383,97 @@ describe('a placed video slips with the clips linked to it that cover the same t
     expect(slipTo(20_000)).toEqual([20_000, 20_000, 20_000]);
   });
 
+  it('keeps every linked clip within its own file when their in-points differ a little', () => {
+    const { timeline, picture, first, second } = placedWithSounds();
+    const offset = (by: number): EditTimeline => {
+      const moved = structuredClone(timeline);
+      for (const track of moved.audio) {
+        for (const clip of track.clips) {
+          if (clip.id === first.id && clip.kind === 'media') clip.inPoint += by;
+        }
+      }
+      return moved;
+    };
+    const slipTo = (base: EditTimeline, to: number) => {
+      const result = applyEdit(
+        base,
+        LAYOUT,
+        { op: 'setClip', clip: picture.id, patch: { inPoint: to }, alone: false },
+        CONTEXT,
+      );
+      if (!result.ok) throw new Error(result.reason);
+      return [picture, first, second].map((clip) => inPointOf(result.timeline, clip.id));
+    };
+    // The sound is 20 ms ahead: at the far end the whole shift stops 20 ms early, at its boundary.
+    expect(slipTo(offset(20), 55_000)).toEqual([29_980, 30_000, 29_980]);
+    // The sound is 20 ms behind: at the start of the files the shift stops where it reaches 0.
+    expect(slipTo(offset(-20), 0)).toEqual([20, 0, 20]);
+    // Within the room of all of them it is what was asked.
+    expect(slipTo(offset(20), 20_000)).toEqual([20_000, 20_020, 20_000]);
+    expect(slipTo(offset(-20), 20_000)).toEqual([20_000, 19_980, 20_000]);
+  });
+
+  it('stops a picture where its linked sound, from a shorter file, runs out', () => {
+    const base = project();
+    const result = placed(base, video('custom-1', 30_000, [], 10_000), 5000);
+    const [made] = added(base, result.timeline);
+    const voice = { sha256: 'e'.repeat(64), type: 'wav' as const, name: 'voice.wav' };
+    const track = applyEdit(
+      result.timeline,
+      LAYOUT,
+      { op: 'addTrack', kind: 'audio', index: result.timeline.audio.length, group: null },
+      CONTEXT,
+    );
+    if (!track.ok) throw new Error(track.reason);
+    const withSound = applyEdit(
+      track.timeline,
+      LAYOUT,
+      {
+        op: 'addClip',
+        track: track.select![0]!,
+        clip: {
+          kind: 'media',
+          start: 5000,
+          disabled: false,
+          name: null,
+          gainDb: 0,
+          fadeInMs: 0,
+          fadeOutMs: 0,
+          volume: [],
+          source: { kind: 'asset', asset: voice },
+          inPoint: 10_000,
+          duration: 30_000,
+          stream: 0,
+          loop: false,
+        },
+      },
+      CONTEXT,
+    );
+    if (!withSound.ok) throw new Error(withSound.reason);
+    const soundId = withSound.select![0]!;
+    const linked = applyEdit(
+      withSound.timeline,
+      LAYOUT,
+      { op: 'link', clips: [made!.clip.id, soundId] },
+      CONTEXT,
+    );
+    if (!linked.ok) throw new Error(linked.reason);
+    // The sound's file is 59.99 s, the picture's 60 s.
+    const context = {
+      ...CONTEXT,
+      mediaLengths: new Map([...CONTEXT.mediaLengths, [voice.sha256, 59_990]]),
+    };
+    const slipped = applyEdit(
+      linked.timeline,
+      LAYOUT,
+      { op: 'setClip', clip: made!.clip.id, patch: { inPoint: 40_000 }, alone: false },
+      context,
+    );
+    if (!slipped.ok) throw new Error(slipped.reason);
+    expect(inPointOf(slipped.timeline, made!.clip.id)).toBe(29_990);
+    expect(inPointOf(slipped.timeline, soundId)).toBe(29_990);
+  });
+
   it('leaves a sound clip that was trimmed on its own where it was', () => {
     const { timeline, picture, first, second } = placedWithSounds();
     const trimmed = applyEdit(
