@@ -19,10 +19,19 @@ interface InstallManifest {
   stable: { beatmapSets: number; skins: number; replays: number };
 }
 
+/**
+ * Files and folders a running osu! rewrites itself (lazer's settings, its realm lock, its online
+ * cache and logs; stable's per-user settings, databases and logs). They change with the game
+ * open whatever reads the folders, so they are left out of the comparison; only the names are
+ * matched, never the contents.
+ */
+const WRITTEN_BY_THE_GAME =
+  /^(game\.ini|framework\.ini|client\.realm.*|online\.db.*|logs|osu!\..*\.cfg|.*\.db)$/i;
+
 /** The names, sizes and times of a folder's entries: what reading must leave unchanged. */
 async function listing(folder: string): Promise<string[]> {
   if (!existsSync(folder)) return ['(missing)'];
-  const names = (await readdir(folder)).sort();
+  const names = (await readdir(folder)).filter((name) => !WRITTEN_BY_THE_GAME.test(name)).sort();
   return Promise.all(
     names.map(async (name) => {
       const info = await stat(path.join(folder, name));
