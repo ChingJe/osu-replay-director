@@ -22,6 +22,9 @@
  * `declareReorder`): the software decoder otherwise drops the first B-frame after the key frame
  * it starts at, and that frame never comes out.
  *
+ * A call can be given a signal: when it aborts the call throws the signal's reason as soon as the
+ * decoder or the source next reports back, leaving the run as it stands for the next call.
+ *
  * Chunks are given their presentation index as their timestamp: a frame that comes out says by
  * that which frame it is. Frames of the window asked for are handed over (`onFrame`, which then
  * owns them); every other frame is closed at once.
@@ -153,14 +156,27 @@ export class TrackDecoder {
    * Decodes until frame `index` (presentation order) has come out, handing it and the frames up
    * to `keep - 1` after it to `onFrame` as they come out. Rejects when the decoder fails or the
    * frame never comes out. One call at a time; ask only for a frame not already handed over.
+   * Throws `signal`'s reason when it aborts.
    */
-  async decode(index: number, keep: number): Promise<void> {
+  async decode(index: number, keep: number, signal?: AbortSignal): Promise<void> {
     if (this.closed) throw new Error('The video was closed.');
+    signal?.throwIfAborted();
+    const wake = (): void => this.wake();
+    signal?.addEventListener('abort', wake);
+    try {
+      await this.decodeFrame(index, keep, signal);
+    } finally {
+      signal?.removeEventListener('abort', wake);
+    }
+  }
+
+  private async decodeFrame(index: number, keep: number, signal?: AbortSignal): Promise<void> {
     const count = this.source.frames;
     if (!(index >= 0 && index < count)) throw new RangeError(`No frame ${index} in the video.`);
     const sample = await this.source.decodeIndexOf(index);
     const { before: key, after: end } = await this.source.startsAround(sample);
     if (this.closed) throw new Error('The video was closed.');
+    signal?.throwIfAborted();
     // The frames to hand over, set only now: frames of an earlier call that come out while the
     // places above are looked up are not this call's.
     this.windowStart = index;
@@ -177,6 +193,7 @@ export class TrackDecoder {
       this.next = key;
     }
     while (!this.emitted.has(index)) {
+      signal?.throwIfAborted();
       if (this.failure !== null) throw this.failure;
       if (this.codec.decodeQueueSize > 0) {
         await this.progress();
@@ -191,6 +208,7 @@ export class TrackDecoder {
         );
         const batch = await this.source.samples(this.next, stop);
         if (this.closed) throw new Error('The video was closed.');
+        signal?.throwIfAborted();
         for (const item of batch) this.feed(item);
         this.next = stop;
         await this.progress();
@@ -198,6 +216,7 @@ export class TrackDecoder {
       }
       // The whole group is in: what is left comes out now.
       await this.codec.flush();
+      signal?.throwIfAborted();
       if (this.failure !== null) throw this.failure;
       if (!this.emitted.has(index)) {
         throw new Error(`Frame ${index} of the video did not come out of its decoder.`);
