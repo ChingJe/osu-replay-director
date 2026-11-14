@@ -153,7 +153,8 @@ describe('the timeline', () => {
       expect(await page.getAttribute(`[data-clip="${id}"]`, 'data-linked')).toBe('true');
     }
     await shot('timeline-linked-selected');
-    // Dragged, it carries its partner.
+    // Dragged, it carries its partner (not a double press with the click before).
+    await page.waitForTimeout(600);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 40, at.y, { steps: 6 });
@@ -162,7 +163,8 @@ describe('the timeline', () => {
     expect(together).toBeGreaterThan(0);
     expect((await clip('playfield-1')).start - picture.start).toBeCloseTo(together, 6);
     await page.keyboard.press('Control+KeyZ');
-    // With Alt a drag moves the sound alone.
+    // With Alt a drag moves the sound alone (not a double press with the drag before).
+    await page.waitForTimeout(600);
     await page.keyboard.down('Alt');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();

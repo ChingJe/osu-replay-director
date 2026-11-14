@@ -438,6 +438,12 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       .poll(async () => (await timeline()).groups.some((g) => g.name === 'Group'))
       .toBe(false);
     expect(await positionOf(webcam)).toEqual(after);
+    // Ctrl+Z takes back the ungroup, the move and the group: the clips are where they were.
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => positionOf(webcam)).toEqual(before);
+    await expect
+      .poll(async () => (await timeline()).groups.some((g) => g.name === 'Group'))
+      .toBe(false);
   });
 
   it('keeps a scaled and turned member under the pointer', async () => {
