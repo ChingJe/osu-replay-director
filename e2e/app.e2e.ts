@@ -99,7 +99,14 @@ describe('desktop app', () => {
     expect(globals).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridge: ['dropFiles', 'dropLayoutPresetFile', 'dropProjectFile', 'invoke', 'on'],
+      bridge: [
+        'dropFiles',
+        'dropLayoutPresetFile',
+        'dropMediaFiles',
+        'dropProjectFile',
+        'invoke',
+        'on',
+      ],
     });
   });
 
@@ -196,9 +203,16 @@ describe('desktop app', () => {
         // Only the preload names dropped files by path, never the page.
         await invoke('library.dropFiles', { paths: [local] }),
         await invoke('layoutPresets.dropFile', { path: local }),
+        await invoke('media.dropFiles', { paths: [local], prefs: null }),
         // A file the page made has no path: nothing is sent.
         await window.ord!.dropFiles([new File(['x'], 'made.osz')]),
         await window.ord!.dropLayoutPresetFile(new File(['x'], 'made.ordlayout')),
+        await window.ord!.dropMediaFiles([new File(['x'], 'made.mp4')], {
+          linkAboveBytes: 0,
+          sounds: 'each',
+          quality: 'balanced',
+          convertSpeed: null,
+        }),
         // A token the main process never gave names nothing.
         await invoke('library.import', { tokens: ['f'.repeat(32)] }),
         await invoke('library.move', { target: local }),
@@ -214,8 +228,10 @@ describe('desktop app', () => {
       bad('library.import'),
       { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
       { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
       { ok: true, value: [] },
       { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: true, value: [] },
       {
         ok: true,
         value: [{ path: '', ok: false, error: expect.objectContaining({ code: 'NOT_FOUND' }) }],

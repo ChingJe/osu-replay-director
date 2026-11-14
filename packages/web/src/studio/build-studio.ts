@@ -437,7 +437,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
   // The places held for files being imported follow their jobs on the tracks and the monitor.
+  let held = false;
   const drawPending = (): void => {
+    // Imports that place nothing (the Media tab's) leave the timeline alone.
+    if (pending.all.length === 0 && !held) return;
+    held = pending.all.length > 0;
     timeline.update();
     monitor.showPending(
       pending.all.flatMap((entry) =>
