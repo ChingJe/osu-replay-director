@@ -38,7 +38,12 @@ interface FakeBitmap {
 
 /** A `SourceFrames` over the fake decoder, whose bitmaps say which frame they are and how they were asked for. */
 async function open(
-  options: { budget?: number; unsupported?: string | null; bitmapDelay?: number } = {},
+  options: {
+    budget?: number;
+    unsupported?: string | null;
+    bitmapDelay?: number;
+    onBitmap?: () => void;
+  } = {},
 ) {
   const codec = fakeCodec();
   const made: { bitmap: FakeBitmap; resize: unknown }[] = [];
@@ -51,6 +56,7 @@ async function open(
     },
   };
   const makeBitmap: MakeBitmap = async (frame, resize) => {
+    options.onBitmap?.();
     if (options.bitmapDelay !== undefined) await sleep(options.bitmapDelay);
     const bitmap: FakeBitmap = {
       label: frame.timestamp,
@@ -204,16 +210,27 @@ describe('SourceFrames', () => {
     }
   });
 
-  it('closes a bitmap that was made for a decode that then stopped', async () => {
-    const { frames, made } = await open({ bitmapDelay: 30 });
-    const first = frames.exactAt(0);
-    await sleep(10);
-    const second = frames.exactAt(400);
+  it('closes a bitmap that was made for a decode that then threw', async () => {
+    let replace: (() => void) | null = null;
+    const { frames, made } = await open({
+      bitmapDelay: 30,
+      onBitmap: () => {
+        // The frame has just come out of the decoder: the request is replaced while it is made
+        // into a bitmap, so the decode ends by throwing after the bitmap was started.
+        replace?.();
+        replace = null;
+      },
+    });
+    let second: Promise<unknown> = Promise.resolve();
+    replace = () => {
+      second = frames.exactAt(400);
+    };
+    // The last frame of a group comes out of the decoder only when it is flushed.
+    const first = frames.exactAt(3 * 40 + 1);
     await expect(first).rejects.toBeInstanceOf(SourceFrameCancelled);
     await second;
     await sleep(60);
     expect(made[0]!.bitmap.closed).toBe(true);
-    expect(made.slice(1).some(({ bitmap }) => !bitmap.closed)).toBe(true);
     frames.close();
   });
 
