@@ -379,6 +379,10 @@ describe('project files', () => {
     const { utimes } = await import('node:fs/promises');
     const old = new Date(Date.now() - 100_000);
     await utimes(path.join(root, 'projects', `${ID}.json`), old, old);
+    // Age the newer version too, so a fresh edit of ID later cannot tie with it in the same
+    // millisecond under load: ID (-100 s) < idOf(2) (-50 s) < a real edit (now).
+    const mid = new Date(Date.now() - 50_000);
+    await utimes(path.join(root, 'projects', `${idOf(2)}.json`), mid, mid);
     const before = await handlers['projects.list']({});
     const oldTime = before.find((entry) => entry.id === ID)!.modifiedAt;
     // A measure kept with the project is no edit: the content changes, the time does not.
