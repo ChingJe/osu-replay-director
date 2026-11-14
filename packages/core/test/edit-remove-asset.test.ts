@@ -4,15 +4,7 @@ import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
-import {
-  addedElement,
-  audioTrack,
-  element,
-  media,
-  timeline,
-  videoGroup,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { addedElement, audioTrack, element, media, timeline, videoTrack } from './edit-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
 const PICTURE = 'b'.repeat(64);

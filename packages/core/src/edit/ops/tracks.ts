@@ -205,7 +205,6 @@ export function setGroup(draft: Draft, edit: Extract<TimelineEdit, { op: 'setGro
   }
   return {
     label: changeLabel(entries, `‘${group.name}’`),
-    select: [group.id],
     history: entries.some(([field]) => field !== 'collapsed'),
   };
 }

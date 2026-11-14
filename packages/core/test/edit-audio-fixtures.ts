@@ -2,7 +2,6 @@
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule, AudioScheduleOptions, Level } from '../src/edit/audio-schedule.ts';
 import type {
-  AudioGroup,
   GameplayAudioClip,
   AudioTrack,
   EditTimeline,
@@ -70,14 +69,6 @@ export function playTimeline(
   const video: VideoTrack[] = [videoTrack('v', pictures)];
   const audio: AudioTrack[] = [audioTrack('a', sounds, audioExtra)];
   return timeline({ clockRate, video, audio, links, ...extra });
-}
-
-export function audioGroup(id: string, extra: Partial<AudioGroup> = {}): AudioGroup {
-  return { id, kind: 'audio', name: 'Group', collapsed: false, ...extra };
-}
-
-export function key(id: string, at: number, value: number) {
-  return { id, at, value, curve: [0, 0, 1, 1] as [number, number, number, number] };
 }
 
 export type FailAudioClip = Extract<GameplayAudioClip, { part: 'fail' }>;

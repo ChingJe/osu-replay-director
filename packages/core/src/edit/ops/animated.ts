@@ -22,11 +22,6 @@ export function valueAt(animated: AnyAnimated, shape: Shape, at: number): number
   return numberAt(animated as Animated<number>, at);
 }
 
-/** Whether an animated value is the constant `value` (no keys). */
-export function isConstant<T>(animated: Readonly<Animated<T>>, value: T): boolean {
-  return animated.keys.length === 0 && JSON.stringify(animated.value) === JSON.stringify(value);
-}
-
 /** A copy of a value, so keys and values never share an array. */
 export function copyValue<T extends number | Vec2 | Crop>(value: T): T {
   return (Array.isArray(value) ? [...value] : value) as T;
