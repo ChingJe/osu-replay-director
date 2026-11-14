@@ -622,7 +622,9 @@ describe('several items and a group row', () => {
     await page.keyboard.press('Escape');
     // Several clips: N items. A click selects only the clip, not the clips it is linked to.
     await page.locator('[data-clip="playfield-1"]').first().click();
-    expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
+    await page.waitForFunction(
+      () => document.querySelector('.studio-insp__kind')?.textContent === 'Video clip',
+    );
     const sound = page.locator('[data-clip][data-kind="media"]').first();
     await sound.click({ modifiers: ['Control'] });
     await page.waitForFunction(() =>
