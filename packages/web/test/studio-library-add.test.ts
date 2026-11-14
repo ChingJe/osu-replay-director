@@ -83,3 +83,34 @@ describe('adding a library item and reporting what goes wrong', () => {
     expect(told).toEqual(['That file is not in the library any more']);
   });
 });
+
+describe('the project’s own media as a library item', () => {
+  it('is read back from a drag, and an unknown item is not', async () => {
+    const { itemOfDrag, dragData } = await import('../src/studio/library-add.ts');
+    const item = { kind: 'project', item: 'results' } as const;
+    const { type, data } = dragData(item);
+    expect(type).toBe('application/x-ord-library-video');
+    expect(itemOfDrag(data)).toEqual(item);
+    expect(dragData({ kind: 'project', item: 'songStart' }).type).toBe(
+      'application/x-ord-library-audio',
+    );
+    expect(itemOfDrag(JSON.stringify({ kind: 'project', item: 'nothing' }))).toBeNull();
+  });
+
+  it('is added as one step that Undo takes back, with the new track it opened', async () => {
+    const state = newState(project(), FACTS);
+    const before = state.committed.timeline;
+    const options = { ...OPTIONS, playhead: 0 };
+    const item = { kind: 'project', item: 'results' } as const;
+    expect(await addAndReport(state, item, options, () => {})).toBeUndefined();
+    const once = state.committed.timeline;
+    expect(once.video.length).toBe(before.video.length + 1);
+    // The same again finds the track busy: a second new track, a second step.
+    await addAndReport(state, item, options, () => {});
+    expect(state.committed.timeline.video.length).toBe(before.video.length + 2);
+    state.undo();
+    expect(state.committed.timeline).toEqual(once);
+    state.undo();
+    expect(state.committed.timeline).toEqual(before);
+  });
+});

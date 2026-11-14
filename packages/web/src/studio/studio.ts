@@ -28,7 +28,7 @@ import type { StudioPlayhead } from './studio-playhead.ts';
 import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
 import type { PlanSource } from './plan-source.ts';
 import { addAndReport } from './library-add.ts';
-import { projectMediaParams } from './media/project-section.ts';
+import { projectMediaParams } from './media/project-media-params.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import type { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';

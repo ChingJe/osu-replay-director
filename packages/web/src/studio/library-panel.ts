@@ -18,7 +18,7 @@ import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
 import { MediaTab } from './media/media-tab.ts';
-import { projectMediaParams } from './media/project-section.ts';
+import { projectMediaParams } from './media/project-media-params.ts';
 import { LayoutsTab } from './layouts-tab.ts';
 import type { LayoutsTabConfig } from './layouts-tab.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
