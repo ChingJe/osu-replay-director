@@ -107,10 +107,11 @@ export class MediaService {
     let info: Awaited<ReturnType<typeof stat>>;
     try {
       info = await stat(file);
-      if (!info.isFile()) throw new Error('not a file');
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
     }
+    if (!info.isFile())
+      throw new OrdError('NOT_FOUND', 'A folder is not a picture, video or sound.');
     const { inspector, ffmpeg, assets } = this.#options;
     const [found, tools] = await Promise.all([inspector.inspect(file), ffmpeg.status()]);
     const judged = judgeMedia(found.facts, {

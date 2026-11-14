@@ -108,6 +108,7 @@ describe('dropped files', () => {
     const invoke = bridge.invoke as (channel: string, request: unknown) => Promise<unknown>;
     for (const [channel, request] of [
       ['library.dropFiles', { paths: ['/etc/passwd'] }],
+      ['media.dropFiles', { paths: ['/etc/passwd'], prefs: {} }],
       ['layoutPresets.dropFile', { path: '/etc/passwd' }],
     ] as const) {
       expect(await invoke(channel, request)).toMatchObject({
@@ -125,6 +126,17 @@ describe('dropped files', () => {
     expect(ipc.invoke).toHaveBeenCalledWith(DROP_CHANNEL, 'library.dropFiles', {
       paths: ['/in/a.osz', '/in/b.osr'],
     });
+    const prefs = {
+      linkAboveBytes: 0,
+      sounds: 'each',
+      quality: 'balanced',
+      convertSpeed: null,
+    } as const;
+    await bridge.dropMediaFiles([file('a.mov'), file('made-by-the-page')], prefs);
+    expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'media.dropFiles', {
+      paths: ['/in/a.mov'],
+      prefs,
+    });
     await bridge.dropLayoutPresetFile(file('mine.ordlayout'));
     expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'layoutPresets.dropFile', {
       path: '/in/mine.ordlayout',
@@ -133,7 +145,7 @@ describe('dropped files', () => {
     expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'projects.dropFile', {
       path: '/in/mine.ordproject',
     });
-    expect(ipc.invoke).toHaveBeenCalledTimes(3);
+    expect(ipc.invoke).toHaveBeenCalledTimes(4);
   });
 
   it('send nothing for files without a path, or what is not a file', async () => {
@@ -145,8 +157,15 @@ describe('dropped files', () => {
     for (const dropOne of [bridge.dropLayoutPresetFile, bridge.dropProjectFile]) {
       expect(await dropOne(fake)).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
     }
+    const noPrefs = {} as Parameters<typeof bridge.dropMediaFiles>[1];
+    expect(await bridge.dropMediaFiles([file('made-by-the-page'), fake], noPrefs)).toEqual({
+      ok: true,
+      value: [],
+    });
     const dropFiles = bridge.dropFiles as (files: unknown) => Promise<unknown>;
     expect(await dropFiles('/etc/passwd')).toMatchObject({ ok: false });
+    const dropMedia = bridge.dropMediaFiles as (files: unknown, prefs: unknown) => Promise<unknown>;
+    expect(await dropMedia('/etc/passwd', noPrefs)).toMatchObject({ ok: false });
     expect(ipc.invoke).not.toHaveBeenCalled();
   });
 });

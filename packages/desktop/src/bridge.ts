@@ -37,7 +37,7 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
   };
   return {
     invoke: (channel, request) =>
-      // Paths of dropped files come only from `dropFiles` and `dropLayoutPresetFile` below.
+      // Paths of dropped files come only from the `drop…` functions below.
       DROP_ONLY.has(channel)
         ? badRequest(`${channel} is only called for dropped files.`)
         : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
@@ -47,6 +47,14 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
       return ipc.invoke(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
         OrdBridge['dropFiles']
+      >;
+    },
+    dropMediaFiles(files, prefs) {
+      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      const paths = files.map(pathOf).filter((path) => path !== '');
+      if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
+      return ipc.invoke(DROP_CHANNEL, 'media.dropFiles', { paths, prefs }) as ReturnType<
+        OrdBridge['dropMediaFiles']
       >;
     },
     dropLayoutPresetFile(file) {

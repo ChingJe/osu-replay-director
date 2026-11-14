@@ -119,6 +119,18 @@ export interface MediaChannels {
     response: MediaInspection[];
   };
   /**
+   * Tells what importing each file dropped on the page would do, by the paths the preload read
+   * from them (only `OrdBridge.dropMediaFiles` calls it), at most 64: one inspection per path, in
+   * order, each file named by its token from then on (the tokens are the ones `library.import`
+   * takes too, so a replay or beatmap in the drop can be passed on to the library). A path that
+   * is not a local file (a network share) or cannot be read gives an inspection that is
+   * `refused`, with no token, and the others are inspected as usual.
+   */
+  'media.dropFiles': {
+    request: { paths: string[]; prefs: MediaJudgePrefs };
+    response: MediaInspection[];
+  };
+  /**
    * Inspects the files the tokens name again (with other settings, or after the user installed
    * ffmpeg); NOT_FOUND for a token the main process does not know (any more).
    */
@@ -187,6 +199,7 @@ export interface MediaChannels {
 /** The names of {@link MediaChannels}; `IPC_CHANNELS` includes them. */
 export const MEDIA_IPC_CHANNELS = [
   'dialog.pickMedia',
+  'media.dropFiles',
   'media.inspect',
   'media.import',
   'media.cancelImport',

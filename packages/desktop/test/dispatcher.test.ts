@@ -172,6 +172,7 @@ function rejectingServiceHandlers() {
     'assets.usage': reject,
     'assets.trash': reject,
     'dialog.pickMedia': reject,
+    'media.dropFiles': reject,
     'media.inspect': reject,
     'media.import': reject,
     'media.cancelImport': reject,

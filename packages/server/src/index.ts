@@ -20,6 +20,7 @@ export type { AppServices } from './app-services.ts';
 export type { PeaksStore } from './media/peaks-store.ts';
 export type { ImportJobs } from './media/import-jobs.ts';
 export type { MediaService } from './media/media-service.ts';
+export { refusedInspection } from './media/refused-inspection.ts';
 export type { OsuApiService } from './osu-api/client.ts';
 export type { AvatarStore } from './osu-api/avatars.ts';
 export type { Encryption } from './osu-api/credentials.ts';

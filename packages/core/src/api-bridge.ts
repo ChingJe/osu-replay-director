@@ -4,6 +4,8 @@
  */
 
 import type { DroppedFile } from './api-library.ts';
+import type { MediaJudgePrefs } from './api-media.ts';
+import type { MediaInspection } from './media/inspection.ts';
 import type {
   IpcChannel,
   IpcEventName,
@@ -32,6 +34,7 @@ export interface DomFile {
  */
 export const DROP_CHANNELS = [
   'library.dropFiles',
+  'media.dropFiles',
   'layoutPresets.dropFile',
   'projects.dropFile',
 ] as const satisfies readonly IpcChannel[];
@@ -49,6 +52,15 @@ export interface OrdBridge {
    * system (a `File` the page made has none). Nothing is sent when none is left.
    */
   dropFiles(files: readonly DomFile[]): Promise<IpcResult<DroppedFile[]>>;
+  /**
+   * `media.dropFiles` for pictures, videos, sounds (and any other file) dropped into the studio,
+   * by the paths the preload reads as `dropFiles` does: what importing each would do, judged with
+   * `prefs`. Nothing is sent when no file has a path.
+   */
+  dropMediaFiles(
+    files: readonly DomFile[],
+    prefs: MediaJudgePrefs,
+  ): Promise<IpcResult<MediaInspection[]>>;
   /**
    * `layoutPresets.dropFile` for a `.ordlayout` file dropped into the window, by the path the preload
    * reads from it; BAD_REQUEST when it does not come from the file system.

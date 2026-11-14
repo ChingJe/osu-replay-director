@@ -4,6 +4,7 @@ import { OrdError } from '@ord/server';
 import { describe, expect, it, vi } from 'vitest';
 import { isValidRequest } from '../src/dispatcher.ts';
 import { createMediaHandlers, mediaDialogOptions } from '../src/media-handlers.ts';
+import { createOfferedPaths } from '../src/offered-paths.ts';
 
 const PREFS = {
   linkAboveBytes: 1024 ** 3,
@@ -33,14 +34,18 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
     ),
   };
   const imports = { start: vi.fn(() => 'c'.repeat(32)), cancel: vi.fn(() => true), running: 2 };
-  const handlers = createMediaHandlers({
-    peaks: {} as PeaksStore,
-    imports: imports as unknown as ImportJobs,
-    mediaFiles: mediaFiles as unknown as MediaService,
-    showInFolder: vi.fn(),
-    showOpenDialog: vi.fn(async () => chosen),
-  });
-  return { handlers, mediaFiles, imports };
+  const offered = createOfferedPaths(100, 'gone');
+  const handlers = createMediaHandlers(
+    {
+      peaks: {} as PeaksStore,
+      imports: imports as unknown as ImportJobs,
+      mediaFiles: mediaFiles as unknown as MediaService,
+      showInFolder: vi.fn(),
+      showOpenDialog: vi.fn(async () => chosen),
+    },
+    offered,
+  );
+  return { handlers, mediaFiles, imports, offered };
 }
 
 describe('the open dialog of Add file', () => {
@@ -110,6 +115,32 @@ describe('media handlers', () => {
     ).rejects.toBeInstanceOf(OrdError);
   });
 
+  it('inspects the files of a drop one by one, and tells those it cannot read on their own', async () => {
+    const { handlers, mediaFiles, offered } = setup();
+    mediaFiles.inspect.mockImplementation(async (file: string, token: string) => {
+      if (file.endsWith('folder')) throw new OrdError('NOT_FOUND', 'A folder is not media.');
+      return inspection(token, file);
+    });
+    const dropped = await handlers['media.dropFiles']({
+      paths: ['/clips/a.mov', '/clips/folder', '\\\\nas\\share\\b.mov'],
+      prefs: PREFS,
+    });
+    expect(dropped.map((entry) => entry.outcome)).toEqual([undefined, 'refused', 'refused']);
+    expect(dropped[1]).toMatchObject({
+      name: 'folder',
+      refusal: 'A folder is not media.',
+      token: '',
+    });
+    // A network share is never inspected and gets no token.
+    expect(dropped[2]).toMatchObject({ token: '', name: 'b.mov' });
+    expect(mediaFiles.inspect).toHaveBeenCalledTimes(2);
+    // The token of a dropped file is the one the other channels, and `library.import`, take.
+    expect(offered.path(dropped[0]!.token)).toBe('/clips/a.mov');
+    await expect(
+      handlers['media.inspect']({ tokens: [dropped[0]!.token], prefs: PREFS }),
+    ).resolves.toHaveLength(1);
+  });
+
   it('cancels a job and asks for the state of files', async () => {
     const { handlers, imports } = setup();
     expect(await handlers['media.cancelImport']({ jobId: 'c'.repeat(32) })).toBeNull();
@@ -123,6 +154,19 @@ describe('media handlers', () => {
 });
 
 describe('the checks of the media requests', () => {
+  it('accepts a drop of one to 64 paths with the settings, and nothing else', () => {
+    const drop = { paths: ['/clips/a.mov'], prefs: PREFS };
+    expect(isValidRequest('media.dropFiles', drop)).toBe(true);
+    expect(isValidRequest('media.dropFiles', { ...drop, paths: [] })).toBe(false);
+    expect(isValidRequest('media.dropFiles', { ...drop, paths: Array(65).fill('/a.mov') })).toBe(
+      false,
+    );
+    expect(isValidRequest('media.dropFiles', { ...drop, paths: [1] })).toBe(false);
+    expect(isValidRequest('media.dropFiles', { ...drop, paths: [''] })).toBe(false);
+    expect(isValidRequest('media.dropFiles', { paths: drop.paths })).toBe(false);
+    expect(isValidRequest('media.dropFiles', { ...drop, extra: 1 })).toBe(false);
+  });
+
   const item = {
     token: TOKEN,
     store: 'copy',

@@ -148,6 +148,7 @@ describe('channelAllowed', () => {
     for (const channel of [
       'library.import',
       'library.dropFiles',
+      'media.dropFiles',
       'dialog.openImportFiles',
       'library.delete',
       'library.checkMove',
@@ -191,7 +192,7 @@ describe('channelAllowed', () => {
   });
 
   it('lets only the main window’s preload call the channels of dropped files, over their own', () => {
-    for (const channel of ['library.dropFiles', 'layoutPresets.dropFile']) {
+    for (const channel of ['library.dropFiles', 'media.dropFiles', 'layoutPresets.dropFile']) {
       for (const from of ['main', 'render', null] as const) {
         expect(channelAllowed(from, channel), `${from} ${channel}`).toBe(false);
       }

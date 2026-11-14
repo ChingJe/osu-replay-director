@@ -6,11 +6,12 @@
 import { MEDIA_LIMITS } from '@ord/core';
 import { randomBytes } from 'node:crypto';
 import type { MediaChannels, RelinkCandidate } from '@ord/core';
-import { OrdError } from '@ord/server';
+import { OrdError, refusedInspection } from '@ord/server';
 import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import { createOfferedPaths } from './offered-paths.ts';
+import { isLocalPath } from './offered-paths.ts';
+import type { OfferedPaths } from './offered-paths.ts';
 
 export interface MediaHandlerContext {
   peaks: PeaksStore;
@@ -22,10 +23,11 @@ export interface MediaHandlerContext {
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
 }
 
-/** Most files whose tokens are kept (a few drops of several files); older tokens are forgotten. */
-const MAX_OFFERED_MEDIA = 512;
 /** Most files offered to relink linked files to (a folder of recordings that moved); older tokens are forgotten. */
 const MAX_OFFERED_RELINKS = 1024;
+
+/** Why a dropped path on a network share is not inspected. */
+const NOT_LOCAL = 'Files on a network share cannot be imported; copy them to this computer first.';
 
 /** The extensions of the files "Add file…" lists: what the application reads or converts. */
 export const MEDIA_EXTENSIONS: readonly string[] = [
@@ -46,13 +48,15 @@ export function mediaDialogOptions(multiple: boolean): OpenDialogOptions {
   };
 }
 
+/**
+ * The `media.*` handlers. `offered` is the store of the files the user chose or dropped, shared
+ * with `library.import` so that the token of a replay or beatmap in a drop of files is the one
+ * the library takes.
+ */
 export function createMediaHandlers(
   context: MediaHandlerContext,
+  offered: OfferedPaths,
 ): Pick<IpcHandlers, keyof MediaChannels> {
-  const offered = createOfferedPaths(
-    MAX_OFFERED_MEDIA,
-    'That file is no longer at hand; choose it again.',
-  );
   // The files a relink may point at: a candidate the main process found, or one the user chose.
   const relinks = new Map<string, { key: string; file: string }>();
   const offerRelink = (key: string, file: string, candidate: RelinkCandidate): RelinkCandidate => {
@@ -67,6 +71,24 @@ export function createMediaHandlers(
       const found = [];
       for (const file of files)
         found.push(await context.mediaFiles.inspect(file, offered.offer(file), prefs));
+      return found;
+    },
+    'media.dropFiles': async ({ paths, prefs }) => {
+      const found = [];
+      for (const file of paths) {
+        if (!isLocalPath(file)) {
+          found.push(refusedInspection(file, prefs, NOT_LOCAL));
+          continue;
+        }
+        const token = offered.offer(file);
+        try {
+          found.push(await context.mediaFiles.inspect(file, token, prefs));
+        } catch (error) {
+          // A folder or a file that cannot be read is told on its own; the others are still inspected.
+          if (!(error instanceof OrdError)) throw error;
+          found.push(refusedInspection(file, prefs, error.message));
+        }
+      }
       return found;
     },
     'media.inspect': async ({ tokens, prefs }) => {

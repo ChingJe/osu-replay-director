@@ -423,7 +423,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
     // The media files of the library (MediaChannels).
-    ...createMediaHandlers(context),
+    ...createMediaHandlers(context, imports),
     // The settings (SettingsChannels).
     ...createSettingsHandlers(context),
     // Thumbnails (ThumbnailChannels).

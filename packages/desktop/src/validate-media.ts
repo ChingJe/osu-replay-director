@@ -2,7 +2,7 @@
 import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW, isLinkKey } from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn } from './request-shapes.ts';
+import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn, isPath } from './request-shapes.ts';
 
 /** The key of a linked file. */
 const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
@@ -60,6 +60,14 @@ export const MEDIA_VALIDATORS: {
   'dialog.pickMedia': (value) =>
     hasExactKeys(value, ['multiple', 'prefs']) &&
     typeof value.multiple === 'boolean' &&
+    isPrefs(value.prefs),
+  // A path that is not a local file is refused by the handler, one file at a time.
+  'media.dropFiles': (value) =>
+    hasExactKeys(value, ['paths', 'prefs']) &&
+    Array.isArray(value.paths) &&
+    value.paths.length >= 1 &&
+    value.paths.length <= MAX_FILES &&
+    value.paths.every(isPath) &&
     isPrefs(value.prefs),
   'media.inspect': (value) =>
     hasExactKeys(value, ['tokens', 'prefs']) &&
