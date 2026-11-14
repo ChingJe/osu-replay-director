@@ -79,7 +79,7 @@ const asset = (name: string): AssetInfo =>
 /** A host whose studio can be left and whose playhead and scene can move. */
 function setup() {
   const project = {};
-  const state = { committed: project, undo: vi.fn() };
+  const state = { committed: project, undoLabel: 'Add x' as string | null, undo: vi.fn() };
   const toasts: [string, string | undefined][] = [];
   const pending = new PendingPlacements();
   const now = { playhead: 3000, scene: 'player card', alive: true };
@@ -248,7 +248,7 @@ describe('placing the files of a drop once every import has ended', () => {
     await vi.waitFor(() => expect(showPlacedNotice).toHaveBeenCalled());
     const undo = showPlacedNotice.mock.calls[0]![5].undo as () => void;
     // Something else was done after it: Undo would take that back instead.
-    state.committed = {};
+    state.undoLabel = 'Move a clip';
     undo();
     expect(state.undo).not.toHaveBeenCalled();
     expect(toasts.at(-1)![0]).toMatch(/not the last one/);
