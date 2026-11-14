@@ -2,9 +2,8 @@
  * What the user chose for the media files they bring in (part of the prefs, see `prefs.ts`): from
  * what size a file is linked instead of copied, which sound tracks of a video come with it, the
  * quality of a conversion, how fast this computer converted last time (kept to make the next
- * estimate; a setting of this computer, never shown), whether the card at the end of the video
- * follows a longer video. Anything missing or malformed in what is read back falls back to the
- * default.
+ * estimate; a setting of this computer, never shown). Anything missing or malformed in what is
+ * read back falls back to the default.
  */
 
 import type { ConvertQuality, MediaJudgePrefs } from '@ord/core';
@@ -33,11 +32,6 @@ export interface MediaPrefs {
   readonly quality: ConvertQuality;
   /** Pixels a second this computer converted at the balanced quality; null before it converted. */
   readonly convertSpeed: number | null;
-  /**
-   * Whether the card that ends the video is lengthened when a file put on the time line makes the
-   * video longer (with what is linked to it).
-   */
-  readonly extendEndCard: boolean;
 }
 
 export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
@@ -45,14 +39,13 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
   sounds: 'each',
   quality: 'balanced',
   convertSpeed: null,
-  extendEndCard: true,
 });
 
 /** The media prefs from their stored form. */
 export function parseMediaPrefs(value: unknown): MediaPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const { linkAboveBytes, sounds, quality, convertSpeed, extendEndCard } = source;
+  const { linkAboveBytes, sounds, quality, convertSpeed } = source;
   return {
     linkAboveBytes:
       typeof linkAboveBytes === 'number' &&
@@ -70,8 +63,6 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
       typeof convertSpeed === 'number' && Number.isFinite(convertSpeed) && convertSpeed > 0
         ? convertSpeed
         : null,
-    extendEndCard:
-      typeof extendEndCard === 'boolean' ? extendEndCard : DEFAULT_MEDIA_PREFS.extendEndCard,
   };
 }
 

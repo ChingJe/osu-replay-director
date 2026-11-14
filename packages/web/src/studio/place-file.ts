@@ -8,12 +8,11 @@
 
 import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
-import { MIN_CLIP_MS, applyEdit, soundPicks } from '@ord/core/edit';
+import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
 import type {
-  EditTimeline,
   MediaItem,
   PlaceNotes,
-  PlaceParams,
+  ProjectMediaParams,
   SoundPick,
   TimelineEdit,
 } from '@ord/core/edit';
@@ -42,7 +41,7 @@ export interface PlaceOptions {
   /** Where the file was dropped (a track and a video time); null when its button was pressed. */
   readonly drop: { readonly track: string; readonly at: number } | null;
   /** What `placeMedia` takes. */
-  readonly params: PlaceParams;
+  readonly params: ProjectMediaParams;
 }
 
 /** What putting a file on the time line came to. */
@@ -52,8 +51,8 @@ export type PlaceResult =
       readonly name: string;
       readonly label: string;
       readonly notes: PlaceNotes;
-      /** The time line the step made: the step is the last one while the project still has it. */
-      readonly step: EditTimeline;
+      /** The end of the video after the placing when the file made the video longer; else null. */
+      readonly longerTo: number | null;
     }
   /** `problem`: why it was not placed. */
   | { readonly ok: false; readonly problem: string };
@@ -197,6 +196,9 @@ export async function placeFile(
   if (item.kind === 'element' && item.sounds.length > 0 && notes.soundClips === 0) {
     layout = setOption(layout, item.elementId, 'audio', 'muted');
   }
+  const was = timelineEnd(base.timeline);
+  const now = timelineEnd(result.timeline);
+  const longerTo = now > was + state.editContext().frameMs / 2 ? now : null;
   state.commit(
     { ...(made.element === null ? {} : { layout }), timeline: result.timeline, media },
     result.label,
@@ -208,6 +210,6 @@ export async function placeFile(
     name: asset.name,
     label: result.label,
     notes,
-    step: state.committed.timeline,
+    longerTo,
   };
 }

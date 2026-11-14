@@ -353,7 +353,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'The Media tab lists the files of your project. “Add file…” brings a file in (a long or unusual one is looked at first, and converted if it has to be); a row’s + button, or dragging the row onto a track, puts it on the timeline at the playhead, or where you drop it. A picture lasts 5 seconds; a video and a sound last as long as the file. Nothing is overwritten or pushed: the clip goes on the track you dropped it on when that is free there, else on the first track from the top that holds the same kind of clip and is free for it, else on a new track (above the pictures’ tracks, after the sounds’), outside any folder. It is one step: Ctrl+Z takes the clip, its new track and its place in the media list back together.',
       'A video with several sound tracks (an OBS recording with the desktop sound and the microphone) comes with a clip for each track you chose when you added the file, each on a track of its own, and all linked to the picture: drag, cut or delete one and the others follow; hold Alt to act on one alone. Click a clip to select only it. If the timeline has no room for another audio track, the ones that fit are placed and the notice names the rest.',
       'To show another part of the file, change Source in in the inspector: the clip stays where it is and the same length, and so do the linked clips that cover the same time. Dragging the clip’s left or right edge trims it the same way. While you drag either, the monitor shows the frame of the file at the new in point or out point, with its time in the file; it goes when you let go.',
-      'When a file makes the video longer, the results card that ended the video is lengthened to the new end, with the song linked to it; the notice has “Keep card length” to put the file there again without lengthening anything, and “Fit” to see the whole video (Settings › Media turns this off). A video is always placed whole, however long (up to the longest video the app makes, 6 hours); to use a part of it, trim the clip on the timeline or change Source in.',
+      'A file is always placed at its whole length, however long (the longest video the app makes is 6 hours), and nothing else on the timeline changes: the results card at the end stays as it was. When the video gets longer the notice says how long it is now and has “Fit” to show all of it. To use a part of a long recording, trim the clip’s edges, or change Source in. To make the results card last longer, drag its right edge: the song linked to it follows.',
     ],
     keywords: [
       'media',
@@ -370,7 +370,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'slip',
       'trim',
       'peek',
-      'results card',
       'drop',
     ],
     screen: 'player',

@@ -58,7 +58,6 @@ function scenario(): { before: EditTimeline; video: string; picture: string; oth
   const params = {
     rules: DEFAULT_TIMELINE_RULES,
     gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
-    extendEndCard: false,
   };
   let timeline = newTimeline();
   timeline = apply(timeline, {

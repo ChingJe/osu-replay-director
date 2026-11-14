@@ -14,7 +14,7 @@ import {
   projectMediaLane,
   reconcileElementClips,
 } from '@ord/core/edit';
-import type { EditTimeline, PlaceParams, ProjectMedia } from '@ord/core/edit';
+import type { EditTimeline, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
 import { assetType } from '../assets/asset-catalogue.ts';
 import {
   addBuiltin,
@@ -25,7 +25,6 @@ import {
 import type { AddedType } from '../project/layout-edit.ts';
 import { placeFile } from './place-file.ts';
 import { showPlacedNotice } from './place-notice.ts';
-import { showToast } from '../ui/toast.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 /** What the library offers to put on the time line. */
@@ -158,7 +157,7 @@ export interface AddOptions {
   /** Where the item was dropped; null when its button was pressed. */
   readonly drop: DropTarget | null;
   /** What the project's own media take from the rules and the settings. */
-  readonly params: PlaceParams;
+  readonly params: ProjectMediaParams;
   /** Zooms the timeline to show the whole video (a button of the notice). */
   readonly fit: () => void;
 }
@@ -177,42 +176,16 @@ async function addLibraryItem(
   if (item.kind === 'file') {
     const placed = await placeFile(state, item.sha256, options);
     if (!placed.ok) return placed.problem;
-    showPlacedNotice(placed.name, placed.notes, EDIT_LIMITS.audioTracks, {
-      fit: options.fit,
-      keepCardLength: () => void keepCardLength(state, item.sha256, options, placed),
-    });
+    showPlacedNotice(
+      placed.name,
+      placed.notes,
+      EDIT_LIMITS.audioTracks,
+      placed.longerTo,
+      options.fit,
+    );
     return null;
   }
   return addElement(state, item, options);
-}
-
-/**
- * Takes the placing back and puts the file again without lengthening the card: still one step.
- * Only while that placing is the
- * last step (`step` is the time line it made): after other edits Undo would take back something
- * else. If the second placing fails the first is done again. A problem is told in a toast; never
- * rejects.
- */
-async function keepCardLength(
-  state: StudioState,
-  sha256: string,
-  options: AddOptions,
-  placed: { step: EditTimeline },
-): Promise<void> {
-  if (state.committed.timeline !== placed.step) return;
-  state.undo();
-  try {
-    const again = await placeFile(state, sha256, {
-      ...options,
-      params: { ...options.params, extendEndCard: false },
-    });
-    if (again.ok) return;
-    showToast(again.problem, 'error');
-  } catch (error) {
-    showToast(error instanceof Error ? error.message : String(error), 'error');
-  }
-  // It could not be done differently: what the user had stays.
-  state.redo();
 }
 
 /**

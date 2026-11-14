@@ -10,7 +10,6 @@ describe('the media prefs', () => {
       sounds: 'each',
       quality: 'balanced',
       convertSpeed: null,
-      extendEndCard: true,
     });
   });
 
@@ -22,16 +21,13 @@ describe('the media prefs', () => {
         sounds: 'mixed',
         quality: 'high',
         convertSpeed: 2e6,
-        extendEndCard: false,
       }),
     ).toEqual({
       linkAboveBytes: 5,
       sounds: 'mixed',
       quality: 'high',
       convertSpeed: 2e6,
-      extendEndCard: false,
     });
-    expect(parseMediaPrefs({ extendEndCard: 'no' }).extendEndCard).toBe(true);
     expect(
       parseMediaPrefs({ linkAboveBytes: -1, sounds: 'all', quality: 'best', convertSpeed: 0 }),
     ).toEqual(DEFAULT_MEDIA_PREFS);
@@ -48,7 +44,6 @@ describe('the media prefs', () => {
         sounds: 'none',
         quality: 'high',
         convertSpeed: 3e6,
-        extendEndCard: false,
       },
     } as const;
     const { portable, machine } = changedHalves(prefs);
@@ -56,7 +51,6 @@ describe('the media prefs', () => {
       linkAboveBytes: 0,
       sounds: 'none',
       quality: 'high',
-      extendEndCard: false,
     });
     expect(machine.media).toEqual({ convertSpeed: 3e6 });
     // Nothing is written for what is as it was.

@@ -298,7 +298,6 @@ describe('remembered choices', () => {
         sounds: 'mixed',
         quality: 'high',
         convertSpeed: 3_000_000,
-        extendEndCard: false,
       },
       studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true, mixer: false },
     };

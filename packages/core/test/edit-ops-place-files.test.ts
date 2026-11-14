@@ -10,7 +10,8 @@ import type {
 } from '../src/edit/edit-timeline.ts';
 import { audioTrack, videoTrack } from '../src/edit/element-tracks.ts';
 import { soundPicks } from '../src/edit/file-media.ts';
-import type { MediaItem, PlaceParams, SoundPick } from '../src/edit/file-media.ts';
+import type { MediaItem, SoundPick } from '../src/edit/file-media.ts';
+import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../src/edit/limits.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, EditResult } from '../src/edit/ops/timeline-edit.ts';
@@ -22,10 +23,9 @@ import { FACTS } from './edit-fixtures.ts';
 /** The file the video element shows: a minute long. */
 const VIDEO_FILE = 'f'.repeat(64);
 
-const PARAMS: PlaceParams = {
+const PARAMS: ProjectMediaParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
-  extendEndCard: false,
 };
 const CONTEXT: EditContext = {
   facts: FACTS,
@@ -403,6 +403,47 @@ describe('a placed video slips with the clips linked to it that cover the same t
     expect(inPointOf(result.timeline, second.id)).toBe(25_000);
     // The shortened one no longer covers the same time, so it keeps showing the part it showed.
     expect(inPointOf(result.timeline, first.id)).toBe(10_000);
+  });
+});
+
+describe('placing a file leaves the other clips alone', () => {
+  const clipsById = (timeline: EditTimeline) =>
+    new Map(
+      [...timeline.video, ...timeline.audio]
+        .flatMap((track): (VideoClip | AudioClip)[] => track.clips)
+        .map((clip) => [clip.id, clip]),
+    );
+
+  it('does not lengthen the card that ends the video when the file makes the video longer', () => {
+    const base = project();
+    const end = Math.max(...[...clipsById(base).values()].map((clip) => clipEnd(clip, 1)));
+    const result = placed(base, video('custom-1', 20_000, [{ stream: 0 }]), end + 1000);
+    const before = clipsById(base);
+    const after = clipsById(result.timeline);
+    // Every clip that was there is as it was; the only new ones are the file's.
+    for (const [id, clip] of before) expect(after.get(id), id).toEqual(clip);
+    expect(after.size).toBe(before.size + 2);
+    expect(result.timeline.video.flatMap((track) => track.transitions)).toEqual(
+      base.video.flatMap((track) => track.transitions),
+    );
+  });
+
+  it('lengthens the results card and its linked song together when its right edge is dragged', () => {
+    const base = project();
+    const results = clipsById(base).get('results')!;
+    const to = clipEnd(results, 1) + 30_000;
+    const result = applyEdit(
+      base,
+      LAYOUT,
+      { op: 'trim', clips: ['results'], edge: 'end', to, alone: false },
+      CONTEXT,
+    );
+    if (!result.ok) throw new Error(result.reason);
+    const after = clipsById(result.timeline);
+    expect(clipEnd(after.get('results')!, 1)).toBeCloseTo(to, 6);
+    expect(clipEnd(after.get('results-music')!, 1)).toBeCloseTo(to, 6);
+    // What is not linked to the card stays.
+    expect(after.get('background-results')).toEqual(clipsById(base).get('background-results'));
   });
 });
 

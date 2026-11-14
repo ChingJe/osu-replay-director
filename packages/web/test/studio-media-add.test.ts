@@ -103,7 +103,6 @@ function project(media: AssetRef[] = []): StudioProject {
 const PARAMS = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
-  extendEndCard: false,
 };
 const OPTIONS = {
   scene: 'gameplay',
@@ -350,113 +349,40 @@ describe('adding a library file to the time line', () => {
     expect(track.clips.some((clip) => clip.kind === 'media' && clip.start === 90_000)).toBe(true);
   });
 
-  describe('the card that ends the video', () => {
+  describe('a file that makes the video longer', () => {
     const card = (state: ReturnType<typeof newState>) =>
       state.timeline.video
         .flatMap((track) => track.clips)
         .find((clip): clip is SceneClip => clip.id === 'results')!;
 
-    it('is lengthened with the placing, with a notice that can keep its length', async () => {
+    it('leaves the results card and every other clip as it was, and says how long the video is', async () => {
       const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
+      const before = state.timeline;
+      const end = timelineEnd(before);
       toasts.length = 0;
       let fitted = 0;
-      const options = {
-        ...OPTIONS,
-        playhead: end + 1000,
-        params: { ...PARAMS, extendEndCard: true },
-        fit: () => fitted++,
-      };
-      await addAndReport(state, { kind: 'file', sha256: PICTURE }, options, () => {});
+      await addAndReport(
+        state,
+        { kind: 'file', sha256: PICTURE },
+        { ...OPTIONS, playhead: end + 1000, fit: () => fitted++ },
+        () => {},
+      );
       expect(timelineEnd(state.timeline)).toBeCloseTo(end + 6000, 6);
-      expect(card(state).duration).toBeCloseTo(9000 + 6000, 6);
+      expect(card(state)).toEqual(
+        before.video.flatMap((track) => track.clips).find((clip) => clip.id === 'results'),
+      );
       expect(toasts).toHaveLength(1);
-      expect(toasts[0]!.message).toContain('the results card now lasts until');
-      expect(toasts[0]!.actions.map((action) => action.label)).toEqual(['Keep card length', 'Fit']);
-      toasts[0]!.actions[1]!.run();
+      expect(toasts[0]!.message).toContain('the video is now');
+      expect(toasts[0]!.actions.map((action) => action.label)).toEqual(['Fit']);
+      toasts[0]!.actions[0]!.run();
       expect(fitted).toBe(1);
-      // Keep card length: the same placing without the card following, still one step.
-      toasts[0]!.actions[0]!.run();
-      await vi.waitFor(() => expect(timelineEnd(state.timeline)).toBeCloseTo(end + 6000, 6));
-      expect(card(state).duration).toBe(9000);
-      expect(state.layout.elements.filter((e) => e.options.file === PICTURE)).toHaveLength(1);
-      expect(state.undo()).not.toBeNull();
-      expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
-      expect(state.undoLabel).toBeNull();
     });
 
-    it('puts a long video whole again when Keep card length is pressed', async () => {
-      shapes.set(VIDEO, { width: 16, height: 9, durationMs: 2 * 3_600_000, soundTracks: 0 });
+    it('says nothing when the file ends inside the video', async () => {
       const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
       toasts.length = 0;
-      await addAndReport(
-        state,
-        { kind: 'file', sha256: VIDEO },
-        { ...OPTIONS, playhead: end - 2000, params: { ...PARAMS, extendEndCard: true } },
-        () => {},
-      );
-      expect(card(state).duration).toBeGreaterThan(3_600_000);
-      toasts[0]!.actions[0]!.run();
-      await vi.waitFor(() => expect(timelineEnd(state.timeline)).toBeGreaterThan(3_600_000));
-      // The same file, as long as it was, with the card as it was.
-      expect(card(state).duration).toBe(9000);
-      expect(timelineEnd(state.timeline)).toBeCloseTo(end - 2000 + 2 * 3_600_000, -1);
-    });
-
-    it('puts the first placing back when Keep card length cannot place the file again', async () => {
-      const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
-      toasts.length = 0;
-      await addAndReport(
-        state,
-        { kind: 'file', sha256: PICTURE },
-        { ...OPTIONS, playhead: end + 1000, params: { ...PARAMS, extendEndCard: true } },
-        () => {},
-      );
-      const placed = state.committed.timeline;
-      // The file is gone from the library when the second placing is tried.
-      gone.add(PICTURE);
-      try {
-        toasts[0]!.actions[0]!.run();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      } finally {
-        gone.delete(PICTURE);
-      }
-      expect(state.committed.timeline).toBe(placed);
-      expect(toasts.at(-1)!.kind).toBe('error');
-      expect(card(state).duration).toBeCloseTo(15_000, 6);
-    });
-
-    it('is left alone, without a notice, when the setting is off', async () => {
-      const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
-      toasts.length = 0;
-      await addAndReport(
-        state,
-        { kind: 'file', sha256: PICTURE },
-        { ...OPTIONS, playhead: end + 1000 },
-        () => {},
-      );
-      expect(card(state).duration).toBe(9000);
+      await addAndReport(state, { kind: 'file', sha256: PICTURE }, OPTIONS, () => {});
       expect(toasts).toEqual([]);
-    });
-
-    it('does not offer Keep card length once something else was done after the placing', async () => {
-      const state = newState(project(), FACTS);
-      const end = timelineEnd(state.timeline);
-      toasts.length = 0;
-      await addAndReport(
-        state,
-        { kind: 'file', sha256: PICTURE },
-        { ...OPTIONS, playhead: end + 1000, params: { ...PARAMS, extendEndCard: true } },
-        () => {},
-      );
-      await addAndReport(state, { kind: 'file', sha256: OTHER }, OPTIONS, () => {});
-      toasts[0]!.actions[0]!.run();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      // Nothing was undone: the card is as long as the placing made it.
-      expect(card(state).duration).toBeCloseTo(15_000, 6);
     });
   });
 
@@ -484,14 +410,14 @@ describe('adding a library file to the time line', () => {
       expect(timelineEnd(state.timeline)).toBeCloseTo(20_000 + 2 * HOUR, -1);
     });
 
-    it('is cut at the longest video, and the card follows', async () => {
+    it('is cut at the longest video, and the notice says so', async () => {
       shapes.set(VIDEO, { width: 16, height: 9, durationMs: 8 * HOUR, soundTracks: 0 });
       const state = newState(project(), FACTS);
       toasts.length = 0;
       await addAndReport(
         state,
         { kind: 'file', sha256: VIDEO },
-        { ...OPTIONS, playhead: 20_000, params: { ...PARAMS, extendEndCard: true } },
+        { ...OPTIONS, playhead: 20_000 },
         () => {},
       );
       expect(timelineEnd(state.timeline)).toBeCloseTo(6 * HOUR, -1);

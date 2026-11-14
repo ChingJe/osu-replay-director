@@ -49,7 +49,6 @@ function project(): StudioProject {
 const PARAMS = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
-  extendEndCard: false,
 };
 const OPTIONS = {
   scene: 'gameplay',

@@ -3,13 +3,20 @@
 // tracks comes with a clip for each track on tracks of their own, linked to the picture;
 // Source in slips the picture and the linked sounds together while the monitor shows the frame of
 // the file there, and dragging the clip's edge shows the frame it would start or end at; a video
-// that makes the video longer lengthens the results card, with a notice that can keep its length;
-// and a recording of two hours is placed whole, the results card following it.
+// that makes the video longer says so and leaves the results card alone, whose edge lengthens it
+// with its song; and a recording of two hours is placed whole.
 // Screenshots go to test-results/e2e.
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { EditTimeline, ElementClip, MediaAudioClip, SceneClip } from '@ord/core/edit';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  MediaAudioClip,
+  SceneClip,
+  VideoClip,
+} from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
@@ -282,55 +289,58 @@ describeWithLocalData(
       );
     }, 120_000);
 
-    it('lengthens the results card when the video gets longer, and can keep its length', async () => {
+    it('leaves the results card alone when the video gets longer, and its edge lengthens it with its song', async () => {
       const timeline = await savedTimeline(page);
       const end = timelineEnd(timeline);
-      const card = (t: EditTimeline): SceneClip =>
-        t.video
-          .flatMap((track) => track.clips)
-          .find((clip): clip is SceneClip => clip.id === 'results')!;
+      const clipById = (t: EditTimeline, id: string) =>
+        [...t.video, ...t.audio]
+          .flatMap((track): (VideoClip | AudioClip)[] => track.clips)
+          .find((clip) => clip.id === id)!;
+      const card = (t: EditTimeline): SceneClip => clipById(t, 'results') as SceneClip;
       expect(card(timeline).start + card(timeline).duration).toBeCloseTo(end, 3);
       // The playhead two seconds before the end: the recording makes the video longer.
       const ruler = await rulerBox(page);
       await page.mouse.click(await xOfTime(page, end - 2000), ruler.y + ruler.height / 2);
       await putRowOnTimeline(page, 'obs-mkv.mkv');
       const longer = await savedWhen(page, (t) => timelineEnd(t) > end + 1000);
-      const newEnd = timelineEnd(longer);
-      expect(card(longer).start + card(longer).duration).toBeCloseTo(newEnd, 3);
-      // The song linked to the card follows it; the background under it, linked to nothing, stays.
-      const song = longer.audio
-        .flatMap((track) => track.clips)
-        .find((clip) => clip.id === 'results-music');
-      expect(song?.kind).toBe('song');
-      if (song?.kind === 'song') expect(song.start + song.duration).toBeCloseTo(newEnd, 3);
-      const background = longer.video
-        .flatMap((track) => track.clips)
-        .find((clip) => clip.id === 'background-results')!;
-      expect(background).toEqual(
-        timeline.video
-          .flatMap((track) => track.clips)
-          .find((clip) => clip.id === 'background-results')!,
-      );
-      const toast = page.locator('.toast', { hasText: 'the results card now lasts until' });
+      // Nothing that was there changed: the card, its song and the background under it.
+      for (const id of ['results', 'results-music', 'background-results']) {
+        expect(clipById(longer, id), id).toEqual(clipById(timeline, id));
+      }
+      const toast = page.locator('.toast', { hasText: 'the video is now' });
       await toast.waitFor();
-      expect(await toast.locator('[data-toast-action]').allTextContents()).toEqual([
-        'Keep card length',
-        'Fit',
-      ]);
-      await shot('card-follows-notice');
-      // Keep card length: the recording is there, the card is as it was, in the history one step.
-      await toast.locator('[data-toast-action="keep card length"]').click();
-      const kept = await savedWhen(
+      expect(await toast.locator('[data-toast-action]').allTextContents()).toEqual(['Fit']);
+      await shot('video-longer-notice');
+      // Dragging the card's right edge past the old end lengthens it, and the song linked to it.
+      const edge = page.locator('[data-clip="results"] [data-edge="end"]');
+      await edge.scrollIntoViewIfNeeded();
+      const box = (await edge.boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 40, y, { steps: 8 });
+      await page.mouse.up();
+      const lengthened = await savedWhen(
         page,
-        (t) => card(t).duration === card(timeline).duration && timelineEnd(t) > end + 1000,
+        (t) => card(t).duration > card(timeline).duration + 500,
       );
-      expect(timelineEnd(kept)).toBeCloseTo(newEnd, 3);
+      const song = clipById(lengthened, 'results-music');
+      const cardEnd = card(lengthened).start + card(lengthened).duration;
+      expect(cardEnd).toBeGreaterThan(end + 500);
+      expect(song.start + (song as { duration: number }).duration).toBeCloseTo(cardEnd, 3);
+      expect(clipById(lengthened, 'background-results')).toEqual(
+        clipById(timeline, 'background-results'),
+      );
+      // One step for the drag: undone, the card and the song are as they were.
       await page.keyboard.press('Control+KeyZ');
-      const undone = await savedWhen(page, (t) => timelineEnd(t) <= end + 1);
-      expect(card(undone).duration).toBe(card(timeline).duration);
+      const back = await savedWhen(page, (t) => card(t).duration === card(timeline).duration);
+      expect(clipById(back, 'results-music')).toEqual(clipById(timeline, 'results-music'));
+      // And the recording goes the way the other tests of this file expect.
+      await page.keyboard.press('Control+KeyZ');
+      await savedWhen(page, (t) => timelineEnd(t) <= end + 1);
     }, 120_000);
 
-    it('places a recording of two hours whole, without asking, and the results card follows', async () => {
+    it('places a recording of two hours whole, without asking, and leaves the results card as it was', async () => {
       await addFileThroughPanel(launched, sample('long-2h.mkv'));
       const long = await asset('long-2h.mkv');
       await page.click('[data-tab="media"]');
@@ -346,16 +356,15 @@ describeWithLocalData(
       );
       expect(await page.locator('dialog[open]').count()).toBe(0);
       expect(Math.abs(placed[0]!.duration - long.durationMs!)).toBeLessThan(FRAME_MS);
-      // The video is as long as the recording now, and the results card ends with it.
+      // The video is as long as the recording now; the results card is as it was.
       const after = await savedTimeline(page);
       expect(Math.abs(timelineEnd(after) - (placed[0]!.start + placed[0]!.duration))).toBeLessThan(
         1,
       );
       expect(timelineEnd(after)).toBeGreaterThan(end + 3_600_000);
-      const card = after.video
-        .flatMap((track) => track.clips)
-        .find((clip): clip is SceneClip => clip.id === 'results')!;
-      expect(card.start + card.duration).toBeCloseTo(timelineEnd(after), 3);
+      const results = (t: EditTimeline) =>
+        t.video.flatMap((track) => track.clips).find((clip) => clip.id === 'results');
+      expect(results(after)).toEqual(results(before));
       await shot('long-video-whole');
       // The preview does not measure the loudness of a mix of hours of media sound, and says so in
       // the console; nothing else is wrong.
