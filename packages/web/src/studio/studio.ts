@@ -32,6 +32,7 @@ import { projectMediaParams } from './media/project-media-params.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import type { DropWhere } from './drop/file-drops.ts';
 import { handleDroppedFiles } from './drop/dropped-files.ts';
+import { closeLibraryCard } from './drop/library-card.ts';
 import type { PendingPlacements } from './drop/pending-placements.ts';
 import type { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
@@ -95,6 +96,8 @@ export class Studio {
   private readonly keys: StudioKeys;
   /** The places held for files being imported. */
   private readonly pending: PendingPlacements;
+  /** Files let go are being looked at, or the import panel for them is open. */
+  private dropping = false;
   private open = false;
   private looping = false;
   /** What the player's renderer reads of the time line (see `studioTiming`). */
@@ -383,6 +386,12 @@ export class Studio {
   /** Files from the desktop let go on the studio. */
   private dropFiles(files: readonly File[], where: DropWhere): void {
     const { config } = this;
+    // One drop at a time: the first may still be looked at, or be waiting in the import panel.
+    if (this.dropping) {
+      config.toast('Finish the open import first', 'info');
+      return;
+    }
+    this.dropping = true;
     // `handleDroppedFiles` tells the user of its own failures and never rejects.
     void handleDroppedFiles(
       {
@@ -396,12 +405,15 @@ export class Studio {
         openSettings: () => config.openSettings('video'),
         convertSpeed: (speed) =>
           config.setMediaPrefs({ ...config.prefs().media, convertSpeed: speed }),
+        alive: () => !this.lifetime.signal.aborted,
         fit: () => this.timeline.zoom('fit'),
         openLibrary: (tokens) => config.showInLibrary(tokens),
       },
       files,
       where,
-    );
+    ).finally(() => {
+      this.dropping = false;
+    });
   }
 
   // ---- Actions -------------------------------------------------------------------------
@@ -491,6 +503,8 @@ export class Studio {
     this.saved.dispose();
     this.versionMenu.dispose();
     this.lifetime.abort();
+    // The card that points files to the library is not for the screen that follows.
+    closeLibraryCard();
     setStudioOpen(false);
     cancelAnimationFrame(this.frame);
     this.preview.dispose();

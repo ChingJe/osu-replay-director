@@ -41,6 +41,12 @@ export function libraryTokens(files: readonly MediaInspection[]): string[] {
 
 let shown: HTMLElement | null = null;
 
+/** Takes the card away (the studio was left). */
+export function closeLibraryCard(): void {
+  shown?.remove();
+  shown = null;
+}
+
 /** Shows the card for `files`; `open` leaves for the library with the tokens it imports. One card at a time. */
 export function showLibraryCard(
   files: readonly MediaInspection[],

@@ -30,10 +30,13 @@ import { showPlacedNotice } from '../place-notice.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
 import { showLibraryCard } from './library-card.ts';
 import { placeholderBlocks } from './drop-placeholders.ts';
-import type { FilePlan } from './drop-placeholders.ts';
+import type { FilePlan } from './drop-stand-ins.ts';
 import { previewTimelineDrop, STAND_IN_MS } from './drop-preview.ts';
 import type { DropWhere } from './file-drops.ts';
 import type { PendingPlacements } from './pending-placements.ts';
+
+/** How many files one drop takes (what `media.dropFiles` accepts). */
+const MAX_DROPPED_FILES = 64;
 
 /** What dropped files need of the studio. */
 export interface DroppedFilesHost {
@@ -52,6 +55,8 @@ export interface DroppedFilesHost {
   openSettings(): void;
   /** Keeps how fast this computer converted, for the next estimate. */
   convertSpeed(pixelsPerSecond: number): void;
+  /** Whether the studio is still open on this project (false once it was left). */
+  alive(): boolean;
   /** Zooms the timeline to show the whole video. */
   fit(): void;
   /** Leaves the studio for the library, which imports the files `tokens` name. */
@@ -130,9 +135,11 @@ function plansOf(
 
 /**
  * Holds a place for each file while it imports, and places the files that arrived once every
- * import has ended. Files that failed or were cancelled leave nothing behind.
+ * import has ended. Files that failed or were cancelled leave nothing behind. Where the files go
+ * (the playhead and the scene of the monitor too) is what it was when they were dropped; once the
+ * studio is gone nothing is placed.
  */
-function placingOf(
+export function placingOf(
   host: DroppedFilesHost,
   where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>,
   inspections: readonly MediaInspection[],
@@ -143,53 +150,59 @@ function placingOf(
     const inspection = byToken.get(item.token);
     return inspection === undefined ? [] : [{ inspection, item }];
   });
+  const scene = host.scene();
+  const playhead = host.playhead();
   // On the monitor a sound is only imported.
-  const shown = files.filter(
-    ({ inspection }) => where.kind === 'timeline' || inspection.kind !== 'audio',
-  );
+  const goesOnScreen = (inspection: MediaInspection): boolean =>
+    where.kind === 'timeline' || inspection.kind !== 'audio';
+  const shown = files.filter(({ inspection }) => goesOnScreen(inspection));
   const blocks = new Map<string, ReturnType<typeof placeholderBlocks>[number]>();
   if (where.kind === 'timeline') {
     const found = placeholderBlocks(
       host.state,
       host.params(),
-      host.scene(),
+      scene,
       plansOf(host, shown),
       where.track,
       where.at,
     );
     for (const [index, { item }] of shown.entries()) blocks.set(item.token, found[index] ?? []);
   }
+  // A file steps down and to the right by its place among the files dropped, held or placed.
+  const stagger = new Map(shown.map(({ item }, index) => [item.token, index]));
   const boxes = new Map(
-    shown.map(({ item, inspection }, index) => [
+    shown.map(({ item, inspection }) => [
       item.token,
       where.kind === 'monitor'
-        ? droppedBox(where.point, inspection.shown ?? LANDSCAPE, index)
+        ? droppedBox(where.point, inspection.shown ?? LANDSCAPE, stagger.get(item.token)!)
         : null,
     ]),
   );
   const ended = new Map<string, AssetInfo | null>();
   const settle = (): void => {
+    // The studio was left meanwhile: its project is not ours to change, and nobody sees a notice.
+    if (!host.alive()) return;
+    const { state } = host;
+    const toast = (message: string, kind?: ToastKind): void => host.toast(message, kind);
     const arrived = files.flatMap(({ inspection, item }) => {
       const asset = ended.get(item.token);
       return asset === null || asset === undefined ? [] : [{ inspection, item, asset }];
     });
     // The files that are only imported (sounds dropped on the monitor) go in the project's list.
-    const placed = arrived.filter(
-      ({ inspection }) => where.kind === 'timeline' || inspection.kind !== 'audio',
-    );
-    for (const { asset, inspection } of arrived) {
-      if (!placed.some((entry) => entry.inspection === inspection)) {
-        putInProject(host.state, asset, (message, kind) => host.toast(message, kind));
-      }
+    for (const { asset, inspection } of arrived.filter(
+      (entry) => !goesOnScreen(entry.inspection),
+    )) {
+      putInProject(state, asset, toast);
+      toast(`${inspection.name} was added to the library.`, 'success');
     }
+    const placed = arrived.filter(({ inspection }) => goesOnScreen(inspection));
     if (placed.length === 0) return;
-    const { state } = host;
     void placeFiles(
       state,
       placed.map(({ asset }) => asset.sha256),
       {
-        scene: host.scene(),
-        playhead: host.playhead(),
+        scene,
+        playhead,
         drop: where.kind === 'timeline' ? { track: where.track, at: where.at } : null,
         params: host.params(),
         pictureMs: host.prefs().pictureSeconds * 1000,
@@ -197,17 +210,26 @@ function placingOf(
           ? {
               arrangement: 'each' as const,
               boxOf: (shape: { width: number; height: number } | null, index: number) =>
-                droppedBox(where.point, shape ?? LANDSCAPE, index),
+                droppedBox(
+                  where.point,
+                  shape ?? LANDSCAPE,
+                  stagger.get(placed[index]!.item.token) ?? index,
+                ),
             }
           : {}),
       },
     )
       .then((result) => {
+        if (!host.alive()) return;
         if (!result.ok) {
-          host.toast(result.problem, 'error');
+          // The files arrived: they are in the library and in the project's list, if not on the timeline.
+          for (const { asset } of placed) putInProject(state, asset, toast);
+          toast(result.problem, 'error');
           return;
         }
         const how = placed.length === 1 ? [howWord(placed[0]!.inspection, placed[0]!.item)] : [];
+        // The step the placing made: Undo takes it back only while it is still the last one.
+        const made = state.committed;
         showPlacedNotice(
           result.name,
           result.notes,
@@ -217,12 +239,13 @@ function placingOf(
           {
             how,
             undo: () => {
-              state.undo();
+              if (state.committed === made) state.undo();
+              else toast('That step is not the last one any more, so Undo leaves it.', 'info');
             },
           },
         );
       })
-      .catch((error: unknown) => host.toast(describeError(error), 'error'));
+      .catch((error: unknown) => toast(describeError(error), 'error'));
   };
   return {
     started: (inspection, jobId) => {
@@ -260,8 +283,20 @@ export async function handleDroppedFiles(
   where: DropWhere,
 ): Promise<void> {
   try {
-    let inspections = await dropMediaFiles(files, judgePrefsOf(host.prefs()));
-    if (inspections.length === 0) return;
+    // The main process looks at 64 files at most in one drop: the rest are left, and the user is told.
+    const taken = files.slice(0, MAX_DROPPED_FILES);
+    if (taken.length < files.length) {
+      host.toast(
+        `Only the first ${MAX_DROPPED_FILES} files were taken; ${files.length - taken.length} more were left out.`,
+        'warning',
+      );
+    }
+    let inspections = await dropMediaFiles(taken, judgePrefsOf(host.prefs()));
+    if (inspections.length === 0) {
+      // None of them is a file of this computer (made by a page, dragged out of a browser).
+      host.toast('Those are not files on this computer, so they cannot be imported.', 'warning');
+      return;
+    }
     const media = inspections.filter(isMedia);
     const rest = inspections.filter((inspection) => !isMedia(inspection));
     if (media.length === 0) {
@@ -293,12 +328,17 @@ export async function handleDroppedFiles(
       );
     }
     if (items === null || items.length === 0) return;
+    // What an import that ends after the studio was left tells or changes is not for a studio that is gone.
     const addHost = {
       prefs: () => host.prefs(),
-      toast: (message: string, kind?: ToastKind) => host.toast(message, kind),
+      toast: (message: string, kind?: ToastKind) => {
+        if (host.alive()) host.toast(message, kind);
+      },
       openSettings: () => host.openSettings(),
-      addToProject: (asset: AssetInfo) =>
-        putInProject(host.state, asset, (message, kind) => host.toast(message, kind)),
+      addToProject: (asset: AssetInfo) => {
+        if (host.alive())
+          putInProject(host.state, asset, (message, kind) => host.toast(message, kind));
+      },
       convertSpeed: (speed: number) => host.convertSpeed(speed),
     };
     await startImports(
@@ -317,12 +357,23 @@ export async function handleDroppedFiles(
 
 /**
  * Tells of the files that are not a picture, video or sound: those that belong in the library get
- * a card that opens it, the others are skipped with a note.
+ * a card that opens it, those that could not be looked at (a folder, a network share, a file that
+ * cannot be read) say why, and the others are skipped with a note.
  */
 function reportNotMedia(host: DroppedFilesHost, rest: readonly MediaInspection[]): void {
+  if (!host.alive()) return;
   const library = rest.filter((inspection) => inspection.kind === 'library');
   if (library.length > 0) showLibraryCard(library, (tokens) => host.openLibrary(tokens));
-  const others = rest.filter((inspection) => inspection.kind !== 'library');
+  // A file the main process did not look at has no token, and its refusal is the real reason.
+  const refused = rest.filter(
+    (inspection) => inspection.token === '' && inspection.refusal !== null,
+  );
+  for (const inspection of refused) {
+    host.toast(`${inspection.name}: ${inspection.refusal}`, 'error');
+  }
+  const others = rest.filter(
+    (inspection) => inspection.kind !== 'library' && !refused.includes(inspection),
+  );
   if (others.length === 0) return;
   const names = others.map((inspection) => inspection.name).join(', ');
   host.toast(`${names}: not a picture, video or sound · skipped.`, 'info');
