@@ -179,7 +179,7 @@ async function addLibraryItem(
     if (!placed.ok) return placed.problem;
     showPlacedNotice(placed.name, placed.notes, EDIT_LIMITS.audioTracks, {
       fit: options.fit,
-      keepCardLength: () => void keepCardLength(state, item.sha256, options, placed.label),
+      keepCardLength: () => void keepCardLength(state, item.sha256, options, placed),
     });
     return null;
   }
@@ -187,27 +187,33 @@ async function addLibraryItem(
 }
 
 /**
- * Takes the placing called `label` back and puts the file again without lengthening the card:
- * still one step. Only while that placing is the last step: after other edits Undo would take
- * back something else. A problem is told in a toast; never rejects.
+ * Takes the placing back and puts the file again without lengthening the card, as long as the
+ * length it came to: still one step, and nothing is asked again. Only while that placing is the
+ * last step (`step` is the time line it made): after other edits Undo would take back something
+ * else. If the second placing fails the first is done again. A problem is told in a toast; never
+ * rejects.
  */
 async function keepCardLength(
   state: StudioState,
   sha256: string,
   options: AddOptions,
-  label: string,
+  placed: { step: EditTimeline; duration: number },
 ): Promise<void> {
-  if (state.undoLabel !== label) return;
+  if (state.committed.timeline !== placed.step) return;
   state.undo();
   try {
     const again = await placeFile(state, sha256, {
       ...options,
       params: { ...options.params, extendEndCard: false },
+      duration: placed.duration,
     });
-    if (!again.ok && again.problem !== null) showToast(again.problem, 'error');
+    if (again.ok) return;
+    if (again.problem !== null) showToast(again.problem, 'error');
   } catch (error) {
     showToast(error instanceof Error ? error.message : String(error), 'error');
   }
+  // It could not be done differently: what the user had stays.
+  state.redo();
 }
 
 /**
