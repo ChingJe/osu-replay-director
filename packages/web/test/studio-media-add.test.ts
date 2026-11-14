@@ -23,6 +23,9 @@ const VIDEO = 'd'.repeat(64);
 /** What the library records of a file's sound tracks (`AssetInfo.sounds`), by hash. */
 const recorded = new Map<string, { tracks: number[]; mix: boolean }>();
 
+/** How long the library knows files play, ms, by hash. */
+const lengths = vi.hoisted(() => new Map<string, number>([['c'.repeat(64), 2000]]));
+
 /** Files the library lost meanwhile. */
 const gone = new Set<string>();
 
@@ -42,8 +45,11 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
           recorded.has(asset.sha256) ? { ...asset, sounds: recorded.get(asset.sha256) } : asset,
         ]),
     ),
-  mediaLengths: () => new Map([[SOUND, 2000]]),
+  mediaLengths: () => lengths,
 }));
+
+// A sound file the library cannot tell the length of is decoded to learn it: nothing is wrong with it here.
+vi.mock('../src/assets/audio-files.ts', () => ({ audioProblem: async () => null }));
 
 /** Held back while a test wants the reading of a file to take a while. */
 let shapeGate: Promise<void> = Promise.resolve();
@@ -479,6 +485,34 @@ describe('adding a library file to the time line', () => {
     expect(state.undo()).not.toBeNull();
     expect(state.project.media).toEqual([]);
     expect(state.undoLabel).toBeNull();
+  });
+
+  it('places a sound file at its whole length, however long', async () => {
+    lengths.set(SOUND, 3 * 3_600_000);
+    try {
+      const state = newState(project(), FACTS);
+      await addAndReport(state, { kind: 'file', sha256: SOUND }, OPTIONS, () => {});
+      const clip = state.timeline.audio
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.kind === 'media')!;
+      expect(clip).toMatchObject({ duration: 3 * 3_600_000, inPoint: 0 });
+    } finally {
+      lengths.set(SOUND, 2000);
+    }
+  });
+
+  it('refuses a sound file whose length is not known, instead of guessing one', async () => {
+    lengths.delete(SOUND);
+    try {
+      const state = newState(project(), FACTS);
+      const told: string[] = [];
+      // A file the page cannot measure (the decoder said nothing wrong, but gave no length).
+      await addAndReport(state, { kind: 'file', sha256: SOUND }, OPTIONS, (p) => told.push(p));
+      expect(told).toEqual(['The length of voice.wav is not known: it cannot be read.']);
+      expect(state.undoLabel).toBeNull();
+    } finally {
+      lengths.set(SOUND, 2000);
+    }
   });
 
   it('lists a file once, however often it is added', async () => {

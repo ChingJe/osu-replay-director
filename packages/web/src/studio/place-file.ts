@@ -102,11 +102,10 @@ async function look(
       const problem = await audioProblem(asset.sha256);
       if (problem !== null) return problem;
     }
-    // The length is known by now (the header's, or the decoder's); 10 s only for a file with none.
-    return {
-      kind: 'sound',
-      length: Math.max(MIN_CLIP_MS, mediaLengths().get(asset.sha256) ?? 10_000),
-    };
+    // The length is known by now (the header's, or the decoder's): the whole file is placed.
+    const length = mediaLengths().get(asset.sha256);
+    if (length === undefined) return `The length of ${asset.name} is not known: it cannot be read.`;
+    return { kind: 'sound', length: Math.max(MIN_CLIP_MS, length) };
   }
   // The file's size gives its box its proportions; a file that cannot be read gets the default.
   const shape = await mediaShape(asset.sha256, asset.type);
