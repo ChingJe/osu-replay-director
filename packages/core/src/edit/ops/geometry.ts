@@ -4,7 +4,7 @@
  * clip that stays, and the lengths and source bounds each kind keeps.
  */
 
-import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
+import { clipEnd, fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS } from '../play-facts.ts';
@@ -89,6 +89,40 @@ export function hasMedia(draft: Draft, elementId: string): boolean {
 function fileLength(draft: Draft, clip: Readonly<AnyClip>): number | undefined {
   if (clip.kind !== 'media' || clip.source.kind !== 'asset') return undefined;
   return draft.ctx.mediaLengths.get(clip.source.asset.sha256);
+}
+
+/**
+ * The range a slip may put the in-point of `clip` in, source ms: from the start of its file to
+ * where the clip's own length still fits in the file, so that the content does not run out under
+ * a clip that stays. A looping clip, and a clip whose file's length is not known, are only held
+ * to the start (a looping clip's in-point is its own, whatever the file's length). Null for a
+ * clip that has no file to slip over.
+ */
+export function slipRange(
+  draft: Draft,
+  clip: Readonly<AnyClip>,
+): { min: number; max: number } | null {
+  let file: string | undefined;
+  let loops = false;
+  if (clip.kind === 'media') {
+    loops = clip.loop;
+    if (clip.source.kind === 'asset') file = clip.source.asset.sha256;
+    else {
+      const id = clip.source.elementId;
+      const element = draft.layout.elements.find((entry) => entry.id === id);
+      file = typeof element?.options.file === 'string' ? element.options.file : undefined;
+    }
+  } else if (clip.kind === 'element' && clip.replay === null && hasMedia(draft, clip.elementId)) {
+    const element = draft.layout.elements.find((entry) => entry.id === clip.elementId);
+    loops = element?.options.loop === true;
+    file = typeof element?.options.file === 'string' ? element.options.file : undefined;
+  } else {
+    return null;
+  }
+  const length = file === undefined ? undefined : draft.ctx.mediaLengths.get(file);
+  if (loops || length === undefined) return { min: 0, max: Number.POSITIVE_INFINITY };
+  const lasts = clipEnd(clip, draft.tl.clockRate) - clip.start;
+  return { min: 0, max: Math.max(0, length - lasts * sourceRate(clip, draft.tl.clockRate)) };
 }
 
 /**

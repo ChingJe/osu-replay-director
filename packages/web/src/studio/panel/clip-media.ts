@@ -123,6 +123,10 @@ export function inPointRows(
     alone: false,
   });
   const { lasts, out } = sourceRange(clip, inPoint, state.timeline.clockRate);
+  const loops =
+    clip.kind === 'media'
+      ? clip.loop
+      : clip.kind === 'element' && ctx.elements.get(clip.elementId)?.options.loop === true;
   const rows: HTMLElement[] = [
     section('Source'),
     formRow(
@@ -135,7 +139,9 @@ export function inPointRows(
           perPixel: frameMs,
           stepWith: { shift: 1000, ctrl: 60_000 },
           min: 0,
-          ...(length === undefined ? {} : { max: length }),
+          // The clip keeps to its file: its in-point goes up to where the clip still fits (a
+          // looping clip's is its own).
+          ...(length === undefined || loops ? {} : { max: Math.max(0, length - out + inPoint) }),
           decimals: 0,
           live: (ms) => state.previewEdit(edit(Math.round(ms))),
           end: () => {

@@ -19,6 +19,9 @@ import { defaultLayout } from '../src/layout/layout.ts';
 import type { PlacedElement, VideoLayout } from '../src/layout/layout.ts';
 import { FACTS } from './edit-fixtures.ts';
 
+/** The file the video element shows: a minute long. */
+const VIDEO_FILE = 'f'.repeat(64);
+
 const PARAMS: PlaceParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
@@ -27,7 +30,7 @@ const PARAMS: PlaceParams = {
 const CONTEXT: EditContext = {
   facts: FACTS,
   frameMs: 20,
-  mediaLengths: new Map(),
+  mediaLengths: new Map([[VIDEO_FILE, 60_000]]),
   resolvedRects: new Map(),
 };
 
@@ -40,7 +43,7 @@ function layoutWithFiles(): VideoLayout {
     type,
     name,
     styleId: type === 'video' ? 'video.default' : 'image.default',
-    options: {},
+    options: type === 'video' ? { file: VIDEO_FILE } : {},
     rect: { x: 100, y: 100, width: 640, height: 360 },
     rotation: 15,
     opacity: 0.5,
@@ -342,24 +345,42 @@ describe('a placed video slips with the clips linked to it that cover the same t
     const result = applyEdit(
       timeline,
       LAYOUT,
-      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: false },
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 25_000 }, alone: false },
       CONTEXT,
     );
     if (!result.ok) throw new Error(result.reason);
     expect([picture, first, second].map((clip) => inPointOf(result.timeline, clip.id))).toEqual([
-      40_000, 40_000, 40_000,
+      25_000, 25_000, 25_000,
     ]);
     // Alone, only the picture slips.
     const alone = applyEdit(
       timeline,
       LAYOUT,
-      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: true },
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 25_000 }, alone: true },
       CONTEXT,
     );
     if (!alone.ok) throw new Error(alone.reason);
     expect([picture, first, second].map((clip) => inPointOf(alone.timeline, clip.id))).toEqual([
-      40_000, 10_000, 10_000,
+      25_000, 10_000, 10_000,
     ]);
+  });
+
+  it('stops at the end of the file for the picture and for the sounds that follow it', () => {
+    // 30 s of a 60 s file, from second 10: the in-point goes up to 30 s and no further.
+    const { timeline, picture, first, second } = placedWithSounds();
+    const slipTo = (to: number) => {
+      const result = applyEdit(
+        timeline,
+        LAYOUT,
+        { op: 'setClip', clip: picture.id, patch: { inPoint: to }, alone: false },
+        CONTEXT,
+      );
+      if (!result.ok) throw new Error(result.reason);
+      return [picture, first, second].map((clip) => inPointOf(result.timeline, clip.id));
+    };
+    expect(slipTo(45_000)).toEqual([30_000, 30_000, 30_000]);
+    expect(slipTo(-5000)).toEqual([0, 0, 0]);
+    expect(slipTo(20_000)).toEqual([20_000, 20_000, 20_000]);
   });
 
   it('leaves a sound clip that was trimmed on its own where it was', () => {
@@ -374,12 +395,12 @@ describe('a placed video slips with the clips linked to it that cover the same t
     const result = applyEdit(
       trimmed.timeline,
       LAYOUT,
-      { op: 'setClip', clip: picture.id, patch: { inPoint: 40_000 }, alone: false },
+      { op: 'setClip', clip: picture.id, patch: { inPoint: 25_000 }, alone: false },
       CONTEXT,
     );
     if (!result.ok) throw new Error(result.reason);
-    expect(inPointOf(result.timeline, picture.id)).toBe(40_000);
-    expect(inPointOf(result.timeline, second.id)).toBe(40_000);
+    expect(inPointOf(result.timeline, picture.id)).toBe(25_000);
+    expect(inPointOf(result.timeline, second.id)).toBe(25_000);
     // The shortened one no longer covers the same time, so it keeps showing the part it showed.
     expect(inPointOf(result.timeline, first.id)).toBe(10_000);
   });

@@ -14,7 +14,7 @@ import { playfieldTimeAt } from '../replay.ts';
 import { levelPartnersOf, placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
-import { inPointOf, slipClip, sourceRate } from './geometry.ts';
+import { inPointOf, slipClip, slipRange, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
 
@@ -29,7 +29,7 @@ function valid<T>(field: string, check: () => T): T {
 }
 
 /**
- * Slips a clip's content to the in-point `to`: the clip stays; the content of the linked clips
+ * Slips a clip's content to the in-point `to` (kept within its file, see `slipRange`): the clip stays; the content of the linked clips
  * that cover the same time and have some moves the same video time, so they keep showing the same
  * moment; `alone` leaves them.
  */
@@ -39,8 +39,11 @@ function slip(draft: Draft, clipId: string, to: number, alone: boolean): string 
   if (current === undefined || !Number.isFinite(to)) {
     refuse(`${quoted(draft, clip)} has no content to slip`);
   }
+  // A clip over a file keeps to the file: its in-point stops where the clip still fits in it.
+  const range = slipRange(draft, clip);
+  const target = range === null ? to : Math.min(range.max, Math.max(range.min, to));
   const rate = draft.tl.clockRate;
-  const video = (to - current) / sourceRate(clip, rate);
+  const video = (target - current) / sourceRate(clip, rate);
   const partners = alone
     ? []
     : levelPartnersOf(draft, clipId).filter(
@@ -50,7 +53,7 @@ function slip(draft: Draft, clipId: string, to: number, alone: boolean): string 
     const other = touch(draft, id, 'partner').clip;
     slipClip(draft, other, video * sourceRate(other, rate), 'partner');
   }
-  slipClip(draft, clip, to - current, 'own');
+  slipClip(draft, clip, target - current, 'own');
   return `Slip ${quoted(draft, clip)}`;
 }
 

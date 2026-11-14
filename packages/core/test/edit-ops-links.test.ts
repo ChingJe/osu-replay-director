@@ -202,13 +202,42 @@ describe('slip', () => {
     );
   });
 
-  it('refuses a slip of a sound past the end of its file when the length is known', () => {
-    const base = scenario();
+  describe('keeps the in-point within the file', () => {
     const asset = { sha256: 'b'.repeat(64), type: 'mp4' as const, name: 'voice.mp4' };
-    base.audio[1]!.clips.push(media('m2', 40_000, 2000, { source: { kind: 'asset', asset } }));
+    // A two second clip of a ten second file, from second 4.
+    const sound = (loop = false) => {
+      const base = scenario();
+      base.audio[1]!.clips.push(
+        media('m2', 40_000, 2000, { source: { kind: 'asset', asset }, inPoint: 4000, loop }),
+      );
+      return base;
+    };
     const context = { ...CTX, mediaLengths: new Map([[asset.sha256, 10_000]]) };
-    expect(refused(base, slip('m2', 12_000), context)).toContain('past the end of its file');
-    ok(base, slip('m2', 8000), context);
+    const inPointOfM2 = (base: ReturnType<typeof sound>, to: number): number =>
+      (clipOf(ok(base, slip('m2', to), context).timeline, 'm2') as { inPoint: number }).inPoint;
+
+    it('stops at the end of the file, where the clip still fits, instead of refusing', () => {
+      expect(inPointOfM2(sound(), 12_000)).toBe(8000);
+      expect(inPointOfM2(sound(), 8000)).toBe(8000);
+      expect(inPointOfM2(sound(), 6000)).toBe(6000);
+    });
+
+    it('stops at the start of the file', () => {
+      expect(inPointOfM2(sound(), -3000)).toBe(0);
+    });
+
+    it('lets a looping clip have any in-point, and a file of unknown length too', () => {
+      expect(inPointOfM2(sound(true), 12_000)).toBe(12_000);
+      const unknown = ok(sound(), slip('m2', 12_000), CTX);
+      expect(clipOf(unknown.timeline, 'm2')).toMatchObject({ inPoint: 12_000 });
+    });
+
+    it('does not move a clip as long as its file past the start', () => {
+      const whole = sound();
+      (clipOf(whole, 'm2') as { duration: number; inPoint: number }).duration = 10_000;
+      (clipOf(whole, 'm2') as { inPoint: number }).inPoint = 0;
+      expect(inPointOfM2(whole, 2000)).toBe(0);
+    });
   });
 
   it('refuses a locked track and sets other fields', () => {
