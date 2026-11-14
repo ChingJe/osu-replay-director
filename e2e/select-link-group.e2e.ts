@@ -10,7 +10,7 @@
 import { clipEnd } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -60,6 +60,12 @@ beforeAll(async () => {
   // Tall, so that the track list shows most of its rows without scrolling.
   await page.setViewportSize({ width: 1600, height: 1300 });
   await page.waitForSelector('[data-group-head]');
+});
+
+afterEach(async () => {
+  // A test that failed in the middle of a drag must not leave a key or the button held for the next.
+  for (const key of ['Alt', 'Control', 'Shift']) await page.keyboard.up(key);
+  await page.mouse.up();
 });
 
 afterAll(async () => {
@@ -143,6 +149,8 @@ describe('selection', () => {
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => startOf('gameplay-audio-1')).toBe(audio);
     // With Alt the clip moves alone, and its partner is not outlined while it does.
+    // Not a double press with the drag before, on the same spot (that adds a volume point).
+    await page.waitForTimeout(600);
     await page.keyboard.down('Alt');
     const again = (await clipNode('gameplay-audio-1').boundingBox())!;
     const from = { x: again.x + again.width / 2, y: again.y + again.height / 2 };
