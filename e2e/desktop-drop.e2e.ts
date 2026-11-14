@@ -1,0 +1,390 @@
+// End-to-end check of dragging files from the desktop into the studio, with real media (the local
+// data folder's samples) and the user's ffmpeg: what the window shows while files are dragged over
+// the timeline, the monitor, the Media tab and the rest of it (a label and a mark each, and a
+// refusal while the import panel is open), a single ready file that is placed at once, several files
+// that go through the import panel and are laid in a row in one step, pictures that become
+// elements on the monitor, a file that has to be converted that holds its place on the track until
+// it is ready (or is taken away when the import is cancelled), and files that belong in the
+// Library, which get a card instead. The drag is a run of `DragEvent`s with real files, as the
+// system's drag gives them. Screenshots go to test-results/e2e.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { AssetInfo, PlacedElement } from '@ord/core';
+import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { solidPng } from '../test-support/images.ts';
+import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { centreOf, dragAway, dragOver, dropTip, letGo, pickUpFiles } from './drop-files.ts';
+import { invoke, launchApp, sleep, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
+import { savedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const sample = (name: string): string => path.join(LOCAL_DIR, 'media-samples', name);
+/** A screenshot; `settle` waits a moment first (not for what is on screen only while a job runs). */
+const shot = async (name: string, settle = true): Promise<unknown> => {
+  if (settle) await sleep(300);
+  return saveShot(page, `desktop-drop-${name}`);
+};
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.click('[data-tab="media"]');
+}, 120_000);
+
+// A test that failed must not leave a dialog or the files of a drag over the page.
+afterEach(async () => {
+  if (!page) return;
+  await dragAway(page).catch(() => undefined);
+  await closeOpenDialogs(page);
+  // A test that failed must not leave an import running for the next one to cancel instead of its own.
+  for (const button of await page.locator('[data-media-cancel]').all()) {
+    await button.click().catch(() => undefined);
+  }
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The top video track's lane: where a drop on the timeline is aimed. */
+const TOP_LANE = '.tl-lane[data-lane-kind="video"]';
+
+/** The point of the timeline at video time `ms` on the top video lane. */
+async function onTimeline(ms: number): Promise<{ x: number; y: number }> {
+  // The lane may be drawn again between looking for it and measuring it.
+  const lane = await until(
+    () => centreOf(page, TOP_LANE).catch(() => null),
+    (found) => found !== null,
+    { timeoutMs: 10_000 },
+  );
+  if (lane === null) throw new Error('No video lane');
+  return { x: await xOfTime(page, ms), y: lane.y };
+}
+
+/** The names of the files in the project's media list. */
+async function projectMedia(): Promise<string[]> {
+  return ((await savedProject(page)).project.media as { name: string }[]).map(
+    (asset) => asset.name,
+  );
+}
+
+/** The clips of `timeline` that are not in `before`. */
+function newClips(before: EditTimeline, after: EditTimeline) {
+  const had = new Set([...before.video, ...before.audio].flatMap((t) => t.clips.map((c) => c.id)));
+  return [...after.video, ...after.audio].flatMap((track) =>
+    track.clips.filter((clip) => !had.has(clip.id)).map((clip) => ({ clip, track })),
+  );
+}
+
+/** The file as the library lists it, once its import has finished. */
+async function asset(name: string): Promise<AssetInfo> {
+  const found = await until(
+    async () => (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name),
+    (entry) => entry !== undefined,
+    { timeoutMs: 120_000 },
+  );
+  return found!;
+}
+
+/** Drags the files at `paths` over `point` and lets them go. */
+async function drop(paths: string[], point: { x: number; y: number }): Promise<void> {
+  await pickUpFiles(page, paths);
+  await dragOver(page, point);
+  await letGo(page, point);
+}
+
+/** Clicks the Undo of the notice of a placing. */
+async function undoNotice(): Promise<void> {
+  await page.click('[data-toast-action="undo"]');
+}
+
+describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleManifest], () => {
+  it('says where files would go over each place, with a mark on it', async () => {
+    await pickUpFiles(page, [sample('aac-48k.mp4')]);
+    // The timeline: the label says the track and time, a line shows the time and a block the track.
+    const at = await onTimeline(6000);
+    expect(await dragOver(page, at)).toBe(true);
+    // The top track may be busy at that time: the label then says so and where the files go instead.
+    expect(await dropTip(page)).toMatch(
+      /^(.+ → )?Place on (V\d+|a new track .+) at 0:0[56]\.\d\d$/,
+    );
+    expect(await page.locator('[data-studio="drop-line"]').count()).toBe(1);
+    expect(await page.locator('[data-studio="drop-block"]').count()).toBe(1);
+    expect(await page.locator('[data-drop-target="timeline"]').count()).toBe(1);
+    await shot('marks-timeline');
+    // The monitor: a box of the picture's proportions at the pointer.
+    const monitor = await centreOf(page, '[data-studio="monitor"]');
+    expect(await dragOver(page, monitor)).toBe(true);
+    expect(await dropTip(page)).toBe('Add as element here');
+    expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(1);
+    expect(await page.locator('[data-studio="drop-line"]').count()).toBe(0);
+    await shot('marks-monitor');
+    // The Media tab and anywhere else only import.
+    expect(await dragOver(page, await centreOf(page, '[data-studio="library"]'))).toBe(true);
+    expect(await dropTip(page)).toBe('Import to Media');
+    await shot('marks-media');
+    expect(await dragOver(page, await centreOf(page, '[data-studio="inspector"]'))).toBe(true);
+    expect(await dropTip(page)).toBe('Import · the file is checked first');
+    expect(await page.locator('[data-drop-target="window"]').count()).toBe(1);
+    // Leaving the window takes every mark away.
+    await dragAway(page);
+    expect(await dropTip(page)).toBeNull();
+    expect(await page.locator('[data-drop-target]').count()).toBe(0);
+  }, 60_000);
+
+  it('says a sound cannot be shown on the monitor, and counts several files', async () => {
+    await pickUpFiles(page, [sample('mono.m4a')]);
+    await dragOver(page, await centreOf(page, '[data-studio="monitor"]'));
+    expect(await dropTip(page)).toBe('Sound cannot be shown on screen · Import to Media');
+    expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(0);
+    await shot('marks-sound-on-monitor');
+    await pickUpFiles(page, [sample('aac-44k.mp4'), sample('rotated.mkv')]);
+    await dragOver(page, await onTimeline(10_000));
+    expect(await dropTip(page)).toMatch(
+      /^(.+ → )?Place 2 files in a row on .+ from 0:(09|10)\.\d\d$/,
+    );
+    await dragOver(page, await centreOf(page, '[data-studio="library"]'));
+    expect(await dropTip(page)).toBe('Import 2 files to Media');
+  }, 60_000);
+
+  it('does not accept files while the import panel is open', async () => {
+    await openImportPanel(launched, [sample('aac-44k.mp4')]);
+    await pickUpFiles(page, [sample('rotated.mkv')]);
+    const over = await onTimeline(5000);
+    await dragOver(page, over);
+    expect(await dropTip(page)).toBe('Finish the open import first');
+    expect(await page.locator('[data-studio="drop-line"]').count()).toBe(0);
+    expect(await page.locator('[data-drop-target]').count()).toBe(0);
+    // Letting go changes nothing: the panel stays the only one.
+    const before = await savedTimeline(page);
+    await letGo(page, over);
+    await sleep(500);
+    expect(await page.locator('dialog[open]').count()).toBe(1);
+    expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+    await closeOpenDialogs(page);
+  }, 60_000);
+
+  it('places one ready file at once, at the time dropped, linked to its sound, and Undo takes it back', async () => {
+    const before = await savedTimeline(page);
+    await drop([sample('aac-48k.mp4')], await onTimeline(6000));
+    const after = await savedWhen(page, (t) => newClips(before, t).length >= 2);
+    // No panel: the file was ready.
+    expect(await page.locator(PANEL).count()).toBe(0);
+    const [picture, ...sounds] = newClips(before, after);
+    expect(picture!.clip.kind).toBe('element');
+    expect(Math.abs(picture!.clip.start - 6000)).toBeLessThan(40);
+    expect(sounds.map(({ clip }) => clip.kind)).toEqual(['media']);
+    const link = after.links.find((candidate) => candidate.clips.includes(picture!.clip.id));
+    expect(link?.clips.sort()).toEqual([picture!.clip.id, sounds[0]!.clip.id].sort());
+    expect(await projectMedia()).toContain('aac-48k.mp4');
+    const notice = await page.waitForSelector('.toast .msg:has-text("Placed")');
+    expect(await notice.textContent()).toContain('copied');
+    await shot('placed-one');
+    await undoNotice();
+    await savedWhen(page, (t) => newClips(before, t).length === 0);
+    expect(await projectMedia()).not.toContain('aac-48k.mp4');
+  }, 120_000);
+
+  it('lays several files in a row in one step, after the panel names where they go', async () => {
+    const before = await savedTimeline(page);
+    await drop(
+      [sample('rotated.mkv'), sample('aac-44k.mp4'), sample('mono.m4a')],
+      await onTimeline(20_000),
+    );
+    await page.waitForSelector(PANEL);
+    expect(await page.textContent(`${PANEL} [data-part="destination"]`)).toContain(
+      'Dropped on the timeline',
+    );
+    expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toMatch(
+      /& place$/,
+    );
+    await shot('several-panel');
+    await confirmImportPanel(page);
+    const after = await savedWhen(page, (t) => newClips(before, t).length >= 4);
+    const added = newClips(before, after);
+    const pictures = added.filter(({ clip }) => clip.kind === 'element');
+    expect(pictures.map(({ clip }) => Math.round(clip.start / 100) * 100)).toEqual([
+      20_000, 22_000,
+    ]);
+    // The two pictures share one track, and each file's clips are linked on their own.
+    expect(new Set(pictures.map(({ track }) => track.id)).size).toBe(1);
+    const sounds = added.filter(({ clip }) => clip.kind === 'media') as {
+      clip: MediaAudioClip;
+      track: { id: string };
+    }[];
+    // aac-44k.mp4's sound follows rotated.mkv (it has none), then the sound file.
+    expect(sounds.map(({ clip }) => Math.round(clip.start / 100) * 100)).toEqual([22_000, 24_000]);
+    const links = after.links.filter((candidate) =>
+      candidate.clips.some((id) => added.some(({ clip }) => clip.id === id)),
+    );
+    expect(links.map((candidate) => candidate.clips.length)).toEqual([2]);
+    await shot('several-placed');
+    // One undo takes all of them back.
+    await page.keyboard.press('Control+z');
+    await savedWhen(page, (t) => newClips(before, t).length === 0);
+  }, 120_000);
+
+  it('turns pictures dropped on the monitor into elements at the drop, from the playhead', async () => {
+    const dir = path.join(launched.tempDir, 'pictures');
+    await mkdir(dir, { recursive: true });
+    const wide = path.join(dir, 'wide.png');
+    const tall = path.join(dir, 'tall.png');
+    await writeFile(wide, solidPng(64, 32, [200, 60, 60, 255]));
+    await writeFile(tall, solidPng(32, 64, [60, 60, 200, 255]));
+    // The playhead is where the pictures start: put it at 3 s.
+    await page.mouse.click(
+      await xOfTime(page, 3000),
+      (await centreOf(page, '[data-lane="ruler"]')).y,
+    );
+    const monitor = (await page.locator('[data-studio="monitor"]').boundingBox())!;
+    const point = { x: monitor.x + monitor.width / 2, y: monitor.y + monitor.height / 2 };
+    const before = await savedTimeline(page);
+    await drop([wide], point);
+    await savedWhen(page, (t) => newClips(before, t).length >= 1);
+    const scale = monitor.width / 1920;
+    const elementOf = async (name: string): Promise<PlacedElement> => {
+      const { sha256 } = await asset(name);
+      const { project } = await savedProject(page);
+      return project.layout.elements.find((element) => element.options.file === sha256)!;
+    };
+    const first = await elementOf('wide.png');
+    // The longer side is a third of the picture's, the box is centred on the drop.
+    expect(first.rect).toMatchObject({ width: 640, height: 320 });
+    expect(Math.abs(first.rect.x - 640)).toBeLessThanOrEqual(2);
+    expect(Math.abs(first.rect.y - 380)).toBeLessThanOrEqual(2);
+    const placed = newClips(before, await savedTimeline(page));
+    expect(placed).toHaveLength(1);
+    expect((placed[0]!.clip as ElementClip).duration).toBe(5000);
+    expect(Math.abs(placed[0]!.clip.start - 3000)).toBeLessThan(40);
+    // It is on the picture at the playhead: the monitor outlines it, selected.
+    const outline = page.locator('[data-studio="selection"]');
+    await outline.waitFor();
+    expect(await outline.getAttribute('data-monitor-clip')).toBe(placed[0]!.clip.id);
+    // Two at once: a panel (several files), and the second steps down and to the right.
+    const again = await savedTimeline(page);
+    await drop([wide, tall], point);
+    await page.waitForSelector(PANEL);
+    expect(await page.textContent(`${PANEL} [data-part="destination"]`)).toContain(
+      'Dropped on the monitor',
+    );
+    expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toMatch(/& add$/);
+    await confirmImportPanel(page);
+    await savedWhen(page, (t) => newClips(again, t).length >= 2);
+    const { project } = await savedProject(page);
+    const files = project.layout.elements.filter((element) => element.options.file !== undefined);
+    const rects = files.slice(-2).map((element) => element.rect);
+    expect(rects.map(({ width, height }) => [width, height])).toEqual([
+      [640, 320],
+      [320, 640],
+    ]);
+    // The second steps 48 down and to the right of the first.
+    const [one, two] = rects as [(typeof rects)[number], (typeof rects)[number]];
+    expect(Math.abs(two.x + two.width / 2 - (one.x + one.width / 2) - 48)).toBeLessThanOrEqual(2);
+    expect(Math.abs(two.y + two.height / 2 - (one.y + one.height / 2) - 48)).toBeLessThanOrEqual(2);
+    await sleep(1500);
+    await shot('monitor-elements', false);
+    expect(scale).toBeGreaterThan(0);
+    await page.keyboard.press('Control+z');
+  }, 120_000);
+
+  it('points a replay to the Library with a card, and skips other files', async () => {
+    const dir = path.join(launched.tempDir, 'others');
+    await mkdir(dir, { recursive: true });
+    const replay = path.join(dir, 'a.osr');
+    const note = path.join(dir, 'notes.txt');
+    await writeFile(replay, 'not a replay');
+    await writeFile(note, 'hello');
+    await drop([replay], await onTimeline(5000));
+    const card = page.locator('[data-studio="library-card"]');
+    await card.waitFor();
+    expect(await card.textContent()).toContain('A replay belongs in the Library');
+    await shot('library-card');
+    await card.locator('[data-action="dismiss"]').click();
+    expect(await card.count()).toBe(0);
+    await drop([note], await onTimeline(5000));
+    await page.waitForSelector('.toast .msg:has-text("not a picture, video or sound")');
+    expect(await page.locator(PANEL).count()).toBe(0);
+    expect(await card.count()).toBe(0);
+  }, 60_000);
+
+  describeWithFfmpeg('files that have to be converted', () => {
+    // First: once a file has been converted, the same file is not converted again.
+    it('takes the held place away when the import is cancelled, and places nothing', async () => {
+      const before = await savedTimeline(page);
+      await drop([sample('long-90min.wav')], await onTimeline(12_000));
+      await page.waitForSelector(PANEL);
+      await confirmImportPanel(page);
+      await page.waitForSelector('.tl-pending', { state: 'attached' });
+      await page.locator('[data-media-cancel]').first().click();
+      await page.waitForSelector('.tl-pending', { state: 'detached', timeout: 60_000 });
+      await page.waitForSelector('.toast .msg:has-text("was cancelled")');
+      expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+    }, 120_000);
+
+    it('holds a place on the track while the file converts, then places it there, as one step', async () => {
+      const before = await savedTimeline(page);
+      await drop([sample('long-90min.wav')], await onTimeline(12_000));
+      await page.waitForSelector(PANEL);
+      expect(await page.textContent(`${PANEL} [data-verdict-card]`)).toContain('Needs conversion');
+      await confirmImportPanel(page);
+      // A block holds the place of the sound, on a track of its own, with how far the import is.
+      await page.waitForSelector('.tl-pending', { state: 'attached' });
+      // Its row is the last one: scroll it into view for the picture.
+      await page
+        .locator('[data-studio="timeline-scroll"]')
+        .evaluate((scroller) => scroller.scrollTo({ top: scroller.scrollHeight }));
+      await shot('placeholder', false);
+      const text = (await page.locator('.tl-pending').first().textContent()) ?? '';
+      expect(text).toMatch(/^long-90min\.wav · (Waiting|Converting)/);
+      // The held place is no clip of the project and not in its history.
+      expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+      await until(
+        async () => page.locator('.tl-pending').count(),
+        (count) => count === 0,
+        { timeoutMs: 180_000 },
+      );
+      const after = await until(
+        () => savedTimeline(page),
+        (t) => newClips(before, t).length >= 1,
+        { timeoutMs: 60_000 },
+      );
+      const [clip] = newClips(before, after);
+      expect(Math.abs(clip!.clip.start - 12_000)).toBeLessThan(40);
+      // A sound file longer than an hour is kept as the converted copy.
+      expect(await projectMedia()).toContain('long-90min.m4a');
+      // One step: Ctrl+Z takes the clip, its track and its place in the media list back.
+      await page.keyboard.press('Control+z');
+      await savedWhen(page, (t) => newClips(before, t).length === 0);
+      expect(await projectMedia()).not.toContain('long-90min.m4a');
+    }, 300_000);
+
+    it('holds a box on the monitor for a picture that converts', async () => {
+      const before = await savedTimeline(page);
+      const monitor = await centreOf(page, '[data-studio="monitor"]');
+      await drop([sample('hevc-pq.mp4')], monitor);
+      await page.waitForSelector(PANEL);
+      await confirmImportPanel(page);
+      await page.waitForSelector('[data-studio="pending"] [data-pending]');
+      await shot('placeholder-monitor', false);
+      await until(
+        async () => page.locator('[data-studio="pending"] [data-pending]').count(),
+        (count) => count === 0,
+        { timeoutMs: 120_000 },
+      );
+      await savedWhen(page, (t) => newClips(before, t).length >= 1);
+      await page.keyboard.press('Control+z');
+    }, 180_000);
+  });
+});
