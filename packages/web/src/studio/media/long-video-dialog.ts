@@ -18,7 +18,7 @@ export function askLongVideo(question: LongQuestion): Promise<LongAnswer> {
     const dialog = openDialog({
       title: 'A long video',
       name: 'long-video',
-      size: 'sm',
+      size: 'md',
       onClose: () => resolve(answer),
     });
     const whole = Math.max(question.end, question.at + question.length);
