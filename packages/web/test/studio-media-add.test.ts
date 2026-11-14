@@ -293,6 +293,20 @@ describe('adding a library file to the time line', () => {
     });
   });
 
+  it('makes a picture last a whole number of frames', async () => {
+    const state = newState(project(), FACTS);
+    await addAndReport(
+      state,
+      { kind: 'file', sha256: PICTURE },
+      { ...OPTIONS, pictureMs: 2310 },
+      () => {},
+    );
+    const { duration } = state.timeline.video.at(-1)!.clips[0] as { duration: number };
+    const { frameMs } = state.editContext();
+    expect(duration / frameMs).toBeCloseTo(Math.round(duration / frameMs), 6);
+    expect(Math.abs(duration - 2310)).toBeLessThanOrEqual(frameMs / 2 + 1e-6);
+  });
+
   describe('the sound tracks of a video', () => {
     const add = async (state: ReturnType<typeof newState>) => {
       await addAndReport(state, { kind: 'file', sha256: VIDEO }, OPTIONS, () => {});

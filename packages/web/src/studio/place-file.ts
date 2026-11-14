@@ -110,7 +110,12 @@ async function look(
   // The file's size gives its box its proportions; a file that cannot be read gets the default.
   const shape = await mediaShape(asset.sha256, asset.type);
   if (!(VIDEO_TYPES as readonly string[]).includes(asset.type)) {
-    return { kind: 'picture', shape, length: pictureMs };
+    // On a frame of the video, like a video's length.
+    return {
+      kind: 'picture',
+      shape,
+      length: Math.max(MIN_CLIP_MS, Math.round(pictureMs / frameMs) * frameMs),
+    };
   }
   const length = shape?.durationMs ?? mediaLengths().get(asset.sha256) ?? null;
   if (length === null) return `The length of ${asset.name} is not known: it cannot be read.`;
