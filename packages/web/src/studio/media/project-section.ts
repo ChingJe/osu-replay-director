@@ -10,27 +10,16 @@ import {
   PROJECT_MEDIA,
   PROJECT_MEDIA_NAMES,
   projectMediaAvailable,
+  previewPoint,
   projectMediaUses,
-  timelineRulesOf,
 } from '@ord/core/edit';
 import type { PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
+import { projectMediaParams } from './project-media-params.ts';
 import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { LibraryItem } from '../library-add.ts';
-
-/**
- * What the project's own media take from the time line rules and the settings: the cards'
- * lengths and the failure effect as the project has them now (the settings where it has none),
- * and the dimming of the background under the gameplay.
- */
-export function projectMediaParams(state: StudioState, prefs: Prefs): ProjectMediaParams {
-  return {
-    rules: timelineRulesOf(state.committed.timeline, prefs.export.timeline),
-    gameplayBackground: { dim: prefs.playback.backgroundDim / 100, blur: 0, colour: null },
-  };
-}
 
 /** The tag in the thumbnail of each item. */
 const TAGS: Readonly<Record<ProjectMedia, string>> = {
@@ -55,10 +44,7 @@ function detailOf(
   const { rules } = params;
   switch (item) {
     case 'songPreview': {
-      const point =
-        facts.previewTime !== null && facts.previewTime >= 0
-          ? facts.previewTime
-          : 0.4 * facts.songLength;
+      const point = previewPoint(facts);
       return `the beatmap’s song from ${formatTenths(point)} to its end`;
     }
     case 'songStart':

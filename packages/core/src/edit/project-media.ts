@@ -5,12 +5,25 @@
  * second time), as a video editor's project panel offers its clips. `projectMediaClips` makes the
  * clips of an item the way a new project makes them; `placeMedia` (ops/place-media.ts) finds
  * their tracks.
+ *
+ * Media put back are bare, like a clip dragged from a video editor's project panel: no rule
+ * transitions, no song fades and no background under a card are added, and nothing is aligned to
+ * the clips around them. Only the failure effect and its sound come linked to each other, like a
+ * media file with its own sound.
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from './edit-timeline.ts';
-import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
+import {
+  backgroundClip,
+  failClip,
+  gameplayAudioClip,
+  playfieldClip,
+  previewPoint,
+  sceneClip,
+  songClip,
+} from './media-clips.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -164,96 +177,44 @@ export function projectMediaClips(
         : scene === 'playerCard'
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
-    return {
-      video: [
-        {
-          kind: 'scene',
-          start: at,
-          ...CLIP_DEFAULTS,
-          scene,
-          duration: rule.duration,
-          inPoint: 0,
-          transform: restingTransform(null, 0, 1),
-        },
-      ],
-      audio: [],
-    };
+    return { video: [sceneClip(scene, at, rule.duration)], audio: [] };
   }
   switch (item) {
     case 'songPreview':
     case 'songStart': {
-      // osu! files write -1 (any negative) for "no preview point".
-      const preview =
-        facts.previewTime !== null && facts.previewTime >= 0
-          ? facts.previewTime
-          : 0.4 * facts.songLength;
-      const inPoint = item === 'songPreview' ? preview : 0;
+      const inPoint = item === 'songPreview' ? previewPoint(facts) : 0;
       return {
         video: [],
-        audio: [
-          {
-            kind: 'song',
-            start: at,
-            ...AUDIO_DEFAULTS,
-            volume: [],
-            inPoint,
-            duration: Math.max(MIN_CLIP_MS, facts.songLength - inPoint),
-            speed: 'normal',
-          },
-        ],
+        audio: [songClip(at, inPoint, Math.max(MIN_CLIP_MS, facts.songLength - inPoint), 'normal')],
       };
     }
     case 'gameplayAudio':
       return {
         video: [],
         audio: [
-          {
-            kind: 'gameplayAudio',
-            start: at,
-            ...AUDIO_DEFAULTS,
-            volume: [],
-            stems: { ...rules.mix.gameplay.stems },
-            part: 'play',
-            inPoint: playExtent.start,
-            outPoint: playExtent.end,
-          },
+          gameplayAudioClip(
+            at,
+            { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
+            rules.mix.gameplay.stems,
+          ),
         ],
       };
     case 'playfield': {
       const playfield = layout.elements.find((element) => element.type === 'playfield');
       return {
-        video: [
-          {
-            kind: 'playfield',
-            start: at,
-            ...CLIP_DEFAULTS,
-            inPoint: playExtent.start,
-            outPoint: playExtent.end,
-            transform: restingTransform(
-              playfield?.rect ?? null,
-              playfield?.rotation ?? 0,
-              playfield?.opacity ?? 1,
-            ),
-          },
-        ],
+        video: [playfieldClip(at, playExtent.start, playExtent.end, playfield)],
         audio: [],
       };
     }
     case 'background': {
-      const look = params.gameplayBackground;
       const failed = facts.play.failTime !== null;
       return {
         video: [
-          {
-            kind: 'background',
-            start: at,
-            ...CLIP_DEFAULTS,
-            duration: playMs + (failed ? rules.failure.effectMs : 0),
-            dim: look.dim,
-            blur: look.blur,
-            colour: look.colour,
-            transform: restingTransform(null, 0, 1),
-          },
+          backgroundClip(
+            at,
+            playMs + (failed ? rules.failure.effectMs : 0),
+            params.gameplayBackground,
+          ),
         ],
         audio: [],
       };
@@ -261,26 +222,9 @@ export function projectMediaClips(
     default: {
       const { style, effectMs } = rules.failure;
       return {
-        video: [
-          {
-            kind: 'fail',
-            start: at,
-            ...CLIP_DEFAULTS,
-            style,
-            duration: effectMs,
-            transform: restingTransform(null, 0, 1),
-          },
-        ],
+        video: [failClip(at, style, effectMs)],
         audio: [
-          {
-            kind: 'gameplayAudio',
-            start: at,
-            ...AUDIO_DEFAULTS,
-            volume: [],
-            stems: { ...rules.mix.gameplay.stems },
-            part: 'fail',
-            duration: effectMs,
-          },
+          gameplayAudioClip(at, { part: 'fail', duration: effectMs }, rules.mix.gameplay.stems),
         ],
       };
     }

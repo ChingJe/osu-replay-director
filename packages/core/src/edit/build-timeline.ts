@@ -23,17 +23,24 @@ import type {
 } from './edit-timeline.ts';
 import {
   AUDIO_DEFAULTS,
-  CLIP_DEFAULTS,
   audioTrack,
   elementCategory,
   elementClips,
   foldered,
   hasSound,
-  restingTransform,
   videoTrack,
 } from './element-tracks.ts';
 import type { ElementCategory } from './element-tracks.ts';
 import { clipEnd, fitFades } from './clips.ts';
+import {
+  backgroundClip,
+  failClip,
+  gameplayAudioClip,
+  playfieldClip,
+  previewPoint,
+  sceneClip,
+  songClip,
+} from './media-clips.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -102,17 +109,7 @@ function sequenceClips(
   let at = 0;
   const card = (id: string, scene: SceneKind, rule: Readonly<CardRule>): void => {
     if (!rule.enabled) return;
-    const transform = restingTransform(null, 0, 1);
-    clips.push({
-      id,
-      kind: 'scene',
-      start: at,
-      ...CLIP_DEFAULTS,
-      scene,
-      duration: rule.duration,
-      inPoint: 0,
-      transform,
-    });
+    clips.push({ id, ...sceneClip(scene, at, rule.duration) });
     at += rule.duration;
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
@@ -120,33 +117,12 @@ function sequenceClips(
   const playfield = layout.elements.find((element) => element.type === 'playfield');
   const inPoint = play.start;
   const outPoint = playEnd(play);
-  clips.push({
-    id: 'playfield-1',
-    kind: 'playfield',
-    start: at,
-    ...CLIP_DEFAULTS,
-    inPoint,
-    outPoint,
-    transform: restingTransform(
-      playfield?.rect ?? null,
-      playfield?.rotation ?? 0,
-      playfield?.opacity ?? 1,
-    ),
-  });
+  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint, playfield) });
   at += (outPoint - inPoint) / rate;
   const failed = play.failTime !== null;
   if (failed) {
     const { style, effectMs } = rules.failure;
-    const transform = restingTransform(null, 0, 1);
-    clips.push({
-      id: 'fail',
-      kind: 'fail',
-      start: at,
-      ...CLIP_DEFAULTS,
-      style,
-      duration: effectMs,
-      transform,
-    });
+    clips.push({ id: 'fail', ...failClip(at, style, effectMs) });
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);
@@ -164,17 +140,7 @@ function backgroundClips(
 ): BackgroundClip[] {
   const clips: BackgroundClip[] = [];
   const add = (id: string, start: number, duration: number, look: Readonly<BackgroundLook>) => {
-    clips.push({
-      id,
-      kind: 'background',
-      start,
-      ...CLIP_DEFAULTS,
-      duration,
-      dim: look.dim,
-      blur: look.blur,
-      colour: look.colour,
-      transform: restingTransform(null, 0, 1),
-    });
+    clips.push({ id, ...backgroundClip(start, duration, look) });
   };
   for (const clip of sequence) {
     if (clip.kind === 'scene') {
@@ -186,23 +152,6 @@ function backgroundClips(
     }
   }
   return clips;
-}
-
-function gameplayAudio(
-  id: string,
-  start: number,
-  part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
-  stems: Readonly<TimelineMixRules['gameplay']['stems']>,
-): GameplayAudioClip {
-  return {
-    id,
-    kind: 'gameplayAudio',
-    start,
-    ...AUDIO_DEFAULTS,
-    volume: [],
-    stems: { ...stems },
-    ...part,
-  };
 }
 
 /**
@@ -294,11 +243,7 @@ export function buildEditTimeline(
   const groups = [...hud.groups, ...overlays.groups];
   const gameplaySounds: AudioClip[] = [];
   const music: SongClip[] = [];
-  // osu! files write -1 (any negative) for "no preview point", as `null` does.
-  let preview =
-    facts.previewTime !== null && facts.previewTime >= 0
-      ? facts.previewTime
-      : 0.4 * facts.songLength;
+  let preview = previewPoint(facts);
   let stoppedAt = play.start;
   const failed = play.failTime !== null;
   // The first and the last of the intro cards, by place in the sequence.
@@ -310,29 +255,32 @@ export function buildEditTimeline(
   for (const [at, clip] of sequence.entries()) {
     if (clip.kind === 'playfield') {
       const { inPoint, outPoint } = clip;
-      const sound = gameplayAudio(
-        'gameplay-audio-1',
-        clip.start,
-        { part: 'play', inPoint, outPoint },
-        mix.gameplay.stems,
-      );
+      const sound = {
+        id: 'gameplay-audio-1',
+        ...gameplayAudioClip(clip.start, { part: 'play', inPoint, outPoint }, mix.gameplay.stems),
+      };
       gameplaySounds.push(sound);
       link(clip, sound);
       stoppedAt = outPoint;
     } else if (clip.kind === 'fail') {
-      const sound = gameplayAudio(
-        'fail-audio',
-        clip.start,
-        { part: 'fail', duration: clip.duration },
-        mix.gameplay.stems,
-      );
+      const sound = {
+        id: 'fail-audio',
+        ...gameplayAudioClip(
+          clip.start,
+          { part: 'fail', duration: clip.duration },
+          mix.gameplay.stems,
+        ),
+      };
       gameplaySounds.push(sound);
       link(clip, sound);
     } else if (clip.kind === 'scene') {
       const intro = clip.scene === 'playerCard' || clip.scene === 'beatmapCard';
       let sound: SongClip | null = null;
       if (intro && rules.intro.music === 'preview') {
-        sound = song(`${clip.id}-music`, clip.start, preview, clip.duration, 'normal');
+        sound = {
+          id: `${clip.id}-music`,
+          ...songClip(clip.start, preview, clip.duration, 'normal'),
+        };
         preview += clip.duration;
         Object.assign(
           sound,
@@ -344,7 +292,7 @@ export function buildEditTimeline(
         );
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
-        sound = song(`${clip.id}-music`, clip.start, from, clip.duration, 'play');
+        sound = { id: `${clip.id}-music`, ...songClip(clip.start, from, clip.duration, 'play') };
         Object.assign(
           sound,
           cardSongFades('results', { first: false, last: false }, rules.transitions),
@@ -407,14 +355,4 @@ export function buildEditTimeline(
     report.dropped = laid.dropped;
   }
   return laid.timeline;
-}
-
-function song(
-  id: string,
-  start: number,
-  inPoint: number,
-  duration: number,
-  speed: SongClip['speed'],
-): SongClip {
-  return { id, kind: 'song', start, ...AUDIO_DEFAULTS, volume: [], inPoint, duration, speed };
 }

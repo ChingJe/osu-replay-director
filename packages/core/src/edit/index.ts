@@ -75,3 +75,4 @@ export {
   projectMediaUses,
 } from './project-media.ts';
 export type { ProjectMedia, ProjectMediaParams } from './project-media.ts';
+export { previewPoint } from './media-clips.ts';
