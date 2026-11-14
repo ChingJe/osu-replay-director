@@ -128,6 +128,11 @@ function sequenceClips(
   return clips;
 }
 
+/** The id of the background clip under the scene clip `sceneId`. */
+function sceneBackgroundId(sceneId: string): string {
+  return `background-${sceneId}`;
+}
+
 /**
  * The background track's clips: one under each scene, from where the scene starts to where it
  * ends (the gameplay's, to the end of the failure effect when there is one).
@@ -143,7 +148,7 @@ function backgroundClips(
   };
   for (const clip of sequence) {
     if (clip.kind === 'scene') {
-      add(`background-${clip.id}`, clip.start, clip.duration, looks.cards[clip.scene]);
+      add(sceneBackgroundId(clip.id), clip.start, clip.duration, looks.cards[clip.scene]);
     } else if (clip.kind === 'playfield') {
       const failure = sequence.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);
@@ -168,7 +173,8 @@ function backgroundClips(
  * Audio: "Gameplay audio" with the play's sound and the failure's, "Card music" with a song clip
  * per card that has music (the intro cards continue one preview, the results of a passed play
  * play on at the play's rate; those of a failed play have none), then a track per video element
- * whose sound is mixed in. Every picture is linked to its sound, in sync.
+ * whose sound is mixed in. Every picture is linked to its sound, in sync; each card is linked to
+ * its song and to the background clip under it.
  *
  * With layout preset tracks (`input.tracks`), the structure tracks and the sound of the play and
  * the cards are laid out as above and the element tracks, their folders, clips and links are the
@@ -196,8 +202,9 @@ export function buildEditTimeline(
   }
   const sequence = sequenceClips(rules, layout, facts);
   const links: Link[] = [];
-  const link = (video: VideoClip, audio: AudioClip): void => {
-    links.push({ id: `link-${video.id}`, clips: [video.id, audio.id].sort(), fadesLinked: true });
+  const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
+    const clips = [video.id, ...others.map((other) => other.id)].sort();
+    links.push({ id: `link-${video.id}`, clips, fadesLinked: true });
   };
 
   const below: VideoTrack[] = [];
@@ -298,10 +305,15 @@ export function buildEditTimeline(
           cardSongFades('results', { first: false, last: false }, rules.transitions),
         );
       }
-      if (sound !== null) {
+      // The card, its song and the background under it are one link: what lengthens, moves or
+      // goes with the card takes the others along.
+      const background = { id: sceneBackgroundId(clip.id) };
+      if (sound === null) {
+        link(clip, background);
+      } else {
         fitFades(sound, clip.duration);
         music.push(sound);
-        link(clip, sound);
+        link(clip, sound, background);
       }
     }
   }

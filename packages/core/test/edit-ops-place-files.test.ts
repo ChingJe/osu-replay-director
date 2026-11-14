@@ -519,7 +519,7 @@ describe('placing a file leaves the other clips alone', () => {
     );
   });
 
-  it('lengthens the results card and its linked song together when its right edge is dragged', () => {
+  it('lengthens the results card, its song and its background together when its right edge is dragged', () => {
     const base = project();
     const results = clipsById(base).get('results')!;
     const to = clipEnd(results, 1) + 30_000;
@@ -533,8 +533,10 @@ describe('placing a file leaves the other clips alone', () => {
     const after = clipsById(result.timeline);
     expect(clipEnd(after.get('results')!, 1)).toBeCloseTo(to, 6);
     expect(clipEnd(after.get('results-music')!, 1)).toBeCloseTo(to, 6);
+    // The background under the card is in its link, so it is lengthened with it.
+    expect(clipEnd(after.get('background-results')!, 1)).toBeCloseTo(to, 6);
     // What is not linked to the card stays.
-    expect(after.get('background-results')).toEqual(clipsById(base).get('background-results'));
+    expect(after.get('background-gameplay')).toEqual(clipsById(base).get('background-gameplay'));
   });
 });
 

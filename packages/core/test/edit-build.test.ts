@@ -266,7 +266,11 @@ describe('buildEditTimeline', () => {
         'player-card-music',
         'beatmap-card-music',
       ]);
-      expect(value.links.some((link) => link.clips.includes('results'))).toBe(false);
+      // The results card is linked to its background only.
+      expect(value.links.find((link) => link.clips.includes('results'))?.clips).toEqual([
+        'background-results',
+        'results',
+      ]);
     }
     // The same rules under a passed play do put the song under the results.
     const passed = build(defaultLayout(), { rules: rules(withPreview) });
@@ -307,12 +311,12 @@ describe('buildEditTimeline', () => {
     expect(value.links).toEqual([
       {
         id: 'link-beatmap-card',
-        clips: ['beatmap-card', 'beatmap-card-music'],
+        clips: ['background-beatmap-card', 'beatmap-card', 'beatmap-card-music'],
         fadesLinked: true,
       },
       {
         id: 'link-player-card',
-        clips: ['player-card', 'player-card-music'],
+        clips: ['background-player-card', 'player-card', 'player-card-music'],
         fadesLinked: true,
       },
       {
@@ -322,11 +326,51 @@ describe('buildEditTimeline', () => {
       },
       {
         id: 'link-results',
-        clips: ['results', 'results-music'],
+        clips: ['background-results', 'results', 'results-music'],
         fadesLinked: true,
       },
     ]);
     expectLinksTogether(value);
+  });
+
+  it('links each card to the background clip under it, whether or not the play passed', () => {
+    const backgrounds = (value: EditTimeline) =>
+      value.video.find((track) => track.id === 'background')!.clips;
+    for (const failTime of [null, 31_000]) {
+      const value = build(defaultLayout(), {
+        facts: facts({ end: 31_000, failTime }),
+        rules: rules(withPreview),
+      });
+      const places = new Map(
+        value.video.flatMap((track) =>
+          track.clips.map((clip): [string, VideoClip] => [clip.id, clip]),
+        ),
+      );
+      for (const card of ['player-card', 'beatmap-card', 'results']) {
+        const link = value.links.find((l) => l.clips.includes(card))!;
+        const background = places.get(`background-${card}`)!;
+        expect(link.clips, `${failTime} ${card}`).toContain(background.id);
+        // The linked background covers exactly the card's time.
+        expect(span(background)).toEqual(span(places.get(card)!));
+      }
+      // The gameplay's background is not linked to anything.
+      expect(value.links.some((l) => l.clips.includes('background-gameplay'))).toBe(false);
+      expect(backgrounds(value).map((clip) => clip.id)).toContain('background-gameplay');
+      expectLinksTogether(value);
+    }
+  });
+
+  it('links the cards that are on and no background of a card that is off', () => {
+    const value = build(defaultLayout(), {
+      rules: rules((r) => {
+        r.intro.playerCard.enabled = false;
+        r.intro.beatmapCard.enabled = false;
+        r.outro.results.enabled = false;
+      }),
+    });
+    expect(value.links.map((link) => link.id)).toEqual(['link-playfield-1']);
+    const background = value.video.find((track) => track.id === 'background')!;
+    expect(background.clips.map((clip) => clip.id)).toEqual(['background-gameplay']);
   });
 
   it('starts the preview 40 % into the song when the beatmap has no preview point', () => {
@@ -353,7 +397,12 @@ describe('buildEditTimeline', () => {
   it('has no music under the intro cards by default, and plays on under the results', () => {
     const value = build();
     expect(audioTrack(value, 'card-music').clips.map((clip) => clip.id)).toEqual(['results-music']);
-    expect(value.links.map((link) => link.id)).toEqual(['link-playfield-1', 'link-results']);
+    expect(value.links.map((link) => link.id)).toEqual([
+      'link-beatmap-card',
+      'link-player-card',
+      'link-playfield-1',
+      'link-results',
+    ]);
     expect(rules().intro.music).toBe('none');
     expect(rules().outro.music).toBe('continue');
   });
@@ -366,7 +415,13 @@ describe('buildEditTimeline', () => {
       }),
     });
     expect(audioTrack(value, 'card-music').clips).toEqual([]);
-    expect(value.links.map((link) => link.id)).toEqual(['link-playfield-1']);
+    // The cards still go with the background under them.
+    expect(value.links.map((link) => link.id)).toEqual([
+      'link-beatmap-card',
+      'link-player-card',
+      'link-playfield-1',
+      'link-results',
+    ]);
   });
 
   it('pairs the play with its gameplay audio: same time and range', () => {
