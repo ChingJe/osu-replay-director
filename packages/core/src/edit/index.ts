@@ -67,3 +67,11 @@ export type { TransitionWindow } from './transition-windows.ts';
 export { transitionSlots } from './settle-transitions.ts';
 export { assetUses, removeAssetUses } from './remove-asset.ts';
 export type { AssetClipUse, AssetUses } from './remove-asset.ts';
+export {
+  PROJECT_MEDIA,
+  PROJECT_MEDIA_NAMES,
+  projectMediaAvailable,
+  projectMediaLane,
+  projectMediaUses,
+} from './project-media.ts';
+export type { ProjectMedia, ProjectMediaParams } from './project-media.ts';

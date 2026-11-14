@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
+import { clipEnd } from '../src/edit/clips.ts';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { PROJECT_MEDIA, projectMediaUses } from '../src/edit/project-media.ts';
+import type { ProjectMedia, ProjectMediaParams } from '../src/edit/project-media.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { defaultLayout } from '../src/layout/layout.ts';
+import { FACTS, facts } from './edit-fixtures.ts';
+
+const LAYOUT = defaultLayout();
+const PARAMS: ProjectMediaParams = {
+  rules: DEFAULT_TIMELINE_RULES,
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+};
+
+function context(play: PlayFacts): EditContext {
+  return { facts: play, frameMs: 20, mediaLengths: new Map(), resolvedRects: new Map() };
+}
+
+function project(play: PlayFacts = FACTS): EditTimeline {
+  return buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, layout: LAYOUT, tracks: null, facts: play });
+}
+
+function place(
+  timeline: EditTimeline,
+  item: ProjectMedia,
+  at: number,
+  track: string | null = null,
+  play: PlayFacts = FACTS,
+) {
+  const edit: TimelineEdit = { op: 'placeMedia', item, at, track, params: PARAMS };
+  const result = applyEdit(timeline, LAYOUT, edit, context(play));
+  if (!result.ok) throw new Error(`refused: ${result.reason}`);
+  return result;
+}
+
+function without(timeline: EditTimeline, ...ids: string[]): EditTimeline {
+  const copy = structuredClone(timeline);
+  for (const track of [...copy.video, ...copy.audio]) {
+    (track.clips as { id: string }[]) = track.clips.filter((clip) => !ids.includes(clip.id));
+  }
+  copy.links = copy.links.filter((link) => link.clips.every((id) => !ids.includes(id)));
+  return copy;
+}
+
+const trackOf = (timeline: EditTimeline, clip: string) =>
+  [...timeline.video, ...timeline.audio].find((track) =>
+    track.clips.some((candidate) => candidate.id === clip),
+  )!;
+
+describe('placeMedia: the tracks', () => {
+  it('puts a deleted card back on the track that holds the cards, where it was', () => {
+    const base = project();
+    const card = base.video.find((track) => track.id === 'cards')!.clips[1]!;
+    const cut = without(base, card.id);
+    expect(projectMediaUses(cut, 'beatmapCard')).toBe(0);
+    const placed = place(cut, 'beatmapCard', card.start);
+    expect(projectMediaUses(placed.timeline, 'beatmapCard')).toBe(1);
+    expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('cards');
+    expect(placed.timeline.video.length).toBe(base.video.length);
+    const clip = placed.timeline.video.find((t) => t.id === 'cards')!.clips.find((c) => c.id === placed.select![0])!;
+    expect(clip.start).toBe(card.start);
+    expect(clipEnd(clip, 1)).toBe(card.start + DEFAULT_TIMELINE_RULES.intro.beatmapCard.duration);
+    expect(placed.timeline.links).toEqual(cut.links);
+  });
+
+  it('opens a new track above the topmost card track when the time is taken, and is one step', () => {
+    const base = project();
+    const taken = base.video.find((track) => track.id === 'cards')!.clips[1]!;
+    const placed = place(base, 'beatmapCard', taken.start + 1000);
+    const made = trackOf(placed.timeline, placed.select![0]!);
+    expect(made.id).not.toBe('cards');
+    expect(made.name).toBe('Cards');
+    const at = placed.timeline.video.findIndex((track) => track.id === made.id);
+    expect(at).toBe(placed.timeline.video.findIndex((track) => track.id === 'cards') + 1);
+    expect(placed.timeline.video.length).toBe(base.video.length + 1);
+    // Nothing moved, nothing was overwritten.
+    expect(placed.timeline.video.find((t) => t.id === 'cards')).toEqual(
+      base.video.find((t) => t.id === 'cards'),
+    );
+    expect(placed.label).toContain('new track');
+  });
+
+  it('puts a card on the second card track when the first is busy and the second free', () => {
+    const base = project();
+    const first = place(base, 'playerCard', 1000);
+    const second = place(first.timeline, 'playerCard', 1000);
+    // Both tracks are busy now at 1 s, a third card needs a third track; the earlier time is free on none.
+    const third = place(second.timeline, 'playerCard', 1000);
+    expect(new Set([first, second, third].map((r) => trackOf(r.timeline, r.select![0]!).id)).size).toBe(3);
+    // Over the cards' time but after both new clips: the topmost track holding cards that is free.
+    const later = place(second.timeline, 'results', 20_000);
+    expect(trackOf(later.timeline, later.select![0]!).id).toBe(
+      second.timeline.video[second.timeline.video.findIndex((t) => t.id === 'cards') + 1]!.id,
+    );
+  });
+
+  it('puts the intro song in a new sound track after the last card music track when none holds one', () => {
+    const base = project();
+    expect(base.audio.find((t) => t.id === 'card-music')!.clips).toEqual([]);
+    const placed = place(base, 'songPreview', 0);
+    expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('card-music');
+    const again = place(placed.timeline, 'songStart', 500);
+    const made = trackOf(again.timeline, again.select![0]!);
+    expect(made.name).toBe('Card music');
+    expect(again.timeline.audio.indexOf(made)).toBe(again.timeline.audio.findIndex((t) => t.id === 'card-music') + 1);
+  });
+
+  it('makes the song clips as long as the song from the preview point, or from the start', () => {
+    const preview = place(project(), 'songPreview', 2000);
+    const clip = trackOf(preview.timeline, preview.select![0]!).clips.find((c) => c.id === preview.select![0])!;
+    expect(clip).toMatchObject({ kind: 'song', start: 2000, inPoint: 30_000, duration: 90_000, speed: 'normal' });
+    const start = place(project(), 'songStart', 0);
+    const whole = trackOf(start.timeline, start.select![0]!).clips[0]!;
+    expect(whole).toMatchObject({ kind: 'song', inPoint: 0, duration: 120_000 });
+    const noPoint = place(project(facts({}, { previewTime: -1 })), 'songPreview', 0, null, facts({}, { previewTime: -1 }));
+    expect(trackOf(noPoint.timeline, noPoint.select![0]!).clips[0]).toMatchObject({ inPoint: 48_000, duration: 72_000 });
+  });
+
+  it('puts a dropped clip on the pointed track when it is free and of the right kind', () => {
+    const base = project();
+    const ordinary = base.video.find((t) => t.id === 'playfield')!;
+    const gap = clipEnd(ordinary.clips[0]!, 1) + 5000;
+    const placed = place(base, 'playerCard', gap, 'playfield');
+    expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('playfield');
+    // Busy: the cards track (first holding cards and free) takes it instead.
+    const busy = place(base, 'playerCard', 100_000, 'background');
+    expect(trackOf(busy.timeline, busy.select![0]!).id).toBe('cards');
+  });
+
+  it('ignores a pointed track of the other kind and a locked one', () => {
+    const base = project();
+    const wrong = place(base, 'gameplayAudio', 200_000, 'cards');
+    expect(trackOf(wrong.timeline, wrong.select![0]!).id).toBe('gameplay-audio');
+    const locked = structuredClone(base);
+    locked.video.find((t) => t.id === 'cards')!.locked = true;
+    const placed = place(locked, 'results', 500_000, 'cards');
+    expect(trackOf(placed.timeline, placed.select![0]!).id).not.toBe('cards');
+    expect(placed.timeline.video.find((t) => t.id === 'cards')!.clips.length).toBe(3);
+  });
+
+  it('drops the gameplay audio on a pointed sound track and opens a new one when the time is taken', () => {
+    const base = project();
+    const cut = without(base, 'gameplay-audio-1');
+    const dropped = place(cut, 'gameplayAudio', 5000, 'card-music');
+    expect(trackOf(dropped.timeline, dropped.select![0]!).id).toBe('card-music');
+    const clip = trackOf(dropped.timeline, dropped.select![0]!).clips[0]!;
+    expect(clip).toMatchObject({ kind: 'gameplayAudio', part: 'play', inPoint: 1000, outPoint: 61_000, start: 5000 });
+    const busy = place(base, 'gameplayAudio', 10_000, 'gameplay-audio');
+    const made = trackOf(busy.timeline, busy.select![0]!);
+    expect(made.id).not.toBe('gameplay-audio');
+    expect(made.name).toBe('Gameplay audio');
+  });
+
+  it('does not overlap, push or link anything it did not bring', () => {
+    const base = project();
+    for (const item of PROJECT_MEDIA) {
+      if (item === 'failure') continue;
+      const placed = place(base, item, 6000);
+      expect(placed.timeline.links).toEqual(base.links);
+    }
+  });
+
+  it('opens a new track beside, not inside, a group', () => {
+    const base = project();
+    const index = base.video.findIndex((t) => t.id === 'cards');
+    // The cards track is the only one of its group: new tracks go above or below the group.
+    const grouped = structuredClone(base);
+    grouped.groups = [
+      { id: 'g', kind: 'video', name: 'G', collapsed: false, locked: false, hidden: false, disabled: false, priority: null,
+        adjust: { pivot: null, opacity: { value: 1, keys: [] }, position: { value: [0, 0], keys: [] }, scale: { value: 1, keys: [] }, rotation: { value: 0, keys: [] } } },
+    ];
+    grouped.video[index]!.group = 'g';
+    grouped.video[index - 1]!.group = 'g';
+    const placed = place(grouped, 'playerCard', 1000);
+    const list = placed.timeline.video;
+    const made = list.findIndex((t) => t.id === trackOf(placed.timeline, placed.select![0]!).id);
+    expect(list[made]!.group).toBeNull();
+    expect(list[made - 1]!.group).toBe('g');
+  });
+});
+
+describe('placeMedia: the items', () => {
+  it('puts the playfield over the whole range the time line was cut from', () => {
+    const base = without(project(), 'playfield-1', 'link-playfield-1');
+    const placed = place(base, 'playfield', 3000);
+    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find((c) => c.id === placed.select![0])!;
+    expect(clip).toMatchObject({ kind: 'playfield', start: 3000, inPoint: 1000, outPoint: 61_000 });
+    expect(trackOf(placed.timeline, placed.select![0]!).id).toBe('playfield');
+  });
+
+  it('makes a background as long as the play, under the gameplay look', () => {
+    const base = project();
+    const placed = place(base, 'background', 200_000);
+    const clip = trackOf(placed.timeline, placed.select![0]!).clips.find((c) => c.id === placed.select![0])!;
+    expect(clip).toMatchObject({
+      kind: 'background',
+      start: 200_000,
+      duration: 60_000,
+      dim: DEFAULT_BACKGROUNDS.gameplay.dim,
+      blur: 0,
+    });
+  });
+
+  it('refuses the failure effect of a play that did not fail', () => {
+    const result = applyEdit(project(), LAYOUT, { op: 'placeMedia', item: 'failure', at: 0, track: null, params: PARAMS }, context(FACTS));
+    expect(result.ok).toBe(false);
+  });
+
+  it('puts the failure effect and its sound back together, linked', () => {
+    const play = facts({ failTime: 31_000, end: 61_000 });
+    const base = project(play);
+    const cut = without(base, 'fail', 'fail-audio');
+    expect(projectMediaUses(cut, 'failure')).toBe(0);
+    const placed = place(cut, 'failure', 40_000, null, play);
+    expect(placed.select!.length).toBe(2);
+    const [video, sound] = placed.select!.map((id) => trackOf(placed.timeline, id));
+    expect(video!.id).toBe('playfield');
+    expect(sound!.id).toBe('gameplay-audio');
+    expect(placed.timeline.links.find((link) => link.clips.every((id) => placed.select!.includes(id)))).toBeDefined();
+    expect(projectMediaUses(placed.timeline, 'failure')).toBe(1);
+    const fail = video!.clips.find((c) => c.id === placed.select![0] || c.kind === 'fail' && c.start === 40_000)!;
+    expect(fail).toMatchObject({ kind: 'fail', duration: DEFAULT_TIMELINE_RULES.failure.effectMs });
+  });
+});
+
+describe('projectMediaUses', () => {
+  it('counts the clips of each item; the two songs share one count', () => {
+    const base = project();
+    expect(projectMediaUses(base, 'playerCard')).toBe(1);
+    expect(projectMediaUses(base, 'results')).toBe(1);
+    expect(projectMediaUses(base, 'songStart')).toBe(projectMediaUses(base, 'songPreview'));
+    expect(projectMediaUses(base, 'songStart')).toBe(1);
+    expect(projectMediaUses(base, 'gameplayAudio')).toBe(1);
+    expect(projectMediaUses(base, 'playfield')).toBe(1);
+    expect(projectMediaUses(base, 'background')).toBe(3);
+    expect(projectMediaUses(base, 'failure')).toBe(0);
+  });
+});

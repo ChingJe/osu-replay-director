@@ -22,6 +22,7 @@ import type {
   VideoTransition,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
+import type { ProjectMedia, ProjectMediaParams } from '../project-media.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
@@ -160,6 +161,12 @@ export type TimelineEdit =
   | { op: 'groupPivot'; group: string; at: number; pivot: Vec2 | null }
   /** Add a clip (dragged in from the library, a sound file added). */
   | { op: 'addClip'; track: string; clip: NewClip }
+  /**
+   * Put the project's own media on the time line from video time `at`: on `track` when the clips
+   * fit there, else on the first free track holding the same sort of clip, else on a new track.
+   * Nothing is overwritten or pushed. The failure effect brings its sound, linked to it.
+   */
+  | { op: 'placeMedia'; item: ProjectMedia; at: number; track: string | null; params: ProjectMediaParams }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**
    * Put a transition on a clip's start, a clip's end or the cut between two clips of a video track,

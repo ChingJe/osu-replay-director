@@ -17,6 +17,7 @@ import { setGroupPivot } from './group-pivot.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
 import { linkClips, unlinkClips } from './links.ts';
+import { placeMedia } from './place-media.ts';
 import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster, setStems } from './mix.ts';
 import type { Outcome } from './outcome.ts';
@@ -88,6 +89,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setGroupPivot(draft, edit);
     case 'addClip':
       return addClip(draft, edit.track, edit.clip);
+    case 'placeMedia':
+      return placeMedia(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
     case 'addTransition':
