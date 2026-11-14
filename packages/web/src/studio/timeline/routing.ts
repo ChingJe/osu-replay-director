@@ -1,8 +1,9 @@
 /**
- * What a press on the timeline starts: the In and Out flags, the grips of the track list, a group row (it selects the clips of its tracks, and drags them), a clip (moved, trimmed from its edge, or cut by the razor), a gap,
- * a transition (selected, or its length dragged from the edge away from the cut), a header or
- * the lanes (the playhead goes there). The router selects as it should and hands the
- * timeline the drag that follows.
+ * What a press on the timeline starts: the In and Out flags, the grips of the track list, a group
+ * row (it selects the clips of its tracks, and drags them), a clip (moved, trimmed from its edge,
+ * or cut by the razor), a gap, a transition (selected, or its length dragged from the edge away
+ * from the cut), a header or the lanes (the playhead goes there). The router selects as it should
+ * and hands the timeline the drag that follows.
  */
 
 import { clipDuration, clipPlaces } from '@ord/core/edit';

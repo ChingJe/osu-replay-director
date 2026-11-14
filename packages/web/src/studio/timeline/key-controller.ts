@@ -154,7 +154,7 @@ export class KeyController {
     if (region === undefined || row === undefined) return false;
     const property = row.dataset.keyProp as KeyProperty | undefined;
     if (property === undefined) return true;
-    const owner: KeyOwner = { kind: 'clip', id: region.dataset.keyRegion! };
+    const owner: KeyOwner = { id: region.dataset.keyRegion! };
     const time = onFrame(this.host.timeAt(event.clientX), this.host.frameMs());
     this.selection = addKey(this.host.state, owner, property, time, this.host.frameMs());
     this.host.render();
@@ -163,7 +163,7 @@ export class KeyController {
 
   /** The selection a diamond node stands for: its key. */
   selectionOf(node: HTMLElement): KeySelection | null {
-    const owner: KeyOwner = { kind: 'clip', id: node.dataset.keyOwner! };
+    const owner: KeyOwner = { id: node.dataset.keyOwner! };
     const property = node.dataset.keyProp as KeyProperty;
     return { refs: [{ owner, property, key: node.dataset.key! }] };
   }

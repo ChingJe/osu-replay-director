@@ -5,18 +5,17 @@
  * (one step of the history), or says in the status line why it cannot be.
  */
 
-import type { Curve, EditTimeline } from '@ord/core/edit';
+import type { Curve, EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { keyAt, keyBase, keyEdit, keyTimeFor, toggleOwner } from './key-model.ts';
-import type { KeyOwner, KeyProperty, KeySelection, KeyTarget } from './key-model.ts';
+import type { KeyOwner, KeyProperty, KeySelection } from './key-model.ts';
 
-/** The target a header's `data-key-of` names; null when it is gone. */
+/** The video track a header's `data-key-of` names; null when it is gone. */
 export function targetOf(
   timeline: Readonly<EditTimeline>,
   id: string | undefined,
-): KeyTarget | null {
-  const track = timeline.video.find((entry) => entry.id === id);
-  return track === undefined ? null : { kind: 'track', track };
+): VideoTrack | null {
+  return timeline.video.find((entry) => entry.id === id) ?? null;
 }
 
 /** The selection of the keyframe of `owner`'s `property` at `videoTime`, if there is one. */
@@ -56,12 +55,12 @@ export function addKey(
  */
 export function toggleKey(
   state: StudioState,
-  of: KeyTarget,
+  track: VideoTrack,
   property: KeyProperty,
   playhead: number,
   frameMs: number,
 ): KeySelection | null {
-  const owner = toggleOwner(state.timeline, of, playhead);
+  const owner = toggleOwner(state.timeline, track, playhead);
   if (owner === null) {
     state.say('Move the playhead onto a clip of this track');
     return null;

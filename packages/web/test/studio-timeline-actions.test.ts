@@ -269,6 +269,21 @@ describe('a group row', () => {
     expect(state.timeline.groups.find((g) => g.id === ids[1])!.collapsed).toBe(true);
   });
 
+  it('skips the clips on locked member tracks when clicked, so the rest can be dragged', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    const locked = state.timeline.video.find((track) => track.group === ids[0])!;
+    state.edit({ op: 'setTrack', track: locked.id, patch: { locked: true } });
+    const open = state.timeline.video
+      .filter((track) => track.group === ids[0] && !track.locked)
+      .flatMap((track) => track.clips.map((clip) => clip.id));
+    expect(open.length).toBe(clipsOf(ids[0]!).length - 2);
+    selectGroupClips(state, ids[0]!, false);
+    expect(state.selected.clips).toEqual(open);
+    // Ctrl does the same: it adds what is selectable, and takes the same out.
+    selectGroupClips(state, ids[0]!, true);
+    expect(state.selected.clips).toEqual([]);
+  });
+
   it('sets a flag on every member track in one undo step', () => {
     const { state, ids } = twoGroups();
     const members = (group: string) => state.timeline.video.filter((t) => t.group === group);

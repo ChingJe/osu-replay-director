@@ -571,7 +571,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         ROW_H.keys,
         {
           'data-row': 'keys',
-          'data-key-of': entry.of.track.id,
+          'data-key-of': entry.of.id,
           'data-key-prop': entry.property,
           'data-group-of': entry.group?.id ?? '',
           'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),

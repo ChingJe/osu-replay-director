@@ -9,7 +9,7 @@ import type { VideoLayout } from '../../layout/layout.ts';
 import { clipEnd, clipPlaces, TIME_EPSILON } from '../clips.ts';
 import type { ClipPlace } from '../clips.ts';
 import { takenIds } from '../ids.ts';
-import { linkOf, withoutClips } from '../links.ts';
+import { levelPartners, linkOf, withoutClips } from '../links.ts';
 import type {
   AudioClip,
   AudioTrack,
@@ -183,24 +183,9 @@ export function partnersOf(draft: Draft, clipId: string): string[] {
   return link === undefined ? [] : link.clips.filter((id) => id !== clipId);
 }
 
-/**
- * The members of `clipId`'s link that cover the same time as it (the same start and end), the
- * ones an edge or a slip of the clip reaches too: a trim of one clip does not cut into a linked
- * clip that is longer or shorter.
- *
- * This is the rule for trims, slips and fades on linked clips: they carry only the members whose
- * edges are level with the edited clip. A linked clip that spans a different time (a music clip
- * linked to a picture, say) has no counterpart edge to move, so it is left as it is rather than
- * cut by the same amount; it stays in the link for moves, deletes and the like.
- */
+/** The members of `clipId`'s link that an edge or a slip of it reaches too (`levelPartners`). */
 export function levelPartnersOf(draft: Draft, clipId: string): string[] {
-  const rate = draft.tl.clockRate;
-  const same = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
-  const own = placeOf(draft, clipId).clip;
-  return partnersOf(draft, clipId).filter((id) => {
-    const other = placeOf(draft, id).clip;
-    return same(own.start, other.start) && same(clipEnd(own, rate), clipEnd(other, rate));
-  });
+  return levelPartners(draft.tl, clipId, placesOf(draft));
 }
 
 /** The clips an edit lists, deduplicated and known; refuses when there are none. */

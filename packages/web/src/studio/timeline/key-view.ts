@@ -31,7 +31,7 @@ type KeyRow = Extract<TimelineRow, { kind: 'keys' }>;
 
 /** The header of a keyframe row. */
 export function keyHead(model: KeyViewModel, row: KeyRow): HTMLElement {
-  const ownerId = row.of.track.id;
+  const ownerId = row.of.id;
   const target = { 'data-key-of': ownerId, 'data-key-prop': row.property };
   const head = el('div', {
     class: `tl-head tl-head--keys${row.member ? ' tl-head--member-keys' : ''}`,
@@ -88,8 +88,8 @@ export function keyLane(model: KeyViewModel, row: KeyRow): HTMLElement {
   const { timeline, axis } = model;
   const lane = el('div', { class: 'tl-lane tl-lane--keys', attrs: { 'data-lane-keys': 'true' } });
   const { property } = row;
-  for (const clip of row.of.track.clips) {
-    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+  for (const clip of row.of.clips) {
+    const owner: KeyOwner = { id: clip.id };
     const end = clipEnd(clip, timeline.clockRate);
     lane.append(
       place(

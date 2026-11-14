@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { clipEnd, clipPlaces, linkedPartners, timelineEnd } from '@ord/core/edit';
+import { clipEnd, clipPlaces, timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -40,7 +40,7 @@ import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
 import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
-import { timelineRows } from './model.ts';
+import { followingClips, timelineRows } from './model.ts';
 import type { MenuHost } from './menus.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
@@ -494,16 +494,9 @@ export class StudioTimeline {
     return moving;
   }
 
-  /**
-   * The linked clips a timeline action on the selection (or on what is dragged) would carry
-   * along and that are not selected themselves; none while a drag leaves them behind (Alt).
-   */
   private followingClips(): ReadonlySet<string> {
     const { state } = this.config;
-    if (this.drag?.alone === true) return new Set();
-    const partners = linkedPartners(state.timeline, state.selected.clips);
-    for (const id of state.selected.clips) partners.delete(id);
-    return partners;
+    return followingClips(state.timeline, state.selected.clips, this.drag);
   }
 
   private model(): ViewModel {

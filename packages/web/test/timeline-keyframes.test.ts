@@ -1,8 +1,8 @@
 /**
- * The keyframes of the timeline: the rows the model lists (a clip's properties under its track, a
- * group's thin row), the time base of a keyframe (relative to its clip, in video time for a
- * group), the drag of a diamond (frame grid, no two on one frame, one step), the toggle and the
- * curve, and the curve helpers (presets, shapes, handles).
+ * The keyframes of the timeline: the rows the model lists (a clip's properties under its
+ * track), the time base of a keyframe (relative to its clip), the drag of a diamond (frame
+ * grid, no two on one frame, one step), the toggle and the curve, and the curve helpers
+ * (presets, shapes, handles).
  */
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
@@ -127,7 +127,7 @@ describe('the time of a keyframe', () => {
   it('counts from the clip', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
-    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+    const owner: KeyOwner = { id: clip.id };
     expect(keyBase(state.timeline, owner)).toBe(clip.start);
     // A drag past the clip stays at its edge.
     expect(keyTimeFor(state.timeline, owner, clip.start - 5000, FRAME)).toBe(0);
@@ -140,7 +140,7 @@ describe('the time of a keyframe', () => {
     const layout = defaultLayout();
     const state = newState({ ...project(), layout, timeline: newTimeline(layout, facts) }, facts);
     const clip = clips(state.timeline).find((entry) => entry.kind === 'playfield')!;
-    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+    const owner: KeyOwner = { id: clip.id };
     const end = keySpan(state.timeline, owner).end;
     expect(Math.abs(end / FRAME - Math.round(end / FRAME))).toBeGreaterThan(0.1);
     // Past the end, and at the end itself (which the edit would round past it).
@@ -157,7 +157,7 @@ describe('the time of a keyframe', () => {
   it('moves a clip’s keyframes with the clip', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
-    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+    const owner: KeyOwner = { id: clip.id };
     expect(addKey(state, owner, 'opacity', clip.start + 500, FRAME)).not.toBeNull();
     const keyOfClip = () => animatedOf(state.timeline, owner, 'opacity')!.keys[0]!;
     const clipBefore = keyTime(state.timeline, owner, keyOfClip());
@@ -193,17 +193,16 @@ describe('adding, dragging and deleting keyframes', () => {
   function setUp() {
     const state = newState(project());
     const clip = firstClip(state.timeline);
-    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+    const owner: KeyOwner = { id: clip.id };
     return { state, clip, owner };
   }
 
   it('adds a key with the current value and selects it; the toggle deletes it again', () => {
     const { state, clip, owner } = setUp();
     const track = state.timeline.video.find((t) => t.clips.some((c) => c.id === clip.id))!;
-    const of = { kind: 'track', track } as const;
     const time = clip.start + 250;
     const staticOpacity = animatedOf(state.timeline, owner, 'opacity')!.value;
-    const added = toggleKey(state, of, 'opacity', time, FRAME);
+    const added = toggleKey(state, track, 'opacity', time, FRAME);
     expect(added).not.toBeNull();
     const keys = animatedOf(state.timeline, owner, 'opacity')!.keys;
     expect(keys).toHaveLength(1);
@@ -212,7 +211,7 @@ describe('adding, dragging and deleting keyframes', () => {
     expect(keys[0]!.curve).toEqual([0, 0, 1, 1]);
     expect(state.undoLabel).toContain('Add opacity keyframe');
     // At the same time again: deleted, and its value is the property's again.
-    expect(toggleKey(state, of, 'opacity', time, FRAME)).toBeNull();
+    expect(toggleKey(state, track, 'opacity', time, FRAME)).toBeNull();
     expect(animatedOf(state.timeline, owner, 'opacity')!.keys).toHaveLength(0);
     expect(animatedOf(state.timeline, owner, 'opacity')!.value).toEqual(staticOpacity);
   });
@@ -221,7 +220,7 @@ describe('adding, dragging and deleting keyframes', () => {
     const { state, clip } = setUp();
     const track = state.timeline.video.find((t) => t.clips.some((c) => c.id === clip.id))!;
     const end = track.clips.at(-1)!.start + 600_000;
-    expect(toggleKey(state, { kind: 'track', track }, 'scale', end, FRAME)).toBeNull();
+    expect(toggleKey(state, track, 'scale', end, FRAME)).toBeNull();
     expect(state.status).toBe('Move the playhead onto a clip of this track');
   });
 
@@ -347,8 +346,8 @@ describe('snapping to keyframes', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
     const other = clips(state.timeline).find((entry) => entry.id !== clip.id)!;
-    const clipOwner: KeyOwner = { kind: 'clip', id: clip.id };
-    const otherOwner: KeyOwner = { kind: 'clip', id: other.id };
+    const clipOwner: KeyOwner = { id: clip.id };
+    const otherOwner: KeyOwner = { id: other.id };
     const a = addKey(state, clipOwner, 'opacity', clip.start + 500, FRAME)!;
     const b = addKey(state, otherOwner, 'scale', other.start + 300, FRAME)!;
     const sources = {

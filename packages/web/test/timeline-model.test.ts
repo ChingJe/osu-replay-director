@@ -8,6 +8,7 @@ import { defaultLayout } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import {
+  followingClips,
   groupIsSelected,
   memberFlag,
   orderInfos,
@@ -105,6 +106,28 @@ describe('a group row', () => {
     expect(groupIsSelected([], [])).toBe(false);
   });
 
+  it('lists only the clips of tracks that are not locked, and is selected by those', () => {
+    const locked = structuredClone(timeline);
+    const members = locked.video.filter((track) => track.group === 'skin-hud');
+    members[0]!.locked = true;
+    const entry = timelineRows(locked).find(
+      (candidate) => candidate.kind === 'group' && candidate.group.id === 'skin-hud',
+    )!;
+    if (entry.kind !== 'group') throw new Error('group row expected');
+    const expected = members.slice(1).flatMap((track) => track.clips.map((clip) => clip.id));
+    expect(entry.clips.sort()).toEqual(expected.sort());
+    // The span still covers every clip: it is the row's summary.
+    expect(entry.span).not.toBeNull();
+    expect(groupIsSelected(entry.clips, expected)).toBe(true);
+    // Every track locked: nothing to select, so the row is never selected.
+    for (const track of members) track.locked = true;
+    const all = timelineRows(locked).find(
+      (candidate) => candidate.kind === 'group' && candidate.group.id === 'skin-hud',
+    )!;
+    if (all.kind !== 'group') throw new Error('group row expected');
+    expect(all.clips).toEqual([]);
+  });
+
   it('shows a flag of its tracks as on, off or mixed', () => {
     const grouped = edit(timeline, { op: 'setGroup', group: 'skin-hud', patch: { locked: true } });
     const members = (value: EditTimeline) => value.video.filter((t) => t.group === 'skin-hud');
@@ -113,6 +136,45 @@ describe('a group row', () => {
     const mixed = structuredClone(grouped);
     members(mixed)[0]!.locked = false;
     expect(memberFlag(members(mixed), 'locked')).toBe('mixed');
+  });
+});
+
+describe('the clips outlined as following', () => {
+  const timeline = newTimeline();
+  const lock = (value: EditTimeline, id: string): EditTimeline => {
+    const copy = structuredClone(value);
+    [...copy.video, ...copy.audio].find((track) => track.clips.some((c) => c.id === id))!.locked =
+      true;
+    return copy;
+  };
+
+  it('are the partners a move carries, not the selected clips themselves', () => {
+    expect([...followingClips(timeline, ['gameplay-audio-1'], null)]).toEqual(['playfield-1']);
+    expect(followingClips(timeline, ['gameplay-audio-1', 'playfield-1'], null).size).toBe(0);
+    expect(followingClips(timeline, [], null).size).toBe(0);
+  });
+
+  it('are none while Alt leaves them behind', () => {
+    expect(followingClips(timeline, ['gameplay-audio-1'], { alone: true }).size).toBe(0);
+  });
+
+  it('leave out a partner on a locked track: the move would be refused', () => {
+    const locked = lock(timeline, 'playfield-1');
+    expect(followingClips(locked, ['gameplay-audio-1'], null).size).toBe(0);
+  });
+
+  it('are, while an edge is trimmed, only the partners level with the trimmed clip', () => {
+    const drag = { alone: false, trims: ['playfield-1'] };
+    expect([...followingClips(timeline, ['playfield-1'], drag)]).toEqual(['gameplay-audio-1']);
+    // A sound shorter than its picture has no counterpart edge: it is left as it is.
+    const shorter = structuredClone(timeline);
+    const sound = shorter.audio
+      .flatMap((track) => track.clips)
+      .find((c) => c.id === 'gameplay-audio-1')!;
+    (sound as { outPoint: number }).outPoint -= 1000;
+    expect(followingClips(shorter, ['playfield-1'], drag).size).toBe(0);
+    // A move of the same selection still carries it.
+    expect([...followingClips(shorter, ['playfield-1'], null)]).toEqual(['gameplay-audio-1']);
   });
 });
 

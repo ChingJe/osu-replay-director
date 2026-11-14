@@ -259,5 +259,5 @@ function propertyRow(
 
 /** The rows of a video clip's animated properties. */
 export function clipPropertyRows(ctx: PanelContext, clip: string, name: string): HTMLElement[] {
-  return CLIP_PROPERTIES.map(({ id }) => propertyRow(ctx, { kind: 'clip', id: clip }, id, name));
+  return CLIP_PROPERTIES.map(({ id }) => propertyRow(ctx, { id: clip }, id, name));
 }

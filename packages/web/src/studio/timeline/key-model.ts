@@ -21,14 +21,7 @@ export const KEY_EPSILON = 1e-6;
 
 /** Whose keyframes: a clip's own. */
 export interface KeyOwner {
-  readonly kind: 'clip';
   readonly id: string;
-}
-
-/** What a keyframe row shows: the clips of a video track. */
-export interface KeyTarget {
-  readonly kind: 'track';
-  readonly track: VideoTrack;
 }
 
 /**
@@ -75,12 +68,7 @@ export interface KeySelection {
 
 /** The sameness of a keyframe's place (for the selection to follow a project that changed). */
 export function sameKey(a: KeyRef, b: KeyRef): boolean {
-  return (
-    a.owner.kind === b.owner.kind &&
-    a.owner.id === b.owner.id &&
-    a.property === b.property &&
-    a.key === b.key
-  );
+  return a.owner.id === b.owner.id && a.property === b.property && a.key === b.key;
 }
 
 /** The animated value `property` of `owner`; null when the owner or the property is not there. */
@@ -109,7 +97,10 @@ export function isLastKey(timeline: Readonly<EditTimeline>, ref: KeyRef): boolea
   return animatedOf(timeline, ref.owner, ref.property)?.keys.at(-1)?.id === ref.key;
 }
 
-/** Whether every keyframe of `selection` is the last of its property: only then there is no curve to edit. */
+/**
+ * Whether every keyframe of `selection` is the last of its property: only then there is no curve
+ * to edit.
+ */
 export function isLastSelection(
   timeline: Readonly<EditTimeline>,
   selection: KeySelection,
@@ -117,7 +108,10 @@ export function isLastSelection(
   return selection.refs.every((ref) => isLastKey(timeline, ref));
 }
 
-/** The video time keyframe times count from: a clip's start (its keys are relative to it, so they move with it). */
+/**
+ * The video time keyframe times count from: a clip's start (its keys are relative to it, so they
+ * move with it).
+ */
 export function keyBase(timeline: Readonly<EditTimeline>, owner: KeyOwner): number {
   return placesOf(timeline).get(owner.id)?.clip.start ?? 0;
 }
@@ -231,22 +225,25 @@ export function clipAtTime(
 /** The owner a row's toggle acts on at `time`: the clip of its track under it. */
 export function toggleOwner(
   timeline: Readonly<EditTimeline>,
-  of: KeyTarget,
+  track: VideoTrack,
   time: number,
 ): KeyOwner | null {
-  const id = clipAtTime(timeline, of.track.clips, time);
-  return id === null ? null : { kind: 'clip', id };
+  const id = clipAtTime(timeline, track.clips, time);
+  return id === null ? null : { id };
 }
 
-/** What a row's keyframe toggle shows at the playhead: whom it acts on, and whether a keyframe is there. */
+/**
+ * What a row's keyframe toggle shows at the playhead: whom it acts on, and whether a keyframe is
+ * there.
+ */
 export function toggleState(
   timeline: Readonly<EditTimeline>,
-  of: KeyTarget,
+  track: VideoTrack,
   property: KeyProperty,
   playhead: number,
   frameMs: number,
 ): { owner: KeyOwner | null; has: boolean } {
-  const owner = toggleOwner(timeline, of, playhead);
+  const owner = toggleOwner(timeline, track, playhead);
   if (owner === null) return { owner, has: false };
   return { owner, has: keyAt(timeline, owner, property, playhead, frameMs / 2) !== null };
 }
@@ -257,7 +254,7 @@ export function toggleState(
  */
 export function neighbourOf(
   timeline: Readonly<EditTimeline>,
-  of: KeyTarget,
+  track: VideoTrack,
   property: KeyProperty,
   playhead: number,
   frameMs: number,
@@ -265,15 +262,8 @@ export function neighbourOf(
 ): number | null {
   const half = frameMs / 2;
   let found: number | null = null;
-  for (const clip of of.track.clips) {
-    const at = neighbourKeyTime(
-      timeline,
-      { kind: 'clip', id: clip.id },
-      property,
-      playhead,
-      direction,
-      half,
-    );
+  for (const clip of track.clips) {
+    const at = neighbourKeyTime(timeline, { id: clip.id }, property, playhead, direction, half);
     if (at === null) continue;
     if (found === null || (direction < 0 ? at > found : at < found)) found = at;
   }

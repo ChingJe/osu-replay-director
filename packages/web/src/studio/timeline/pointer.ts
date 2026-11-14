@@ -1,9 +1,10 @@
 /**
- * The drags of the timeline: moving clips, trimming an edge, moving the In and Out flags. A drag shows live through the studio state (`previewEdit`: a refused step keeps
- * the last accepted one and says why in the status line; a step back to where it began shows the
- * project as it was), becomes one step of the history when the pointer is released, and is taken
- * back by Esc. Each drag is a small object the timeline keeps while it lasts: `move` for the
- * pointer, `finish` on release, `cancel` for Esc.
+ * The drags of the timeline: moving clips, trimming an edge, moving the In and Out flags. A drag
+ * shows live through the studio state (`previewEdit`: a refused step keeps the last accepted one
+ * and says why in the status line; a step back to where it began shows the project as it was),
+ * becomes one step of the history when the pointer is released, and is taken back by Esc. Each
+ * drag is a small object the timeline keeps while it lasts: `move` for the pointer, `finish` on
+ * release, `cancel` for Esc.
  */
 
 import { clipDuration, clipPlaces, linkedPartners } from '@ord/core/edit';
@@ -38,8 +39,16 @@ export interface Drag {
   /** The pointer was released; true when the drag changed anything. */
   finish(event: PointerEvent): boolean;
   cancel(): void;
-  /** Whether the drag leaves the linked partners where they are (Alt); absent for the other drags. */
+  /**
+   * Whether the drag leaves the linked partners where they are (Alt); absent for the other
+   * drags.
+   */
   readonly alone?: boolean;
+  /**
+   * The clips whose edge a trim drag moves (only the partners level with them follow); absent
+   * for the other drags.
+   */
+  readonly trims?: readonly string[];
 }
 
 /** How far the pointer goes (CSS pixels) before a press becomes a drag. */
@@ -274,7 +283,7 @@ export function trimDrag(
       state.cancel();
     },
   );
-  return { ...drag, alone };
+  return { ...drag, alone, trims: clips };
 }
 
 /** Drags the In or Out flag (no step of the history; saved when the drag ends). */

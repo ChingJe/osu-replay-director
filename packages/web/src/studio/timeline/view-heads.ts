@@ -171,7 +171,10 @@ function memberButton(
     state === 'on',
     parts.text,
   );
-  if (state === 'mixed') node.dataset.mixed = 'true';
+  if (state === 'mixed') {
+    node.dataset.mixed = 'true';
+    node.setAttribute('aria-pressed', 'mixed');
+  }
   return node;
 }
 

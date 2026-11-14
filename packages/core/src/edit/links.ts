@@ -3,7 +3,7 @@
  * of its link), and whose fades follow a clip's.
  */
 
-import { clipEnd } from './clips.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { ClipPlace } from './clips.ts';
 import type { EditTimeline, Link } from './edit-timeline.ts';
 
@@ -40,6 +40,38 @@ export function linkedPartners(
     for (const clip of link.clips) if (!listed.has(clip)) partners.add(clip);
   }
   return partners;
+}
+
+/**
+ * The members of `clipId`'s link that cover the same time as it (the same start and end), the
+ * ones an edge or a slip of the clip reaches too: a trim of one clip does not cut into a linked
+ * clip that is longer or shorter.
+ *
+ * This is the rule for trims, slips and fades on linked clips: they carry only the members whose
+ * edges are level with the edited clip. A linked clip that spans a different time (a music clip
+ * linked to a picture, say) has no counterpart edge to move, so it is left as it is rather than
+ * cut by the same amount; it stays in the link for moves, deletes and the like. `places` are the
+ * time line's (`clipPlaces`).
+ */
+export function levelPartners(
+  timeline: Readonly<EditTimeline>,
+  clipId: string,
+  places: ReadonlyMap<string, ClipPlace>,
+): string[] {
+  const link = linkOf(timeline, clipId);
+  const own = places.get(clipId)?.clip;
+  if (link === undefined || own === undefined) return [];
+  const rate = timeline.clockRate;
+  const same = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
+  return link.clips.filter((id) => {
+    const other = places.get(id)?.clip;
+    return (
+      id !== clipId &&
+      other !== undefined &&
+      same(own.start, other.start) &&
+      same(clipEnd(own, rate), clipEnd(other, rate))
+    );
+  });
 }
 
 /**

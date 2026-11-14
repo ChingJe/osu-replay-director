@@ -5,7 +5,7 @@
  * order each video track really has, and the hue of each group (the mixer's).
  */
 
-import { clipEnd, drawOrder } from '@ord/core/edit';
+import { clipEnd, clipPlaces, drawOrder, levelPartners, linkedPartners } from '@ord/core/edit';
 import type {
   AudioClip,
   AudioTrack,
@@ -15,7 +15,7 @@ import type {
   VideoTrack,
 } from '@ord/core/edit';
 import { CLIP_PROPERTIES } from './key-model.ts';
-import type { KeyProperty, KeyTarget } from './key-model.ts';
+import type { KeyProperty } from './key-model.ts';
 
 export type AnyTrack = VideoTrack | AudioTrack;
 
@@ -43,7 +43,10 @@ export type TimelineRow =
       kind: 'group';
       group: Group;
       members: AnyTrack[];
-      /** The ids of every clip on the member tracks: what a click on the row selects. */
+      /**
+       * The ids of the selectable clips on the member tracks (not locked): what a click on the
+       * row selects.
+       */
       clips: string[];
       /**
        * The span of the member clips, video ms: the block the row shows; null when the members
@@ -56,7 +59,7 @@ export type TimelineRow =
   | {
       kind: 'keys';
       /** Whose keyframes the row shows: the clips of a video track. */
-      of: KeyTarget;
+      of: VideoTrack;
       /** The property of the row. */
       property: KeyProperty;
       label: string;
@@ -91,11 +94,54 @@ export function memberFlag(
   members: readonly AnyTrack[],
   flag: 'locked' | 'hidden' | 'disabled' | 'muted',
 ): MemberFlag {
-  const values = members.map(
-    (track) => (track as unknown as Record<string, boolean>)[flag] === true,
-  );
+  const set = (track: AnyTrack): boolean => {
+    switch (flag) {
+      case 'locked':
+        return track.locked;
+      case 'hidden':
+        return track.kind === 'video' && track.hidden;
+      case 'disabled':
+        return track.kind === 'video' && track.disabled;
+      case 'muted':
+        return track.kind === 'audio' && track.muted;
+    }
+  };
+  const values = members.map(set);
   if (values.every(Boolean)) return 'on';
   return values.some(Boolean) ? 'mixed' : 'off';
+}
+
+/**
+ * The ids of the clips of `tracks` that can be selected: those on tracks that are not locked (a
+ * clip on a locked track cannot be selected, as in a video editor). What a click on a group row
+ * selects.
+ */
+export function selectableClips(tracks: readonly AnyTrack[]): string[] {
+  return tracks.filter((track) => !track.locked).flatMap((track) => track.clips.map((c) => c.id));
+}
+
+/**
+ * The linked clips the action under way, or one on the selection, would carry along: the
+ * partners a move takes, or while an edge is trimmed (`drag.trims`) only those level with the
+ * trimmed clips. Clips that are selected, on a locked track (the edit would be refused) or left
+ * behind by Alt (`drag.alone`) are not among them. What the timeline outlines.
+ */
+export function followingClips(
+  timeline: Readonly<EditTimeline>,
+  selected: readonly string[],
+  drag: { readonly alone?: boolean; readonly trims?: readonly string[] } | null,
+): ReadonlySet<string> {
+  if (drag?.alone === true) return new Set();
+  const places = clipPlaces(timeline);
+  const trims = drag?.trims;
+  const carried =
+    trims === undefined
+      ? linkedPartners(timeline, selected)
+      : new Set(trims.flatMap((id) => levelPartners(timeline, id, places)));
+  const own = new Set(trims ?? selected);
+  return new Set(
+    [...carried].filter((id) => !own.has(id) && places.get(id)?.track.locked === false),
+  );
 }
 
 /** The hue index of each group, by id: in the order the groups are listed. */
@@ -105,7 +151,10 @@ export function groupHues(timeline: Readonly<EditTimeline>): Map<string, number>
   return hues;
 }
 
-/** The label of the track `index` of its kind: V1 is the lowest video track, A1 the top audio track. */
+/**
+ * The label of the track `index` of its kind: V1 is the lowest video track, A1 the top audio
+ * track.
+ */
 export function trackLabel(kind: 'video' | 'audio', index: number): string {
   return `${kind === 'video' ? 'V' : 'A'}${index + 1}`;
 }
@@ -160,7 +209,10 @@ function spanOf(
   return start === Number.POSITIVE_INFINITY ? null : { start, end };
 }
 
-/** The rows of the track list of `timeline` (see the module's notes); `open`: whose keyframe rows are shown. */
+/**
+ * The rows of the track list of `timeline` (see the module's notes); `open`: whose keyframe rows
+ * are shown.
+ */
 export function timelineRows(
   timeline: Readonly<EditTimeline>,
   open: OpenKeys = new Set(),
@@ -179,7 +231,7 @@ export function timelineRows(
           kind: 'group',
           group,
           members,
-          clips: members.flatMap((entry) => entry.clips.map((clip) => clip.id)),
+          clips: selectableClips(members),
           span: spanOf(timeline, members),
           open: !group.collapsed,
         });
@@ -201,7 +253,7 @@ export function timelineRows(
         for (const [index, property] of CLIP_PROPERTIES.entries()) {
           rows.push({
             kind: 'keys',
-            of: { kind: 'track', track: track as VideoTrack },
+            of: track as VideoTrack,
             property: property.id,
             label: property.label,
             group,

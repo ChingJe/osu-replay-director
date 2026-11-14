@@ -1,14 +1,15 @@
 /**
  * The edits the timeline's buttons and keys make of the selection: split at the playhead, delete,
  * ripple delete, cut all tracks, enable and disable, nudge, link and unlink, group and ungroup,
- * collapse and expand, and the selection a group row makes. Each turns what is selected into one `TimelineEdit` (or says in the status line why
- * nothing can be done) and applies it through the studio state. `alone` is the Alt key: the edit
- * leaves the linked partners out.
+ * collapse and expand, and the selection a group row makes. Each turns what is selected into one
+ * `TimelineEdit` (or says in the status line why nothing can be done) and applies it through the
+ * studio state. `alone` is the Alt key: the edit leaves the linked partners out.
  */
 
 import { clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
+import { selectableClips } from './model.ts';
 
 /** The clips of `ids` that a cut at video time `at` crosses (it is inside them). */
 export function crossing(
@@ -177,20 +178,21 @@ export function ungroupSelection(state: StudioState, group?: string): void {
   else state.edit({ op: 'ungroup', group: chosen });
 }
 
-/** Every clip on the member tracks of `group`. */
-function clipsOfGroup(timeline: Readonly<EditTimeline>, group: string): string[] {
-  return [...timeline.video, ...timeline.audio]
-    .filter((track) => track.group === group)
-    .flatMap((track) => track.clips.map((clip) => clip.id));
+/** The clips a click on the row of `group` selects: those of its tracks that are not locked. */
+export function groupClips(timeline: Readonly<EditTimeline>, group: string): string[] {
+  return selectableClips(
+    [...timeline.video, ...timeline.audio].filter((track) => track.group === group),
+  );
 }
 
 /**
  * A press on a group row (its header or its lane, open or collapsed): selects every clip on the
- * member tracks, as if the user had selected them one by one. With `additive` (Ctrl) they are
- * added to the selection, or taken out when all of them are in it already.
+ * member tracks that is not locked, as if the user had selected them one by one. With
+ * `additive` (Ctrl) they are added to the selection, or taken out when all of them are in it
+ * already.
  */
 export function selectGroupClips(state: StudioState, group: string, additive: boolean): void {
-  const clips = clipsOfGroup(state.timeline, group);
+  const clips = groupClips(state.timeline, group);
   if (!additive) {
     state.select({ clips });
     return;
