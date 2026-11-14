@@ -89,9 +89,6 @@
   --color-timeline-hover: rgba(255, 255, 255, 0.35);
   --color-timeline-scene: #2a3040;
   --color-playhead: #ffffff;
-  --color-transition-ff: #c6a2ff;
-  --color-transition-card: #efc659;
-  --color-transition-fade: #8a93a6;
   /* where players are, on the natural cursor's option sliders */
   --color-players-band: rgba(95, 212, 154, 0.3);
   --color-players-tick: #5fd49a;
