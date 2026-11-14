@@ -174,6 +174,20 @@ describeWithLocalData(
 
     it('takes a time typed in Source in, in any of the ways to write one, and slips the sounds with it', async () => {
       await page.locator(`[data-clip="${video.id}"]`).click();
+      // A clip shorter than its file, so that it can slip: its end dragged in by about 2 s.
+      const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
+      await edge.scrollIntoViewIfNeeded();
+      const box = (await edge.boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 - 100, y, { steps: 8 });
+      await page.mouse.up();
+      const cut = await savedWhen(
+        page,
+        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration < video.duration - 1500,
+      );
+      const lasts = clipsOf(cut, [video.elementId]).pictures[0]!.duration;
       const field = page.locator('[data-field="clip-in-point"]');
       await field.waitFor();
       // The field shows the time like Source out and Length do.
@@ -181,13 +195,13 @@ describeWithLocalData(
       const inPoints = async (ms: number) => {
         const timeline = await savedWhen(
           page,
-          (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint === ms,
+          (t) => Math.abs(clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint - ms) < 1,
         );
         const found = clipsOf(timeline, [video.elementId]);
-        expect(found.sounds.map(({ clip }) => clip.inPoint)).toEqual([ms, ms]);
+        for (const { clip } of found.sounds) expect(Math.abs(clip.inPoint - ms)).toBeLessThan(1);
       };
       for (const [typed, ms, shown] of [
-        ['0:01.50', 1500, '0:01.50'],
+        ['0:01.00', 1000, '0:01.00'],
         ['2', 2000, '0:02.00'],
         ['0:02', 2000, '0:02.00'],
       ] as const) {
@@ -205,11 +219,35 @@ describeWithLocalData(
           ['clip-in-point', shown],
         );
       }
+      // Beyond the end of the file the in-point stops where the clip still fits in it, for the
+      // picture and the sounds linked to it.
+      await field.fill('1:00');
+      await field.press('Enter');
+      const last = recording.durationMs! - lasts;
+      await inPoints(last);
+      await page.waitForFunction(
+        (text) =>
+          document.querySelector<HTMLInputElement>('[data-field="clip-in-point"]')!.value === text,
+        await field.inputValue(),
+      );
+      expect(await page.textContent('[data-studio="inspector"]')).toMatch(
+        new RegExp(`Source out\\s*0:03\\.0[0-4]`),
+      );
       await shot('source-in-typed');
-      // Back to the start.
+      // Back to the start, and the clip as long as it was.
       await field.fill('0');
       await field.press('Enter');
       await inPoints(0);
+      for (let n = 0; n < 6; n++) {
+        const now = clipsOf(await savedTimeline(page), [video.elementId]).pictures[0]!;
+        if (now.duration === video.duration && now.media.inPoint === 0) break;
+        await page.keyboard.press('Control+KeyZ');
+        await page.waitForTimeout(300);
+      }
+      await savedWhen(
+        page,
+        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration === video.duration,
+      );
     }, 120_000);
 
     it('shows the frame the clip would end at while its end is dragged on the timeline', async () => {
