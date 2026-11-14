@@ -6,8 +6,6 @@ import type { TimelineSelection } from '../src/project/studio-state.ts';
 const base = (clips: string[], rest: Partial<TimelineSelection> = {}): TimelineSelection => ({
   clips,
   tracks: [],
-  groups: [],
-  unit: null,
   gap: null,
   transition: null,
   ...rest,
@@ -44,21 +42,17 @@ describe('the selection a box gives', () => {
     });
   });
 
-  it('drops selected tracks and groups when it touches clips: clips and rows are not mixed', () => {
-    const picked = base(['a'], { tracks: ['v2'], groups: ['cam'] });
+  it('drops selected tracks when it touches clips: clips and rows are not mixed', () => {
+    const picked = base(['a'], { tracks: ['v2'] });
     for (const mode of ['add', 'toggle'] as const) {
       expect(selectionAfterBox(picked, ['b'], mode)).toEqual({ clips: ['a', 'b'] });
     }
   });
 
   it('changes nothing when it touches nothing, whatever is selected', () => {
-    const picked = base([], { groups: ['cam'] });
+    const picked = base([], { tracks: ['v2'] });
     for (const mode of ['add', 'toggle'] as const) {
-      expect(selectionAfterBox(picked, [], mode)).toEqual({
-        clips: [],
-        tracks: [],
-        groups: ['cam'],
-      });
+      expect(selectionAfterBox(picked, [], mode)).toEqual({ clips: [], tracks: ['v2'] });
     }
   });
 

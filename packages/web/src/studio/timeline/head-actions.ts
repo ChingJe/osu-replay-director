@@ -4,7 +4,8 @@
  */
 
 import type { StudioState } from '../../project/studio-state.ts';
-import { groupsActedOn, setGroupsFlag, toggleCollapse } from './actions.ts';
+import { setGroupFlag, toggleCollapse } from './actions.ts';
+import { memberFlag } from './model.ts';
 
 /** Runs the action of the header button `button` (`data-act`, with `data-track` or `data-group`). */
 export function headAction(state: StudioState, button: HTMLElement): void {
@@ -12,7 +13,8 @@ export function headAction(state: StudioState, button: HTMLElement): void {
   const group = button.dataset.group;
   const trackOf = (id: string) =>
     [...state.timeline.video, ...state.timeline.audio].find((t) => t.id === id);
-  const groupOf = (id: string) => state.timeline.groups.find((g) => g.id === id);
+  const membersOf = (id: string) =>
+    [...state.timeline.video, ...state.timeline.audio].filter((t) => t.group === id);
   switch (button.dataset.act) {
     case 'lock':
       if (track) state.edit({ op: 'setTrack', track, patch: { locked: !trackOf(track)!.locked } });
@@ -40,23 +42,20 @@ export function headAction(state: StudioState, button: HTMLElement): void {
     case 'collapse':
       if (group) toggleCollapse(state, group);
       break;
-    // On a group row that is one of several selected, the switch is for all of them: they all
-    // take the value the clicked one is switched to.
+    // A group row's switches set the flag of every member track: all on turns them off, anything
+    // else turns them on.
     case 'group-lock':
       if (group)
-        setGroupsFlag(state, groupsActedOn(state, group), 'locked', !groupOf(group)!.locked);
+        setGroupFlag(state, group, 'locked', memberFlag(membersOf(group), 'locked') !== 'on');
       break;
-    case 'group-hide': {
-      const g = group ? groupOf(group) : undefined;
-      if (g?.kind === 'video')
-        setGroupsFlag(state, groupsActedOn(state, g.id), 'hidden', !g.hidden);
+    case 'group-hide':
+      if (group)
+        setGroupFlag(state, group, 'hidden', memberFlag(membersOf(group), 'hidden') !== 'on');
       break;
-    }
-    case 'group-mute': {
-      const g = group ? groupOf(group) : undefined;
-      if (g?.kind === 'audio') setGroupsFlag(state, groupsActedOn(state, g.id), 'muted', !g.muted);
+    case 'group-mute':
+      if (group)
+        setGroupFlag(state, group, 'muted', memberFlag(membersOf(group), 'muted') !== 'on');
       break;
-    }
     case 'add-video':
       state.edit({
         op: 'addTrack',

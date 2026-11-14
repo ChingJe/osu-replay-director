@@ -1,21 +1,36 @@
-/* Rows of a group: a colour band at the left of the headers, a tinted lane, a closing line. */
+/*
+ * A group is a folder of tracks, drawn only as a relation: while its row is hovered, selected or
+ * its clips are dragged (`data-group-on`), the group row's and its member tracks' headers get a
+ * band in the group colour at the left and their lanes a faint tint. Never an outline on a clip.
+ */
 .tl-row--group,
 .tl-row--member {
-  --gc: var(--color-border);
-}
-.tl-row--group .tl-head,
-.tl-row--member .tl-head {
-  box-shadow: inset 3px 0 0 var(--gc);
+  --gc: var(--color-group);
 }
 .tl-row--member .tl-head {
   padding-left: 14px;
 }
-.tl-row--member .tl-lane,
+.tl-row[data-group-on='true'] .tl-head {
+  box-shadow: inset 4px 0 0 var(--gc);
+}
+.tl-row[data-group-on='true'] .tl-lane {
+  background: color-mix(in srgb, var(--gc) 9%, var(--color-timeline-track, transparent));
+}
+.tl-row--group[data-group-on='true'] .tl-head {
+  background: color-mix(in srgb, var(--gc) 22%, var(--color-surface-2));
+}
+/* The group row selected (every one of its clips is): the accent frame joins the band. */
+.tl-row--group[data-group-on='true'] .tl-head[aria-selected='true'] {
+  box-shadow:
+    inset 4px 0 0 var(--gc),
+    inset 0 0 0 2px var(--color-accent);
+}
+.tl-row--group .tl-head,
 .tl-row--group .tl-lane {
-  background: color-mix(in srgb, var(--gc) 9%, transparent);
+  cursor: pointer;
 }
 .tl-row--tail {
-  border-bottom: 2px solid var(--gc);
+  border-bottom: 2px solid color-mix(in srgb, var(--gc) 45%, var(--color-border-subtle));
   margin-bottom: 3px;
 }
 .tl-row[data-dragging='true'] {
@@ -67,33 +82,33 @@
   box-sizing: border-box;
   border-top: 2px solid var(--clip, var(--color-text-3));
   border-radius: 2px;
-  background: var(--color-surface-4);
+  background: var(--clip-fill, var(--color-surface-4));
   color: var(--color-text);
   cursor: pointer;
 }
 .tl-clip--game {
   --clip: var(--color-group-gameplay);
-  background: #26292b;
+  --clip-fill: #26292b;
 }
 .tl-clip--bg {
   --clip: var(--color-group-background);
-  background: #2a2533;
+  --clip-fill: #2a2533;
 }
 .tl-clip--scene {
   --clip: var(--color-group-scene);
-  background: #2a2822;
+  --clip-fill: #2a2822;
 }
 .tl-clip--fail {
   --clip: var(--color-judge-miss);
-  background: #2c2023;
+  --clip-fill: #2c2023;
 }
 .tl-clip--element {
   --clip: var(--color-accent);
-  background: #232738;
+  --clip-fill: #232738;
 }
 .tl-clip--media {
   --clip: var(--color-success);
-  background: #1f2d27;
+  --clip-fill: #1f2d27;
 }
 .tl-clip[data-disabled='true'] {
   opacity: 0.4;
@@ -101,12 +116,38 @@
 .tl-clip[data-locked='true'] {
   cursor: not-allowed;
 }
+/* Selected: a 2px accent frame and a lighter fill (what the inspector and the monitor act on). */
 .tl-clip[aria-selected='true'] {
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  background: color-mix(in srgb, var(--clip-fill, var(--color-surface-4)) 84%, white 16%);
+  color: #fff;
 }
-.tl-clip[data-partner='true'] {
-  outline: 1px dashed var(--color-accent);
+.tl-clip[data-moving='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--color-accent),
+    0 0 0 1px #000;
+  cursor: grabbing;
+}
+/* Linked: a chain before the name. A link acts on the timeline's edits, not on the selection. */
+.tl-clip__label .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--color-text-3);
+}
+/* The partners a timeline action on the selection carries along: a dashed outline in the link colour and a lit chain. */
+.tl-clip[data-follow='true'] {
+  outline: 2px dashed var(--color-link);
   outline-offset: -2px;
+}
+.tl-clip[data-follow='true'] .tl-clip__label .icon,
+.tl-clip[data-linked='true'][aria-selected='true'] .tl-clip__label .icon {
+  color: var(--color-link);
+}
+.tl-clip[data-follow='true'] .tl-clip__label .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
 }
 /* The part of a clip past the end of its file: hatched (the last frame stays, or silence). */
 .tl-spent {
@@ -342,28 +383,36 @@
 .tl-gap[aria-selected='true'] {
   outline: 1px solid var(--color-accent);
 }
-.tl-unit {
+/* The block of a group row: the span of its clips, in the group colour; selected when all its clips are. */
+.tl-gspan {
   position: absolute;
   top: 2px;
   bottom: 2px;
   min-width: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--gc) 30%, var(--color-surface-3));
-  border: 1px solid var(--gc);
+  background: color-mix(in srgb, var(--color-group) 22%, var(--color-surface-3));
+  border-top: 2px solid var(--color-group);
   cursor: pointer;
 }
-.tl-unit[aria-selected='true'] {
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+.tl-gspan[aria-selected='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  background: color-mix(in srgb, var(--color-group) 34%, var(--color-surface-3));
 }
-.tl-unit__stripe {
+.tl-gspan[data-moving='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--color-accent),
+    0 0 0 1px #000;
+  cursor: grabbing;
+}
+.tl-gspan__stripe {
   position: absolute;
   height: 3px;
   background: var(--clip, var(--color-text-3));
   border: 0;
   opacity: 0.8;
 }
-.tl-unit__label {
+.tl-gspan__label {
   position: absolute;
   left: 4px;
   top: 2px;
@@ -376,7 +425,7 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.tl-unit__label em {
+.tl-gspan__label em {
   color: var(--color-text-3);
   font-style: normal;
 }

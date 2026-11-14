@@ -24,7 +24,7 @@ export interface LaneMarks {
 
 export interface ViewModel extends KeyViewModel {
   readonly facts: Readonly<PlayFacts>;
-  /** The tracks and groups whose keyframe rows are shown. */
+  /** The tracks whose keyframe rows are shown. */
   readonly open: OpenKeys;
   /** The volume point selected; null for none. */
   readonly pointSel: PointSelection | null;
@@ -36,6 +36,12 @@ export interface ViewModel extends KeyViewModel {
   /** The library's files: which are missing and how long they play. */
   readonly media: MediaSource;
   readonly selection: TimelineSelection;
+  /** The clips a timeline action on the selection carries along (linked, not selected): outlined. */
+  readonly follow: ReadonlySet<string>;
+  /** The clips a drag in progress has moved or trimmed from where the project has them. */
+  readonly moving: ReadonlySet<string>;
+  /** The group whose row the pointer is over; null for none. */
+  readonly hotGroup: string | null;
   readonly renaming: string | null;
   readonly marks: LaneMarks;
   readonly inOut: { in: number | null; out: number | null };

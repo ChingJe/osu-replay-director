@@ -103,6 +103,9 @@
   --color-group-scene: #efc659;
   --color-group-background: #b39ad0;
   --color-guide: #ff4fd8;
+  /* timeline relations: selection uses the accent; a link and a group have colours of their own */
+  --color-link: #ff9a5c;
+  --color-group: #f06bb4;
 
   /* typography */
   --font-ui:

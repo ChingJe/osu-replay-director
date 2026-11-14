@@ -1,8 +1,8 @@
 /**
  * The state of the studio, without its DOM: the project being edited with its undo history, the
  * edit in progress (a drag shows live and becomes one step of the history when it ends, or is
- * taken back with Esc), and what is selected (an element of the layout; clips, tracks or a group
- * of the time line). Everything that changes the project goes through here, so that every edit
+ * taken back with Esc), and what is selected (an element of the layout; clips, tracks, a gap or a
+ * transition of the time line). Everything that changes the project goes through here, so that every edit
  * can be undone and the views are told. Edits of the time line are `TimelineEdit`s applied by
  * `applyEdit`; a refused one leaves the project as it was and says why in the status line.
  */
@@ -40,14 +40,14 @@ export interface GapSelection {
 
 /** What is selected on the time line. */
 export interface TimelineSelection {
-  /** The clips selected (the last was selected last). */
+  /**
+   * The clips selected (the last was selected last). What the inspector and the monitor act on, and
+   * what the edits of the time line take; a group row selects the clips of its tracks, so a group
+   * has no selection of its own.
+   */
   readonly clips: readonly string[];
   /** The tracks whose headers are selected. */
   readonly tracks: readonly string[];
-  /** The groups whose rows are selected (Ctrl+click adds one or takes it out). */
-  readonly groups: readonly string[];
-  /** The unit of a group row selected: its clips. Null for none. */
-  readonly unit: readonly string[] | null;
   /** The gap selected; null for none. */
   readonly gap: GapSelection | null;
   /** The id of the transition selected; null for none. */
@@ -57,28 +57,12 @@ export interface TimelineSelection {
 const NO_SELECTION: TimelineSelection = {
   clips: [],
   tracks: [],
-  groups: [],
-  unit: null,
   gap: null,
   transition: null,
 };
 
-function hasAnySelected({
-  clips,
-  tracks,
-  groups,
-  unit,
-  gap,
-  transition,
-}: TimelineSelection): boolean {
-  return (
-    clips.length > 0 ||
-    tracks.length > 0 ||
-    groups.length > 0 ||
-    unit !== null ||
-    gap !== null ||
-    transition !== null
-  );
+function hasAnySelected({ clips, tracks, gap, transition }: TimelineSelection): boolean {
+  return clips.length > 0 || tracks.length > 0 || gap !== null || transition !== null;
 }
 
 /** What the state asks of its owner to edit the time line (the play, the frame rate…). */
@@ -159,8 +143,8 @@ export class StudioState {
   }
 
   /**
-   * Whether the element or something of the timeline (clips, tracks, a group, a unit or a gap)
-   * was selected last (null: nothing is selected).
+   * Whether the element or something of the timeline (clips, tracks, a gap or a transition) was
+   * selected last (null: nothing is selected).
    */
   get lastSelected(): 'element' | 'clip' | null {
     const timeline = this.hasSelection;
@@ -209,7 +193,7 @@ export class StudioState {
     return this.selection;
   }
 
-  /** Whether anything of the timeline is selected (clips, tracks, a group, a unit or a gap). */
+  /** Whether anything of the timeline is selected (clips, tracks, a gap or a transition). */
   get hasSelection(): boolean {
     return hasAnySelected(this.selection);
   }
@@ -398,17 +382,20 @@ export class StudioState {
     return { ok: true, label: result.label };
   }
 
-  /** Selects what an edit says it made or changed: ids of clips, tracks or a group. */
+  /** Selects what an edit says it made or changed: ids of clips, tracks, a group or a transition. */
   private selectResult(ids: readonly string[], timeline: EditTimeline): void {
     const tracks = new Set([...timeline.video, ...timeline.audio].map((track) => track.id));
     const groups = new Set(timeline.groups.map((group) => group.id));
     const transitions = new Set(timeline.video.flatMap((t) => t.transitions.map((x) => x.id)));
-    const group = ids.find((id) => groups.has(id)) ?? null;
     const transition = ids.find((id) => transitions.has(id)) ?? null;
-    const selectedTracks = ids.filter((id) => tracks.has(id));
+    // A group has no selection of its own: the tracks of the one an edit names are selected.
+    const selectedTracks = [
+      ...ids.filter((id) => tracks.has(id)),
+      ...timeline.video.filter((t) => t.group !== null && ids.includes(t.group)).map((t) => t.id),
+      ...timeline.audio.filter((t) => t.group !== null && ids.includes(t.group)).map((t) => t.id),
+    ];
     const clips = ids.filter((id) => !tracks.has(id) && !groups.has(id) && !transitions.has(id));
     if (transition !== null) this.select({ transition });
-    else if (group !== null) this.select({ groups: [group] });
     else if (selectedTracks.length > 0) this.select({ tracks: selectedTracks });
     else this.select({ clips });
   }
@@ -504,16 +491,10 @@ export class StudioState {
     const tracks = [...timeline.video, ...timeline.audio];
     const clips = new Set(tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
     const trackIds = new Set(tracks.map((track) => track.id));
-    const groups = new Set(timeline.groups.map((group) => group.id));
     const selection = this.selection;
     const next: TimelineSelection = {
       clips: selection.clips.filter((id) => clips.has(id)),
       tracks: selection.tracks.filter((id) => trackIds.has(id)),
-      groups: selection.groups.filter((id) => groups.has(id)),
-      unit:
-        selection.unit === null || selection.unit.some((id) => !clips.has(id))
-          ? null
-          : selection.unit,
       gap: this.gapStillThere(selection.gap, timeline),
       transition:
         selection.transition !== null &&

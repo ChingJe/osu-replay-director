@@ -3,14 +3,13 @@
  * lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
-import { clipPlaces, linkedPartners, linkOf } from '@ord/core/edit';
+import { clipPlaces, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import {
   deleteSelection,
   groupSelection,
   linkSelection,
-  selectedClips,
   toggleCollapse,
   toggleEnabled,
   ungroupSelection,
@@ -40,11 +39,9 @@ const item = (
 export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const timeline = state.timeline;
-  // A clip that is not selected is selected with the clips it is linked to, as a click does.
-  if (!state.selected.clips.includes(id)) {
-    state.select({ clips: [...linkedPartners(timeline, [id]), id] });
-  }
-  const clips = selectedClips(state.selected);
+  // A clip that is not selected is selected alone, as a click does (its link is not).
+  if (!state.selected.clips.includes(id)) state.select({ clips: [id] });
+  const clips = [...state.selected.clips];
   const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
   const places = clipPlaces(timeline);
   const allOff = clips.every((c) => places.get(c)?.clip.disabled === true);
@@ -121,30 +118,12 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
 export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const group = state.timeline.groups.find((g) => g.id === id)!;
-  const { groups } = state.selected;
-  // A row that is one of several selected keeps the selection: the menu is for all of them.
-  if (groups.length > 1 && groups.includes(id)) {
-    return [
-      item('ungroup', `Ungroup ${groups.length} groups`, 'unlock', () => ungroupSelection(state)),
-      item(
-        'delete-group',
-        `Delete ${groups.length} groups with their tracks`,
-        'trash-2',
-        () => deleteSelection(state, false, false),
-        { danger: true },
-      ),
-    ];
-  }
-  state.select({ groups: [id] });
   return [
     item('rename', 'Rename', 'sliders-horizontal', () => host.rename(id)),
     item('collapse', group.collapsed ? 'Expand' : 'Collapse', 'chevron-down', () =>
       toggleCollapse(state, id),
     ),
-    item('ungroup', 'Ungroup', 'unlock', () => ungroupSelection(state)),
-    item('priority', 'Draw priority…', 'arrow-up-down', () => host.drawOrder(), {
-      disabled: group.kind !== 'video',
-    }),
+    item('ungroup', 'Ungroup', 'unlock', () => ungroupSelection(state, id)),
     item(
       'delete-group',
       'Delete the group with its tracks',

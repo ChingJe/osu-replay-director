@@ -61,7 +61,7 @@ describe('a drag of the timeline', () => {
     drag.move(at(700));
     expect(drag.finish(at(700))).toBe(true);
     expect(state.undoLabel).toContain('Move');
-    const trim = trimDrag(host, at(500), ['results'], 'end', 25_000, false, false);
+    const trim = trimDrag(host, at(500), ['results'], 'end', 25_000, false);
     trim.move(at(540));
     trim.move(at(500));
     expect(trim.finish(at(500))).toBe(false);

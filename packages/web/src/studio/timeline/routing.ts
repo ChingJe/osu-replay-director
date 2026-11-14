@@ -1,31 +1,21 @@
 /**
- * What a press on the timeline starts: the In and Out flags, the grips of the track list, the unit of a group row, a clip (moved, trimmed from its edge, or cut by the razor), a gap,
+ * What a press on the timeline starts: the In and Out flags, the grips of the track list, a group row (it selects the clips of its tracks, and drags them), a clip (moved, trimmed from its edge, or cut by the razor), a gap,
  * a transition (selected, or its length dragged from the edge away from the cut), a header or
  * the lanes (the playhead goes there). The router selects as it should and hands the
  * timeline the drag that follows.
  */
 
-import { clipDuration, clipPlaces, linkedPartners, unitsOf } from '@ord/core/edit';
-import type { Unit } from '@ord/core/edit';
+import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { crossing, cutAllTracks } from './actions.ts';
+import { crossing, cutAllTracks, selectGroupClips } from './actions.ts';
 import { pointDrag } from './audio-drag.ts';
 import type { AudioController } from './audio-controller.ts';
 import { fadeDrag, fadeField } from './fade-drag.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { marqueeDrag, marqueeMode } from './marquee.ts';
-import {
-  clickDrag,
-  flagDrag,
-  isClick,
-  moveDrag,
-  snapAt,
-  trimDrag,
-  unitMoveDrag,
-  unitTrimDrag,
-} from './pointer.ts';
+import { clickDrag, flagDrag, isClick, moveDrag, snapAt, trimDrag } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
 import { transitionDrag } from './transition-drag.ts';
@@ -49,6 +39,21 @@ export interface RouterHost {
   focus(): void;
   /** Keeps `drag` going until the pointer is released. */
   setDrag(drag: Drag): void;
+}
+
+/**
+ * `drag`, and a release without a drag selects what `select` says: a click on a clip of a
+ * selection of several leaves just that clip selected, as in a video editor.
+ */
+function onClickSelect(drag: Drag, press: PointerEvent, select: () => void): Drag {
+  return {
+    ...drag,
+    finish(event) {
+      const moved = drag.finish(event);
+      if (!moved && isClick(press, event)) select();
+      return moved;
+    },
+  };
 }
 
 /** The edge (`start` or `end`) of the handle a press is on; undefined for none. */
@@ -133,9 +138,14 @@ export class PointerRouter {
       cutAllTracks(state, snapAt(pointer, event.clientX, false));
       return;
     }
-    const unitNode = target.closest<HTMLElement>('.tl-unit');
-    if (unitNode) {
-      this.unitDown(event, unitNode);
+    const groupSpan = target.closest<HTMLElement>('.tl-gspan');
+    if (groupSpan) {
+      this.groupDown(event, groupSpan.dataset.groupSpan!, true);
+      return;
+    }
+    const groupLane = target.closest<HTMLElement>('.tl-lane--group');
+    if (groupLane) {
+      this.groupDown(event, groupLane.dataset.laneGroup!, false);
       return;
     }
     const transitionNode = target.closest<HTMLElement>('.tl-transition');
@@ -303,52 +313,43 @@ export class PointerRouter {
     );
   }
 
-  /** A press on the unit of a group row: select it, and cut it (razor) or drag it. */
-  private unitDown(event: PointerEvent, node: HTMLElement): void {
+  /**
+   * A press on a group row's lane: selects every clip on the member tracks (Ctrl adds them, or
+   * takes them out); from then on it is a selection like any other. On the row's block it also
+   * cuts them (razor) or drags them all, as a selection of those clips is dragged.
+   */
+  private groupDown(event: PointerEvent, group: string, onSpan: boolean): void {
     const { state, pointer } = this.host;
-    const group = node.dataset.group!;
-    const unit: Unit | undefined = unitsOf(state.timeline, group)[Number(node.dataset.unit)];
-    if (unit === undefined) return;
-    const selected = state.selected.groups;
-    if (event.ctrlKey || event.metaKey) {
-      // Ctrl on a block of a group row adds that group to the selection, or takes it out (as on its head).
-      const next = selected.includes(group)
-        ? selected.filter((entry) => entry !== group)
-        : [...selected, group];
-      state.select({ groups: next });
-      return;
-    }
-    const edge = edgeOf(event.target as HTMLElement);
-    if (
-      !this.host.razor() &&
-      edge === undefined &&
-      selected.length > 1 &&
-      selected.includes(group)
-    ) {
-      // Several groups are selected and a block of one is dragged: the whole groups move together
-      // (an edge of the block trims that block alone, below).
-      const clips = selected.flatMap((id) => unitsOf(state.timeline, id).flatMap((u) => u.clips));
-      const starts = selected.flatMap((id) => unitsOf(state.timeline, id));
-      const span = {
-        start: Math.min(...starts.map((u) => u.start)),
-        end: Math.max(...starts.map((u) => u.end)),
-      };
-      this.host.setDrag(moveDrag(pointer, event, clips[0]!, clips, false, false, span));
-      return;
-    }
-    state.select({ groups: [group], unit: unit.clips });
+    const additive = event.ctrlKey || event.metaKey;
+    selectGroupClips(state, group, additive);
+    if (!onSpan || additive) return;
+    const clips = [...state.selected.clips];
+    if (clips.length === 0) return;
     if (this.host.razor()) {
       const at = snapAt(pointer, event.clientX, false);
-      const clips = crossing(state.timeline, unit.clips, at);
-      if (clips.length === 0) state.say('The cut is not inside the unit’s clips');
-      else state.edit({ op: 'split', clips, at, alone: false });
+      const across = crossing(state.timeline, clips, at);
+      if (across.length === 0) state.say('The cut is not inside the group’s clips');
+      else state.edit({ op: 'split', clips: across, at, alone: false });
       return;
     }
     this.host.setDrag(
-      edge === undefined
-        ? unitMoveDrag(pointer, event, unit)
-        : unitTrimDrag(pointer, event, unit, edge),
+      moveDrag(pointer, event, clips[0]!, clips, event.altKey, false, this.spanOf(clips)),
     );
+  }
+
+  /** The time the clips cover, video ms. */
+  private spanOf(clips: readonly string[]): { start: number; end: number } {
+    const { timeline } = this.host.state;
+    const places = clipPlaces(timeline);
+    let start = Number.POSITIVE_INFINITY;
+    let end = Number.NEGATIVE_INFINITY;
+    for (const id of clips) {
+      const clip = places.get(id)?.clip;
+      if (clip === undefined) continue;
+      start = Math.min(start, clip.start);
+      end = Math.max(end, clip.start + clipDuration(clip, timeline.clockRate));
+    }
+    return { start, end };
   }
 
   private clipDown(
@@ -367,20 +368,18 @@ export class PointerRouter {
     }
     const edge = edgeOf(event.target as HTMLElement);
     const current = state.selected.clips;
-    // A linked clip is selected with the clips it is linked to (Alt: it alone); the clicked one is
-    // the clip selected last, which the monitor and the panel show.
-    const together = alone ? [id] : [...linkedPartners(state.timeline, [id]), id];
+    // A click selects only the clip it is on, not the clips it is linked to: a link acts on the
+    // timeline's edits (a drag, a trim, a delete) and nowhere else. A press on a clip of a
+    // selection of several keeps the selection, so that the whole selection can be dragged.
     let clips: string[];
     if (additive) {
-      clips = current.includes(id)
-        ? current.filter((entry) => !together.includes(entry))
-        : [...new Set([...current, ...together])];
+      clips = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
       state.select({ clips });
       if (!clips.includes(id)) return;
-    } else if (!alone && current.includes(id) && current.length > 1 && edge === undefined) {
+    } else if (current.includes(id) && edge === undefined) {
       clips = [...current];
     } else {
-      clips = together;
+      clips = [id];
       state.select({ clips });
     }
     const place = clipPlaces(state.timeline).get(id)?.clip;
@@ -388,16 +387,17 @@ export class PointerRouter {
     if (edge !== undefined) {
       const length = clipDuration(place, state.timeline.clockRate);
       const from = edge === 'start' ? place.start : place.start + length;
-      this.host.setDrag(trimDrag(pointer, event, [id], edge, from, true, alone));
+      this.host.setDrag(trimDrag(pointer, event, [id], edge, from, alone));
       return;
     }
-    // A selection that is just this clip's link is dragged as the clip (its link follows it, and it
-    // may change track); a selection of more is dragged as it is.
-    const justThisLink =
-      !alone &&
-      clips.length === together.length &&
-      together.every((entry) => clips.includes(entry));
-    this.host.setDrag(moveDrag(pointer, event, id, justThisLink ? [id] : clips, alone, true));
+    // Alt drags this clip alone: the rest of the selection and the linked clips stay.
+    const moved = alone ? [id] : clips;
+    const drag = moveDrag(pointer, event, id, moved, alone, true);
+    this.host.setDrag(
+      clips.length > 1 && !additive
+        ? onClickSelect(drag, event, () => state.select({ clips: [id] }))
+        : drag,
+    );
   }
 
   private headDown(head: HTMLElement, additive: boolean): void {
@@ -413,15 +413,7 @@ export class PointerRouter {
         : [track];
       state.select({ tracks: next });
     } else if (group !== undefined) {
-      // Ctrl adds a group row to the selection, or takes it out; a plain press selects it alone.
-      const groups = state.selected.groups;
-      state.select({
-        groups: additive
-          ? groups.includes(group)
-            ? groups.filter((entry) => entry !== group)
-            : [...groups, group]
-          : [group],
-      });
+      selectGroupClips(state, group, additive);
     }
   }
 }

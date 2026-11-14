@@ -1,19 +1,14 @@
 /**
  * The edits the timeline's buttons and keys make of the selection: split at the playhead, delete,
- * ripple delete, cut all tracks, enable and disable, nudge, link and unlink, group and ungroup, collapse and
- * expand. Each turns what is selected into one `TimelineEdit` (or says in the status line why
+ * ripple delete, cut all tracks, enable and disable, nudge, link and unlink, group and ungroup,
+ * collapse and expand, and the selection a group row makes. Each turns what is selected into one `TimelineEdit` (or says in the status line why
  * nothing can be done) and applies it through the studio state. `alone` is the Alt key: the edit
  * leaves the linked partners out.
  */
 
 import { clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
-
-/** The clips an edit acts on: the selected clips, or the unit selected on a group row. */
-export function selectedClips(selection: TimelineSelection): string[] {
-  return selection.unit !== null ? [...selection.unit] : [...selection.clips];
-}
+import type { StudioState } from '../../project/studio-state.ts';
 
 /** The clips of `ids` that a cut at video time `at` crosses (it is inside them). */
 export function crossing(
@@ -42,7 +37,7 @@ export function cutAllTracks(state: StudioState, at: number): void {
  * selected, every unlocked track is cut there.
  */
 export function splitSelection(state: StudioState, at: number, alone: boolean): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.length === 0) {
     cutAllTracks(state, at);
     return;
@@ -57,31 +52,17 @@ export function splitSelection(state: StudioState, at: number, alone: boolean): 
 
 /** Deletes the selection; `ripple` closes the gap it leaves. */
 export function deleteSelection(state: StudioState, ripple: boolean, alone: boolean): void {
-  const clips = selectedClips(state.selected);
-  const { groups } = state.selected;
-  if (clips.length === 0 && groups.length > 0) {
-    // Group rows selected and no clips: the groups go with their tracks (the row's menu does the same).
-    state.edit(groups.map((group) => ({ op: 'removeGroup', group })));
-    return;
-  }
+  const clips = [...state.selected.clips];
   if (clips.length === 0) {
     state.say('Nothing is selected');
     return;
   }
-  const unit = state.selected.unit !== null;
-  const outcome = state.edit({
-    op: ripple && !unit ? 'rippleDelete' : 'delete',
-    clips,
-    alone: unit ? false : alone,
-  });
-  if (outcome.ok && ripple && unit) {
-    state.say(`${outcome.label} (a group row has no ripple: it leaves a gap)`);
-  }
+  state.edit({ op: ripple ? 'rippleDelete' : 'delete', clips, alone });
 }
 
 /** Enables the selected clips when all are disabled, else disables them. */
 export function toggleEnabled(state: StudioState, alone: boolean): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.length === 0) {
     state.say('Nothing is selected');
     return;
@@ -93,12 +74,12 @@ export function toggleEnabled(state: StudioState, alone: boolean): void {
 
 /** Moves the selected clips one frame. */
 export function nudgeSelection(state: StudioState, frames: 1 | -1, alone: boolean): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.length === 0) {
     state.say('Select a clip to move');
     return;
   }
-  state.edit({ op: 'nudge', clips, frames, alone: state.selected.unit !== null ? false : alone });
+  state.edit({ op: 'nudge', clips, frames, alone });
 }
 
 /**
@@ -115,7 +96,7 @@ export function linkKeyUnlinks(state: StudioState, clips: readonly string[]): bo
  * links the selected clips, two or more, together.
  */
 export function toggleLink(state: StudioState): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.length === 0) {
     state.say('Select the clips to link');
     return;
@@ -131,14 +112,14 @@ export function toggleLink(state: StudioState): void {
 
 /** Link the selected clips (two or more). */
 export function linkSelection(state: StudioState): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.length < 2) state.say('Select two or more clips to link them.');
   else state.edit({ op: 'link', clips });
 }
 
 /** Take the selected clips out of their links. */
 export function unlinkSelection(state: StudioState): void {
-  const clips = selectedClips(state.selected);
+  const clips = [...state.selected.clips];
   if (clips.every((id) => linkOf(state.timeline, id) === undefined)) {
     state.say('The selected clips are not linked');
   } else {
@@ -152,7 +133,7 @@ function selectedTracks(state: StudioState): string[] {
   if (selected.tracks.length > 0) return [...selected.tracks];
   const places = clipPlaces(timeline);
   const tracks = new Set<string>();
-  for (const id of selectedClips(selected)) {
+  for (const id of selected.clips) {
     const place = places.get(id);
     if (place !== undefined) tracks.add(place.track.id);
   }
@@ -160,8 +141,8 @@ function selectedTracks(state: StudioState): string[] {
 }
 
 /**
- * Gathers the selected tracks in a new group, which is then selected; returns its id (for the
- * name to be typed), or null when nothing was grouped.
+ * Gathers the selected tracks in a new group, whose tracks are then selected; returns its id (for
+ * the name to be typed), or null when nothing was grouped.
  */
 export function groupSelection(state: StudioState): string | null {
   const tracks = selectedTracks(state);
@@ -170,15 +151,18 @@ export function groupSelection(state: StudioState): string | null {
     return null;
   }
   // The group takes the place of the topmost track, named for the user to change.
-  return state.edit({ op: 'group', tracks, name: 'Group' }).ok
-    ? (state.selected.groups[0] ?? null)
-    : null;
+  if (!state.edit({ op: 'group', tracks, name: 'Group' }).ok) return null;
+  const first = state.timeline.video.find((track) => track.id === state.selected.tracks[0]);
+  return (
+    first?.group ??
+    state.timeline.audio.find((track) => track.id === state.selected.tracks[0])?.group ??
+    null
+  );
 }
 
-/** The group of the selected row, track or clip; null when there is none. */
+/** The group of the selected header or clip; null when there is none. */
 export function selectedGroup(state: StudioState): string | null {
-  const { selected, timeline } = state;
-  if (selected.groups.length > 0) return selected.groups[0]!;
+  const { timeline } = state;
   const tracks = selectedTracks(state);
   const found = [...timeline.video, ...timeline.audio].find(
     (track) => tracks.includes(track.id) && track.group !== null,
@@ -186,67 +170,56 @@ export function selectedGroup(state: StudioState): string | null {
   return found?.group ?? null;
 }
 
+/** Dissolves `group`, or the selected one (the tracks stay as they are). */
+export function ungroupSelection(state: StudioState, group?: string): void {
+  const chosen = group ?? selectedGroup(state);
+  if (chosen === null) state.say('Select a group (one of its tracks) to ungroup it.');
+  else state.edit({ op: 'ungroup', group: chosen });
+}
+
+/** Every clip on the member tracks of `group`. */
+function clipsOfGroup(timeline: Readonly<EditTimeline>, group: string): string[] {
+  return [...timeline.video, ...timeline.audio]
+    .filter((track) => track.group === group)
+    .flatMap((track) => track.clips.map((clip) => clip.id));
+}
+
 /**
- * Dissolves the selected group, or every selected group when several rows are selected (the
- * tracks stay, the picture and sound do not change).
+ * A press on a group row (its header or its lane, open or collapsed): selects every clip on the
+ * member tracks, as if the user had selected them one by one. With `additive` (Ctrl) they are
+ * added to the selection, or taken out when all of them are in it already.
  */
-export function ungroupSelection(state: StudioState): void {
-  const { groups } = state.selected;
-  if (groups.length > 1) {
-    state.edit(groups.map((group) => ({ op: 'ungroup', group })));
+export function selectGroupClips(state: StudioState, group: string, additive: boolean): void {
+  const clips = clipsOfGroup(state.timeline, group);
+  if (!additive) {
+    state.select({ clips });
     return;
   }
-  const group = selectedGroup(state);
-  if (group === null) state.say('Select a group (its row, or one of its tracks) to ungroup it.');
-  else state.edit({ op: 'ungroup', group });
+  const current = state.selected.clips;
+  const all = clips.length > 0 && clips.every((id) => current.includes(id));
+  state.select({
+    clips: all
+      ? current.filter((id) => !clips.includes(id))
+      : [...current.filter((id) => !clips.includes(id)), ...clips],
+  });
 }
 
-/** The ids of the groups an action on the group row `clicked` reaches: all selected ones when it is one of several, else it alone. */
-export function groupsActedOn(state: StudioState, clicked: string): string[] {
-  const { groups } = state.selected;
-  return groups.length > 1 && groups.includes(clicked) ? [...groups] : [clicked];
-}
-
-/** Sets a flag of each of `groups` (one step: a refusal of any refuses all). */
-export function setGroupsFlag(
+/** Sets a flag of the tracks of `group` (one step: the group row's lock, eye and mute buttons). */
+export function setGroupFlag(
   state: StudioState,
-  groups: readonly string[],
+  group: string,
   flag: 'locked' | 'hidden' | 'disabled' | 'muted',
   value: boolean,
 ): void {
-  const kinds = new Map(state.timeline.groups.map((group) => [group.id, group.kind]));
-  const takes = (kind: 'video' | 'audio' | undefined): boolean =>
-    flag === 'locked' ||
-    (kind === 'video' && (flag === 'hidden' || flag === 'disabled')) ||
-    (kind === 'audio' && flag === 'muted');
-  const edits = groups
-    .filter((group) => takes(kinds.get(group)))
-    .map((group) => ({ op: 'setGroup', group, patch: { [flag]: value } }) as const);
-  if (edits.length === 0) return;
-  // An edit selects what it changed (the first group); the rows stay selected together.
-  if (state.edit(edits).ok) state.select({ groups: [...groups] });
+  state.edit({ op: 'setGroup', group, patch: { [flag]: value } });
 }
 
-/**
- * Collapses or expands `group`, or the selected group; with several group rows selected, all of
- * them (they collapse unless every one is collapsed already, then they expand).
- */
+/** Collapses or expands `group`, or the group of the selection. */
 export function toggleCollapse(state: StudioState, group?: string): void {
-  const chosen =
-    group !== undefined
-      ? [group]
-      : state.selected.groups.length > 1
-        ? [...state.selected.groups]
-        : [selectedGroup(state)];
-  const found = chosen.flatMap(
-    (id) => state.timeline.groups.find((entry) => entry.id === id) ?? [],
-  );
-  if (found.length === 0) {
+  const found = state.timeline.groups.find((entry) => entry.id === (group ?? selectedGroup(state)));
+  if (found === undefined) {
     state.say('Select a group to collapse or expand it.');
     return;
   }
-  // One group flips; several go the same way, so that a mixed selection ends up alike.
-  const collapsed =
-    found.length === 1 ? !found[0]!.collapsed : found.some((entry) => !entry.collapsed);
-  state.edit(found.map((entry) => ({ op: 'setGroup', group: entry.id, patch: { collapsed } })));
+  state.edit({ op: 'setGroup', group: found.id, patch: { collapsed: !found.collapsed } });
 }

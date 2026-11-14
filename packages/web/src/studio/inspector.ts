@@ -9,8 +9,7 @@
 
 import { ANCHORS, ELEMENT_TYPE_INFO, MAX_ELEMENT_NAME, VIDEO_SCENES } from '@ord/core';
 import type { Anchor, LayoutRect, PlacedElement, VideoScene } from '@ord/core';
-import { linkOf } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
@@ -38,24 +37,9 @@ import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
 import { keepTyping } from './keep-typing.ts';
-import { groupPanel, groupsPanel, unitPanel } from './panel/group-panel.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
 import { transitionPanel } from './panel/transition-panel.ts';
-
-/**
- * The one clip whose panel a selection of clips shows: the clip itself, or for a clip and the
- * single clip it is linked to (a click selects both, the clicked one last) the clicked one.
- * Null when the selection is several clips.
- */
-function panelClip(timeline: Readonly<EditTimeline>, clips: readonly string[]): string | null {
-  if (clips.length === 1) return clips[0]!;
-  if (clips.length !== 2) return null;
-  const link = linkOf(timeline, clips[0]!);
-  return link?.clips.length === 2 && clips.every((id) => link.clips.includes(id))
-    ? clips[1]!
-    : null;
-}
 
 /** The names of the scenes in "Visible in". */
 export const SCENE_LABELS: Readonly<Record<VideoScene, string>> = {
@@ -135,9 +119,8 @@ export class Inspector {
   private inputs(element: PlacedElement | undefined): unknown[] {
     const { state } = this.config;
     const timeline = element === undefined;
-    // The playhead matters where values are read at it: the transform of a clip, a group's
-    // adjustments.
-    const valued = timeline && (state.clip !== null || state.selected.groups.length > 0);
+    // The playhead matters where values are read at it: the transform of a clip.
+    const valued = timeline && state.clip !== null;
     return [
       state.settled,
       state.element,
@@ -216,16 +199,11 @@ export class Inspector {
     const selected = state.selected;
     const ctx = this.context();
     let rows: HTMLElement[];
-    // A unit of a group row selects its group too: the unit is the more specific.
-    if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
-    else if (selected.groups.length === 1) rows = groupPanel(ctx, selected.groups[0]!);
-    else if (selected.groups.length > 1) rows = groupsPanel(ctx, selected.groups);
-    else if (selected.transition !== null) rows = transitionPanel(ctx);
+    if (selected.transition !== null) rows = transitionPanel(ctx);
     else if (selected.gap !== null) rows = gapPanel(ctx);
-    else if (selected.clips.length > 0) {
-      const only = panelClip(state.timeline, selected.clips);
-      rows = only === null ? multiPanel(ctx, selected.clips) : clipPanel(ctx, only);
-    } else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
+    else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);
+    else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
+    else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
     else rows = projectPanel(ctx);
     this.body.replaceChildren(...rows);
   }

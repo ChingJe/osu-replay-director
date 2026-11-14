@@ -1,13 +1,14 @@
 /**
  * The headers of the track list: a track's (grip, keyframe toggle, name, draw order, lock, hide,
  * disable, or the audio track's volume, mute and solo) and a group row's (grip, collapse, name,
- * badges, keyframe toggle, lock, hide or mute).
+ * lock, hide or mute: the buttons show and set the flag of every member track).
  */
 
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
+import type { IconName } from '../../ui/icons.ts';
+import { groupIsSelected, memberFlag } from './model.ts';
 import type { TimelineRow } from './model.ts';
-import { adjustIsSet, adjustSummary } from './regions.ts';
 import type { ViewModel } from './view-model.ts';
 import { button } from './view-parts.ts';
 
@@ -148,13 +149,38 @@ export function trackHead(
   return head;
 }
 
+/** A group row's flag button: pressed when every member track has the flag, `data-mixed` when only some do. */
+function memberButton(
+  row: Extract<TimelineRow, { kind: 'group' }>,
+  flag: 'locked' | 'hidden' | 'muted',
+  parts: {
+    act: string;
+    on: IconName | null;
+    off: IconName | null;
+    text?: string;
+    onTip: string;
+    offTip: string;
+  },
+): HTMLElement {
+  const state = memberFlag(row.members, flag);
+  const node = button(
+    parts.act,
+    state === 'on' ? parts.on : parts.off,
+    state === 'on' ? parts.onTip : parts.offTip,
+    { 'data-group': row.group.id },
+    state === 'on',
+    parts.text,
+  );
+  if (state === 'mixed') node.dataset.mixed = 'true';
+  return node;
+}
+
 export function groupHead(
   model: ViewModel,
   row: Extract<TimelineRow, { kind: 'group' }>,
 ): HTMLElement {
   const { group } = row;
-  const selected = model.selection.groups.includes(group.id);
-  const video = group.kind === 'video';
+  const selected = groupIsSelected(row.clips, model.selection.clips);
   const head = el('div', {
     class: 'tl-head tl-head--group',
     attrs: { 'data-group-head': group.id, 'aria-selected': String(selected) },
@@ -181,59 +207,31 @@ export function groupHead(
         text: `· ${row.members.length} track${row.members.length === 1 ? '' : 's'}`,
       }),
     ]),
+    memberButton(row, 'locked', {
+      act: 'group-lock',
+      on: 'lock',
+      off: 'unlock',
+      onTip: 'Unlock every track of the group',
+      offTip: 'Lock every track of the group',
+    }),
   );
-  if (adjustIsSet(group)) {
-    head.append(
-      el('span', { class: 'tl-badge', text: 'ADJ', attrs: { 'data-tip': adjustSummary(group) } }),
-    );
-  }
-  if (group.kind === 'video' && group.priority !== null) {
-    head.append(
-      el('span', {
-        class: 'tl-badge tl-badge--prio',
-        text: `P${group.priority}`,
-        attrs: {
-          'data-tip': `Draw priority ${group.priority} of the group: member tracks without a priority of their own are drawn with it (higher = in front)`,
-        },
-      }),
-    );
-  }
   head.append(
-    button(
-      'keys',
-      null,
-      model.open.has(group.id)
-        ? 'Hide the keyframe rows of the group’s adjustments'
-        : 'Show the keyframe rows of the group’s adjustments',
-      { 'data-group': group.id },
-      model.open.has(group.id),
-      '◇',
-    ),
-    button(
-      'group-lock',
-      group.locked ? 'lock' : 'unlock',
-      group.locked ? 'Unlock every track of the group' : 'Lock every track of the group',
-      { 'data-group': group.id },
-      group.locked,
-    ),
-    video
-      ? button(
-          'group-hide',
-          group.hidden ? 'eye-off' : 'eye',
-          group.hidden
-            ? 'Show the group in the preview'
-            : 'Hide every track of the group in the preview',
-          { 'data-group': group.id },
-          group.hidden,
-        )
-      : button(
-          'group-mute',
-          null,
-          'Mute every track of the group',
-          { 'data-group': group.id },
-          group.muted,
-          'M',
-        ),
+    group.kind === 'video'
+      ? memberButton(row, 'hidden', {
+          act: 'group-hide',
+          on: 'eye-off',
+          off: 'eye',
+          onTip: 'Show every track of the group in the preview',
+          offTip: 'Hide every track of the group in the preview',
+        })
+      : memberButton(row, 'muted', {
+          act: 'group-mute',
+          on: null,
+          off: null,
+          text: 'M',
+          onTip: 'Unmute every track of the group',
+          offTip: 'Mute every track of the group',
+        }),
   );
   return head;
 }

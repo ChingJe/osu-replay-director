@@ -1,12 +1,6 @@
 /* The studio's timeline: tools, ruler, track list with groups, clips, playhead, status line. */
 
 .studio-tl {
-  --tl-hue-0: hsl(205 38% 46%);
-  --tl-hue-1: hsl(30 45% 50%);
-  --tl-hue-2: hsl(150 32% 42%);
-  --tl-hue-3: hsl(285 30% 52%);
-  --tl-hue-4: hsl(345 38% 52%);
-  --tl-hue-5: hsl(55 40% 46%);
   position: relative;
   outline: none;
 }
@@ -215,15 +209,10 @@
 .tl-btn[aria-pressed='true'] {
   color: var(--color-accent);
 }
-.tl-badge {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--color-surface-4);
-  color: var(--color-text-2);
-  font: 600 9.5px/1.2 var(--font-mono);
-}
-.tl-badge--prio {
-  color: var(--color-warning);
+/* A group row's switch while only some of its tracks have the flag. */
+.tl-btn[data-mixed='true'] {
+  color: var(--color-accent);
+  opacity: 0.55;
 }
 .tl-volume {
   width: 44px;

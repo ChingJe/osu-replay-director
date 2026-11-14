@@ -2,17 +2,24 @@
  * What the timeline panel shows of an edit time line, worked out without any DOM: the rows of the
  * track list (the video tracks from the top, the audio tracks, the group rows among them, the
  * members of a collapsed group left out), the labels and numbers of the track headers, the draw
- * order each video track really has, and the colour of each group.
+ * order each video track really has, and the hue of each group (the mixer's).
  */
 
-import { drawOrder, unitsOf } from '@ord/core/edit';
-import type { AudioTrack, EditTimeline, Group, Unit, VideoGroup, VideoTrack } from '@ord/core/edit';
-import { CLIP_PROPERTIES, groupProperties } from './key-model.ts';
+import { clipEnd, drawOrder } from '@ord/core/edit';
+import type {
+  AudioClip,
+  AudioTrack,
+  EditTimeline,
+  Group,
+  VideoClip,
+  VideoTrack,
+} from '@ord/core/edit';
+import { CLIP_PROPERTIES } from './key-model.ts';
 import type { KeyProperty, KeyTarget } from './key-model.ts';
 
 export type AnyTrack = VideoTrack | AudioTrack;
 
-/** How many hues the groups cycle through. */
+/** How many hues the groups cycle through in the mixer. */
 export const GROUP_HUES = 6;
 
 /** What a video track's header says of its draw order. */
@@ -22,10 +29,8 @@ export interface OrderInfo {
   of: number;
   /** The track's own priority; null when it has none. */
   own: number | null;
-  /** The priority that decides (the track's own, else its group's); null for none. */
+  /** The priority that decides: the track's own; null for none. */
   effective: number | null;
-  /** Whether the track's own priority is the one that decides. */
-  fromGroup: Group | null;
   /** Whether the rank differs from the track's place in the list. */
   moved: boolean;
   tip: string;
@@ -38,24 +43,26 @@ export type TimelineRow =
       kind: 'group';
       group: Group;
       members: AnyTrack[];
-      units: Unit[];
-      hue: number;
+      /** The ids of every clip on the member tracks: what a click on the row selects. */
+      clips: string[];
+      /**
+       * The span of the member clips, video ms: the block the row shows; null when the members
+       * have no clip.
+       */
+      span: { start: number; end: number } | null;
       /** The row's members are drawn right under it (it is not collapsed). */
       open: boolean;
-      /** Whether keyframe rows of its adjustments follow it. */
-      keyed: boolean;
     }
   | {
       kind: 'keys';
-      /** Whose keyframes the row shows: the clips of a video track, or the adjustments of a group. */
+      /** Whose keyframes the row shows: the clips of a video track. */
       of: KeyTarget;
-      /** The property of the row; null is a group's one thin row of all its keyframes. */
-      property: KeyProperty | null;
+      /** The property of the row. */
+      property: KeyProperty;
       label: string;
-      /** The group its colour and its band come from (the track's group, or the group itself). */
+      /** The group of the track, if it is in one. */
       group: Group | null;
-      hue: number | null;
-      /** A member's row (indented under its track); not a group's own. */
+      /** A member's row (indented under its track). */
       member: boolean;
       /** The last row of its group's rows shown (the tail line goes under it). */
       last: boolean;
@@ -64,13 +71,32 @@ export type TimelineRow =
       kind: 'track';
       track: AnyTrack;
       group: Group | null;
-      hue: number | null;
       /** The last member of its group's rows shown (the group's tail line goes under it). */
       last: boolean;
       /** V3, A2… */
       label: string;
       order: OrderInfo | null;
     };
+
+/** Whether every clip of a group row is selected (and it has some): the row then shows selected. */
+export function groupIsSelected(clips: readonly string[], selected: readonly string[]): boolean {
+  return clips.length > 0 && clips.every((id) => selected.includes(id));
+}
+
+/** A flag of a group's tracks together: all on, all off, or a mix. */
+export type MemberFlag = 'on' | 'off' | 'mixed';
+
+/** The state of `flag` over `members`: what a group row's lock, eye and mute buttons show. */
+export function memberFlag(
+  members: readonly AnyTrack[],
+  flag: 'locked' | 'hidden' | 'disabled' | 'muted',
+): MemberFlag {
+  const values = members.map(
+    (track) => (track as unknown as Record<string, boolean>)[flag] === true,
+  );
+  if (values.every(Boolean)) return 'on';
+  return values.some(Boolean) ? 'mixed' : 'off';
+}
 
 /** The hue index of each group, by id: in the order the groups are listed. */
 export function groupHues(timeline: Readonly<EditTimeline>): Map<string, number> {
@@ -87,21 +113,17 @@ export function trackLabel(kind: 'video' | 'audio', index: number): string {
 /** The draw order of every video track, by track id. */
 export function orderInfos(timeline: Readonly<EditTimeline>): Map<string, OrderInfo> {
   const order = drawOrder(timeline);
-  const groups = new Map(timeline.groups.map((group) => [group.id, group]));
   const infos = new Map<string, OrderInfo>();
   const total = timeline.video.length;
   order.forEach((index, at) => {
     const track = timeline.video[index]!;
-    const group = track.group === null ? null : (groups.get(track.group) ?? null);
-    const groupPriority = group?.kind === 'video' ? (group as VideoGroup).priority : null;
-    const effective = track.priority ?? groupPriority;
+    const effective = track.priority;
     const rank = at + 1;
     const place = trackLabel('video', index);
     const moved = rank !== index + 1;
     let tip = `Draw order ${rank} of ${total}; 1 = backmost, ${total} = front-most.`;
     if (effective !== null) {
-      const source = track.priority !== null ? '' : ` (from the group “${group?.name ?? ''}”)`;
-      tip += ` Drawn by priority ${effective}${source}: ${
+      tip += ` Drawn by priority ${effective}: ${
         effective > 0 ? 'in front of' : 'behind'
       } every track without a priority, whatever its position in the list.`;
     } else if (moved) {
@@ -112,7 +134,6 @@ export function orderInfos(timeline: Readonly<EditTimeline>): Map<string, OrderI
       of: total,
       own: track.priority,
       effective,
-      fromGroup: track.priority === null && groupPriority !== null ? group : null,
       moved,
       tip,
     });
@@ -120,16 +141,23 @@ export function orderInfos(timeline: Readonly<EditTimeline>): Map<string, OrderI
   return infos;
 }
 
-/** The ids of the tracks and groups whose keyframe rows are open (a group with keys has its thin row anyway). */
+/** The ids of the tracks whose keyframe rows are open. */
 export type OpenKeys = ReadonlySet<string>;
 
-/** Whether any adjustment of `group` has keyframes. */
-function groupKeyed(group: Readonly<Group>): boolean {
-  return groupProperties(group).some(
-    (property) =>
-      (group.adjust as unknown as Record<string, { keys: unknown[] }>)[property.id]!.keys.length >
-      0,
-  );
+/** The span of the clips on `tracks`, video ms; null for none. */
+function spanOf(
+  timeline: Readonly<EditTimeline>,
+  tracks: readonly AnyTrack[],
+): { start: number; end: number } | null {
+  let start = Number.POSITIVE_INFINITY;
+  let end = Number.NEGATIVE_INFINITY;
+  for (const track of tracks) {
+    for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) {
+      start = Math.min(start, clip.start);
+      end = Math.max(end, clipEnd(clip, timeline.clockRate));
+    }
+  }
+  return start === Number.POSITIVE_INFINITY ? null : { start, end };
 }
 
 /** The rows of the track list of `timeline` (see the module's notes); `open`: whose keyframe rows are shown. */
@@ -137,7 +165,6 @@ export function timelineRows(
   timeline: Readonly<EditTimeline>,
   open: OpenKeys = new Set(),
 ): TimelineRow[] {
-  const hues = groupHues(timeline);
   const groups = new Map(timeline.groups.map((group) => [group.id, group]));
   const infos = orderInfos(timeline);
   const rows: TimelineRow[] = [];
@@ -147,35 +174,15 @@ export function timelineRows(
       const group = track.group === null ? null : (groups.get(track.group) ?? null);
       if (group !== null && !seen.has(group.id)) {
         seen.add(group.id);
-        const keyRows = open.has(group.id)
-          ? groupProperties(group).map((property) => property.id as KeyProperty | null)
-          : groupKeyed(group)
-            ? [null]
-            : [];
+        const members = tracks.filter((entry) => entry.group === group.id);
         rows.push({
           kind: 'group',
           group,
-          members: tracks.filter((entry) => entry.group === group.id),
-          units: unitsOf(timeline, group.id),
-          hue: hues.get(group.id)!,
+          members,
+          clips: members.flatMap((entry) => entry.clips.map((clip) => clip.id)),
+          span: spanOf(timeline, members),
           open: !group.collapsed,
-          keyed: keyRows.length > 0,
         });
-        for (const [index, property] of keyRows.entries()) {
-          rows.push({
-            kind: 'keys',
-            of: { kind: 'group', group },
-            property,
-            label:
-              property === null
-                ? 'Group adjustment keys'
-                : groupProperties(group).find((entry) => entry.id === property)!.label,
-            group,
-            hue: hues.get(group.id)!,
-            member: false,
-            last: group.collapsed && index === keyRows.length - 1,
-          });
-        }
       }
       if (group?.collapsed === true) continue;
       const list = kind === 'video' ? timeline.video : timeline.audio;
@@ -186,7 +193,6 @@ export function timelineRows(
         kind: 'track',
         track,
         group,
-        hue: group === null ? null : hues.get(group.id)!,
         last: last && !keyed,
         label: trackLabel(kind, list.indexOf(track as never)),
         order: kind === 'video' ? (infos.get(track.id) ?? null) : null,
@@ -199,7 +205,6 @@ export function timelineRows(
             property: property.id,
             label: property.label,
             group,
-            hue: group === null ? null : hues.get(group.id)!,
             member: group !== null,
             last: last && index === CLIP_PROPERTIES.length - 1,
           });

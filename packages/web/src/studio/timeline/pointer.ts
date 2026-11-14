@@ -1,14 +1,13 @@
 /**
- * The drags of the timeline: moving a clip or a group row's unit, trimming an edge, moving the In
- * and Out flags. A drag shows live through the studio state (`previewEdit`: a refused step keeps
+ * The drags of the timeline: moving clips, trimming an edge, moving the In and Out flags. A drag shows live through the studio state (`previewEdit`: a refused step keeps
  * the last accepted one and says why in the status line; a step back to where it began shows the
  * project as it was), becomes one step of the history when the pointer is released, and is taken
  * back by Esc. Each drag is a small object the timeline keeps while it lasts: `move` for the
  * pointer, `finish` on release, `cancel` for Esc.
  */
 
-import { clipDuration, clipPlaces, linkedPartners, unitEdgeMembers } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, TimelineEdit, Unit } from '@ord/core/edit';
+import { clipDuration, clipPlaces, linkedPartners } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, TimelineEdit } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { SNAP_PX, nearestTarget, snapSpanShift, snapTargets } from './snap.ts';
 import type { SnapTarget } from './snap.ts';
@@ -39,6 +38,8 @@ export interface Drag {
   /** The pointer was released; true when the drag changed anything. */
   finish(event: PointerEvent): boolean;
   cancel(): void;
+  /** Whether the drag leaves the linked partners where they are (Alt); absent for the other drags. */
+  readonly alone?: boolean;
 }
 
 /** How far the pointer goes (CSS pixels) before a press becomes a drag. */
@@ -150,8 +151,8 @@ export function afterThreshold(
 
 /**
  * Drags the clips `clips` (the selection `clip` is in) along the time, and with one clip across
- * tracks when `changeTrack`. `span` is what moves as the pointer sees it (a unit's range; the
- * clip's own by default): its edges snap.
+ * tracks when `changeTrack`. `span` is what moves as the pointer sees it (a group row's range;
+ * the clip's own by default): its edges snap.
  */
 export function moveDrag(
   host: PointerHost,
@@ -173,7 +174,7 @@ export function moveDrag(
   };
   const x0 = event.clientX;
   let targets: SnapTarget[] | null = null;
-  return afterThreshold(
+  const drag = afterThreshold(
     event,
     () => (ev) => {
       let delta = (ev.clientX - x0) / host.pxPerMs();
@@ -221,16 +222,16 @@ export function moveDrag(
       state.cancel();
     },
   );
+  return { ...drag, alone };
 }
 
-/** Drags the edge of a clip (or of the members of a unit) to a time. */
+/** Drags the edge of the clips to a time. */
 export function trimDrag(
   host: PointerHost,
   event: PointerEvent,
   clips: readonly string[],
   edge: 'start' | 'end',
   from: number,
-  push: boolean,
   alone: boolean,
 ): Drag {
   const { state } = host;
@@ -241,7 +242,7 @@ export function trimDrag(
     for (const id of linkedPartners(state.committed.timeline, clips)) exclude.add(id);
   }
   let targets: SnapTarget[] | null = null;
-  return afterThreshold(
+  const drag = afterThreshold(
     event,
     () => (ev) => {
       let to = from + (ev.clientX - x0) / host.pxPerMs();
@@ -260,7 +261,7 @@ export function trimDrag(
         state.say(null);
         return;
       }
-      state.previewEdit({ op: 'trim', clips: [...clips], edge, to, push, alone });
+      state.previewEdit({ op: 'trim', clips: [...clips], edge, to, alone });
     },
     () => {
       host.guide(null);
@@ -273,33 +274,7 @@ export function trimDrag(
       state.cancel();
     },
   );
-}
-
-/** Drags the unit of a group row: its clips and their partners together, never to another track. */
-export function unitMoveDrag(host: PointerHost, event: PointerEvent, unit: Unit): Drag {
-  return moveDrag(host, event, unit.clips[0]!, unit.clips, false, false, {
-    start: unit.start,
-    end: unit.end,
-  });
-}
-
-/** Drags an edge of a unit: the members level with it (and their partners) are trimmed, nothing pushed. */
-export function unitTrimDrag(
-  host: PointerHost,
-  event: PointerEvent,
-  unit: Unit,
-  edge: 'start' | 'end',
-): Drag {
-  const members = unitEdgeMembers(host.state.committed.timeline, unit, edge, host.frameMs());
-  return trimDrag(
-    host,
-    event,
-    members,
-    edge,
-    edge === 'start' ? unit.start : unit.end,
-    false,
-    false,
-  );
+  return { ...drag, alone };
 }
 
 /** Drags the In or Out flag (no step of the history; saved when the drag ends). */

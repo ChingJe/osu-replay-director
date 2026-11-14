@@ -1,14 +1,21 @@
 /**
  * The timeline's DOM, built from a view model: the ruler and the marker lane, a header and a lane
- * for each row of the track list (the section rows, the group rows with the units of their
- * members, the tracks with their clips, the gaps between clips), the playhead and the In and Out marks. It only draws; the pointer handlers read
- * what the nodes say (`data-*`) and edit through the studio state.
+ * for each row of the track list (the section rows, the group rows with the span of their
+ * members, the tracks with their clips, the gaps between clips), the playhead and the In and Out
+ * marks. It only draws; the pointer handlers read what the nodes say (`data-*`) and edit through
+ * the studio state.
+ *
+ * Three things are marked on the clips, each its own way: a selected clip (`aria-selected`: what
+ * the inspector and the monitor act on), a linked clip (a chain before its name; its partners that
+ * a timeline action will carry along are outlined, `data-follow`), and the clips of a group (the
+ * group's headers and lanes are marked, `data-group-on`, while its row is hovered or selected).
  */
 
-import { linkedPartners, unseenSpans } from '@ord/core/edit';
-import type { AudioClip, ElementClip, Group, Unit, VideoClip } from '@ord/core/edit';
+import { unseenSpans } from '@ord/core/edit';
+import type { AudioClip, ElementClip, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { icon } from '../../ui/icons.ts';
 import { clipMedia } from '../media/media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
@@ -18,7 +25,7 @@ import { audioDecor } from './audio-view.ts';
 import { pictureFadeDecor } from './fade-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
 import type { AnyTrack, TimelineRow } from './model.ts';
-import { timelineRows } from './model.ts';
+import { groupIsSelected, timelineRows } from './model.ts';
 import type { Span } from './regions.ts';
 import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
@@ -107,7 +114,8 @@ function clipNode(
   model: ViewModel,
   clip: Readonly<VideoClip | AudioClip>,
   context: {
-    partners: Set<string>;
+    /** Every clip that is in a link. */
+    linked: ReadonlySet<string>;
     locked: boolean;
     /**
      * The edges of each clip a transition sits on: those trim edges shrink, so the transition's
@@ -127,7 +135,9 @@ function clipNode(
         'data-kind': clip.kind,
         'aria-selected': String(selected),
         'data-disabled': String(clip.disabled),
-        'data-partner': String(context.partners.has(clip.id)),
+        'data-linked': String(context.linked.has(clip.id)),
+        'data-follow': String(model.follow.has(clip.id)),
+        'data-moving': String(model.moving.has(clip.id)),
         'data-locked': String(context.locked),
         'data-has-transition': transitionSides(context.transitioned.get(clip.id)),
       },
@@ -138,6 +148,7 @@ function clipNode(
   const file = clipMedia(clip, model.elements, model.media, timeline.clockRate);
   const name = clipName(clip, model.elements);
   const label = el('span', { class: 'tl-clip__label' }, [
+    context.linked.has(clip.id) ? icon('link', 'sm') : null,
     el('b', { class: 'tl-clip__tag', text: clipTag(clip, model.elements) }),
     el('span', {
       class: 'tl-clip__name',
@@ -222,16 +233,19 @@ function gapNodes(model: ViewModel, track: AnyTrack): HTMLElement[] {
 }
 
 /** A video or audio track's lane with its clips, gaps, joins. */
-function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }>): HTMLElement {
+function trackLane(
+  model: ViewModel,
+  row: Extract<TimelineRow, { kind: 'track' }>,
+  linked: ReadonlySet<string>,
+): HTMLElement {
   const { track } = row;
   const lane = el('div', {
     class: 'tl-lane',
     attrs: { 'data-lane': track.id, 'data-lane-kind': track.kind },
   });
-  lane.dataset.locked = String(track.locked || (row.group?.locked ?? false));
+  lane.dataset.locked = String(track.locked);
   lane.append(...gapNodes(model, track));
-  const partners = linkedPartners(model.timeline, model.selection.clips);
-  const locked = track.locked || (row.group?.locked ?? false);
+  const { locked } = track;
   const transitioned = new Map<string, Set<'start' | 'end'>>();
   const mark = (id: string, side: 'start' | 'end'): void => {
     transitioned.set(id, (transitioned.get(id) ?? new Set()).add(side));
@@ -245,7 +259,7 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
     }
   }
   for (const clip of track.clips) {
-    lane.append(clipNode(model, clip, { partners, locked, transitioned }));
+    lane.append(clipNode(model, clip, { linked, locked, transitioned }));
   }
   if (track.kind === 'video') {
     lane.append(
@@ -262,51 +276,48 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   return lane;
 }
 
-function unitNode(
+/**
+ * The block of a group row: the span of its member clips, with their name. It is selected when
+ * every member clip is, and shows as moving while one of them is dragged, so it follows them live.
+ */
+function groupSpanNode(
   model: ViewModel,
-  group: Group,
-  unit: Unit,
-  index: number,
-  members: readonly AnyTrack[],
+  row: Extract<TimelineRow, { kind: 'group' }>,
+  span: { start: number; end: number },
 ): HTMLElement {
   const { axis } = model;
+  const { group } = row;
   const node = place(
     el('div', {
-      class: 'tl-unit',
+      class: 'tl-gspan',
       attrs: {
-        'data-unit': String(index),
-        'data-group': group.id,
-        'aria-selected': String(
-          model.selection.unit !== null &&
-            unit.clips.some((id) => model.selection.unit!.includes(id)),
-        ),
+        'data-group-span': group.id,
+        'aria-selected': String(groupIsSelected(row.clips, model.selection.clips)),
+        'data-moving': String(row.clips.some((id) => model.moving.has(id))),
       },
     }),
-    axis.x(unit.start),
-    axis.x(unit.end - unit.start),
+    axis.x(span.start),
+    axis.x(span.end - span.start),
   );
   const rate = model.timeline.clockRate;
-  members.forEach((track, row) => {
-    for (const clip of track.clips) {
-      if (!unit.clips.includes(clip.id)) continue;
+  row.members.forEach((track, index) => {
+    for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) {
       const stripe = place(
-        el('i', { class: `tl-unit__stripe tl-clip--${kindClass(clip)}` }),
-        axis.x(clip.start - unit.start),
+        el('i', { class: `tl-gspan__stripe tl-clip--${kindClass(clip)}` }),
+        axis.x(clip.start - span.start),
         axis.x(clipEnd(clip, rate) - clip.start),
       );
-      stripe.style.bottom = `${1 + row * 4}px`;
+      stripe.style.bottom = `${1 + index * 4}px`;
       node.append(stripe);
     }
   });
   node.append(
-    el('span', { class: 'tl-unit__label' }, [
+    el('span', { class: 'tl-gspan__label' }, [
       el('span', { text: group.name }),
       el('em', {
-        text: `${unit.clips.length} clip${unit.clips.length === 1 ? '' : 's'} · ${formatLength(unit.end - unit.start)}`,
+        text: `${row.members.length} track${row.members.length === 1 ? '' : 's'} · ${formatLength(span.end - span.start)}`,
       }),
     ]),
-    el('i', { class: 'tl-edge tl-edge--start', attrs: { 'data-edge': 'start' } }),
-    el('i', { class: 'tl-edge tl-edge--end', attrs: { 'data-edge': 'end' } }),
   );
   return node;
 }
@@ -489,7 +500,21 @@ export function renderRows(model: ViewModel): HTMLElement[] {
       { 'data-row': 'markers' },
     ),
   );
-  for (const entry of timelineRows(model.timeline, model.open)) {
+  const entries = timelineRows(model.timeline, model.open);
+  const linked = new Set(model.timeline.links.flatMap((link) => link.clips));
+  // A group's headers and lanes are marked while its row is hovered, selected or moving.
+  const on = new Set(
+    entries.flatMap((entry) =>
+      entry.kind === 'group' &&
+      (model.hotGroup === entry.group.id ||
+        groupIsSelected(entry.clips, model.selection.clips) ||
+        entry.clips.some((id) => model.moving.has(id)))
+        ? [entry.group.id]
+        : [],
+    ),
+  );
+  const groupOn = (id: string): string => String(on.has(id));
+  for (const entry of entries) {
     if (entry.kind === 'section') {
       const video = entry.section === 'video';
       const head = el('div', { class: 'tl-head tl-head--section' }, [
@@ -523,40 +548,35 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         class: 'tl-lane tl-lane--group',
         attrs: { 'data-lane-group': entry.group.id },
       });
-      for (const [index, unit] of entry.units.entries()) {
-        lane.append(unitNode(model, entry.group, unit, index, entry.members));
-      }
+      if (entry.span !== null) lane.append(groupSpanNode(model, entry, entry.span));
       const node = row(
         groupHead(model, entry),
         lane,
         ROW_H.group,
-        { 'data-row': 'group', 'data-id': entry.group.id },
-        `tl-row--group${entry.open || entry.keyed ? '' : ' tl-row--tail'}`,
+        {
+          'data-row': 'group',
+          'data-id': entry.group.id,
+          'data-group-on': groupOn(entry.group.id),
+        },
+        `tl-row--group${entry.open ? '' : ' tl-row--tail'}`,
       );
-      node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
       add(node);
     } else if (entry.kind === 'keys') {
-      const owner = entry.of.kind === 'group' ? entry.of.group.id : entry.of.track.id;
       const node = row(
         keyHead(model, entry),
         keyLane(model, entry),
         ROW_H.keys,
         {
           'data-row': 'keys',
-          'data-key-of': owner,
-          'data-key-prop': entry.property ?? '',
+          'data-key-of': entry.of.track.id,
+          'data-key-prop': entry.property,
           'data-group-of': entry.group?.id ?? '',
+          'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
         },
-        [
-          'tl-row--keys',
-          entry.member ? 'tl-row--member' : '',
-          entry.group !== null && !entry.member ? 'tl-row--group-keys' : '',
-          entry.last ? 'tl-row--tail' : '',
-        ]
+        ['tl-row--keys', entry.member ? 'tl-row--member' : '', entry.last ? 'tl-row--tail' : '']
           .join(' ')
           .trim(),
       );
-      if (entry.hue !== null) node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
       add(node);
     } else {
       const { track } = entry;
@@ -568,12 +588,16 @@ export function renderRows(model: ViewModel): HTMLElement[] {
       ];
       const node = row(
         trackHead(model, entry),
-        trackLane(model, entry),
+        trackLane(model, entry, linked),
         height,
-        { 'data-row': 'track', 'data-id': track.id, 'data-group-of': entry.group?.id ?? '' },
+        {
+          'data-row': 'track',
+          'data-id': track.id,
+          'data-group-of': entry.group?.id ?? '',
+          'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
+        },
         classes.join(' ').trim(),
       );
-      if (entry.hue !== null) node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
       add(node);
     }
   }

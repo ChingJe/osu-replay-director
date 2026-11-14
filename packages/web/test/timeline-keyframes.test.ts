@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import { CURVE_PRESETS } from '@ord/core/edit';
-import type { EditTimeline, Group, VideoClip } from '@ord/core/edit';
+import type { EditTimeline, VideoClip } from '@ord/core/edit';
 import { keyDrag } from '../src/studio/timeline/key-drag.ts';
 import { keyId, snapTargets } from '../src/studio/timeline/snap.ts';
 import { addKey, deleteKeys, setCurve, toggleKey } from '../src/studio/timeline/key-actions.ts';
@@ -121,41 +121,17 @@ describe('the keyframe rows', () => {
     const at = rows.findIndex((row) => row.kind === 'track' && row.track.id === track.id);
     expect(rows[at + 1]!.kind).toBe('keys');
   });
-
-  it('give a group with keys one thin row, and its properties when it is open', () => {
-    const state = newState(project());
-    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
-    expect(
-      timelineRows(state.timeline).some((row) => row.kind === 'keys' && row.of.kind === 'group'),
-    ).toBe(false);
-    state.edit({
-      op: 'groupKeyframe',
-      group: group.id,
-      property: 'opacity',
-      action: { kind: 'add', at: 1000 },
-    });
-    const thin = timelineRows(state.timeline).filter((row) => row.kind === 'keys');
-    expect(thin).toHaveLength(1);
-    expect(thin[0]!.property).toBeNull();
-    const open = timelineRows(state.timeline, new Set([group.id])).filter(
-      (row) => row.kind === 'keys',
-    );
-    expect(open.map((row) => row.property)).toEqual(['position', 'scale', 'rotation', 'opacity']);
-  });
 });
 
 describe('the time of a keyframe', () => {
-  it('counts from the clip for a clip and from the start of the video for a group', () => {
+  it('counts from the clip', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
     const owner: KeyOwner = { kind: 'clip', id: clip.id };
     expect(keyBase(state.timeline, owner)).toBe(clip.start);
-    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
-    expect(keyBase(state.timeline, { kind: 'group', id: group.id })).toBe(0);
-    // A drag past the clip stays at its edge; a group's within the video.
+    // A drag past the clip stays at its edge.
     expect(keyTimeFor(state.timeline, owner, clip.start - 5000, FRAME)).toBe(0);
     expect(keyTimeFor(state.timeline, owner, clip.start + 400, FRAME)).toBeCloseTo(400, 6);
-    expect(keyTimeFor(state.timeline, { kind: 'group', id: group.id }, -10, FRAME)).toBe(0);
   });
 
   it('keeps a key added past a clip that ends between frames on the last frame inside it', () => {
@@ -178,32 +154,15 @@ describe('the time of a keyframe', () => {
     }
   });
 
-  it('moves a clip’s keyframes with the clip but not a group’s with its unit', () => {
+  it('moves a clip’s keyframes with the clip', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
     const owner: KeyOwner = { kind: 'clip', id: clip.id };
-    const at = clip.start + 500;
-    expect(addKey(state, owner, 'opacity', at, FRAME)).not.toBeNull();
-    const group = state.timeline.groups.find(
-      (entry): entry is Extract<Group, { kind: 'video' }> =>
-        entry.kind === 'video' &&
-        state.timeline.video.some((t) => t.group === entry.id && t.clips.length > 0),
-    )!;
-    const member = state.timeline.video.find((t) => t.group === group.id && t.clips.length > 0)!;
-    const groupOwner: KeyOwner = { kind: 'group', id: group.id };
-    expect(addKey(state, groupOwner, 'opacity', 2000, FRAME)).not.toBeNull();
+    expect(addKey(state, owner, 'opacity', clip.start + 500, FRAME)).not.toBeNull();
     const keyOfClip = () => animatedOf(state.timeline, owner, 'opacity')!.keys[0]!;
-    const keyOfGroup = () => animatedOf(state.timeline, groupOwner, 'opacity')!.keys[0]!;
     const clipBefore = keyTime(state.timeline, owner, keyOfClip());
-    const groupBefore = keyTime(state.timeline, groupOwner, keyOfGroup());
-    expect(groupBefore).toBeCloseTo(2000, 6);
-    // Move the clip: its key goes along; the group's key (video time) stays.
     expect(state.edit({ op: 'move', clips: [clip.id], delta: 1000, alone: false }).ok).toBe(true);
     expect(keyTime(state.timeline, owner, keyOfClip())).toBeCloseTo(clipBefore + 1000, 6);
-    // Move the group's unit: its adjustment keyframes stay where they are in video time.
-    const unitClips = member.clips.map((c) => c.id);
-    expect(state.edit({ op: 'move', clips: unitClips, delta: 500, alone: false }).ok).toBe(true);
-    expect(keyTime(state.timeline, groupOwner, keyOfGroup())).toBeCloseTo(groupBefore, 6);
   });
 });
 
@@ -347,19 +306,14 @@ describe('adding, dragging and deleting keyframes', () => {
     expect(after.value).toBe(0.4);
   });
 
-  it('has no curve to edit only when every key of a thin-row selection is the last of its property', () => {
-    const state = newState(project());
-    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
-    const owner: KeyOwner = { kind: 'group', id: group.id };
-    const opacity1 = addKey(state, owner, 'opacity', 1000, FRAME)!;
-    const opacity2 = addKey(state, owner, 'opacity', 3000, FRAME)!;
-    const scale = addKey(state, owner, 'scale', 3000, FRAME)!;
-    // At 3000: the last key of both properties. With the opacity key at 1000: not all are last.
+  it('has no curve to edit only when every key of the selection is the last of its property', () => {
+    const { state, clip, owner } = setUp();
+    const opacity1 = addKey(state, owner, 'opacity', clip.start + 100, FRAME)!;
+    const opacity2 = addKey(state, owner, 'opacity', clip.start + 300, FRAME)!;
+    const scale = addKey(state, owner, 'scale', clip.start + 300, FRAME)!;
+    // At +300: the last key of both properties. With the opacity key at +100: not all are last.
     expect(isLastSelection(state.timeline, { refs: [...opacity2.refs, ...scale.refs] })).toBe(true);
     expect(isLastSelection(state.timeline, { refs: [...opacity1.refs, ...scale.refs] })).toBe(
-      false,
-    );
-    expect(isLastSelection(state.timeline, { refs: [...scale.refs, ...opacity1.refs] })).toBe(
       false,
     );
   });
@@ -386,38 +340,17 @@ describe('adding, dragging and deleting keyframes', () => {
       }),
     ).toBe(true);
   });
-
-  it('moves the keys of a group’s thin row at one instant together, in one step', () => {
-    const state = newState(project());
-    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
-    const owner: KeyOwner = { kind: 'group', id: group.id };
-    const opacity = addKey(state, owner, 'opacity', 1000, FRAME)!;
-    const scale = addKey(state, owner, 'scale', 1000, FRAME)!;
-    const together = { refs: [...opacity.refs, ...scale.refs] };
-    const drag = keyDrag(host(state), at(100), together);
-    drag.move(at(150));
-    drag.move(at(300));
-    expect(drag.finish(at(300))).toBe(true);
-    for (const property of ['opacity', 'scale'] as const) {
-      expect(animatedOf(state.timeline, owner, property)!.keys[0]!.at).toBeCloseTo(3000, -1);
-    }
-    expect(state.undoLabel).toContain('keyframe');
-    state.undo();
-    for (const property of ['opacity', 'scale'] as const) {
-      expect(animatedOf(state.timeline, owner, property)!.keys[0]!.at).toBeCloseTo(1000, 6);
-    }
-  });
 });
 
 describe('snapping to keyframes', () => {
-  it('lists a clip’s keys (from its start) and a group’s keys (in video time), but not the ones dragged or those of clips that move', () => {
+  it('lists a clip’s keys (from its start), but not the ones dragged or those of clips that move', () => {
     const state = newState(project());
     const clip = firstClip(state.timeline);
+    const other = clips(state.timeline).find((entry) => entry.id !== clip.id)!;
     const clipOwner: KeyOwner = { kind: 'clip', id: clip.id };
-    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
-    const groupOwner: KeyOwner = { kind: 'group', id: group.id };
+    const otherOwner: KeyOwner = { kind: 'clip', id: other.id };
     const a = addKey(state, clipOwner, 'opacity', clip.start + 500, FRAME)!;
-    const b = addKey(state, groupOwner, 'scale', 3000, FRAME)!;
+    const b = addKey(state, otherOwner, 'scale', other.start + 300, FRAME)!;
     const sources = {
       timeline: state.timeline,
       facts: FACTS,
@@ -433,16 +366,15 @@ describe('snapping to keyframes', () => {
         .filter((target) => target.what === 'key')
         .map((target) => target.at)
         .sort((x, y) => x - y);
-    const clipAt = keyTime(
-      state.timeline,
-      clipOwner,
-      animatedOf(state.timeline, clipOwner, 'opacity')!.keys[0]!,
-    );
+    const at = (owner: KeyOwner, property: 'opacity' | 'scale') =>
+      keyTime(state.timeline, owner, animatedOf(state.timeline, owner, property)!.keys[0]!);
     expect(keys()).toEqual(
-      [clipAt, 3000].sort((x, y) => x - y).map((value) => expect.closeTo(value, 6)),
+      [at(clipOwner, 'opacity'), at(otherOwner, 'scale')]
+        .sort((x, y) => x - y)
+        .map((value) => expect.closeTo(value, 6)),
     );
     // The key being dragged is no target of its own drag.
-    const skip = new Set([keyId(group.id, 'scale', b.refs[0]!.key)]);
+    const skip = new Set([keyId(other.id, 'scale', b.refs[0]!.key)]);
     expect(keys({ skipKeys: skip })).toHaveLength(1);
     // A clip that moves takes its keys along: they are no targets.
     expect(keys({ exclude: new Set([clip.id]) })).toHaveLength(1);

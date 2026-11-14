@@ -2,11 +2,10 @@
  * The box drawn by a drag from empty space on the lanes: every clip it touches is selected (the
  * way video editors do it; the box does not have to hold a clip whole). Shift adds what the box
  * touches to the selection, Ctrl toggles it; without either the selection is what the box
- * touches. The units of group rows count as what they hold. The box follows the pointer while the
+ * touches. The box follows the pointer while the
  * lanes scroll under it when the pointer is held at their edge.
  */
 
-import { unitsOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
 import { DRAG_PX, isClick } from './pointer.ts';
@@ -45,8 +44,8 @@ export function selectionAfterBox(
   mode: MarqueeMode,
 ): Partial<TimelineSelection> | null {
   if (mode === 'replace') return touched.length === 0 ? null : { clips: [...touched] };
-  // A box that touches nothing changes nothing (the rows stay selected).
-  if (touched.length === 0) return { clips: base.clips, tracks: base.tracks, groups: base.groups };
+  // A box that touches nothing changes nothing (the tracks stay selected).
+  if (touched.length === 0) return { clips: base.clips, tracks: base.tracks };
   const hit = new Set(touched);
   const clips =
     mode === 'add'
@@ -56,7 +55,7 @@ export function selectionAfterBox(
           ...touched.filter((id) => !base.clips.includes(id)),
         ];
   // Clips and rows are not selected together (Delete and the panel act on one kind): a box that
-  // adds to or toggles the clips drops any tracks or groups that were selected.
+  // adds to or toggles the clips drops any tracks that were selected.
   return { clips };
 }
 
@@ -136,15 +135,10 @@ export function marqueeDrag(
     const add = (id: string): void => {
       if (!ids.includes(id)) ids.push(id);
     };
-    for (const node of scroller.querySelectorAll<HTMLElement>('.tl-clip, .tl-unit')) {
+    for (const node of scroller.querySelectorAll<HTMLElement>('.tl-clip')) {
       const r = node.getBoundingClientRect();
       if (r.right < left || r.left > right || r.bottom < top || r.top > bottom) continue;
-      if (node.dataset.clip !== undefined) {
-        add(node.dataset.clip);
-      } else if (node.dataset.group !== undefined) {
-        const unit = unitsOf(state.timeline, node.dataset.group)[Number(node.dataset.unit)];
-        for (const id of unit?.clips ?? []) add(id);
-      }
+      add(node.dataset.clip!);
     }
     return ids;
   };

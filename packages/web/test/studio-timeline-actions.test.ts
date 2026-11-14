@@ -9,9 +9,9 @@ import { frameCard, frameName, playTimeOf } from '../src/studio/frame-name.ts';
 import {
   deleteSelection,
   groupSelection,
-  groupsActedOn,
   linkSelection,
-  setGroupsFlag,
+  selectGroupClips,
+  setGroupFlag,
   splitSelection,
   toggleCollapse,
   toggleEnabled,
@@ -40,7 +40,7 @@ function project(): StudioProject {
 }
 
 const select = (state: ReturnType<typeof newState>, ...clips: string[]) =>
-  state.select({ clips, tracks: [], groups: [], unit: null });
+  state.select({ clips, tracks: [] });
 
 describe('the timeline actions of a selection', () => {
   it('split the selected clips and what they are linked to, and cut every unlocked track when nothing is selected', () => {
@@ -139,11 +139,12 @@ describe('the timeline actions of a selection', () => {
     const loose = state.timeline.video.filter((track) => track.group === null).map((t) => t.id);
     state.edit({ op: 'addTrack', kind: 'video', index: state.timeline.video.length, group: null });
     const added = state.timeline.video.at(-1)!.id;
-    state.select({ clips: [], tracks: [loose[0]!, added], groups: [], unit: null });
+    state.select({ clips: [], tracks: [loose[0]!, added] });
     groupSelection(state);
     const group = state.timeline.groups.at(-1)!;
     expect(state.timeline.video.filter((track) => track.group === group.id)).toHaveLength(2);
-    state.select({ clips: [], tracks: [], groups: [group.id], unit: null });
+    // The new group's tracks are selected.
+    expect(state.selected.tracks).toHaveLength(2);
     toggleCollapse(state);
     expect(state.timeline.groups.find((entry) => entry.id === group.id)!.collapsed).toBe(true);
     // Collapsing is no step of the history.
@@ -153,42 +154,8 @@ describe('the timeline actions of a selection', () => {
   });
 });
 
-describe('several group rows selected', () => {
-  it('collapses and expands all of them with the collapse key, together', () => {
-    const { state, ids } = twoGroups();
-    const collapsed = (id: string) => state.timeline.groups.find((g) => g.id === id)!.collapsed;
-    toggleCollapse(state);
-    expect(ids.map(collapsed)).toEqual([true, true]);
-    toggleCollapse(state);
-    expect(ids.map(collapsed)).toEqual([false, false]);
-    // A mixed selection ends up alike: collapsed unless all were collapsed.
-    state.edit({ op: 'setGroup', group: ids[0]!, patch: { collapsed: true } });
-    state.select({ groups: ids });
-    toggleCollapse(state);
-    expect(ids.map(collapsed)).toEqual([true, true]);
-  });
-
-  it('takes the flag of all of them in one undo step', () => {
-    const { state, ids } = twoGroups();
-    setGroupsFlag(state, ids, 'locked', true);
-    state.undo();
-    for (const id of ids) {
-      expect(state.timeline.groups.find((g) => g.id === id)!.locked).toBe(false);
-    }
-  });
-
-  it('refuses the deletion of all when one of them is locked, with the reason, and deletes none', () => {
-    const { state, ids } = twoGroups();
-    setGroupsFlag(state, [ids[1]!], 'locked', true);
-    state.select({ groups: ids });
-    const before = state.timeline;
-    deleteSelection(state, false, false);
-    expect(state.timeline).toBe(before);
-    expect(state.status).toMatch(/locked/i);
-    expect(state.selected.groups).toEqual(ids);
-  });
-
-  /** A time line with two groups of two new video tracks each; returns their ids. */
+describe('a group row', () => {
+  /** A time line with two groups of the clips of the playfield and the cards, each in two new tracks. */
   function twoGroups() {
     const state = newState(project());
     const ids: string[] = [];
@@ -205,79 +172,152 @@ describe('several group rows selected', () => {
       state.edit({ op: 'group', tracks, name });
       ids.push(state.timeline.groups.at(-1)!.id);
     }
-    state.select({ groups: ids });
-    return { state, ids };
+    // Two clips on each of the four tracks.
+    const members = (group: string) =>
+      state.timeline.video.filter((track) => track.group === group);
+    let n = 0;
+    for (const group of ids) {
+      for (const track of members(group)) {
+        for (const start of [1000, 5000]) {
+          const result = state.edit({
+            op: 'addClip',
+            track: track.id,
+            clip: {
+              kind: 'element',
+              start: start + n * 10,
+              disabled: false,
+              name: null,
+              fadeInMs: 0,
+              fadeOutMs: 0,
+              elementId: 'pp',
+              duration: 2000,
+              replay: null,
+              media: { inPoint: 0 },
+              transform: {
+                rect: null,
+                position: { value: [0, 0], keys: [] },
+                scale: { value: 1, keys: [] },
+                rotation: { value: 0, keys: [] },
+                opacity: { value: 1, keys: [] },
+                crop: { value: [0, 0, 0, 0], keys: [] },
+              },
+            },
+          });
+          expect(result.ok).toBe(true);
+        }
+        n += 1;
+      }
+    }
+    const clipsOf = (group: string) => members(group).flatMap((t) => t.clips.map((c) => c.id));
+    return { state, ids, clipsOf };
   }
 
-  it('keeps both selected, and a plain select of one leaves only it', () => {
-    const { state, ids } = twoGroups();
-    expect(state.selected.groups).toEqual(ids);
-    state.select({ groups: [ids[0]!] });
-    expect(state.selected.groups).toEqual([ids[0]]);
+  it('selects every clip on its tracks when it is clicked, and nothing else', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    select(state, 'playfield-1');
+    selectGroupClips(state, ids[0]!, false);
+    expect(state.selected.clips).toEqual(clipsOf(ids[0]!));
+    expect(state.selected.clips).toHaveLength(4);
+    expect(state.selected.tracks).toEqual([]);
+    // Another group row replaces the selection.
+    selectGroupClips(state, ids[1]!, false);
+    expect(state.selected.clips).toEqual(clipsOf(ids[1]!));
   });
 
-  it('deletes all of them with their tracks in one step', () => {
-    const { state, ids } = twoGroups();
-    const tracks = state.timeline.video.length;
+  it('adds its clips with Ctrl, and takes them out when all of them are selected', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    selectGroupClips(state, ids[0]!, false);
+    selectGroupClips(state, ids[1]!, true);
+    expect([...state.selected.clips].sort()).toEqual(
+      [...clipsOf(ids[0]!), ...clipsOf(ids[1]!)].sort(),
+    );
+    selectGroupClips(state, ids[0]!, true);
+    expect(state.selected.clips).toEqual(clipsOf(ids[1]!));
+    // One member left out: Ctrl adds the missing one back instead of taking the rest out.
+    const one = clipsOf(ids[1]!)[0]!;
+    state.select({ clips: state.selected.clips.filter((id) => id !== one) });
+    selectGroupClips(state, ids[1]!, true);
+    expect([...state.selected.clips].sort()).toEqual([...clipsOf(ids[1]!)].sort());
+  });
+
+  it('is an ordinary selection afterwards: edits take the clips like any other', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    selectGroupClips(state, ids[0]!, false);
     deleteSelection(state, false, false);
-    expect(state.timeline.groups.some((group) => ids.includes(group.id))).toBe(false);
-    expect(state.timeline.video).toHaveLength(tracks - 4);
-    expect(state.selected.groups).toEqual([]);
+    expect(clipsOf(ids[0]!)).toEqual([]);
+    expect(clipsOf(ids[1]!)).toHaveLength(4);
     state.undo();
-    expect(state.timeline.video).toHaveLength(tracks);
-    expect(ids.every((id) => state.timeline.groups.some((group) => group.id === id))).toBe(true);
+    expect(clipsOf(ids[0]!)).toHaveLength(4);
   });
 
-  it('dissolves all of them, keeping the tracks', () => {
+  it('collapses and expands, which is no step of the history', () => {
     const { state, ids } = twoGroups();
-    const tracks = state.timeline.video.length;
-    ungroupSelection(state);
-    expect(state.timeline.groups.some((group) => ids.includes(group.id))).toBe(false);
-    expect(state.timeline.video).toHaveLength(tracks);
+    const collapsed = (id: string) => state.timeline.groups.find((g) => g.id === id)!.collapsed;
+    const undo = state.undoLabel;
+    toggleCollapse(state, ids[0]!);
+    expect(collapsed(ids[0]!)).toBe(true);
+    expect(collapsed(ids[1]!)).toBe(false);
+    expect(state.undoLabel).toBe(undo);
+    toggleCollapse(state, ids[0]!);
+    expect(collapsed(ids[0]!)).toBe(false);
   });
 
-  it('locks, hides and disables them together, a flag at a time', () => {
+  it('collapses the group of the selected clips when none is named', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    select(state, clipsOf(ids[1]!)[0]!);
+    toggleCollapse(state);
+    expect(state.timeline.groups.find((g) => g.id === ids[1])!.collapsed).toBe(true);
+  });
+
+  it('sets a flag on every member track in one undo step', () => {
     const { state, ids } = twoGroups();
-    setGroupsFlag(state, ids, 'locked', true);
-    setGroupsFlag(state, ids, 'hidden', true);
-    setGroupsFlag(state, ids, 'disabled', true);
-    // The rows stay selected together (an edit would otherwise select the first alone).
-    expect(state.selected.groups).toEqual(ids);
-    for (const id of ids) {
-      expect(state.timeline.groups.find((group) => group.id === id)).toMatchObject({
-        locked: true,
-        hidden: true,
-        disabled: true,
-      });
-    }
-    setGroupsFlag(state, ids, 'disabled', false);
-    expect(state.timeline.groups.find((group) => group.id === ids[1])!).toMatchObject({
-      disabled: false,
-      hidden: true,
-    });
+    const members = (group: string) => state.timeline.video.filter((t) => t.group === group);
+    setGroupFlag(state, ids[0]!, 'locked', true);
+    expect(members(ids[0]!).map((t) => t.locked)).toEqual([true, true]);
+    expect(members(ids[1]!).map((t) => t.locked)).toEqual([false, false]);
+    setGroupFlag(state, ids[0]!, 'hidden', true);
+    setGroupFlag(state, ids[0]!, 'disabled', true);
+    expect(members(ids[0]!)).toMatchObject([
+      { locked: true, hidden: true, disabled: true },
+      { locked: true, hidden: true, disabled: true },
+    ]);
+    state.undo();
+    state.undo();
+    state.undo();
+    expect(members(ids[0]!).map((t) => t.locked)).toEqual([false, false]);
+    // The group itself keeps no flag.
+    expect(Object.keys(state.timeline.groups.find((g) => g.id === ids[0])!).sort()).toEqual([
+      'collapsed',
+      'id',
+      'kind',
+      'name',
+    ]);
   });
 
-  it('leaves out the groups a flag does not belong to (mute is for sound)', () => {
+  it('does not set a flag its kind does not have (mute is for sound)', () => {
     const { state, ids } = twoGroups();
     const before = state.timeline;
-    setGroupsFlag(state, ids, 'muted', true);
+    setGroupFlag(state, ids[0]!, 'muted', true);
     expect(state.timeline).toBe(before);
+    expect(state.status).toMatch(/mute/i);
   });
 
-  it('acts on all of them from the switch of any, and on one alone when it is not selected', () => {
-    const { state, ids } = twoGroups();
-    expect(groupsActedOn(state, ids[1]!)).toEqual(ids);
-    expect(groupsActedOn(state, 'other')).toEqual(['other']);
-    state.select({ groups: [ids[0]!] });
-    expect(groupsActedOn(state, ids[0]!)).toEqual([ids[0]]);
+  it('dissolves with Ungroup, keeping the tracks and the clips', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    const tracks = state.timeline.video.length;
+    ungroupSelection(state, ids[0]!);
+    expect(state.timeline.groups.some((group) => group.id === ids[0])).toBe(false);
+    expect(state.timeline.video).toHaveLength(tracks);
+    expect(clipsOf(ids[1]!)).toHaveLength(4);
   });
 
-  it('drops a group that an undo took away from the selection', () => {
-    const { state, ids } = twoGroups();
-    // The last step made the second group.
-    state.undo();
-    expect(state.timeline.groups.some((group) => group.id === ids[1])).toBe(false);
-    expect(state.selected.groups).toEqual([ids[0]]);
+  it('drops a group that an undo took away: its clips are no selection', () => {
+    const { state, ids, clipsOf } = twoGroups();
+    const clips = clipsOf(ids[1]!);
+    selectGroupClips(state, ids[1]!, false);
+    // The last steps added the clips of the second group.
+    for (let i = 0; i < clips.length; i += 1) state.undo();
+    expect(state.selected.clips).toEqual([]);
   });
 });
 

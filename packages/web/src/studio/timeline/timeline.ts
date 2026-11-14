@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { timelineEnd } from '@ord/core/edit';
+import { clipEnd, clipPlaces, linkedPartners, timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -140,6 +140,8 @@ export class StudioTimeline {
   private lastHover: { x: number; target: HTMLElement } | null = null;
   /** The video times the ruler was drawn for. */
   private rulerSpan: Span = { start: 0, end: 0 };
+  /** The group whose row the pointer is over: its headers and lanes are marked. */
+  private hotGroup: string | null = null;
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
   private marks: LaneMarks | null = null;
   private readonly cleanup: AbortController;
@@ -211,9 +213,25 @@ export class StudioTimeline {
       'pointerleave',
       () => {
         this.lastHover = null;
+        this.setHotGroup(null);
       },
       { signal: this.cleanup.signal },
     );
+    this.grid.addEventListener(
+      'pointerover',
+      (event) => {
+        const row = (event.target as HTMLElement).closest<HTMLElement>('.tl-row');
+        this.setHotGroup(row?.dataset.row === 'group' ? (row.dataset.id ?? null) : null);
+      },
+      { signal: this.cleanup.signal },
+    );
+  }
+
+  /** Marks the group whose row is under the pointer (not while a drag goes on: it would redraw under it). */
+  private setHotGroup(group: string | null): void {
+    if (group === this.hotGroup || this.drag !== null) return;
+    this.hotGroup = group;
+    this.render();
   }
 
   // ---- State of the view ----------------------------------------------------------------
@@ -412,7 +430,7 @@ export class StudioTimeline {
     const hover = this.lastHover;
     if (!this.razor || this.drag !== null || hover === null) return;
     const lanes = hover.target.closest('.tl-lane[data-lane-kind]') !== null;
-    if (all ? !lanes : hover.target.closest('.tl-clip, .tl-unit') === null) {
+    if (all ? !lanes : hover.target.closest('.tl-clip, .tl-gspan') === null) {
       this.showGuide(null);
       return;
     }
@@ -442,6 +460,41 @@ export class StudioTimeline {
     };
   }
 
+  /**
+   * The clips a drag in progress has moved or trimmed from where the committed project has them
+   * (its partners included): the rows of their groups show as moving.
+   */
+  private movingClips(): ReadonlySet<string> {
+    const { state } = this.config;
+    if (!state.dragging) return new Set();
+    const rate = state.timeline.clockRate;
+    const before = clipPlaces(state.committed.timeline);
+    const moving = new Set<string>();
+    for (const [id, place] of clipPlaces(state.timeline)) {
+      const was = before.get(id)?.clip;
+      if (
+        was === undefined ||
+        Math.abs(was.start - place.clip.start) > 1e-6 ||
+        Math.abs(clipEnd(was, rate) - clipEnd(place.clip, rate)) > 1e-6
+      ) {
+        moving.add(id);
+      }
+    }
+    return moving;
+  }
+
+  /**
+   * The linked clips a timeline action on the selection (or on what is dragged) would carry
+   * along and that are not selected themselves; none while a drag leaves them behind (Alt).
+   */
+  private followingClips(): ReadonlySet<string> {
+    const { state } = this.config;
+    if (this.drag?.alone === true) return new Set();
+    const partners = linkedPartners(state.timeline, state.selected.clips);
+    for (const id of state.selected.clips) partners.delete(id);
+    return partners;
+  }
+
   private model(): ViewModel {
     const { state } = this.config;
     this.marks = this.laneMarks();
@@ -460,6 +513,9 @@ export class StudioTimeline {
         lengths: mediaLengths(),
       },
       selection: state.selected,
+      follow: this.followingClips(),
+      moving: this.movingClips(),
+      hotGroup: this.hotGroup,
       renaming: this.renaming.id,
       marks: this.marks,
       inOut: state.project.inOut,
@@ -552,7 +608,7 @@ export class StudioTimeline {
 
   private updateTools(): void {
     const { selected } = this.config.state;
-    const clips = selected.unit ?? selected.clips;
+    const clips = selected.clips;
     // Ctrl+L unlinks only when every selected clip is linked, and links otherwise.
     const linked = linkKeyUnlinks(this.config.state, clips);
     const label = this.buttons.get('link')!.querySelector('span')!;

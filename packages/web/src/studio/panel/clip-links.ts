@@ -6,6 +6,7 @@
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { selectGroupClips } from '../timeline/actions.ts';
 import { clipName } from '../timeline/labels.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
@@ -39,20 +40,20 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
     section('Link'),
     note(
       `Linked to ${names.join(', ')}. ` +
-        'Moving, trimming, splitting or deleting one does the same to the others; hold Alt to change only this clip.',
+        'On the timeline, moving, trimming, splitting or deleting one does the same to the others (hold Alt to change only this clip); they are not selected, and this panel and the monitor act on the selection only.',
     ),
     actions(button('Unlink', 'unlink', () => state.edit({ op: 'unlink', clips: [clipId] }))),
   ];
 }
 
-/** "In group Cam — select group" for a clip whose track is in a group; nothing otherwise. */
+/** "In group Cam — select group" for a clip whose track is in a group; nothing otherwise: the button selects every clip of the group's tracks. */
 export function groupRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const { state } = ctx;
   const place = clipPlaces(state.timeline).get(clipId);
   const group = state.timeline.groups.find((entry) => entry.id === place?.track.group);
   if (group === undefined) return [];
   const select = button('Select group', 'select-group', () => {
-    state.select({ groups: [group.id] });
+    selectGroupClips(state, group.id, false);
   });
   return [
     el('div', { class: 'studio-note studio-note--row' }, [
