@@ -14,7 +14,6 @@ import type {
   AudioTrack,
   BackgroundClip,
   EditTimeline,
-  GameplayAudioClip,
   Link,
   MediaAudioClip,
   SongClip,
@@ -44,7 +43,7 @@ import {
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
-import type { CardRule, TimelineMixRules, TimelineRules } from './rules.ts';
+import type { CardRule, TimelineRules } from './rules.ts';
 import { withLayoutPresetTracks } from './preset-tracks-place.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
