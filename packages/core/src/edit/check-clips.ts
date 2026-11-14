@@ -309,7 +309,9 @@ export function checkStreams(fields: Fields, path: string): void {
   const stream = integer(fields.stream, `${path}.stream`, 0, MAX_STREAMS - 1);
   if (fields.streams === undefined) return;
   const streams = list(fields.streams, `${path}.streams`, MAX_STREAMS);
-  streams.forEach((entry, n) => integer(entry, `${path}.streams[${n}]`, 0, MAX_STREAMS - 1));
+  for (const [n, entry] of streams.entries()) {
+    integer(entry, `${path}.streams[${n}]`, 0, MAX_STREAMS - 1);
+  }
   if (streams.length < 2 || new Set(streams).size !== streams.length || streams[0] !== stream) {
     fail(`${path}.streams`, 'at least two different track numbers, the first being the stream');
   }

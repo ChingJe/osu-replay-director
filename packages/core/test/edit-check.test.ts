@@ -213,7 +213,7 @@ describe('checkEditTimeline', () => {
   });
 
   it('holds a media clip to a stream and a list of distinct streams that starts with it', () => {
-    const m = (v: any) => v.audio[1].clips[0];
+    const m = (v: Damaged) => v.audio[1].clips[0];
     expect(problem((v) => delete m(v).stream)).toMatch(/stream must be present/);
     expect(problem((v) => (m(v).stream = 16))).toMatch(/stream must be a number from 0 to 15/);
     expect(problem((v) => (m(v).stream = 1.5))).toMatch(/stream/);

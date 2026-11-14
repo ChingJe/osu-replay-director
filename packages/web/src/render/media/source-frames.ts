@@ -20,7 +20,7 @@
 
 import { swapsSides } from '@ord/core';
 import type { Orientation, VideoIndexTrack } from '@ord/core';
-import { MediaFile } from './media-file.ts';
+import type { MediaFile } from './media-file.ts';
 import { orientTransform, shownSize } from './orient.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
