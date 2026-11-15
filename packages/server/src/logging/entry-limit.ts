@@ -23,7 +23,7 @@ export function createEntryLimit(
   dropped: (count: number) => void,
   maxPerSecond: number = MAX_ENTRIES_PER_SECOND,
 ): EntryLimit {
-  let windowStart = 0;
+  let windowStart = -Infinity;
   let written = 0;
   let missed = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -39,7 +39,8 @@ export function createEntryLimit(
 
   return {
     allow() {
-      const now = Date.now();
+      // A monotonic clock: a change of the system time must not hold the window shut.
+      const now = performance.now();
       if (now - windowStart >= ENTRY_WINDOW_MS) {
         endWindow();
         windowStart = now;

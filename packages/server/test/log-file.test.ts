@@ -266,6 +266,23 @@ describe('the allowance of entries from a page', () => {
   });
 });
 
+describe('the allowance of entries and the system clock', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens the next window although the system time was set back', () => {
+    vi.useFakeTimers();
+    const limit = createEntryLimit(() => {}, 2);
+    expect(limit.allow()).toBe(true);
+    expect(limit.allow()).toBe(true);
+    expect(limit.allow()).toBe(false);
+    vi.setSystemTime(Date.now() - 3_600_000);
+    vi.advanceTimersByTime(1000);
+    expect(limit.allow()).toBe(true);
+  });
+});
+
 describe('redact', () => {
   it('leaves an ordinary line alone, paths included', () => {
     const line = 'Importing /home/me/Videos/clip.mov failed while converting (NO_SPACE).';
