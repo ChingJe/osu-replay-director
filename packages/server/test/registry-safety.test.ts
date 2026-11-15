@@ -1,7 +1,7 @@
 /**
  * The record of linked files must never be lost to a failed read: a file that cannot be read, or
- * is of another version, stops the change instead of being written over as if it were empty; a
- * file that is not JSON is set aside; entries this version does not understand are kept.
+ * stops the change instead of being written over as if it were empty; a file that is not JSON, or
+ * is of another version, is read as empty and set aside by the next change; entries this version does not understand are kept.
  */
 
 import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -83,27 +83,9 @@ describe('a registry that cannot be read', () => {
     expect([...(await library().links.links()).keys()].sort()).toEqual([a.key, b.key].sort());
   });
 
-  it('is not written over when it is of another version, and is not read as an empty one', async () => {
+  it('reads a file of another version as empty, and the first change sets it aside', async () => {
     const file = path.join(folder, 'media.json');
     const other = JSON.stringify({
-      format: 'osu-replay-director/media',
-      version: 99,
-      files: {},
-      links: {},
-    });
-    await writeFile(file, other);
-    const assets = library();
-    await expect(assets.links.links()).rejects.toMatchObject({ code: 'INTERNAL' });
-    await expect(assets.links.add(await original('a.mp4'), DETAILS)).rejects.toMatchObject({
-      code: 'INTERNAL',
-    });
-    expect(await readFile(file, 'utf8')).toBe(other);
-    expect((await readdir(folder)).filter((name) => name.includes('damaged'))).toEqual([]);
-  });
-
-  it('refuses a record of the first version, whose sound choice had another shape', async () => {
-    const file = path.join(folder, 'media.json');
-    const old = JSON.stringify({
       format: 'osu-replay-director/media',
       version: 1,
       files: {
@@ -111,9 +93,19 @@ describe('a registry that cannot be read', () => {
       },
       links: {},
     });
-    await writeFile(file, old);
-    await expect(library().links.links()).rejects.toMatchObject({ code: 'INTERNAL' });
-    expect(await readFile(file, 'utf8')).toBe(old);
+    await writeFile(file, other);
+    const assets = library();
+    expect((await assets.links.links()).size).toBe(0);
+    expect(await readFile(file, 'utf8')).toBe(other);
+    const added = await assets.links.add(await original('a.mp4'), DETAILS);
+    const aside = (await readdir(folder)).filter((name) =>
+      name.startsWith('media.json.version-1-'),
+    );
+    expect(aside).toHaveLength(1);
+    expect(await readFile(path.join(folder, aside[0]!), 'utf8')).toBe(other);
+    const written = JSON.parse(await readFile(file, 'utf8')) as { version: number };
+    expect(written.version).toBe(2);
+    expect([...(await library().links.links()).keys()]).toEqual([added.key]);
   });
 
   it('keeps a record whose sound choice is not of this shape as an entry it does not understand', async () => {
@@ -252,18 +244,33 @@ describe.skipIf(!CAN_LOCK_FOLDER)('a registry that cannot be written', () => {
     await chmod(folder, 0o755);
     expect(await readFile(file, 'utf8')).toBe('this is not a registry');
   });
+
+  it('does not write over a file of another version that cannot be set aside', async () => {
+    const file = path.join(folder, 'media.json');
+    const other = JSON.stringify({
+      format: 'osu-replay-director/media',
+      version: 1,
+      files: {},
+      links: {},
+    });
+    await writeFile(file, other);
+    const assets = library();
+    const source = await original('a.mp4');
+    await chmod(folder, 0o555);
+    await expect(assets.links.add(source, DETAILS)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await chmod(folder, 0o755);
+    expect(await readFile(file, 'utf8')).toBe(other);
+  });
 });
 
-describe('the listing of a library whose record cannot be used', () => {
+describe('the listing of a library whose record cannot be read', () => {
   it('still lists the files the library holds, and refuses to change the record', async () => {
     const assets = library();
     const held = path.join(root, 'held.mp4');
     await writeFile(held, makeMp4({ samples: [{ size: 3500, duration: 40, key: true }] }));
     const info = await assets.addFile(held, ['mp4']);
-    await writeFile(
-      path.join(folder, 'media.json'),
-      JSON.stringify({ format: 'osu-replay-director/media', version: 99, files: {}, links: {} }),
-    );
+    // A folder in the place of the file: a read that fails is not an empty record.
+    await mkdir(path.join(folder, 'media.json'));
     expect((await library().list()).map((asset) => asset.sha256)).toEqual([info.sha256]);
     await expect(library().links.add(await original('a.mp4'), DETAILS)).rejects.toMatchObject({
       code: 'INTERNAL',

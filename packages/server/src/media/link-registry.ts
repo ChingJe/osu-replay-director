@@ -10,6 +10,12 @@
  * differ the fingerprint is read: the same fingerprint (the file was copied away and back) is
  * `ok` again, a different one is `changed`; a file that cannot be found is `offline`.
  *
+ * A `media.json` that is not of this version, or is not JSON of a registry at all, is read as an
+ * empty registry; the first change renames it aside (`media.json.version-1-<time>`, or
+ * `media.json.damaged-<time>`) and writes a new one. Nothing is converted: the project does not
+ * migrate old formats, so the linked files an old file registered are no longer known. When the
+ * file cannot be set aside it is not written over either.
+ *
  * READ ONLY: nothing here ever writes, renames, touches or deletes the original. It is opened
  * only for reading (`r`); removing a link removes its registration and the caches made for it, never the
  * file. A unit test calls every method that removes or cleans up on a linked file and checks that
@@ -216,20 +222,33 @@ function isLinkRecord(value: unknown): value is LinkRecord {
 interface Loaded {
   data: RegistryData;
   other: { files: Record<string, unknown>; links: Record<string, unknown> };
-  /** The file is there but is not JSON of a registry: what is held here is empty, and a change sets the file aside. */
-  damaged: boolean;
+  /**
+   * Why the file is there but is not a registry of this version (`damaged`, `version-1`): what is
+   * held here is empty, and the next change sets the file aside under a name that says why. Null
+   * for a usable file or none.
+   */
+  asideReason: string | null;
 }
 
-/** The file is not a registry of this version: it is neither read as an empty one nor written over. */
+/** The file cannot be read at all (not a missing one): it is neither read as an empty one nor written over. */
 function unusable(why: string, cause?: unknown): OrdError {
   return new OrdError('INTERNAL', `The record of linked files cannot be used: ${why}.`, cause);
 }
 
-/** Thrown for a file that is not JSON at all (a write cut short, a damaged disk): it is set aside and started over. */
-class Damaged extends Error {}
+/**
+ * Thrown for a file that is not a registry of this version: not JSON at all (a write cut short, a
+ * damaged disk), or of another version. It is set aside and started over.
+ */
+class NotThisRegistry extends Error {
+  readonly reason: string;
+  constructor(reason: string) {
+    super(reason);
+    this.reason = reason;
+  }
+}
 
-function emptyLoaded(damaged = false): Loaded {
-  return { data: { files: {}, links: {} }, other: { files: {}, links: {} }, damaged };
+function emptyLoaded(asideReason: string | null = null): Loaded {
+  return { data: { files: {}, links: {} }, other: { files: {}, links: {} }, asideReason };
 }
 
 function parseRecords(text: string): Loaded {
@@ -237,15 +256,15 @@ function parseRecords(text: string): Loaded {
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Damaged('not JSON');
+    throw new NotThisRegistry('damaged');
   }
-  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new Damaged('not a registry');
-  // Another version's file is never read as if it were this one's, and so never written over.
-  if (parsed.version !== VERSION) throw unusable(`it is of version ${String(parsed.version)}`);
+  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new NotThisRegistry('damaged');
+  // Another version's file is never read as if it were this one's; it is set aside, not converted.
+  if (parsed.version !== VERSION) throw new NotThisRegistry(`version-${String(parsed.version)}`);
   const loaded: Loaded = {
     data: { files: {}, links: {} },
     other: { files: {}, links: {} },
-    damaged: false,
+    asideReason: null,
   };
   if (isRecord(parsed.files)) {
     for (const [key, value] of Object.entries(parsed.files)) {
@@ -303,9 +322,10 @@ export class LinkRegistry {
 
   /**
    * What `media.json` holds. A file that is not there is an empty registry; any other failure
-   * (the file is held by another program, the disk fails) or a file of another version throws:
-   * an unreadable registry is never taken for an empty one, which a change would write over.
-   * A file that is not JSON is taken for empty (and set aside by the next change).
+   * (the file is held by another program, the disk fails) throws: an unreadable registry is never
+   * taken for an empty one, which a change would write over. A file that is not JSON, or is of
+   * another version, is read as empty and set aside by the next change; the linked files it
+   * registered are then no longer known (there is no migration).
    */
   async #load(): Promise<Loaded> {
     const file = this.#file();
@@ -331,7 +351,7 @@ export class LinkRegistry {
     try {
       loaded = parseRecords(text);
     } catch (error) {
-      if (error instanceof Damaged) return emptyLoaded(true);
+      if (error instanceof NotThisRegistry) return emptyLoaded(error.reason);
       throw error;
     }
     this.#cache = { mtimeMs: info.mtimeMs, size: info.size, loaded };
@@ -346,8 +366,8 @@ export class LinkRegistry {
   #change<T>(change: (data: RegistryData) => T): Promise<T> {
     const next = this.#writes.then(async () => {
       const loaded = await this.#load();
-      // A file that is not JSON is kept beside the registry made anew (never silently lost).
-      if (loaded.damaged) await this.#setAside();
+      // A file that is not this version's registry is kept beside the one made anew (never silently lost).
+      if (loaded.asideReason !== null) await this.#setAside(loaded.asideReason);
       const { other } = loaded;
       // The change is made to a copy: the registry that is held is replaced only once the file is written.
       const data = structuredClone(loaded.data);
@@ -368,7 +388,7 @@ export class LinkRegistry {
       this.#cache = {
         mtimeMs: info.mtimeMs,
         size: info.size,
-        loaded: { data, other, damaged: false },
+        loaded: { data, other, asideReason: null },
       };
       return result;
     });
@@ -376,11 +396,13 @@ export class LinkRegistry {
     return next;
   }
 
-  async #setAside(): Promise<void> {
+  async #setAside(reason: string): Promise<void> {
     // When it cannot be set aside it is not written over either: what it holds may still be wanted.
-    await rename(this.#file(), `${this.#file()}.damaged-${this.#now()}`).catch((error: unknown) => {
-      throw unusable('the damaged file cannot be set aside', error);
-    });
+    await rename(this.#file(), `${this.#file()}.${reason}-${this.#now()}`).catch(
+      (error: unknown) => {
+        throw unusable('the old file cannot be set aside', error);
+      },
+    );
     this.#cache = null;
   }
 

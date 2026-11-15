@@ -209,7 +209,7 @@ export class AssetLibrary {
       return [];
     }
     const names = await this.#readNames();
-    // A record that cannot be used (another version, a disk that fails) leaves the files that are
+    // A record that cannot be read (a disk that fails) leaves the files that are
     // held in the library listed, without what is recorded of them or the links; changes are refused.
     const records = await this.links.fileRecords().catch(() => new Map<string, FileRecord>());
     const links = await this.links.links().catch(() => new Map<string, LinkRecord>());
