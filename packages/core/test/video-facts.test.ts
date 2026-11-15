@@ -37,6 +37,24 @@ function facts(options: Partial<Mp4Options>) {
 
 const avc = (options: SpsOptions) => ({ record: settingsBox('avcC', avcRecord(options)) });
 
+describe('video facts of MP4: the QuickTime terminator', () => {
+  const hevc = (tail: number[]) => ({
+    codec: 'hvc1',
+    record: settingsBox('hvcC', hevcRecord({})),
+    entryBoxes: [colrBox('nclx', 9, 18, 9), new Uint8Array(tail)],
+  });
+
+  it('accepts four zero bytes ending a sample entry and still reads its boxes', () => {
+    expect(facts(hevc([0, 0, 0, 0]))).toMatchObject({ codec: 'hevc', bitDepth: 10 });
+    expect(facts(hevc([0, 0, 0, 0])).colour).toEqual(facts(hevc([])).colour);
+    expect(facts(hevc([])).colour).not.toBeNull();
+  });
+
+  it('still refuses a short remainder that is not zero', () => {
+    expect(() => facts(hevc([0, 0, 1, 0]))).toThrow(/box is cut short/);
+  });
+});
+
 describe('video facts of MP4: the codec settings', () => {
   it('reads the profile, level, bit depth, chroma format and scan of H.264', () => {
     expect(facts(avc({}))).toMatchObject({

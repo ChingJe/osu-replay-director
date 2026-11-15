@@ -30,6 +30,10 @@ export function boxes(reader: VideoReader, start: number, end: number, clamp = f
     reader.part();
     if (end - at < 8) {
       if (clamp) break;
+      // QuickTime writers end some atom lists (sample descriptions, `udta`) with a 32-bit zero
+      // terminator, a size-0 atom of 4 bytes (QuickTime File Format specification). Zero bytes too
+      // few for a box header are that terminator, not a box cut short.
+      if (isZeros(reader, at, end)) break;
       throw damaged('a box is cut short');
     }
     let size = reader.u32(at);
@@ -53,6 +57,10 @@ export function boxes(reader: VideoReader, start: number, end: number, clamp = f
     at += size;
   }
   return found;
+}
+
+function isZeros(reader: VideoReader, from: number, to: number): boolean {
+  return reader.slice(from, to - from).every((byte) => byte === 0);
 }
 
 export function child(reader: VideoReader, parent: Box, type: string): Box | null {
