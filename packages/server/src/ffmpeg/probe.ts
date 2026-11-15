@@ -72,6 +72,51 @@ function framePeriodMs(line: string): number | null {
   return perSecond > 0 ? 1000 / perSecond : null;
 }
 
+/** Codecs that only ever hold pictures (a video in them is a sequence of stills, not a film). */
+const STILL_CODECS: ReadonlySet<string> = new Set([
+  'png',
+  'apng',
+  'bmp',
+  'tiff',
+  'webp',
+  'gif',
+  'jpeg2000',
+  'jpegls',
+  'jpegxl',
+  'ppm',
+  'pgm',
+  'pgmyuv',
+  'pbm',
+  'pam',
+  'sgi',
+  'targa',
+  'psd',
+  'dds',
+  'xbm',
+  'xpm',
+  'xwd',
+  'pcx',
+  'qoi',
+  'exr',
+  'hdr',
+  'sunrast',
+  'svg',
+  'heif',
+]);
+
+/**
+ * Whether the input is a picture and not a raw video stream that prints no length either: the
+ * demuxer is the image one (`image2`, `png_pipe`, ...) or the codec is one only pictures use. A raw
+ * `.h264` or `.m2v` stream has neither.
+ */
+function looksLikePicture(demuxer: string, codec: string): boolean {
+  const names = demuxer.split(',').map((name) => name.trim().toLowerCase());
+  return (
+    names.some((name) => name === 'image2' || name === 'image2pipe' || name.endsWith('_pipe')) ||
+    STILL_CODECS.has(codec.toLowerCase())
+  );
+}
+
 /** What ffmpeg's output says of the file, or the reason it gives for not reading it. */
 export function parseProbe(output: string, file: string): FfmpegProbe {
   const lines = output.split(/\r?\n/);
@@ -114,7 +159,13 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     // A still picture is a video of one frame: no length, none, or a single frame's.
     const only = videos[0];
     const size = only === undefined ? null : /,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/.exec(only.line);
-    if (only !== undefined && videos.length === 1 && sounds.length === 0 && size !== null) {
+    if (
+      only !== undefined &&
+      videos.length === 1 &&
+      sounds.length === 0 &&
+      size !== null &&
+      looksLikePicture(input[1]!, only.codec)
+    ) {
       const frame = framePeriodMs(only.line);
       if (
         durationMs === null ||

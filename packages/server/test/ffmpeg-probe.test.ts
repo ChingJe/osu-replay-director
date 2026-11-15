@@ -126,6 +126,23 @@ describe('parsing ffmpeg -i', () => {
     });
   });
 
+  it('does not take a raw video stream without a length for a picture', () => {
+    const raw = (demuxer: string, line: string) => `Input #0, ${demuxer}, from 'a.h264':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: ${line}
+`;
+    expect(
+      parseProbe(raw('h264', 'Video: h264 (High), yuv420p, 1920x1080, 25 fps, 25 tbr'), 'a.h264'),
+    ).toMatchObject({ readable: false, streams: 'h264, h264' });
+    expect(
+      parseProbe(raw('mpegvideo', 'Video: mpeg2video, yuv420p, 720x576, 25 fps'), 'a.m2v'),
+    ).toMatchObject({ readable: false });
+    // A picture the image demuxer reads is one, with whatever codec it names.
+    expect(
+      parseProbe(raw('image2', 'Video: hevc, yuv420p, 640x480, 25 tbr'), 'a.hif'),
+    ).toMatchObject({ readable: true, read: { picture: { width: 640, height: 480 } } });
+  });
+
   it('does not take a sound without a length for a picture', () => {
     const text =
       "Input #0, aac, from 'a.aac':\n  Duration: N/A\n  Stream #0:0: Audio: aac (LC), 44100 Hz, stereo, fltp\n";
