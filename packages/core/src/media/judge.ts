@@ -16,12 +16,12 @@
  * as `env.pageUnsupported` and the judgement is made again.
  */
 
-import type { LinkMode } from '../api-media.ts';
 import { IMAGE_LIMITS } from '../images/image-info.ts';
 import type { FfmpegMediaSupport } from './capabilities.ts';
 import type { MediaFacts, SoundFacts, VideoFacts } from './facts.ts';
 import type {
   ConvertQuality,
+  LinkMode,
   MediaFact,
   MediaJudgement,
   SoundChoice,

@@ -9,7 +9,7 @@
 
 import type { AssetInfo } from './api-assets.ts';
 import type { EmptyRequest, IpcError } from './api.ts';
-import type { ConvertQuality, MediaInspection, SoundChoice } from './media/inspection.ts';
+import type { ConvertQuality, LinkMode, MediaInspection, SoundChoice } from './media/inspection.ts';
 
 /** Where an import job is: waiting for its turn, copying, converting with ffmpeg, or building the index of the file. */
 export type ImportStage = 'queued' | 'copying' | 'converting' | 'indexing';
@@ -45,12 +45,6 @@ export const MEDIA_IPC_EVENTS = [
   'media.importProgress',
   'media.importDone',
 ] as const satisfies readonly (keyof MediaEvents)[];
-
-/**
- * Which files are linked by default instead of copied into the library: every one that can be, none,
- * or the ones larger than a number of bytes.
- */
-export type LinkMode = 'all' | 'never' | { readonly above: number };
 
 /**
  * What the main process needs of the user's settings to judge a file (the page keeps the settings

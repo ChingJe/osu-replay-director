@@ -329,7 +329,7 @@ describe('the judgement of a file the application cannot read', () => {
         ffmpeg: null,
         bytes: 1,
         local: true,
-        prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
+        prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
         pageUnsupported: { video: false, sounds: [] },
       }).refusal,
     ).toBe(NO_FFMPEG_TO_READ);

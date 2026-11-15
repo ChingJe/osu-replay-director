@@ -99,3 +99,9 @@ export type MediaJudgement = Omit<
   MediaInspection,
   'token' | 'name' | 'displayPath' | 'bytes' | 'freeBytes' | 'existing' | 'stillWriting'
 >;
+
+/**
+ * Which files are linked by default instead of copied into the library: every one that can be, none,
+ * or the ones larger than a number of bytes.
+ */
+export type LinkMode = 'all' | 'never' | { readonly above: number };

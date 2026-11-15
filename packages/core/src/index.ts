@@ -272,7 +272,6 @@ export type {
   ImportDone,
   ImportProgress,
   ImportStage,
-  LinkMode,
   LinkState,
   MediaChannels,
   MediaImportItem,
@@ -319,6 +318,7 @@ export type { FfmpegMediaSupport } from './media/capabilities.ts';
 export type { MediaFacts, Orientation, SoundFacts, VideoFacts } from './media/facts.ts';
 export type {
   ConvertQuality,
+  LinkMode,
   MediaFact,
   MediaInspection,
   MediaJudgement,
