@@ -190,8 +190,8 @@ describe('the files of a layout', () => {
   it('are packed by a layout preset, which cannot be saved without one of them', () => {
     const layout = withPicture();
     const assets = layoutPresetAssets({ layout }, LIBRARY)!;
-    // A layout preset packs the file's kind, name and size, not how long it plays.
-    const { durationMs: _length, ...packed } = PICTURE;
+    // A layout preset packs the file's kind, name and size, not how long it plays or when it was used.
+    const { durationMs: _length, lastUsedMs: _used, ...packed } = PICTURE;
     expect(assets).toEqual([{ ...packed, packed: true }]);
     const layoutPreset = newLayoutPreset('Mine', { layout }, '0.1.0', null, assets);
     expect(checkLayoutPreset(layoutPreset)).toBeNull();

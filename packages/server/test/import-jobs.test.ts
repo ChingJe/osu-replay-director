@@ -92,6 +92,7 @@ describe('import jobs', () => {
           name: 'clip.mp4',
           bytes: bytes.length,
           durationMs: 40,
+          lastUsedMs: expect.any(Number),
           sounds: { tracks: [], mix: false },
         },
       },

@@ -54,9 +54,13 @@ describe('sound files in the asset library', () => {
       name: 'tone.wav',
       bytes: wav.length,
       durationMs: 500,
+      lastUsedMs: expect.any(Number),
     });
     expect((await readFile(path.join(folder, `${sha256Hex(wav)}.wav`))).equals(wav)).toBe(true);
-    await expect(assets.addFile(await file('again.wav', wav), SOUNDS)).resolves.toEqual(added);
+    await expect(assets.addFile(await file('again.wav', wav), SOUNDS)).resolves.toEqual({
+      ...added,
+      lastUsedMs: expect.any(Number),
+    });
     expect((await readdir(folder)).sort()).toEqual([`${sha256Hex(wav)}.wav`, 'names.json']);
     expect(await assets.list()).toEqual([added]);
   });
