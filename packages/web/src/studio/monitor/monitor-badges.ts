@@ -33,7 +33,7 @@ export function monitorBadges(
     });
   }
   // Each playback of the replay is drawn on its own: a playfield and the HUD over it are one,
-  // a HUD slipped against it is another.
+  // a HUD clip moved alone, away from its playfield partner, is another.
   const sessions = new Set<string>();
   for (const layer of clipLayers(plan?.layers ?? [])) {
     if (layer.kind === 'play') sessions.add(layer.session);
@@ -46,7 +46,7 @@ export function monitorBadges(
     badges.push({
       id: 'layers',
       text: `${plays} REPLAYS PLAYING · ~${plays}× EXPORT WORK`,
-      tip: 'Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip slipped against it is another.',
+      tip: 'Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip moved alone, away from its partner, is another.',
     });
   }
   if (timeline.video.some((track) => track.priority !== null)) {

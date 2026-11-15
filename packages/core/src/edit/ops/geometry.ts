@@ -95,7 +95,8 @@ function fileLength(draft: Draft, clip: Readonly<AnyClip>): number | undefined {
  * Trims the `edge` of `clip` to the video time `to`: the content's in-point and the keyframes
  * follow a start edge, so the picture stays where it was. Refuses when the clip would be too
  * short or long, or a start edge would go before the start of its content. An end edge may go past
- * the end of the content: the clip then holds its last state (a picture) or is silent (a sound). The clip's neighbours are not looked at.
+ * the end of the content: the clip then holds its last state (a picture) or is silent (a sound).
+ * The clip's neighbours are not looked at.
  */
 export function trimClip(
   draft: Draft,

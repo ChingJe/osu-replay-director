@@ -2,8 +2,8 @@
  * Where a clip reads the replay: the beatmap time it shows at a video time, and the **session** it
  * reads. A session is one simulation of the play; every clip that reads the replay with the same
  * **origin** (the beatmap time the replay would be at video time 0) reads the same one, so a
- * playfield and the HUD over it cost one simulation, while a HUD slipped against the playfield is
- * a second.
+ * playfield and the HUD over it cost one simulation, while a HUD clip moved alone, away from its
+ * playfield partner, is a second.
  */
 
 import type { EditTimeline, ElementClip, PlayfieldClip } from './edit-timeline.ts';

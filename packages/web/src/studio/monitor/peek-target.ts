@@ -1,7 +1,8 @@
 /**
  * Which frame of a file the monitor shows while a clip's start or end is dragged on the time line,
- * the frame at the clip's new in point, or at its new out point. Worked out from the edit in progress against the committed time line, so that every
- * way of changing the in or out point shows it, and a drag that only moves a clip shows nothing.
+ * the frame at the clip's new in point, or at its new out point. Worked out from the edit in
+ * progress against the committed time line, so that every way of changing the in or out point
+ * shows it, and a drag that only moves a clip shows nothing.
  */
 
 import type { VideoLayout } from '@ord/core';
