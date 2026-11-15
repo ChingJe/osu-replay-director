@@ -174,6 +174,35 @@ function agree(now: Reading, slack: number): void {
   );
 }
 
+/** What the Inspector says the selected media clip shows at the playhead, ms of the file; null when it says nothing. */
+async function atPlayhead(): Promise<number | null> {
+  const row = page.locator('.studio-row--info', { hasText: 'At playhead' });
+  if ((await row.count()) === 0) return null;
+  return clock(await row.locator('.studio-row__value').innerText());
+}
+
+/** The media clip (the one that ends the video) and where it starts, ms. */
+async function mediaClip(): Promise<{ id: string; start: number }> {
+  const { timeline } = (await savedProject(page)).project;
+  const clips = timeline.video.flatMap((track) => track.clips);
+  const clip = clips.reduce((a, b) => (a.start + a.duration >= b.start + b.duration ? a : b));
+  return { id: clip.id, start: clip.start };
+}
+
+/** Whether the readings, the Inspector and the monitor all say the playhead is at `at`, past the play. */
+async function expectPlayheadAt(at: number, clipStart: number, slack: number): Promise<void> {
+  const now = await read();
+  expect(Math.abs(now.transport - at), 'transport').toBeLessThan(slack);
+  expect(Math.abs(now.preview - at), 'preview').toBeLessThan(slack);
+  expect(Math.abs(now.line - at), 'ruler line').toBeLessThan(slack + 1000);
+  expect(now.scene, 'scene label').toBe('Black (nothing here)');
+  const inspector = await atPlayhead();
+  expect(inspector, 'the Inspector shows the clip at the playhead').not.toBeNull();
+  expect(Math.abs(inspector! - (now.transport - clipStart)), 'At playhead').toBeLessThan(
+    slack + 200,
+  );
+}
+
 describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   beforeAll(async () => {
     const folder = path.join(launched.tempDir, 'clock');
@@ -280,6 +309,80 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         agree(now, 700);
       }
       expect(seen.at(-1)!.now.transport - at).toBeGreaterThan(600);
+    }
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+  });
+
+  it('keeps a click past the play while playing, with every reading, though the sound is slow to mix', async () => {
+    const clip = await mediaClip();
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await page.locator(`[data-clip="${clip.id}"]`).click();
+    await clickRuler(20_000);
+    await page.evaluate(() => {
+      window.__ordTestPreview!.slowMix(2500);
+      window.__ordTestPreview!.play();
+    });
+    try {
+      await until(read, (now) => now.playing && now.transport > 20_300, {
+        timeoutMs: 30_000,
+        intervalMs: 100,
+      });
+      const at = await clickRuler(300_000);
+      const t0 = Date.now();
+      // While the sound of the new place is made, the clock stays there, and the old sound's
+      // reports do not take it back.
+      for (let i = 0; i < 8; i++) {
+        await sleep(250);
+        const now = await read();
+        expect(now.playing, 'playing').toBe(true);
+        expect(now.transport, `after ${Date.now() - t0} ms`).toBeGreaterThanOrEqual(at - 30);
+        expect(now.transport).toBeLessThan(at + (Date.now() - t0) * 1.5 + 500);
+      }
+      await until(read, (now) => now.transport > at + 400, { timeoutMs: 30_000, intervalMs: 100 });
+    } finally {
+      await page.evaluate(() => window.__ordTestPreview!.slowMix(0));
+    }
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await sleep(300);
+    const stopped = (await read()).transport;
+    expect(stopped).toBeGreaterThan(300_000);
+    await expectPlayheadAt(stopped, clip.start, 150);
+    // Play goes on from there.
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await sleep(800);
+    const resumed = await read();
+    expect(resumed.playing).toBe(true);
+    expect(resumed.transport).toBeGreaterThanOrEqual(stopped - 30);
+    expect(resumed.transport).toBeLessThan(stopped + 4000);
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+  });
+
+  it('plays from a click past the play made while paused, though the sound is slow to mix', async () => {
+    const clip = await mediaClip();
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await clickRuler(20_000);
+    await sleep(400);
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await sleep(800);
+    await page.evaluate(() => {
+      window.__ordTestPreview!.pause();
+      window.__ordTestPreview!.slowMix(2500);
+    });
+    try {
+      const at = await clickRuler(310_000);
+      await sleep(400);
+      await expectPlayheadAt(at, clip.start, 60);
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      for (let i = 0; i < 6; i++) {
+        await sleep(250);
+        const now = await read();
+        expect(now.playing).toBe(true);
+        expect(now.transport).toBeGreaterThanOrEqual(at - 30);
+        expect(now.transport).toBeLessThan(at + 2500);
+      }
+      await until(read, (now) => now.transport > at + 400, { timeoutMs: 30_000, intervalMs: 100 });
+    } finally {
+      await page.evaluate(() => window.__ordTestPreview!.slowMix(0));
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
   });

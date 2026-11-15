@@ -196,6 +196,8 @@ declare global {
       seekFrame(index: number): void;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;
+      /** Makes every mixing of the sound take `ms` more, as a long video's sound being read does. */
+      slowMix(ms: number): void;
       /** Loses the WebGL context of the preview's canvas. */
       loseContext(): void;
       play(): void;

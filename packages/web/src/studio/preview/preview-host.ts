@@ -135,6 +135,8 @@ export class PreviewHost {
   private unsubscribeMedia: () => void = () => {};
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
   private slowedBy = 0;
+  /** Time every mixing takes more than it needs, ms: only the tests set it (`slowMix`). */
+  private mixSlowedBy = 0;
   private volumeAt = 0;
   /** The gain the output was set to last. */
   private listened = 1;
@@ -210,6 +212,11 @@ export class PreviewHost {
   /** Makes every draw take `ms` more (the end-to-end tests use it to stand in for a slow computer). */
   slowDraw(ms: number): void {
     this.slowedBy = ms;
+  }
+
+  /** Makes every mixing of the sound take `ms` more (the tests use it to stand in for a long video's sound being read). */
+  slowMix(ms: number): void {
+    this.mixSlowedBy = ms;
   }
 
   /** Loses the WebGL context of the picture (the end-to-end tests check that it is made again). */
@@ -353,6 +360,7 @@ export class PreviewHost {
         },
         mixing: {
           begin: async (ms, mode, loop) => {
+            if (this.mixSlowedBy > 0) await new Promise((r) => setTimeout(r, this.mixSlowedBy));
             await mix?.begin(ms, mode, loop);
           },
         },

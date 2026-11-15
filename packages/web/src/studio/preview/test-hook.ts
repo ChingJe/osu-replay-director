@@ -38,6 +38,7 @@ export function exposePreviewHook(
     rects: () => Object.fromEntries(host.resolvedRects),
     seekFrame: (index) => seek(index * frameMs()),
     slowDraw: (ms) => host.slowDraw(ms),
+    slowMix: (ms) => host.slowMix(ms),
     loseContext: () => host.loseContext(),
     play: () => host.play(),
     pause: () => host.pause(),
