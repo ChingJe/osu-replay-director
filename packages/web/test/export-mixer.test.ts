@@ -3,7 +3,7 @@ import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
-import { mix } from '../src/export/audio/mixer.ts';
+import { BlockMixer, mix, mixBlocks } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
 
 const OUT = 48_000;
@@ -279,6 +279,119 @@ describe('mix', () => {
     expect(Math.abs(wholeAt - cutAt)).toBeLessThanOrEqual(2);
     expect(cutAt).toBeGreaterThanOrEqual(24);
     expect(cutAt).toBeLessThanOrEqual(31);
+  });
+});
+
+describe('mixBlocks', () => {
+  /** The blocks of `mixBlocks`, kept (a test may; the export does not). */
+  async function collected(
+    mixed: MixPlan,
+    assets: MixAssets,
+  ): Promise<{ at: number; block: Pcm }[]> {
+    const got: { at: number; block: Pcm }[] = [];
+    await mixBlocks(mixed, assets, (block, at) => {
+      got.push({ at, block });
+    });
+    return got;
+  }
+
+  it('hands over the blocks that mix joins, one second each and a shorter last one', async () => {
+    const mixed = { ...busyPlan(), durationMs: 5500 };
+    const whole = await mix(mixed, ASSETS);
+    const got = await collected(mixed, ASSETS);
+    expect(got.map((entry) => entry.at)).toEqual([0, 1, 2, 3, 4, 5].map((s) => s * OUT));
+    expect(got.map((entry) => entry.block.channels[0]!.length)).toEqual([
+      OUT,
+      OUT,
+      OUT,
+      OUT,
+      OUT,
+      OUT / 2,
+    ]);
+    for (const c of [0, 1]) {
+      const joined = new Float32Array(whole.channels[c]!.length);
+      for (const { at, block } of got) joined.set(block.channels[c]!, at);
+      expect(sameBits(joined, whole.channels[c]!)).toBe(true);
+    }
+  });
+
+  it('keeps nothing of the mix: every block is its own arrays, and the plan is read as it goes', async () => {
+    const mixed = busyPlan();
+    const seen = new Set<ArrayBufferLike>();
+    await mixBlocks(mixed, ASSETS, (block) => {
+      for (const channel of block.channels) {
+        expect(channel.length).toBeLessThanOrEqual(OUT);
+        expect(seen.has(channel.buffer)).toBe(false);
+        seen.add(channel.buffer);
+      }
+    });
+    expect(seen.size).toBe(2 * Math.ceil(mixed.durationMs / 1000));
+  });
+
+  it('waits for a handler that is asynchronous before it mixes the next block', async () => {
+    const order: string[] = [];
+    await mixBlocks(plan({ durationMs: 2500 }), ASSETS, async (_block, at) => {
+      order.push(`start ${at}`);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push(`end ${at}`);
+    });
+    expect(order).toEqual([
+      'start 0',
+      'end 0',
+      `start ${OUT}`,
+      `end ${OUT}`,
+      `start ${2 * OUT}`,
+      `end ${2 * OUT}`,
+    ]);
+  });
+
+  it('asks for the sound of each block before it, by the block’s video times', async () => {
+    const asked: [number, number][] = [];
+    const assets: MixAssets = {
+      ...ASSETS,
+      prepare: async (from, to) => {
+        asked.push([from, to]);
+      },
+    };
+    await mixBlocks(plan({ durationMs: 2500 }), assets, () => {});
+    expect(asked).toEqual([
+      [0, 1000],
+      [1000, 2000],
+      [2000, 3000],
+    ]);
+  });
+
+  it('reports progress and aborts as mix does, and for a mix of no length', async () => {
+    const progress: number[] = [];
+    await mixBlocks(busyPlan(), ASSETS, () => {}, { onProgress: (f) => progress.push(f) });
+    expect(progress).toHaveLength(6);
+    expect(progress.at(-1)).toBe(1);
+    const empty: number[] = [];
+    await mixBlocks(plan({ durationMs: 0 }), ASSETS, () => {}, {
+      onProgress: (f) => empty.push(f),
+    });
+    expect(empty).toEqual([1]);
+    const controller = new AbortController();
+    const reason = new Error('stop');
+    await expect(
+      mixBlocks(busyPlan(), ASSETS, () => controller.abort(reason), { signal: controller.signal }),
+    ).rejects.toBe(reason);
+  });
+
+  it('can be paused between blocks and go on, to the same bits', async () => {
+    const mixed = busyPlan();
+    const whole = await mix(mixed, ASSETS);
+    const mixer = new BlockMixer(mixed, ASSETS);
+    const left = new Float32Array(mixer.length);
+    const take = (block: Pcm, at: number): void => left.set(block.channels[0]!, at);
+    await mixer.run(take, { until: 2 * OUT });
+    expect(mixer.position).toBe(2 * OUT);
+    await mixer.run(take, { until: 2 * OUT + 1 });
+    // The block that crosses the frame is mixed whole.
+    expect(mixer.position).toBe(3 * OUT);
+    await mixer.run(take);
+    expect(mixer.position).toBe(mixer.length);
+    expect(sameBits(left, whole.channels[0]!)).toBe(true);
   });
 });
 

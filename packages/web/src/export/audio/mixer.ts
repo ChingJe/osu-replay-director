@@ -12,8 +12,8 @@
  * - No limiter and no clipping: values may exceed ±1 until normalisation (`loudness.ts`) scales
  *   the mix; the encoders clamp after that.
  *
- * Long songs: a 10-minute video is about 230 MB of float PCM; the mixer works in blocks of one
- * second and reports progress after each.
+ * Long mixes: `mixBlocks` works in blocks of one second and holds only the block under way;
+ * `mix` joins them for short mixes. Progress is reported after each block.
  */
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
@@ -43,34 +43,88 @@ export interface MixOptions {
   signal?: AbortSignal;
 }
 
-/** Mixes `plan` into 48 kHz stereo. */
+/** Takes a block of the mix: its frames start at frame `at` of the mix. */
+export type BlockHandler = (block: Pcm, at: number) => void | Promise<void>;
+
+/**
+ * A mix rendered a block (one second) at a time, which can be paused between blocks: `run` mixes
+ * up to a frame and a later `run` goes on from there. The memory held is the renderer's, not the
+ * mix.
+ */
+export class BlockMixer {
+  readonly #renderer: MixRenderer;
+  readonly #assets: MixAssets;
+
+  constructor(plan: MixPlan, assets: MixAssets) {
+    this.#renderer = new MixRenderer(plan, assets);
+    this.#assets = assets;
+  }
+
+  /** The length of the mix, in frames. */
+  get length(): number {
+    return this.#renderer.length;
+  }
+
+  /** The frame the next block starts at. */
+  get position(): number {
+    return this.#renderer.position;
+  }
+
+  /**
+   * Mixes blocks and hands each to `onBlock` (awaited before the next is mixed) while the
+   * position is below `until` (a frame; the whole mix by default). The block that crosses `until`
+   * is mixed whole. Progress is the position over the mix's length.
+   */
+  async run(onBlock: BlockHandler, options: MixOptions & { until?: number } = {}): Promise<void> {
+    const { onProgress, signal, until = Number.POSITIVE_INFINITY } = options;
+    const renderer = this.#renderer;
+    signal?.throwIfAborted();
+    while (renderer.position < renderer.length && renderer.position < until) {
+      const at = renderer.position;
+      await this.#assets.prepare?.(
+        (at * 1000) / EXPORT_SAMPLE_RATE,
+        ((at + BLOCK_FRAMES) * 1000) / EXPORT_SAMPLE_RATE,
+      );
+      signal?.throwIfAborted();
+      const block = renderer.render(BLOCK_FRAMES);
+      await onBlock({ sampleRate: EXPORT_SAMPLE_RATE, channels: block }, at);
+      onProgress?.(renderer.position / renderer.length);
+      // Let the page breathe (and an abort arrive) between blocks.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      signal?.throwIfAborted();
+    }
+    if (renderer.length === 0) onProgress?.(1);
+  }
+}
+
+/**
+ * Mixes `plan` as 48 kHz stereo blocks of one second (the last is shorter), handing each to
+ * `onBlock` as it is made: no more than a block of the mix is held, however long it is. The
+ * blocks are those `mix` joins.
+ */
+export async function mixBlocks(
+  plan: MixPlan,
+  assets: MixAssets,
+  onBlock: BlockHandler,
+  options: MixOptions = {},
+): Promise<void> {
+  await new BlockMixer(plan, assets).run(onBlock, options);
+}
+
+/** Mixes `plan` into 48 kHz stereo, whole: for short mixes and tests (`mixBlocks` holds no more than a block). */
 export async function mix(
   plan: MixPlan,
   assets: MixAssets,
   options: MixOptions = {},
 ): Promise<Pcm> {
-  const { onProgress, signal } = options;
-  signal?.throwIfAborted();
-  const renderer = new MixRenderer(plan, assets);
+  const mixer = new BlockMixer(plan, assets);
   const channels = Array.from(
     { length: EXPORT_AUDIO_CHANNELS },
-    () => new Float32Array(renderer.length),
+    () => new Float32Array(mixer.length),
   );
-  while (renderer.position < renderer.length) {
-    const at = renderer.position;
-    await assets.prepare?.(
-      (at * 1000) / EXPORT_SAMPLE_RATE,
-      ((at + BLOCK_FRAMES) * 1000) / EXPORT_SAMPLE_RATE,
-    );
-    signal?.throwIfAborted();
-    const block = renderer.render(BLOCK_FRAMES);
-    channels[0]!.set(block[0], at);
-    channels[1]!.set(block[1], at);
-    onProgress?.(renderer.position / renderer.length);
-    // Let the page breathe (and an abort arrive) between blocks.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    signal?.throwIfAborted();
-  }
-  if (renderer.length === 0) onProgress?.(1);
+  await mixer.run((block, at) => {
+    channels[0]!.set(block.channels[0]!, at);
+    channels[1]!.set(block.channels[1]!, at);
+  }, options);
   return { sampleRate: EXPORT_SAMPLE_RATE, channels };
 }
