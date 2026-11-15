@@ -108,6 +108,8 @@ export class Studio {
   private frame = 0;
   /** When the inspector was last drawn for the playhead moving (`performance.now`). */
   private panelDrawn = 0;
+  /** Whether the monitor header last said how far an exact frame is. */
+  private exactShown = false;
 
   constructor(config: StudioConfig) {
     this.config = config;
@@ -310,7 +312,12 @@ export class Studio {
     this.place();
     // The panel reads values at the playhead: drawn again as it moves, a few times a second.
     const now = performance.now();
-    if (now - this.panelDrawn > PANEL_INTERVAL_MS) {
+    // The readout of an exact frame going on or done is not held back by the interval: a stale
+    // "Exact frame… 96 %" would stay up for a moment after the frame is there.
+    const exactShown = this.preview.exactProgress !== null;
+    const exactChanged = exactShown !== this.exactShown;
+    this.exactShown = exactShown;
+    if (exactChanged || now - this.panelDrawn > PANEL_INTERVAL_MS) {
       this.panelDrawn = now;
       this.inspector.update();
       this.updateMarks();

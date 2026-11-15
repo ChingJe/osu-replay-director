@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { invoke, screenshotDir } from './launch.ts';
+import { invoke, screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -102,7 +102,8 @@ describe('the preview of a long project, paused', () => {
     // A move backward first, so that the next frame is worked out from the start of the play.
     await exactFrame(onFrameGrid(start + 1_000_000));
     await exactFrame(onFrameGrid(start + 100_000));
-    expect(await progressText()).toBe('');
+    // The readout goes with the work (at the next animation frame after the frame is exact).
+    await until(progressText, (text) => text === '', { timeoutMs: 2000, intervalMs: 50 });
     await page.evaluate(() => {
       const w = window as unknown as { __input: number[] };
       w.__input = [];
