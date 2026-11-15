@@ -14,7 +14,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -28,6 +28,12 @@ const shot = async (name: string): Promise<void> => {
 };
 const head = (id: string) => page.locator(`[data-group-head="${id}"]`);
 const clipNode = (id: string) => page.locator(`[data-clip="${id}"]`);
+/** The transport's clock text (`m:ss.t / m:ss.t`) as the ms of its first time. */
+function timeOf(text: string): number {
+  const match = /(\d+):(\d\d)\.(\d+)/.exec(text);
+  if (match === null) throw new Error(`Not a time: ${text}`);
+  return (Number(match[1]) * 60 + Number(match[2])) * 1000 + Number(`0.${match[3]}`) * 1000;
+}
 const press = { position: { x: 110, y: 10 } } as const;
 
 const groupTracks = (timeline: EditTimeline, id: string) =>
@@ -223,6 +229,46 @@ describe('a group row', () => {
     await expect
       .poll(() => attr('[data-row="track"][data-group-of="skin-hud"]', 'data-group-on'))
       .toBe('false');
+  });
+
+  it('treats the empty part of its row as empty space: it moves the playhead and clears the selection, and is not marked', async () => {
+    const time = page.locator('[data-player="time"]');
+    const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+    // The skin group is expanded here, the widgets one is collapsed: both rows are checked.
+    for (const group of ['skin-hud', 'widgets']) {
+      // Something selected first (this scrolls), then the row's boxes are measured.
+      await clipNode('gameplay-audio-1').scrollIntoViewIfNeeded();
+      await clipNode('gameplay-audio-1').click();
+      await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
+      const lane = page.locator(`[data-lane-group="${group}"]`);
+      await lane.scrollIntoViewIfNeeded();
+      const laneBox = (await lane.boundingBox())!;
+      const spanBox = (await lane.locator('.tl-gspan').first().boundingBox())!;
+      // The bigger gap beside the block has no member clip under it.
+      const left = spanBox.x - laneBox.x;
+      const right = laneBox.x + laneBox.width - (spanBox.x + spanBox.width);
+      expect(Math.max(left, right), `a gap in the ${group} row`).toBeGreaterThan(60);
+      const x = left >= right ? laneBox.x + left / 2 : spanBox.x + spanBox.width + right / 2;
+      const y = laneBox.y + laneBox.height / 2;
+      // The pointer on the block: the row is marked.
+      await page.mouse.move(spanBox.x + spanBox.width / 2, y);
+      await expect
+        .poll(() => attr(`[data-row="group"][data-id="${group}"]`, 'data-group-on'))
+        .toBe('true');
+      // The pointer on the empty part: not marked, and a click there is a click on empty space.
+      await page.mouse.move(x, y);
+      await expect
+        .poll(() => attr(`[data-row="group"][data-id="${group}"]`, 'data-group-on'))
+        .toBe('false');
+      const ruler = await rulerBox(page);
+      await page.mouse.click(x, y);
+      await expect.poll(selectedClips, `selection after a click in the ${group} row`).toEqual([]);
+      const at = (x - ruler.x) / px;
+      await expect
+        .poll(async () => Math.abs(timeOf(await time.innerText()) - at), `the playhead at ${at}`)
+        .toBeLessThan(40);
+      await page.mouse.move(5, 5);
+    }
   });
 
   it('drags all its clips from the row, its block following them while they move', async () => {

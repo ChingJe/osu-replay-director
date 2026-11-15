@@ -227,8 +227,12 @@ export class StudioTimeline {
     this.grid.addEventListener(
       'pointerover',
       (event) => {
-        const row = (event.target as HTMLElement).closest<HTMLElement>('.tl-row');
-        this.setHotGroup(row?.dataset.row === 'group' ? (row.dataset.id ?? null) : null);
+        const target = event.target as HTMLElement;
+        const row = target.closest<HTMLElement>('.tl-row');
+        // The group is marked where a press selects it: its header and its summary bar. The
+        // empty part of its row is empty space, where a press moves the playhead.
+        const selects = target.closest('.tl-gspan, [data-group-head]') !== null;
+        this.setHotGroup(row?.dataset.row === 'group' && selects ? (row.dataset.id ?? null) : null);
       },
       { signal: this.cleanup.signal },
     );

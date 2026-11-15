@@ -141,12 +141,7 @@ export class PointerRouter {
     }
     const groupSpan = target.closest<HTMLElement>('.tl-gspan');
     if (groupSpan) {
-      this.groupDown(event, groupSpan.dataset.groupSpan!, true);
-      return;
-    }
-    const groupLane = target.closest<HTMLElement>('.tl-lane--group');
-    if (groupLane) {
-      this.groupDown(event, groupLane.dataset.laneGroup!, false);
+      this.groupDown(event, groupSpan.dataset.groupSpan!);
       return;
     }
     const transitionNode = target.closest<HTMLElement>('.tl-transition');
@@ -319,11 +314,11 @@ export class PointerRouter {
    * takes them out); from then on it is a selection like any other. On the row's block it also
    * cuts them (razor) or drags them all, as a selection of those clips is dragged.
    */
-  private groupDown(event: PointerEvent, group: string, onSpan: boolean): void {
+  private groupDown(event: PointerEvent, group: string): void {
     const { state, pointer } = this.host;
     const additive = event.ctrlKey || event.metaKey;
     selectGroupClips(state, group, additive);
-    if (!onSpan || additive) return;
+    if (additive) return;
     const clips = [...state.selected.clips];
     if (clips.length === 0) return;
     if (this.host.razor()) {
