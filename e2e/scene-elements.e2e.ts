@@ -183,6 +183,14 @@ async function showScene(clip: string, name: string): Promise<void> {
   await previewIsExact();
 }
 
+/** Puts the playhead into the gameplay with a click on the ruler (a clip selected shows nothing by itself). */
+async function backToGameplay(): Promise<void> {
+  const ruler = await rulerBox(page);
+  const scale = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
+  await page.mouse.click(ruler.x + 15_000 * scale, ruler.y + ruler.height / 2);
+  await page.waitForSelector(`${MONITOR}:not([data-scene])`);
+}
+
 /** Waits until the preview's picture is exactly the video's frame at the playhead. */
 async function previewIsExact(): Promise<void> {
   await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
@@ -482,9 +490,8 @@ describeWithFfmpeg('the elements of the scenes', () => {
   });
 
   it('are drawn over the scenes in the preview of the whole video', async () => {
-    // The gameplay again, nothing selected, then the whole video from its start: the player card.
-    await page.keyboard.press('Escape');
-    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
+    // The gameplay again, then the whole video from its start: the player card.
+    await backToGameplay();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyP');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === true);
@@ -495,13 +502,8 @@ describeWithFfmpeg('the elements of the scenes', () => {
     // Esc pauses it where it is.
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().playing === false);
-    // The playhead back into the gameplay, where the next tests expect it: a click on the ruler.
-    const ruler = await rulerBox(page);
-    const scale = Number(
-      await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
-    );
-    await page.mouse.click(ruler.x + 15_000 * scale, ruler.y + ruler.height / 2);
-    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
+    // The playhead back into the gameplay, where the next tests expect it.
+    await backToGameplay();
     expect(launched.consoleErrors).toEqual([]);
   });
 
@@ -648,9 +650,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
 
 describe('the tokens of the text in the gameplay', () => {
   it('write the date, the skin, the status and the page, as the thumbnail does', async () => {
-    // Back to the gameplay (Esc drops the scene's clip with the selection).
-    await page.keyboard.press('Escape');
-    await page.waitForSelector(`${MONITOR}:not([data-scene])`);
+    await backToGameplay();
     const id = await addText('{date} · {skin} · {status} · {beatmap_url}', 360, 980);
     await setField('transform-width', 1200);
     await waitForElement(id, (element) => element.rect?.width === 1200);
