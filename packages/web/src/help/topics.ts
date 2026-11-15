@@ -368,7 +368,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'track',
       'link',
       'source in',
-      'slip',
       'trim',
       'peek',
       'drop',
