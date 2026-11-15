@@ -114,7 +114,7 @@ describe('media handlers', () => {
     ).rejects.toBeInstanceOf(OrdError);
   });
 
-  it('inspects the files of a drop one by one, and tells those it cannot read on their own', async () => {
+  it('inspects the files of a drop, and tells those it cannot read on their own', async () => {
     const { handlers, mediaFiles, offered } = setup();
     mediaFiles.inspect.mockImplementation(async (file: string, token: string) => {
       if (file.endsWith('folder')) throw new OrdError('NOT_FOUND', 'A folder is not media.');
@@ -138,6 +138,24 @@ describe('media handlers', () => {
     await expect(
       handlers['media.inspect']({ tokens: [dropped[0]!.token], prefs: PREFS }),
     ).resolves.toHaveLength(1);
+  });
+
+  it('inspects at most four dropped files at a time and answers in the order dropped', async () => {
+    const { handlers, mediaFiles } = setup();
+    let running = 0;
+    let most = 0;
+    mediaFiles.inspect.mockImplementation(async (file: string, token: string) => {
+      running++;
+      most = Math.max(most, running);
+      // The first file is the slowest, so that an answer in the order finished would differ.
+      await new Promise((resolve) => setTimeout(resolve, file.endsWith('f0.dat') ? 30 : 5));
+      running--;
+      return inspection(token, file);
+    });
+    const paths = Array.from({ length: 12 }, (_, index) => `/drop/f${index}.dat`);
+    const dropped = await handlers['media.dropFiles']({ paths, prefs: PREFS });
+    expect(most).toBe(4);
+    expect(dropped.map((entry) => entry.name)).toEqual(paths);
   });
 
   it('cancels a job and asks for the state of files', async () => {

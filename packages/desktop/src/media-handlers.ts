@@ -26,6 +26,9 @@ export interface MediaHandlerContext {
 /** Most files offered to relink linked files to (a folder of recordings that moved); older tokens are forgotten. */
 const MAX_OFFERED_RELINKS = 1024;
 
+/** How many dropped files are inspected at the same time (each may be looked at by ffmpeg, which can take seconds). */
+const DROP_INSPECT_CONCURRENCY = 4;
+
 /** The extensions of the files "Add file…" lists: what the application reads or converts. */
 export const MEDIA_EXTENSIONS: readonly string[] = [
   ...['mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'ts', 'm2ts', 'mts', 'flv', 'wmv', 'mxf'],
@@ -71,21 +74,28 @@ export function createMediaHandlers(
       return found;
     },
     'media.dropFiles': async ({ paths, prefs }) => {
-      const found = [];
-      for (const file of paths) {
-        if (!isLocalPath(file)) {
-          found.push(refusedInspection(file, prefs, NETWORK_SHARE_MESSAGE));
-          continue;
+      // Several files are looked at at once (each may wait for ffmpeg), the answers in the order dropped.
+      const found = new Array<Awaited<ReturnType<MediaService['inspect']>>>(paths.length);
+      let next = 0;
+      const worker = async (): Promise<void> => {
+        while (next < paths.length) {
+          const index = next++;
+          const file = paths[index]!;
+          if (!isLocalPath(file)) {
+            found[index] = refusedInspection(file, prefs, NETWORK_SHARE_MESSAGE);
+            continue;
+          }
+          const token = offered.offer(file);
+          try {
+            found[index] = await context.mediaFiles.inspect(file, token, prefs);
+          } catch (error) {
+            // A folder or a file that cannot be read is told on its own; the others are still inspected.
+            if (!(error instanceof OrdError)) throw error;
+            found[index] = refusedInspection(file, prefs, error.message);
+          }
         }
-        const token = offered.offer(file);
-        try {
-          found.push(await context.mediaFiles.inspect(file, token, prefs));
-        } catch (error) {
-          // A folder or a file that cannot be read is told on its own; the others are still inspected.
-          if (!(error instanceof OrdError)) throw error;
-          found.push(refusedInspection(file, prefs, error.message));
-        }
-      }
+      };
+      await Promise.all(Array.from({ length: DROP_INSPECT_CONCURRENCY }, worker));
       return found;
     },
     'media.inspect': async ({ tokens, prefs }) => {
