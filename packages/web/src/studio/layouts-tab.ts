@@ -56,7 +56,8 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import { removeUnusedAssets } from '../project/asset-keep.ts';
+import { removeUnusedAssets, unusedAssets } from '../project/asset-keep.ts';
+import { confirmUnused } from './media-library/library-confirm.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -630,8 +631,12 @@ export class LayoutsTab {
       await call('layoutPresets.delete', { id: stored.id });
       await this.config.layoutPresets.refresh();
       this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
-      // The pictures only it used go with it: those of no other layout preset, project or job.
-      await removeUnusedAssets();
+      // The pictures only it used go with it: those of no other layout preset, project or job,
+      // listed to the user before they are removed.
+      const unused = await unusedAssets();
+      if (unused.length > 0 && (await confirmUnused(unused))) {
+        await removeUnusedAssets(unused.map((file) => file.sha256));
+      }
     } catch (error) {
       this.fail(error);
     }
