@@ -126,6 +126,9 @@ export class LibraryPanel {
   /** Draws it again for the state as it is (not while a name is being typed). */
   update(): void {
     if (this.body.querySelector('input:focus') !== null) return;
+    // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
+    const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');
+    const foldId = folding && this.body.contains(folding) ? folding.dataset.binFold : undefined;
     this.tabs.replaceChildren(
       ...TABS.map(({ value, label }) => {
         const button = el('button', {
@@ -147,6 +150,9 @@ export class LibraryPanel {
     else if (this.tab === 'transitions')
       this.body.replaceChildren(...transitionsTab(this.config.bins));
     else this.body.replaceChildren(...this.media.render());
+    if (foldId !== undefined) {
+      this.body.querySelector<HTMLElement>(`[data-bin-fold="${CSS.escape(foldId)}"]`)?.focus();
+    }
   }
 
   /** Puts `item` on the timeline where the rules put it (a button pressed); says why if it cannot. */

@@ -13,6 +13,7 @@ let launched: LaunchedApp;
 let page: Page;
 
 const head = (id: string): string => `.studio-lib [data-bin="${id}"]`;
+const fold = (id: string): string => `.studio-lib [data-bin-fold="${id}"]`;
 const body = (id: string): string => `.studio-lib [data-bin-body="${id}"]`;
 
 async function open(): Promise<void> {
@@ -100,7 +101,7 @@ describe('the library panel', () => {
     expect(await page.isVisible(body('media-project'))).toBe(true);
     await page.click(head('media-project'));
     expect(await page.isVisible(body('media-project'))).toBe(false);
-    expect(await page.getAttribute(head('media-project'), 'aria-expanded')).toBe('false');
+    expect(await page.getAttribute(fold('media-project'), 'aria-expanded')).toBe('false');
     await page.click(head('media-project'));
     expect(await page.isVisible(body('media-project'))).toBe(true);
     // A button in the head does not fold it.
@@ -108,6 +109,29 @@ describe('the library panel', () => {
     await page.keyboard.press('Escape');
     expect(await page.isVisible(body('media-imported'))).toBe(true);
     await page.keyboard.press('Escape');
+  });
+
+  it('folds with the keyboard from a real button, and keeps the focus when the panel is drawn again', async () => {
+    await show('media');
+    expect(await page.locator(fold('media-project')).evaluate((node) => node.tagName)).toBe(
+      'BUTTON',
+    );
+    await page.focus(fold('media-project'));
+    await page.keyboard.press('Enter');
+    expect(await page.isVisible(body('media-project'))).toBe(false);
+    await page.keyboard.press('Space');
+    expect(await page.isVisible(body('media-project'))).toBe(true);
+    // Every action is a sibling of the fold button, not inside it.
+    expect(await page.locator(`${fold('media-imported')} button`).count()).toBe(0);
+    // The panel is drawn again (the tab is shown again): the focus is on the same fold button.
+    await page.focus(fold('media-project'));
+    await page.evaluate(() => {
+      const tab = document.querySelector<HTMLElement>('.studio-lib [data-tab="media"]')!;
+      tab.click();
+    });
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-bin-fold') ?? null),
+    ).toBe('media-project');
   });
 
   it('keeps what was folded after the app is started again', async () => {

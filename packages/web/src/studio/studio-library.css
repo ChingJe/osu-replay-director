@@ -22,12 +22,25 @@
 .studio-bin__head:hover {
   background: var(--color-surface-3);
 }
-.studio-bin__head > .icon {
+.studio-bin__fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-bin__fold > .icon {
   flex: none;
   color: var(--color-text-3);
   transition: transform 0.12s;
 }
-.studio-bin__head[aria-expanded='false'] > .icon {
+.studio-bin__fold[aria-expanded='false'] > .icon {
   transform: rotate(-90deg);
 }
 .studio-bin__name {

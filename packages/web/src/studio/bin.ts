@@ -34,19 +34,18 @@ function onControl(target: EventTarget | null, head: HTMLElement): boolean {
   return control !== null && control !== head;
 }
 
-/** The head and the body of a section: put them one after the other in the panel. */
+/**
+ * The head and the body of a section: put them one after the other in the panel. The fold control
+ * is a real button (the triangle and the name) beside the section's own buttons, not around them;
+ * a press on the empty part of the head folds it too.
+ */
 export function bin(state: BinState, spec: BinSpec, rows: readonly HTMLElement[]): HTMLElement[] {
   const open = state.isOpen(spec.id);
-  const head = el(
-    'div',
+  const fold = el(
+    'button',
     {
-      class: 'studio-bin__head',
-      attrs: {
-        role: 'button',
-        tabindex: '0',
-        'aria-expanded': String(open),
-        'data-bin': spec.id,
-      },
+      class: 'studio-bin__fold',
+      attrs: { type: 'button', 'aria-expanded': String(open), 'data-bin-fold': spec.id },
     },
     [
       icon('chevron-down', 'sm'),
@@ -54,11 +53,14 @@ export function bin(state: BinState, spec: BinSpec, rows: readonly HTMLElement[]
       ...(spec.count === undefined
         ? []
         : [el('span', { class: 'studio-bin__count', text: String(spec.count) })]),
-      el('span', { class: 'studio-bin__spacer' }),
-      ...(spec.actions ?? []),
-      ...(spec.help === undefined ? [] : [helpButton(spec.help)]),
     ],
   );
+  const head = el('div', { class: 'studio-bin__head', attrs: { 'data-bin': spec.id } }, [
+    fold,
+    el('span', { class: 'studio-bin__spacer' }),
+    ...(spec.actions ?? []),
+    ...(spec.help === undefined ? [] : [helpButton(spec.help)]),
+  ]);
   const body = el('div', { class: 'studio-bin__body', attrs: { 'data-bin-body': spec.id } }, [
     ...rows,
   ]);
@@ -66,16 +68,19 @@ export function bin(state: BinState, spec: BinSpec, rows: readonly HTMLElement[]
   const toggle = (): void => {
     const next = body.hasAttribute('hidden');
     body.toggleAttribute('hidden', !next);
-    head.setAttribute('aria-expanded', String(next));
+    fold.setAttribute('aria-expanded', String(next));
     state.setOpen(spec.id, next);
   };
+  fold.addEventListener('click', toggle);
+  // Space is the studio's play key, which acts on a focused button too: the fold button keeps it.
+  fold.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle();
+  });
   head.addEventListener('click', (event) => {
     if (!onControl(event.target, head)) toggle();
-  });
-  head.addEventListener('keydown', (event) => {
-    if (event.target !== head || (event.key !== 'Enter' && event.key !== ' ')) return;
-    event.preventDefault();
-    toggle();
   });
   return [head, body];
 }
