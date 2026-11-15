@@ -1,9 +1,15 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FfmpegInfo } from '@ord/core';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
-import { factsFromRead, parseProbe, probeWithFfmpeg } from '../src/ffmpeg/probe.ts';
+import { factsFromRead, parseProbe, probeArguments, probeWithFfmpeg } from '../src/ffmpeg/probe.ts';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
-import { NO_FFMPEG_TO_READ, readableFacts } from '../src/media/readable-facts.ts';
+import {
+  NOT_MEDIA,
+  NOT_MEDIA_EXTENSIONS,
+  NO_FFMPEG_TO_READ,
+  readableFacts,
+} from '../src/media/readable-facts.ts';
 import { judgeMedia } from '@ord/core';
 import type { MediaFacts } from '@ord/core';
 
@@ -85,12 +91,43 @@ describe('parsing ffmpeg -i', () => {
       readable: false,
       reason: 'Invalid data found when processing input',
       started: true,
+      streams: null,
     });
   });
 
-  it('does not take a file with streams but no length for readable', () => {
+  it('does not take a file with streams but no length for readable, and says what it found', () => {
     const text = READS.replace('Duration: 00:00:12.50', 'Duration: N/A');
-    expect(parseProbe(text, FILE).readable).toBe(false);
+    expect(parseProbe(text, FILE)).toMatchObject({
+      readable: false,
+      streams: 'mov, hevc, aac',
+    });
+  });
+
+  it('reads a still picture, which has no length or one frame, as a picture to convert', () => {
+    const still = (duration: string, line: string) => `Input #0, tiff_pipe, from 'a.tif':
+  Duration: ${duration}, bitrate: N/A
+  Stream #0:0: ${line}
+`;
+    const tiff = 'Video: tiff, rgb24, 640x480, 25 tbr, 25 tbn';
+    for (const duration of ['N/A', '00:00:00.00', '00:00:00.04']) {
+      expect(parseProbe(still(duration, tiff), 'a.tif')).toMatchObject({
+        readable: true,
+        read: { picture: { codec: 'tiff', width: 640, height: 480 }, durationMs: null },
+      });
+    }
+    // Two seconds is a video, and a frame's length with no frame rate to say so is not trusted.
+    expect(parseProbe(still('00:00:02.00', tiff), 'a.tif')).toMatchObject({
+      readable: true,
+      read: { picture: null, durationMs: 2000 },
+    });
+    expect(
+      parseProbe(still('00:00:00.04', 'Video: tiff, rgb24, 640x480'), 'a.tif'),
+    ).toMatchObject({ readable: true, read: { picture: null, durationMs: 40 } });
+  });
+
+  it('does not take a sound without a length for a picture', () => {
+    const text = 'Input #0, aac, from \'a.aac\':\n  Duration: N/A\n  Stream #0:0: Audio: aac (LC), 44100 Hz, stereo, fltp\n';
+    expect(parseProbe(text, 'a.aac')).toMatchObject({ readable: false, streams: 'aac, aac' });
   });
 });
 
@@ -102,7 +139,22 @@ describe('asking ffmpeg to read a file', () => {
       return { code: 1, stdout: '', stderr: READS };
     };
     await probeWithFfmpeg(found(), FILE, spy);
-    expect(seen).toEqual(['/usr/bin/ffmpeg', '-hide_banner', '-nostdin', '-i', FILE]);
+    expect(seen).toEqual([
+      '/usr/bin/ffmpeg',
+      ...['-hide_banner', '-nostdin', '-protocol_whitelist', 'file'],
+      ...['-i', path.resolve(FILE)],
+    ]);
+  });
+
+  it('only allows the file protocol and puts the path after -i as an absolute path', () => {
+    const args = probeArguments('-evil.mp4');
+    const whitelist = args.indexOf('-protocol_whitelist');
+    expect(args[whitelist + 1]).toBe('file');
+    expect(whitelist).toBeLessThan(args.indexOf('-i'));
+    // A name that starts with a dash is made absolute, so it is neither an option nor standard input.
+    expect(args[args.indexOf('-i') + 1]).toBe(path.resolve('-evil.mp4'));
+    expect(path.isAbsolute(args.at(-1)!)).toBe(true);
+    expect(probeArguments('-').at(-1)).not.toBe('-');
   });
 
   it('says so when there is no ffmpeg or it cannot start', async () => {
@@ -170,6 +222,64 @@ describe('the judgement of a file the application cannot read', () => {
     );
   });
 
+  it('keeps the wording of a file that is not media when ffmpeg finds nothing in it', async () => {
+    const text = `${FILE}: Invalid data found when processing input\n`;
+    const facts = await readableFacts(unknownFacts(), '/files/notes.dat', found(), {
+      run: run(text),
+    });
+    const refusal = judge(facts).refusal;
+    expect(refusal).toBe(NOT_MEDIA);
+    expect(refusal).not.toMatch(/damaged/);
+  });
+
+  it('does not run ffmpeg for a file whose extension is not a media one, and keeps the wording', async () => {
+    const never: RunProgram = async () => {
+      throw new Error('ffmpeg must not run');
+    };
+    for (const name of ['a.txt', 'a.PDF', 'a.zip', 'a.exe', 'a.osr', 'a.osz', 'a.osk', 'a.olz']) {
+      const facts = await readableFacts(unknownFacts(), `/x/${name}`, found(), { run: never });
+      expect(judge(facts).refusal).toBe(NOT_MEDIA);
+    }
+    // The list is short and holds no media format.
+    expect(NOT_MEDIA_EXTENSIONS.has('.mp4')).toBe(false);
+    expect(NOT_MEDIA_EXTENSIONS.size).toBeLessThan(50);
+  });
+
+  it('still asks ffmpeg about a recognised-looking file with an unknown extension', async () => {
+    const facts = await readableFacts(unknownFacts(), '/x/clip.dat', found(), { run: run(READS) });
+    expect(facts.kind).toBe('other');
+  });
+
+  it('keeps "damaged" for a recognised kind of media that ffmpeg cannot read either', async () => {
+    const facts = await readableFacts(damagedMov(), FILE, found(), { run: run(BROKEN) });
+    expect(judge(facts).refusal).toMatch(/damaged or incomplete/);
+  });
+
+  it('routes a still picture only ffmpeg reads to the picture conversion', async () => {
+    const tiff = `Input #0, tiff_pipe, from 'a.tif':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Video: tiff, rgb24, 640x480, 25 tbr, 25 tbn
+`;
+    const facts = await readableFacts(unknownFacts(), '/x/a.tif', found(), { run: run(tiff) });
+    expect(facts).toMatchObject({
+      kind: 'image',
+      problem: null,
+      image: { format: 'tiff', width: 640, height: 480, sequence: false },
+    });
+    const judged = judge(facts);
+    expect(judged.outcome).toBe('convert');
+    expect(judged.refusal).toBeNull();
+  });
+
+  it('refuses streams without a length that are not a picture as unsupported, never as damaged', async () => {
+    const text = READS.replace('Duration: 00:00:12.50', 'Duration: N/A');
+    const facts = await readableFacts(damagedMov(), FILE, found(), { run: run(text) });
+    const refusal = judge(facts).refusal;
+    expect(refusal).toBe('This kind of file is not supported (ffmpeg sees mov, hevc, aac).');
+    expect(refusal).not.toMatch(/damaged/);
+    expect(refusal).not.toContain(FILE);
+  });
+
   it('says the file cannot be read here, not that it is damaged, when there is no ffmpeg', async () => {
     const facts = await readableFacts(damagedMov(), FILE, found(null));
     expect(
@@ -198,6 +308,7 @@ describe('the judgement of a file the application cannot read', () => {
         format: 'x',
         durationMs: 5,
         hasVideo: false,
+        picture: null,
         sounds: [{ codec: 'opus', channels: null, sampleRate: null }],
       }).sounds,
     ).toHaveLength(1);

@@ -3,33 +3,58 @@
  * detail it does not know, or does not know the format). `ffmpeg -hide_banner -i <file>` prints
  * what it finds (the format, the length, each stream) and then complains that it has no output;
  * the exit code says nothing, the text does. A file counts as read when ffmpeg finds a picture or
- * a sound stream and a length.
+ * a sound stream and a length, or a single still picture (which has no length).
  *
  * What a file ffmpeg reads is then converted like any other format the application does not read
  * itself: only conversion has to understand it, and ffmpeg does.
  */
 
+import path from 'node:path';
 import type { FfmpegInfo, MediaFacts, SoundFacts } from '@ord/core';
 import { withoutPaths } from './encoder.ts';
 import { runProgram } from './detect.ts';
 import type { RunProgram } from './detect.ts';
 
-/** How long ffmpeg may take to look at a file, ms (reading a header is quick; a stuck disk is not waited for). */
-const PROBE_TIMEOUT_MS = 30_000;
+/**
+ * How long ffmpeg may take to look at a file, ms. Reading a header takes well under a second; the
+ * time allowed is for a first run held up by a virus scan or a slow disk, and it is short because
+ * a folder of files that are not media is looked at one after another.
+ */
+export const PROBE_TIMEOUT_MS = 10_000;
+
+/** A picture of ffmpeg's: it reads a still image as a video stream of one frame. */
+export interface FfmpegPicture {
+  codec: string;
+  width: number;
+  height: number;
+}
 
 /** What ffmpeg found in a file it reads. */
 export interface FfmpegRead {
   /** The first name ffmpeg gives the format (`mov`, `avi`, `matroska`). */
   format: string;
-  durationMs: number;
+  /** Null when the file does not say (`Duration: N/A`, as a still picture does not). */
+  durationMs: number | null;
   hasVideo: boolean;
+  /** Set when the file is a single still picture (a stream of one frame and no sound); it is converted to a PNG. */
+  picture: FfmpegPicture | null;
   /** The sound streams, in order. */
   sounds: readonly { codec: string; channels: number | null; sampleRate: number | null }[];
 }
 
 /** ffmpeg's answer for a file: what it read, or why it could not (a short line of its own). */
 export type FfmpegProbe =
-  { readable: true; read: FfmpegRead } | { readable: false; reason: string; started: boolean };
+  | { readable: true; read: FfmpegRead }
+  | {
+      readable: false;
+      reason: string;
+      started: boolean;
+      /**
+       * What ffmpeg found when it found streams but nothing the application can convert (a format
+       * and its codecs, such as `mpegts, h264`); null when it found no stream.
+       */
+      streams: string | null;
+    };
 
 const CHANNELS: Readonly<Record<string, number>> = { mono: 1, stereo: 2, '5.1': 6, '7.1': 8 };
 
@@ -38,6 +63,13 @@ function channelsOf(text: string): number | null {
   if (named !== null) return CHANNELS[named[1]!] ?? null;
   const counted = /,\s*(\d+) channels/.exec(text);
   return counted === null ? null : Number(counted[1]);
+}
+
+/** The length of one frame of the video stream in `line`, ms; null when it does not say. */
+function framePeriodMs(line: string): number | null {
+  const rate = /,\s*(\d+(?:\.\d+)?)\s*(?:fps|tbr)\b/.exec(line);
+  const perSecond = rate === null ? 0 : Number(rate[1]);
+  return perSecond > 0 ? 1000 / perSecond : null;
 }
 
 /** What ffmpeg's output says of the file, or the reason it gives for not reading it. */
@@ -50,6 +82,7 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     lines.find((line) => /^\s*Duration:/.test(line)) ?? '',
   );
   let hasVideo = false;
+  const videos: { codec: string; line: string }[] = [];
   const sounds: FfmpegRead['sounds'][number][] = [];
   for (const line of lines) {
     const stream = /^\s*Stream #0:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio): (\S+)(.*)$/.exec(
@@ -58,7 +91,10 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     if (stream === null) continue;
     if (stream[1] === 'Video') {
       // A cover picture of a sound file is not a video.
-      if (!/\(attached pic\)/.test(line)) hasVideo = true;
+      if (!/\(attached pic\)/.test(line)) {
+        hasVideo = true;
+        videos.push({ codec: stream[2]!.replace(/,$/, ''), line });
+      }
     } else {
       sounds.push({
         codec: stream[2]!.replace(/,$/, ''),
@@ -67,21 +103,43 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
       });
     }
   }
-  if (input !== null && duration !== null && (hasVideo || sounds.length > 0)) {
-    const durationMs = Math.round(
-      (Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])) * 1000,
-    );
-    if (durationMs > 0) {
-      return {
-        readable: true,
-        read: {
-          format: input[1]!.split(',')[0]!.trim().toLowerCase(),
-          durationMs,
-          hasVideo,
-          sounds,
-        },
-      };
+  if (input !== null && (hasVideo || sounds.length > 0)) {
+    const format = input[1]!.split(',')[0]!.trim().toLowerCase();
+    const durationMs =
+      duration === null
+        ? null
+        : Math.round(
+            (Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3])) * 1000,
+          );
+    // A still picture is a video of one frame: no length, none, or a single frame's.
+    const only = videos[0];
+    const size = only === undefined ? null : /,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/.exec(only.line);
+    if (only !== undefined && videos.length === 1 && sounds.length === 0 && size !== null) {
+      const frame = framePeriodMs(only.line);
+      if (durationMs === null || durationMs === 0 || (frame !== null && durationMs <= frame * 1.5)) {
+        return {
+          readable: true,
+          read: {
+            format,
+            durationMs: null,
+            hasVideo: true,
+            picture: { codec: only.codec, width: Number(size[1]), height: Number(size[2]) },
+            sounds: [],
+          },
+        };
+      }
     }
+    if (durationMs !== null && durationMs > 0) {
+      return { readable: true, read: { format, durationMs, hasVideo, picture: null, sounds } };
+    }
+    // Streams without a length that are not one picture: not damaged, but not something to convert.
+    const codecs = [...videos.map((video) => video.codec), ...sounds.map((sound) => sound.codec)];
+    return {
+      readable: false,
+      reason: 'It has no length.',
+      started: true,
+      streams: `${format}, ${codecs.join(', ')}`,
+    };
   }
   // The reason is the last line ffmpeg printed about the file (`<file>: Invalid data found ...`).
   const reasons = lines
@@ -89,7 +147,20 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     .filter((line) => line !== '' && !line.startsWith('At least one output'));
   const last = reasons.at(-1) ?? 'It found nothing it can read in it.';
   const reason = withoutPaths(last, [file]).replace(/^<path>:\s*/, '');
-  return { readable: false, reason, started: true };
+  return { readable: false, reason, started: true, streams: null };
+}
+
+/**
+ * The arguments that make ffmpeg only look at `file`. Only the `file` protocol is allowed, so that
+ * a crafted playlist or concat list inside the file cannot make ffmpeg open other paths through
+ * `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name starting
+ * with `-` is never read as an option or as `-` (standard input).
+ */
+export function probeArguments(file: string): string[] {
+  return [
+    ...['-hide_banner', '-nostdin', '-protocol_whitelist', 'file'],
+    ...['-i', path.resolve(file)],
+  ];
 }
 
 /** Asks `ffmpeg` to read `file`. */
@@ -99,17 +170,18 @@ export async function probeWithFfmpeg(
   run: RunProgram = runProgram,
 ): Promise<FfmpegProbe> {
   if (!ffmpeg.found || ffmpeg.path === null) {
-    return { readable: false, reason: 'There is no ffmpeg.', started: false };
+    return { readable: false, reason: 'There is no ffmpeg.', started: false, streams: null };
   }
   try {
-    const { code, stderr } = await run(ffmpeg.path, ['-hide_banner', '-nostdin', '-i', file], {
+    const { code, stderr } = await run(ffmpeg.path, probeArguments(file), {
       timeoutMs: PROBE_TIMEOUT_MS,
     });
-    if (code === null)
-      return { readable: false, reason: 'It took too long to read.', started: true };
+    if (code === null) {
+      return { readable: false, reason: 'It took too long to read.', started: true, streams: null };
+    }
     return parseProbe(stderr, file);
   } catch {
-    return { readable: false, reason: 'ffmpeg could not be started.', started: false };
+    return { readable: false, reason: 'ffmpeg could not be started.', started: false, streams: null };
   }
 }
 
@@ -128,6 +200,26 @@ export function factsFromRead(read: FfmpegRead): MediaFacts {
     language: null,
     encrypted: false,
   }));
+  if (read.picture !== null) {
+    // A single picture is converted to a PNG like the pictures the application does not read itself.
+    return {
+      kind: 'image',
+      container: read.format,
+      fragmented: false,
+      durationMs: null,
+      video: null,
+      sounds: [],
+      image: {
+        format: read.picture.codec,
+        width: read.picture.width,
+        height: read.picture.height,
+        frames: 1,
+        sequence: false,
+        colour: null,
+      },
+      problem: null,
+    };
+  }
   return {
     // With a picture it is converted like the formats only recognised by their first bytes; one
     // that is only sound is converted to a sound file.

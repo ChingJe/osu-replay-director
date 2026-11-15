@@ -570,7 +570,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
       blockedBy = 'noEncoder';
     } else if (
       image !== null &&
-      !['png', 'jpeg', 'webp', 'gif', 'avif'].includes(image.format) &&
+      image.format === 'heif' &&
       !env.ffmpeg.media.heic
     ) {
       outcome = 'blocked';

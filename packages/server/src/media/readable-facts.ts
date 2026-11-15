@@ -5,10 +5,16 @@
  *
  * - ffmpeg reads it: its facts stand in, and the file is converted like any format the application
  *   does not read itself.
- * - ffmpeg cannot read it either: the file may be damaged or incomplete, and says why.
+ * - ffmpeg cannot read it either: a file the application recognised as media may be damaged or
+ *   incomplete, and says why; a file it did not recognise is not a media file at all.
+ * - ffmpeg finds streams but nothing it can convert (no length, not a single picture): the kind
+ *   of file is not supported, which is not a damaged file.
+ * - the file is clearly not media (text, documents, archives, programs, the application's own
+ *   files): ffmpeg is not asked.
  * - there is no ffmpeg: nothing is known; the file may be fine, and the user is told how to find out.
  */
 
+import path from 'node:path';
 import type { FfmpegInfo, MediaFacts } from '@ord/core';
 import { runProgram } from '../ffmpeg/detect.ts';
 import type { RunProgram } from '../ffmpeg/detect.ts';
@@ -17,6 +23,19 @@ import { factsFromRead, probeWithFfmpeg } from '../ffmpeg/probe.ts';
 /** Said for a file the application cannot read when there is no ffmpeg to ask. */
 export const NO_FFMPEG_TO_READ =
   'This file cannot be read here (it may not be damaged). Install ffmpeg to try converting it.';
+
+/** Said for a file that is not media, with ffmpeg's answer or without asking it. */
+export const NOT_MEDIA = 'This is not a video, sound or picture file that can be read.';
+
+/** Extensions of files that are not media: ffmpeg is not run on them, since it would only take time to say so. */
+export const NOT_MEDIA_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...['.txt', '.md', '.json', '.xml', '.csv', '.log', '.ini', '.cfg', '.html', '.htm'],
+  ...['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.rtf'],
+  ...['.zip', '.rar', '.7z', '.tar', '.gz', '.bz2', '.xz'],
+  ...['.exe', '.dll', '.msi', '.bat', '.cmd', '.sh', '.app', '.dmg', '.iso'],
+  // The application's own files and the osu! ones.
+  ...['.osr', '.osz', '.osk', '.olz', '.osu', '.osb', '.db'],
+]);
 
 export interface ReadableFactsOptions {
   /** Where a failure of the application's own reader is noted, with its detail (the log). */
@@ -41,6 +60,9 @@ export async function readableFacts(
   options: ReadableFactsOptions = {},
 ): Promise<MediaFacts> {
   if (!needsFfmpegRead(facts)) return facts;
+  if (facts.kind === 'unknown' && NOT_MEDIA_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+    return { ...facts, problem: NOT_MEDIA };
+  }
   const failure = `The reader of this application could not read ${file}: ${facts.problem ?? 'the format is not known'}.`;
   const probe = await probeWithFfmpeg(ffmpeg, file, options.run ?? runProgram);
   if (probe.readable) {
@@ -51,7 +73,16 @@ export async function readableFacts(
     options.warn?.(`${failure} There is no ffmpeg to try.`);
     return { ...facts, problem: NO_FFMPEG_TO_READ };
   }
+  if (probe.streams !== null) {
+    options.warn?.(`${failure} ffmpeg finds streams it cannot convert (${probe.streams}).`);
+    return {
+      ...facts,
+      problem: `This kind of file is not supported (ffmpeg sees ${probe.streams}).`,
+    };
+  }
   options.warn?.(`${failure} ffmpeg cannot read it either: ${probe.reason}`);
+  // A file nothing recognised is not media; "damaged" is only for what looked like media.
+  if (facts.kind === 'unknown') return { ...facts, problem: NOT_MEDIA };
   return {
     ...facts,
     problem: `The file may be damaged or incomplete (ffmpeg says: ${probe.reason.replace(/[.\s]+$/, '')}).`,
