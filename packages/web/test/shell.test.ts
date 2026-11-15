@@ -321,6 +321,23 @@ describe('remembered choices', () => {
   });
 });
 
+describe('the studio layout prefs, the folded sections', () => {
+  const closed = (closedBins: unknown): readonly string[] =>
+    parseStudioLayout({ closedBins }).closedBins;
+
+  it('keep each id once, in order, and drop what is not a string', () => {
+    expect(closed(['a', 'b', 'a', 7, null, {}, 'c'])).toEqual(['a', 'b', 'c']);
+    expect(closed('media-project')).toEqual([]);
+    expect(closed(undefined)).toEqual([]);
+  });
+
+  it('keep at most 40 ids, each at most 40 characters long', () => {
+    const many = Array.from({ length: 60 }, (_, index) => `bin-${index}`);
+    expect(closed(many)).toEqual(many.slice(0, 40));
+    expect(closed(['x'.repeat(40), 'x'.repeat(41)])).toEqual(['x'.repeat(40)]);
+  });
+});
+
 describe('the studio layout prefs', () => {
   it('keep valid shares and the compact flag, and default what is not valid', () => {
     expect(

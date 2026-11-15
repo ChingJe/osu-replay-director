@@ -184,6 +184,21 @@ describe('the checks of the media requests', () => {
     expect(isValidRequest('media.dropFiles', { ...drop, extra: 1 })).toBe(false);
   });
 
+  it('takes a link mode of all, never or a whole number of bytes, and nothing else', () => {
+    const pick = (linkMode: unknown) =>
+      isValidRequest('dialog.pickMedia', { multiple: false, prefs: { ...PREFS, linkMode } });
+    expect(pick('all')).toBe(true);
+    expect(pick('never')).toBe(true);
+    expect(pick({ above: 0 })).toBe(true);
+    expect(pick({ above: Number.NaN })).toBe(false);
+    expect(pick({ above: -1 })).toBe(false);
+    expect(pick({ above: 1.5 })).toBe(false);
+    expect(pick({ above: Infinity })).toBe(false);
+    expect(pick({ above: 1, extra: 1 })).toBe(false);
+    expect(pick({})).toBe(false);
+    expect(pick('sometimes')).toBe(false);
+  });
+
   const item = {
     token: TOKEN,
     store: 'copy',
