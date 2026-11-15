@@ -51,6 +51,15 @@ export function endItemDrag(): void {
   active = null;
 }
 
+/** Tells this window's drags apart (also from a drag of another window); needs no secure context. */
+const WINDOW_PART = Math.random().toString(36).slice(2, 10);
+let dragCount = 0;
+
+function nextDragId(): string {
+  dragCount += 1;
+  return `${WINDOW_PART}-${dragCount}`;
+}
+
 /**
  * Starts the drag of `item` from the node whose `dragstart` event is `event`. `looking` is the
  * reading of the file of a Media row, whose answer is kept for the marks.
@@ -60,7 +69,7 @@ export function startItemDrag(
   item: LibraryItem,
   looking: Promise<LookedFiles | string> | null,
 ): void {
-  const drag: ItemDrag = { id: crypto.randomUUID(), item, looked: null };
+  const drag: ItemDrag = { id: nextDragId(), item, looked: null };
   // A drag that began before and never ended is replaced.
   active = drag;
   event.dataTransfer?.setData(`${ITEM_DRAG_TYPE}${drag.id}`, item.kind);
