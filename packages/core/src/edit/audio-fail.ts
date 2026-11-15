@@ -44,7 +44,9 @@ export function collectFailJoins(ctx: Context): void {
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'gameplayAudio') continue;
       if (clip.part === 'play') {
-        ctx.playEnds.push(clip.start + (clip.outPoint - clip.inPoint) / rate);
+        // A play lengthened past the replay's end is silent there: the sound ends with the replay.
+        const out = Math.min(clip.outPoint, ctx.timeline.playExtent.end);
+        ctx.playEnds.push(clip.start + (Math.max(clip.inPoint, out) - clip.inPoint) / rate);
         continue;
       }
       const style = failStyle(ctx, clip);

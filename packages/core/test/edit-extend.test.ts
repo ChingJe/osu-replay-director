@@ -11,8 +11,8 @@ import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import { videoFrameAt } from '../src/media/video-info.ts';
-import { audioTrack, element, facts, FACTS, media, timeline, videoTrack } from './edit-fixtures.ts';
-import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { audioTrack, element, facts, fail, FACTS, media, timeline, videoTrack } from './edit-fixtures.ts';
+import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { CTX, LAYOUT, ok } from './edit-ops-fixtures.ts';
 import { input, layersAt, ofKind, PICTURE } from './edit-plan-fixtures.ts';
 
@@ -82,6 +82,23 @@ describe('a play lengthened past the replay’s end', () => {
     expect(sound!.at).toBe(0);
     expect(sound!.duration).toBe(11_000);
     expect(levelAt(sound!.level, 10_000)).toBe(1);
+  });
+
+  it('lets a freeze failure carry the sound on from the replay’s end, as for an unextended play', () => {
+    const failed = (outPoint: number): ReturnType<typeof schedule> => {
+      const value = playTimeline([[0, outPoint]], 1, { playExtent: { start: 0, end: 5000 } });
+      value.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
+      value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+      value.links.push(link('f', 'fs'));
+      return schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
+    };
+    for (const outPoint of [5000, 6000]) {
+      const planned = failed(outPoint);
+      const effect = planned.gameplay.find((entry) => entry.kind === 'fail')!;
+      // No fade in: the failure sound is the play's sound going on.
+      expect(levelAt(effect.level, 5000)).toBe(1);
+      expect(planned.gameplay.find((entry) => entry.kind !== 'fail')!.duration).toBe(5000);
+    }
   });
 
   it('keeps the part past the end when the play is fitted to another extent', () => {
