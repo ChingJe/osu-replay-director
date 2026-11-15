@@ -171,7 +171,7 @@ describe('channelAllowed', () => {
       'dialog.pickFolder',
       'dialog.pickAsset',
       'assets.removeUnused',
-      'assets.unusedSize',
+      'assets.unused',
       'assets.usage',
       'assets.trash',
       'shell.openFolder',

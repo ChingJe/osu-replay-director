@@ -189,7 +189,7 @@ export const REFUSED_WHILE_MOVING = [
   'assets.list',
   'dialog.pickAsset',
   'assets.removeUnused',
-  'assets.unusedSize',
+  'assets.unused',
   'assets.trash',
   // Files being brought into the library are written to it.
   'media.import',

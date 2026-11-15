@@ -32,8 +32,12 @@ export const ASSET_VALIDATORS: {
 } = {
   'assets.list': isEmptyRequest,
   'dialog.pickAsset': (value) => hasExactKeys(value, ['types']) && isAssetTypes(value.types),
-  'assets.removeUnused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
-  'assets.unusedSize': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
-  'assets.usage': (value) => hasExactKeys(value, ['sha256']) && isOptionalHashes(value.sha256),
+  'assets.removeUnused': (value) =>
+    hasExactKeys(value, ['keep', 'only']) && isHashes(value.keep) && isOptionalHashes(value.only),
+  'assets.unused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
+  'assets.usage': (value) =>
+    hasExactKeys(value, ['sha256', 'places']) &&
+    isOptionalHashes(value.sha256) &&
+    typeof value.places === 'boolean',
   'assets.trash': (value) => hasExactKeys(value, ['sha256']) && isSha256(value.sha256),
 };

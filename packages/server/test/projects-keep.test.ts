@@ -61,9 +61,9 @@ async function setup() {
 describe('removing the files nothing uses', () => {
   it('removes a file no project names, and keeps one that a project names', async () => {
     const { projects, assets } = await setup();
-    expect(await assets.unusedSize([])).toMatchObject({ files: 1 });
+    expect(await assets.unusedFiles([])).toHaveLength(1);
     await projects.save(ID_A, META, { layout: { picture: TINY_PNG_SHA256 } }, true);
-    expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.unusedFiles([])).toEqual([]);
     expect(await assets.removeUnused([])).toBe(0);
     // Whatever the shape that names it, and in any project.
     await projects.save(ID_A, META, { other: 1 }, false);
@@ -84,7 +84,7 @@ describe('removing the files nothing uses', () => {
     const old = path.join(folder, `${'0'.repeat(32)}.json`);
     const text = `{"format":"x","version":1,"key":"auto:${'b'.repeat(32)}","project":{"picture":"${TINY_PNG_SHA256}"}}\n`;
     await writeFile(old, text);
-    expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.unusedFiles([])).toEqual([]);
     expect(await assets.removeUnused([])).toBe(0);
     expect(await readFile(old, 'utf-8')).toBe(text);
     // Without it the file would be unused.
@@ -110,7 +110,7 @@ describe('removing the files nothing uses', () => {
     await chmod(file, 0o000);
     try {
       await expect(assets.removeUnused([])).rejects.toThrow();
-      await expect(assets.unusedSize([])).rejects.toThrow();
+      await expect(assets.unusedFiles([])).rejects.toThrow();
     } finally {
       await chmod(file, 0o644);
     }

@@ -18,6 +18,7 @@ import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';
 import { ProjectTransfer } from './transfer.ts';
+import { usesOf } from './uses.ts';
 import type { ProjectTransferOptions } from './transfer.ts';
 
 export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
@@ -115,6 +116,12 @@ export class ProjectService {
       uses.push({ id: summary.id, name, title, hashes: await this.#store.hashesOf(summary.id) });
     }
     return uses;
+  }
+
+  /** Where in the project `id` the file `sha256` is used, in words (none when it cannot be read). */
+  async placesOf(id: string, sha256: string): Promise<string[]> {
+    const stored = await this.#store.get(checkedId(id), true);
+    return stored.status === 'ok' ? usesOf(stored.project, sha256) : [];
   }
 
   /**

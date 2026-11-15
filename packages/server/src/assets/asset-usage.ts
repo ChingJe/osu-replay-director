@@ -17,6 +17,8 @@ export interface AssetUsageSources {
   unreadable(): Promise<readonly ReadonlySet<string>[]>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
+  /** Where in the project or layout preset `id` the file `sha256` is used (reads its file). */
+  places(kind: 'project' | 'layoutPreset', id: string, sha256: string): Promise<string[]>;
 }
 
 /**
@@ -26,6 +28,7 @@ export interface AssetUsageSources {
 export async function assetUsage(
   sources: AssetUsageSources,
   requested: readonly string[] | null,
+  withPlaces = false,
 ): Promise<AssetUsage[]> {
   const [projects, layoutPresets, unreadable] = await Promise.all([
     sources.projects(),
@@ -40,15 +43,38 @@ export async function assetUsage(
       ...jobs.flat(),
     ]),
   ];
-  return files.map((sha256) => ({
-    sha256,
-    projects: projects
-      .filter((project) => project.hashes.has(sha256))
-      .map(({ id, name, title }) => ({ id, name, title })),
-    layoutPresets: layoutPresets
-      .filter((preset) => preset.hashes.has(sha256))
-      .map(({ id, name }) => ({ id, name })),
-    queuedJobs: jobs.filter((hashes) => hashes.includes(sha256)).length,
-    unreadable: unreadable.filter((hashes) => hashes.has(sha256)).length,
-  }));
+  const placesOf = async <T extends { id: string }>(
+    kind: 'project' | 'layoutPreset',
+    users: T[],
+    sha256: string,
+  ): Promise<(T & { places?: string[] })[]> =>
+    withPlaces
+      ? Promise.all(
+          users.map(async (user) => ({
+            ...user,
+            places: await sources.places(kind, user.id, sha256),
+          })),
+        )
+      : users;
+  return Promise.all(
+    files.map(async (sha256) => ({
+      sha256,
+      projects: await placesOf(
+        'project',
+        projects
+          .filter((project) => project.hashes.has(sha256))
+          .map(({ id, name, title }) => ({ id, name, title })),
+        sha256,
+      ),
+      layoutPresets: await placesOf(
+        'layoutPreset',
+        layoutPresets
+          .filter((preset) => preset.hashes.has(sha256))
+          .map(({ id, name }) => ({ id, name })),
+        sha256,
+      ),
+      queuedJobs: jobs.filter((hashes) => hashes.includes(sha256)).length,
+      unreadable: unreadable.filter((hashes) => hashes.has(sha256)).length,
+    })),
+  );
 }

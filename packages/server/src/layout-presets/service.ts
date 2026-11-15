@@ -31,6 +31,7 @@ import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
+import { usesOf } from '../projects/uses.ts';
 import { LayoutPresetStore } from './store.ts';
 
 export interface LayoutPresetServiceOptions {
@@ -123,6 +124,12 @@ export class LayoutPresetService {
       uses.push({ id, name: layoutPreset.manifest.name, hashes: await this.#store.hashesOf(id) });
     }
     return uses;
+  }
+
+  /** Where in the layout preset `id` the file `sha256` is used, in words (none when it is gone). */
+  async placesOf(id: string, sha256: string): Promise<string[]> {
+    const found = await this.#store.get(id).catch(() => null);
+    return found === null ? [] : usesOf(found.layoutPreset, sha256);
   }
 
   /** Saves `layoutPreset` under `id` (a new layout preset when null); every file it packs must be here. */

@@ -73,6 +73,8 @@ async function sources() {
       ...(await layoutPresets.unreadableUses()),
     ],
     queuedJobs: () => jobs,
+    places: (kind, id, hash) =>
+      kind === 'project' ? projects.placesOf(id, hash) : layoutPresets.placesOf(id, hash),
   };
   return { projects, layoutPresets, read };
 }
@@ -104,6 +106,32 @@ describe('assetUsage', () => {
     const [usage] = await assetUsage(read, [HASH]);
     expect(usage!.layoutPresets.map((preset) => preset.name)).toEqual(['Look with a logo']);
     expect(usage!.projects).toEqual([]);
+  });
+
+  it('tells where in each project the file is used only when asked to', async () => {
+    const { projects, read } = await sources();
+    await projects.save(
+      'aaaaaaaaaaaa',
+      { ...META, name: 'Cut' },
+      { layout: { elements: [{ name: 'My logo', source: { sha256: HASH } }] } },
+      true,
+    );
+    await projects.save('bbbbbbbbbbbb', { ...META, name: 'Plain' }, { media: [HASH] }, true);
+    const [without] = await assetUsage(read, [HASH]);
+    expect(without!.projects.every((project) => !('places' in project))).toBe(true);
+    const [asked] = await assetUsage(read, [HASH], true);
+    const places = Object.fromEntries(
+      asked!.projects.map((project) => [project.name, project.places]),
+    );
+    expect(places).toEqual({ Cut: ['My logo'], Plain: ['The project'] });
+  });
+
+  it('tells where in a layout preset the file is used', async () => {
+    const { layoutPresets, read } = await sources();
+    await layoutPresets.save(null, layoutPresetWithAsset());
+    const [usage] = await assetUsage(read, [HASH], true);
+    expect(usage!.layoutPresets).toHaveLength(1);
+    expect(usage!.layoutPresets[0]!.places!.length).toBeGreaterThan(0);
   });
 
   it('counts the unfinished jobs of the queue that list the file', async () => {

@@ -126,6 +126,7 @@ describe('the asset library', () => {
       type: 'png',
       name: 'My logo.png',
       bytes: png.length,
+      lastUsedMs: expect.any(Number),
       durationMs: null,
     });
     expect(new Uint8Array(await readFile(path.join(folder, `${sha256}.png`)))).toEqual(png);
@@ -165,7 +166,8 @@ describe('the asset library', () => {
     const assets = library();
     const first = await assets.addFile(await file('a.gif', gif), PICTURES);
     const again = await assets.addFile(await file('b.gif', gif), PICTURES);
-    expect(again).toEqual(first);
+    // Added again, it counts as used just now: only that differs.
+    expect({ ...again, lastUsedMs: 0 }).toEqual({ ...first, lastUsedMs: 0 });
     expect(first).toMatchObject({ type: 'gif', name: 'a.gif' });
     expect((await assets.list()).length).toBe(1);
   });
@@ -212,6 +214,7 @@ describe('the asset library', () => {
       type: 'mp4',
       name: 'clip.mp4',
       bytes: mp4.length,
+      lastUsedMs: expect.any(Number),
       durationMs: 40,
     });
     expect(new Uint8Array(await readFile(path.join(folder, `${sha256Hex(mp4)}.mp4`)))).toEqual(mp4);
@@ -219,7 +222,10 @@ describe('the asset library', () => {
     await expect(assets.addFile(await file('other.mp4', webm), VIDEOS)).resolves.toMatchObject({
       type: 'webm',
     });
-    await expect(assets.addFile(await file('again.mp4', mp4), VIDEOS)).resolves.toEqual(added);
+    await expect(assets.addFile(await file('again.mp4', mp4), VIDEOS)).resolves.toEqual({
+      ...added,
+      lastUsedMs: expect.any(Number),
+    });
     expect((await readdir(folder)).sort()).toEqual(
       [`${sha256Hex(mp4)}.mp4`, `${sha256Hex(webm)}.webm`, 'names.json'].sort(),
     );
@@ -385,6 +391,48 @@ describe('the asset library', () => {
     expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 
+  it('removes only the unused files the user was shown when asked to', async () => {
+    const assets = library();
+    const add = async (n: number) =>
+      (await assets.addFile(await file(`${n}.png`, solidPng(1, n, [n, 0, 0, 255])), PICTURES))
+        .sha256;
+    const [shown, later, used] = [await add(1), await add(2), await add(3)];
+    inUse = [used];
+    const listed = await assets.unusedFiles([]);
+    expect(listed.map((entry) => entry.sha256).sort()).toEqual([shown, later].sort());
+    // A file that came into use since the list was made stays, though the user named it.
+    inUse = [used, shown];
+    expect(await assets.removeUnused([], [shown, later, used])).toBe(1);
+    expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual([shown, used].sort());
+    // A file not in the list is not removed, however unused it is.
+    inUse = [];
+    expect(await assets.removeUnused([], [shown])).toBe(1);
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([used]);
+  });
+
+  it('tells when each file was last added or put to use', async () => {
+    const assets = library();
+    const added = await assets.addFile(
+      await file('a.png', solidPng(1, 1, [1, 0, 0, 255])),
+      PICTURES,
+    );
+    const past = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+    await utimes(
+      path.join(
+        folder,
+        (await readdir(folder)).find((name) => name.endsWith('.png'))!,
+      ),
+      past,
+      past,
+    );
+    expect((await assets.list())[0]!.lastUsedMs).toBe(Math.floor(past.getTime()));
+    // Taken by a project or layout preset: it counts as used just now.
+    expect(await assets.files.claim(added, added.bytes)).toBe(true);
+    expect((await assets.list())[0]!.lastUsedMs).toBeGreaterThan(
+      past.getTime() + 24 * 60 * 60 * 1000,
+    );
+  });
+
   it('removes only the files nothing uses: kept by the caller, a layout preset or the queue', async () => {
     const assets = library();
     const add = async (n: number) =>
@@ -394,10 +442,12 @@ describe('the asset library', () => {
     inUse = [inPreset];
     // What would be removed is told first, by the same rule.
     const size = (await assets.list()).find((asset) => asset.sha256 === unused)!.bytes;
-    expect(await assets.unusedSize([kept])).toEqual({ files: 1, bytes: size });
-    expect(await assets.unusedSize([kept, unused])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.unusedFiles([kept])).toEqual([
+      { sha256: unused, name: '3.png', bytes: size, linked: false },
+    ]);
+    expect(await assets.unusedFiles([kept, unused])).toEqual([]);
     expect(await assets.removeUnused([kept])).toBe(1);
-    expect(await assets.unusedSize([kept])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.unusedFiles([kept])).toEqual([]);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [kept, inPreset].sort(),
     );
@@ -421,7 +471,7 @@ describe('the asset library', () => {
     const png = await file('a.png', solidPng(1, 1, [9, 9, 9, 255]));
     const { sha256 } = await assets.addFile(png, PICTURES);
     later = 9 * MINUTE;
-    expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
+    expect(await assets.unusedFiles([])).toEqual([]);
     expect(await assets.removeUnused([])).toBe(0);
     // Added again long after: it counts as just added.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);

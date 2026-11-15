@@ -229,10 +229,13 @@ export class AssetLibrary {
       const asset = assetOfName(entry);
       if (asset === null || copies.has(asset.sha256)) continue;
       let bytes: number;
+      let lastUsedMs: number;
       try {
         const info = await stat(path.join(folder, entry));
         if (!info.isFile()) continue;
         bytes = info.size;
+        // `claim` sets the modification time whenever a project or layout preset takes the file.
+        lastUsedMs = Math.floor(info.mtimeMs);
       } catch {
         continue;
       }
@@ -241,6 +244,7 @@ export class AssetLibrary {
         ...asset,
         name: names[asset.sha256] ?? entry,
         bytes,
+        lastUsedMs,
         durationMs: await this.#lengthOf(asset),
         ...(record === undefined
           ? {}
@@ -256,6 +260,7 @@ export class AssetLibrary {
         type: link.type,
         name: link.name,
         bytes: link.bytes,
+        lastUsedMs: Date.parse(link.linkedAt) || 0,
         durationMs: link.durationMs,
         linked: true,
         ...(link.copy === null ? {} : { copied: true as const }),
@@ -414,6 +419,7 @@ export class AssetLibrary {
       ...asset,
       name: (await this.#readNames())[asset.sha256] ?? name,
       bytes,
+      lastUsedMs: Math.floor((await stat(this.files.file(asset))).mtimeMs),
       durationMs: await this.#lengthOf(asset),
     };
   }
@@ -462,12 +468,16 @@ export class AssetLibrary {
   /**
    * Removes every file of the folder that neither `keep` nor the library's layout presets nor the export
    * queue use, nor was added or used in the last minutes (see the module's notes), and the
-   * temporary files a crash left behind; how many files were removed.
+   * temporary files a crash left behind; how many files were removed. With `only`, just the
+   * files of it (what the user was shown); a file of it that is in use now stays.
    */
-  removeUnused(keep: Iterable<string>): Promise<number> {
+  removeUnused(keep: Iterable<string>, only: readonly string[] | null = null): Promise<number> {
     return this.exclusive(async () => {
       const now = this.#now();
-      const unused = await this.#unused(keep, now);
+      const chosen = only === null ? null : new Set(only);
+      const unused = (await this.#unused(keep, now)).filter(
+        (asset) => chosen === null || chosen.has(asset.sha256),
+      );
       await this.#removeStaleTemporaries(now);
       const gone: string[] = [];
       for (const asset of unused) {
@@ -578,18 +588,21 @@ export class AssetLibrary {
   }
 
   /**
-   * How many files {@link removeUnused} would remove now with `keep`, and their bytes (without
-   * the temporary files it removes too).
+   * The files {@link removeUnused} would remove now with `keep` (without the temporary files it
+   * removes too), with what removing each frees.
    */
-  unusedSize(keep: Iterable<string>): Promise<{ files: number; bytes: number }> {
-    return this.exclusive(async () => {
-      const unused = await this.#unused(keep, this.#now());
-      // Forgetting a linked file frees nothing: the library holds none of its bytes.
-      return {
-        files: unused.length,
-        bytes: unused.reduce((sum, asset) => sum + (asset.linked === true ? 0 : asset.bytes), 0),
-      };
-    });
+  unusedFiles(
+    keep: Iterable<string>,
+  ): Promise<{ sha256: string; name: string; bytes: number; linked: boolean }[]> {
+    return this.exclusive(async () =>
+      (await this.#unused(keep, this.#now())).map((asset) => ({
+        sha256: asset.sha256,
+        name: asset.name,
+        // Forgetting a linked file frees nothing: the library holds none of its bytes.
+        bytes: asset.linked === true ? 0 : asset.bytes,
+        linked: asset.linked === true,
+      })),
+    );
   }
 
   /**

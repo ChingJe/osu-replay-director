@@ -11,7 +11,7 @@ import type { OpenDialogOptions } from './handlers.ts';
 export interface AssetHandlerContext {
   assets: AssetLibrary;
   /** Who uses the files of the asset folder (the projects, layout presets and queued jobs). */
-  assetUsage(sha256: readonly string[] | null): Promise<AssetUsage[]>;
+  assetUsage(sha256: readonly string[] | null, places: boolean): Promise<AssetUsage[]>;
   /** Moves a file to the system's trash. */
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
@@ -69,9 +69,11 @@ export function createAssetHandlers(
       const [file] = await context.showOpenDialog(assetDialogOptions(types));
       return file === undefined ? null : assets.addFile(file, types);
     },
-    'assets.removeUnused': async ({ keep }) => ({ removed: await assets.removeUnused(keep) }),
-    'assets.unusedSize': ({ keep }) => assets.unusedSize(keep),
-    'assets.usage': ({ sha256 }) => context.assetUsage(sha256),
+    'assets.removeUnused': async ({ keep, only }) => ({
+      removed: await assets.removeUnused(keep, only),
+    }),
+    'assets.unused': async ({ keep }) => ({ files: await assets.unusedFiles(keep) }),
+    'assets.usage': ({ sha256, places }) => context.assetUsage(sha256, places),
     'assets.trash': async ({ sha256 }) => {
       await assets.trash(sha256, context.trashItem);
       return null;

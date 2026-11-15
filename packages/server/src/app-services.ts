@@ -133,7 +133,7 @@ export interface AppServices {
   /** The files of the elements the user adds (`assets.*`). */
   assets: AssetLibrary;
   /** Who uses the files of the asset folder (`assets.usage`). */
-  assetUsage(sha256: readonly string[] | null): Promise<AssetUsage[]>;
+  assetUsage(sha256: readonly string[] | null, places: boolean): Promise<AssetUsage[]>;
   /** The settings: the portable ones in the library folder, those of this computer beside it. */
   settings: SettingsStore;
   /**
@@ -443,7 +443,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     layoutPresets,
     projects,
     assets,
-    assetUsage: (sha256) =>
+    assetUsage: (sha256, places) =>
       assetUsage(
         {
           projects: () => projects.fileUses(),
@@ -458,8 +458,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
               .state()
               .items.filter((item) => !isFinishedItem(item))
               .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
+          places: (kind, id, hash) =>
+            kind === 'project' ? projects.placesOf(id, hash) : layoutPresets.placesOf(id, hash),
         },
         sha256,
+        places,
       ),
     settings,
     emit,

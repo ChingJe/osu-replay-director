@@ -28,15 +28,28 @@ export interface AssetInfo extends AssetRef {
   converted?: string;
   /** The sound tracks chosen when the file was imported; absent when none was recorded. */
   sounds?: SoundChoice;
+  /**
+   * When the file was last added or put to use (ms since the epoch): a copy's last claim by a
+   * project or layout preset, or the time a link was registered. Only for sorting and showing.
+   */
+  lastUsedMs: number;
+}
+
+/** A file somebody uses, with where in it: what the library window tells before a deletion. */
+export interface AssetUser {
+  id: string;
+  name: string;
+  /** Where the file is used (an element, a clip by its track and start), at most a few; set when asked for. */
+  places?: string[];
 }
 
 /** Who uses a file of the asset folder besides the page that asks (see `assets.usage`). */
 export interface AssetUsage {
   sha256: string;
   /** The projects whose files name it, the most recently changed first. */
-  projects: { id: string; name: string; title: string }[];
+  projects: (AssetUser & { title: string })[];
   /** The layout presets whose files name it, by name. */
-  layoutPresets: { id: string; name: string }[];
+  layoutPresets: AssetUser[];
   /** How many jobs of the export queue that are not finished name it. */
   queuedJobs: number;
   /**
@@ -62,22 +75,34 @@ export interface AssetChannels {
   'dialog.pickAsset': { request: { types: AssetType[] }; response: AssetInfo | null };
   /**
    * Removes the files of the asset folder that nothing uses: neither `keep` (the files the page's
-   * projects use) nor any layout preset of the library nor any job of the export queue. How many
-   * were removed.
+   * projects use) nor any layout preset of the library nor any job of the export queue. With
+   * `only`, just those of the files listed by `assets.unused` that the user confirmed (a file that
+   * has come into use since is kept); with null, all of them. How many were removed.
    */
-  'assets.removeUnused': { request: { keep: string[] }; response: { removed: number } };
+  'assets.removeUnused': {
+    request: { keep: string[]; only: string[] | null };
+    response: { removed: number };
+  };
   /**
-   * How many files `assets.removeUnused` would remove now with the same `keep`, and their bytes:
-   * what the settings tell before the user removes them.
+   * The files `assets.removeUnused` would remove now with the same `keep`: what the media library
+   * lists before the user confirms. `bytes` is what removing it frees (0 for a linked file, of
+   * which only the registration goes).
    */
-  'assets.unusedSize': { request: { keep: string[] }; response: { files: number; bytes: number } };
+  'assets.unused': {
+    request: { keep: string[] };
+    response: { files: { sha256: string; name: string; bytes: number; linked: boolean }[] };
+  };
   /**
    * Which projects, layout presets and queued export jobs name each of the files `sha256` (the
    * main process reads their files, as it does to tell which files are unused): one entry per
    * file asked for, with empty lists for a file nothing names. With `sha256` null, an entry for
-   * every file something names (and none for the others).
+   * every file something names (and none for the others). With `places`, each project and layout
+   * preset also tells where in it the file is used (reads each of them: ask for a few files).
    */
-  'assets.usage': { request: { sha256: string[] | null }; response: AssetUsage[] };
+  'assets.usage': {
+    request: { sha256: string[] | null; places: boolean };
+    response: AssetUsage[];
+  };
   /**
    * Moves the file `sha256` of the asset folder to the system's trash; the file is restored by
    * the user from the trash, and the application finds it again where it was. NOT_FOUND when
@@ -92,7 +117,7 @@ export const ASSET_IPC_CHANNELS = [
   'assets.list',
   'dialog.pickAsset',
   'assets.removeUnused',
-  'assets.unusedSize',
+  'assets.unused',
   'assets.usage',
   'assets.trash',
 ] as const satisfies readonly (keyof AssetChannels)[];

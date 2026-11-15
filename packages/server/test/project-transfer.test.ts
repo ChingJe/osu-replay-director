@@ -350,6 +350,7 @@ describe('a project taken to another computer', () => {
       name: 'big.mp4',
       bytes: PROJECT_ARCHIVE_LIMITS.assetBytes + 1,
       durationMs: 1000,
+      lastUsedMs: 0,
     };
     const listed = [
       { ...big },
@@ -359,6 +360,7 @@ describe('a project taken to another computer', () => {
         name: 'logo.png',
         bytes: TINY_PNG.length,
         durationMs: null,
+        lastUsedMs: 0,
       },
     ];
     a.assets.list = async () => listed;
@@ -485,8 +487,15 @@ describe('what an export packs', () => {
     // A file over the limit of one file, and files that together pass the total.
     const mb = 1024 * 1024;
     a.assets.list = async () => [
-      { sha256: TINY_PNG_SHA256, type: 'png', name: 'a', bytes: 301 * mb, durationMs: null },
-      { sha256: OTHER, type: 'png', name: 'b', bytes: 10, durationMs: null },
+      {
+        sha256: TINY_PNG_SHA256,
+        type: 'png',
+        name: 'a',
+        bytes: 301 * mb,
+        durationMs: null,
+        lastUsedMs: 0,
+      },
+      { sha256: OTHER, type: 'png', name: 'b', bytes: 10, durationMs: null, lastUsedMs: 0 },
     ];
     await expect(
       a.projects.exportFile(
@@ -502,6 +511,7 @@ describe('what an export packs', () => {
         name: c,
         bytes: 300 * mb,
         durationMs: null,
+        lastUsedMs: 0,
       }));
     await a.projects.save(
       id,

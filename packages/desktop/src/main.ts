@@ -474,7 +474,7 @@ app
       peaks: started.peaks,
       imports: started.imports,
       mediaFiles: started.mediaFiles,
-      assetUsage: (sha256) => started.assetUsage(sha256),
+      assetUsage: (sha256, places) => started.assetUsage(sha256, places),
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {

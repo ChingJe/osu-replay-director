@@ -682,8 +682,8 @@ describe('library files', () => {
       'projects.import': { token: 'a'.repeat(32), sha256: 'b'.repeat(64) },
       'assets.list': {},
       'dialog.pickAsset': { types: ['png'] },
-      'assets.removeUnused': { keep: [] },
-      'assets.unusedSize': { keep: [] },
+      'assets.removeUnused': { keep: [], only: null },
+      'assets.unused': { keep: [] },
       'assets.trash': { sha256: 'c'.repeat(64) },
       'media.import': {
         items: [

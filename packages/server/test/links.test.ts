@@ -147,6 +147,7 @@ describe('linking a file', () => {
         type: 'mp4',
         name: 'clip.mp4',
         bytes: info.size,
+        lastUsedMs: expect.any(Number),
         durationMs: 40,
         linked: true,
         sounds: { tracks: [], mix: false },
@@ -434,13 +435,18 @@ describe('the original is never touched', () => {
     await assets.resolveLinked(key);
     await assets.list();
     await assets.info(key);
-    await assets.unusedSize([]);
+    await assets.unusedFiles([]);
 
     // Deleting through the library's ways of deleting.
     await expect(assets.trash(key, async () => {})).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     now += 60 * 60 * 1000;
+    // Listed as unused (a link only: it frees no bytes), then removed as the user confirmed.
+    expect(await assets.unusedFiles([key])).toEqual([
+      { sha256: otherKey, name: 'other.mp4', bytes: 0, linked: true },
+    ]);
+    expect(await assets.removeUnused([key], [key])).toBe(0);
     expect(await assets.removeUnused([key])).toBe(1);
-    expect(await assets.removeUnused([])).toBe(1);
+    expect(await assets.removeUnused([], [key])).toBe(1);
     expect(await assets.list()).toEqual([]);
     await assets.removeStaleTemporaries();
 
@@ -450,6 +456,10 @@ describe('the original is never touched', () => {
     await assets.links.acceptChange(again, { type: 'mp4', durationMs: 40, video: true });
     await assets.links.setCopy(again, 'a'.repeat(64));
     await assets.links.remove(again);
+    // Removing a link takes the copy made of it, never the original.
+    const third = await link(jobs, file);
+    await assets.links.setCopy(third, 'b'.repeat(64));
+    await assets.removeLink(third);
     await assets.links.removeUnused([otherKey]);
     await assets.links.forgetFiles(['a'.repeat(64)]);
 

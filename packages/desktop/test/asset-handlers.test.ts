@@ -50,11 +50,10 @@ describe('asset handlers', () => {
       filters: [{ name: 'Pictures', extensions: ['png', 'gif'] }],
     });
     expect(await handlers['assets.list']({})).toEqual([added]);
-    expect(await handlers['assets.unusedSize']({ keep: [] })).toEqual({
-      files: 1,
-      bytes: added!.bytes,
+    expect(await handlers['assets.unused']({ keep: [] })).toEqual({
+      files: [{ sha256: added!.sha256, name: 'logo.png', bytes: added!.bytes, linked: false }],
     });
-    expect(await handlers['assets.removeUnused']({ keep: [] })).toEqual({ removed: 1 });
+    expect(await handlers['assets.removeUnused']({ keep: [], only: null })).toEqual({ removed: 1 });
   });
 
   it('answer null when the dialog is cancelled', async () => {
@@ -93,19 +92,34 @@ describe('asset handlers', () => {
     ]) {
       expect(isValidRequest('dialog.pickAsset', bad), JSON.stringify(bad)).toBe(false);
     }
-    for (const channel of ['assets.removeUnused', 'assets.unusedSize'] as const) {
-      expect(isValidRequest(channel, { keep: [hash] })).toBe(true);
-      for (const bad of [{ keep: ['../x'] }, { keep: [hash.toUpperCase()] }, { keep: hash }]) {
-        expect(isValidRequest(channel, bad), JSON.stringify(bad)).toBe(false);
-      }
+    expect(isValidRequest('assets.unused', { keep: [hash] })).toBe(true);
+    for (const bad of [{ keep: ['../x'] }, { keep: [hash.toUpperCase()] }, { keep: hash }]) {
+      expect(isValidRequest('assets.unused', bad), JSON.stringify(bad)).toBe(false);
+      expect(
+        isValidRequest('assets.removeUnused', { ...bad, only: null }),
+        JSON.stringify(bad),
+      ).toBe(false);
+    }
+    // Removing: everything unused (null), or only the files the user was shown.
+    expect(isValidRequest('assets.removeUnused', { keep: [hash], only: null })).toBe(true);
+    expect(isValidRequest('assets.removeUnused', { keep: [], only: [hash] })).toBe(true);
+    for (const bad of [{ keep: [] }, { keep: [], only: ['../x'] }, { keep: [], only: hash }]) {
+      expect(isValidRequest('assets.removeUnused', bad), JSON.stringify(bad)).toBe(false);
     }
     expect(isValidRequest('assets.list', {})).toBe(true);
     expect(isValidRequest('assets.list', { path: '/x' })).toBe(false);
     // Usage: some files, or every file (null); trashing: one hash and nothing else.
-    expect(isValidRequest('assets.usage', { sha256: [hash] })).toBe(true);
-    expect(isValidRequest('assets.usage', { sha256: [] })).toBe(true);
-    expect(isValidRequest('assets.usage', { sha256: null })).toBe(true);
-    for (const bad of [{}, { sha256: hash }, { sha256: ['../x'] }, { sha256: [hash], keep: [] }]) {
+    expect(isValidRequest('assets.usage', { sha256: [hash], places: false })).toBe(true);
+    expect(isValidRequest('assets.usage', { sha256: [], places: true })).toBe(true);
+    expect(isValidRequest('assets.usage', { sha256: null, places: false })).toBe(true);
+    for (const bad of [
+      {},
+      { sha256: [hash] },
+      { sha256: hash, places: false },
+      { sha256: ['../x'], places: false },
+      { sha256: [hash], places: 'yes' },
+      { sha256: [hash], places: false, keep: [] },
+    ]) {
       expect(isValidRequest('assets.usage', bad), JSON.stringify(bad)).toBe(false);
     }
     expect(isValidRequest('assets.trash', { sha256: hash })).toBe(true);
@@ -131,16 +145,19 @@ describe('asset handlers', () => {
     });
     const handlers = createAssetHandlers({
       assets,
-      assetUsage: async (sha256) => {
-        asked.push(sha256);
+      assetUsage: async (sha256, places) => {
+        asked.push([sha256, places]);
         return usage;
       },
       trashItem: async () => {},
       showOpenDialog: async () => [],
     });
-    expect(await handlers['assets.usage']({ sha256: [hash] })).toEqual(usage);
-    expect(await handlers['assets.usage']({ sha256: null })).toEqual(usage);
-    expect(asked).toEqual([[hash], null]);
+    expect(await handlers['assets.usage']({ sha256: [hash], places: true })).toEqual(usage);
+    expect(await handlers['assets.usage']({ sha256: null, places: false })).toEqual(usage);
+    expect(asked).toEqual([
+      [[hash], true],
+      [null, false],
+    ]);
   });
 
   it('move a file of the folder to the trash the context has, and tell NOT_FOUND for another', async () => {
