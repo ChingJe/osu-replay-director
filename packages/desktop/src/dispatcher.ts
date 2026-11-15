@@ -5,7 +5,7 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import { isIpcChannel } from '@ord/core';
-import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
+import type { IpcChannel, IpcError, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 import { APP_VALIDATORS } from './validate-app.ts';
 import { ASSET_VALIDATORS } from './validate-assets.ts';
@@ -52,6 +52,7 @@ export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult
 export function createDispatcher(
   handlers: IpcHandlers,
   onUnexpectedError: (error: unknown) => void = () => {},
+  onFailed: (channel: IpcChannel, error: IpcError) => void = () => {},
 ): Dispatch {
   return async (channel, request) => {
     if (!isIpcChannel(channel)) {
@@ -69,6 +70,7 @@ export function createDispatcher(
     } catch (error) {
       const ipcError = toIpcError(error);
       if (ipcError.code === 'INTERNAL') onUnexpectedError(error);
+      onFailed(channel, ipcError);
       return { ok: false, error: ipcError };
     }
   };

@@ -177,6 +177,15 @@ export interface IpcContract
     SettingsChannels,
     ThumbnailChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
+  /**
+   * Writes an entry to the application's log file (on this computer only): an error or warning the
+   * page showed the user, or an exception it did not catch. `detail` is more of the failure (a
+   * stack) or null. The main process cleans secrets out of both before writing.
+   */
+  'app.log': {
+    request: { level: 'warn' | 'error'; message: string; detail: string | null };
+    response: null;
+  };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
@@ -337,6 +346,7 @@ export type IpcResponse<C extends IpcChannel> = IpcContract[C]['response'];
 /** Every channel of {@link IpcContract}; the compiler checks the list is complete. */
 export const IPC_CHANNELS = [
   'app.info',
+  'app.log',
   'library.listBeatmapSets',
   'library.listSkins',
   'library.beatmapSetManifest',

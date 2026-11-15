@@ -28,7 +28,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-general',
     'General',
     [
-      'Shows the version of the app, the system it runs on, the library folder, where the app keeps the files you import, and the cache folder, where it keeps what it can make again (the osu! API cache and temporary export files). “Open folder” shows either in the file manager.',
+      'Shows the version of the app, the system it runs on, the library folder, where the app keeps the files you import, and the cache folder, where it keeps what it can make again (the osu! API cache and temporary export files). “Open folder” shows either in the file manager. “Open logs folder” shows the log files, where the app writes errors, warnings and files it could not read; they stay on this computer, and the app keeps only the latest few and deletes ones older than 30 days. Attach them when you report a problem.',
     ],
     ['version', 'platform', 'about', 'data folder', 'cache folder'],
   ),

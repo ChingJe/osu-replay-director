@@ -16,6 +16,8 @@ export type { OrdRoots } from './ord-url.ts';
 export { contentTypeFor, parseRange } from './content.ts';
 export { helperExecutableName, helperRid } from './helper/location.ts';
 export { createAppServices } from './app-services.ts';
+export { LogFile } from './logging/log-file.ts';
+export type { LogLevel } from './logging/log-file.ts';
 export type { AppServices } from './app-services.ts';
 export type { PeaksStore } from './media/peaks-store.ts';
 export type { ImportJobs } from './media/import-jobs.ts';

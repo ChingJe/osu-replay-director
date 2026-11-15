@@ -21,6 +21,7 @@ import './shell/save-indicator.css';
 import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
+import { logUncaughtErrors } from './page-log.ts';
 import { settingsScenes } from './project/project.ts';
 import { flushProjects } from './project/project-files.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
@@ -355,4 +356,5 @@ async function start(): Promise<void> {
   for (const notice of notices) showToast(notice, 'error');
 }
 
+logUncaughtErrors();
 void start();

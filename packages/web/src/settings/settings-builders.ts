@@ -32,6 +32,7 @@ import type { SettingRow, SettingsCategory } from './setting-rows.ts';
 import { shortcutSearchText, shortcutsControl } from './shortcut-rows.ts';
 import {
   cacheFolderControl,
+  logsFolderControl,
   dataFolderControl,
   locationControl,
   privacyControl,
@@ -85,6 +86,7 @@ export const BUILDERS: Readonly<
   version: { build: versionControl },
   'data-folder': { build: dataFolderControl },
   'cache-folder': { build: cacheFolderControl },
+  'logs-folder': { build: logsFolderControl },
   stable: { build: (ctx) => sourceControl(ctx, 'stable') },
   lazer: { build: (ctx) => sourceControl(ctx, 'lazer') },
   'read-only': {

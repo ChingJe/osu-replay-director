@@ -6,7 +6,10 @@ import './fonts.css';
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { startExportPage } from './export/export-page.ts';
+import { logToApp, logUncaughtErrors } from './page-log.ts';
 
+logUncaughtErrors();
 void startExportPage().catch((error: unknown) => {
   console.error('The export page could not start:', error);
+  logToApp('error', 'The export page could not start.', error);
 });

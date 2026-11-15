@@ -319,6 +319,7 @@ function setup() {
     trashItem: async () => {},
     openFolder: async () => {},
     cacheDir: '/cache',
+    log: { folder: '/logs', write: () => {} },
     showInFolder: () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],

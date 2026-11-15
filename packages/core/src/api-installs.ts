@@ -11,7 +11,7 @@ export type LocalSource = (typeof LOCAL_SOURCES)[number];
  * The folders `shell.openFolder` opens by name: the app's cache folder, or the folder of a
  * local osu! installation. The main process knows each path; the page never sends one.
  */
-export const OPENABLE_FOLDERS = ['cache', ...LOCAL_SOURCES] as const;
+export const OPENABLE_FOLDERS = ['cache', 'logs', ...LOCAL_SOURCES] as const;
 export type OpenableFolder = (typeof OPENABLE_FOLDERS)[number];
 
 /** How an installation is found: detected, a folder the user picked, or not read at all. */

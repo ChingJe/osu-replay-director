@@ -86,6 +86,11 @@ export interface HandlerContext
   openFolder(folder: string): Promise<void>;
   /** The app's cache folder (`shell.openFolder`'s `cache`). */
   cacheDir: string;
+  /** The app's log folder (`shell.openFolder`'s `logs`) and where an entry from a page is written. */
+  log: {
+    readonly folder: string;
+    write(level: 'warn' | 'error', message: string, detail?: unknown): void;
+  };
   performance: PerformanceRequests;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
@@ -256,6 +261,7 @@ async function isFolder(folder: string): Promise<boolean> {
 /** The path of the folder `name` (`shell.openFolder`); null when there is none. */
 async function knownFolder(context: HandlerContext, name: OpenableFolder): Promise<string | null> {
   if (name === 'cache') return context.cacheDir;
+  if (name === 'logs') return context.log.folder;
   const status = (await context.library.sources()).find((entry) => entry.source === name);
   return status?.path ?? null;
 }
@@ -296,6 +302,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
   );
   const handlers: IpcHandlers = {
     'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
+    'app.log': async ({ level, message, detail }) => {
+      context.log.write(level, `[page] ${message}`, detail ?? undefined);
+      return null;
+    },
     'library.listBeatmapSets': () => library.listBeatmapSets(),
     'library.listSkins': () => library.listSkins(),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),

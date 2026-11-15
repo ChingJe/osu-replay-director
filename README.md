@@ -162,7 +162,7 @@ presets), the IPC contract and the package entry build on `layout-preset/`.
 
 Inside `server` the folders are layered the same way
 (`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
-file locks, hashing, zip and JSON guards); `model/` (how the library stores
+file locks, hashing, zip and JSON guards) and `logging/` (the application's log file); `model/` (how the library stores
 beatmap sets, skins and replays), `assets/` (the media files a user adds),
 `helper/`, `ffmpeg/`, `media/` (the inspection of media files in a worker thread) and `settings/`; `import/`, `installs/` (the local osu!
 installations) and `osu-api/`; `library/`, which composes the model, the

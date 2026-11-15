@@ -375,6 +375,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     ffmpeg,
     progress: (progress) => emit('media.importProgress', progress),
     done: (done) => emit('media.importDone', done),
+    warn: (message, error) => log.warn(message, error),
   });
   roots.links = { resolve: (key) => assets.resolveLinked(key) };
   const mediaFiles = new MediaService({
@@ -382,6 +383,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     inspector: media,
     ffmpeg,
     folder: () => roots.assets,
+    warn: (message) => log.warn(message),
     indexed: (key) =>
       stat(mediaIndexer.fileOf(key)).then(
         () => true,
@@ -395,7 +397,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // Names and records of files that have been gone from the folder for a month.
   void assets
     .forgetLongMissing()
-    .catch((error: unknown) => log.warn('Old records of the asset folder were not forgotten.', error));
+    .catch((error: unknown) =>
+      log.warn('Old records of the asset folder were not forgotten.', error),
+    );
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
     assets,

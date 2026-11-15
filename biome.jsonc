@@ -94,7 +94,8 @@
   //
   // Inside server the folders are layered the same way (packages/server/folder-tiers.json,
   // checked by the same script), lowest first:
-  //   1. fs: the file-system helpers (atomic writes, locks, hashing, zip, JSON guards);
+  //   1. fs, logging: the file-system helpers (atomic writes, locks, hashing, zip, JSON guards) and
+  //      the application's log file;
   //   2. model, assets, helper, ffmpeg, media, settings: the storage model of the library, the media
   //      assets, the helper's client, FFmpeg, the inspection of media files and the settings store;
   //   3. import, installs, osu-api: the importer, the local osu! installations, the osu! API;
@@ -1085,7 +1086,7 @@
     },
     // server's file-system helpers: the bottom layer.
     {
-      "includes": ["packages/server/src/fs/**"],
+      "includes": ["packages/server/src/fs/**", "packages/server/src/logging/**"],
       "linter": {
         "rules": {
           "style": {
@@ -1325,6 +1326,7 @@
                   {
                     "group": [
                       "**/fs/**",
+                      "**/logging/**",
                       "**/model/**",
                       "**/assets/**",
                       "**/helper/**",

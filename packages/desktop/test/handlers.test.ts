@@ -123,6 +123,7 @@ function setup(results: ImportResult[] = []) {
     }),
   };
   const warnings: Array<[string, unknown]> = [];
+  const logged: Array<[string, string, unknown]> = [];
   const context: HandlerContext = {
     warn: (message, error) => warnings.push([message, error]),
     library,
@@ -133,6 +134,10 @@ function setup(results: ImportResult[] = []) {
     trashItem: vi.fn(async () => {}),
     openFolder: vi.fn(async () => {}),
     cacheDir: '/cache',
+    log: {
+      folder: '/logs',
+      write: (level, message, detail) => logged.push([level, message, detail]),
+    },
     showInFolder: vi.fn(),
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
@@ -165,6 +170,7 @@ function setup(results: ImportResult[] = []) {
   return {
     handlers: createHandlers(context),
     warnings,
+    logged,
     context,
     library,
     libraryLocation,
@@ -520,6 +526,25 @@ describe('library files', () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it('opens the log folder by name, and writes an entry a page sent to the log', async () => {
+    const { handlers, context, logged } = setup();
+    const root = await mkdtemp(path.join(tmpdir(), 'ord-logs-'));
+    try {
+      const folder = { ...context.log, folder: root };
+      context.log = folder;
+      expect(await handlers['shell.openFolder']({ folder: 'logs' })).toBeNull();
+      expect(context.openFolder).toHaveBeenLastCalledWith(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+    await handlers['app.log']({ level: 'error', message: 'It broke', detail: 'at x (y.ts:1)' });
+    await handlers['app.log']({ level: 'warn', message: 'Hmm', detail: null });
+    expect(logged).toEqual([
+      ['error', '[page] It broke', 'at x (y.ts:1)'],
+      ['warn', '[page] Hmm', undefined],
+    ]);
   });
 
   it('answers the location channels from the library location, and app.info follows it', async () => {

@@ -30,6 +30,7 @@ const local = process.platform === 'win32' ? ['C:\\a.osz', 'D:\\b'] : ['/a.osz',
 function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
     'app.info': async () => ({ version: '1.0.0', platform: 'linux', dataDir: '/data' }),
+    'app.log': async () => null,
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
@@ -255,6 +256,44 @@ describe('dispatcher', () => {
       error: { code: 'INTERNAL', message: 'An internal error occurred.' },
     });
     expect(logged).toHaveLength(1);
+  });
+});
+
+describe('failed requests', () => {
+  it('are told to the log with the channel and the error, never the request', async () => {
+    const failed: Array<[string, string, string]> = [];
+    const dispatch = createDispatcher(
+      handlers({
+        'library.skinManifest': async () => {
+          throw new OrdError('NOT_FOUND', 'Skin not found.');
+        },
+      }),
+      () => {},
+      (channel, error) => failed.push([channel, error.code, error.message]),
+    );
+    await dispatch('library.skinManifest', { id: 'imported:secret-name' });
+    expect(failed).toEqual([['library.skinManifest', 'NOT_FOUND', 'Skin not found.']]);
+    // A request that succeeds, or is not valid at all, is not a failure of a handler.
+    await dispatch('app.info', {});
+    await dispatch('app.info', { extra: 1 });
+    expect(failed).toHaveLength(1);
+  });
+});
+
+describe('log entries from a page', () => {
+  it('are accepted for a warning or an error with a message and a detail or null', () => {
+    expect(isValidRequest('app.log', { level: 'error', message: 'x', detail: null })).toBe(true);
+    expect(isValidRequest('app.log', { level: 'warn', message: '', detail: 'stack' })).toBe(true);
+    for (const bad of [
+      { level: 'info', message: 'x', detail: null },
+      { level: 'error', message: 1, detail: null },
+      { level: 'error', message: 'x' },
+      { level: 'error', message: 'x', detail: null, more: 1 },
+      { level: 'error', message: 'x'.repeat(20_001), detail: null },
+      { level: 'error', message: 'x', detail: 'y'.repeat(20_001) },
+    ]) {
+      expect(isValidRequest('app.log', bad)).toBe(false);
+    }
   });
 });
 

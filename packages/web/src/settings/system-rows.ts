@@ -43,6 +43,7 @@ export function dataFolderControl(ctx: SettingsContext): HTMLElement {
 
 const FOLDER_NAMES: Readonly<Record<OpenableFolder, string>> = {
   cache: 'The cache folder',
+  logs: 'The log folder',
   stable: 'The osu! stable folder',
   lazer: 'The osu! lazer folder',
 };
@@ -65,6 +66,14 @@ export function cacheFolderControl(ctx: SettingsContext): HTMLElement {
   return el('div', { class: 'setting-path-row' }, [
     actionButton([icon('folder-open'), 'Open folder'], 'open-cache-folder', () =>
       openKnownFolder(ctx, 'cache'),
+    ),
+  ]);
+}
+
+export function logsFolderControl(ctx: SettingsContext): HTMLElement {
+  return el('div', { class: 'setting-path-row' }, [
+    actionButton([icon('folder-open'), 'Open logs folder'], 'open-logs-folder', () =>
+      openKnownFolder(ctx, 'logs'),
     ),
   ]);
 }

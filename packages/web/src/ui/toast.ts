@@ -9,6 +9,7 @@
 
 import { el } from '../dom.ts';
 import type { ToastKind } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 import { ToastPlacement, titleIfTruncated } from './toast-placement.ts';
@@ -66,6 +67,9 @@ export function showToast(
   kind: ToastKind = 'info',
   options: ToastOptions = {},
 ): ToastHandle {
+  // What the user is told of a failure is kept in the log too.
+  if (kind === 'error' || kind === 'warning')
+    logToApp(kind === 'error' ? 'error' : 'warn', message);
   const text = el('span', { class: 'msg', text: message });
   const close = el('button', {
     class: 'icon-btn icon-btn--sm',

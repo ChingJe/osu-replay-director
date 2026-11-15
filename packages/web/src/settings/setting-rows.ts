@@ -104,6 +104,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'cache folder open temporary api',
     help: 'settings-general',
   },
+  {
+    id: 'logs-folder',
+    category: 'general',
+    label: 'Log files',
+    description:
+      'Where the app writes what went wrong (errors, warnings and files it could not read). Attach them to a report; they stay on this computer.',
+    keywords: 'log logs folder open report error diagnostics',
+    help: 'settings-general',
+  },
   // ---- osu! folders
   {
     id: 'stable',

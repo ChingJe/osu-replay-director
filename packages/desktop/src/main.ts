@@ -37,6 +37,7 @@ import { devToolsEnabled, stopWarningScript } from './devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, interruptListener } from './cli-export.ts';
+import { createAppLog, logPageCrashes, logUncaught } from './app-log.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createCloseGuard } from './close-guard.ts';
 import { beforeQuit, watchPage } from './quit-flow.ts';
@@ -139,6 +140,10 @@ protocol.registerSchemesAsPrivileged([
 
 const dataDir = resolveDataDir();
 const cacheDir = resolveCacheDir();
+/** The application's log (Electron's `logs` folder); what went wrong is written here. */
+const appLog = createAppLog(app.getPath('logs'));
+logUncaught(appLog);
+logPageCrashes(appLog, app);
 
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
@@ -422,11 +427,7 @@ app
       // Chromium's network stack, so that the system's proxy settings apply.
       fetch: (url, init) => net.fetch(url, init),
       emit: sendEvent,
-      log: {
-        info: (message) => console.log(message),
-        warn: (message, error) => console.warn(message, ...(error === undefined ? [] : [error])),
-        error: (message, error) => console.error(message, ...(error === undefined ? [] : [error])),
-      },
+      log: appLog,
     });
     services = started;
     // A command line export computes the pp of its own play only (when its video shows them),
@@ -453,7 +454,8 @@ app
     );
 
     const handlers = createHandlers({
-      warn: (message, error) => console.warn(message, error),
+      warn: (message, error) => appLog.warn(message, error),
+      log: appLog,
       library: started.library,
       libraryLocation: started.libraryLocation,
       trashItem,
@@ -502,8 +504,15 @@ app
       emit: started.emit,
       allowsNextJob,
     });
-    const dispatch = createDispatcher(handlers, (error) =>
-      console.error('IPC handler failed:', error),
+    const dispatch = createDispatcher(
+      handlers,
+      (error) => appLog.error('IPC handler failed:', error),
+      (channel, error) => {
+        // A cancelled job is the user's own doing.
+        if (error.code !== 'CANCELLED') {
+          appLog.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`);
+        }
+      },
     );
 
     // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
