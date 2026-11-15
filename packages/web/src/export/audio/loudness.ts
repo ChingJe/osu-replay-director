@@ -66,35 +66,91 @@ export function kWeightingFilters(sampleRate: number): readonly [Biquad, Biquad]
   return [shelf, highPass];
 }
 
-/** How many hops of a channel are filtered between two steps (two seconds of sound at 48 kHz). */
-const HOPS_PER_STEP = 20;
+/** Per-channel state of the K-weighting filter and of the hop being summed. */
+interface ChannelState {
+  // Direct form I history, in double precision.
+  x1: number;
+  x2: number;
+  y1: number;
+  y2: number;
+  z1: number;
+  z2: number;
+  /** Sum of the squared weighted samples of the hop under way. */
+  sum: number;
+}
+
+function loudnessOf(meanSquare: number): number {
+  return LOUDNESS_OFFSET + 10 * Math.log10(meanSquare);
+}
 
 /**
- * Sum of the squared K-weighted samples of `channel` per hop of `hop` samples (the last, partial
- * hop is left out: no block can include it). A generator: it yields after every
- * `HOPS_PER_STEP` hops, so that a caller that must not block for long can go on later, and
- * returns the sums.
+ * Measures the loudness of a mix that arrives in blocks of any length: `add` each block in
+ * order, then `finish`. The result is exactly that of the whole mix in one piece, wherever the
+ * blocks are cut: the filter's history, the hop under way and the peak all carry across blocks,
+ * and every sum is made in the same order. Memory is the 400 ms block powers (about 36,000
+ * numbers an hour), not the sound.
+ *
+ * The last, partial hop is left out of the measure: no block can include it.
  */
-function* weightedHopEnergy(
-  channel: Float32Array,
-  filters: readonly [Biquad, Biquad],
-  hop: number,
-): Generator<void, Float64Array, void> {
-  const [f, g] = filters;
-  const hops = Math.floor(channel.length / hop);
-  const energy = new Float64Array(hops);
-  // Direct form I, in double precision.
-  let x1 = 0;
-  let x2 = 0;
-  let y1 = 0;
-  let y2 = 0;
-  let z1 = 0;
-  let z2 = 0;
-  for (let h = 0; h < hops; h++) {
-    let sum = 0;
-    const end = (h + 1) * hop;
-    for (let i = h * hop; i < end; i++) {
+export class LoudnessMeter {
+  readonly #hop: number;
+  readonly #blockLength: number;
+  readonly #filters: readonly [Biquad, Biquad];
+  #states: ChannelState[] = [];
+  /** Frames of the hop under way that are summed already (the same in every channel). */
+  #filled = 0;
+  /** The energies (all channels added) of the last `HOPS_PER_BLOCK` hops, oldest first. */
+  readonly #recent: number[] = [];
+  /** The power of each complete 400 ms block so far. */
+  readonly #blocks: number[] = [];
+  #peak = 0;
+
+  constructor(sampleRate: number) {
+    this.#hop = Math.round((sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK);
+    this.#blockLength = this.#hop * HOPS_PER_BLOCK;
+    this.#filters = kWeightingFilters(sampleRate);
+  }
+
+  /** The next piece of the mix: the same channels as the pieces before, all of one length. */
+  add(block: Pcm): void {
+    if (this.#states.length === 0) {
+      this.#states = block.channels.map(() => ({
+        x1: 0,
+        x2: 0,
+        y1: 0,
+        y2: 0,
+        z1: 0,
+        z2: 0,
+        sum: 0,
+      }));
+    }
+    // The energy of each hop that ends in this block, per channel.
+    const ended = block.channels.map((channel, c) => this.#filter(channel, this.#states[c]!));
+    const hops = ended[0]?.length ?? 0;
+    for (let k = 0; k < hops; k++) {
+      // Channel weights are 1 for left and right (and for a mono mix).
+      let energy = ended[0]![k]!;
+      for (let c = 1; c < ended.length; c++) energy += ended[c]![k]!;
+      this.#pushHop(energy);
+    }
+    this.#filled = (this.#filled + (block.channels[0]?.length ?? 0)) % this.#hop;
+  }
+
+  /**
+   * Filters `channel` and returns the sum of squares of each hop that is complete by its end;
+   * also takes the peak.
+   */
+  #filter(channel: Float32Array, state: ChannelState): number[] {
+    const [f, g] = this.#filters;
+    const hop = this.#hop;
+    const out: number[] = [];
+    let { x1, x2, y1, y2, z1, z2, sum } = state;
+    let filled = this.#filled;
+    let peak = this.#peak;
+    for (let i = 0; i < channel.length; i++) {
       const x = channel[i]!;
+      const magnitude = Math.abs(x);
+      if (magnitude > peak) peak = magnitude;
       const y = f.b0 * x + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2;
       x2 = x1;
       x1 = x;
@@ -104,51 +160,55 @@ function* weightedHopEnergy(
       z2 = z1;
       z1 = z;
       sum += z * z;
+      if (++filled === hop) {
+        out.push(sum);
+        sum = 0;
+        filled = 0;
+      }
     }
-    energy[h] = sum;
-    if ((h + 1) % HOPS_PER_STEP === 0) yield;
+    Object.assign(state, { x1, x2, y1, y2, z1, z2, sum });
+    this.#peak = peak;
+    return out;
   }
-  return energy;
+
+  /** Takes the energy of a hop that is complete; a block is complete with every fourth. */
+  #pushHop(energy: number): void {
+    this.#recent.push(energy);
+    if (this.#recent.length > HOPS_PER_BLOCK) this.#recent.shift();
+    if (this.#recent.length < HOPS_PER_BLOCK) return;
+    let sum = 0;
+    for (const hop of this.#recent) sum += hop;
+    this.#blocks.push(sum / this.#blockLength);
+  }
+
+  /** The loudness of everything added: the two gates are applied here. */
+  finish(): LoudnessMeasurement {
+    const samplePeak = this.#peak;
+    const absolute = this.#blocks.filter((power) => loudnessOf(power) > ABSOLUTE_GATE_LUFS);
+    if (absolute.length === 0) return { integratedLufs: Number.NEGATIVE_INFINITY, samplePeak };
+    const relativeGate = loudnessOf(mean(absolute)) + RELATIVE_GATE_LU;
+    const gated = absolute.filter((power) => loudnessOf(power) > relativeGate);
+    return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
+  }
 }
 
-function loudnessOf(meanSquare: number): number {
-  return LOUDNESS_OFFSET + 10 * Math.log10(meanSquare);
-}
+/** How many hops of sound are added to the meter between two steps (one second at 48 kHz). */
+const HOPS_PER_STEP = 10;
 
 /** The loudness of `pcm` as steps: a generator that yields now and then and returns the measure. */
 function* measureSteps(pcm: Pcm): Generator<void, LoudnessMeasurement, void> {
-  let samplePeak = 0;
-  for (const channel of pcm.channels) {
-    for (let i = 0; i < channel.length; i++) {
-      const value = Math.abs(channel[i]!);
-      if (value > samplePeak) samplePeak = value;
-    }
+  const meter = new LoudnessMeter(pcm.sampleRate);
+  const step =
+    Math.max(1, Math.round((pcm.sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK)) * HOPS_PER_STEP;
+  const frames = pcm.channels[0]?.length ?? 0;
+  for (let start = 0; start < frames; start += step) {
+    meter.add({
+      sampleRate: pcm.sampleRate,
+      channels: pcm.channels.map((channel) => channel.subarray(start, start + step)),
+    });
     yield;
   }
-
-  const hop = Math.round((pcm.sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK);
-  const blockLength = hop * HOPS_PER_BLOCK;
-  const filters = kWeightingFilters(pcm.sampleRate);
-  // Channel weights are 1 for left and right (and for a mono mix).
-  let hopEnergy: Float64Array | null = null;
-  for (const channel of pcm.channels) {
-    const energy = yield* weightedHopEnergy(channel, filters, hop);
-    if (hopEnergy === null) hopEnergy = energy;
-    else for (let h = 0; h < energy.length; h++) hopEnergy[h]! += energy[h]!;
-  }
-  const hops = hopEnergy?.length ?? 0;
-  const blocks: number[] = [];
-  for (let start = 0; start + HOPS_PER_BLOCK <= hops; start++) {
-    let sum = 0;
-    for (let h = start; h < start + HOPS_PER_BLOCK; h++) sum += hopEnergy![h]!;
-    blocks.push(sum / blockLength);
-  }
-
-  const absolute = blocks.filter((power) => loudnessOf(power) > ABSOLUTE_GATE_LUFS);
-  if (absolute.length === 0) return { integratedLufs: Number.NEGATIVE_INFINITY, samplePeak };
-  const relativeGate = loudnessOf(mean(absolute)) + RELATIVE_GATE_LU;
-  const gated = absolute.filter((power) => loudnessOf(power) > relativeGate);
-  return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
+  return meter.finish();
 }
 
 export function measureLoudness(pcm: Pcm): LoudnessMeasurement {

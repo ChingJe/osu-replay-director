@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureLoudness } from '../src/export/audio/loudness.ts';
+import { LoudnessMeter, measureLoudness } from '../src/export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 
@@ -92,4 +92,67 @@ describe('measureLoudness on pinned signals', () => {
       expect(measured).toEqual(GOLDEN[name]);
     });
   }
+});
+
+/** The meter's result for `pcm` cut at `cuts` (frame numbers; the last block runs to the end). */
+function metered(pcm: Pcm, cuts: readonly number[]): LoudnessMeasurement {
+  const meter = new LoudnessMeter(pcm.sampleRate);
+  const frames = pcm.channels[0]?.length ?? 0;
+  const edges = [0, ...cuts.filter((cut) => cut > 0 && cut < frames), frames];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    meter.add({
+      sampleRate: pcm.sampleRate,
+      channels: pcm.channels.map((channel) => channel.subarray(edges[i], edges[i + 1])),
+    });
+  }
+  return meter.finish();
+}
+
+/** The ways the signals are cut: where a block ends may fall anywhere in a hop or a filter's tail. */
+function splits(frames: number): Record<string, number[]> {
+  const every = (size: number): number[] =>
+    Array.from({ length: Math.floor(frames / size) }, (_, k) => (k + 1) * size);
+  const next = random(frames);
+  const scattered: number[] = [];
+  for (let at = 0; at < frames; at += 1 + Math.floor(next() * 20_000)) scattered.push(at);
+  return {
+    whole: [],
+    seconds: every(RATE),
+    hops: every(4800),
+    'one frame past a hop': every(4801),
+    'a prime': every(7919),
+    tiny: every(97),
+    scattered,
+    'in two': [Math.floor(frames / 2)],
+  };
+}
+
+describe('LoudnessMeter', () => {
+  for (const [name, make] of Object.entries(SIGNALS)) {
+    const pcm = make();
+    const frames = pcm.channels[0]?.length ?? 0;
+    for (const [how, cuts] of Object.entries(splits(frames))) {
+      // Every cut of the tiny split is a block: keep the work of that one small.
+      if (how === 'tiny' && frames > 5 * RATE) continue;
+      it(`reads ${name} cut ${how} as it reads it whole`, () => {
+        expect(metered(pcm, cuts)).toEqual(GOLDEN[name]);
+      });
+    }
+  }
+
+  it('reads nothing as silence', () => {
+    expect(new LoudnessMeter(RATE).finish()).toEqual({
+      integratedLufs: Number.NEGATIVE_INFINITY,
+      samplePeak: 0,
+    });
+  });
+
+  it('can be asked for the result twice, and added to between', () => {
+    const pcm = SIGNALS.noise!();
+    const meter = new LoudnessMeter(RATE);
+    meter.add({ sampleRate: RATE, channels: pcm.channels.map((c) => c.subarray(0, 100_000)) });
+    meter.finish();
+    meter.add({ sampleRate: RATE, channels: pcm.channels.map((c) => c.subarray(100_000)) });
+    expect(meter.finish()).toEqual(GOLDEN.noise);
+  });
 });
