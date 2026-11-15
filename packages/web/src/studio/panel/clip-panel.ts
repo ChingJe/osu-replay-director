@@ -169,7 +169,7 @@ function elementRows(
   }
   rows.push(
     el('div', { class: 'studio-note studio-note--row' }, [
-      el('span', { text: 'Its place and the scenes it shows in belong to the element.' }),
+      el('span', { text: 'Place and scenes are the element’s' }),
       button('Select the element', 'select-element', () => state.selectElement(element.id)),
     ]),
   );
@@ -191,7 +191,6 @@ function backgroundRows(
   const dim = BACKGROUND_LIMITS.dim;
   const blur = BACKGROUND_LIMITS.blur;
   return [
-    note("The beatmap's picture under the scene. A card or the gameplay draws none of its own."),
     formRow(
       'Dim',
       numberField({

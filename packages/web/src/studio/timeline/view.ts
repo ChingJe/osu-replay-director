@@ -546,15 +546,10 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           video ? 'Video track' : 'Audio track',
         ),
       ]);
-      const hint = video
-        ? 'Higher track = drawn in front, unless a draw priority says otherwise. The number on each track is its real draw order (1 = backmost).'
-        : 'Mute applies to the export too. Solo only changes what you hear in the preview.';
       add(
         row(
           head,
-          el('div', { class: 'tl-lane tl-lane--note' }, [
-            el('span', { class: 'tl-note', text: hint }),
-          ]),
+          el('div', { class: 'tl-lane' }),
           ROW_H.section,
           { 'data-row': `section-${entry.section}` },
           'tl-row--section',

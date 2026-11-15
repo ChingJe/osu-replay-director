@@ -41,7 +41,7 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   },
   media: {
     title: 'Media',
-    lead: 'How the videos, sounds and pictures you add are brought in: copied or linked, and converted when the app cannot read them as they are.',
+    lead: 'How the files you add are brought in: copied or linked, and converted when needed.',
   },
   api: {
     title: 'osu! API',
@@ -51,7 +51,7 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   playback: { title: 'Playback', lead: 'How replays and Auto are shown in the player.' },
   video: {
     title: 'Video export',
-    lead: 'What every export starts from. The export dialog edits these same settings: what you queue there stays here.',
+    lead: 'What every export starts from.',
   },
   shortcuts: {
     title: 'Keyboard shortcuts',

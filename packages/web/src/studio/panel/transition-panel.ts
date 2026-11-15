@@ -19,7 +19,7 @@ import {
   videoTrackName,
 } from '../timeline/transition-view.ts';
 import type { PanelContext } from './context.ts';
-import { actions, button, head, infoRow, note } from './parts.ts';
+import { actions, button, head, infoRow, note, withTip } from './parts.ts';
 
 /** A video time to the hundredth of a second: `0:37.50`. */
 function clock(ms: number): string {
@@ -96,7 +96,14 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
       TRANSITION_NAMES[transition.kind],
       `${where} · V${trackIndex + 1} · ${clock(window.start)} – ${clock(window.end)}`,
     ),
-    kind,
+    withTip(
+      kind,
+      transition.kind === 'dipToBlack'
+        ? 'The clip fades through black. Black is opaque, so it hides the tracks below; tracks above are not affected.'
+        : transition.at.edge === 'join'
+          ? 'Mixes the clip before the cut into the one after it.'
+          : 'Fades this clip in or out into what is under it.',
+    ),
     duration,
   ];
   if (transition.at.edge === 'join') {
@@ -137,13 +144,6 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
   }
   for (const line of heldNotes(window)) rows.push(note(line));
   rows.push(
-    note(
-      transition.kind === 'dipToBlack'
-        ? 'Covers this track and every track below it.'
-        : transition.at.edge === 'join'
-          ? 'Mixes the clip before the cut into the one after it.'
-          : 'Fades this clip in or out into what is under it.',
-    ),
     actions(
       button('Play across it', 'transition-play', () => {
         ctx.seek(Math.max(0, window.start - 1000));

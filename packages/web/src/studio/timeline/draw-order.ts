@@ -26,10 +26,13 @@ export class DrawOrderList {
         attrs: { 'data-studio': 'draw-order', role: 'dialog', 'aria-label': 'Draw order' },
       },
       [
-        el('div', { class: 'tl-order__head', text: 'Draw order' }),
         el('div', {
-          class: 'tl-order__note',
-          text: 'Front-most first. A priority draws a track in front of every track without one (positive) or behind them (negative), whatever its place in the list.',
+          class: 'tl-order__head',
+          text: 'Draw order',
+          attrs: {
+            'data-tip':
+              'Front-most first. A priority draws a track in front of every track without one (positive) or behind them (negative), whatever its place in the list.',
+          },
         }),
         this.body,
       ],

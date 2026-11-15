@@ -325,7 +325,7 @@ describe('the property panel', () => {
     expect(await page.locator('[data-field="clip-in-point"]').count()).toBe(0);
     expect(await page.textContent('[data-select="clip-source"] .select__btn')).toContain('Replay');
     expect(await page.textContent('[data-studio="inspector"]')).toMatch(
-      /Shows -?\d+:\d\d\.\d – -?\d+:\d\d\.\d of the replay/,
+      /Shows\s*-?\d+:\d\d\.\d – -?\d+:\d\d\.\d of the replay/,
     );
     // The playhead into the play, so that the monitor shows the HUD, and the panel from its top.
     const ruler = await rulerBox(page);

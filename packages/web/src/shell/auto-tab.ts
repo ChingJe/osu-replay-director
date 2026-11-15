@@ -122,12 +122,16 @@ export function renderAutoTab(options: AutoTabOptions): HTMLElement {
     ),
     speedRow,
     el('div', { class: 'auto-tab__values' }, values),
-    el('div', { class: 'auto-tab__cursor' }, [
-      options.cursor,
-      el('span', {
-        class: 'faint',
-        text: 'Natural moves like a player, lazer like osu!lazer’s Auto, Dancer in curves. The natural cursor’s options are in the player.',
-      }),
-    ]),
+    el(
+      'div',
+      {
+        class: 'auto-tab__cursor',
+        attrs: {
+          'data-tip':
+            'Natural moves like a player, lazer like osu!lazer’s Auto, Dancer in curves. The natural cursor’s options are in the player.',
+        },
+      },
+      [options.cursor],
+    ),
   ]);
 }

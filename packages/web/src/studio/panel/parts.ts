@@ -15,6 +15,12 @@ export function head(kind: string, name: string): HTMLElement {
   ]);
 }
 
+/** `node` with a hover tip: what the panel leaves out of its labels. */
+export function withTip<T extends HTMLElement>(node: T, text: string): T {
+  node.dataset.tip = text;
+  return node;
+}
+
 /** A note under a row. */
 export function note(text: string): HTMLElement {
   return el('p', { class: 'studio-note', text });

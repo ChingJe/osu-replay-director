@@ -231,15 +231,6 @@
   margin-left: 12px;
   height: 100%;
 }
-.tl-lane--note {
-  display: flex;
-  align-items: center;
-}
-.tl-note {
-  color: var(--color-text-3);
-  font-size: 11px;
-  white-space: nowrap;
-}
 .tl-row--section {
   background: var(--color-surface-2);
 }

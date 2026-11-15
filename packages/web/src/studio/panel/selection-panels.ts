@@ -14,7 +14,7 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { groupSelection } from '../timeline/actions.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
-import { actions, button, head, infoRow, note } from './parts.ts';
+import { actions, button, head, infoRow, withTip } from './parts.ts';
 import { priorityRow } from './priority-field.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -84,11 +84,13 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
         infoRow(trackLabel(entry.kind, entry.index), entry.track.name || 'Track'),
       ),
       actions(
-        button('Group', 'group-tracks', () => {
-          groupSelection(state);
-        }),
+        withTip(
+          button('Group', 'group-tracks', () => {
+            groupSelection(state);
+          }),
+          'Gathers tracks of one kind in a folder you can move, hide and adjust together',
+        ),
       ),
-      note('Group gathers tracks of one kind in a folder you can move, hide and adjust together.'),
     ];
   }
   const entry = found[0]!;
@@ -132,15 +134,13 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
   if (entry.kind === 'video' && track.kind === 'video') {
     const info = orderInfos(timeline).get(track.id);
     rows.push(flag('Hidden', 'hidden', track.hidden), flag('Disabled', 'disabled', track.disabled));
-    rows.push(
-      priorityRow(ctx, {
-        value: track.priority,
-        name: 'track-priority',
-        history: `Priority of ${label}`,
-        edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
-      }),
-    );
-    if (info !== undefined) rows.push(note(info.tip));
+    const priority = priorityRow(ctx, {
+      value: track.priority,
+      name: 'track-priority',
+      history: `Priority of ${label}`,
+      edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
+    });
+    rows.push(info === undefined ? priority : withTip(priority, info.tip));
   } else if (track.kind === 'audio') {
     rows.push(
       flag('Muted', 'muted', track.muted),
@@ -190,12 +190,12 @@ export function gapPanel(ctx: PanelContext): HTMLElement[] {
     infoRow('From', formatTenths(gap.start)),
     infoRow('To', formatTenths(gap.end)),
     actions(
-      button('Close gap', 'close-gap', () => {
-        state.edit({ op: 'closeGap', track: gap.track, at: gap.start });
-      }),
-    ),
-    note(
-      'Closing the gap pulls the clips after it earlier. If a locked track or a link stops that, the status line says what.',
+      withTip(
+        button('Close gap', 'close-gap', () => {
+          state.edit({ op: 'closeGap', track: gap.track, at: gap.start });
+        }),
+        'Pulls the clips after the gap earlier. If a locked track or a link stops that, the status line says what.',
+      ),
     ),
   ];
 }

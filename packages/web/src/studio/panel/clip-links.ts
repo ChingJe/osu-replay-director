@@ -10,7 +10,7 @@ import { selectGroupClips } from '../timeline/actions.ts';
 import { clipName } from '../timeline/labels.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
-import { actions, button, note, section } from './parts.ts';
+import { actions, button, note, section, withTip } from './parts.ts';
 import { priorityRow } from './priority-field.ts';
 
 /** The rows of the link of `clipId`: the clips it is linked to, and Unlink. */
@@ -37,11 +37,11 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
     return [`${clipName(partner.clip, elements)} (${track})`];
   });
   return [
-    section('Link'),
-    note(
-      `Linked to ${names.join(', ')}. ` +
-        'On the timeline, moving, trimming, splitting or deleting one does the same to the others (hold Alt to change only this clip); they are not selected, and this panel and the monitor act on the selection only.',
+    withTip(
+      section('Link'),
+      'Moving, trimming, splitting or deleting one does the same to the others (hold Alt to change only this clip). They are not selected: this panel and the monitor act on the selection only.',
     ),
+    note(`Linked to ${names.join(', ')}.`),
     actions(button('Unlink', 'unlink', () => state.edit({ op: 'unlink', clips: [clipId] }))),
   ];
 }
@@ -80,13 +80,13 @@ export function drawOrderRows(ctx: PanelContext, clipId: string): HTMLElement[] 
   const label = `Priority of ${track.name === '' ? trackLabel('video', place.trackIndex) : track.name}`;
   return [
     section('Draw order'),
-    priorityRow(ctx, {
-      value: track.priority,
-      name: 'track-priority',
-      history: label,
-      edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
-    }),
-    note(
+    withTip(
+      priorityRow(ctx, {
+        value: track.priority,
+        name: 'track-priority',
+        history: label,
+        edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
+      }),
       `${info.tip} Leave the priority blank to draw it by its position (${trackLabel('video', place.trackIndex)}).`,
     ),
   ];

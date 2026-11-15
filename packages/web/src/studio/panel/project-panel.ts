@@ -11,7 +11,7 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
-import { actions, button, head, infoRow, note, section } from './parts.ts';
+import { actions, button, head, infoRow, note, section, withTip } from './parts.ts';
 
 /** The keys the studio answers to most, as they are now (the key preset and the rebound keys). */
 function keysSummary(): string {
@@ -72,10 +72,11 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Failure',
       `${rules.failure.style} effect ${formatLength(rules.failure.effectMs)}, then the results`,
     ),
-    note(
-      'Select a clip, a group or a track to change them. The cards, the failure and the music are clips on the timeline; add them back from Media › Project.',
+    note('Select a clip, a group or a track to edit it.'),
+    withTip(
+      section('In and Out'),
+      'Loop plays between them; the export dialog can write only that part.',
     ),
-    section('In and Out'),
     infoRow('In', marks.in === null ? 'not set' : formatTenths(marks.in)),
     infoRow('Out', marks.out === null ? 'not set' : formatTenths(marks.out)),
     actions(
@@ -83,18 +84,20 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       button('Set Out', 'set-out', () => set('out')),
       button('Clear', 'clear-marks', () => state.setInOut({ in: null, out: null }), 'ghost'),
     ),
-    note('Loop plays between them; the export dialog can write only that part.'),
     section('Master'),
-    infoRow(
-      'Master',
-      button(masterSummary(timeline.master), 'master-summary', () => ctx.openMixer(), 'ghost'),
-    ),
-    note(
+    withTip(
+      infoRow(
+        'Master',
+        button(masterSummary(timeline.master), 'master-summary', () => ctx.openMixer(), 'ghost'),
+      ),
       timeline.master.normalize
         ? 'The loudness sets the final level, so the master volume is not applied. Open the Mixer to change them.'
         : 'The master volume is applied to the whole mix. Open the Mixer to change it or to normalize the loudness.',
     ),
-    section('What the export mixes'),
+    withTip(
+      section('What the export mixes'),
+      'The export mixes every track that is not muted. Solo is for the preview only.',
+    ),
   ];
   timeline.audio.forEach((track, index) => {
     rows.push(
@@ -106,10 +109,6 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       ),
     );
   });
-  rows.push(
-    note('The export mixes every track that is not muted. Solo is for the preview only.'),
-    section('Keys'),
-    note(keysSummary()),
-  );
+  rows.push(section('Keys'), note(keysSummary()));
   return rows;
 }
