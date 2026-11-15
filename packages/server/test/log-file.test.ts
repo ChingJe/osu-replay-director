@@ -303,6 +303,20 @@ describe('redact', () => {
     expect(redact('ffmpeg exit code=1 after 3 s')).toBe('ffmpeg exit code=1 after 3 s');
   });
 
+  it('hides a JSON code and a code at the start of a string, and keeps the rest of a JSON line', () => {
+    expect(redact('{"code":"AbC123","state":"keep"}')).toBe('{"code":"<hidden>","state":"keep"}');
+    expect(redact('code=AbC123&state=keep')).toBe('code=<hidden>&state=keep');
+    expect(redact('exit code=1')).toBe('exit code=1');
+    expect(redact('{"authorization":"Digest a=\\"b\\", c","path":"/x","n":1}')).toBe(
+      '{"authorization":"<hidden>","path":"/x","n":1}',
+    );
+    expect(redact('{"Cookie":"sid=zz; a=b","path":"/x"}')).toBe(
+      '{"Cookie":"<hidden>","path":"/x"}',
+    );
+    // An unquoted header still goes to the end of the line.
+    expect(redact('Authorization: Digest a="b", c=d')).toBe('Authorization: <hidden>');
+  });
+
   it('hides the secrets of an entry from the page, which arrives as free text', () => {
     const folderOfLog = folder;
     const log = new LogFile({ folder: folderOfLog });

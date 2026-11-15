@@ -8,15 +8,19 @@ const HIDDEN = '<hidden>';
 
 /** Patterns and what to keep of a match: the part before the secret stays, so the line still reads. */
 const SECRETS: readonly (readonly [RegExp, string])[] = [
-  // An Authorization header or a bearer token. The header goes to the end of the line: its value
-  // may hold spaces, commas and semicolons (a digest's parameters, several schemes).
+  // An Authorization header or a bearer token. A header goes to the end of the line: its value
+  // may hold spaces, commas and semicolons (a digest's parameters, several schemes). A quoted
+  // value (a JSON one-liner) ends at its closing quote, so that the rest of the line stays.
   [/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi, `$1 ${HIDDEN}`],
-  [/(authorization["']?\s*[:=]\s*["']?)[^\r\n]*/gi, `$1${HIDDEN}`],
+  [/(authorization["']?\s*[:=]\s*)(["'])(?:(?!\2)[^\\]|\\.)*\2/gi, `$1$2${HIDDEN}$2`],
+  [/(authorization["']?\s*[:=]\s*)(?!["'])[^\r\n]*/gi, `$1${HIDDEN}`],
   // Cookies: every one of them may be a session.
-  [/(\b(?:set-)?cookie["']?\s*[:=]\s*["']?)[^\r\n]*/gi, `$1${HIDDEN}`],
-  // The authorization code of an OAuth redirect; only in a query string, since `code` alone is a
-  // common word (`exit code=1`).
-  [/([?&#]code=)[^\s&#"']+/gi, `$1${HIDDEN}`],
+  [/(\b(?:set-)?cookie["']?\s*[:=]\s*)(["'])(?:(?!\2)[^\\]|\\.)*\2/gi, `$1$2${HIDDEN}$2`],
+  [/(\b(?:set-)?cookie["']?\s*[:=]\s*)(?!["'])[^\r\n]*/gi, `$1${HIDDEN}`],
+  // The authorization code of an OAuth redirect: in a query string or at the very start of a
+  // string (a bare query), or a JSON value; `code` anywhere else is a common word (`exit code=1`).
+  [/((?:^|[?&#])code=)[^\s&#"']+/gi, `$1${HIDDEN}`],
+  [/(["']code["']\s*:\s*)(["'])(?:(?!\2)[^\\]|\\.)*\2/gi, `$1$2${HIDDEN}$2`],
   // `client_secret=...`, `"access_token": "..."`, `x-api-key: ...`, `password: ...` and the like.
   [
     /((?:client[_-]?secret|secret|(?:access|refresh|id|api|auth)[_-]?token|token|(?:x-)?api[_-]?key|password|passwd|pwd)["']?\s*[:=]\s*["']?)[^\s"',;&}]+/gi,
