@@ -16,6 +16,7 @@ import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { measureLoudness } from '../packages/web/src/export/audio/loudness.ts';
 import { decodeAudio, makeLongVideo } from './test-videos.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -143,6 +144,10 @@ describeWithFfmpeg('a sound of six minutes from a media file', () => {
     expect(sound.length).toBeGreaterThanOrEqual(48_000 * (SECONDS - 1));
     const late = sound.subarray(48_000 * (SECONDS - 40), 48_000 * (SECONDS - 10));
     expect(toneAt440(late)).toBeGreaterThan(0.01);
+    // Normalised: the whole file, measured as the export measures it, is at the target (the
+    // lossy encoder moves it a little).
+    const measured = measureLoudness({ sampleRate: 48_000, channels: [sound, sound] });
+    expect(Math.abs(measured.integratedLufs - TARGET_LUFS)).toBeLessThan(1);
     expect(render.errors).toEqual([]);
   }, 900_000);
 });

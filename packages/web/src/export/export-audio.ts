@@ -79,6 +79,9 @@ export async function reusableLoudness(
   };
 }
 
+/** The sparse sounds over this many frames are not kept for `onMediaSound` (a test cannot hold them). */
+const MAX_REPORTED_FRAMES = 16 * 1024 * 1024;
+
 /**
  * Tells `report` the sound each media file handed to the mixer: a whole sound as it is, a sparse
  * one as a whole track of the windows `seen` (silent where the mix read none).
@@ -96,7 +99,7 @@ function reportMediaSounds(
       continue;
     }
     // Only for sounds of a size a test can keep.
-    if (sound.frames > 16 * 1024 * 1024) continue;
+    if (sound.frames > MAX_REPORTED_FRAMES) continue;
     const channels = Array.from(
       { length: sound.channelCount },
       () => new Float32Array(sound.frames),
@@ -119,9 +122,6 @@ export interface ExportAudioOptions {
   /** Told what normalising did to the mix, when the peak ceiling kept it from the target loudness. */
   onPeakLimited?: (limited: PeakLimitedLoudness) => void;
 }
-
-/** The sparse sounds over this many frames are not kept for `onMediaSound` (a test cannot hold them). */
-const MAX_REPORTED_FRAMES = 16 * 1024 * 1024;
 
 /**
  * The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as

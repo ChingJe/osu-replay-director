@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Level } from '@ord/core/edit';
 import { finishMix, measureLoudness } from '../src/export/audio/loudness.ts';
 import { mixFinished } from '../src/export/audio/mix-finish.ts';
@@ -189,4 +189,58 @@ describe('mixFinished', () => {
       }),
     ).rejects.toBe(reason);
   });
+});
+
+describe('mixFinished over a long mix', () => {
+  it('holds no more than a block at a time, however long the mix is', async () => {
+    // An hour of a sample that loops: a whole mix of it is 1.4 GB of float PCM.
+    const hour = 3600 * 1000;
+    const mixed = plan(0.2);
+    mixed.plan = {
+      ...mixed.plan,
+      durationMs: hour,
+      music: [],
+      sounds: [
+        {
+          at: 0,
+          sample: 'loop',
+          level: LEVEL,
+          loopUntil: hour,
+          rate: 1,
+        },
+      ],
+    } as unknown as MixPlan;
+    mixed.assets = {
+      music: null,
+      samples: new Map([['loop', sine(0.5, 220, 0.1)]]),
+    };
+    const created: number[] = [];
+    const RealFloat32Array = Float32Array;
+    class Spy extends RealFloat32Array {
+      constructor(...args: unknown[]) {
+        super(...(args as [number]));
+        created.push(this.length);
+      }
+    }
+    vi.stubGlobal('Float32Array', Spy);
+    const sizes: number[] = [];
+    try {
+      await mixFinished(
+        mixed.plan,
+        mixed.assets,
+        { normalize: true, targetLufs: -14 },
+        null,
+        (block) => {
+          sizes.push(block.channels[0]!.length);
+        },
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    // Both passes: 3,600 blocks each, none over a second.
+    expect(sizes).toHaveLength(3600);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(OUT);
+    // Nothing the length of the mix (or of many blocks) was ever made.
+    expect(Math.max(...created)).toBeLessThanOrEqual(2 * OUT);
+  }, 120_000);
 });
