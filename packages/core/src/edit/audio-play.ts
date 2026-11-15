@@ -78,10 +78,16 @@ export function addPlay(
   const roomBefore = Math.max(0, (clip.inPoint - facts.play.start) / rate);
   const roomAfter = Math.max(0, (playEnd(facts.play) - clip.outPoint) / rate);
   const lead: Edge = leadEdge(clip.start, length, neighbours.into, roomBefore);
+  // A clip lengthened past the replay's end is silent from there on: the sound ends at the replay's
+  // end like a sound alone, whatever touches the clip's own end.
+  const replayEnd = ctx.timeline.playExtent.end;
+  const over = clip.outPoint > replayEnd + TIME_EPSILON * rate;
+  const soundEnd = over ? clip.start + (replayEnd - clip.inPoint) / rate : end;
   // A failure's sound that starts here carries on from this one (see `failTailEdge`).
   const failing = ctx.failJoins.find((fail) => Math.abs(fail.start - end) <= TIME_EPSILON);
-  const tail: Edge =
-    failing === undefined
+  const tail: Edge = over
+    ? tailEdge(soundEnd, soundEnd - clip.start, 'none', 0)
+    : failing === undefined
       ? tailEdge(end, length, neighbours.outOf, roomAfter)
       : failTailEdge(end, failing.style, failing.edge);
   if (!(tail.at - lead.at > TIME_EPSILON)) return;

@@ -269,13 +269,17 @@ describe('clip fields', () => {
     expect((clipOf(free.timeline, 'e2') as ElementClip).replay).toEqual({ inPoint: 1000 });
   });
 
-  it('refuses a source for an element that reads nothing of the replay, and one longer than it', () => {
+  it('refuses a source for an element that reads nothing of the replay', () => {
     expect(refused(scenario(), patch('v1', { source: 'replay' }))).toContain(
       'not an element that reads the replay',
     );
+  });
+
+  it('lets a clip longer than the replay read it from the replay’s start', () => {
     const base = scenario();
     base.playExtent = { start: 1000, end: 2000 };
-    expect(refused(base, patch('e1', { source: 'replay' }))).toContain('longer than the replay');
+    const result = ok(base, patch('e1', { source: 'replay' }));
+    expect((clipOf(result.timeline, 'e1') as ElementClip).replay).toEqual({ inPoint: 1000 });
   });
 
   it('refuses fields that do not fit the clip, bad values and an empty patch', () => {

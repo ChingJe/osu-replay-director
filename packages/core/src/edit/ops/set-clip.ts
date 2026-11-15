@@ -1,12 +1,12 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, what an
- * element that reads the replay shows, the in-point (a slip), its fades, an audio clip's gain and stems, a
+ * element that reads the replay shows, its fades, an audio clip's gain and stems, a
  * sound's loop, a failure effect's style, a background clip's dimming and blur.
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
-import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
+import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES } from '../clips.ts';
 import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
@@ -14,7 +14,6 @@ import { playfieldTimeAt } from '../replay.ts';
 import { levelPartnersOf, placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
-import { inPointOf, slipClip, slipRange, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
 
@@ -26,47 +25,6 @@ function valid<T>(field: string, check: () => T): T {
   });
   if (problem !== null) refuse(`Not a valid ${fieldName(field)}: ${problem}`);
   return value;
-}
-
-/**
- * Slips a clip's content to the in-point `to`: the clip stays; the content of the linked clips
- * that cover the same time and have some moves the same video time, so they keep showing the same
- * moment; `alone` leaves them. Every clip that moves keeps to its own file (see `slipRange`: its
- * own length, rate and loop), so the shared shift is cut to what all of them allow; a linked clip
- * whose in-point is a little different stops at its own boundary together with the rest, and the
- * start of a file is a hard limit.
- */
-function slip(draft: Draft, clipId: string, to: number, alone: boolean): string {
-  const { clip } = touch(draft, clipId, 'own');
-  const current = inPointOf(draft, clip);
-  if (current === undefined || !Number.isFinite(to)) {
-    refuse(`${quoted(draft, clip)} has no content to slip`);
-  }
-  const rate = draft.tl.clockRate;
-  const partners = alone
-    ? []
-    : levelPartnersOf(draft, clipId).filter(
-        (id) => inPointOf(draft, placeOf(draft, id).clip) !== undefined,
-      );
-  // The shift in video ms, within what each of the clips that move allows.
-  let video = (to - current) / sourceRate(clip, rate);
-  let lowest = Number.NEGATIVE_INFINITY;
-  let highest = Number.POSITIVE_INFINITY;
-  for (const member of [clip, ...partners.map((id) => placeOf(draft, id).clip)]) {
-    const range = slipRange(draft, member);
-    const at = inPointOf(draft, member);
-    if (range === null || at === undefined) continue;
-    const per = sourceRate(member, rate);
-    lowest = Math.max(lowest, (range.min - at) / per);
-    highest = Math.min(highest, (range.max - at) / per);
-  }
-  video = Math.max(lowest, Math.min(highest, video));
-  for (const id of partners) {
-    const other = touch(draft, id, 'partner').clip;
-    slipClip(draft, other, video * sourceRate(other, rate), 'partner');
-  }
-  slipClip(draft, clip, video * sourceRate(clip, rate), 'own');
-  return `Slip ${quoted(draft, clip)}`;
 }
 
 /**
@@ -140,29 +98,23 @@ export function setClip(
         if (source === 'result') {
           clip.replay = null;
         } else {
-          // From the replay at the playfield's moment; a clip longer than the replay cannot read it.
+          // From the replay at the playfield's moment, kept so that the clip ends inside the replay
+          // when it fits; a clip longer than the replay starts at its start and holds the last
+          // state past its end.
           const extent = draft.tl.playExtent;
           const rate = draft.tl.clockRate;
           const reach = clipDuration(clip, rate) * rate;
-          if (reach > extent.end - extent.start + TIME_EPSILON) {
-            refuse(`${before} is longer than the replay`);
-          }
           const wanted = playfieldTimeAt(draft.tl, clip.start) ?? extent.start;
-          clip.replay = { inPoint: Math.min(Math.max(wanted, extent.start), extent.end - reach) };
+          clip.replay = {
+            inPoint: Math.max(
+              extent.start,
+              Math.min(Math.max(wanted, extent.start), extent.end - reach),
+            ),
+          };
         }
         label = `Show the ${source} in ${before}`;
         break;
       }
-      case 'inPoint':
-        label = slip(
-          draft,
-          edit.clip,
-          valid('inPoint', () =>
-            number(value, fieldName('inPoint'), -Number.MAX_VALUE, Number.MAX_VALUE),
-          ),
-          edit.alone,
-        );
-        break;
       case 'gainDb':
         only('an audio clip', 'gainDb' in clip, 'gain');
         if ('gainDb' in clip) {

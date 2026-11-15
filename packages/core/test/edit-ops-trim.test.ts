@@ -159,18 +159,22 @@ describe('trim', () => {
     expect(result.label).toBe('Trim ‘Player card’');
   });
 
-  it('refuses a clip that is too short, or past the source', () => {
+  it('refuses a clip that is too short, or before the start of its source', () => {
     expect(refused(scenario(), trim('g1', 'end', 200))).toContain('shorter than 0.50 s');
     expect(refused(scenario(), trim('g1', 'start', -20))).toContain('before the beginning');
-    expect(refused(scenario(), trim('g2', 'end', 62_000))).toBe(
-      '‘Playfield’ cannot run longer: the replay ends there',
-    );
     // A card may be as long as the longest video (a card is lengthened with the video).
     expect(refused(scenario(), trim('card', 'end', MAX_VIDEO_MS + 41_000))).toContain(
       'longer than 21600.00 s',
     );
     expect(refused(scenario(), trim('v1', 'start', 29_000))).toContain('its file begins there');
     expect(refused(scenario(), trim('e1', 'end', 5020))).toContain('shorter than 0.10 s');
+  });
+
+  it('lengthens a play past the replay’s end, and its sound with it', () => {
+    // The replay ends at 61 s (beatmap): the picture holds its last state from there.
+    const result = ok(scenario(), trim('g2', 'end', 65_000));
+    expect((clipOf(result.timeline, 'g2') as { outPoint: number }).outPoint).toBe(66_000);
+    expect(clipOf(result.timeline, 'pa2')).toMatchObject({ outPoint: 66_000 });
   });
 
   it('refuses nothing to trim, a locked track and a locked partner', () => {

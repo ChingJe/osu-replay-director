@@ -228,28 +228,30 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
   });
 }
 
-/** Every clip that reads the replay reads inside the time line's `playExtent`. */
+/**
+ * Every clip that reads the replay starts inside the time line's `playExtent`; its end may pass
+ * the replay's end (the clip then holds the last state).
+ */
 function checkReplayRanges(timeline: EditTimeline, path: string): void {
   const { start, end } = timeline.playExtent;
-  const rate = timeline.clockRate;
-  const inside = (from: number, to: number, at: string): void => {
-    if (from < start - TIME_EPSILON || to > end + TIME_EPSILON) {
-      fail(at, `a range inside the replay (${start} to ${end} ms of the beatmap)`);
+  const inside = (from: number, at: string): void => {
+    if (from < start - TIME_EPSILON) {
+      fail(at, `a range that starts inside the replay (${start} to ${end} ms of the beatmap)`);
     }
   };
   timeline.video.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
-      if (clip.kind === 'playfield') inside(clip.inPoint, clip.outPoint, `${at}.inPoint`);
+      if (clip.kind === 'playfield') inside(clip.inPoint, `${at}.inPoint`);
       else if (clip.kind === 'element' && clip.replay !== null) {
-        inside(clip.replay.inPoint, clip.replay.inPoint + clip.duration * rate, `${at}.replay`);
+        inside(clip.replay.inPoint, `${at}.replay`);
       }
     });
   });
   timeline.audio.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       if (clip.kind !== 'gameplayAudio' || clip.part !== 'play') return;
-      inside(clip.inPoint, clip.outPoint, `${path}.audio[${trackIndex}].clips[${index}].inPoint`);
+      inside(clip.inPoint, `${path}.audio[${trackIndex}].clips[${index}].inPoint`);
     });
   });
 }

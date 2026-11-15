@@ -269,14 +269,11 @@ describe('editing a background clip', () => {
     ).toMatch(/Not a valid blur/);
   });
 
-  it('refuses a dimming on any other clip, and a slip of the background', () => {
+  it('refuses a dimming on any other clip', () => {
     const cards = timeline({ video: [videoTrack('main', [scene('c', 0, 3000)])] });
     expect(refused(cards, { op: 'setClip', clip: 'c', patch: { dim: 0.2 }, alone: false })).toMatch(
       /is not a background clip, so it has no dimming/,
     );
-    expect(
-      refused(base(), { op: 'setClip', clip: 'b1', patch: { inPoint: 100 }, alone: false }),
-    ).toMatch(/has no content to slip/);
   });
 
   it('can be added to a video track, and deleted', () => {

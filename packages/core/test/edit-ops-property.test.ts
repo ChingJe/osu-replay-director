@@ -185,9 +185,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
         },
       };
     case 25:
-      return r() < 0.5
-        ? { op: 'setClip', clip: some(), patch: { inPoint: whole(r, 400) * 20 }, alone }
-        : { op: 'setClip', clip: some(), patch: { name: 'Clip', gainDb: -3 }, alone };
+      return { op: 'setClip', clip: some(), patch: { name: 'Clip', gainDb: -3 }, alone };
     case 26:
       return {
         op: 'setProperty',

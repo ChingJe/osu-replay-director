@@ -92,7 +92,11 @@ function refitRange(
   const edge = (value: number, from: number, to: number): number =>
     Math.abs(value - from) <= TIME_EPSILON ? to : hold(value);
   const first = edge(range.in, was.start, now.start);
-  const last = edge(range.out, was.end, now.end);
+  // An end past the old extent's (a clip held at the last state) keeps what it ran over, in beatmap ms.
+  const last =
+    range.out > was.end + TIME_EPSILON
+      ? now.end + (range.out - was.end)
+      : edge(range.out, was.end, now.end);
   if (last - first >= minimum) return { in: first, out: last, fits: true };
   const start = Math.min(Math.max(now.start, range.in), now.end - minimum);
   return { in: start, out: start + minimum, fits: false };
@@ -102,8 +106,9 @@ function refitRange(
  * `timeline` fitted to `facts`; `timeline` itself is not changed.
  *
  * - **Ranges.** Each clip that reads the replay (a playfield, an element's replay range, the
- *   play's sound): an edge on an end of the old extent moves to the same end of the new one; any
- *   other edge is kept, within the new extent. A clip left with too little (a playfield or its
+ *   play's sound): an edge on an end of the old extent moves to the same end of the new one; an
+ *   end past the old extent's keeps what it ran over past the new one's; any other edge is kept,
+ *   within the new extent. A clip left with too little (a playfield or its
  *   sound under `MIN_SEGMENT_MS`, an element under the shortest clip) keeps that length at the
  *   nearest place inside the replay and is disabled. Disabling is one-way: when a later fit gives
  *   the clip room again it stays disabled, and the user enables it. The user may have disabled or

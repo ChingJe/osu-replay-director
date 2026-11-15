@@ -38,15 +38,19 @@ describe('a clip that reads the replay', () => {
     expect(replayOf(ok(fast, trim('start', 5500)).timeline, 'e1')).toEqual({ inPoint: 7000 });
   });
 
-  it('stops at the ends of the replay', () => {
+  it('stops at the start of the replay, and runs past its end', () => {
     const early = reading();
     early.playExtent = { start: 5800, end: 61_000 };
     expect(refused(early, trim('start', 4000))).toContain(
       'cannot start earlier: the replay begins there',
     );
+    // The end is open: what is past the replay's end holds its last state.
     const late = reading();
     late.playExtent = { start: 1000, end: 8500 };
-    expect(refused(late, trim('end', 9500))).toContain('cannot run longer: the replay ends there');
+    const longer = ok(late, trim('end', 9500));
+    expect(clipOf(longer.timeline, 'e1')!.start).toBe(5000);
+    expect((clipOf(longer.timeline, 'e1') as ElementClip).duration).toBe(4500);
+    expect(replayOf(longer.timeline, 'e1')).toEqual({ inPoint: 6000 });
   });
 
   it('splits into two halves that go on from each other', () => {
@@ -63,42 +67,9 @@ describe('a clip that reads the replay', () => {
     expect(clip.start).toBe(6000);
   });
 
-  it('slips under the clip, which stays where it is', () => {
-    const result = ok(reading(), {
-      op: 'setClip',
-      clip: 'e1',
-      patch: { inPoint: 7000 },
-      alone: false,
-    });
-    const clip = clipOf(result.timeline, 'e1') as ElementClip;
-    expect(clip.replay).toEqual({ inPoint: 7000 });
-    expect([clip.start, clip.duration]).toEqual([5000, 3000]);
-    expect(result.label).toBe('Slip ‘text’');
-    const past = refused(reading(), {
-      op: 'setClip',
-      clip: 'e1',
-      patch: { inPoint: 70_000 },
-      alone: false,
-    });
-    expect(past).toContain('cannot slip later: the replay ends there');
-    const before = refused(reading(), {
-      op: 'setClip',
-      clip: 'e1',
-      patch: { inPoint: 100 },
-      alone: false,
-    });
-    expect(before).toContain('cannot slip earlier: the replay begins there');
-  });
-
   it('keeps its range when it moves', () => {
     const result = ok(reading(), { op: 'move', clips: ['e1'], delta: 1000, alone: false });
     expect((clipOf(result.timeline, 'e1') as ElementClip).start).toBe(6000);
     expect(replayOf(result.timeline, 'e1')).toEqual({ inPoint: 6000 });
-  });
-
-  it('cannot slip a clip that reads the result', () => {
-    expect(
-      refused(scenario(), { op: 'setClip', clip: 'e1', patch: { inPoint: 7000 }, alone: false }),
-    ).toContain('has no content to slip');
   });
 });

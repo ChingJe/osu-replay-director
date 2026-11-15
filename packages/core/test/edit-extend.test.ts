@@ -1,0 +1,100 @@
+// Clips lengthened past the end of their content: the end of a trim is open (a picture holds its
+// last state, a sound is silent), a clip can always be dragged back to the length it started with,
+// and a time line that has such a clip is still valid.
+import { describe, expect, it } from 'vitest';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
+import type { EditTimeline, ElementClip, PlayfieldClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { defaultLayout } from '../src/layout/layout.ts';
+import { facts, FACTS } from './edit-fixtures.ts';
+import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { CTX, LAYOUT, ok } from './edit-ops-fixtures.ts';
+import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
+
+const trim = (clip: string, edge: 'start' | 'end', to: number): TimelineEdit => ({
+  op: 'trim',
+  clips: [clip],
+  edge,
+  to,
+  alone: false,
+});
+
+describe('a HUD clip shortened and dragged back', () => {
+  // A replay that ends between two frames of the 20 ms grid, as a real one does.
+  const real = facts({ start: 1000, end: 61_013 });
+  const built = (): EditTimeline =>
+    buildEditTimeline({
+      rules: structuredClone(DEFAULT_TIMELINE_RULES),
+      layout: defaultLayout(),
+      tracks: null,
+      facts: real,
+    });
+  const hud = (timeline: EditTimeline): ElementClip =>
+    timeline.video
+      .flatMap((track) => track.clips)
+      .find(
+        (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === 'hitError',
+      )!;
+
+  it('reaches its original length, and the frame after it', () => {
+    let current = built();
+    const first = hud(current);
+    const end = first.start + first.duration;
+    // The end is not on a frame: dragging it back lands on the next frame, past the replay.
+    expect(end % 20).not.toBe(0);
+    current = ok(current, trim(first.id, 'end', first.start + 30_000), {
+      ...CTX,
+      facts: real,
+    }).timeline;
+    expect(hud(current).duration).toBe(30_000);
+    const frame = Math.ceil(end / 20) * 20;
+    for (const to of [end, frame]) {
+      const result = applyEdit(current, defaultLayout(), trim(first.id, 'end', to), CTX);
+      expect(result.ok ? 'ok' : result.reason).toBe('ok');
+    }
+  });
+});
+
+describe('a play lengthened past the replay’s end', () => {
+  // Beatmap 1000–61000 at rate 1; the clip reads 50000–65000.
+  const extended = (): EditTimeline => playTimeline([[50_000, 65_000]]);
+
+  it('is a valid time line', () => {
+    expect(editTimelineProblem(extended(), { layout: LAYOUT, assets: [] })).toBeNull();
+  });
+
+  it('holds the replay’s last moment in the picture', () => {
+    const value = input(extended(), { facts: FACTS });
+    const play = (t: number) => ofKind(layersAt(value, t), 'play')[0]!;
+    expect(play(5000).time).toBe(55_000);
+    expect(play(11_000).time).toBe(61_000);
+    expect(play(14_900).time).toBe(61_000);
+  });
+
+  it('is silent after the replay’s end in the sound', () => {
+    const [sound] = schedule(extended()).gameplay;
+    // 11 s of sound, then nothing: the clip's other 4 s are silent.
+    expect(sound!.at).toBe(0);
+    expect(sound!.duration).toBe(11_000);
+    expect(levelAt(sound!.level, 10_000)).toBe(1);
+  });
+
+  it('keeps the part past the end when the play is fitted to another extent', () => {
+    const value = extended();
+    const fitted = fitTimelineToPlay(value, facts({ start: 1000, end: 41_000 }));
+    const clip = fitted.video[0]!.clips[0] as PlayfieldClip;
+    // It ran 4 s over the old end: it runs 4 s over the new one.
+    expect(clip.outPoint).toBe(41_000 + 4000);
+  });
+
+  it('can be trimmed longer, and cannot start before the replay', () => {
+    const result = ok(playTimeline([[50_000, 61_000]]), trim('c0', 'end', 15_000));
+    expect((result.timeline.video[0]!.clips[0] as PlayfieldClip).outPoint).toBe(65_000);
+    const early = applyEdit(extended(), LAYOUT, trim('c0', 'start', -1000), CTX);
+    expect(early.ok).toBe(false);
+  });
+});
