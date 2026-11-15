@@ -116,7 +116,11 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     const size = only === undefined ? null : /,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/.exec(only.line);
     if (only !== undefined && videos.length === 1 && sounds.length === 0 && size !== null) {
       const frame = framePeriodMs(only.line);
-      if (durationMs === null || durationMs === 0 || (frame !== null && durationMs <= frame * 1.5)) {
+      if (
+        durationMs === null ||
+        durationMs === 0 ||
+        (frame !== null && durationMs <= frame * 1.5)
+      ) {
         return {
           readable: true,
           read: {
@@ -181,7 +185,12 @@ export async function probeWithFfmpeg(
     }
     return parseProbe(stderr, file);
   } catch {
-    return { readable: false, reason: 'ffmpeg could not be started.', started: false, streams: null };
+    return {
+      readable: false,
+      reason: 'ffmpeg could not be started.',
+      started: false,
+      streams: null,
+    };
   }
 }
 

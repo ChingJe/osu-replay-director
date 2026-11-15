@@ -568,11 +568,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
       // There is an ffmpeg, but it cannot write what a conversion writes.
       outcome = 'blocked';
       blockedBy = 'noEncoder';
-    } else if (
-      image !== null &&
-      image.format === 'heif' &&
-      !env.ffmpeg.media.heic
-    ) {
+    } else if (image !== null && image.format === 'heif' && !env.ffmpeg.media.heic) {
       outcome = 'blocked';
       blockedBy = 'oldFfmpeg';
     }

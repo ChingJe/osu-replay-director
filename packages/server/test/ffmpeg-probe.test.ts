@@ -120,13 +120,15 @@ describe('parsing ffmpeg -i', () => {
       readable: true,
       read: { picture: null, durationMs: 2000 },
     });
-    expect(
-      parseProbe(still('00:00:00.04', 'Video: tiff, rgb24, 640x480'), 'a.tif'),
-    ).toMatchObject({ readable: true, read: { picture: null, durationMs: 40 } });
+    expect(parseProbe(still('00:00:00.04', 'Video: tiff, rgb24, 640x480'), 'a.tif')).toMatchObject({
+      readable: true,
+      read: { picture: null, durationMs: 40 },
+    });
   });
 
   it('does not take a sound without a length for a picture', () => {
-    const text = 'Input #0, aac, from \'a.aac\':\n  Duration: N/A\n  Stream #0:0: Audio: aac (LC), 44100 Hz, stereo, fltp\n';
+    const text =
+      "Input #0, aac, from 'a.aac':\n  Duration: N/A\n  Stream #0:0: Audio: aac (LC), 44100 Hz, stereo, fltp\n";
     expect(parseProbe(text, 'a.aac')).toMatchObject({ readable: false, streams: 'aac, aac' });
   });
 });
