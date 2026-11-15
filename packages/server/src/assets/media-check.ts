@@ -71,7 +71,7 @@ function problemOf(facts: MediaFacts, bytes: number): string | null {
     ffmpeg: null,
     bytes,
     local: true,
-    prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
+    prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
     pageUnsupported: { video: false, sounds: [] },
   });
   if (judgement.outcome === 'refused') return judgement.refusal ?? 'The file cannot be used.';

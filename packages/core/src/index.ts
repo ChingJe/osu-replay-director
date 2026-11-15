@@ -272,6 +272,7 @@ export type {
   ImportDone,
   ImportProgress,
   ImportStage,
+  LinkMode,
   LinkState,
   MediaChannels,
   MediaImportItem,

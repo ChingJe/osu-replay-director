@@ -7,33 +7,48 @@
  * read back falls back to the default.
  */
 
-import type { ConvertQuality, MediaJudgePrefs } from '@ord/core';
+import type { ConvertQuality, LinkMode, MediaJudgePrefs } from '@ord/core';
 
 export const MEDIA_SOUND_CHOICES = ['each', 'first', 'mixed', 'none'] as const;
 export type MediaSoundChoice = (typeof MEDIA_SOUND_CHOICES)[number];
 
 export const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
 
-/** "Link files larger than" at 1 byte: every file that has content is linked. */
-export const LINK_ALL_FILES = 1;
-
-/** The sizes "Link files larger than" offers, bytes; 0 for never. */
-export const LINK_THRESHOLDS: readonly { readonly bytes: number; readonly label: string }[] = [
-  { bytes: LINK_ALL_FILES, label: 'All files' },
-  { bytes: 256 * 1024 ** 2, label: '256 MB' },
-  { bytes: 512 * 1024 ** 2, label: '512 MB' },
-  { bytes: 1024 ** 3, label: '1 GB' },
-  { bytes: 2 * 1024 ** 3, label: '2 GB' },
-  { bytes: 5 * 1024 ** 3, label: '5 GB' },
-  { bytes: 0, label: 'Never' },
+/** What "Link files larger than" offers: every file, the files above a size, or none. */
+export const LINK_CHOICES: readonly { readonly mode: LinkMode; readonly label: string }[] = [
+  { mode: 'all', label: 'All files' },
+  { mode: { above: 256 * 1024 ** 2 }, label: '256 MB' },
+  { mode: { above: 512 * 1024 ** 2 }, label: '512 MB' },
+  { mode: { above: 1024 ** 3 }, label: '1 GB' },
+  { mode: { above: 2 * 1024 ** 3 }, label: '2 GB' },
+  { mode: { above: 5 * 1024 ** 3 }, label: '5 GB' },
+  { mode: 'never', label: 'Never' },
 ];
+
+/** `mode` as the value of a choice in a list. */
+export function linkModeKey(mode: LinkMode): string {
+  return typeof mode === 'string' ? mode : String(mode.above);
+}
+
+/** `mode` from what its key stands for; null when it is none of the choices. */
+export function linkModeOfKey(key: string): LinkMode | null {
+  return LINK_CHOICES.find((choice) => linkModeKey(choice.mode) === key)?.mode ?? null;
+}
+
+/** `value` as a link mode, or null when it is none. */
+function parseLinkMode(value: unknown): LinkMode | null {
+  if (value === 'all' || value === 'never') return value;
+  if (typeof value !== 'object' || value === null) return null;
+  const { above } = value as Record<string, unknown>;
+  return typeof above === 'number' && Number.isSafeInteger(above) && above >= 0 ? { above } : null;
+}
 
 /** How long a picture may be set to last on the timeline, seconds (like a video editor's still image duration). */
 export const PICTURE_SECONDS_LIMITS = Object.freeze({ min: 1, max: 600 });
 
 export interface MediaPrefs {
-  /** Files larger than this many bytes are linked by default; 0 for never (they are copied). */
-  readonly linkAboveBytes: number;
+  /** Which files are linked by default; the others are copied. */
+  readonly linkMode: LinkMode;
   /** Whether every file dropped from the desktop opens the import panel instead of importing at once. */
   readonly askOnDrop: boolean;
   /** The sound tracks of a video that come with it. */
@@ -45,7 +60,7 @@ export interface MediaPrefs {
 }
 
 export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
-  linkAboveBytes: LINK_ALL_FILES,
+  linkMode: 'all',
   askOnDrop: false,
   sounds: 'each',
   quality: 'balanced',
@@ -56,14 +71,9 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
 export function parseMediaPrefs(value: unknown): MediaPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const { linkAboveBytes, askOnDrop, sounds, quality, pictureSeconds } = source;
+  const { linkMode, askOnDrop, sounds, quality, pictureSeconds } = source;
   return {
-    linkAboveBytes:
-      typeof linkAboveBytes === 'number' &&
-      Number.isSafeInteger(linkAboveBytes) &&
-      linkAboveBytes >= 0
-        ? linkAboveBytes
-        : DEFAULT_MEDIA_PREFS.linkAboveBytes,
+    linkMode: parseLinkMode(linkMode) ?? DEFAULT_MEDIA_PREFS.linkMode,
     askOnDrop: typeof askOnDrop === 'boolean' ? askOnDrop : DEFAULT_MEDIA_PREFS.askOnDrop,
     sounds: MEDIA_SOUND_CHOICES.includes(sounds as MediaSoundChoice)
       ? (sounds as MediaSoundChoice)
@@ -81,6 +91,6 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
 
 /** What the main process is told to judge a file with. */
 export function judgePrefsOf(prefs: MediaPrefs): MediaJudgePrefs {
-  const { linkAboveBytes, sounds, quality } = prefs;
-  return { linkAboveBytes, sounds, quality };
+  const { linkMode, sounds, quality } = prefs;
+  return { linkMode, sounds, quality };
 }

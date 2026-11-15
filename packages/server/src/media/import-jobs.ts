@@ -279,7 +279,7 @@ export class ImportJobs {
       ffmpeg: judgingFfmpeg(info),
       bytes: size,
       local: !isNetworkPath(request.file),
-      prefs: { linkAboveBytes: 0, sounds: 'each', quality: request.quality },
+      prefs: { linkMode: 'never', sounds: 'each', quality: request.quality },
       pageUnsupported: { video: false, sounds: [] },
     });
     if (judgement.outcome === 'refused') {

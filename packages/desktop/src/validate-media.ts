@@ -27,10 +27,18 @@ function isSoundChoice(value: unknown): boolean {
   );
 }
 
+function isLinkMode(value: unknown): boolean {
+  return (
+    value === 'all' ||
+    value === 'never' ||
+    (hasExactKeys(value, ['above']) && isIntegerIn(value.above, 0, Number.MAX_SAFE_INTEGER))
+  );
+}
+
 function isPrefs(value: unknown): boolean {
   return (
-    hasExactKeys(value, ['linkAboveBytes', 'sounds', 'quality']) &&
-    isIntegerIn(value.linkAboveBytes, 0, Number.MAX_SAFE_INTEGER) &&
+    hasExactKeys(value, ['linkMode', 'sounds', 'quality']) &&
+    isLinkMode(value.linkMode) &&
     (value.sounds === 'each' ||
       value.sounds === 'first' ||
       value.sounds === 'mixed' ||

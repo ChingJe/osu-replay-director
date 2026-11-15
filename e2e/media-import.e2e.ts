@@ -434,7 +434,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await page.click('[data-category="media"]');
       await page.waitForSelector('.settings__page[data-category="media"]');
       await page.click('[data-select="media-link-above"] .select__btn');
-      await page.click('[data-select="media-link-above"] [data-value="0"]');
+      await page.click('[data-select="media-link-above"] [data-value="never"]');
       await page.click('[data-segmented="media-quality"] [data-value="high"]');
       await page.click('[data-segmented="media-sounds"] [data-value="mixed"]');
       await shot('settings');

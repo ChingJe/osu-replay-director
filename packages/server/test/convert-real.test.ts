@@ -97,7 +97,7 @@ function readAsItIs(facts: MediaFacts): boolean {
       ffmpeg: null,
       bytes: 1,
       local: true,
-      prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
+      prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
       pageUnsupported: { video: false, sounds: [] },
     }).outcome === 'ready'
   );

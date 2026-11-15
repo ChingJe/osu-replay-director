@@ -73,7 +73,7 @@ const env = (extra: Partial<JudgeEnv> = {}): JudgeEnv => ({
   ffmpeg: FULL,
   bytes: 50_000_000,
   local: true,
-  prefs: { linkAboveBytes: 1024 ** 3, sounds: 'each', quality: 'balanced' },
+  prefs: { linkMode: { above: 1024 ** 3 }, sounds: 'each', quality: 'balanced' },
   pageUnsupported: { video: false, sounds: [] },
   ...extra,
 });
@@ -509,7 +509,7 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(judgeMedia(media(), env({ bytes: 1024 ** 3 })).defaults.store).toBe('copy');
     const never = env({
       bytes: 2 * 1024 ** 3,
-      prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
+      prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
     });
     expect(judgeMedia(media(), never).defaults.store).toBe('copy');
     // A file that is converted cannot be linked.
@@ -517,10 +517,23 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(judgeMedia(hevc, big)).toMatchObject({ linkable: false, defaults: { store: 'copy' } });
   });
 
+  it('links every linkable file under All files, whatever its size', () => {
+    const all = (bytes: number, local = true) =>
+      judgeMedia(
+        media(),
+        env({ bytes, local, prefs: { linkMode: 'all', sounds: 'each', quality: 'balanced' } }),
+      ).defaults.store;
+    expect(all(0)).toBe('link');
+    expect(all(1)).toBe('link');
+    expect(all(10 * 1024 ** 3)).toBe('link');
+    // A file that cannot be linked is still copied.
+    expect(all(5, false)).toBe('copy');
+  });
+
   it('takes the sound choice and the quality from the settings', () => {
     const two = media({ sounds: [aac(0), aac(1)] });
     const choose = (sounds: 'each' | 'first' | 'mixed' | 'none') =>
-      judgeMedia(two, env({ prefs: { linkAboveBytes: 1, sounds, quality: 'high' } })).defaults;
+      judgeMedia(two, env({ prefs: { linkMode: 'all', sounds, quality: 'high' } })).defaults;
     expect(choose('each')).toMatchObject({
       sounds: { tracks: [0, 1], mix: false },
       quality: 'high',

@@ -47,13 +47,19 @@ export const MEDIA_IPC_EVENTS = [
 ] as const satisfies readonly (keyof MediaEvents)[];
 
 /**
+ * Which files are linked by default instead of copied into the library: every one that can be, none,
+ * or the ones larger than a number of bytes.
+ */
+export type LinkMode = 'all' | 'never' | { readonly above: number };
+
+/**
  * What the main process needs of the user's settings to judge a file (the page keeps the settings
  * and sends them with the request): where the choice of copying or linking changes, the default
  * sound tracks and quality.
  */
 export interface MediaJudgePrefs {
-  /** Files larger than this many bytes are linked by default; 0 for never. */
-  linkAboveBytes: number;
+  /** Which files are linked by default instead of copied. */
+  linkMode: LinkMode;
   sounds: 'each' | 'first' | 'mixed' | 'none';
   quality: ConvertQuality;
 }

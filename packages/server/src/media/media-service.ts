@@ -140,7 +140,7 @@ export class MediaService {
       bytes: found.bytes,
       local: !isNetworkPath(file),
       prefs: {
-        linkAboveBytes: prefs.linkAboveBytes,
+        linkMode: prefs.linkMode,
         sounds: prefs.sounds,
         quality: prefs.quality,
       },

@@ -127,7 +127,7 @@ describe('dropped files', () => {
       paths: ['/in/a.osz', '/in/b.osr'],
     });
     const prefs = {
-      linkAboveBytes: 0,
+      linkMode: 'never',
       sounds: 'each',
       quality: 'balanced',
     } as const;

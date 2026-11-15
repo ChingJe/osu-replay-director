@@ -35,7 +35,7 @@ const FFMPEG: FfmpegInfo = {
 const SETTINGS: JudgeSettings = {
   ffmpeg: FFMPEG,
   local: true,
-  prefs: { linkAboveBytes: 1024 ** 3, sounds: 'each', quality: 'balanced' },
+  prefs: { linkMode: { above: 1024 ** 3 }, sounds: 'each', quality: 'balanced' },
   pageUnsupported: { video: false, sounds: [] },
 };
 

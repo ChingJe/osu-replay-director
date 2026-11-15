@@ -294,7 +294,7 @@ describe('remembered choices', () => {
       shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
       keymap: 'resolve',
       media: {
-        linkAboveBytes: 2 * 1024 ** 3,
+        linkMode: { above: 2 * 1024 ** 3 },
         askOnDrop: false,
         sounds: 'mixed',
         quality: 'high',

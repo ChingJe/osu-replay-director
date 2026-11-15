@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_MEDIA_PREFS,
-  LINK_ALL_FILES,
-  judgePrefsOf,
-  parseMediaPrefs,
-} from '../src/prefs/media-prefs.ts';
+import { DEFAULT_MEDIA_PREFS, judgePrefsOf, parseMediaPrefs } from '../src/prefs/media-prefs.ts';
 import { changedHalves } from '../src/prefs/prefs-split.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 
 describe('the media prefs', () => {
   it('start as all files linked, not asking, each track and balanced', () => {
     expect(DEFAULT_MEDIA_PREFS).toEqual({
-      linkAboveBytes: LINK_ALL_FILES,
+      linkMode: 'all',
       askOnDrop: false,
       sounds: 'each',
       quality: 'balanced',
@@ -23,14 +18,14 @@ describe('the media prefs', () => {
     expect(parseMediaPrefs(undefined)).toEqual(DEFAULT_MEDIA_PREFS);
     expect(
       parseMediaPrefs({
-        linkAboveBytes: 5,
+        linkMode: { above: 5 },
         askOnDrop: true,
         sounds: 'mixed',
         quality: 'high',
         pictureSeconds: 12.5,
       }),
     ).toEqual({
-      linkAboveBytes: 5,
+      linkMode: { above: 5 },
       askOnDrop: true,
       sounds: 'mixed',
       quality: 'high',
@@ -52,10 +47,13 @@ describe('the media prefs', () => {
     }
     expect(parseMediaPrefs({ pictureSeconds: 1 }).pictureSeconds).toBe(1);
     expect(parseMediaPrefs({ pictureSeconds: 600 }).pictureSeconds).toBe(600);
-    expect(parseMediaPrefs({ linkAboveBytes: -1, sounds: 'all', quality: 'best' })).toEqual(
+    expect(parseMediaPrefs({ linkMode: { above: -1 }, sounds: 'all', quality: 'best' })).toEqual(
       DEFAULT_MEDIA_PREFS,
     );
-    expect(parseMediaPrefs({ linkAboveBytes: 1.5 })).toEqual(DEFAULT_MEDIA_PREFS);
+    expect(parseMediaPrefs({ linkMode: { above: 1.5 } })).toEqual(DEFAULT_MEDIA_PREFS);
+    expect(parseMediaPrefs({ linkMode: 'sometimes' })).toEqual(DEFAULT_MEDIA_PREFS);
+    expect(parseMediaPrefs({ linkMode: 'never' }).linkMode).toBe('never');
+    expect(parseMediaPrefs({ linkMode: 'all' }).linkMode).toBe('all');
     expect(parseMediaPrefs({ askOnDrop: 'yes' }).askOnDrop).toBe(false);
   });
 
@@ -63,7 +61,7 @@ describe('the media prefs', () => {
     const prefs = {
       ...DEFAULT_PREFS,
       media: {
-        linkAboveBytes: 0,
+        linkMode: 'never',
         askOnDrop: true,
         sounds: 'none',
         quality: 'high',
@@ -72,7 +70,7 @@ describe('the media prefs', () => {
     } as const;
     const { portable, machine } = changedHalves(prefs);
     expect(portable.media).toEqual({
-      linkAboveBytes: 0,
+      linkMode: 'never',
       askOnDrop: true,
       sounds: 'none',
       quality: 'high',
@@ -88,7 +86,7 @@ describe('the media prefs', () => {
 
   it('are told to the main process as far as it judges files by them', () => {
     expect(judgePrefsOf(DEFAULT_MEDIA_PREFS)).toEqual({
-      linkAboveBytes: LINK_ALL_FILES,
+      linkMode: 'all',
       sounds: 'each',
       quality: 'balanced',
     });

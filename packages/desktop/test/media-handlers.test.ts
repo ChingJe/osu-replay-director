@@ -7,7 +7,7 @@ import { createMediaHandlers, mediaDialogOptions } from '../src/media-handlers.t
 import { createOfferedPaths } from '../src/offered-paths.ts';
 
 const PREFS = {
-  linkAboveBytes: 1024 ** 3,
+  linkMode: { above: 1024 ** 3 },
   sounds: 'each',
   quality: 'balanced',
 } as const;

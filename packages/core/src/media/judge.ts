@@ -16,6 +16,7 @@
  * as `env.pageUnsupported` and the judgement is made again.
  */
 
+import type { LinkMode } from '../api-media.ts';
 import { IMAGE_LIMITS } from '../images/image-info.ts';
 import type { FfmpegMediaSupport } from './capabilities.ts';
 import type { MediaFacts, SoundFacts, VideoFacts } from './facts.ts';
@@ -37,8 +38,8 @@ export interface JudgeEnv {
   /** Whether the file is a local file (it can be linked). */
   local: boolean;
   prefs: {
-    /** Files larger than this are linked by default; 0 for never. */
-    linkAboveBytes: number;
+    /** Which files are linked by default. */
+    linkMode: LinkMode;
     sounds: 'each' | 'first' | 'mixed' | 'none';
     quality: ConvertQuality;
   };
@@ -425,6 +426,13 @@ function canConvert(facts: MediaFacts, ffmpeg: NonNullable<JudgeEnv['ffmpeg']>):
   return (!needsVideo || h264) && encoders.aac;
 }
 
+/** Whether a file of `bytes` is linked by default under `mode` (every file under 'all', whatever its size). */
+function linksByDefault(mode: LinkMode, bytes: number): boolean {
+  if (mode === 'all') return true;
+  if (mode === 'never') return false;
+  return bytes > mode.above;
+}
+
 /** The judgement of `facts` in the environment `env` (see the module's notes). */
 export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
   if (facts.problem !== null) return refused(facts, facts.problem);
@@ -620,10 +628,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
       : null,
     linkable,
     defaults: {
-      store:
-        linkable && env.prefs.linkAboveBytes > 0 && env.bytes > env.prefs.linkAboveBytes
-          ? 'link'
-          : 'copy',
+      store: linkable && linksByDefault(env.prefs.linkMode, env.bytes) ? 'link' : 'copy',
       sounds: soundChoice(env.prefs.sounds, facts.sounds.length),
       quality: env.prefs.quality,
     },

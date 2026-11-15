@@ -208,7 +208,7 @@ describe('desktop app', () => {
         await window.ord!.dropFiles([new File(['x'], 'made.osz')]),
         await window.ord!.dropLayoutPresetFile(new File(['x'], 'made.ordlayout')),
         await window.ord!.dropMediaFiles([new File(['x'], 'made.mp4')], {
-          linkAboveBytes: 0,
+          linkMode: 'never',
           sounds: 'each',
           quality: 'balanced',
         }),

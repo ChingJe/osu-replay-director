@@ -377,7 +377,7 @@ describe('what the page is told before importing', () => {
       now: () => now,
     });
     const prefs = {
-      linkAboveBytes: 1000,
+      linkMode: { above: 1000 },
       sounds: 'each',
       quality: 'balanced',
     } as const;

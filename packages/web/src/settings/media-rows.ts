@@ -5,7 +5,12 @@
  */
 
 import type { ConvertQuality } from '@ord/core';
-import { LINK_THRESHOLDS, PICTURE_SECONDS_LIMITS } from '../prefs/media-prefs.ts';
+import {
+  LINK_CHOICES,
+  linkModeKey,
+  linkModeOfKey,
+  PICTURE_SECONDS_LIMITS,
+} from '../prefs/media-prefs.ts';
 import type { MediaPrefs, MediaSoundChoice } from '../prefs/media-prefs.ts';
 import { numberField } from '../ui/options-form.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -18,15 +23,19 @@ function setMedia(ctx: SettingsContext, change: Partial<MediaPrefs>): void {
 }
 
 export function mediaLinkControl(ctx: SettingsContext): HTMLElement {
-  const current = ctx.prefs().media.linkAboveBytes;
-  // A value the list does not have is shown as the default, All files, until the user picks one.
-  const known = LINK_THRESHOLDS.find((entry) => entry.bytes === current) ?? LINK_THRESHOLDS[0]!;
+  const current = linkModeKey(ctx.prefs().media.linkMode);
+  // A size the list does not have is shown as the first choice, All files, until the user picks one.
+  const known =
+    LINK_CHOICES.find((entry) => linkModeKey(entry.mode) === current) ?? LINK_CHOICES[0]!;
   return new Select<string>({
     label: 'Link files larger than',
     name: 'media-link-above',
-    options: LINK_THRESHOLDS.map((entry) => ({ value: String(entry.bytes), label: entry.label })),
-    value: String(known.bytes),
-    onChange: (value) => setMedia(ctx, { linkAboveBytes: Number(value) }),
+    options: LINK_CHOICES.map((entry) => ({ value: linkModeKey(entry.mode), label: entry.label })),
+    value: linkModeKey(known.mode),
+    onChange: (value) => {
+      const linkMode = linkModeOfKey(value);
+      if (linkMode !== null) setMedia(ctx, { linkMode });
+    },
   }).element;
 }
 

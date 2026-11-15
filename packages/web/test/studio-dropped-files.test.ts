@@ -34,7 +34,7 @@ const { handleDroppedFiles, placingOf } = await import('../src/studio/drop/dropp
 const { PendingPlacements } = await import('../src/studio/drop/pending-placements.ts');
 
 const PREFS = {
-  linkAboveBytes: 1,
+  linkMode: 'all',
   askOnDrop: false,
   sounds: 'each',
   quality: 'balanced',

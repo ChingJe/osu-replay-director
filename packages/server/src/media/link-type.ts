@@ -41,7 +41,7 @@ export function readAsItIs(facts: MediaFacts, bytes: number): boolean {
       ffmpeg: null,
       bytes,
       local: true,
-      prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
+      prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
       pageUnsupported: { video: false, sounds: [] },
     }).outcome === 'ready'
   );
