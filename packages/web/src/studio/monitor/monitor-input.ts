@@ -50,6 +50,12 @@ interface Press {
   readonly click: (() => void) | null;
 }
 
+/** What of the selection's own drawing `node` is part of: a handle, or the box shared by several clips. */
+function overOf(node: HTMLElement): 'handle' | 'multi' | null {
+  if (node.closest('[data-handle]')) return 'handle';
+  return node.closest('[data-box="multi"]') ? 'multi' : null;
+}
+
 export class MonitorInput {
   private readonly config: MonitorInputConfig;
   private press: Press | null = null;
@@ -90,6 +96,12 @@ export class MonitorInput {
     window.addEventListener('pointerup', (event) => this.backdropUp(event), listen);
     window.addEventListener('pointercancel', () => (this.backdropPress = null), listen);
     frame.addEventListener('contextmenu', (event) => this.menu(event), listen);
+    // What is selected changes what a press grabs (Alt picks beneath it, a press on the spot of the
+    // last pick keeps it): the outline is worked out again when it changes under a still pointer.
+    const unsubscribe = config.state.subscribe((change) => {
+      if (change === 'selection') this.refreshHover();
+    });
+    this.lifetime.signal.addEventListener('abort', unsubscribe);
     // What a click would pick depends on the keys held (Ctrl, Alt): the outline follows them.
     for (const type of ['keydown', 'keyup'] as const) {
       document.addEventListener(
@@ -323,12 +335,7 @@ export class MonitorInput {
 
   private hoverAt(event: PointerEvent): void {
     const { clientX, clientY, altKey, ctrlKey, metaKey } = event;
-    const node = event.target as HTMLElement;
-    const over = node.closest('[data-handle]')
-      ? 'handle'
-      : node.closest('[data-box="multi"]')
-        ? 'multi'
-        : null;
+    const over = overOf(event.target as HTMLElement);
     this.hovered = { clientX, clientY, altKey, ctrlKey, metaKey, over };
     this.refreshHover();
   }
@@ -343,8 +350,15 @@ export class MonitorInput {
     // At most once a frame: finding the layer under the pointer reads the pictures.
     this.hoverFrame = requestAnimationFrame(() => {
       this.hoverFrame = 0;
-      const pointer = this.hovered;
+      let pointer = this.hovered;
       if (pointer === null || this.press !== null || this.config.state.dragging) return;
+      // What is under a still pointer is not what the last move found when the selection was
+      // drawn again since (its handles and shared box come and go).
+      if (typeof document.elementFromPoint === 'function') {
+        const node = document.elementFromPoint(pointer.clientX, pointer.clientY);
+        pointer = { ...pointer, over: node === null ? null : overOf(node as HTMLElement) };
+        this.hovered = pointer;
+      }
       const click = {
         x: pointer.clientX,
         y: pointer.clientY,

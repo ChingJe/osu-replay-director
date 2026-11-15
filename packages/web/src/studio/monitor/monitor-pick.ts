@@ -351,6 +351,9 @@ export function grabbedHit(
   const next = chooseHit(hits, click, selected, last);
   if (click.alt || click.ctrl || last === null || next === 0) return next;
   // `chooseHit` went deeper: the press is on the spot of the last pick, on the clip it picked.
+  // Where the cycle wraps back to the front-most (`next` is 0, returned above) hover and press
+  // agree as well: both name the front-most clip. So the layer at the back is reached by the
+  // cycle of clicks (each one a layer deeper), never by a drag, which grabs the clip picked.
   return last.index;
 }
 

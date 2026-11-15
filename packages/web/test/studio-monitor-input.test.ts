@@ -18,10 +18,12 @@ const SURFACE: PickSurface = { alphaAt: () => 1, textLines: () => null };
 /** A frame that records the pointer captures asked of it. */
 class FakeFrame extends EventTarget {
   captures = 0;
+  /** What `closest` finds: the parts of the selection's drawing the pointer is on, by selector. */
+  parts: Record<string, { dataset: Record<string, string> }> = {};
   private held = false;
   focus(): void {}
-  closest(): null {
-    return null;
+  closest(selector: string): { dataset: Record<string, string> } | null {
+    return this.parts[selector] ?? null;
   }
   contains(node: unknown): boolean {
     return node === this;
@@ -223,5 +225,106 @@ describe('a click on the black around the picture', () => {
     press(backdrop, 5, 5, { ctrlKey: true });
     release(5, 5);
     expect(state.selected.clips).toEqual(['results']);
+  });
+});
+
+describe('a press on the selection’s own drawing', () => {
+  const win = new EventTarget();
+
+  beforeEach(() => {
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A spot with at least two clips under it, the one behind selected, and the one in front of it. */
+  function setup() {
+    const layout = defaultLayout();
+    const timeline = newTimeline(layout, FACTS);
+    const state = newState(project(layout, timeline));
+    const frame = new FakeFrame();
+    const view = {
+      frame,
+      backdrop: new FakeFrame(),
+      point: (event: { clientX: number; clientY: number }) => ({
+        x: event.clientX,
+        y: event.clientY,
+      }),
+      showGuides: () => {},
+      showHover: () => {},
+    } as unknown as MonitorView;
+    const targets = targetsOf(layout, timeline);
+    const input = new MonitorInput({
+      state,
+      view,
+      targets: () => targets,
+      surface: SURFACE,
+      playhead: () => T,
+    });
+    let found: { x: number; y: number; hits: ReturnType<typeof hitsAt> } | null = null;
+    for (const target of targets) {
+      const xs = target.quad.map((corner) => corner.x);
+      const ys = target.quad.map((corner) => corner.y);
+      const point = {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      };
+      const hits = hitsAt(targets, point, SURFACE);
+      if (hits.length >= 2) {
+        found = { ...point, hits };
+        break;
+      }
+    }
+    if (found === null) throw new Error('no spot with two clips under it');
+    const front = found.hits[0]!.clipId;
+    const behind = found.hits.at(-1)!.clipId;
+    state.select({ clips: [behind] });
+    return { state, frame, input, spot: found, front, behind };
+  }
+
+  it('goes to a handle of the selected clip, not to the clip drawn above it', () => {
+    const { state, frame, input, spot, front, behind } = setup();
+    frame.parts['[data-handle]'] = { dataset: { handle: 'se' } };
+    frame.parts['[data-box]'] = { dataset: { box: 'single' } };
+    frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
+    frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
+    expect(state.dragging).toBe(true);
+    expect(state.selected.clips).toEqual([behind]);
+    expect(state.selected.clips).not.toContain(front);
+    input.dispose();
+  });
+
+  it('goes to the shared box of several clips, not to the clip drawn above it', () => {
+    const { state, frame, input, spot, front, behind } = setup();
+    state.select({ clips: [behind, front === 'results' ? 'background-results' : 'results'] });
+    const selected = state.selected.clips;
+    frame.parts['[data-box]'] = { dataset: { box: 'multi' } };
+    frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
+    frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
+    expect(state.dragging).toBe(true);
+    expect(state.selected.clips).toEqual(selected);
+    input.dispose();
+  });
+
+  it('works out the outline again when the selection changes under a still pointer', () => {
+    const { state, frame, input, spot, front } = setup();
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));
+    frame.dispatchEvent(pointer('pointermove', spot.x, spot.y, 0));
+    expect(frames).toHaveLength(1);
+    frames.shift()!();
+    // No move of the pointer: only another clip is selected.
+    state.select({ clips: [front] });
+    expect(frames).toHaveLength(1);
+    input.dispose();
+  });
+
+  it('picks the front-most clip when the press is on neither', () => {
+    const { state, frame, input, spot, front } = setup();
+    frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
+    expect(state.selected.clips).toEqual([front]);
+    input.dispose();
   });
 });

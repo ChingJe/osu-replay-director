@@ -104,6 +104,8 @@ it('outlines the text over the selected playfield, and a press moves the text on
   expect(shown?.label).toMatch(/ · V\d+ · TXT$/);
   // Pressed where the outline is, the text is dragged.
   await page.mouse.down();
+  // Alt is pressed after the button, so it does not pick the layer beneath (that is what Alt does
+  // before a press): during the drag it only turns snapping off, so the text follows the pointer.
   await page.keyboard.down('Alt');
   await page.mouse.move(at.x + 40, at.y + 30, { steps: 8 });
   await page.mouse.up();
