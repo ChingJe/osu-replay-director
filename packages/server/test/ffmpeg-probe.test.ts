@@ -143,6 +143,26 @@ describe('parsing ffmpeg -i', () => {
     ).toMatchObject({ readable: true, read: { picture: { width: 640, height: 480 } } });
   });
 
+  it('reads pictures of one or a few pixels, and not a hex number for a size', () => {
+    const text = (line: string) => `Input #0, png_pipe, from 'a.png':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: ${line}
+`;
+    for (const [size, w, h] of [
+      ['1x1', 1, 1],
+      ['8x8', 8, 8],
+    ] as const) {
+      expect(parseProbe(text(`Video: png, rgba(pc), ${size}, 25 fps`), 'a.png')).toMatchObject({
+        readable: true,
+        read: { picture: { width: w, height: h } },
+      });
+    }
+    // `0x31637668` is a codec tag, not a size.
+    expect(
+      parseProbe(text('Video: png (hvc1 / 0x31637668), rgba(pc), 25 fps'), 'a.png'),
+    ).toMatchObject({ readable: false });
+  });
+
   it('does not take a sound without a length for a picture', () => {
     const text =
       "Input #0, aac, from 'a.aac':\n  Duration: N/A\n  Stream #0:0: Audio: aac (LC), 44100 Hz, stereo, fltp\n";

@@ -158,7 +158,7 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
           );
     // A still picture is a video of one frame: no length, none, or a single frame's.
     const only = videos[0];
-    const size = only === undefined ? null : /,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/.exec(only.line);
+    const size = only === undefined ? null : /,\s*(\d{1,5})x(\d{1,5})(?=[\s,[]|$)/.exec(only.line);
     if (
       only !== undefined &&
       videos.length === 1 &&
