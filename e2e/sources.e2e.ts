@@ -303,7 +303,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       'Detected · 2 beatmap sets · 2 replays',
     ]);
     expect(await page.textContent('[data-setting="read-only"]')).toContain(
-      'The app never writes, moves or deletes anything in them',
+      'Nothing in your osu! folders is ever written, moved or deleted.',
     );
     await waitForStableLayout(page, ['.settings__page']);
     await shot(page, 'sources-folders-settings.png');
