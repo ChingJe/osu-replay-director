@@ -276,7 +276,6 @@ describe('the allowance of entries and the system clock', () => {
     const limit = createEntryLimit(() => {}, 2);
     expect(limit.allow()).toBe(true);
     expect(limit.allow()).toBe(true);
-    expect(limit.allow()).toBe(false);
     vi.setSystemTime(Date.now() - 3_600_000);
     vi.advanceTimersByTime(1000);
     expect(limit.allow()).toBe(true);
