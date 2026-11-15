@@ -230,10 +230,14 @@ export function placingOf(
         const how = [...new Set(words)].join(' and ');
         // Linked files can be copied into the library afterwards; copied ones only have Undo.
         const linked = placed.filter((_, index) => words[index] === 'linked');
+        let copying = false;
         const copy =
           linked.length === 0
             ? undefined
             : () => {
+                // Pressed again, it would start every copy a second time.
+                if (copying) return;
+                copying = true;
                 for (const { asset } of linked) {
                   void copyIntoLibrary(
                     { toast: (message, kind) => host.toast(message, kind) },

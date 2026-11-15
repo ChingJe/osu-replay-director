@@ -270,6 +270,9 @@ describe('placing the files of a drop once every import has ended', () => {
     (dropped.copy as () => void)();
     expect(copyIntoLibrary).toHaveBeenCalledTimes(1);
     expect(copyIntoLibrary.mock.calls[0]![1]).toBe(asset('a.mp4').sha256);
+    // Pressed again, it starts no second copy.
+    (dropped.copy as () => void)();
+    expect(copyIntoLibrary).toHaveBeenCalledTimes(1);
   });
 
   it('offers only Undo when every file was copied', async () => {
