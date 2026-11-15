@@ -30,6 +30,7 @@ const ASSET: AssetInfo = {
   name: 'clip.mp4',
   bytes: 10,
   durationMs: 40,
+  lastUsedMs: 0,
 };
 const JOB = { jobId: 'j1', name: 'clip.mov', kind: 'convert', copyOf: null, label: null } as const;
 const progress = (over: Partial<ImportProgress> = {}): ImportProgress => ({

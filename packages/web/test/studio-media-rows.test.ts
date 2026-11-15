@@ -28,6 +28,7 @@ const info = (sha256: string, name: string, type: AssetRef['type']): AssetInfo =
   name,
   bytes: 10,
   durationMs: null,
+  lastUsedMs: 0,
 });
 
 const LIBRARY = new Map<string, AssetInfo>([

@@ -35,6 +35,7 @@ const info = (sha256: string, type: AssetInfo['type'], name: string): AssetInfo 
   name,
   bytes: 10,
   durationMs: null,
+  lastUsedMs: 0,
 });
 
 describe('a file the library lost', () => {

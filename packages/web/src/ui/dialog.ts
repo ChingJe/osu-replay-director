@@ -19,7 +19,7 @@ export function openDialog(options: {
   title: string;
   /** For tests (`data-dialog`). */
   name: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** Asked before the dialog is closed by its button, a click outside it or Esc; false keeps it open. */
   canClose?: () => boolean;
   onClose?: () => void;

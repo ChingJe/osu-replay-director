@@ -32,7 +32,7 @@ import { putInProject } from './media-list.ts';
 import { isBeingAdded } from '../library-add.ts';
 import type { LibraryItem } from '../library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
-import { importFromLibrary } from './media-import.ts';
+import { openMediaLibrary } from '../media-library/library-window.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
@@ -185,11 +185,14 @@ export class MediaTab {
       attrs: {
         type: 'button',
         'data-media-import': '',
-        'data-tip': 'Put files that are already in the media library into this project',
+        'data-tip': 'Manage the files of the media library and add them to this project',
       },
     });
     button.append('Library…');
-    button.addEventListener('click', () => void importFromLibrary(this.config));
+    button.addEventListener(
+      'click',
+      () => void openMediaLibrary({ project: { state: this.config.state } }),
+    );
     return button;
   }
 

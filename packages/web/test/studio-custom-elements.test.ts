@@ -33,6 +33,7 @@ const PICTURE: AssetInfo = {
   name: 'wave.gif',
   bytes: 1234,
   durationMs: null,
+  lastUsedMs: 0,
 };
 const LIBRARY = new Map([[PICTURE.sha256, PICTURE]]);
 

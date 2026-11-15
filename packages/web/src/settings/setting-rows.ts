@@ -193,13 +193,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
-    id: 'unused-files',
+    id: 'media-library',
     category: 'library',
     group: 'Disk usage',
-    label: 'Unused files of your elements',
+    label: 'Media library',
     description:
-      'Pictures and videos you added to videos that no layout preset, project, thumbnail or queued export uses any more.',
-    keywords: 'remove delete clean unused files pictures images videos logo custom elements assets',
+      'Every picture, video and sound the library holds or points to, with the projects and layout presets that use it. Delete files, remove links, copy linked files into the library, or remove the files nothing uses. A linked original is never touched.',
+    keywords:
+      'remove delete clean unused files pictures images videos sounds logo custom elements assets media manage links',
     help: 'settings-disk-usage',
   },
   // ---- Media

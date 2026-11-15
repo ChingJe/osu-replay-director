@@ -55,6 +55,7 @@ const info = (sha256: string): AssetInfo => ({
   name: 'logo.png',
   bytes: 1,
   durationMs: null,
+  lastUsedMs: 0,
 });
 
 const trashCalls = (): unknown[] => calls.filter((c) => c.channel === 'assets.trash');

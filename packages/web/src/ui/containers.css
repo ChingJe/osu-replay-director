@@ -403,6 +403,20 @@ dialog.dialog--sm {
 dialog.dialog--lg {
   width: 720px;
 }
+/* A window of its own: a toolbar, a list that scrolls and a footer fill it. */
+dialog.dialog--xl {
+  width: min(1080px, calc(100vw - 32px));
+  height: min(660px, calc(100vh - 32px));
+  max-height: none;
+}
+dialog.dialog--xl .dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
 .dialog__head {
   display: flex;
   align-items: center;

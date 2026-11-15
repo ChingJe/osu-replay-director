@@ -180,7 +180,7 @@ export async function deleteFromLibrary(host: DeleteHost, asset: AssetRef): Prom
   const { state } = host;
   let usage: AssetUsage | undefined;
   try {
-    [usage] = await call('assets.usage', { sha256: [asset.sha256] });
+    [usage] = await call('assets.usage', { sha256: [asset.sha256], places: false });
   } catch (error) {
     const detail = error instanceof IpcCallError ? ` ${error.message}` : '';
     showToast(`Could not tell where “${asset.name}” is used.${detail}`, 'error');

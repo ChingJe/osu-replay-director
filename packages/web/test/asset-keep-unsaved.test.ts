@@ -10,7 +10,7 @@ import {
   defaultLayout,
   templateDesign,
 } from '@ord/core';
-import { pageAssetKeep, removeUnusedAssets, unusedAssetSize } from '../src/project/asset-keep.ts';
+import { pageAssetKeep, removeUnusedAssets, unusedAssets } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
@@ -71,7 +71,7 @@ describe('the files the page keeps while it holds unwritten changes', () => {
     const calls: string[] = [];
     failingPage(calls);
     await expect(removeUnusedAssets()).rejects.toThrow(/fix saving first/);
-    await expect(unusedAssetSize()).rejects.toThrow(/Not saved/);
+    await expect(unusedAssets()).rejects.toThrow(/Not saved/);
     // Nothing was asked of the main process that could remove a file.
     expect(calls.filter((call) => call.startsWith('assets.'))).toEqual([]);
   });

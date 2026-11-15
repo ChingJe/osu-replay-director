@@ -10,6 +10,7 @@
 
 import { el } from '../dom.ts';
 import { shortcutLabel } from '../keys/shortcuts.ts';
+import { overlayHost } from './popup-place.ts';
 
 /** A tooltip's key: as written, or the current key of a shortcut row (by its id). */
 export type TipKey = string | { readonly shortcut: string };
@@ -54,6 +55,9 @@ export function installTooltips(): void {
     const { tipShortcut: shortcut } = target.dataset;
     const key = shortcut === undefined ? target.dataset.kbd : shortcutLabel(shortcut);
     tip.replaceChildren(text, ...(key ? [el('span', { class: 'kbd', text: key })] : []));
+    // Inside the modal dialog on top, if there is one: the rest of the page is under it.
+    const host = overlayHost();
+    if (tip.parentElement !== host) host.append(tip);
     // Measured at the top left, where the window's edge does not narrow it.
     tip.style.left = '0px';
     tip.style.top = '0px';

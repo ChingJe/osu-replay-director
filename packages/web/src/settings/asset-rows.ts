@@ -1,79 +1,40 @@
 /**
- * The settings' row of the files of the elements the user adds (Library, under Disk usage): how
- * many of them nothing uses any more (no layout preset, project, thumbnail or queued export) and
- * their size, and their removal once the user confirms it.
+ * The settings' row of the media library (Library, under Disk usage): how many files it lists and
+ * what they take, and the button that opens the library window. The window is the same one the
+ * studio's Media tab opens, but with no project to add files to.
  */
 
-import { removeUnusedAssets, unusedAssetSize } from '../project/asset-keep.ts';
+import { knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { formatBytes } from '../messages.ts';
-import { confirmDialog } from '../ui/confirm-dialog.ts';
-import { icon } from '../ui/icons.ts';
-import { showToast } from '../ui/toast.ts';
+import { libraryFiles, libraryTotals } from '../studio/media-library/library-model.ts';
+import { openMediaLibrary } from '../studio/media-library/library-window.ts';
 import { actionButton } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
-/** `n file` or `n files`. */
-function files(n: number): string {
-  return `${n} ${n === 1 ? 'file' : 'files'}`;
-}
-
-/** Reads again what removing the unused files would free. */
-export function refreshUnusedFiles(ctx: SettingsContext): void {
-  unusedAssetSize()
-    .then((size) => {
-      ctx.data.unusedFiles = size;
-      ctx.refreshRow('unused-files');
+/** Reads the library's files again, for the row's summary. */
+export function refreshMediaLibrary(ctx: SettingsContext): void {
+  refreshAssets()
+    .then((assets) => {
+      ctx.data.mediaLibrary = libraryTotals(libraryFiles(assets.values(), [], () => null));
+      ctx.refreshRow('media-library');
     })
     .catch((error: unknown) => ctx.report(error));
 }
 
-/** Asks whether to remove `size`'s files; resolves to the answer. */
-function confirmRemoval(size: { files: number; bytes: number }): Promise<boolean> {
-  return confirmDialog({
-    title: 'Remove unused files?',
-    name: 'confirm-remove-unused',
-    body: [
-      el('p', {
-        text: `${files(size.files)} (${formatBytes(size.bytes)}) that no layout preset, project, thumbnail or queued export uses will be deleted from the library.`,
-      }),
-      el('p', {
-        class: 'faint',
-        text: 'They cannot be restored. Files added in the last minutes are kept.',
-      }),
-    ],
-    confirmLabel: [icon('trash-2'), 'Remove'],
+export function mediaLibraryControl(ctx: SettingsContext): HTMLElement {
+  const totals = ctx.data.mediaLibrary;
+  if (totals === null && knownAssets().size === 0) return el('span', { class: 'spinner' });
+  const summary = totals ?? libraryTotals(libraryFiles(knownAssets().values(), [], () => null));
+  const open = actionButton('Manage media library…', 'manage-media-library', () => {
+    openMediaLibrary({ project: null });
   });
-}
-
-async function removeUnused(ctx: SettingsContext): Promise<void> {
-  const size = ctx.data.unusedFiles;
-  if (size === null || size.files === 0 || !(await confirmRemoval(size))) return;
-  try {
-    const removed = await removeUnusedAssets();
-    showToast(`Removed ${files(removed)}`, 'success');
-  } catch (error) {
-    ctx.report(error);
-  }
-  refreshUnusedFiles(ctx);
-}
-
-export function unusedFilesControl(ctx: SettingsContext): HTMLElement {
-  const size = ctx.data.unusedFiles;
-  if (size === null) return el('span', { class: 'spinner' });
-  const button = actionButton('Remove unused files…', 'remove-unused-files', () => {
-    void removeUnused(ctx);
-  });
-  button.disabled = size.files === 0;
   return el('div', { class: 'setting-stack' }, [
     el('span', {
       class: 'faint',
-      text:
-        size.files === 0
-          ? 'Every file is in use.'
-          : `${files(size.files)} unused · ${formatBytes(size.bytes)}`,
-      attrs: { 'data-unused-files': String(size.files) },
+      text: `${summary.files} ${summary.files === 1 ? 'file' : 'files'} · ${formatBytes(summary.bytes)}`,
+      attrs: { 'data-library-summary': String(summary.files) },
     }),
-    el('div', { class: 'setting-actions' }, [button]),
+    el('div', { class: 'setting-actions' }, [open]),
   ]);
 }

@@ -3,7 +3,7 @@
  * left out, and the icons of the categories.
  */
 
-import { unusedFilesControl } from './asset-rows.ts';
+import { mediaLibraryControl } from './asset-rows.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
@@ -97,7 +97,7 @@ export const BUILDERS: Readonly<
   'library-use': { build: libraryUseControl },
   'settings-file': { build: settingsFileControl },
   'disk-usage': { build: usageControl },
-  'unused-files': { build: unusedFilesControl },
+  'media-library': { build: mediaLibraryControl },
   'media-link-above': { build: mediaLinkControl },
   'media-ask-on-drop': { build: mediaAskOnDropControl },
   'media-sounds': { build: mediaSoundsControl },

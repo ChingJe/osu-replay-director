@@ -10,6 +10,7 @@
  */
 
 import { assetKeysIn } from '@ord/core';
+import type { AssetChannels } from '@ord/core';
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
@@ -46,10 +47,13 @@ export function pageAssetKeep(): Set<string> {
   return keep;
 }
 
-/** How many files removing the unused ones would remove now, and their bytes. */
-export async function unusedAssetSize(): Promise<{ files: number; bytes: number }> {
+/** A file removing the unused ones would remove: what it frees (0 for a linked file). */
+export type UnusedAsset = AssetChannels['assets.unused']['response']['files'][number];
+
+/** The files removing the unused ones would remove now. */
+export async function unusedAssets(): Promise<UnusedAsset[]> {
   await savePending();
-  return call('assets.unusedSize', { keep: [...pageAssetKeep()] });
+  return (await call('assets.unused', { keep: [...pageAssetKeep()] })).files;
 }
 
 /**
@@ -64,10 +68,16 @@ async function savePending(): Promise<void> {
   );
 }
 
-/** Removes the files nothing uses (see the module's notes); how many were removed. */
-export async function removeUnusedAssets(): Promise<number> {
+/**
+ * Removes the files nothing uses (see the module's notes); how many were removed. With `only`,
+ * just those of the files `unusedAssets` listed that it names (what the user confirmed).
+ */
+export async function removeUnusedAssets(only: readonly string[] | null = null): Promise<number> {
   await savePending();
-  const { removed } = await call('assets.removeUnused', { keep: [...pageAssetKeep()] });
+  const { removed } = await call('assets.removeUnused', {
+    keep: [...pageAssetKeep()],
+    only: only === null ? null : [...only],
+  });
   await refreshAssets();
   return removed;
 }

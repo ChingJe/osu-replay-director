@@ -31,6 +31,7 @@ import './studio/studio-library.css';
 import './studio/studio-inspector.css';
 import './studio/studio-media.css';
 import './studio/media/import/import-panel.css';
+import './studio/media-library/library.css';
 import './studio/studio-panel.css';
 import './studio/studio-monitor.css';
 import './studio/studio-drop.css';

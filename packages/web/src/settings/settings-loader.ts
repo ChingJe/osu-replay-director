@@ -6,7 +6,7 @@
 import type { IpcEventName, IpcEvents } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { refreshUnusedFiles } from './asset-rows.ts';
+import { refreshMediaLibrary } from './asset-rows.ts';
 import type { SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
 import { findFfmpeg, usesFfmpeg } from './video-rows.ts';
@@ -57,7 +57,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
       once('usage', () =>
         fetch(call('storage.usage', {}), (usage) => (data.usage = usage), ['disk-usage']),
       );
-      once('unused-files', () => refreshUnusedFiles(ctx));
+      once('media-library', () => refreshMediaLibrary(ctx));
     }
     if (next === 'folders')
       once('sources', () =>

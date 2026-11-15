@@ -1,0 +1,214 @@
+/* The media library window: toolbars, a sortable list of files and a footer. */
+.library__tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.library__tools--filter {
+  padding: var(--space-1-5) var(--space-3);
+  background: var(--color-surface-2);
+}
+.library__tools .btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.library__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--color-border);
+}
+.library__spacer {
+  flex: 1;
+}
+.library__search {
+  width: 220px;
+}
+.library__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  scrollbar-width: thin;
+}
+.library__row {
+  display: grid;
+  grid-template-columns: 58px minmax(200px, 1fr) 76px 64px 80px 150px 150px 92px;
+  align-items: center;
+}
+.library__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 28px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-3);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+.library__head .library__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  border-right: 1px solid var(--color-border-subtle);
+  white-space: nowrap;
+}
+.library__head .library__cell:last-child {
+  border-right: 0;
+}
+.library__head .library__cell--right {
+  justify-content: flex-end;
+}
+.library__sort {
+  cursor: pointer;
+}
+.library__sort:hover,
+.library__sort[aria-sort='ascending'],
+.library__sort[aria-sort='descending'] {
+  color: var(--color-text);
+}
+.library__sort .icon {
+  color: var(--color-accent);
+}
+.library__file {
+  height: 38px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-2);
+  cursor: default;
+  user-select: none;
+}
+.library__file:hover {
+  background: var(--color-hover-layer);
+}
+.library__file.is-selected {
+  background: var(--color-accent-soft);
+}
+.library__cell {
+  min-width: 0;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library__cell--thumb {
+  padding: 0 0 0 var(--space-1);
+}
+.library__cell--right {
+  text-align: right;
+}
+.library__name {
+  color: var(--color-text);
+}
+.library__file[data-offline='true'] .library__name {
+  color: var(--color-text-2);
+}
+.library__muted {
+  color: var(--color-text-3);
+}
+.library__num {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.library__thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-3);
+}
+.library__thumb img,
+.library__thumb canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+.library__thumb--offline {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.library__storage {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+}
+.library__badge {
+  padding: 3px 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--color-text-2);
+  font: var(--weight-semibold) 9.5px/1 var(--font-mono);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.library__badge--offline {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+.library__progress {
+  color: var(--color-accent);
+  font: var(--weight-medium) 10.5px/1 var(--font-mono);
+}
+.library__empty {
+  padding: var(--space-6);
+  color: var(--color-text-3);
+  text-align: center;
+}
+.library__status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library__status[data-kind='error'] {
+  color: var(--color-danger);
+}
+.library__status[data-kind='success'] {
+  color: var(--color-success);
+}
+dialog.dialog--xl .dialog__foot {
+  background: var(--color-surface-2);
+}
+
+/* The confirmations: who uses the files that go. */
+.library-users {
+  display: grid;
+  max-height: 180px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.library-users li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1-5) var(--space-2);
+  font-size: var(--text-sm);
+}
+.library-users li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+.library-users b {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+.library-users span {
+  color: var(--color-text-3);
+}
+.library-warn {
+  color: var(--color-warning);
+}

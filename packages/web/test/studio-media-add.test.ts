@@ -34,10 +34,31 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   knownAssets: () =>
     new Map(
       [
-        { sha256: SOUND, type: 'wav', name: 'voice.wav', bytes: 1, durationMs: 2000 },
-        { sha256: VIDEO, type: 'mp4', name: 'clip.mp4', bytes: 1, durationMs: 4010 },
-        { sha256: PICTURE, type: 'png', name: 'logo.png', bytes: 1, durationMs: null },
-        { sha256: OTHER, type: 'png', name: 'other.png', bytes: 1, durationMs: null },
+        {
+          sha256: SOUND,
+          type: 'wav',
+          name: 'voice.wav',
+          bytes: 1,
+          durationMs: 2000,
+          lastUsedMs: 0,
+        },
+        { sha256: VIDEO, type: 'mp4', name: 'clip.mp4', bytes: 1, durationMs: 4010, lastUsedMs: 0 },
+        {
+          sha256: PICTURE,
+          type: 'png',
+          name: 'logo.png',
+          bytes: 1,
+          durationMs: null,
+          lastUsedMs: 0,
+        },
+        {
+          sha256: OTHER,
+          type: 'png',
+          name: 'other.png',
+          bytes: 1,
+          durationMs: null,
+          lastUsedMs: 0,
+        },
       ]
         .filter((asset) => !gone.has(asset.sha256))
         .map((asset) => [

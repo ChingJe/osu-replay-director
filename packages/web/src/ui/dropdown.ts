@@ -9,7 +9,7 @@ import { el } from '../dom.ts';
 import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
-import { focusItem, placeVertically } from './popup-place.ts';
+import { focusItem, overlayHost, placeVertically } from './popup-place.ts';
 
 export interface DropdownItem {
   label: string;
@@ -91,7 +91,7 @@ function showMenu(
     for (const item of items) item.hover?.(false);
     options.closed();
   };
-  document.body.append(menu);
+  overlayHost().append(menu);
   options.place(menu);
   const { owner, focusBack } = options;
   closeWhenLeft(

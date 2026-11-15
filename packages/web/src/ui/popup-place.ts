@@ -4,6 +4,15 @@
  * off the screen.
  */
 
+/**
+ * Where a popup (a menu, a tooltip) goes: in the modal dialog on top when one is open (a modal
+ * dialog and what it holds are above the rest of the page, which is inert), else in the body.
+ */
+export function overlayHost(): HTMLElement {
+  const open = document.querySelectorAll<HTMLElement>('dialog[open]');
+  return open.length === 0 ? document.body : open[open.length - 1]!;
+}
+
 /** Space between the button and the list, and between the list and the window's edge. */
 const GAP = 4;
 

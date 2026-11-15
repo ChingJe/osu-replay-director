@@ -57,11 +57,15 @@ export function libraryFileChooser(
       }
     },
     name: assetName,
-    thumbnail: (sha256) =>
-      (SOUND_TYPES as readonly string[]).includes(assetType(sha256) ?? '')
-        ? el('span', { class: 'studio-file__sound', text: '♪' })
-        : isVideoType(assetType(sha256))
-          ? videoThumbnail(sha256)
-          : el('img', { attrs: { src: `ord://asset/${sha256}`, alt: '', draggable: 'false' } }),
+    thumbnail: assetThumbnail,
   };
+}
+
+/** A thumbnail of the file `sha256` of the library: a picture, a video's first frame or a note for a sound. */
+export function assetThumbnail(sha256: string): HTMLElement {
+  return (SOUND_TYPES as readonly string[]).includes(assetType(sha256) ?? '')
+    ? el('span', { class: 'studio-file__sound', text: '♪' })
+    : isVideoType(assetType(sha256))
+      ? videoThumbnail(sha256)
+      : el('img', { attrs: { src: `ord://asset/${sha256}`, alt: '', draggable: 'false' } });
 }

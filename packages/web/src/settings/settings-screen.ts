@@ -66,7 +66,7 @@ function mountSettings(
     locationError: null,
     moveProblem: null,
     usage: null,
-    unusedFiles: null,
+    mediaLibrary: null,
     api: null,
     ffmpeg: null,
     ffmpegBusy: false,
