@@ -19,7 +19,9 @@ function inspection(token: string, name: string): MediaInspection {
 }
 
 function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
+  const trashItem = vi.fn(async () => {});
   const mediaFiles = {
+    removeLink: vi.fn(async () => {}),
     inspect: vi.fn(async (file: string, token: string) => inspection(token, file)),
     status: vi.fn(async (keys: readonly string[]) =>
       keys.map((key) => ({
@@ -41,10 +43,11 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
       mediaFiles: mediaFiles as unknown as MediaService,
       showInFolder: vi.fn(),
       showOpenDialog: vi.fn(async () => chosen),
+      trashItem,
     },
     offered,
   );
-  return { handlers, mediaFiles, imports, offered };
+  return { handlers, mediaFiles, imports, offered, trashItem };
 }
 
 describe('the open dialog of Add file', () => {
@@ -156,6 +159,12 @@ describe('media handlers', () => {
     const dropped = await handlers['media.dropFiles']({ paths, prefs: PREFS });
     expect(most).toBe(4);
     expect(dropped.map((entry) => entry.name)).toEqual(paths);
+  });
+
+  it('removes a link with the system trash for the copy the library made of it', async () => {
+    const { handlers, mediaFiles, trashItem } = setup();
+    await handlers['media.removeLink']({ key: KEY });
+    expect(mediaFiles.removeLink).toHaveBeenCalledWith(KEY, trashItem);
   });
 
   it('cancels a job and asks for the state of files', async () => {

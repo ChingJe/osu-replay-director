@@ -83,6 +83,9 @@ export async function removeLink(host: LinkActionsHost, key: string, name: strin
         class: 'faint',
         text: 'Clips that use it show Media offline until it is added again.',
       }),
+      ...(knownAssets().get(key)?.copied === true
+        ? [el('p', { text: 'The copy the library holds of it goes to the system’s trash.' })]
+        : []),
     ],
     confirmLabel: 'Remove link',
   });
