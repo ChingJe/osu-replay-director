@@ -9,11 +9,18 @@
 import type { LibraryItem } from '../library-add.ts';
 import type { LookedFiles } from '../place-file.ts';
 
-/** The type the data of an item's drag carries, so that a drag of an item is told from one of files. */
-export const ITEM_DRAG_TYPE = 'application/x-ord-item';
+/**
+ * The start of the type the data of an item's drag carries, so that a drag of an item is told from
+ * one of files. The type ends with the id of the drag: types are the only part of a drag's data
+ * readable while it is over a place, so the id is what tells this window's drag from a stale one
+ * or one from another window.
+ */
+export const ITEM_DRAG_TYPE = 'application/x-ord-item.';
 
 /** The drag in progress. */
 export interface ItemDrag {
+  /** Tells this drag from any other that carries an item. */
+  readonly id: string;
   readonly item: LibraryItem;
   /** What was found out of the file of a Media row: null until it is known (or when it is not a file). */
   looked: LookedFiles | string | null;
@@ -26,9 +33,17 @@ export function activeItemDrag(): ItemDrag | null {
   return active;
 }
 
-/** Whether a drag in progress carries one of the studio's items. */
+/**
+ * Whether the drag of `data` is the one in progress, of one of the studio's items. A drag that
+ * carries an item of another id is not ours: the one remembered here is stale (its row was drawn
+ * again mid-drag, so its end never came) and is forgotten.
+ */
 export function carriesItem(data: DataTransfer | null): boolean {
-  return active !== null && (data?.types.includes(ITEM_DRAG_TYPE) ?? false);
+  const types = data?.types.filter((type) => type.startsWith(ITEM_DRAG_TYPE)) ?? [];
+  if (types.length === 0) return false;
+  if (active !== null && types.includes(`${ITEM_DRAG_TYPE}${active.id}`)) return true;
+  active = null;
+  return false;
 }
 
 /** Ends the drag (the drop or the end of it, on the window). */
@@ -45,9 +60,10 @@ export function startItemDrag(
   item: LibraryItem,
   looking: Promise<LookedFiles | string> | null,
 ): void {
-  const drag: ItemDrag = { item, looked: null };
+  const drag: ItemDrag = { id: crypto.randomUUID(), item, looked: null };
+  // A drag that began before and never ended is replaced.
   active = drag;
-  event.dataTransfer?.setData(ITEM_DRAG_TYPE, item.kind);
+  event.dataTransfer?.setData(`${ITEM_DRAG_TYPE}${drag.id}`, item.kind);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
   void looking?.then(
     (looked) => {

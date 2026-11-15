@@ -97,8 +97,8 @@ export class FileDrops {
     window.addEventListener('dragover', (event) => this.over(event), listen);
     window.addEventListener('dragleave', (event) => this.left(event), listen);
     window.addEventListener('drop', (event) => this.dropped(event), listen);
-    // The end of a drag of an item (also when it was let go nowhere).
-    window.addEventListener('dragend', () => endItemDrag(), listen);
+    // The end of any drag (also when it was let go nowhere, where no drop comes): the marks go.
+    window.addEventListener('dragend', () => this.ended(), listen);
   }
 
   /** Stops listening and takes the marks away. */
@@ -325,6 +325,11 @@ export class FileDrops {
     // Allows the drop.
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+  }
+
+  private ended(): void {
+    this.marks.clear();
+    endItemDrag();
   }
 
   private left(event: DragEvent): void {
