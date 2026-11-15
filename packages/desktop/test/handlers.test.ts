@@ -547,6 +547,23 @@ describe('library files', () => {
     ]);
   });
 
+  it('lets 20 page entries a second into the log and tells once how many it dropped', async () => {
+    vi.useFakeTimers();
+    try {
+      const { handlers, logged } = setup();
+      for (let index = 0; index < 100; index++) {
+        await handlers['app.log']({ level: 'error', message: `loop ${index}`, detail: null });
+      }
+      expect(logged).toHaveLength(20);
+      vi.advanceTimersByTime(1000);
+      expect(logged).toHaveLength(21);
+      expect(logged[20]![0]).toBe('warn');
+      expect(logged[20]![1]).toContain('80 more entries were dropped');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('answers the location channels from the library location, and app.info follows it', async () => {
     const { handlers, libraryLocation, context } = setup();
     expect((await handlers['library.location']({})).path).toBe('/data');

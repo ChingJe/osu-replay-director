@@ -18,6 +18,7 @@ export { helperExecutableName, helperRid } from './helper/location.ts';
 export { createAppServices } from './app-services.ts';
 export { LogFile } from './logging/log-file.ts';
 export type { LogLevel } from './logging/log-file.ts';
+export { MAX_ENTRIES_PER_SECOND, createEntryLimit } from './logging/entry-limit.ts';
 export type { AppServices } from './app-services.ts';
 export type { PeaksStore } from './media/peaks-store.ts';
 export type { ImportJobs } from './media/import-jobs.ts';

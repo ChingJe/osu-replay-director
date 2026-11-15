@@ -18,6 +18,8 @@ export interface AppLog {
   /** The folder of the files (for "Open logs folder"). */
   readonly folder: string;
   write(level: LogLevel, message: string, detail?: unknown): void;
+  /** Writes the count of repeated entries still waiting (when the application ends). */
+  flush(): void;
   info(message: string): void;
   warn(message: string, error?: unknown): void;
   error(message: string, error?: unknown): void;
@@ -40,6 +42,7 @@ export function createAppLog(folder: string, sink: ConsoleSink = console): AppLo
   return {
     folder,
     write: (level, message, more) => file.write(level, message, more),
+    flush: () => file.flush(),
     info: (message) => sink.log(message),
     warn(message, error) {
       sink.warn(message, ...detail(error));

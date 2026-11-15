@@ -19,7 +19,7 @@ import type {
   PlayPerformance,
   PlayPerformanceRequest,
 } from '@ord/core';
-import { OrdError, toIpcError } from '@ord/server';
+import { MAX_ENTRIES_PER_SECOND, OrdError, createEntryLimit, toIpcError } from '@ord/server';
 import type {
   FfmpegService,
   LibraryLocationService,
@@ -300,9 +300,17 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     MAX_OFFERED_EXECUTABLES,
     'That program is no longer at hand; choose it again.',
   );
+  const pageEntries = createEntryLimit((count) =>
+    context.log.write(
+      'warn',
+      `[page] ${count} more entries were dropped (over ${MAX_ENTRIES_PER_SECOND} a second).`,
+    ),
+  );
   const handlers: IpcHandlers = {
     'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
     'app.log': async ({ level, message, detail }) => {
+      // A page that fails in a loop must not keep the main process writing.
+      if (!pageEntries.allow()) return null;
       context.log.write(level, `[page] ${message}`, detail ?? undefined);
       return null;
     },

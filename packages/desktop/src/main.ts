@@ -144,6 +144,7 @@ const cacheDir = resolveCacheDir();
 const appLog = createAppLog(app.getPath('logs'));
 logUncaught(appLog);
 logPageCrashes(appLog, app);
+app.on('will-quit', () => appLog.flush());
 
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
