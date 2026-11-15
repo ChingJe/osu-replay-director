@@ -1,5 +1,5 @@
 // End-to-end check of the studio's Media tab: files of the library put in the project without
-// copying them (Import from library…), a file taken out of the project with the elements and
+// copying them (Library…), a file taken out of the project with the elements and
 // clips that use it (one step, Ctrl+Z brings everything back), and a file deleted from the library
 // (the other project that uses it is told, the file goes to the trash at once with nothing to
 // undo, and Ctrl+Z only brings back the clips that were removed with it).
@@ -14,7 +14,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { addFromLibrary } from './library-window.ts';
+import {
+  addFromLibrary,
+  closeLibrary,
+  libraryAction,
+  libraryFile,
+  openLibraryFromMedia,
+} from './library-window.ts';
 import { closeOpenDialogs } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
@@ -126,27 +132,22 @@ afterAll(async () => {
   await launched?.close().catch(() => {});
 });
 
-describe('Import from library…', () => {
+describe('Library…', () => {
   it('lists every file of the library with where it is used, and adds the ones chosen without copying', async () => {
     const files = await inAssets();
-    await page.click('[data-media-import]');
-    await page.waitForSelector('dialog[data-dialog="media-import"][open] [data-import]');
-    const spare = page.locator(`[data-import="${sha('spare.png')}"]`);
-    expect(await spare.textContent()).toContain('Not used anywhere right now');
-    expect(await page.locator(`[data-import="${sha('shared.png')}"]`).textContent()).toContain(
-      'Used in 1 project',
-    );
-    // The search narrows the grid.
-    await page.fill('[data-import-search]', 'logo');
-    await page.waitForSelector(`[data-import="${sha('logo.png')}"]`);
-    expect(await page.locator('[data-import]').count()).toBe(1);
-    await page.fill('[data-import-search]', '');
-    await page.waitForSelector(`[data-import="${sha('spare.png')}"]`);
+    await openLibraryFromMedia(page);
+    expect(await page.locator(libraryFile(sha('spare.png'))).textContent()).toContain('Unused');
+    expect(await page.locator(libraryFile(sha('shared.png'))).textContent()).toContain('1 project');
+    // The search narrows the list.
+    await page.fill('[data-library-search]', 'logo');
+    await page.waitForSelector(libraryFile(sha('logo.png')));
+    expect(await page.locator('[data-library-file]').count()).toBe(1);
+    await page.fill('[data-library-search]', '');
+    await page.waitForSelector(libraryFile(sha('spare.png')));
     await shot('import');
-    await spare.click();
-    expect(await page.textContent('[data-import-count]')).toBe('1 selected');
-    await page.click('dialog[data-dialog="media-import"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="media-import"]', { state: 'detached' });
+    await page.click(libraryFile(sha('spare.png')));
+    await page.click(libraryAction('add'));
+    await closeLibrary(page);
     await page.waitForSelector(`${row('spare.png')}`);
     expect(await page.textContent(`${row('spare.png')} .studio-media__detail`)).toContain(
       'Not used yet',
@@ -154,12 +155,6 @@ describe('Import from library…', () => {
     expect(await mediaOf()).toEqual(['spare.png']);
     // The file is in the library once: nothing was copied.
     expect(await inAssets()).toEqual(files);
-    // Already in the project: the card is ticked and cannot be changed.
-    await page.click('[data-media-import]');
-    await page.waitForSelector(`[data-import="${sha('spare.png')}"][data-in-project="true"]`);
-    expect(await page.locator(`[data-import="${sha('spare.png')}"] input`).isDisabled()).toBe(true);
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog[data-dialog="media-import"]', { state: 'detached' });
     // The marks on the rows say what they mean on hover; there is no key under the list.
     expect(await page.locator('[data-media-legend]').count()).toBe(0);
     expect(await page.getAttribute(`${row('spare.png')} [data-mark]`, 'data-tip')).toContain(
