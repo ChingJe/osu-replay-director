@@ -459,9 +459,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
               .items.filter((item) => !isFinishedItem(item))
               .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
           places: (kind, id, hashes) =>
-            kind === 'project'
-              ? projects.placesOf(id, hashes)
-              : layoutPresets.placesOf(id, hashes),
+            kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
           alsoNamed: async (key) => {
             const own = isLinkKey(key) ? await assets.links.link(key) : null;
             return own?.copy != null && own.copyShared !== true ? [own.copy] : [];
