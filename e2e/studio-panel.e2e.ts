@@ -305,13 +305,13 @@ describe('the property panel', () => {
     const replayInShown = (): Promise<number | null> =>
       page.evaluate(() => {
         const text = document.querySelector('[data-studio="inspector"]')?.textContent ?? '';
-        const found = /Replay in\s*(?:(\d+):)?(\d+):(\d\d)\.(\d\d)/.exec(text);
+        const found = /Replay in\s*(-?)(?:(\d+):)?(\d+):(\d\d)\.(\d\d)/.exec(text);
         if (found === null) return null;
-        const [, hours, minutes, seconds, hundredths] = found;
-        return (
+        const [, sign, hours, minutes, seconds, hundredths] = found;
+        const ms =
           ((Number(hours ?? 0) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000 +
-          Number(hundredths) * 10
-        );
+          Number(hundredths) * 10;
+        return sign === '-' ? -ms : ms;
       });
     const replayInIs = async (ms: number): Promise<void> => {
       for (let n = 0; n < 50; n++) {
