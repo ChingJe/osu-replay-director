@@ -14,6 +14,7 @@ import {
   linkStatus,
   onAssetsChanged,
   refreshAssets,
+  refreshLinkStatus,
 } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
@@ -98,6 +99,14 @@ function dayOf(ms: number): string {
   const two = (n: number): string => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
+
+/** What a linked file's storage cell says while it is copied into the library. */
+function copyText(ratio: number | null): string {
+  return `Copying${ratio === null ? '…' : ` ${Math.round(ratio * 100)}%`}`;
+}
+
+/** How often the state of the linked originals is asked again while the window is open, ms. */
+const LOOK_AGAIN_MS = 5000;
 
 let opened = false;
 
@@ -222,10 +231,18 @@ class LibraryWindow {
   #wire(): void {
     this.#stops.push(
       onAssetsChanged(() => this.#rebuild()),
-      onImportsChanged(() => this.#draw()),
+      onImportsChanged((change) => (change === 'list' ? this.#draw() : this.#showProgress())),
       onEvent(window.ord, 'projects.changed', () => this.#readUsageLater()),
       onEvent(window.ord, 'layoutPresets.changed', () => this.#readUsageLater()),
     );
+    // A drive that was unplugged shows as offline when the window gets the focus, and every few seconds.
+    const again = (): void => void refreshLinkStatus();
+    window.addEventListener('focus', again);
+    const timer = window.setInterval(again, LOOK_AGAIN_MS);
+    this.#stops.push(() => {
+      window.removeEventListener('focus', again);
+      window.clearInterval(timer);
+    });
     this.#list.addEventListener('mousedown', (event) => this.#press(event));
     this.#list.addEventListener('dblclick', (event) => {
       if (event.target instanceof Element && event.target.closest('[data-library-file]') !== null) {
@@ -237,7 +254,7 @@ class LibraryWindow {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
         event.preventDefault();
         this.#selected = new Set(this.#visible().map((file) => file.key));
-        this.#draw();
+        this.#showSelection();
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         void this.#run(deleteKeyAction(this.#selection()));
@@ -354,7 +371,7 @@ class LibraryWindow {
     if (row === null) {
       if (event.button === 0 && event.target.closest('.library__head') === null) {
         this.#selected.clear();
-        this.#draw();
+        this.#showSelection();
       }
       return;
     }
@@ -363,7 +380,7 @@ class LibraryWindow {
       if (!this.#selected.has(key)) {
         this.#selected = new Set([key]);
         this.#anchor = key;
-        this.#draw();
+        this.#showSelection();
       }
       return;
     }
@@ -379,7 +396,7 @@ class LibraryWindow {
       this.#selected = new Set([key]);
       this.#anchor = key;
     }
-    this.#draw();
+    this.#showSelection();
   }
 
   #menu(event: MouseEvent): void {
@@ -432,8 +449,6 @@ class LibraryWindow {
 
   #draw(): void {
     const rows = this.#visible();
-    const selected = this.#selection();
-    const context = this.#context();
     const head = el(
       'div',
       { class: 'library__row library__head', attrs: { role: 'row' } },
@@ -477,6 +492,23 @@ class LibraryWindow {
           ]
         : rows.map((file) => this.#row(file))),
     );
+    this.#shown.textContent =
+      rows.length === this.#files.length ? '' : `${rows.length} of ${this.#files.length} shown`;
+    this.#showSelection();
+  }
+
+  /**
+   * Marks the selected rows and brings the buttons and the totals up to date. The rows are not
+   * drawn again: a double-click needs the row the first click landed on to still be there.
+   */
+  #showSelection(): void {
+    for (const row of this.#list.querySelectorAll<HTMLElement>('[data-library-file]')) {
+      const on = this.#selected.has(row.dataset.libraryFile!);
+      row.classList.toggle('is-selected', on);
+      row.setAttribute('aria-selected', String(on));
+    }
+    const selected = this.#selection();
+    const context = this.#context();
     for (const [action, button] of this.#tools) {
       const { enabled, tip } = actionState(action, selected, context);
       button.setAttribute('aria-disabled', String(!enabled));
@@ -488,8 +520,17 @@ class LibraryWindow {
         ? ''
         : ` · ${selected.length} selected (${formatBytes(selected.reduce((sum, file) => sum + file.onDisk, 0))})`
     }`;
-    this.#shown.textContent =
-      rows.length === this.#files.length ? '' : `${rows.length} of ${this.#files.length} shown`;
+  }
+
+  /** Moves the "Copying 40%" of the rows as the jobs report, without drawing the rows again. */
+  #showProgress(): void {
+    for (const job of runningImports()) {
+      if (job.copyOf === null) continue;
+      const span = [...this.#list.querySelectorAll('[data-library-progress]')].find(
+        (node) => node.getAttribute('data-library-progress') === job.copyOf,
+      );
+      if (span !== undefined) span.textContent = copyText(job.ratio);
+    }
   }
 
   #row(file: LibraryFile): HTMLElement {
@@ -503,7 +544,8 @@ class LibraryWindow {
       storage.push(
         el('span', {
           class: 'library__progress',
-          text: `Copying${copying.ratio === null ? '…' : ` ${Math.round(copying.ratio * 100)}%`}`,
+          text: copyText(copying.ratio),
+          attrs: { 'data-library-progress': file.key },
         }),
       );
     } else if (file.offline) {
