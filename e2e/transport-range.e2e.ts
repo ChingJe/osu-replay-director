@@ -145,8 +145,10 @@ async function pictureSecond(): Promise<number> {
     const context = canvas.getContext('2d')!;
     context.drawImage(image, 0, 0);
     const middle = image.height >> 1;
-    const left = context.getImageData(image.width >> 2, middle, 1, 1).data;
-    const right = context.getImageData((image.width * 3) >> 2, middle, 1, 1).data;
+    // The clip is drawn at its own size (64 px wide) in the middle of the picture: one probe a
+    // quarter of its width to each side of the middle, in its two halves.
+    const left = context.getImageData((image.width >> 1) - 16, middle, 1, 1).data;
+    const right = context.getImageData((image.width >> 1) + 16, middle, 1, 1).data;
     // Only the clip's picture is a grey of these levels on both halves (the black scene is 0).
     if (left[0]! < 30 || Math.abs(left[0]! - left[2]!) > 8 || Math.abs(right[0]! - right[2]!) > 8) {
       return -1;
