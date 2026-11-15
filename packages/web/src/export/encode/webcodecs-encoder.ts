@@ -4,7 +4,7 @@
  * go to the main process at their file positions. The index is written at the end of the file
  * (`fastStart: false`), so the muxer holds no media in memory.
  *
- * The whole mix is encoded before the first frame, so the file holds all of the audio first and
+ * The whole mix is encoded, block by block, before the first frame, so the file holds all of the audio first and
  * then the video; players read the samples through the index, wherever they are.
  */
 
@@ -105,7 +105,9 @@ class WebCodecsEncoder implements ExportEncoder {
   #pendingBytes = 0;
   #writeDone: (() => void) | null = null;
   #nextFrame = 0;
-  #audioWritten = false;
+  #audioEnded = false;
+  /** The audio frames given so far: where the next block starts. */
+  #audioFrames = 0;
   #cancelled = false;
   #failure: Error | null = null;
 
@@ -151,14 +153,13 @@ class WebCodecsEncoder implements ExportEncoder {
     this.#audioEncoder.configure(audioConfig);
   }
 
-  async writeAudio(pcm: Pcm): Promise<void> {
+  async addAudio(block: Pcm): Promise<void> {
     this.#check();
-    if (this.#audioWritten) throw new Error('The audio was written already.');
-    const [left, right] = pcm.channels;
-    if (pcm.sampleRate !== EXPORT_SAMPLE_RATE || !left || !right || pcm.channels.length !== 2) {
+    if (this.#audioEnded) throw new Error('The audio was ended already.');
+    const [left, right] = block.channels;
+    if (block.sampleRate !== EXPORT_SAMPLE_RATE || !left || !right || block.channels.length !== 2) {
       throw new Error('The mix must be 48 kHz stereo.');
     }
-    this.#audioWritten = true;
     const frames = left.length;
     for (let start = 0; start < frames; start += AUDIO_BLOCK_FRAMES) {
       const count = Math.min(AUDIO_BLOCK_FRAMES, frames - start);
@@ -170,9 +171,11 @@ class WebCodecsEncoder implements ExportEncoder {
         sampleRate: EXPORT_SAMPLE_RATE,
         numberOfFrames: count,
         numberOfChannels: 2,
-        timestamp: Math.round((start * 1_000_000) / EXPORT_SAMPLE_RATE),
+        // The blocks follow each other: the time is that of the frames given so far.
+        timestamp: Math.round((this.#audioFrames * 1_000_000) / EXPORT_SAMPLE_RATE),
         data: planar,
       });
+      this.#audioFrames += count;
       try {
         this.#audioEncoder.encode(data);
       } finally {
@@ -181,13 +184,19 @@ class WebCodecsEncoder implements ExportEncoder {
       await belowQueue(this.#audioEncoder, MAX_ENCODE_QUEUE, () => this.#stopped());
       this.#check();
     }
+  }
+
+  async endAudio(): Promise<void> {
+    this.#check();
+    if (this.#audioEnded) throw new Error('The audio was ended already.');
+    this.#audioEnded = true;
     await this.#audioEncoder.flush().catch((error: unknown) => this.#fail(error));
     this.#check();
   }
 
   async addFrame(canvas: HTMLCanvasElement | OffscreenCanvas, index: number): Promise<void> {
     this.#check();
-    if (!this.#audioWritten) throw new Error('The audio must be written before the frames.');
+    if (!this.#audioEnded) throw new Error('The audio must be ended before the frames.');
     if (index !== this.#nextFrame) {
       throw new Error(`Frame ${index} was given where frame ${this.#nextFrame} was due.`);
     }

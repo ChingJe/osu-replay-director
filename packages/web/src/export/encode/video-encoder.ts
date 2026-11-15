@@ -4,8 +4,8 @@
  * written by the main process at byte positions) and ffmpeg (raw frames and float PCM handed to
  * the user's ffmpeg in the main process).
  *
- * Order of calls: `writeAudio` once with the whole normalised mix, then `addFrame` for every
- * frame in order, then `finish`; `cancel` at any time. Back-pressure: `addFrame` resolves when the
+ * Order of calls: `addAudio` for each block of the normalised mix in order, `endAudio` once, then
+ * `addFrame` for every frame in order, then `finish`; `cancel` at any time. Back-pressure: `addFrame` resolves when the
  * encoder can take the next frame (WebCodecs: its queue is under 4 frames; ffmpeg: the main
  * process took the bytes), so memory stays bounded however fast frames are drawn.
  *
@@ -29,8 +29,13 @@ export interface ExportSink {
 }
 
 export interface ExportEncoder {
-  /** The mixed audio (48 kHz stereo); called once, before the first frame. */
-  writeAudio(pcm: Pcm): Promise<void>;
+  /**
+   * The next block of the mixed audio (48 kHz stereo, any length): called as often as there are
+   * blocks, in order, before `endAudio`.
+   */
+  addAudio(block: Pcm): Promise<void>;
+  /** The audio is all given: called once, after the last block and before the first frame. */
+  endAudio(): Promise<void>;
   /**
    * Frame `index` (0, 1, 2, … without gaps), drawn on `canvas` at the video's size. The canvas is
    * read before the promise resolves; it may be drawn on again afterwards.

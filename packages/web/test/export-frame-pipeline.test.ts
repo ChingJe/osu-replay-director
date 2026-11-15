@@ -2,6 +2,7 @@ import type { ExportJob } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { sleep } from '../../../test-support/timing.ts';
+import { writeAudio } from './audio-blocks.ts';
 import {
   MAX_FRAMES_IN_FLIGHT,
   createRawFrameEncoder,
@@ -108,7 +109,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));
     const { source, state } = fakeSource(2, 1);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
-    await encoder.writeAudio(silence);
+    await writeAudio(encoder, silence);
     for (let index = 0; index < 40; index++) await encoder.addFrame(canvas, index);
     await encoder.finish();
     // `finish` returns after the last answer.
@@ -129,7 +130,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     const { sink, log, hold, releaseAll } = fakeSink(() => 0);
     const { source } = fakeSource(1);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
-    await encoder.writeAudio(silence);
+    await writeAudio(encoder, silence);
     hold();
     let added = 0;
     const adding = (async () => {
@@ -155,7 +156,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     const { sink, log } = fakeSink(() => 1);
     const { source, state } = fakeSource(2, 3);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
-    await encoder.writeAudio(silence);
+    await writeAudio(encoder, silence);
     for (let index = 0; index < 9; index++) await encoder.addFrame(canvas, index);
     await encoder.finish();
     expect(log.arrived).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
@@ -175,7 +176,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     };
     const { source } = fakeSource(2);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
-    await encoder.writeAudio(silence);
+    await writeAudio(encoder, silence);
     let failed: unknown = null;
     try {
       for (let index = 0; index < 20; index++) await encoder.addFrame(canvas, index);
@@ -195,7 +196,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     hold();
     const { source } = fakeSource(1);
     const encoder = createRawFrameEncoder(job(), sink, () => source);
-    await encoder.writeAudio(silence);
+    await writeAudio(encoder, silence);
     for (let index = 0; index < 3; index++) await encoder.addFrame(canvas, index);
     encoder.cancel();
     await expect(encoder.addFrame(canvas, 3)).rejects.toMatchObject({ code: 'CANCELLED' });

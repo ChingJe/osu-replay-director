@@ -80,7 +80,8 @@ async function encodeSyntheticVideo(options: EncodeTestOptions): Promise<EncodeT
     left[k] = 0.25 * Math.sin((2 * Math.PI * 440 * k) / 48_000);
     right[k] = 0.25 * Math.sin((2 * Math.PI * 660 * k) / 48_000);
   }
-  await encoder.writeAudio({ sampleRate: 48_000, channels: [left, right] });
+  await encoder.addAudio({ sampleRate: 48_000, channels: [left, right] });
+  await encoder.endAudio();
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -147,10 +148,11 @@ async function readBackSyntheticFrame(): Promise<RawFrameResult> {
     },
     () => canvasFrameSource(canvas),
   );
-  await encoder.writeAudio({
+  await encoder.addAudio({
     sampleRate: 48_000,
     channels: [new Float32Array(480).fill(0.5), new Float32Array(480).fill(-0.25)],
   });
+  await encoder.endAudio();
   gl.clearColor(0.2, 0.4, 0.6, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.SCISSOR_TEST);

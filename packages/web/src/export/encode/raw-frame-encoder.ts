@@ -27,21 +27,36 @@ const AUDIO_WRITE_BYTES = 4 * 1024 * 1024;
 /** The most frames that are on their way to the main process at once. */
 export const MAX_FRAMES_IN_FLIGHT = 3;
 
-/** The mix as 32-bit float little-endian, interleaved, in pieces of at most `AUDIO_WRITE_BYTES`. */
-function* interleavedPieces(pcm: Pcm): Generator<ArrayBuffer> {
-  const [left, right] = pcm.channels;
-  if (pcm.sampleRate !== EXPORT_SAMPLE_RATE || !left || !right || pcm.channels.length !== 2) {
-    throw new Error('The mix must be 48 kHz stereo.');
-  }
-  const framesPerPiece = AUDIO_WRITE_BYTES / 8;
-  for (let start = 0; start < left.length; start += framesPerPiece) {
-    const count = Math.min(framesPerPiece, left.length - start);
-    const piece = new DataView(new ArrayBuffer(count * 8));
-    for (let k = 0; k < count; k++) {
-      piece.setFloat32(k * 8, left[start + k] ?? 0, true);
-      piece.setFloat32(k * 8 + 4, right[start + k] ?? 0, true);
+/**
+ * Packs the mix's blocks as 32-bit float little-endian, interleaved, into pieces of
+ * `AUDIO_WRITE_BYTES` (the last one is shorter), so that few, large calls reach the main process
+ * however the mix is cut into blocks.
+ */
+class AudioPacker {
+  readonly #piece = new DataView(new ArrayBuffer(AUDIO_WRITE_BYTES));
+  #used = 0;
+
+  /** Adds `block`; `emit` takes each piece that fills up. */
+  async add(block: Pcm, emit: (piece: ArrayBuffer) => Promise<void>): Promise<void> {
+    const [left, right] = block.channels;
+    if (block.sampleRate !== EXPORT_SAMPLE_RATE || !left || !right || block.channels.length !== 2) {
+      throw new Error('The mix must be 48 kHz stereo.');
     }
-    yield piece.buffer;
+    for (let k = 0; k < left.length; k++) {
+      this.#piece.setFloat32(this.#used, left[k] ?? 0, true);
+      this.#piece.setFloat32(this.#used + 4, right[k] ?? 0, true);
+      this.#used += 8;
+      if (this.#used === AUDIO_WRITE_BYTES) {
+        // A copy: the piece's own buffer is filled again while the call is on its way.
+        await emit(this.#piece.buffer.slice(0));
+        this.#used = 0;
+      }
+    }
+  }
+
+  /** The piece under way, when it holds anything. */
+  rest(): ArrayBuffer | null {
+    return this.#used === 0 ? null : this.#piece.buffer.slice(0, this.#used);
   }
 }
 
@@ -70,6 +85,15 @@ export function createRawFrameEncoder(
   let failure: { error: unknown } | null = null;
   /** Buffers not in use; one more is made when none is free. */
   const free: Uint8Array[] = [];
+  /** The audio's pieces on their way to the temporary file ffmpeg reads, and where the next one goes. */
+  const packer = new AudioPacker();
+  let audioPosition = 0;
+
+  async function writePiece(piece: ArrayBuffer): Promise<void> {
+    const position = audioPosition;
+    audioPosition += piece.byteLength;
+    await sink.writeAudio(position, piece);
+  }
 
   function check(): void {
     if (cancelled) throw new IpcCallError('CANCELLED', 'The export was cancelled.');
@@ -130,15 +154,19 @@ export function createRawFrameEncoder(
   }
 
   return {
-    async writeAudio(pcm) {
+    async addAudio(block) {
       check();
-      if (started) throw new Error('The audio was written already.');
-      let position = 0;
-      for (const piece of interleavedPieces(pcm)) {
-        await sink.writeAudio(position, piece);
-        check();
-        position += piece.byteLength;
-      }
+      if (started) throw new Error('The audio was ended already.');
+      await packer.add(block, writePiece);
+      check();
+    },
+
+    async endAudio() {
+      check();
+      if (started) throw new Error('The audio was ended already.');
+      const rest = packer.rest();
+      if (rest !== null) await writePiece(rest);
+      check();
       source = makeSource(layout);
       await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format });
       console.info(`Sending frames to ffmpeg as ${source.format}.`);
@@ -147,7 +175,7 @@ export function createRawFrameEncoder(
 
     async addFrame(canvas, index) {
       check();
-      if (!started || !source) throw new Error('The audio must be written before the frames.');
+      if (!started || !source) throw new Error('The audio must be ended before the frames.');
       if (index !== nextFrame) {
         throw new Error(`Frame ${index} was given where frame ${nextFrame} was due.`);
       }
