@@ -6,7 +6,7 @@
 // stay where they were. A click on empty space in a lane puts the playhead there.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { timelineEnd } from '@ord/core/edit';
+import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -185,7 +185,8 @@ async function atPlayhead(): Promise<number | null> {
 async function mediaClip(): Promise<{ id: string; start: number }> {
   const { timeline } = (await savedProject(page)).project;
   const clips = timeline.video.flatMap((track) => track.clips);
-  const clip = clips.reduce((a, b) => (a.start + a.duration >= b.start + b.duration ? a : b));
+  const end = (clip: (typeof clips)[number]): number => clipEnd(clip, timeline.clockRate);
+  const clip = clips.reduce((a, b) => (end(a) >= end(b) ? a : b));
   return { id: clip.id, start: clip.start };
 }
 

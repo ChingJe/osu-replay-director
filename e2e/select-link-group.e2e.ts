@@ -262,10 +262,14 @@ describe('a group row', () => {
         .toBe('false');
       const ruler = await rulerBox(page);
       await page.mouse.click(x, y);
-      await expect.poll(selectedClips, `selection after a click in the ${group} row`).toEqual([]);
+      await expect
+        .poll(selectedClips, { message: `selection after a click in the ${group} row` })
+        .toEqual([]);
       const at = (x - ruler.x) / px;
       await expect
-        .poll(async () => Math.abs(timeOf(await time.innerText()) - at), `the playhead at ${at}`)
+        .poll(async () => Math.abs(timeOf(await time.innerText()) - at), {
+          message: `the playhead at ${at}`,
+        })
         .toBeLessThan(40);
       await page.mouse.move(5, 5);
     }

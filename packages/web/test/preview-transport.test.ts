@@ -52,7 +52,8 @@ function fakeSound() {
     setVolume: (volume: number) => {
       sound.volume = volume;
     },
-    videoMs: () => (sound.ms !== null && gate.accepts(sound.reportsOf ?? sound.latest) ? sound.ms : null),
+    videoMs: () =>
+      sound.ms !== null && gate.accepts(sound.reportsOf ?? sound.latest) ? sound.ms : null,
     dispose: () => {},
   };
   return sound;
