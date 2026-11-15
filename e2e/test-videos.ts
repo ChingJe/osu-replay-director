@@ -51,6 +51,35 @@ export function makeVideo(file: string, video: readonly string[], audio: readonl
   ]);
 }
 
+/**
+ * A video `seconds` long that costs little to make and to read (64×36 at one frame a second) with
+ * a 440 Hz tone for its sound: for the tests of sounds of media files that are longer than the
+ * mixer holds at once.
+ */
+export function makeLongVideo(file: string, seconds: number): void {
+  ffmpeg([
+    '-f',
+    'lavfi',
+    '-i',
+    `testsrc=size=64x36:rate=1:duration=${seconds}`,
+    '-f',
+    'lavfi',
+    '-i',
+    `sine=frequency=440:sample_rate=48000:duration=${seconds}`,
+    '-c:v',
+    'libx264',
+    '-pix_fmt',
+    'yuv420p',
+    '-g',
+    '10',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '64k',
+    file,
+  ]);
+}
+
 /** The colour at (`x`, `y`) of the frame of `file` (1280 pixels wide) at `seconds`. */
 export function pixelAt(
   file: string,
