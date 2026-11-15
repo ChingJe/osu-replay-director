@@ -23,22 +23,26 @@ const SECONDS = 6 * 60;
 const FPS = 60;
 const TRANSPORT = '[data-player="time"]';
 const RULER = '[data-lane="ruler"]';
+/** The grey of a pixel of the clock video (see `makeClockVideo`), by the half it is in. */
+const CLOCK_LEVEL = 'if(lt(X,W/2),40+floor(T)*0.58,40+mod(floor(T),32)*6.5)';
 
 let launched: LaunchedApp;
 let page: Page;
 let videoEnd = 0;
 
 /**
- * A video `SECONDS` long whose colour says the second it is at: red climbs to 252 over the video
- * (the coarse time), green steps through 32 seconds over and over (the fine one), so that the
- * picture tells which time the monitor draws.
+ * A video `SECONDS` long whose grey says the second it is at: the left half climbs over the whole
+ * video (the coarse time), the right half steps through 32 seconds over and over (the fine one),
+ * so that the picture tells which time the monitor draws. The levels are greys because the
+ * file is untagged: a decoder may read its colours with either of the YUV matrices, and a grey
+ * (no chroma) comes out the same under both, where a coloured level moved by tens of seconds.
  */
 function makeClockVideo(file: string): void {
   ffmpeg([
     '-f',
     'lavfi',
     '-i',
-    `nullsrc=size=64x36:rate=1:duration=${SECONDS},format=gbrp,geq=r='floor(T)*0.7':g='mod(floor(T),32)*8':b='128',format=yuv420p`,
+    `nullsrc=size=64x36:rate=1:duration=${SECONDS},format=gbrp,geq=r='${CLOCK_LEVEL}':g='${CLOCK_LEVEL}':b='${CLOCK_LEVEL}',format=yuv420p`,
     '-f',
     'lavfi',
     '-i',
@@ -140,11 +144,15 @@ async function pictureSecond(): Promise<number> {
     canvas.height = image.height;
     const context = canvas.getContext('2d')!;
     context.drawImage(image, 0, 0);
-    const [r, g, b] = context.getImageData(image.width >> 1, image.height >> 1, 1, 1).data;
-    // Only the clip's picture has this blue.
-    if (Math.abs(b! - 128) > 24) return -1;
-    const coarse = r! / 0.7;
-    const fine = Math.round(g! / 8);
+    const middle = image.height >> 1;
+    const left = context.getImageData(image.width >> 2, middle, 1, 1).data;
+    const right = context.getImageData((image.width * 3) >> 2, middle, 1, 1).data;
+    // Only the clip's picture is a grey of these levels on both halves (the black scene is 0).
+    if (left[0]! < 30 || Math.abs(left[0]! - left[2]!) > 8 || Math.abs(right[0]! - right[2]!) > 8) {
+      return -1;
+    }
+    const coarse = (left[0]! - 40) / 0.58;
+    const fine = Math.round((right[0]! - 40) / 6.5);
     return fine + 32 * Math.round((coarse - fine) / 32);
   });
 }
