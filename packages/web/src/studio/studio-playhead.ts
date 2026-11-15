@@ -1,8 +1,8 @@
 /**
  * The studio's playhead in video time: moving it (a click on the ruler or on empty space in a
- * lane, the frame keys) moves the preview, which draws the frame there, and, a moment later, takes the player's
- * playback to the beatmap time of the play under it, so that closing the studio leaves the player
- * where the playhead is; while the preview plays the playhead follows it.
+ * lane, the frame keys) moves the preview, which draws the frame there, and, a moment later,
+ * takes the player's playback to the beatmap time of the play under it, so that closing the
+ * studio leaves the player where the playhead is; while the preview plays the playhead follows it.
  */
 
 import { timelineEnd } from '@ord/core/edit';
@@ -90,8 +90,9 @@ export class StudioPlayhead {
 
   /**
    * The preview was made and takes the player's commands: it shows the playhead where the player
-   * is, unless the playhead has been moved since the studio opened (a clip clicked while the
-   * preview was still being made), when the preview goes to the playhead instead.
+   * is, unless the playhead has been moved since the studio opened (a click on the ruler or a
+   * lane, a frame key, while the preview was still being made), when the preview goes to the
+   * playhead instead.
    */
   adoptPlayer(time: number): void {
     if (this.moved) this.config.preview()?.seek(this.videoTime);
@@ -107,6 +108,8 @@ export class StudioPlayhead {
       if (preview !== null && this.wasPlaying) {
         this.videoTime = preview.time;
         this.config.setPlayhead(this.videoTime, 'play');
+        // The player goes to where the preview stopped, as after any other move of the playhead.
+        this.followLater();
       }
       this.wasPlaying = false;
       return;

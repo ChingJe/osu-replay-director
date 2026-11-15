@@ -305,8 +305,8 @@ export class PlayerPanel {
         formatPlayerTime(shown.time),
         el('span', { text: ` / ${formatPlayerTime(shown.end)}` }),
       );
-      this.track.setAttribute('aria-valuenow', String(Math.round(time)));
-      this.track.setAttribute('aria-valuetext', formatPlayerTime(time));
+      this.track.setAttribute('aria-valuenow', String(Math.round(shown.time)));
+      this.track.setAttribute('aria-valuetext', formatPlayerTime(shown.time));
     }
     this.setPlaying(playing);
   }

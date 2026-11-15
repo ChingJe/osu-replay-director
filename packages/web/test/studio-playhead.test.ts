@@ -62,6 +62,25 @@ describe('the playhead and the preview', () => {
     }
   });
 
+  it('takes the player to where the preview stopped, once the playhead stands still', () => {
+    vi.useFakeTimers();
+    try {
+      const { playhead, preview, calls } = setUp({ in: null, out: null });
+      preview.playing = true;
+      preview.time = 12_000;
+      playhead.follow();
+      preview.playing = false;
+      preview.time = 13_000;
+      playhead.follow();
+      expect(calls.some((call) => call.startsWith('player'))).toBe(false);
+      vi.advanceTimersByTime(300);
+      // Video 13 s is beatmap 2 s.
+      expect(calls.at(-1)).toBe('player 2000');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves the player alone while the preview plays, and follows the preview', () => {
     const { playhead, preview, calls } = setUp({ in: null, out: null });
     playhead.seek(11_000);
