@@ -188,7 +188,7 @@ export class MediaTab {
         'data-tip': 'Put files that are already in the media library into this project',
       },
     });
-    button.append(icon('link', 'sm'), 'Library…');
+    button.append('Library…');
     button.addEventListener('click', () => void importFromLibrary(this.config));
     return button;
   }

@@ -55,6 +55,21 @@ describe('the library panel', () => {
     expect(lines.tabs).toEqual(['Layouts', 'Elements', 'Media', 'Transitions']);
     for (const name of ['layouts', 'elements', 'media', 'transitions']) {
       await show(name);
+      // Nothing is cut off: every tab name fits its tab, and the panel does not scroll sideways.
+      const clipped = await page.evaluate(() => {
+        const tabs = [...document.querySelectorAll<HTMLElement>('.studio-lib .studio-tab')];
+        const body = document.querySelector<HTMLElement>('.studio-lib .studio-panel__body')!;
+        return {
+          tabs: tabs
+            .filter((tab) => tab.scrollWidth > tab.clientWidth)
+            .map((tab) => tab.textContent),
+          sideways: body.scrollWidth > body.clientWidth,
+          heads: [...body.querySelectorAll<HTMLElement>('.studio-bin__head')]
+            .filter((node) => node.scrollWidth > node.clientWidth)
+            .map((node) => node.dataset.bin),
+        };
+      });
+      expect(clipped).toEqual({ tabs: [], sideways: false, heads: [] });
       await shot(name);
     }
   });
