@@ -9,7 +9,7 @@ import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
-import type { Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
+import type { MeasureChunk, Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
 import { LevelBank } from './level-bank.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
@@ -38,6 +38,13 @@ export interface PreviewSound {
    * is only given up. Returns the id of the measure, which its answer carries.
    */
   measure(plan: MixPlan | null): number;
+  /**
+   * Gives the measure `id` its next stretch (the windows are the worker's to keep). Resolves with
+   * true once the stretch is mixed and measured and the measure goes on (give it the next), false
+   * when it does not: the mix is all measured (the answer comes to `onLoudness`), or the measure
+   * was given up for a newer `measure`, or failed.
+   */
+  measureChunk(id: number, chunk: MeasureChunk): Promise<boolean>;
   /**
    * Calls `listener` with what the latest `measure` found (null: the mix could not be measured),
    * once it is known; a measure given up for a newer one reports nothing.
@@ -84,6 +91,8 @@ export class PreviewAudio implements PreviewSound {
   private readonly bank = new LevelBank();
   private tick: Tick | null = null;
   private measures = 0;
+  /** Waits for the worker to say the stretch of the latest measure is done, if one is waiting. */
+  private chunkDone: ((more: boolean) => void) | null = null;
   private loudnessListener: ((result: LoudnessMeasurement | null, id: number) => void) | null =
     null;
   private progressListener: ((fraction: number) => void) | null = null;
@@ -113,10 +122,16 @@ export class PreviewAudio implements PreviewSound {
       // An answer to a measure that a newer one has replaced says nothing of the project now.
       else if (message.id !== this.measures) return;
       else if (message.type === 'progress') this.progressListener?.(message.fraction);
-      else this.loudnessListener?.(message.result, message.id);
+      else if (message.type === 'measured') this.endChunk(true);
+      else {
+        this.endChunk(false);
+        this.loudnessListener?.(message.result, message.id);
+      }
     };
-    this.worker.onerror = (event: ErrorEvent) =>
+    this.worker.onerror = (event: ErrorEvent) => {
+      this.endChunk(false);
       this.failureListener?.(event.error ?? event.message);
+    };
   }
 
   /** Makes the sound, once the page may start an audio context (call it from the user's action). */
@@ -179,9 +194,30 @@ export class PreviewAudio implements PreviewSound {
   }
 
   measure(plan: MixPlan | null): number {
+    // A stretch that is waited for belongs to the measure that is given up now.
+    this.endChunk(false);
     const id = ++this.measures;
     this.toWorker({ type: 'measure', id, plan });
     return id;
+  }
+
+  measureChunk(id: number, chunk: MeasureChunk): Promise<boolean> {
+    if (id !== this.measures) return Promise.resolve(false);
+    this.endChunk(false);
+    const transfer = chunk.sounds.flatMap((sound) =>
+      sound.windows.flatMap(([, channels]) => channels.map((channel) => channel.buffer)),
+    );
+    return new Promise((resolve) => {
+      this.chunkDone = resolve;
+      this.toWorker({ type: 'measureChunk', id, chunk }, transfer);
+    });
+  }
+
+  /** Settles the stretch that is waited for. */
+  private endChunk(more: boolean): void {
+    const done = this.chunkDone;
+    this.chunkDone = null;
+    done?.(more);
   }
 
   onLoudness(listener: (result: LoudnessMeasurement | null, id: number) => void): void {
@@ -258,6 +294,7 @@ export class PreviewAudio implements PreviewSound {
 
   dispose(): void {
     if (this.idle !== null) clearTimeout(this.idle);
+    this.endChunk(false);
     this.toWorker({ type: 'stop' });
     this.worker.terminate();
     this.node.port.onmessage = null;

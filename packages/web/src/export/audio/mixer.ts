@@ -111,7 +111,10 @@ export async function mixBlocks(
   await new BlockMixer(plan, assets).run(onBlock, options);
 }
 
-/** Mixes `plan` into 48 kHz stereo, whole: for short mixes and tests (`mixBlocks` holds no more than a block). */
+/**
+ * Mixes `plan` into 48 kHz stereo, whole: for short mixes.
+ * @internal Only tests join the blocks; the export and the preview hold no more than a block.
+ */
 export async function mix(
   plan: MixPlan,
   assets: MixAssets,

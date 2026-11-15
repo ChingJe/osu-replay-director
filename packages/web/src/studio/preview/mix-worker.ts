@@ -4,13 +4,13 @@
  * goes on whatever the page is busy with.
  */
 
-import { estimateLoudnessAsync, measureLoudness } from '../../export/audio/loudness.ts';
-import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { LoudnessMeter, estimateLoudnessAsync } from '../../export/audio/loudness.ts';
 import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
-import { mix } from '../../export/audio/mixer.ts';
+import { BlockMixer } from '../../export/audio/mixer.ts';
 import { MixFeeder } from './mix-feeder.ts';
-import type { Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
+import type { MeasureChunk, Tick, ToPage, ToStream, ToWorker } from './audio-protocol.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 
 /** How much sound is kept mixed ahead of the playhead: half a second. */
@@ -69,38 +69,82 @@ function pump(): void {
   }
 }
 
-/** The measuring being done, so that a newer one can give it up. */
-let measuring: AbortController | null = null;
+/** The measure under way: the mix it renders a stretch at a time and the meter it feeds. */
+interface MeasureRun {
+  readonly id: number;
+  /** Aborted when a newer measure (or none) takes its place. */
+  readonly control: AbortController;
+  readonly mixer: BlockMixer;
+  readonly meter: LoudnessMeter;
+  /** What the mixer reads the samples from: the whole sounds the page handed over, and this measure's own windows. */
+  readonly samples: Map<string, MixSound>;
+}
+
+let measuring: MeasureRun | null = null;
 
 /**
- * Mixes the whole of `plan` as the export does (in blocks, between the pumps) and measures it,
- * telling the page how far it is and what it found (`id` is the page's name for this measuring).
- * Nothing is told if a newer measuring came meanwhile; without a plan it only gives the one under
- * way up.
+ * Begins measuring the whole mix of `plan` as the export does (`id` is the page's name for this
+ * measure); the page then gives it the mix a stretch at a time (`measureChunk`). A measure under
+ * way is given up for it, and without a plan it only gives the one under way up. The sounds
+ * read a window at a time are the measure's own: the windows the playing sound holds are neither
+ * read nor let go of by it.
  */
-async function measure(id: number, plan: MixPlan | null): Promise<void> {
-  measuring?.abort();
+function beginMeasure(id: number, plan: MixPlan | null): void {
+  measuring?.control.abort();
   measuring = null;
   if (plan === null) return;
-  const control = new AbortController();
-  measuring = control;
-  let result: LoudnessMeasurement | null = null;
+  const samples = new Map<string, MixSound>(
+    [...assets.samples].filter(([, sound]) => !(sound instanceof SparsePcm)),
+  );
+  measuring = {
+    id,
+    control: new AbortController(),
+    mixer: new BlockMixer(plan, { music: assets.music, samples }),
+    meter: new LoudnessMeter(EXPORT_SAMPLE_RATE),
+    samples,
+  };
+}
+
+/**
+ * Mixes the next stretch of measure `id` into its meter, with the windows the page gave for it,
+ * and tells the page how far it is (`measured`, or `loudness` once the whole mix is measured).
+ * Nothing is told if a newer measure came meanwhile.
+ */
+async function measureChunk(id: number, chunk: MeasureChunk): Promise<void> {
+  const run = measuring;
+  if (run === null || run.id !== id) return;
   try {
-    const pcm = await mix(plan, assets, {
-      signal: control.signal,
+    for (const info of chunk.sounds) {
+      let sound = run.samples.get(info.key);
+      if (!(sound instanceof SparsePcm)) {
+        sound = new SparsePcm(info.sampleRate, info.frames, info.channelCount);
+        run.samples.set(info.key, sound);
+      }
+      // The stretch before is let go of: only what this stretch reads is held.
+      for (const window of sound.held()) sound.delete(window);
+      for (const [window, channels] of info.windows) sound.set(window, channels);
+    }
+    await run.mixer.run((block) => run.meter.add(block), {
+      signal: run.control.signal,
+      until: chunk.until,
       onProgress: (fraction) => {
-        if (!control.signal.aborted) {
+        if (!run.control.signal.aborted) {
           self.postMessage({ type: 'progress', id, fraction } satisfies ToPage);
         }
       },
     });
-    result = measureLoudness(pcm);
+    if (run.mixer.position >= run.mixer.length) {
+      measuring = null;
+      self.postMessage({ type: 'loudness', id, result: run.meter.finish() } satisfies ToPage);
+    } else {
+      self.postMessage({ type: 'measured', id } satisfies ToPage);
+    }
   } catch (error) {
-    if (control.signal.aborted) return;
+    if (run.control.signal.aborted) return;
     console.error('The preview could not measure the loudness:', error);
+    measuring = null;
+    self.postMessage({ type: 'loudness', id, result: null } satisfies ToPage);
   }
-  if (control.signal.aborted) return;
-  self.postMessage({ type: 'loudness', id, result } satisfies ToPage);
 }
 
 /** Lets the pump and the messages have the thread (between the slices of a long piece of work). */
@@ -165,7 +209,10 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       pump();
       return;
     case 'measure':
-      void measure(message.id, message.plan);
+      beginMeasure(message.id, message.plan);
+      return;
+    case 'measureChunk':
+      void measureChunk(message.id, message.chunk);
       return;
     case 'gain':
       normGain = message.gain;
@@ -173,7 +220,7 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       return;
     case 'stop':
       ended = true;
-      measuring?.abort();
+      measuring?.control.abort();
       return;
   }
 };

@@ -4,12 +4,13 @@
  *   page → worker:    `assets` (the decoded sound the plans refer to), `windows` (windows of the
  *                     sound of media files, which are sent a few at a time), `link` (a port to the
  *                     worklet), `begin` (what to mix), `measure` (what to measure the loudness of),
- *                     `gain` (the loudness normalisation's gain), `stop`
+ *                     `measureChunk` (the next stretch of it, with the windows it reads), `gain`
+ *                     (the loudness normalisation's gain), `stop`
  *   page → worklet:   `playing`, `clear`
  *   worker → worklet: `chunk` (mixed sound, over the linked port)
  *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk), `loudness`
- *                     (what a `measure` found), `progress` (how far it is), `estimate` (what the
- *                     song alone sounds like)
+ *                     (what a `measure` found), `progress` (how far it is), `measured` (a
+ *                     `measureChunk` is mixed), `estimate` (what the song alone sounds like)
  *   worklet → page:   `tick` (where it plays, how much it holds)
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
@@ -45,12 +46,34 @@ export type ToWorker =
   /**
    * Measures the loudness of the whole mix of `plan` as the export does, and answers with
    * `loudness` (`id` says which measure) and `progress` on the way; a newer `measure` gives the
-   * older one up (no answer), and one without a plan only gives up the one under way.
+   * older one up (no answer), and one without a plan only gives up the one under way. The mix is
+   * made as the page gives it the windows of the media sounds it reads, a stretch at a time
+   * (`measureChunk`): the worker holds no more of them than one stretch.
    */
   | { readonly type: 'measure'; readonly id: number; readonly plan: MixPlan | null }
+  /**
+   * The next stretch of the measure `id`: the worker mixes (and measures) from where it is up to
+   * frame `until`, with these windows of the sounds of media files (they replace those of the
+   * stretch before), and answers `measured`; or `loudness`, when the mix is all measured.
+   */
+  | { readonly type: 'measureChunk'; readonly id: number; readonly chunk: MeasureChunk }
   /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for none. */
   | { readonly type: 'gain'; readonly gain: number }
   | { readonly type: 'stop' };
+
+/** A stretch of the mix to measure, and the sound of the media files that it reads. */
+export interface MeasureChunk {
+  /** The frame (of the mix) the stretch ends at: whole blocks are mixed while the position is below it. */
+  readonly until: number;
+  /** Every sound read a window at a time, with the windows this stretch needs (the others are let go of). */
+  readonly sounds: readonly {
+    readonly key: string;
+    readonly sampleRate: number;
+    readonly frames: number;
+    readonly channelCount: number;
+    readonly windows: readonly (readonly [number, readonly Float32Array[]])[];
+  }[];
+}
 
 export type ToWorklet =
   | { readonly type: 'link'; readonly port: MessagePort }
@@ -97,6 +120,8 @@ export type ToPage =
     }
   /** How much of the mix the `measure` of `id` has measured, 0–1. */
   | { readonly type: 'progress'; readonly id: number; readonly fraction: number }
+  /** The stretch of the `measure` of `id` that was given last is mixed and measured; the next may come. */
+  | { readonly type: 'measured'; readonly id: number }
   /** The loudness of the song alone, when it arrived (a guess at the mix's); -Infinity LUFS for a silent song. */
   | { readonly type: 'estimate'; readonly measurement: LoudnessMeasurement };
 

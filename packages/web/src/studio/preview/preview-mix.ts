@@ -15,6 +15,7 @@
  */
 
 import type { AssetRef, GameEvent, VideoLayout } from '@ord/core';
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
@@ -45,11 +46,14 @@ const WINDOWS_AHEAD_MS = 30_000;
 const TOP_UP_MS = 1000;
 
 /**
- * The most windows the measure of the whole mix reads: past this much sound from media files the
- * mix is not measured (the worker would hold them all), and the loudness stays the guess made of
- * the song.
+ * About how many windows of media sounds the measure of the whole mix has at a time: the mix is
+ * measured a stretch at a time, a stretch being as many whole seconds as read this many windows
+ * (at least one second, whatever it reads), and the windows are let go of before the next.
  */
-const MEASURE_WINDOWS_MAX = 24;
+const MEASURE_CHUNK_WINDOWS = 6;
+
+/** The mix is made in blocks of this many ms; a measured stretch is whole blocks. */
+const BLOCK_MS = 1000;
 
 /** The play the sound is of. */
 export interface MixPlay {
@@ -114,8 +118,8 @@ export class PreviewMix {
   } | null = null;
   /** Filling the windows one request at a time: two would trim what the other just read. */
   private filling: Promise<unknown> = Promise.resolve();
-  /** The measure whose windows the page holds (none is let go of until it answers), if any. */
-  private measuring: number | null = null;
+  /** The measure the page is feeding (its id), if any. */
+  private feeding: number | null = null;
   private topUpTimer: ReturnType<typeof setInterval> | null = null;
   private toppingUp = false;
   private generation = 0;
@@ -150,7 +154,7 @@ export class PreviewMix {
       {
         setGain: (gain) => sound.setNormalization(gain),
         cancelMeasure: () => {
-          this.measuring = null;
+          this.feeding = null;
           void sound.measure(null);
         },
         show: (reading) => this.show(reading),
@@ -168,7 +172,7 @@ export class PreviewMix {
       },
     );
     sound.onLoudness((result, id) => {
-      if (id === this.measuring) this.measuring = null;
+      if (id === this.feeding) this.feeding = null;
       this.tracker.answer(result, id);
     });
     sound.onProgress((fraction) => this.tracker.progress(fraction));
@@ -194,23 +198,20 @@ export class PreviewMix {
   /**
    * Hands the worker the windows of the media sounds that the cues of `plan` play between plan
    * times `from` and `to` (the ones it has already are not sent again) and tells it which the
-   * page let go of. `keep` leaves the windows held (the measure of the whole mix needs them all).
+   * page let go of.
    */
-  private fillWindows(
-    media: MixedMedia,
-    needs: readonly WindowNeed[],
-    keep = false,
-  ): Promise<void> {
-    const run = this.filling.then(() => this.fill(media, needs, keep));
+  private fillWindows(media: MixedMedia, needs: readonly WindowNeed[]): Promise<void> {
+    return this.inTurn(() => this.fill(media, needs));
+  }
+
+  /** Runs `work` once the fills before it are done: two at once would trim what the other just read. */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.filling.then(work);
     this.filling = run.catch(() => undefined);
     return run;
   }
 
-  private async fill(
-    media: MixedMedia,
-    needs: readonly WindowNeed[],
-    keep: boolean,
-  ): Promise<void> {
+  private async fill(media: MixedMedia, needs: readonly WindowNeed[]): Promise<void> {
     const added = new Map<string, [number, Float32Array[]][]>();
     const dropped = new Map<string, number[]>();
     await media.ready(
@@ -231,7 +232,7 @@ export class PreviewMix {
           dropped.set(key, [...(dropped.get(key) ?? []), window]);
         },
       },
-      !keep,
+      true,
     );
     for (const key of new Set([...added.keys(), ...dropped.keys()])) {
       const sound = media.sounds.get(key);
@@ -279,8 +280,7 @@ export class PreviewMix {
           { plan: lap.plan, from: 0, to: WINDOWS_AHEAD_MS },
         );
       }
-      // While a measure holds the windows of the whole mix, nothing is let go of.
-      await this.fillWindows(current.media, needs, this.measuring !== null);
+      await this.fillWindows(current.media, needs);
     } catch (error) {
       console.warn('The preview could not read ahead in a media file:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);
@@ -345,7 +345,6 @@ export class PreviewMix {
       await this.measureWhole(mine, project, sounds, media);
     } catch (error) {
       this.tracker.failed(mine);
-      if (this.measuring === -1) this.measuring = null;
       throw error;
     }
   }
@@ -424,7 +423,6 @@ export class PreviewMix {
         [first, lap].flatMap((entry) =>
           entry === null ? [] : [{ plan: entry.plan, from: 0, to: WINDOWS_AHEAD_MS }],
         ),
-        this.measuring !== null,
       );
     } catch (error) {
       // A sound that cannot be read plays as silence, and the user is told; the rest plays.
@@ -473,7 +471,6 @@ export class PreviewMix {
     } catch (error) {
       // If it fails, the same project is measured again by the next mixing.
       this.tracker.failed(mine);
-      if (this.measuring === -1) this.measuring = null;
       throw error;
     }
   }
@@ -498,9 +495,6 @@ export class PreviewMix {
       solo: { preview: false, tracks: new Set() },
       range: null,
     });
-    if (media.windowsNeeded(plan, 0, plan.durationMs) > MEASURE_WINDOWS_MAX) {
-      throw new Error('The mix reads too much sound from media files to be measured.');
-    }
     // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
     const key = await mixKey(plan, await mixSources(plan, this.play.songUrl, this.digests));
     // Only the tracker knows whether this mix is measured, being measured or still wanted.
@@ -510,16 +504,108 @@ export class PreviewMix {
     if (!this.tracker.wanted(key)) return;
     this.handOver(assets);
     this.announceSparse(media.sounds);
-    // The windows of the whole mix stay until the measure has answered.
-    this.measuring = -1;
-    await this.fillWindows(media, [{ plan, from: 0, to: plan.durationMs }], true);
-    if (!this.tracker.wanted(key)) {
-      this.measuring = null;
-      return;
-    }
+    // The worker mixes and measures the plan as the page gives it the windows, a stretch at a time.
     const id = this.sound.measure(plan);
-    this.measuring = id;
+    this.feeding = id;
     this.tracker.sent(key, id);
+    void this.feedMeasure(id, plan, media).catch((error: unknown) => {
+      console.error('The preview could not measure the loudness:', error);
+      if (error instanceof MediaSoundError) this.tell(error.message);
+      if (this.feeding !== id) return;
+      // Given up: the same project is measured again by the next mixing.
+      this.feeding = null;
+      this.sound.measure(null);
+      this.tracker.answer(null, id);
+      this.tracker.failed(mine);
+    });
+  }
+
+  /**
+   * The end (video ms) of the stretch of `plan` that is measured next, from `from`: whole blocks
+   * of the mix, as many as read about `MEASURE_CHUNK_WINDOWS` windows of media sounds, and at
+   * least one.
+   */
+  private chunkEnd(media: MixedMedia, plan: MixPlan, from: number): number {
+    const total = plan.durationMs;
+    if (media.windowsNeeded(plan, from, total) <= MEASURE_CHUNK_WINDOWS) return total;
+    let to = Math.min(total, from + BLOCK_MS);
+    while (to < total) {
+      const next = Math.min(total, to + BLOCK_MS);
+      if (media.windowsNeeded(plan, from, next) > MEASURE_CHUNK_WINDOWS) break;
+      to = next;
+    }
+    return to;
+  }
+
+  /**
+   * Gives the worker the measure `id` of `plan` a stretch at a time: the windows of the media
+   * sounds that the stretch reads are decoded, copied to the worker, which mixes the stretch into
+   * its loudness meter and says so; then the page lets the windows go and goes on to the next.
+   * Ends when the whole mix is measured, the measure is given up (another took its place, or the
+   * project changed) or the mix is disposed of; rejects when a window cannot be read.
+   */
+  private async feedMeasure(id: number, plan: MixPlan, media: MixedMedia): Promise<void> {
+    const total = plan.durationMs;
+    /** The windows each sound has on the page for the stretch under way. */
+    let held = new Map<string, Set<number>>();
+    /** Lets go of the windows of `held` that `keep` does not name and the playing sound does not hold. */
+    const release = (keep: ReadonlyMap<string, ReadonlySet<number>>): void => {
+      for (const [key, windows] of held) {
+        const sound = media.sounds.get(key);
+        if (!(sound instanceof SparsePcm)) continue;
+        for (const window of windows) {
+          if (
+            keep.get(key)?.has(window) !== true &&
+            this.sparseSent.get(key)?.has(window) !== true
+          ) {
+            sound.delete(window);
+          }
+        }
+      }
+    };
+    try {
+      for (let from = 0; this.feeding === id && !this.disposed;) {
+        const to = this.chunkEnd(media, plan, from);
+        const read = new Map<string, [number, Float32Array[]][]>();
+        const now = new Map<string, Set<number>>();
+        await this.inTurn(async () => {
+          await media.ready(
+            [{ plan, from, to }],
+            {
+              needed: (key, window, channels) => {
+                // The worker gets copies it may own: the page keeps what it decoded.
+                const list = read.get(key) ?? [];
+                list.push([window, channels.map((channel) => channel.slice())]);
+                read.set(key, list);
+                now.set(key, (now.get(key) ?? new Set()).add(window));
+              },
+            },
+            false,
+          );
+          // The stretch before is let go of, but for the windows this one shares with it.
+          release(now);
+          held = now;
+        });
+        const sounds = [...media.sounds]
+          .filter((entry): entry is [string, SparsePcm] => entry[1] instanceof SparsePcm)
+          .map(([key, sound]) => ({
+            key,
+            sampleRate: sound.sampleRate,
+            frames: sound.frames,
+            channelCount: sound.channelCount,
+            windows: read.get(key) ?? [],
+          }));
+        const more = await this.sound.measureChunk(id, {
+          until:
+            to >= total ? Number.POSITIVE_INFINITY : Math.round((to * EXPORT_SAMPLE_RATE) / 1000),
+          sounds,
+        });
+        if (!more) return;
+        from = to;
+      }
+    } finally {
+      void this.inTurn(async () => release(new Map()));
+    }
   }
 
   /** `url` decoded, once however often it is asked for (a mixing that is given up leaves it decoded for the next). */

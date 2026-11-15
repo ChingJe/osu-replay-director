@@ -311,6 +311,9 @@ export function normalizationGain(
  * `known` is the mix's loudness when it is known already (the preview measured it): the mix is
  * not measured again then. Returns what the normalising did (null when the bus does not
  * normalise).
+ *
+ * @internal The export finishes the mix in blocks (`mixFinished`); this is the whole mix's
+ * reference, which the tests compare it to.
  */
 export function finishMix(
   pcm: Pcm,

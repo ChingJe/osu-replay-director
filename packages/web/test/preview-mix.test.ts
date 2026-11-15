@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 import { SparsePcm } from '../src/render/media/sparse-pcm.ts';
+import type { MeasureChunk } from '../src/studio/preview/audio-protocol.ts';
 import type { FeedStart } from '../src/studio/preview/mix-feeder.ts';
 import { normalizationGain } from '../src/export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
@@ -32,7 +33,16 @@ const decoding = vi.hoisted(() => ({
   /** What each call of the media decoder waits for, in turn (none: it answers at once). */
   mediaWaits: [] as Promise<void>[],
   /** A media sound read by windows, when the test wants one: the windows its `ready` says are needed, by number. */
-  sparse: null as { key: string; needed: number[] } | null,
+  sparse: null as {
+    key: string;
+    needed: number[];
+    /** The windows read between two video times, when they depend on them (a window a second, say). */
+    at?: (from: number, to: number) => number[];
+    /** The sound the media decoder made last: the windows the page holds of it. */
+    sound?: SparsePcm;
+  } | null,
+  /** The length of the plans, video ms. */
+  durationMs: 1000,
   /** What `ready` was asked for: the plans (by the video time they start at), and whether it may let go of windows. */
   readyCalls: [] as { starts: number[]; froms: number[]; trim: boolean | undefined }[],
   /** Where the sound is, video ms. */
@@ -78,7 +88,7 @@ vi.mock('../src/export/audio/audio-plan.ts', () => ({
     if (input.range === null && decoding.failWhole) throw new Error('no plan');
     return {
       tag: decoding.tag,
-      durationMs: 1000,
+      durationMs: decoding.durationMs,
       music: [],
       sounds: (input.range === null ? decoding.plans.whole : decoding.plans.range).map(
         (sample) => ({ at: 0, sample, level: { constant: 1, curves: [] } }),
@@ -94,15 +104,18 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
     decoding.mediaCalls++;
     await decoding.mediaWaits.shift();
     const sparse = decoding.sparse;
+    const sound = new SparsePcm(48_000, 1_000_000, 1);
+    if (sparse !== null) sparse.sound = sound;
     return {
       files: new Map(),
-      sounds:
-        sparse === null ? new Map() : new Map([[sparse.key, new SparsePcm(48_000, 1_000_000, 1)]]),
+      sounds: sparse === null ? new Map() : new Map([[sparse.key, sound]]),
       gainOf: () => 1,
       problems: decoding.problems,
       ready: async (
-        needs: { plan: { start: number }; from: number }[],
-        listener?: { needed?: (key: string, window: number, channels: Float32Array[]) => void },
+        needs: { plan: { start: number }; from: number; to: number }[],
+        listener?: {
+          needed?: (key: string, window: number, channels: readonly Float32Array[]) => void;
+        },
         trim?: boolean,
       ) => {
         if (decoding.readFails !== null) throw new decoding.SoundError(decoding.readFails);
@@ -111,11 +124,16 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
           froms: needs.map((need) => need.from),
           trim,
         });
-        for (const window of sparse?.needed ?? []) {
-          listener?.needed?.(sparse!.key, window, [new Float32Array(4).fill(window + 1)]);
+        const windows = sparse?.at
+          ? [...new Set(needs.flatMap((need) => sparse.at!(need.from, need.to)))]
+          : (sparse?.needed ?? []);
+        for (const window of windows) {
+          if (!sound.has(window)) sound.set(window, [new Float32Array(4).fill(window + 1)]);
+          listener?.needed?.(sparse!.key, window, sound.get(window)!);
         }
       },
-      windowsNeeded: () => sparse?.needed.length ?? 0,
+      windowsNeeded: (_plan: unknown, from: number, to: number) =>
+        sparse?.at?.(from, to).length ?? sparse?.needed.length ?? 0,
     };
   },
   closeMedia: () => {
@@ -152,6 +170,9 @@ function setUp(
   const windows: { key: string; frames: number; added: number[]; drop: number[] }[] = [];
   const begun: FeedStart[] = [];
   const measured: unknown[] = [];
+  const chunks: { id: number; chunk: MeasureChunk }[] = [];
+  /** What the worker's answer to each stretch waits for, in turn (none: it answers at once). */
+  const gates: Promise<boolean | undefined>[] = [];
   const gains: number[] = [];
   /** The id of the measure the sound was last asked for, which its answer carries. */
   const asked = { id: 0 };
@@ -205,6 +226,12 @@ function setUp(
       measured.push(plan);
       return ++asked.id;
     },
+    // The worker mixes each stretch it is given; the last one is answered by `heard.report`.
+    measureChunk: async (id: number, chunk: MeasureChunk) => {
+      chunks.push({ id, chunk });
+      const verdict = await gates.shift();
+      return verdict ?? chunk.until !== Number.POSITIVE_INFINITY;
+    },
   };
   const project = {
     timeline: newTimeline(defaultLayout()),
@@ -232,7 +259,20 @@ function setUp(
     options.onProblem,
   );
   made.push(mix);
-  return { mix, added, windows, begun, measured, current, project, status, heard, gains };
+  return {
+    mix,
+    added,
+    windows,
+    begun,
+    measured,
+    chunks,
+    gates,
+    current,
+    project,
+    status,
+    heard,
+    gains,
+  };
 }
 
 /** The mixes the tests made: given up by the next `reset`, so that none goes on into another test. */
@@ -250,6 +290,7 @@ function reset(): void {
   decoding.mediaCalls = 0;
   decoding.mediaWaits.length = 0;
   decoding.sparse = null;
+  decoding.durationMs = 1000;
   decoding.readyCalls.length = 0;
   decoding.at = 0;
   decoding.closed = 0;
@@ -423,22 +464,22 @@ describe('the windows of media sounds while the sound plays', () => {
     }
   });
 
-  it('are not let go of while the measure of the whole mix holds them, and are afterwards', async () => {
+  it('are let go of by the playing sound as ever while the whole mix is measured, which reads windows of its own', async () => {
     reset();
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
-      const { mix, heard } = setUp({ normalize: -14 });
+      const { mix, heard, chunks } = setUp({ normalize: -14 });
       decoding.sparse = { key: 'ord://asset/x', needed: [0, 1, 2, 3, 4, 5, 6, 7] };
       const begun = mix.begin(0, 'seek', null);
       await decoded('song', 'hit');
       await begun;
-      await until(() => decoding.readyCalls.some((call) => call.trim === false));
-      // The measure of the whole mix is under way: playing tops up without trimming.
+      await until(() => chunks.length > 0);
+      // The measure reads with its own request, which lets nothing go (the stretch does).
+      expect(decoding.readyCalls.filter((call) => call.trim === false)).toHaveLength(1);
       decoding.readyCalls.length = 0;
       vi.advanceTimersByTime(1000);
       await flush();
-      expect(decoding.readyCalls.map((call) => call.trim)).toEqual([false]);
-      // It answers: topping up trims again.
+      expect(decoding.readyCalls.map((call) => call.trim)).toEqual([true]);
       heard.report({ integratedLufs: -20, samplePeak: 0.1 });
       await flush();
       decoding.readyCalls.length = 0;
@@ -447,6 +488,165 @@ describe('the windows of media sounds while the sound plays', () => {
       expect(decoding.readyCalls.map((call) => call.trim)).toEqual([true]);
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe('the measure of a mix that reads many windows', () => {
+  /** A media sound with a window a second of the video. */
+  const windowPerSecond = (from: number, to: number): number[] =>
+    Array.from(
+      { length: Math.max(0, Math.ceil(to / 1000) - Math.floor(from / 1000)) },
+      (_, k) => Math.floor(from / 1000) + k,
+    );
+
+  async function started(seconds: number) {
+    reset();
+    decoding.durationMs = seconds * 1000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const set = setUp({ normalize: -14 });
+    const refreshed = measureOnce(set.mix);
+    await refreshed;
+    return set;
+  }
+
+  /** The numbers of the windows a stretch brings. */
+  const windowsOf = (chunk: MeasureChunk): number[] =>
+    chunk.sounds.flatMap((sound) => sound.windows.map(([window]) => window));
+
+  it('measures it a stretch of about six windows at a time, each held until the worker has it', async () => {
+    const gate = deferred();
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const { mix, chunks, gates, measured } = setUp({ normalize: -14 });
+    gates.push(gate.promise.then(() => undefined));
+    await measureOnce(mix);
+    await flush();
+    // One measure, whose first stretch is under way: the next is not given before it is mixed.
+    expect(measured).toHaveLength(1);
+    expect(chunks).toHaveLength(1);
+    expect(windowsOf(chunks[0]!.chunk)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(chunks[0]!.chunk.until).toBe(6 * 48_000);
+    // Of the stretch's windows the page holds those the worker is mixing.
+    expect(decoding.sparse.sound!.held()).toEqual([0, 1, 2, 3, 4, 5]);
+    gate.resolve();
+    await until(() => chunks.length === 4);
+    expect(chunks.map((entry) => windowsOf(entry.chunk))).toEqual([
+      [0, 1, 2, 3, 4, 5],
+      [6, 7, 8, 9, 10, 11],
+      [12, 13, 14, 15, 16, 17],
+      [18, 19],
+    ]);
+    expect(chunks.map((entry) => entry.chunk.until)).toEqual([
+      6 * 48_000,
+      12 * 48_000,
+      18 * 48_000,
+      Number.POSITIVE_INFINITY,
+    ]);
+    expect(new Set(chunks.map((entry) => entry.id))).toEqual(new Set([1]));
+    // Nothing but the last stretch is held when the worker has all: and that is let go of.
+    await flush();
+    expect(decoding.sparse.sound!.held()).toEqual([]);
+  });
+
+  it('lets go of the windows of the stretch before when it gives the next, keeping those the two share', async () => {
+    const gate = deferred();
+    reset();
+    decoding.durationMs = 10_000;
+    // Each second reads the window of the second before it too: stretches share a window.
+    decoding.sparse = {
+      key: 'ord://asset/x',
+      needed: [],
+      at: (from, to) => windowPerSecond(Math.max(0, from - 1000), to),
+    };
+    const { mix, chunks, gates } = setUp({ normalize: -14 });
+    gates.push(
+      Promise.resolve(undefined),
+      gate.promise.then(() => undefined),
+    );
+    await measureOnce(mix);
+    await until(() => chunks.length === 2);
+    const second = windowsOf(chunks[1]!.chunk);
+    // The page holds just what the stretch under way reads.
+    expect(decoding.sparse.sound!.held().sort((a, b) => a - b)).toEqual(
+      [...second].sort((a, b) => a - b),
+    );
+    expect(second.length).toBeGreaterThan(0);
+    gate.resolve();
+  });
+
+  it('gives every sound that is read by windows with each stretch, even one that reads none in it', async () => {
+    const { chunks } = await (async () => {
+      reset();
+      decoding.durationMs = 20_000;
+      decoding.sparse = {
+        key: 'ord://asset/x',
+        needed: [],
+        at: (from) => (from < 10_000 ? [0] : []),
+      };
+      const set = setUp({ normalize: -14 });
+      await measureOnce(set.mix);
+      return set;
+    })();
+    await flush();
+    expect(chunks.length).toBeGreaterThan(0);
+    for (const { chunk } of chunks) {
+      expect(chunk.sounds.map((sound) => sound.key)).toEqual(['ord://asset/x']);
+      expect(chunk.sounds[0]).toMatchObject({
+        sampleRate: 48_000,
+        frames: 1_000_000,
+        channelCount: 1,
+      });
+    }
+  });
+
+  it('stops giving stretches when the worker does not go on with the measure', async () => {
+    reset();
+    decoding.durationMs = 30_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const { mix, chunks, gates } = setUp({ normalize: -14 });
+    // The measure was given up for a newer one: the worker says it does not go on.
+    gates.push(Promise.resolve(false));
+    await measureOnce(mix);
+    await flush();
+    expect(chunks).toHaveLength(1);
+    // The windows of the stretch it did not go on with are let go of.
+    expect(decoding.sparse.sound!.held()).toEqual([]);
+  });
+
+  it('gives a mix of many windows over a long video as many stretches, none of them over the limit', async () => {
+    const set = await started(600);
+    await flush();
+    for (let turn = 0; turn < 200 && set.chunks.length < 100; turn++) await flush();
+    await until(() => set.chunks.length === 100);
+    expect(
+      Math.max(...set.chunks.map((entry) => windowsOf(entry.chunk).length)),
+    ).toBeLessThanOrEqual(6);
+  });
+
+  it('fails the measure when a window cannot be read, and measures again with the next mixing', async () => {
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const gate = deferred();
+    const { mix, chunks, measured, status, gates } = setUp({ normalize: -14 });
+    gates.push(gate.promise.then(() => true));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await measureOnce(mix);
+      await until(() => chunks.length === 1);
+      // The next stretch cannot be read.
+      decoding.readFails = 'A window could not be read.';
+      gate.resolve();
+      await until(() => status.reading.state === 'failed');
+      // The worker is told to give the measure up, and the page asks again the next time.
+      expect(measured.at(-1)).toBeNull();
+      decoding.readFails = null;
+      await measureOnce(mix);
+      expect(measured.filter((plan) => plan !== null)).toHaveLength(2);
+    } finally {
+      error.mockRestore();
     }
   });
 });

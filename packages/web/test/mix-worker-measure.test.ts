@@ -1,0 +1,186 @@
+/**
+ * The mix worker measures the loudness of a mix a stretch at a time, from the windows the page
+ * gives it: what it finds is what the whole mix measures, and a newer measure takes its place.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Level } from '@ord/core/edit';
+import { measureLoudness } from '../src/export/audio/loudness.ts';
+import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
+import { neededWindows } from '../src/export/audio/media-sources.ts';
+import type { MixPlan } from '../src/export/audio/mix-types.ts';
+import { mix } from '../src/export/audio/mixer.ts';
+import { SparsePcm, WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
+import type { MeasureChunk, ToPage, ToWorker } from '../src/studio/preview/audio-protocol.ts';
+
+const RATE = 48_000;
+const KEY = 'ord://asset/video';
+const LEVEL: Level = { constant: 0.5, curves: [] };
+
+/** What the worker posted to the page, in order. */
+const posted: ToPage[] = [];
+let send!: (message: ToWorker) => void;
+
+beforeAll(async () => {
+  // The worker's module talks to its global scope and starts a timer when it is loaded.
+  vi.stubGlobal('self', {
+    postMessage: (message: ToPage) => posted.push(message),
+    onmessage: null,
+  });
+  const realInterval = globalThis.setInterval;
+  vi.stubGlobal('setInterval', () => 0);
+  await import('../src/studio/preview/mix-worker.ts');
+  vi.stubGlobal('setInterval', realInterval);
+  const scope = globalThis.self as unknown as { onmessage: (event: { data: ToWorker }) => void };
+  send = (message) => scope.onmessage({ data: message });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A 44 s mono sound at 48 kHz that is loud in places: four windows long. */
+function videoSound(): { channels: Float32Array[]; frames: number } {
+  const frames = 44 * RATE;
+  const data = new Float32Array(frames);
+  let state = 7;
+  for (let i = 0; i < frames; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const second = Math.floor(i / RATE);
+    const loud = second % 7 < 3 ? 0.6 : 0.05;
+    data[i] =
+      loud * ((state / 4294967296) * 2 - 1) + 0.1 * Math.sin((2 * Math.PI * 220 * i) / RATE);
+  }
+  return { channels: [data], frames };
+}
+
+function planOf(): MixPlan {
+  return {
+    durationMs: 40_500,
+    music: [],
+    sounds: [],
+    master: [],
+    media: [
+      { at: 0, duration: 25_000, sample: KEY, from: 1000, level: LEVEL },
+      { at: 20_000, duration: 20_500, sample: KEY, from: 3000, period: 30_000, level: LEVEL },
+    ],
+  };
+}
+
+/** The sound with every window held: what the mix reads when nothing is let go of. */
+function wholeSound(sound: { channels: Float32Array[]; frames: number }): SparsePcm {
+  const sparse = new SparsePcm(RATE, sound.frames, 1);
+  for (let w = 0; w * WINDOW_FRAMES < sound.frames; w++) {
+    sparse.set(w, [sound.channels[0]!.subarray(w * WINDOW_FRAMES, (w + 1) * WINDOW_FRAMES)]);
+  }
+  return sparse;
+}
+
+/** The stretch from video `from` to `to` (ms): the windows it reads, copied as the page does. */
+function chunkOf(
+  plan: MixPlan,
+  sound: { channels: Float32Array[]; frames: number },
+  from: number,
+  to: number,
+  last: boolean,
+): MeasureChunk {
+  const whole = wholeSound(sound);
+  const windows = [...neededWindows(plan, KEY, whole, from, to)].map(
+    (w) => [w, whole.get(w)!.map((channel) => channel.slice())] as const,
+  );
+  return {
+    until: last ? Number.POSITIVE_INFINITY : Math.round((to * RATE) / 1000),
+    sounds: [{ key: KEY, sampleRate: RATE, frames: sound.frames, channelCount: 1, windows }],
+  };
+}
+
+/** Waits until the worker has posted a `type` message for measure `id`, and returns it. */
+async function posting<T extends ToPage['type']>(
+  type: T,
+  id: number,
+): Promise<Extract<ToPage, { type: T }>> {
+  for (let turn = 0; turn < 20_000; turn++) {
+    const found = posted.find(
+      (message) => message.type === type && 'id' in message && message.id === id,
+    );
+    if (found !== undefined) {
+      posted.splice(posted.indexOf(found), 1);
+      return found as Extract<ToPage, { type: T }>;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+  throw new Error(`no ${type} for measure ${id}`);
+}
+
+/** Feeds measure `id` of `plan` in stretches of `seconds` and returns what it found. */
+async function measuredInStretches(
+  id: number,
+  plan: MixPlan,
+  sound: { channels: Float32Array[]; frames: number },
+  seconds: number,
+): Promise<{ result: LoudnessMeasurement | null; stretches: number }> {
+  send({ type: 'measure', id, plan });
+  let stretches = 0;
+  for (let from = 0; ; from += seconds * 1000) {
+    const to = Math.min(plan.durationMs, from + seconds * 1000);
+    const last = to >= plan.durationMs;
+    send({ type: 'measureChunk', id, chunk: chunkOf(plan, sound, from, to, last) });
+    stretches++;
+    if (last) break;
+    await posting('measured', id);
+  }
+  const answer = await posting('loudness', id);
+  return { result: answer.result, stretches };
+}
+
+describe('the worker measuring the loudness a stretch at a time', () => {
+  const sound = videoSound();
+  const plan = planOf();
+
+  it('finds what the whole mix measures, whatever the stretches are', async () => {
+    const whole = await mix(plan, { music: null, samples: new Map([[KEY, wholeSound(sound)]]) });
+    const expected = measureLoudness(whole);
+    expect(Number.isFinite(expected.integratedLufs)).toBe(true);
+    for (const seconds of [4, 10, 13, 100]) {
+      const found = await measuredInStretches(seconds, plan, sound, seconds);
+      expect(found.result).toEqual(expected);
+      expect(found.stretches).toBe(Math.ceil(plan.durationMs / 1000 / seconds));
+    }
+  });
+
+  it('tells how far it is as it goes, to the end', async () => {
+    posted.length = 0;
+    await measuredInStretches(50, plan, sound, 10);
+    const fractions = posted
+      .filter((message) => message.type === 'progress')
+      .map((message) => message.fraction);
+    expect(fractions.length).toBeGreaterThan(30);
+    expect(fractions.at(-1)).toBe(1);
+  });
+
+  it('says nothing of a measure that a newer one took the place of', async () => {
+    posted.length = 0;
+    send({ type: 'measure', id: 60, plan });
+    send({ type: 'measureChunk', id: 60, chunk: chunkOf(plan, sound, 0, 10_000, false) });
+    await posting('measured', 60);
+    // A newer measure comes while the older one waits for its next stretch.
+    const found = await measuredInStretches(61, plan, sound, 20);
+    expect(found.result).not.toBeNull();
+    // The older one's next stretch is not mixed, and nothing of it is told.
+    posted.length = 0;
+    send({ type: 'measureChunk', id: 60, chunk: chunkOf(plan, sound, 10_000, 20_000, false) });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posted.filter((message) => 'id' in message && message.id === 60)).toEqual([]);
+  });
+
+  it('gives a measure up when it is told to measure nothing', async () => {
+    posted.length = 0;
+    send({ type: 'measure', id: 70, plan });
+    send({ type: 'measureChunk', id: 70, chunk: chunkOf(plan, sound, 0, 10_000, false) });
+    await posting('measured', 70);
+    send({ type: 'measure', id: 71, plan: null });
+    posted.length = 0;
+    send({ type: 'measureChunk', id: 70, chunk: chunkOf(plan, sound, 10_000, 40_500, true) });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(posted.filter((message) => 'id' in message && message.id === 70)).toEqual([]);
+  });
+});
