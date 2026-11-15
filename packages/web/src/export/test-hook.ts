@@ -4,7 +4,7 @@
  * (see `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
-import { hashBytes } from '../render/media/hash-bytes.ts';
+import { BytesHasher, hashBytes } from '../render/media/hash-bytes.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import type { LoadedExport } from './export-load.ts';
 
@@ -117,36 +117,93 @@ export function recordMixPlan(id: string, plan: MixPlan): void {
 }
 
 /**
- * Keeps a fingerprint of a sound of job `id` under the name `stage`: the hash of every channel's
- * samples, and the samples themselves when the test asked for them (`ordTestKeepAudio` in the
- * storage the two windows share). The stages are `mix`, the finished mix before it is encoded,
- * and `media:<hash>` for the sound each media file hands to the mixer: the tests compare the
- * sound, which a lossy encoder would not show exactly. Does nothing outside test builds.
+ * Keeps a fingerprint of a sound of job `id` under the name `stage`, which arrives in blocks
+ * (`add`) and is finished by `finish`: the hash of every channel's samples, and the samples
+ * themselves when the test asked for them (`ordTestKeepAudio` in the storage the two windows
+ * share; a sound that would take the kept samples past their limit is only hashed). The stages
+ * are `mix`, the finished mix before it is encoded, and `media:<hash>` for the sound each media
+ * file hands to the mixer: the tests compare the sound, which a lossy encoder would not show
+ * exactly. Does nothing outside test builds.
  */
+export class AudioRecorder {
+  readonly #id: string;
+  readonly #stage: string;
+  readonly #sampleRate: number;
+  readonly #hashers: BytesHasher[];
+  /** The blocks of each channel, copied, while the sound still fits what may be kept; null once it does not. */
+  #kept: Float32Array[][] | null = null;
+  #frames = 0;
+
+  constructor(id: string, stage: string, sampleRate: number, channels: number) {
+    this.#id = id;
+    this.#stage = stage;
+    this.#sampleRate = sampleRate;
+    this.#hashers = Array.from({ length: channels }, () => new BytesHasher());
+    if (__ORD_TEST_HOOKS__ && localStorage.getItem(KEEP_AUDIO_KEY) === '1') {
+      this.#kept = this.#hashers.map(() => []);
+    }
+  }
+
+  /** The kept samples of the other stages of the export, in bytes. */
+  #keptElsewhere(): number {
+    const kept = window.__ordTestExports?.exports[this.#id]?.audioPcm ?? {};
+    return Object.entries(kept).reduce(
+      (sum, [stage, entry]) =>
+        stage === this.#stage
+          ? sum
+          : sum + entry.channels.length * (entry.channels[0]?.length ?? 0) * 4,
+      0,
+    );
+  }
+
+  /** The next block of the sound (the channels it was made with). */
+  add(block: Pcm): void {
+    if (!__ORD_TEST_HOOKS__) return;
+    for (const [c, channel] of block.channels.entries()) {
+      this.#hashers[c]?.update(
+        new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength),
+      );
+    }
+    this.#frames += block.channels[0]?.length ?? 0;
+    if (this.#kept === null) return;
+    if (this.#hashers.length * this.#frames * 4 + this.#keptElsewhere() > KEEP_AUDIO_BYTES) {
+      this.#kept = null;
+      return;
+    }
+    for (const [c, channel] of block.channels.entries()) this.#kept[c]?.push(channel.slice());
+  }
+
+  finish(): void {
+    if (!__ORD_TEST_HOOKS__) return;
+    const snapshot = window.__ordTestExports?.exports[this.#id];
+    if (!snapshot) return;
+    snapshot.audio[this.#stage] = {
+      hash: this.#hashers.map((hasher) => hasher.digest()).join(''),
+      sampleRate: this.#sampleRate,
+      channels: this.#hashers.length,
+      frames: this.#frames,
+    };
+    if (this.#kept === null) return;
+    snapshot.audioPcm ??= {};
+    snapshot.audioPcm[this.#stage] = {
+      sampleRate: this.#sampleRate,
+      channels: this.#kept.map((blocks) => {
+        const joined = new Float32Array(this.#frames);
+        let at = 0;
+        for (const part of blocks) {
+          joined.set(part, at);
+          at += part.length;
+        }
+        return joined;
+      }),
+    };
+  }
+}
+
+/** Keeps the fingerprint of a sound that is whole (see `AudioRecorder`). */
 export function recordAudioHash(id: string, stage: string, pcm: Pcm): void {
   if (!__ORD_TEST_HOOKS__) return;
-  const snapshot = window.__ordTestExports?.exports[id];
-  if (!snapshot) return;
-  const frames = pcm.channels[0]?.length ?? 0;
-  snapshot.audio[stage] = {
-    hash: pcm.channels
-      .map((channel) =>
-        hashBytes(new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength)),
-      )
-      .join(''),
-    sampleRate: pcm.sampleRate,
-    channels: pcm.channels.length,
-    frames,
-  };
-  if (localStorage.getItem(KEEP_AUDIO_KEY) !== '1') return;
-  snapshot.audioPcm ??= {};
-  const kept = Object.values(snapshot.audioPcm).reduce(
-    (sum, entry) => sum + entry.channels.length * (entry.channels[0]?.length ?? 0) * 4,
-    0,
-  );
-  if (kept + pcm.channels.length * frames * 4 > KEEP_AUDIO_BYTES) return;
-  snapshot.audioPcm[stage] = {
-    sampleRate: pcm.sampleRate,
-    channels: pcm.channels.map((c) => c.slice()),
-  };
+  const recorder = new AudioRecorder(id, stage, pcm.sampleRate, pcm.channels.length);
+  recorder.add(pcm);
+  recorder.finish();
 }
