@@ -310,6 +310,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       prefs: () => config.prefs().media,
       openSettings: (page) => config.openSettings(page),
     },
+    bins: {
+      isOpen: (id) => layout.binOpen(id),
+      setOpen: (id, open) => layout.setBinOpen(id, open),
+    },
     layoutPresets: config.layoutPresets,
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),

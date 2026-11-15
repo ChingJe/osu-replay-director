@@ -92,6 +92,18 @@ export class StudioLayout {
     this.set({ ...this.layout, mixer });
   }
 
+  /** Whether the library panel's section `id` is open (all are until the user folds one). */
+  binOpen(id: string): boolean {
+    return !this.layout.closedBins.includes(id);
+  }
+
+  /** Opens or folds the library panel's section `id`, and remembers it for this computer. */
+  setBinOpen(id: string, open: boolean): void {
+    if (this.binOpen(id) === open) return;
+    const closed = this.layout.closedBins.filter((entry) => entry !== id);
+    this.set({ ...this.layout, closedBins: open ? closed : [...closed, id] });
+  }
+
   private set(next: StudioLayoutPrefs): void {
     this.layout = next;
     this.apply();

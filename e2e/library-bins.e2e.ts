@@ -1,0 +1,123 @@
+// End-to-end check of the studio library's sections: the four tabs have a frame of their own, each
+// section folds by its head like a bin of a video editor, the Media tab lists Imported above
+// Project, and what was folded is still folded after the app is started again (it is kept for this
+// computer, not in the project). Screenshots of the four tabs go to `test-results/e2e`.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const head = (id: string): string => `.studio-lib [data-bin="${id}"]`;
+const body = (id: string): string => `.studio-lib [data-bin-body="${id}"]`;
+
+async function open(): Promise<void> {
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+}
+
+async function show(name: string): Promise<void> {
+  await page.click(`.studio-lib [data-tab="${name}"]`);
+  await page.waitForSelector('.studio-lib [data-bin]');
+}
+
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page.locator('.studio-lib'), `library-${name}`);
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await open();
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close().catch(() => {});
+});
+
+describe('the library panel', () => {
+  it('has a strip of tabs with a line under it, and a line under each section head', async () => {
+    const lines = await page.evaluate(() => {
+      const tabs = document.querySelector('.studio-lib .studio-tabs') as HTMLElement;
+      const style = getComputedStyle(tabs);
+      const first = document.querySelector('.studio-lib [data-bin]') as HTMLElement;
+      return {
+        tabsBorder: style.borderBottomWidth,
+        headBorder: getComputedStyle(first).borderBottomWidth,
+        tabs: [...tabs.querySelectorAll('button')].map((b) => b.textContent),
+      };
+    });
+    expect(lines.tabsBorder).toBe('1px');
+    expect(lines.headBorder).toBe('1px');
+    expect(lines.tabs).toEqual(['Layouts', 'Elements', 'Media', 'Transitions']);
+    for (const name of ['layouts', 'elements', 'media', 'transitions']) {
+      await show(name);
+      await shot(name);
+    }
+  });
+
+  it('lists Imported, with Add file…, above Project on the Media tab', async () => {
+    await show('media');
+    const order = await page.$$eval('.studio-lib [data-bin]', (heads) =>
+      heads.map((node) => node.getAttribute('data-bin')),
+    );
+    expect(order).toEqual(['media-imported', 'media-project']);
+    expect(await page.locator(`${head('media-imported')} [data-media-add="file"]`).count()).toBe(1);
+  });
+
+  it('keeps no long explanation under the rows: the old notes are tips now', async () => {
+    await show('transitions');
+    const text = (await page.textContent('.studio-lib [data-studio="library"], .studio-lib'))!;
+    expect(text).not.toContain('Drop one on a clip');
+    expect(text).not.toContain('whatever is below it');
+    const dip = await page.getAttribute('[data-transition-row="dipToBlack"]', 'data-tip');
+    expect(dip).toContain('opaque');
+    expect(dip).not.toContain('every track below');
+    await show('media');
+    expect(await page.locator('[data-media-legend]').count()).toBe(0);
+  });
+
+  it('folds a section by its head and unfolds it again', async () => {
+    await show('media');
+    expect(await page.isVisible(body('media-project'))).toBe(true);
+    await page.click(head('media-project'));
+    expect(await page.isVisible(body('media-project'))).toBe(false);
+    expect(await page.getAttribute(head('media-project'), 'aria-expanded')).toBe('false');
+    await page.click(head('media-project'));
+    expect(await page.isVisible(body('media-project'))).toBe(true);
+    // A button in the head does not fold it.
+    await page.click(`${head('media-imported')} [data-media-import]`);
+    await page.keyboard.press('Escape');
+    expect(await page.isVisible(body('media-imported'))).toBe(true);
+    await page.keyboard.press('Escape');
+  });
+
+  it('keeps what was folded after the app is started again', async () => {
+    await show('media');
+    await page.click(head('media-project'));
+    await show('elements');
+    await page.click(head('elements-own'));
+    await show('transitions');
+    await page.click(head('transitions-video'));
+    expect(await page.isVisible(body('transitions-video'))).toBe(false);
+    await shot('folded-transitions');
+    // The panel is drawn again with the same state when a tab is left and come back to.
+    await show('media');
+    expect(await page.isVisible(body('media-project'))).toBe(false);
+    launched = await launched.restart();
+    page = launched.page;
+    await open();
+    await show('media');
+    expect(await page.isVisible(body('media-project'))).toBe(false);
+    expect(await page.isVisible(body('media-imported'))).toBe(true);
+    await shot('media-folded-project');
+    await show('elements');
+    expect(await page.isVisible(body('elements-own'))).toBe(false);
+    expect(await page.isVisible(body('elements-hidden'))).toBe(true);
+    await show('transitions');
+    expect(await page.isVisible(body('transitions-video'))).toBe(false);
+  }, 180_000);
+});

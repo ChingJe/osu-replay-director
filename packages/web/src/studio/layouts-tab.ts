@@ -28,6 +28,8 @@ import type {
   StoredLayoutPreset,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { bin } from './bin.ts';
+import type { BinState } from './bin.ts';
 import { call, dropLayoutPresetFile } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
@@ -66,6 +68,8 @@ const MAX_LISTED_CHANGES = 6;
 export interface LayoutsTabConfig {
   readonly state: StudioState;
   readonly layoutPresets: LayoutPresetLibrary;
+  /** Where the folded sections of the library panel are kept. */
+  readonly bins: BinState;
   /** The player's settings now. */
   prefs(): Prefs;
   /** Applies settings a layout preset gives (the playback loads again when the skin or look change). */
@@ -190,13 +194,19 @@ export class LayoutsTab {
       thumb: HTMLElement,
       apply: () => void,
       menu?: HTMLButtonElement,
+      tip?: string,
     ): HTMLElement => {
       const current = id === layoutPresetId;
       const button = el(
         'button',
         {
           class: 'studio-layout-preset',
-          attrs: { type: 'button', 'aria-pressed': String(current), 'data-layout-preset': id },
+          attrs: {
+            type: 'button',
+            'aria-pressed': String(current),
+            'data-layout-preset': id,
+            ...(tip === undefined ? {} : { 'data-tip': tip }),
+          },
         },
         [
           thumb,
@@ -205,7 +215,9 @@ export class LayoutsTab {
               name,
               current && edited ? el('span', { class: 'studio-edited', text: 'edited' }) : null,
             ]),
-            el('span', { class: 'studio-layout-preset__desc', text: description }),
+            description === ''
+              ? null
+              : el('span', { class: 'studio-layout-preset__desc', text: description }),
           ]),
         ],
       );
@@ -217,9 +229,11 @@ export class LayoutsTab {
       row(
         preset.id,
         preset.name,
-        preset.description,
+        '',
         layoutThumb(layoutPresetLook(preset.id)!.layout),
         () => this.applyBuiltin(preset.id, preset.name),
+        undefined,
+        preset.description,
       ),
     );
     const mine = layoutPresets.layoutPresets.map((stored) => {
@@ -261,16 +275,17 @@ export class LayoutsTab {
               text: 'Save the look as a layout preset, or import an .ordlayout file (drop it here).',
             })
           : null;
+    const { bins } = this.config;
     return [
       ...(this.layoutPresetGone() ? [this.unavailableBox()] : []),
       ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
-      el('div', { class: 'studio-sec', text: 'Built-in' }),
-      ...builtins,
-      el('div', { class: 'studio-sec', text: 'Mine' }),
-      ...mine,
-      ...(empty === null ? [] : [empty]),
-      save,
-      importButton,
+      ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
+      ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
+        ...mine,
+        ...(empty === null ? [] : [empty]),
+        save,
+        importButton,
+      ]),
     ];
   }
 

@@ -19,6 +19,8 @@ import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
+import type { BinState } from '../bin.ts';
+import { bin } from '../bin.ts';
 import type { LibraryItem } from '../library-add.ts';
 
 /** The tag in the thumbnail of each item. */
@@ -34,7 +36,20 @@ const TAGS: Readonly<Record<ProjectMedia, string>> = {
   results: 'CARD',
 };
 
-/** What an item is, in a line under its name. */
+/** What an item is, as the hover tip of its row says it. */
+const TIPS: Readonly<Record<ProjectMedia, string>> = {
+  songPreview: 'The beatmap’s song, from its preview point to its end',
+  songStart: 'The beatmap’s song from its first second',
+  gameplayAudio: 'The play’s sound: hitsounds and music as heard in the game',
+  playfield: 'The replay itself',
+  background: 'The beatmap’s picture',
+  failure: 'The failure effect, with its sound',
+  playerCard: 'Avatar, rank and pp',
+  beatmapCard: 'Title, difficulty and stars',
+  results: 'Grade, accuracy and score',
+};
+
+/** The line under an item's name: where it starts or how long it is. */
 function detailOf(
   item: ProjectMedia,
   facts: Readonly<PlayFacts>,
@@ -43,26 +58,23 @@ function detailOf(
 ): string {
   const { rules } = params;
   switch (item) {
-    case 'songPreview': {
-      const point = previewPoint(facts);
-      return `the beatmap’s song from ${formatTenths(point)} to its end`;
-    }
+    case 'songPreview':
+      return `from ${formatTenths(previewPoint(facts))}`;
     case 'songStart':
-      return `the beatmap’s song from 0:00 · ${formatLength(facts.songLength)}`;
+      return `from 0:00 · ${formatLength(facts.songLength)}`;
     case 'gameplayAudio':
-      return `the play’s sound · ${formatLength(play)}`;
     case 'playfield':
-      return `the replay · ${formatLength(play)}`;
+      return formatLength(play);
     case 'background':
-      return `the beatmap’s picture · ${formatLength(play + (facts.play.failTime === null ? 0 : rules.failure.effectMs))}`;
+      return formatLength(play + (facts.play.failTime === null ? 0 : rules.failure.effectMs));
     case 'failure':
-      return `${rules.failure.style} · ${formatLength(rules.failure.effectMs)} · with its sound`;
+      return `${rules.failure.style} · ${formatLength(rules.failure.effectMs)}`;
     case 'playerCard':
-      return `${formatLength(rules.intro.playerCard.duration)} · avatar, rank, pp`;
+      return formatLength(rules.intro.playerCard.duration);
     case 'beatmapCard':
-      return `${formatLength(rules.intro.beatmapCard.duration)} · title, difficulty, stars`;
+      return formatLength(rules.intro.beatmapCard.duration);
     case 'results':
-      return `${formatLength(rules.outro.results.duration)} · grade, accuracy, score`;
+      return formatLength(rules.outro.results.duration);
   }
 }
 
@@ -74,6 +86,8 @@ export function useMark(count: number): string {
 
 export interface ProjectSectionConfig {
   readonly state: StudioState;
+  /** Where the section's folded state is kept. */
+  readonly bins: BinState;
   prefs(): Prefs;
   /** Puts `item` on the timeline at the playhead; settles once it is, or why not is said. */
   add(item: LibraryItem): Promise<void>;
@@ -99,7 +113,12 @@ function row(
     'div',
     {
       class: 'studio-media studio-media--project',
-      attrs: { 'data-project': media, 'data-uses': String(uses), tabindex: '0' },
+      attrs: {
+        'data-project': media,
+        'data-uses': String(uses),
+        'data-tip': TIPS[media],
+        tabindex: '0',
+      },
     },
     [
       el(
@@ -123,20 +142,19 @@ function row(
   return node;
 }
 
-/** The section: its heading and a row for each item the play has. */
+/** The section: its head and a row for each item the play has. */
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
   const { facts } = state.editContext();
   const params = projectMediaParams(state, config.prefs());
   const { timeline } = state.committed;
   const play = (timeline.playExtent.end - timeline.playExtent.start) / timeline.clockRate;
-  return [
-    el('div', { class: 'studio-sec studio-media__head', attrs: { 'data-project-section': '' } }, [
-      el('span', { text: 'Project' }),
-      el('span', { class: 'studio-media__sub', text: 'from this replay and beatmap' }),
-    ]),
-    ...PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
-      row(config, media, detailOf(media, facts, params, play), projectMediaUses(timeline, media)),
-    ),
-  ];
+  const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
+    row(config, media, detailOf(media, facts, params, play), projectMediaUses(timeline, media)),
+  );
+  return bin(
+    config.bins,
+    { id: 'media-project', title: 'Project', count: rows.length, help: 'placing-media' },
+    rows,
+  );
 }

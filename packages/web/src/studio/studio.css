@@ -166,16 +166,42 @@
   gap: var(--space-4);
   align-items: stretch;
 }
-/* The library has four tabs in a column of 248 px: they sit closer, and never push each other out. */
+/*
+ * The library has four tabs in a column of 248 px. They are a strip of their own (a darker bar with
+ * a line under it, an edge between the tabs), so that the tabs read as the panel's frame and the
+ * content under them as what is in it; each takes an equal share and never pushes another out.
+ */
 .studio-lib .studio-tabs {
-  gap: var(--space-2);
-  padding: 0 var(--space-2);
+  gap: 0;
+  height: 30px;
+  padding: 0;
   overflow: hidden;
+  border-bottom-color: var(--color-border);
+  background: var(--color-surface-2);
 }
 .studio-lib .studio-tab {
-  flex: none;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 0 var(--space-1);
+  border-right: 1px solid var(--color-border-subtle);
   font-size: 10px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+}
+.studio-lib .studio-tab:last-child {
+  border-right: 0;
+}
+.studio-lib .studio-tab:hover {
+  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+  color: var(--color-text);
+}
+.studio-lib .studio-tab[aria-selected='true'] {
+  background: var(--color-surface-1);
+}
+/* The sections run to the panel's edges and carry the padding of their rows themselves. */
+.studio-lib .studio-panel__body {
+  padding: 0 0 var(--space-3);
+  scrollbar-width: thin;
 }
 .studio-tab {
   border: 0;

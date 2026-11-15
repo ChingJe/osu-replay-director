@@ -159,11 +159,11 @@ describe('Import from library…', () => {
     expect(await page.locator(`[data-import="${sha('spare.png')}"] input`).isDisabled()).toBe(true);
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="media-import"]', { state: 'detached' });
-    // The key to the marks on the rows names the three ways a file is kept.
-    const key = (await page.locator('[data-media-legend]').textContent()) ?? '';
-    expect(key).toContain('Linked');
-    expect(key).toContain('Copied');
-    expect(key).toContain('Converted');
+    // The marks on the rows say what they mean on hover; there is no key under the list.
+    expect(await page.locator('[data-media-legend]').count()).toBe(0);
+    expect(await page.getAttribute(`${row('spare.png')} [data-mark]`, 'data-tip')).toContain(
+      'library',
+    );
     await shot('media');
   });
 

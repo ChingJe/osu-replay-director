@@ -300,7 +300,14 @@ describe('remembered choices', () => {
         quality: 'high',
         pictureSeconds: 12,
       },
-      studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true, mixer: false },
+      studio: {
+        library: 0.2,
+        inspector: 0.15,
+        timeline: 0.4,
+        compact: true,
+        mixer: false,
+        closedBins: ['media-imported'],
+      },
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.
@@ -323,6 +330,7 @@ describe('the studio layout prefs', () => {
         timeline: 0.45,
         compact: true,
         mixer: true,
+        closedBins: ['media-project', 'media-project', 7, 'elements-own'],
       }),
     ).toEqual({
       library: 0.2,
@@ -330,9 +338,18 @@ describe('the studio layout prefs', () => {
       timeline: 0.45,
       compact: true,
       mixer: true,
+      // Each id once, and what is no id is dropped.
+      closedBins: ['media-project', 'elements-own'],
     });
     expect(
-      parseStudioLayout({ library: 5, inspector: 'wide', timeline: -1, compact: 1, mixer: 'yes' }),
+      parseStudioLayout({
+        library: 5,
+        inspector: 'wide',
+        timeline: -1,
+        compact: 1,
+        mixer: 'yes',
+        closedBins: 'media-project',
+      }),
     ).toEqual(DEFAULT_STUDIO_LAYOUT);
     expect(parseStudioLayout(null)).toEqual(DEFAULT_STUDIO_LAYOUT);
   });

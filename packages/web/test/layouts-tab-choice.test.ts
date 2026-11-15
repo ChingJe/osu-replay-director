@@ -61,6 +61,7 @@ function tab(): Actions {
   const state = newState(loadProject('replay:1', SCENES, projectMemory()));
   return new LayoutsTab({
     state,
+    bins: { isOpen: () => true, setOpen: () => {} },
     layoutPresets: new LayoutPresetLibrary(),
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},

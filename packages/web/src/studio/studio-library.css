@@ -1,5 +1,70 @@
 /* ---- Library ---------------------------------------------------------------- */
 
+/* A section of the library panel: a head to fold it by, and rows with a line between them. */
+.studio-bin__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: 28px;
+  padding: 0 var(--space-1-5) 0 var(--space-1);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  cursor: pointer;
+  user-select: none;
+}
+.studio-bin__head:first-child {
+  border-top: 0;
+}
+.studio-bin__head:hover {
+  background: var(--color-surface-3);
+}
+.studio-bin__head > .icon {
+  flex: none;
+  color: var(--color-text-3);
+  transition: transform 0.12s;
+}
+.studio-bin__head[aria-expanded='false'] > .icon {
+  transform: rotate(-90deg);
+}
+.studio-bin__name {
+  color: var(--color-text-2);
+  font: var(--weight-semibold) 10.5px/1 var(--font-mono);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.studio-bin__count {
+  color: var(--color-text-3);
+  font: var(--weight-medium) 10.5px/1 var(--font-mono);
+}
+.studio-bin__spacer {
+  flex: 1;
+}
+.studio-bin__head .btn {
+  padding: 0 5px;
+  font-size: 11px;
+}
+.studio-bin__body {
+  border-bottom: 1px solid var(--color-border);
+}
+.studio-bin__body[hidden] {
+  display: none;
+}
+.studio-bin__body > * {
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.studio-bin__body > :last-child {
+  border-bottom: 0;
+}
+.studio-bin__body > .studio-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-2-5, 10px);
+}
+
 .studio-layout-preset {
   grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--space-2-5, 10px);
@@ -36,8 +101,11 @@
 }
 /* A transition of the Transitions tab: a tag in the colour of its block on the timeline, and words. */
 .studio-transition {
-  align-items: start;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
   cursor: grab;
+}
+.studio-transition .studio-thumb {
+  height: 20px;
 }
 .studio-transition__tag {
   font: var(--weight-semibold) 10px/1 var(--font-mono);
@@ -49,19 +117,6 @@
 .studio-transition__tag[data-kind='dipToBlack'] {
   background: #000;
   border-color: #d7dae0;
-}
-.studio-transition__text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.studio-transition__name {
-  color: var(--color-text);
-}
-.studio-transition__desc {
-  color: var(--color-text-3);
-  font-size: 11.5px;
-  line-height: 15px;
 }
 .studio-transition__use {
   color: var(--color-text-3);

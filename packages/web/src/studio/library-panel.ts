@@ -14,6 +14,7 @@ import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
+import { bin } from './bin.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
@@ -77,6 +78,7 @@ export class LibraryPanel {
     this.layouts = new LayoutsTab({ ...config, changed: () => this.update() });
     this.media = new MediaTab({
       state: config.state,
+      bins: config.bins,
       files: config.files,
       projectId: () => config.projectId(),
       toast: (message, kind) => config.toast(message, kind),
@@ -142,7 +144,8 @@ export class LibraryPanel {
     );
     if (this.tab === 'layouts') this.body.replaceChildren(...this.layouts.render());
     else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
-    else if (this.tab === 'transitions') this.body.replaceChildren(...transitionsTab());
+    else if (this.tab === 'transitions')
+      this.body.replaceChildren(...transitionsTab(this.config.bins));
     else this.body.replaceChildren(...this.media.render());
   }
 
@@ -188,11 +191,18 @@ export class LibraryPanel {
     styleId: string,
     label: string,
   ): HTMLElement {
-    const button = el('button', { class: 'studio-addable', attrs: { type: 'button', ...attrs } }, [
-      styleThumb(type, styleId),
-      el('span', { text: label }),
-      icon('arrow-up', 'sm'),
-    ]);
+    const button = el(
+      'button',
+      {
+        class: 'studio-addable',
+        attrs: {
+          type: 'button',
+          'data-tip': 'Press to add it, or drag it onto the picture or a track',
+          ...attrs,
+        },
+      },
+      [styleThumb(type, styleId), el('span', { text: label }), icon('arrow-up', 'sm')],
+    );
     button.addEventListener('click', () => void this.add(item));
     this.draggable(button, item);
     return button;
@@ -237,16 +247,18 @@ export class LibraryPanel {
       );
     }
     return [
-      el('div', { class: 'studio-sec', text: 'Your own' }),
-      ...customs,
-      el('div', { class: 'studio-sec', text: 'Not in the video' }),
-      ...(rows.length > 0
-        ? rows
-        : [el('p', { class: 'studio-empty', text: 'Every built-in element is in the video.' })]),
-      el('p', {
-        class: 'studio-note',
-        text: 'Press one to add it, or drag it onto a track of the timeline.',
-      }),
+      ...bin(
+        this.config.bins,
+        { id: 'elements-own', title: 'Your own', count: customs.length, help: 'studio' },
+        customs,
+      ),
+      ...bin(
+        this.config.bins,
+        { id: 'elements-hidden', title: 'Not in the video', count: rows.length },
+        rows.length > 0
+          ? rows
+          : [el('p', { class: 'studio-empty', text: 'Every built-in element is in the video.' })],
+      ),
     ];
   }
 }

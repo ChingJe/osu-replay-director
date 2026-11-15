@@ -65,7 +65,7 @@ describe('the Project section (Auto)', () => {
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.click('[data-tab="media"]');
-    await page.waitForSelector('[data-project-section]');
+    await page.waitForSelector('[data-bin="media-project"]');
   }, 300_000);
 
   afterAll(async () => {
@@ -254,7 +254,7 @@ describeWithLocalData(
       await openReplayStudio(page, imported!);
       await page.setViewportSize({ width: 1600, height: 1000 });
       await page.click('[data-tab="media"]');
-      await page.waitForSelector('[data-project-section]');
+      await page.waitForSelector('[data-bin="media-project"]');
     }, 300_000);
 
     afterAll(async () => {

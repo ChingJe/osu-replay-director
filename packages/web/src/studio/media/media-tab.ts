@@ -36,6 +36,8 @@ import { importFromLibrary } from './media-import.ts';
 import type { DeleteHost } from './media-delete.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
+import { bin } from '../bin.ts';
+import type { BinState } from '../bin.ts';
 import { projectSection } from './project-section.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
@@ -46,6 +48,8 @@ import type { IconName } from '../../ui/icons.ts';
 
 export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
   readonly state: StudioState;
+  /** Where the folded sections are kept. */
+  readonly bins: BinState;
   readonly files: FileChooser;
   /** How media files are brought in now. */
   prefs(): MediaPrefs;
@@ -66,7 +70,7 @@ export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
 function mark(kind: string, label: string, name: IconName, title: string): HTMLElement {
   return el(
     'span',
-    { class: `studio-mark studio-mark--${kind}`, attrs: { 'data-mark': kind, title } },
+    { class: `studio-mark studio-mark--${kind}`, attrs: { 'data-mark': kind, 'data-tip': title } },
     [icon(name, 'sm'), label],
   );
 }
@@ -97,20 +101,6 @@ function jobDetail(job: ImportJob): string {
   }
   parts.push('you can keep editing');
   return parts.join(' · ');
-}
-
-/** What the marks on the rows mean (the Media tab's key). */
-function legend(): HTMLElement {
-  const line = (name: IconName, what: string, text: string): HTMLElement =>
-    el('div', { class: 'studio-legend__line' }, [
-      icon(name, 'sm'),
-      el('span', {}, [el('b', { text: `${what}: ` }), text]),
-    ]);
-  return el('div', { class: 'studio-legend', attrs: { 'data-media-legend': '' } }, [
-    line('link', 'Linked', 'the library points at the original. No disk space used.'),
-    line('copy', 'Copied', 'a private copy in the library.'),
-    line('repeat', 'Converted', 'made from another format on import.'),
-  ]);
 }
 
 /** How often the state of the linked files is asked again, ms. */
@@ -163,7 +153,11 @@ export class MediaTab {
   private addFileButton(): HTMLElement {
     const button = el('button', {
       class: 'btn btn--sm',
-      attrs: { type: 'button', 'data-media-add': 'file' },
+      attrs: {
+        type: 'button',
+        'data-media-add': 'file',
+        'data-tip': 'Import a picture, video or sound from disk',
+      },
     });
     button.append(icon('plus', 'sm'), 'Add file…');
     button.addEventListener('click', () => {
@@ -188,7 +182,11 @@ export class MediaTab {
   private importButton(): HTMLElement {
     const button = el('button', {
       class: 'btn btn--sm',
-      attrs: { type: 'button', 'data-media-import': '' },
+      attrs: {
+        type: 'button',
+        'data-media-import': '',
+        'data-tip': 'Put files that are already in the media library into this project',
+      },
     });
     button.append(icon('link', 'sm'), 'Library…');
     button.addEventListener('click', () => void importFromLibrary(this.config));
@@ -409,6 +407,7 @@ export class MediaTab {
           'data-state': troubled ? status.state : 'ok',
           'data-kind': sound ? 'sound' : kind.toLowerCase(),
           'data-selected': String(this.selected === asset.sha256),
+          'data-tip': 'Drag onto a track, or press Add to put it at the playhead',
           tabindex: '0',
         },
       },
@@ -533,35 +532,32 @@ export class MediaTab {
       });
     }
     return [
+      ...bin(
+        this.config.bins,
+        {
+          id: 'media-imported',
+          title: 'Imported',
+          count: assets.length,
+          actions: [this.addFileButton(), this.importButton()],
+        },
+        [
+          ...jobs,
+          ...(assets.length > 0
+            ? rows
+            : [
+                el('p', {
+                  class: 'studio-empty',
+                  text: 'No pictures, videos or sounds yet.',
+                }),
+              ]),
+        ],
+      ),
       ...projectSection({
         state,
+        bins: this.config.bins,
         prefs: () => this.config.appPrefs(),
         add: (item) => this.config.add(item),
         draggable: (node, item) => this.config.draggable(node, item),
-      }),
-      el('div', { class: 'studio-sec studio-media__head' }, [
-        el('span', { text: 'Imported' }),
-        el('span', {
-          class: 'studio-media__sub',
-          text: `${assets.length} file${assets.length === 1 ? '' : 's'}`,
-          attrs: { 'data-media-count': String(assets.length) },
-        }),
-        this.addFileButton(),
-        this.importButton(),
-      ]),
-      ...jobs,
-      ...(assets.length > 0
-        ? rows
-        : [
-            el('p', {
-              class: 'studio-empty',
-              text: 'No pictures, videos or sounds yet. Add one with Add file….',
-            }),
-          ]),
-      legend(),
-      el('p', {
-        class: 'studio-note',
-        text: 'Drag a row onto a track of the timeline, or press Add: it goes at the playhead on a free track of the same kind, or opens a new one, and never covers a clip. Select a file and press Del to remove it from the project. Replace a file from the panel of its clip.',
       }),
     ];
   }
