@@ -117,7 +117,7 @@ it('outlines the text over the selected playfield, and a press moves the text on
 });
 
 it('outlines nothing else on a handle of the selected clip, and a press there scales it', async () => {
-  const handle = page.locator('[data-studio="selection"] [data-handle]').last();
+  const handle = page.locator('[data-studio="selection"] [data-handle="se"]');
   const box = (await handle.boundingBox())!;
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(at.x - 12, at.y - 12);

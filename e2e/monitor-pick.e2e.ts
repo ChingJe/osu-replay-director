@@ -165,6 +165,26 @@ async function selectionCentre(): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** A page point on the selected box where the amber outline is on the webcam. */
+async function webcamSpot(): Promise<{ x: number; y: number }> {
+  const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
+  for (const fx of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      const at = { x: box.x + box.width * fx, y: box.y + box.height * fy };
+      await page.mouse.move(at.x + 4, at.y);
+      await page.mouse.move(at.x, at.y);
+      await nextFrames(page);
+      const clip = await page.evaluate(() =>
+        document
+          .querySelector('[data-studio="hover"]:not([hidden])')
+          ?.getAttribute('data-monitor-clip'),
+      );
+      if (clip === webcam) return at;
+    }
+  }
+  throw new Error('The webcam is outlined nowhere on its box');
+}
+
 /** Moves the playhead to video time `ms` with a click on the ruler. */
 async function seekVideo(ms: number): Promise<void> {
   const ruler = await rulerBox(page);
@@ -528,7 +548,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const clip = (await clips()).find((entry) => entry.id === webcam)!;
     await seekVideo(clip.start + 1500);
     await expect.poll(selected).toEqual([webcam]);
-    const centre = await selectionCentre();
+    // Earlier drags moved the pictures about: the press is where the outline is on the webcam.
+    const centre = await webcamSpot();
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.down();
     await page.mouse.move(centre.x + 40, centre.y + 20, { steps: 6 });
