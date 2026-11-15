@@ -7,6 +7,7 @@
 
 import type { AudioClip, AudioTrack, ClipPlace, TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { commitVideoLoop } from '../../project/loop-link.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { formatTenths } from '../../ui/time-format.ts';
@@ -76,7 +77,11 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
           label: 'Loop the sound file',
           name: 'clip-loop',
           checked: clip.loop,
-          onChange: (loop) => state.edit(set({ loop })),
+          // The sound of a video loops with its picture: the same step changes both.
+          onChange: (loop) =>
+            clip.source.kind === 'element'
+              ? commitVideoLoop(state, clip.source.elementId, loop, new Set([clip.id]))
+              : state.edit(set({ loop })),
         }),
       ),
     );

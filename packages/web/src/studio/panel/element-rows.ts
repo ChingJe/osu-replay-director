@@ -9,6 +9,7 @@ import type { OptionSpec, PlacedElement } from '@ord/core';
 import { el } from '../../dom.ts';
 import { boxOnStyleChange, drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import { elementName, setOption, setStyle } from '../../project/layout-edit.ts';
+import { commitVideoLoop } from '../../project/loop-link.ts';
 import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -84,10 +85,16 @@ export function styleRows(
       ...optionRows(
         schema,
         element.options,
-        (key, value) =>
+        (key, value) => {
+          // A video's Loop and the Loop of its linked sound are one setting.
+          if (element.type === 'video' && key === 'loop' && typeof value === 'boolean') {
+            commitVideoLoop(state, element.id, value);
+            return;
+          }
           editLayout(state, `Option of ${name}`, (layout) =>
             setOption(layout, element.id, key, value),
-          ),
+          );
+        },
         files,
       ),
     );
