@@ -459,7 +459,7 @@ describe('the original is never touched', () => {
     // Removing a link takes the copy made of it, never the original.
     const third = await link(jobs, file);
     await assets.links.setCopy(third, 'b'.repeat(64));
-    await assets.removeLink(third);
+    await assets.removeLink(third, async () => {});
     await assets.links.removeUnused([otherKey]);
     await assets.links.forgetFiles(['a'.repeat(64)]);
 
@@ -476,6 +476,29 @@ describe('the original is never touched', () => {
     const names = await readdir(originals);
     await link(jobsFor(assets), file);
     expect(await readdir(originals)).toEqual(names);
+  });
+});
+
+describe('removing the unused files the user confirmed', () => {
+  it('removes only the files named by `only`, a link among them, though others are unused too', async () => {
+    const assets = library();
+    const jobs = jobsFor(assets);
+    const first = await link(jobs, await original('first.mp4'));
+    const second = await link(jobs, await original('second.mp4', 4000));
+    const third = await link(jobs, await original('third.mp4', 5000));
+    now += 60 * 60 * 1000;
+    // All three are unused, none is kept: `only` decides which go.
+    expect(await assets.removeUnused([], [second])).toBe(1);
+    expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
+      [first, third].sort(),
+    );
+    // A key that is in `keep` stays even when named; one not in `keep` and not named stays too.
+    expect(await assets.removeUnused([first], [first, 'link-' + '0'.repeat(32)])).toBe(0);
+    expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
+      [first, third].sort(),
+    );
+    expect(await assets.removeUnused([], [third])).toBe(1);
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([first]);
   });
 });
 

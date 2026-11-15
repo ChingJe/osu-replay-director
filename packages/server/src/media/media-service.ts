@@ -26,6 +26,7 @@ import type { AssetLibrary } from '../assets/asset-library.ts';
 import type { FfmpegService } from '../ffmpeg/detect.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace } from '../fs/free-space.ts';
+import type { TrashItem } from '../fs/trash.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import { readableFacts } from './readable-facts.ts';
@@ -303,10 +304,13 @@ export class MediaService {
     return (await this.status([key]))[0]!;
   }
 
-  /** Forgets the registration of the linked file `key` (the original is not touched). */
-  async removeLink(key: string): Promise<void> {
+  /**
+   * Forgets the registration of the linked file `key` (the original is not touched); the copy the
+   * library made of it goes to the system's trash through `trash`.
+   */
+  async removeLink(key: string, trash: TrashItem): Promise<void> {
     await this.#record(key);
-    await this.#options.assets.removeLink(key);
+    await this.#options.assets.removeLink(key, trash);
   }
 
   /**

@@ -7,7 +7,7 @@ import { MEDIA_LIMITS } from '@ord/core';
 import { randomBytes } from 'node:crypto';
 import type { MediaChannels, RelinkCandidate } from '@ord/core';
 import { OrdError, refusedInspection } from '@ord/server';
-import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
+import type { ImportJobs, MediaService, PeaksStore, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import { NETWORK_SHARE_MESSAGE, isLocalPath } from './offered-paths.ts';
@@ -21,6 +21,8 @@ export interface MediaHandlerContext {
   showInFolder(file: string): void;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  /** Moves a file or folder to the system's trash. */
+  trashItem: TrashItem;
 }
 
 /** Most files offered to relink linked files to (a folder of recordings that moved); older tokens are forgotten. */
@@ -147,7 +149,7 @@ export function createMediaHandlers(
     },
     'media.acceptChange': ({ key }) => context.mediaFiles.acceptChange(key),
     'media.removeLink': async ({ key }) => {
-      await context.mediaFiles.removeLink(key);
+      await context.mediaFiles.removeLink(key, context.trashItem);
       return null;
     },
     'media.copyLinked': async ({ key }) => {

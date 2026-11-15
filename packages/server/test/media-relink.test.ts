@@ -109,6 +109,9 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
+/** The system's trash, stood in for by removing the file. */
+const trash = (file: string): Promise<void> => rm(file);
+
 async function original(name: string, size = 3000): Promise<string> {
   const file = path.join(originals, name);
   await writeFile(file, makeMp4({ samples: [{ size, duration: 40, key: true }] }));
@@ -276,10 +279,10 @@ describe('copying and removing', () => {
     const key = await link(file);
     const before = await readFile(file);
     expect(await service.locate(key)).toBe(await realpathOf(file));
-    await service.removeLink(key);
+    await service.removeLink(key, trash);
     expect(await assets.list()).toEqual([]);
     expect(await readFile(file)).toEqual(before);
-    await expect(service.removeLink(key)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(service.removeLink(key, trash)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await stat(file)).isFile()).toBe(true);
     // A file the library holds is found in the library folder.
     const held = path.join(originals, 'held.mp4');
@@ -439,7 +442,7 @@ describe('a copy of a linked file', () => {
     const listed = (await assets.list()).map((asset) => asset.sha256).sort();
     expect(listed).toEqual([held.sha256, key].sort());
     expect((await assets.resolveLinked(key)).ok).toBe(true);
-    await service.removeLink(key);
+    await service.removeLink(key, trash);
     expect((await assets.list()).map((asset) => asset.sha256)).toEqual([held.sha256]);
   });
 
@@ -460,10 +463,40 @@ describe('a copy of a linked file', () => {
     // Not removed as unused while the link stands.
     now += 60 * 60 * 1000;
     expect(await assets.removeUnused([key])).toBe(0);
-    await service.removeLink(key);
+    const trashed: string[] = [];
+    await service.removeLink(key, async (item) => {
+      trashed.push(item);
+      await rm(item);
+    });
+    // The copy went through the trash (not removed for good); the original was not touched.
+    expect(trashed).toHaveLength(1);
+    expect(path.dirname(trashed[0]!)).toBe(folder);
     expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(0);
     expect(await assets.list()).toEqual([]);
     expect((await stat(file)).isFile()).toBe(true);
+  });
+
+  it('that cannot be moved to the trash keeps the link and the copy', async () => {
+    const { assets, jobs, link, service } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    jobs.start({
+      file,
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { tracks: [], mix: false },
+    });
+    await jobs.idle();
+    const busy = Object.assign(new Error('busy'), { code: 'EBUSY' });
+    await expect(
+      service.removeLink(key, async () => {
+        throw busy;
+      }),
+    ).rejects.toMatchObject({ code: 'IN_USE' });
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([key]);
+    expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(1);
   });
 });
 

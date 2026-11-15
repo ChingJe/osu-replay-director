@@ -178,21 +178,37 @@ export class AssetLibrary {
   }
 
   /**
-   * Forgets the link `key`, and removes the copy "Copy into library" made of it when that copy
-   * was the link's own (a copy the library held already, which something else may use, stays).
-   * The original is not touched.
+   * Forgets the link `key`, and moves the copy "Copy into library" made of it to the system's
+   * trash (through `trash`) when that copy was the link's own (a copy the library held already,
+   * which something else may use, stays). The original is not touched. IN_USE, with the link
+   * kept, when an export is reading the copy or the system cannot move it.
    */
-  removeLink(key: string): Promise<void> {
+  removeLink(key: string, trash: TrashItem): Promise<void> {
     return this.exclusive(async () => {
       const record = await this.links.link(key);
       if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
+      const own = record.copy !== null && record.copyShared !== true ? record.copy : null;
+      const file = own === null ? null : await this.#locate(own);
+      if (own !== null && file !== null) {
+        if ([...(this.#options.reading?.() ?? [])].includes(own)) {
+          throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
+        }
+        // Before the link is forgotten: a copy that cannot be moved leaves the link as it was.
+        try {
+          await trash(file);
+        } catch (error) {
+          if (isTrashLock(error)) {
+            throw new OrdError('IN_USE', 'That file is in use; close what uses it and try again.');
+          }
+          throw error;
+        }
+      }
       await this.links.remove(key);
-      if (record.copy !== null && record.copyShared !== true) {
-        await rm(this.files.file({ sha256: record.copy, type: record.type }), { force: true });
+      if (own !== null) {
         await this.#changeNames((names) => {
-          delete names[record.copy!];
+          delete names[own];
         });
-        await this.links.forgetFiles([record.copy]);
+        await this.links.forgetFiles([own]);
       }
     });
   }
