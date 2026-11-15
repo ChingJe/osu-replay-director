@@ -10,6 +10,7 @@ import {
   frameIndexAt,
 } from '../src/studio/preview/preview-transport.ts';
 import type { DrawHow, DrawOutcome } from '../src/studio/preview/preview-transport.ts';
+import { SeekGate } from '../src/studio/preview/seek-gate.ts';
 import { sleep } from '../../../test-support/timing.ts';
 
 const FRAME_MS = 1000 / 60;
@@ -20,8 +21,12 @@ const settle = (): Promise<void> => sleep(0);
 
 /** A sound whose clock the test moves. */
 function fakeSound() {
+  const gate = new SeekGate();
   const sound = {
     ms: null as number | null,
+    /** The mixing the sound reports are of; null: the latest one begun. */
+    reportsOf: null as number | null,
+    latest: 0,
     drained: false,
     starved: false,
     playing: false,
@@ -30,9 +35,16 @@ function fakeSound() {
     begun: [] as { gen: number }[],
     addAssets: () => void sound.added++,
     addWindows: () => {},
-    begin: (start: { gen: number }) => void sound.begun.push(start),
+    begin: (start: { gen: number; mode?: string }) => {
+      sound.begun.push(start);
+      sound.latest = start.gen;
+      gate.began(start.gen, start.mode === 'seek');
+    },
     events: [] as string[],
-    discard: () => void sound.events.push('discard'),
+    discard: () => {
+      sound.events.push('discard');
+      gate.moved();
+    },
     setPlaying: (playing: boolean) => {
       sound.events.push(playing ? 'play' : 'pause');
       sound.playing = playing;
@@ -40,7 +52,7 @@ function fakeSound() {
     setVolume: (volume: number) => {
       sound.volume = volume;
     },
-    videoMs: () => sound.ms,
+    videoMs: () => (sound.ms !== null && gate.accepts(sound.reportsOf ?? sound.latest) ? sound.ms : null),
     dispose: () => {},
   };
   return sound;
@@ -93,16 +105,28 @@ function setUp(options: { sound?: boolean } = {}) {
   const failures: unknown[] = [];
   const mixFails = { on: false };
   /** The mixings held (not over until the test fails them). */
-  const held = { on: false, fail: [] as ((error: Error) => void)[] };
+  const held = {
+    on: false,
+    fail: [] as ((error: Error) => void)[],
+    release: [] as (() => void)[],
+  };
+  let gen = 0;
   const transport = new PreviewTransport({
     picture,
     mixing: {
       begin: async (ms, mode, loop) => {
         if (mixFails.on) throw new Error('no mix');
-        if (held.on) await new Promise<void>((_, fail) => held.fail.push(fail));
+        const mine = ++gen;
+        if (held.on) {
+          await new Promise<void>((resolve, fail) => {
+            held.fail.push(fail);
+            held.release.push(resolve);
+          });
+        }
         begun.push({ ms, mode, loop });
         // The sound's clock waits for the new place after a move, as the real one does.
         if (mode === 'seek' && sound !== null) sound.ms = null;
+        sound?.begin({ gen: mine, mode } as { gen: number });
       },
     },
     sound: sound as PreviewSound | null,
@@ -484,6 +508,66 @@ describe('the preview transport', () => {
     await frame();
     expect(failures).toHaveLength(0);
     expect(sound!.playing).toBe(true);
+  });
+
+  it('keeps the place it was moved to while the mixing that answers is made, whatever the old sound reports', async () => {
+    const { transport, sound, held, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    await settle();
+    sound!.ms = 1000;
+    await frame();
+    held.on = true;
+    transport.seek(15_000);
+    // The sound of the old place goes on reporting (a report was on its way when it was cleared).
+    sound!.reportsOf = 0;
+    sound!.ms = 3000;
+    for (let i = 0; i < 5; i++) {
+      await frame(100);
+      expect(transport.time).toBe(15_000);
+      expect(transport.playing).toBe(true);
+    }
+    // Pausing now stops at the place, not at what the old sound said.
+    transport.pause();
+    expect(transport.time).toBe(15_000);
+    transport.play();
+    for (const release of held.release) release();
+    await settle();
+    sound!.reportsOf = null;
+    sound!.ms = 15_100;
+    await frame();
+    expect(transport.time).toBe(15_100);
+  });
+
+  it('plays from the place it was put at after a pause, when the old sound still reports', async () => {
+    const { transport, sound, held, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    await settle();
+    sound!.ms = 1000;
+    await frame();
+    transport.pause();
+    held.on = true;
+    transport.seek(16_000);
+    transport.play();
+    sound!.reportsOf = 0;
+    sound!.ms = 1500;
+    await frame(100);
+    await frame(100);
+    expect(transport.time).toBe(16_000);
+  });
+
+  it('stops at once when moved to the end of the video while playing', async () => {
+    const { transport, sound, frame } = setUp();
+    transport.play();
+    await settle();
+    sound!.ms = 100;
+    await frame();
+    transport.seek(DURATION);
+    expect(transport.playing).toBe(false);
+    expect(transport.time).toBe(DURATION);
+    await frame();
+    expect(transport.time).toBe(DURATION);
   });
 
   it('turns a loop on the real clock when there is no sound', async () => {

@@ -10,6 +10,7 @@ import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
 import type { MeasureChunk, Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
+import { SeekGate } from './seek-gate.ts';
 import { LevelBank } from './level-bank.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
@@ -98,8 +99,8 @@ export class PreviewAudio implements PreviewSound {
   private progressListener: ((fraction: number) => void) | null = null;
   private estimateListener: ((estimate: LoudnessMeasurement) => void) | null = null;
   private failureListener: ((error: unknown) => void) | null = null;
-  /** The mixing a seek asked for, until the sound played is of it (the clock waits for that). */
-  private seeking: number | null = null;
+  /** Which reports of the sound the clock believes after a move (the clock waits for the mixing that answers it). */
+  private readonly gate = new SeekGate();
   /** Stops the context a while after the sound is paused, so that it does not run for nothing. */
   private idle: ReturnType<typeof setTimeout> | null = null;
 
@@ -183,11 +184,12 @@ export class PreviewAudio implements PreviewSound {
   }
 
   begin(start: FeedStart): void {
-    if (start.mode === 'seek') this.seeking = start.gen;
+    this.gate.began(start.gen, start.mode === 'seek');
     this.toWorker({ type: 'begin', start });
   }
 
   discard(): void {
+    this.gate.moved();
     this.tick = null;
     this.bank.clear();
     this.toWorklet({ type: 'clear' });
@@ -264,11 +266,8 @@ export class PreviewAudio implements PreviewSound {
   videoMs(): number | null {
     const { tick } = this;
     if (tick === null || tick.video === null) return null;
-    if (this.seeking !== null) {
-      // Until the sound moved to is the one playing, the clock has nothing to say.
-      if (tick.gen === null || tick.gen < this.seeking) return null;
-      this.seeking = null;
-    }
+    // Until the sound moved to is the one playing, the clock has nothing to say.
+    if (!this.gate.accepts(tick.gen)) return null;
     let frame = tick.video;
     if (tick.playing && !tick.starved && !tick.drained) {
       // The worklet said where the sound heard was at `tick.time`; it has gone on since.

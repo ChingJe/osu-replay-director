@@ -292,8 +292,29 @@ export class PreviewTransport {
       this.targetIndex() === drawn.index + 1;
     if (!next) this.seeks++;
     this.changedAt = this.config.now();
-    if (this.running) this.startMixing();
+    if (this.running) this.moveSound();
     this.config.changed();
+  }
+
+  /**
+   * The sound is taken to the position while it plays. What it held is from before the move: it
+   * is cleared at once, and the clock stays at the position until the sound mixed from there is
+   * the one playing, however long that takes (a report of the old sound must not move it).
+   */
+  private moveSound(): void {
+    const duration = this.config.duration();
+    if (this.loop === null && this.position >= duration - 1e-6) {
+      // Moved to the very end: there is nothing to mix, the video is over.
+      this.isPlaying = false;
+      this.replanAt = null;
+      this.config.sound?.discard();
+      this.config.sound?.setPlaying(false);
+      return;
+    }
+    // An edit's mixing that was due is of the place before the move; the new mixing is of the project now.
+    this.replanAt = null;
+    this.config.sound?.discard();
+    this.startMixing();
   }
 
   /** The sound's clock, ms; null while it has not reached the position (after a move). */
