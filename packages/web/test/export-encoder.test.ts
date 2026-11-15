@@ -6,6 +6,7 @@ import { findBox, readBoxes, readMp4Tracks } from '../../../test-support/mp4.ts'
 import { writeAudio } from './audio-blocks.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
 import { IpcCallError } from '../src/ipc.ts';
+import { hashBytes } from '../src/render/media/hash-bytes.ts';
 import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import { createExportEncoder } from '../src/export/encode/video-encoder.ts';
@@ -364,7 +365,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
       });
       await writeAudio(encoder, pcm, blockFrames);
       pieces.push(calls.filter((call) => call.startsWith('audio')));
-      bytes.push(audio.map((piece) => Buffer.from(piece).toString('base64')).join(''));
+      bytes.push(audio.map((piece) => hashBytes(new Uint8Array(piece))).join(''));
     }
     const piece = 4 * 1024 * 1024;
     expect(pieces[0]).toEqual([`audio 0 ${piece}`, `audio ${piece} ${11 * 48_000 * 8 - piece}`]);

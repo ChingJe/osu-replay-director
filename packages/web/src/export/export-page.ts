@@ -1,8 +1,8 @@
 /**
  * The export page, which is the hidden render window's page (`export.html`): it shows nothing, and
  * takes jobs from the main process (`exportWorker.next`, again on `exportWorker.wake`) and runs
- * each: load (`loadExport`), check the encoder, mix the audio (`exportAudio`: `planMix`, `mix`,
- * `measureLoudness`, `normalizationGain`), encode it, draw and encode every frame, then
+ * each: load (`loadExport`), check the encoder, mix the audio (`exportAudio`: `planMix`, `mixBlocks`,
+ * `LoudnessMeter`), encode it block by block, draw and encode every frame, then
  * `exportWorker.finish` (with what the video draws otherwise than the job says, as warnings). Progress goes out at most 4 times a second (`exportWorker.progress`);
  * when its answer says the job was cancelled, or anything fails, the run stops, releases the
  * renderer and calls `exportWorker.fail` with a message for the user.
@@ -13,7 +13,7 @@
  * would show.
  */
 
-import { MAX_EXPORT_WARNINGS } from '@ord/core';
+import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, MAX_EXPORT_WARNINGS } from '@ord/core';
 import type { ExportOnline, ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
@@ -29,6 +29,7 @@ import { projectFromParts, prefsFromParts } from '../layout-presets/layout-prese
 import { projectOf } from '../project/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
+import type { Pcm } from './audio/mix-types.ts';
 import { exportAudio } from './export-audio.ts';
 import type { ExportAudioOptions } from './export-audio.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -39,7 +40,13 @@ import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
-import { exposeExportHook, recordAudioHash, recordFrameHash, recordMixPlan } from './test-hook.ts';
+import {
+  AudioRecorder,
+  exposeExportHook,
+  recordAudioHash,
+  recordFrameHash,
+  recordMixPlan,
+} from './test-hook.ts';
 
 declare global {
   interface Window {
@@ -121,7 +128,14 @@ async function runJob(work: ExportWork): Promise<void> {
     meter.enter('audio');
     await report(true);
     let peakLimited: PeakLimitedLoudness | null = null;
-    const pcm = await exportAudio(loaded, {
+    const recorder = new AudioRecorder(id, 'mix', EXPORT_SAMPLE_RATE, EXPORT_AUDIO_CHANNELS);
+    // The mix goes to the encoder as it is made: no more than a block of it is held.
+    const audioEncoder = encoder;
+    const sendBlock = async (block: Pcm): Promise<void> => {
+      recorder.add(block);
+      await audioEncoder.addAudio(block);
+    };
+    await exportAudio(loaded, sendBlock, {
       onPeakLimited: (limited) => {
         peakLimited = limited;
       },
@@ -135,9 +149,9 @@ async function runJob(work: ExportWork): Promise<void> {
         ? { onMediaSound: mediaSoundRecorder(id), onPlan: (plan) => recordMixPlan(id, plan) }
         : {}),
     });
-    recordAudioHash(id, 'mix', pcm);
+    recorder.finish();
     renderer = await createFrameRenderer(loaded);
-    await encoder.writeAudio(pcm);
+    await encoder.endAudio();
     meter.enter('video');
     await report(true);
     const started = performance.now();

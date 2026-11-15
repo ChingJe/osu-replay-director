@@ -1,6 +1,7 @@
 /**
- * The audio of an export: the offline mix of its time line (`audioSchedule`, `planMix`, `mix`), normalised to the
- * job's loudness target when asked (`measureLoudness`, `normalizationGain`). The song, the
+ * The audio of an export: the offline mix of its time line (`audioSchedule`, `planMix`,
+ * `mixBlocks`), normalised to the job's loudness target when asked (`LoudnessMeter`,
+ * `normalizationResult`), handed on a block at a time. The song, the
  * samples and the sound of video elements mixed in (`media-sources.ts`) are decoded at the
  * export's sample rate by the page's decoder (an `OfflineAudioContext` of 48 kHz decodes and
  * resamples them); everything after that is our own, deterministic, code.
@@ -13,13 +14,14 @@ import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { MediaSoundError, closeMedia, mixMediaOf } from './audio/media-sources.ts';
 import type { MediaDecodeCache } from './audio/media-sources.ts';
-import { finishMix } from './audio/loudness.ts';
+import type { BlockHandler } from './audio/mixer.ts';
+import { mixFinished } from './audio/mix-finish.ts';
 import type { LoudnessMeasurement } from './audio/loudness.ts';
 import { mixKey, mixSources } from './audio/mix-key.ts';
 import type { MixPlan, MixSound, Pcm } from './audio/mix-types.ts';
 import { SparsePcm, WINDOW_FRAMES } from '../render/media/sparse-pcm.ts';
 import type { MixedMedia } from './audio/media-sources.ts';
-import { mix } from './audio/mixer.ts';
+import type { MixAssets } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
 
 /** Decodes an audio file at the export's sample rate; null when it cannot be read. */
@@ -107,7 +109,7 @@ function reportMediaSounds(
 }
 
 export interface ExportAudioOptions {
-  /** 0–1 while mixing. */
+  /** 0–1 while mixing (both passes together, when there are two). */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
   /** Told the sound each media file handed to the mixer, by the file's hash, once the mix is done (the tests' baselines). */
@@ -118,11 +120,21 @@ export interface ExportAudioOptions {
   onPeakLimited?: (limited: PeakLimitedLoudness) => void;
 }
 
-/** The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as long as the video. */
+/** The sparse sounds over this many frames are not kept for `onMediaSound` (a test cannot hold them). */
+const MAX_REPORTED_FRAMES = 16 * 1024 * 1024;
+
+/**
+ * The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as
+ * long as the video, handed to `onBlock` a block (one second) at a time, so that no more than a
+ * block of it is held however long the video is. When the job normalises and the preview has not
+ * measured this very mix (`reusableLoudness`) the mix is made twice (`mixFinished`); the media
+ * files' windows are decoded again for the second pass.
+ */
 export async function exportAudio(
   loaded: Pick<LoadedExport, 'job' | 'play' | 'facts' | 'offline'>,
+  onBlock: BlockHandler,
   options: ExportAudioOptions = {},
-): Promise<Pcm> {
+): Promise<void> {
   const { job, play, facts, offline } = loaded;
   const { data } = play.play;
   const sounds = playSounds(play.play, play.events, job.look.gameplay);
@@ -157,42 +169,31 @@ export async function exportAudio(
       options.onMediaSound === undefined
         ? null
         : new Map<string, Map<number, readonly Float32Array[]>>();
-    let pcm: Pcm;
+    const assets: MixAssets = {
+      music,
+      samples,
+      prepare: (from, to) =>
+        mixed.ready([{ plan, from, to }], {
+          needed: (key, window, channels) => {
+            if (seen === null) return;
+            const sound = mixed.sounds.get(key);
+            if (!(sound instanceof SparsePcm) || sound.frames > MAX_REPORTED_FRAMES) return;
+            const windows = seen.get(key) ?? new Map<number, readonly Float32Array[]>();
+            seen.set(key, windows);
+            windows.set(window, channels);
+          },
+        }),
+    };
+    const { master } = job.timeline;
+    const known = master.normalize ? await reusableLoudness(job, plan, data.audioUrl) : null;
     try {
-      pcm = await mix(
-        plan,
-        {
-          music,
-          samples,
-          prepare: (from, to) =>
-            mixed.ready([{ plan, from, to }], {
-              needed: (key, window, channels) => {
-                if (seen === null) return;
-                const windows = seen.get(key) ?? new Map<number, readonly Float32Array[]>();
-                seen.set(key, windows);
-                windows.set(window, channels);
-              },
-            }),
-        },
-        options,
-      );
+      await mixFinished(plan, assets, master, known, onBlock, options);
     } catch (error) {
       // A sound the decoder gave in another shape: the video is not made with it left out.
       if (error instanceof MediaSoundError) throw new ExportFailure(error.message);
       throw error;
     }
     if (seen !== null) reportMediaSounds(mixed, seen, options.onMediaSound!);
-    const known = job.timeline.master.normalize
-      ? await reusableLoudness(job, plan, data.audioUrl)
-      : null;
-    const finished = finishMix(pcm, job.timeline.master, known);
-    if (finished?.limited === true) {
-      options.onPeakLimited?.({
-        reachedLufs: finished.reachedLufs,
-        targetLufs: job.timeline.master.targetLufs,
-      });
-    }
-    return pcm;
   } finally {
     closeMedia(opened);
   }
