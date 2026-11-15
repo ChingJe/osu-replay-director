@@ -3,7 +3,12 @@ import type { PlacedElement, VideoLayout } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, applyEdit } from '@ord/core/edit';
 import type { EditTimeline, MediaAudioClip, TimelineEdit } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { commitVideoLoop, isLinkedVideoSound, soundsOfVideo, withVideoLoop } from '../src/project/loop-link.ts';
+import {
+  commitVideoLoop,
+  isLinkedVideoSound,
+  soundsOfVideo,
+  withVideoLoop,
+} from '../src/project/loop-link.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 

@@ -27,7 +27,8 @@ import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { PlanSource } from './plan-source.ts';
 import { studioTiming } from './studio-timing.ts';
-import type { DropTarget, LibraryItem } from './library-add.ts';
+import type { LibraryItem } from './library-add.ts';
+import type { ItemContext } from './drop/item-drop.ts';
 import { FileDrops } from './drop/file-drops.ts';
 import { PendingPlacements, pendingBlockViews, progressText } from './drop/pending-placements.ts';
 import { onImportsChanged, runningImports } from './media/import/import-jobs.ts';
@@ -69,9 +70,11 @@ export interface StudioHooks {
   seekVideo(ms: number): void;
   updateMarks(): void;
   updateStatus(): void;
-  dropItem(item: LibraryItem, target: DropTarget): void;
+  dropItem(item: LibraryItem, where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>): void;
   /** Files from the desktop were let go at `where`. */
   dropFiles(files: readonly File[], where: DropWhere): void;
+  /** What putting an item of the panels takes besides where it goes. */
+  itemContext(): ItemContext;
   place(): void;
   changed(change: StudioChange): void;
   listenGain(): number;
@@ -360,7 +363,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       hooks.updateMarks();
     },
     keysChanged: () => inspector.update(),
-    drop: (item, target) => hooks.dropItem(item, target),
     seek: (ms) => hooks.seekVideo(ms),
     songUrl: config.songUrl,
     tools: toolbar.tools,
@@ -431,6 +433,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     showBox: (box) => monitor.showDropBox(box),
     mediaTab: () => library.mediaTabShown,
     drop: (files, where) => hooks.dropFiles(files, where),
+    itemContext: () => hooks.itemContext(),
+    dropItem: (item, where) => hooks.dropItem(item, where),
   });
   lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
   // The places held for files being imported follow their jobs on the tracks and the monitor.

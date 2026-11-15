@@ -25,7 +25,8 @@ import type { MediaPrefs } from '../prefs/media-prefs.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { styleThumb } from './thumbs.ts';
-import { startLibraryDrag } from './timeline/library-drop.ts';
+import { startItemDrag } from './drop/item-drag.ts';
+import { lookAtFiles } from './place-file.ts';
 import { transitionsTab } from './transitions-tab.ts';
 
 type Tab = 'layouts' | 'elements' | 'media' | 'transitions';
@@ -162,10 +163,21 @@ export class LibraryPanel {
     );
   }
 
-  /** Makes `node` a thing to drag onto a track of the timeline. */
+  /** Makes `node` a thing to drag onto the timeline or the monitor. */
   private draggable(node: HTMLElement, item: LibraryItem): void {
     node.draggable = true;
-    node.addEventListener('dragstart', (event) => startLibraryDrag(event, item));
+    node.addEventListener('dragstart', (event) => {
+      // The length of a file is read as the drag starts, so that the marks can draw the clip.
+      const looking =
+        item.kind === 'file'
+          ? lookAtFiles(
+              this.config.state,
+              [item.sha256],
+              this.config.prefs().media.pictureSeconds * 1000,
+            )
+          : null;
+      startItemDrag(event, item, looking);
+    });
   }
 
   /** One row of the Elements tab: a press adds the item, a drag puts it on a track. */

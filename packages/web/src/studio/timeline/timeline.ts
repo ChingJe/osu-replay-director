@@ -34,7 +34,6 @@ import type { PanelView } from './panel-tabs.ts';
 import type { PlayheadView } from './playhead-view.ts';
 import type { AudioController } from './audio-controller.ts';
 import type { DrawOrderList } from './draw-order.ts';
-import type { LibraryDropHost } from './library-drop.ts';
 import type { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
@@ -97,8 +96,6 @@ export interface StudioTimelineConfig {
   seek(ms: number): void;
   /** The address of the beatmap's song (its waveform); null when the set has none. */
   readonly songUrl: string | null;
-  /** What the library's items dropped on a track do (see `attachLibraryDrop`). */
-  readonly drop: LibraryDropHost['drop'];
   /** The places held for files that are being imported, to be drawn on the tracks. */
   pending(): readonly PendingBlockView[];
   /** The mixer that takes the panel's area in its Mixer tab, the tab the panel starts on, and a switch of tab. */

@@ -29,7 +29,8 @@ import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
 import type { PlanSource } from './plan-source.ts';
 import { addAndReport } from './library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
-import type { DropTarget, LibraryItem } from './library-add.ts';
+import type { LibraryItem } from './library-add.ts';
+import type { ItemContext } from './drop/item-drop.ts';
 import type { DropWhere } from './drop/file-drops.ts';
 import { handleDroppedFiles } from './drop/dropped-files.ts';
 import { closeLibraryCard } from './drop/library-card.ts';
@@ -124,7 +125,8 @@ export class Studio {
       seekVideo: (ms) => this.seekVideo(ms),
       updateMarks: () => this.updateMarks(),
       updateStatus: () => this.updateStatus(),
-      dropItem: (item, target) => this.dropItem(item, target),
+      dropItem: (item, where) => this.dropItem(item, where),
+      itemContext: () => this.itemContext(),
       dropFiles: (files, where) => this.dropFiles(files, where),
       place: () => this.place(),
       changed: (change) => this.changed(change),
@@ -365,18 +367,29 @@ export class Studio {
     this.preview.projectChanged();
   }
 
-  /** A library item dropped on a track of the timeline. */
-  private dropItem(item: LibraryItem, drop: DropTarget): void {
+  /** What putting an item of the panels takes besides where it goes. */
+  private itemContext(): ItemContext {
+    return {
+      scene: this.playhead.card() ?? 'gameplay',
+      playhead: this.playhead.time,
+      params: projectMediaParams(this.config.state, this.config.prefs()),
+      pictureMs: this.config.prefs().media.pictureSeconds * 1000,
+      fit: () => this.timeline.zoom('fit'),
+    };
+  }
+
+  /** An item of the panels let go on the timeline (at its time and track) or the monitor (at the pointer, from the playhead). */
+  private dropItem(
+    item: LibraryItem,
+    where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>,
+  ): void {
     void addAndReport(
       this.config.state,
       item,
       {
-        scene: this.playhead.card() ?? 'gameplay',
-        playhead: this.playhead.time,
-        drop,
-        params: projectMediaParams(this.config.state, this.config.prefs()),
-        pictureMs: this.config.prefs().media.pictureSeconds * 1000,
-        fit: () => this.timeline.zoom('fit'),
+        ...this.itemContext(),
+        drop: where.kind === 'timeline' ? { track: where.track, at: where.at } : null,
+        ...(where.kind === 'monitor' ? { point: where.point } : {}),
       },
       (problem) => this.config.toast(problem, 'error'),
     );

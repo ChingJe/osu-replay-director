@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MEDIA_PREFS, LINK_ALL_FILES, judgePrefsOf, parseMediaPrefs } from '../src/prefs/media-prefs.ts';
+import {
+  DEFAULT_MEDIA_PREFS,
+  LINK_ALL_FILES,
+  judgePrefsOf,
+  parseMediaPrefs,
+} from '../src/prefs/media-prefs.ts';
 import { changedHalves } from '../src/prefs/prefs-split.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 

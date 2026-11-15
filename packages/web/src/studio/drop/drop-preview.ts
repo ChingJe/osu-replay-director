@@ -5,12 +5,14 @@
  * lasts {@link STAND_IN_MS}, and a sound is taken to have one sound track.
  */
 
-import type { ProjectMediaParams } from '@ord/core/edit';
 import type { VideoScene } from '@ord/core';
 import type { StudioState } from '../../project/studio-state.ts';
+import { clipDuration } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, ProjectMediaParams, VideoClip } from '@ord/core/edit';
 import { formatClock } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { DraggedKind } from './drop-kinds.ts';
+import type { PendingBlock } from './pending-placements.ts';
 import { placeStandIns } from './drop-stand-ins.ts';
 
 /** How long the stand-in of a file lasts, ms (also the width of the block shown on the track). */
@@ -26,6 +28,8 @@ export type TimelineDropPreview =
       readonly track: string | null;
       /** The first clip goes on a track made for it. */
       readonly newTrack: boolean;
+      /** Every clip the drop makes (the picture and the sound clips of a video): where and how long. */
+      readonly blocks: readonly PendingBlock[];
     }
   | { readonly ok: false; readonly text: string };
 
@@ -67,8 +71,62 @@ function whyNotPointed(state: StudioState, pointed: string): string {
 }
 
 /**
+ * What a drop of `files` file(s) at `at` on `pointed` makes, read from the time line before it and
+ * the one after it (worked out by the same edit the drop makes): the label with the track of the
+ * first clip, and a block for each clip made. `first` is the clip the label names, else the first
+ * clip made.
+ */
+export function previewPlacing(
+  state: StudioState,
+  before: EditTimeline,
+  after: EditTimeline,
+  first: string | undefined,
+  pointed: string | null,
+  at: number,
+  files: number,
+): TimelineDropPreview {
+  const had = new Set([...before.video, ...before.audio].flatMap((t) => t.clips.map((c) => c.id)));
+  const rate = after.clockRate;
+  const made = (kind: 'video' | 'audio') =>
+    (kind === 'video' ? after.video : after.audio).flatMap((track) =>
+      track.clips
+        .filter((clip) => !had.has(clip.id))
+        .map((clip) => ({ clip: clip as VideoClip | AudioClip, track, kind })),
+    );
+  const clips = [...made('video'), ...made('audio')];
+  const named = clips.find((entry) => entry.clip.id === first) ?? clips[0];
+  if (named === undefined) return { ok: false, text: 'Nothing to place' };
+  const kind = named.kind;
+  const list = kind === 'video' ? after.video : after.audio;
+  const existing = new Set([...before.video, ...before.audio].map((track) => track.id));
+  const isNew = !existing.has(named.track.id);
+  const where = isNew
+    ? `a new track ${newTrackWhere(kind, list.indexOf(named.track as never), list.length)}`
+    : trackLabel(kind, list.indexOf(named.track as never));
+  const why = pointed !== null && named.track.id !== pointed ? whyNotPointed(state, pointed) : '';
+  const time = formatClock(at);
+  const text =
+    files > 1
+      ? `${why}Place ${files} files in a row on ${where} from ${time}`
+      : `${why}Place on ${where} at ${time}`;
+  return {
+    ok: true,
+    text,
+    track: isNew ? null : named.track.id,
+    newTrack: isNew,
+    blocks: clips.map(({ clip, track, kind: lane }) => ({
+      lane,
+      track: existing.has(track.id) ? track.id : null,
+      start: clip.start,
+      duration: clipDuration(clip, rate),
+    })),
+  };
+}
+
+/**
  * Where `kinds` would be placed from `at`: the track of the first clip and the sentence for the
- * label. Never changes the project.
+ * label, for files whose lengths are not known (every one is a stand-in of {@link STAND_IN_MS}).
+ * Never changes the project.
  */
 export function previewTimelineDrop(input: DropPreviewInput): TimelineDropPreview {
   const { state, kinds } = input;
@@ -85,29 +143,13 @@ export function previewTimelineDrop(input: DropPreviewInput): TimelineDropPrevie
     input.at,
   );
   if (!placing.ok) return { ok: false, text: placing.reason };
-  const { notes } = placing;
-  const first = notes.where[0]!;
-  const isNew = first.endsWith('(new track)');
-  const label = first.replace(' (new track)', '');
-  const clip = placing.select[0];
-  const placedOn = [...placing.after.video, ...placing.after.audio].find((track) =>
-    track.clips.some((entry) => entry.id === clip),
+  return previewPlacing(
+    state,
+    placing.before,
+    placing.after,
+    placing.select[0],
+    input.pointed,
+    input.at,
+    kinds.length,
   );
-  const kind = label.startsWith('V') ? 'video' : 'audio';
-  const list = kind === 'video' ? placing.after.video : placing.after.audio;
-  const where = isNew
-    ? `a new track ${newTrackWhere(
-        kind,
-        list.findIndex((track) => track.id === placedOn?.id),
-        list.length,
-      )}`
-    : label;
-  const why =
-    notes.pointedBusy && input.pointed !== null ? whyNotPointed(state, input.pointed) : '';
-  const time = formatClock(input.at);
-  const text =
-    kinds.length > 1
-      ? `${why}Place ${kinds.length} files in a row on ${where} from ${time}`
-      : `${why}Place on ${where} at ${time}`;
-  return { ok: true, text, track: isNew ? null : (placedOn?.id ?? null), newTrack: isNew };
 }

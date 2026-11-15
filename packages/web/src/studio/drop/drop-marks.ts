@@ -1,14 +1,13 @@
 /**
  * What shows while files are dragged over the studio: the place that would take them lights up
  * (the whole window, the Media tab, the monitor or the timeline), a label next to the pointer says
- * what a drop would do, and on the timeline a line shows the time with a block on the track, on
- * the monitor a dashed box. Only draws; `FileDrops` works out what to draw.
+ * what a drop would do, and on the timeline a line shows the time with a block for each clip the
+ * drop makes, on the monitor a dashed box. Only draws; `FileDrops` works out what to draw.
  */
 
 import type { LayoutRect } from '@ord/core';
 import { el } from '../../dom.ts';
 import type { DropSite } from '../timeline/drop-site.ts';
-import { STAND_IN_MS } from './drop-preview.ts';
 
 /** What the drag is over and what it would do. */
 export type Mark =
@@ -23,10 +22,8 @@ export type Mark =
       readonly site: DropSite;
       /** Only the label is wrong: the files cannot be placed (the reason is the label). */
       readonly ok: boolean;
-      /** The clips go on a new track. */
-      readonly newTrack: boolean;
-      /** The track the block is shown on: the one the clips go on, else the one under the pointer. */
-      readonly lane: HTMLElement | null;
+      /** The clips as they would be placed: a block each. */
+      readonly blocks: readonly MarkBlock[];
     }
   | {
       readonly kind: 'monitor';
@@ -37,6 +34,16 @@ export type Mark =
       readonly box: Readonly<LayoutRect> | null;
     };
 
+/** One clip's ghost on a track of the timeline. */
+export interface MarkBlock {
+  /** The track's lane; for a clip that goes on a new track, the lane under the pointer. */
+  readonly lane: HTMLElement;
+  readonly start: number;
+  readonly duration: number;
+  /** The clip goes on a track made for it. */
+  readonly newTrack: boolean;
+}
+
 export class DropMarks {
   private readonly tip = el('div', {
     class: 'studio-droptip',
@@ -46,10 +53,9 @@ export class DropMarks {
     class: 'tl-dropmark',
     attrs: { 'data-studio': 'drop-line' },
   });
-  private readonly block = el('div', {
-    class: 'tl-dropblock',
-    attrs: { 'data-studio': 'drop-block' },
-  });
+  /** The blocks drawn now (kept to be drawn again at the next event). */
+  private blocks: HTMLElement[] = [];
+  private readonly lanes = new Set<HTMLElement>();
   private lit: HTMLElement | null = null;
   private readonly showBox: (box: Readonly<LayoutRect> | null) => void;
 
@@ -85,24 +91,33 @@ export class DropMarks {
   }
 
   private drawTimeline(mark: Extract<Mark, { kind: 'timeline' }>): void {
-    const { site, lane } = mark;
+    const { site, blocks } = mark;
     this.line.style.left = `${site.gridX(site.at)}px`;
     site.grid.append(this.line);
-    if (lane === null) return;
-    this.block.dataset.new = String(mark.newTrack);
-    this.block.style.left = `${site.laneX(site.at)}px`;
-    this.block.style.width = `${Math.max(8, STAND_IN_MS * site.pxPerMs)}px`;
-    this.block.textContent = mark.newTrack ? 'new track' : '';
-    lane.append(this.block);
-    lane.dataset.drop = 'true';
+    for (const block of blocks) {
+      const node = el('div', {
+        class: 'tl-dropblock',
+        attrs: { 'data-studio': 'drop-block' },
+      });
+      node.dataset.new = String(block.newTrack);
+      node.style.left = `${site.laneX(block.start)}px`;
+      node.style.width = `${Math.max(8, block.duration * site.pxPerMs)}px`;
+      node.textContent = block.newTrack ? 'new track' : '';
+      block.lane.append(node);
+      block.lane.dataset.drop = 'true';
+      this.blocks.push(node);
+      this.lanes.add(block.lane);
+    }
   }
 
   /** Takes what was drawn on the place away (the label stays until `clear`). */
   private clearPlace(): void {
     if (this.lit !== null) delete this.lit.dataset.dropTarget;
     this.lit = null;
-    this.block.parentElement?.removeAttribute('data-drop');
-    this.block.remove();
+    for (const lane of this.lanes) lane.removeAttribute('data-drop');
+    this.lanes.clear();
+    for (const block of this.blocks) block.remove();
+    this.blocks = [];
     this.line.remove();
     this.showBox(null);
   }

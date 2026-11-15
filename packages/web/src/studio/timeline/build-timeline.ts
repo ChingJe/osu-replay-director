@@ -17,7 +17,6 @@ import type { PanelView } from './panel-tabs.ts';
 import { PlayheadView } from './playhead-view.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
-import { attachLibraryDrop } from './library-drop.ts';
 import { elementNames } from './labels.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
@@ -106,12 +105,6 @@ function listenToTimeline(
   parts: ListenedParts,
 ): void {
   const { grid, scroller, router, keys, audio, renaming, playheadView } = parts;
-  const detach = attachLibraryDrop(grid, {
-    timeAt: (x) => onFrame(hooks.timeAt(x), config.frameMs()),
-    laneAt: (y, kind) => hooks.laneAt(y, kind),
-    drop: (item, target) => config.drop(item, target),
-  });
-  signal.addEventListener('abort', detach);
   const detachTransitions = attachTransitionDrop(grid, {
     state: config.state,
     frameMs: () => config.frameMs(),

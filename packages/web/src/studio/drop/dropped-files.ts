@@ -320,7 +320,12 @@ export async function handleDroppedFiles(
     }
     const lone = media.length === 1 && rest.length === 0 ? media[0]! : null;
     let items: MediaImportItem[] | null;
-    if (!host.prefs().askOnDrop && lone !== null && lone.outcome === 'ready' && lone.sounds.length <= 1) {
+    if (
+      !host.prefs().askOnDrop &&
+      lone !== null &&
+      lone.outcome === 'ready' &&
+      lone.sounds.length <= 1
+    ) {
       // Ready to use: no panel, with the settings' defaults (unless the user asked to be asked).
       items = importItems([lone], new Map([[lone.token, initialChoice(lone)]]));
     } else {

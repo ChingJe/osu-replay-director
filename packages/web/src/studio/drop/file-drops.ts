@@ -1,25 +1,33 @@
 /**
- * Files dragged from the desktop into the studio: which place the pointer is over, what to show
- * while the drag goes on (`DropMarks`), and, on the drop, where the files were let go. What is
- * then done with them is the host's (`FileDropsHost.drop`).
+ * What is dragged over the studio, from the desktop (files) or from its own panels (a row of the
+ * Media tab, an item of the Elements tab): which place the pointer is over, what to show while the
+ * drag goes on (`DropMarks`), and, on the drop, where it was let go. What is then done with it is
+ * the host's (`FileDropsHost.drop` and `dropItem`). Both kinds of drag have the same targets and
+ * the same marks: only what is known before the drop differs (a file from the desktop has no
+ * length yet, so it is shown with a block of a fixed width).
  *
- * Over the timeline the files are placed at the time and track under the pointer, on the monitor
- * they become elements at the pointer, on the Media tab and everywhere else they are only
- * imported; while a dialog is open nothing is accepted.
+ * Over the timeline a drop is placed at the time and track under the pointer, on the monitor a
+ * picture becomes an element at the pointer; files from the desktop on the Media tab and
+ * everywhere else are only imported; while a dialog is open nothing is accepted.
  */
 
 import type { LayoutRect, VideoScene } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { countOf } from '../../messages.ts';
+import type { LibraryItem } from '../library-add.ts';
 import type { DropSite } from '../timeline/drop-site.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
 import { carriesFiles, draggedKinds, onlySounds } from './drop-kinds.ts';
 import type { DraggedKind } from './drop-kinds.ts';
 import { DropMarks } from './drop-marks.ts';
-import type { Mark } from './drop-marks.ts';
-import { previewTimelineDrop } from './drop-preview.ts';
+import type { Mark, MarkBlock } from './drop-marks.ts';
+import { previewTimelineDrop, STAND_IN_MS } from './drop-preview.ts';
 import type { TimelineDropPreview } from './drop-preview.ts';
+import { activeItemDrag, carriesItem, endItemDrag } from './item-drag.ts';
+import type { ItemDrag } from './item-drag.ts';
+import { previewItemOnMonitor, previewItemOnTimeline } from './item-drop.ts';
+import type { ItemContext } from './item-drop.ts';
 
 /** Where files were let go. */
 export type DropWhere =
@@ -52,6 +60,10 @@ export interface FileDropsHost {
   mediaTab(): boolean;
   /** The files were let go at `where`. */
   drop(files: readonly File[], where: DropWhere): void;
+  /** What putting an item of the studio's panels takes besides where it goes. */
+  itemContext(): ItemContext;
+  /** The item was let go on the timeline or the monitor. */
+  dropItem(item: LibraryItem, where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>): void;
 }
 
 export class FileDrops {
@@ -67,6 +79,16 @@ export class FileDrops {
     preview: TimelineDropPreview;
   } | null = null;
 
+  /** The mark worked out for the last event of a drag of an item, and what it was worked out for. */
+  private lastItem: {
+    project: object;
+    drag: ItemDrag;
+    looked: ItemDrag['looked'];
+    pointed: string | null;
+    at: number;
+    shown: ReturnType<typeof previewItemOnTimeline>;
+  } | null = null;
+
   constructor(host: FileDropsHost) {
     this.host = host;
     this.marks = new DropMarks((box) => host.showBox(box));
@@ -75,6 +97,8 @@ export class FileDrops {
     window.addEventListener('dragover', (event) => this.over(event), listen);
     window.addEventListener('dragleave', (event) => this.left(event), listen);
     window.addEventListener('drop', (event) => this.dropped(event), listen);
+    // The end of a drag of an item (also when it was let go nowhere).
+    window.addEventListener('dragend', () => endItemDrag(), listen);
   }
 
   /** Stops listening and takes the marks away. */
@@ -120,13 +144,8 @@ export class FileDrops {
           element: host.regions.timeline,
           site,
           ok: preview.ok,
-          newTrack: preview.ok && preview.newTrack,
-          lane:
-            preview.ok && preview.track !== null
-              ? (site.grid.querySelector<HTMLElement>(
-                  `[data-lane="${CSS.escape(preview.track)}"]`,
-                ) ?? site.lane)
-              : site.lane,
+          // The lengths of files from the desktop are not known: one block of a fixed width.
+          blocks: this.blocksOf(site, preview, true),
         };
       }
     }
@@ -164,6 +183,36 @@ export class FileDrops {
   }
 
   /**
+   * The blocks to draw for `preview` at `site`: a block for each clip the drop makes, on its track
+   * (a clip for a new track is shown on the lane under the pointer, said to be new); with `sketch`
+   * only the first, of the width of a stand-in.
+   */
+  private blocksOf(site: DropSite, preview: TimelineDropPreview, sketch: boolean): MarkBlock[] {
+    if (!preview.ok) {
+      return site.lane === null
+        ? []
+        : [{ lane: site.lane, start: site.at, duration: STAND_IN_MS, newTrack: false }];
+    }
+    const laneOf = (track: string): HTMLElement | null =>
+      site.grid.querySelector<HTMLElement>(`[data-lane="${CSS.escape(track)}"]`);
+    const blocks: MarkBlock[] = [];
+    let newShown = false;
+    for (const block of sketch ? preview.blocks.slice(0, 1) : preview.blocks) {
+      const duration = sketch ? STAND_IN_MS : block.duration;
+      const start = sketch ? site.at : block.start;
+      if (block.track !== null) {
+        const lane = laneOf(block.track);
+        if (lane !== null) blocks.push({ lane, start, duration, newTrack: false });
+      } else if (!newShown && site.lane !== null) {
+        // The new track is not drawn yet: its first clip is shown where the pointer is.
+        newShown = true;
+        blocks.push({ lane: site.lane, start, duration, newTrack: true });
+      }
+    }
+    return blocks;
+  }
+
+  /**
    * What a drop of `kinds` on `pointed` at `at` would do: worked out again only when one of those,
    * or the project, is not what it was for the last event (a drag sends events all the time).
    */
@@ -196,8 +245,76 @@ export class FileDrops {
     return preview;
   }
 
+  /** What a drag of an item of the studio's panels over `event`'s place would do; null: it is not taken there. */
+  private itemMark(event: DragEvent, drag: ItemDrag): Mark | null {
+    const refused = this.blocked();
+    if (refused !== null) return { kind: 'refused', text: refused };
+    const { host } = this;
+    const where = this.region(event);
+    if (where === 'timeline') {
+      const site = host.site(event.clientX, event.clientY);
+      if (site === null) return null;
+      const project = host.state.committed;
+      const last = this.lastItem;
+      const shown =
+        last !== null &&
+        last.project === project &&
+        last.drag === drag &&
+        last.looked === drag.looked &&
+        last.pointed === site.track &&
+        last.at === site.at
+          ? last.shown
+          : previewItemOnTimeline(host.state, host.itemContext(), drag, site.track, site.at);
+      this.lastItem = {
+        project,
+        drag,
+        looked: drag.looked,
+        pointed: site.track,
+        at: site.at,
+        shown,
+      };
+      return {
+        kind: 'timeline',
+        text: shown.preview.text,
+        element: host.regions.timeline,
+        site,
+        ok: shown.preview.ok,
+        blocks: this.blocksOf(site, shown.preview, shown.sketch),
+      };
+    }
+    if (where === 'monitor') {
+      const point = host.monitorPoint(event.clientX, event.clientY);
+      const shown = previewItemOnMonitor(host.state, host.itemContext(), drag, point);
+      return {
+        kind: 'monitor',
+        text: shown.text,
+        element: host.regions.monitor,
+        denied: shown.denied,
+        box: shown.box,
+      };
+    }
+    return null;
+  }
+
   private over(event: DragEvent): void {
-    if (!this.host.active() || !carriesFiles(event.dataTransfer)) return;
+    if (!this.host.active()) return;
+    const drag = activeItemDrag();
+    if (drag !== null && carriesItem(event.dataTransfer)) {
+      const mark = this.itemMark(event, drag);
+      if (mark === null) {
+        this.marks.clear();
+        return;
+      }
+      this.marks.show(mark, event.clientX, event.clientY);
+      if (mark.kind === 'refused' || (mark.kind === 'monitor' && mark.denied)) {
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      return;
+    }
+    if (!carriesFiles(event.dataTransfer)) return;
     const kinds = draggedKinds(event.dataTransfer);
     const mark = this.markOf(event, kinds.length === 0 ? ['unknown'] : kinds);
     this.marks.show(mark, event.clientX, event.clientY);
@@ -223,8 +340,34 @@ export class FileDrops {
     }
   }
 
+  /** The drop of an item of the studio's panels; false when it was not let go on a place that takes it. */
+  private droppedItem(event: DragEvent, drag: ItemDrag): void {
+    const { host } = this;
+    const where = this.region(event);
+    if (where === 'timeline') {
+      const site = host.site(event.clientX, event.clientY);
+      if (site === null) return;
+      event.preventDefault();
+      host.dropItem(drag.item, { kind: 'timeline', at: site.at, track: site.track });
+    } else if (where === 'monitor') {
+      const point = host.monitorPoint(event.clientX, event.clientY);
+      // A sound cannot be shown on screen.
+      if (previewItemOnMonitor(host.state, host.itemContext(), drag, point).denied) return;
+      event.preventDefault();
+      host.dropItem(drag.item, { kind: 'monitor', point });
+    }
+  }
+
   private dropped(event: DragEvent): void {
-    if (!this.host.active() || !carriesFiles(event.dataTransfer)) return;
+    if (!this.host.active()) return;
+    const drag = activeItemDrag();
+    if (drag !== null && carriesItem(event.dataTransfer)) {
+      this.marks.clear();
+      endItemDrag();
+      if (this.blocked() === null) this.droppedItem(event, drag);
+      return;
+    }
+    if (!carriesFiles(event.dataTransfer)) return;
     this.marks.clear();
     event.preventDefault();
     if (this.blocked() !== null) return;

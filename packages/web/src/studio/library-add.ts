@@ -2,28 +2,32 @@
  * Putting what the library offers on the time line: an element (a built-in one the video does not
  * show, a text, a picture, a video or a logo of the user's), the project's own media, or a file of
  * the library (see `place-file.ts`). Pressing a button adds it where the rules put it; dropping it
- * on a track puts its clip on that track at the pointer's time. Each is one step of the history.
+ * on a track puts its clip on that track at the pointer's time, on the monitor at the playhead
+ * (a picture or element at the pointer). Each is one step of the history, and each is worked out
+ * by a function that touches nothing (`planElement`, `projectMediaEdit`, `planFiles`), so that the
+ * marks of a drag show exactly what the drop will make.
  */
 
-import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS, SOUND_TYPES } from '@ord/core';
-import type { ElementType, VideoLayout, VideoScene } from '@ord/core';
 import {
-  EDIT_LIMITS,
-  PROJECT_MEDIA,
-  applyEdit,
-  projectMediaLane,
-  reconcileElementClips,
-} from '@ord/core/edit';
-import type { EditTimeline, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
-import { assetType } from '../assets/asset-catalogue.ts';
+  BUILTIN_ELEMENTS,
+  ELEMENT_TYPE_INFO,
+  MAX_ADDED_ELEMENTS,
+  REFERENCE_FRAME,
+} from '@ord/core';
+import type { ElementType, VideoLayout, VideoScene } from '@ord/core';
+import { EDIT_LIMITS, applyEdit, reconcileElementClips } from '@ord/core/edit';
+import type { EditTimeline, ProjectMedia, ProjectMediaParams, TimelineEdit } from '@ord/core/edit';
 import {
   addBuiltin,
   addCustomElement,
   addElementOfType,
   elementName,
+  updateElement,
 } from '../project/layout-edit.ts';
 import type { AddedType } from '../project/layout-edit.ts';
+import { droppedBox, LANDSCAPE } from './drop/drop-box.ts';
 import { placeFile } from './place-file.ts';
+import type { PlaceFilesOptions } from './place-file.ts';
 import { showPlacedNotice } from './place-notice.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
@@ -36,46 +40,10 @@ export type LibraryItem =
   /** The project's own media: a card, the song, the play, the background, the failure effect. */
   | { kind: 'project'; item: ProjectMedia };
 
-/** Where a drop put the item: a track, and the video time under the pointer. */
+/** Where a drop put the item: a track (null: none under the pointer), and the video time under the pointer. */
 export interface DropTarget {
-  readonly track: string;
+  readonly track: string | null;
   readonly at: number;
-}
-
-/** The media type the drag's data carries, so that a lane can tell what is over it. */
-export const LIBRARY_DRAG_TYPE = 'application/x-ord-library';
-
-/** The kind of lane an item goes on. */
-function laneKindOf(item: LibraryItem): 'video' | 'audio' {
-  if (item.kind === 'project') return projectMediaLane(item.item);
-  if (item.kind !== 'file') return 'video';
-  const type = assetType(item.sha256);
-  return type !== null && (SOUND_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
-}
-
-/** The data a drag of `item` carries, and the type that says where it may be dropped. */
-export function dragData(item: LibraryItem): { type: string; data: string } {
-  return { type: `${LIBRARY_DRAG_TYPE}-${laneKindOf(item)}`, data: JSON.stringify(item) };
-}
-
-/** The item a drag carries (null when it is no library item). */
-export function itemOfDrag(data: string): LibraryItem | null {
-  try {
-    const value: unknown = JSON.parse(data);
-    if (typeof value !== 'object' || value === null) return null;
-    const item = value as LibraryItem;
-    if (item.kind === 'project') {
-      return (PROJECT_MEDIA as readonly unknown[]).includes(item.item) ? item : null;
-    }
-    return item.kind === 'builtin' ||
-      item.kind === 'type' ||
-      item.kind === 'custom' ||
-      item.kind === 'file'
-      ? item
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 /** The layout with the element of `item`, and its id; null when the layout has no room for it. */
@@ -107,8 +75,9 @@ function itemName(item: Exclude<LibraryItem, { kind: 'file' | 'project' }>): str
 }
 
 /**
- * Puts the element clip `elementId` on the track of `drop` at its time, and removes the track it
- * was made on if that is empty now.
+ * Puts the element clip `elementId` at the time of `drop`: on its track when that is free and of
+ * the right kind, else where the clip was made (a new track), and removes the track the clip was
+ * made on if that is empty now.
  */
 function dropElementClip(
   state: StudioState,
@@ -124,22 +93,29 @@ function dropElementClip(
   );
   const made = found.at(-1);
   if (made === undefined) return timeline;
-  const moved = applyEdit(
-    timeline,
-    layout,
-    {
-      op: 'move',
-      clips: [made.clip.id],
-      delta: drop.at - made.clip.start,
-      toTrack: drop.track,
-      alone: false,
-    },
-    state.editContext(),
-  );
+  const moveTo = (toTrack: string) =>
+    applyEdit(
+      timeline,
+      layout,
+      {
+        op: 'move',
+        clips: [made.clip.id],
+        delta: drop.at - made.clip.start,
+        toTrack,
+        alone: false,
+      },
+      state.editContext(),
+    );
+  const pointed =
+    drop.track !== null && timeline.video.some((track) => track.id === drop.track)
+      ? moveTo(drop.track)
+      : null;
+  // A track that is busy, locked or of the other kind: the clip keeps its time on the track it was made on.
+  const moved = pointed?.ok === true ? pointed : moveTo(made.track.id);
   if (!moved.ok) return moved.reason;
   const emptied =
     moved.timeline.video.find((track) => track.id === made.track.id)?.clips.length === 0;
-  if (!emptied || made.track.id === drop.track) return moved.timeline;
+  if (!emptied) return moved.timeline;
   const removed = applyEdit(
     moved.timeline,
     layout,
@@ -154,14 +130,100 @@ export interface AddOptions {
   readonly scene: VideoScene;
   /** The playhead, video ms. */
   readonly playhead: number;
-  /** Where the item was dropped; null when its button was pressed. */
+  /** Where the item was dropped on the timeline; null when its button was pressed or it was dropped on the monitor. */
   readonly drop: DropTarget | null;
+  /** Where it was dropped on the monitor (reference pixels); a picture or element is put there, from the playhead. */
+  readonly point?: { readonly x: number; readonly y: number };
   /** What the project's own media take from the rules and the settings. */
   readonly params: ProjectMediaParams;
   /** How long a picture lasts, ms (the setting). */
   readonly pictureMs: number;
   /** Zooms the timeline to show the whole video (a button of the notice). */
   readonly fit: () => void;
+}
+
+/** The edit that puts the project's own media `item` on the time line: where it was dropped, else where the rules say. */
+export function projectMediaEdit(item: ProjectMedia, options: AddOptions): TimelineEdit {
+  return {
+    op: 'placeMedia',
+    item: { kind: 'project', item },
+    at: Math.max(0, options.drop?.at ?? options.playhead),
+    track: options.drop?.track ?? null,
+    params: options.params,
+  };
+}
+
+/** What placing a file of the library takes: dropped on the monitor, its picture gets a box at the point. */
+export function fileOptionsOf(options: AddOptions): PlaceFilesOptions {
+  const { point } = options;
+  if (point === undefined) return options;
+  return {
+    ...options,
+    arrangement: 'each',
+    boxOf: (shape) => droppedBox(point, shape ?? LANDSCAPE, 0),
+  };
+}
+
+/** What adding an element makes, not yet made. */
+export interface ElementPlan {
+  readonly layout: VideoLayout;
+  readonly timeline: EditTimeline;
+  readonly id: string;
+  readonly label: string;
+  /** Said to the user when the drop could not be made as asked (the clip is where the rules put it). */
+  readonly note: string | null;
+}
+
+/**
+ * Works out adding the element of `item`: the layout with it and the time line with its clip,
+ * where it was dropped on the timeline, or, dropped on the monitor, with its box centred on the
+ * point. A sentence for the user when it cannot be added. Changes nothing.
+ */
+export function planElement(
+  state: StudioState,
+  item: Exclude<LibraryItem, { kind: 'file' | 'project' }>,
+  options: AddOptions,
+): ElementPlan | string {
+  const base = state.committed;
+  const added = withElement(base.layout, item, options.scene);
+  if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
+  let layout = added.layout;
+  const { point } = options;
+  if (point !== undefined) {
+    const rect = layout.elements.find((entry) => entry.id === added.id)?.rect;
+    if (rect) {
+      // Its own size, centred on the point and kept inside the picture.
+      const { width, height } = rect;
+      const x = Math.round(
+        Math.min(REFERENCE_FRAME.width - width, Math.max(0, point.x - width / 2)),
+      );
+      const y = Math.round(
+        Math.min(REFERENCE_FRAME.height - height, Math.max(0, point.y - height / 2)),
+      );
+      layout = updateElement(layout, added.id, { rect: { ...rect, x, y } });
+    }
+  }
+  let timeline = reconcileElementClips(
+    base.timeline,
+    layout,
+    base.layout,
+    state.editContext().facts.appears,
+  );
+  let note: string | null = null;
+  if (options.drop !== null) {
+    const dropped = dropElementClip(state, timeline, layout, added.id, options.drop);
+    // A drop that cannot be made leaves the clip where the rules put it.
+    if (typeof dropped === 'string') note = `${dropped}; the clip was added over the play`;
+    else timeline = dropped;
+  }
+  const element = layout.elements.find((entry) => entry.id === added.id);
+  return {
+    layout,
+    timeline,
+    id: added.id,
+    label: `Add ${element === undefined ? itemName(item) : elementName(element)}`,
+    note,
+  };
 }
 
 /**
@@ -174,9 +236,12 @@ async function addLibraryItem(
   item: LibraryItem,
   options: AddOptions,
 ): Promise<string | null> {
-  if (item.kind === 'project') return addProjectMedia(state, item.item, options);
+  if (item.kind === 'project') {
+    const outcome = state.edit(projectMediaEdit(item.item, options));
+    return outcome.ok ? null : outcome.reason;
+  }
   if (item.kind === 'file') {
-    const placed = await placeFile(state, item.sha256, options);
+    const placed = await placeFile(state, item.sha256, fileOptionsOf(options));
     if (!placed.ok) return placed.problem;
     showPlacedNotice(
       placed.name,
@@ -187,26 +252,12 @@ async function addLibraryItem(
     );
     return null;
   }
-  return addElement(state, item, options);
-}
-
-/**
- * Puts the project's own media on the time line as one step (a new track and the clips together):
- * where it was dropped, else where the rules of `placeMedia` say.
- */
-function addProjectMedia(
-  state: StudioState,
-  item: ProjectMedia,
-  options: AddOptions,
-): string | null {
-  const outcome = state.edit({
-    op: 'placeMedia',
-    item: { kind: 'project', item },
-    at: Math.max(0, options.drop?.at ?? options.playhead),
-    track: options.drop?.track ?? null,
-    params: options.params,
-  });
-  return outcome.ok ? null : outcome.reason;
+  const plan = planElement(state, item, options);
+  if (typeof plan === 'string') return plan;
+  state.commit({ layout: plan.layout, timeline: plan.timeline }, plan.label);
+  if (plan.note !== null) state.say(plan.note);
+  state.selectElement(plan.id);
+  return null;
 }
 
 /** The files being read to be added: pressing Add again must not add a second clip. */
@@ -241,33 +292,4 @@ export async function addAndReport(
   } finally {
     if (item.kind === 'file') reading.delete(item.sha256);
   }
-}
-
-function addElement(
-  state: StudioState,
-  item: Exclude<LibraryItem, { kind: 'file' | 'project' }>,
-  options: AddOptions,
-): string | null {
-  const base = state.committed;
-  const added = withElement(base.layout, item, options.scene);
-  if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
-  let timeline = reconcileElementClips(
-    base.timeline,
-    added.layout,
-    base.layout,
-    state.editContext().facts.appears,
-  );
-  if (options.drop !== null) {
-    const dropped = dropElementClip(state, timeline, added.layout, added.id, options.drop);
-    // A drop that cannot be made leaves the clip where the rules put it.
-    if (typeof dropped === 'string') state.say(`${dropped}; the clip was added over the play`);
-    else timeline = dropped;
-  }
-  const element = added.layout.elements.find((entry) => entry.id === added.id);
-  state.commit(
-    { layout: added.layout, timeline },
-    `Add ${element === undefined ? itemName(item) : elementName(element)}`,
-  );
-  state.selectElement(added.id);
-  return null;
 }

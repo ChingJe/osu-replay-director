@@ -10,6 +10,7 @@ import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
 import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
 import type {
+  EditTimeline,
   FileItem,
   PlaceNotes,
   ProjectMediaParams,
@@ -76,7 +77,7 @@ function chosenSounds(asset: Readonly<AssetInfo>, tracks: number): SoundPick[] {
 }
 
 /** What was found out of a file (the part that takes a wait), before the project is touched. */
-type Looked =
+export type Looked =
   | { readonly kind: 'sound'; readonly length: number }
   | {
       readonly kind: 'picture' | 'video';
@@ -191,42 +192,75 @@ function mergeNotes(all: readonly PlaceNotes[]): PlaceNotes {
   };
 }
 
+/** The files of the library and what was found out of each (see {@link lookAtFiles}). */
+export interface LookedFiles {
+  readonly assets: readonly Readonly<AssetInfo>[];
+  readonly seen: readonly Looked[];
+}
+
 /**
- * Puts the files `sha256s` of the library on the time line as one step of the history: their
- * elements (for pictures and videos), their clips and their place in the project's media list. By
- * default (`row`) they follow each other from the playhead (or where they were dropped) on one
- * track and one track for each of their sound tracks; with `each`, every file starts at the
- * playhead and finds its own tracks. What takes a wait (reading the files) is done first; the
- * project is read after it, so that nothing changed meanwhile is overwritten. A video lasts its
- * whole length (a clip is cut at the longest video); to use a part of it, trim the clip.
+ * Reads the files `sha256s` of the library (the part of placing that takes a wait): each one's
+ * length, proportions and sound tracks. A sentence for the user when one cannot be used.
  */
-export async function placeFiles(
+export async function lookAtFiles(
   state: StudioState,
   sha256s: readonly string[],
-  options: PlaceFilesOptions,
-): Promise<PlaceResult> {
+  pictureMs: number,
+): Promise<LookedFiles | string> {
   const assets: Readonly<AssetInfo>[] = [];
   for (const sha256 of sha256s) {
     const asset = knownAssets().get(sha256);
-    if (asset === undefined) return refuse('That file is not in the library any more');
+    if (asset === undefined) return 'That file is not in the library any more';
     assets.push(asset);
   }
-  if (assets.length === 0) return refuse('There is no file to place');
+  if (assets.length === 0) return 'There is no file to place';
   const frameMs = state.editContext().frameMs;
   const seen: Looked[] = [];
   for (const asset of assets) {
-    const looked = await look(asset, frameMs, options.pictureMs);
-    if (typeof looked === 'string') return refuse(looked);
+    const looked = await look(asset, frameMs, pictureMs);
+    if (typeof looked === 'string') return looked;
     seen.push(looked);
   }
+  return { assets, seen };
+}
+
+/** What placing files comes to, worked out and not yet made. */
+export interface FilesPlan {
+  readonly layout: VideoLayout;
+  readonly timeline: EditTimeline;
+  readonly media: AssetRef[];
+  /** The elements added for the pictures and videos; none for sounds only. */
+  readonly elements: readonly string[];
+  readonly label: string;
+  readonly selected: readonly string[];
+  readonly notes: PlaceNotes;
+  readonly longerTo: number | null;
+  readonly name: string;
+}
+
+/**
+ * Works out putting the looked-at files on the time line as one step of the history, without
+ * touching the project: their elements (for pictures and videos), their clips and their place in
+ * the project's media list. By default (`row`) they follow each other from the playhead (or where
+ * they were dropped) on one track and one track for each of their sound tracks; with `each`, every
+ * file starts at the playhead and finds its own tracks. A video lasts its whole length (a clip is
+ * cut at the longest video); to use a part of it, trim the clip. The marks of a drag and the drop
+ * both come from this, so that what is shown is what is made.
+ */
+export function planFiles(
+  state: StudioState,
+  looked: LookedFiles,
+  options: PlaceFilesOptions,
+): FilesPlan | string {
+  const { assets, seen } = looked;
+  const frameMs = state.editContext().frameMs;
   const base = state.committed;
   let layout: VideoLayout = base.layout;
   const items: FileItem[] = [];
   const elements: string[] = [];
   for (const [index, asset] of assets.entries()) {
-    const looked = seen[index]!;
-    const made = itemOf(asset, looked, layout, options.scene, index, options.boxOf);
-    if (typeof made === 'string') return refuse(made);
+    const made = itemOf(asset, seen[index]!, layout, options.scene, index, options.boxOf);
+    if (typeof made === 'string') return made;
     layout = made.layout;
     items.push(made.item);
     if (made.element !== null) elements.push(made.element);
@@ -235,7 +269,7 @@ export async function placeFiles(
     base.media,
     assets.map((asset) => referenceOf(asset)),
   );
-  if (media === null) return refuse(MEDIA_FULL);
+  if (media === null) return MEDIA_FULL;
   const at = Math.max(0, options.drop?.at ?? options.playhead);
   const edits: TimelineEdit[] =
     options.arrangement === 'each'
@@ -255,13 +289,12 @@ export async function placeFiles(
   let label = '';
   for (const edit of edits) {
     const result = applyEdit(timeline, layout, edit, state.editContext());
-    if (!result.ok) return refuse(result.reason);
+    if (!result.ok) return result.reason;
     timeline = result.timeline;
     notes.push(result.notes!);
     selected.push(...(result.select ?? []));
     label = edits.length === 1 ? result.label : `Add ${items.length} files`;
   }
-  const merged = mergeNotes(notes);
   // The sound of a video none of whose sound tracks got a track is not mixed in: its element is muted.
   const soundOf = new Set(
     timeline.audio.flatMap((track) =>
@@ -277,19 +310,53 @@ export async function placeFiles(
   }
   const was = timelineEnd(base.timeline);
   const now = timelineEnd(timeline);
-  const longerTo = now > was + frameMs / 2 ? now : null;
-  state.commit(
-    { ...(elements.length === 0 ? {} : { layout }), timeline, media },
+  return {
+    layout,
+    timeline,
+    media,
+    elements,
     label,
-    elements.length > 0,
+    selected,
+    notes: mergeNotes(notes),
+    longerTo: now > was + frameMs / 2 ? now : null,
+    name: assets.length === 1 ? assets[0]!.name : `${assets.length} files`,
+  };
+}
+
+/**
+ * Puts the files `sha256s` of the library on the time line as one step of the history (see
+ * {@link planFiles}). What takes a wait (reading the files) is done first; the project is read
+ * after it, so that nothing changed meanwhile is overwritten.
+ */
+export async function placeFiles(
+  state: StudioState,
+  sha256s: readonly string[],
+  options: PlaceFilesOptions,
+): Promise<PlaceResult> {
+  const looked = await lookAtFiles(state, sha256s, options.pictureMs);
+  if (typeof looked === 'string') return refuse(looked);
+  return commitFilesPlan(state, planFiles(state, looked, options));
+}
+
+/** Makes the plan one step of the history; the answer {@link placeFiles} gives. */
+export function commitFilesPlan(state: StudioState, plan: FilesPlan | string): PlaceResult {
+  if (typeof plan === 'string') return refuse(plan);
+  state.commit(
+    {
+      ...(plan.elements.length === 0 ? {} : { layout: plan.layout }),
+      timeline: plan.timeline,
+      media: plan.media,
+    },
+    plan.label,
+    plan.elements.length > 0,
   );
-  state.select({ clips: selected });
+  state.select({ clips: [...plan.selected] });
   return {
     ok: true,
-    name: assets.length === 1 ? assets[0]!.name : `${assets.length} files`,
+    name: plan.name,
     step: state.undoStep,
-    notes: merged,
-    longerTo,
+    notes: plan.notes,
+    longerTo: plan.longerTo,
   };
 }
 

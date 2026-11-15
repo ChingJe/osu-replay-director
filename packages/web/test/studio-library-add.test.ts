@@ -98,18 +98,6 @@ describe('adding a library item and reporting what goes wrong', () => {
 });
 
 describe('the project’s own media as a library item', () => {
-  it('is read back from a drag, and an unknown item is not', async () => {
-    const { itemOfDrag, dragData } = await import('../src/studio/library-add.ts');
-    const item = { kind: 'project', item: 'results' } as const;
-    const { type, data } = dragData(item);
-    expect(type).toBe('application/x-ord-library-video');
-    expect(itemOfDrag(data)).toEqual(item);
-    expect(dragData({ kind: 'project', item: 'songStart' }).type).toBe(
-      'application/x-ord-library-audio',
-    );
-    expect(itemOfDrag(JSON.stringify({ kind: 'project', item: 'nothing' }))).toBeNull();
-  });
-
   it('is added as one step that Undo takes back, with the new track it opened', async () => {
     const state = newState(project(), FACTS);
     const before = state.committed.timeline;
