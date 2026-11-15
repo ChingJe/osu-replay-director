@@ -114,7 +114,13 @@ let opened = false;
 export function openMediaLibrary(options: LibraryWindowOptions): void {
   if (opened) return;
   opened = true;
-  new LibraryWindow(options);
+  try {
+    new LibraryWindow(options);
+  } catch (error) {
+    // A window that could not be made must not keep the next one from opening.
+    opened = false;
+    throw error;
+  }
 }
 
 class LibraryWindow {
