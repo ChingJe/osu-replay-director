@@ -1,7 +1,7 @@
 // End-to-end check of the waveform of a media file's sound: made by decoding the windows the
 // clip shows, kept in the cache folder window by window (`media.savePeaks`), and read back from
 // there without reading the file again.
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PEAKS_PER_WINDOW, parsePeaksFile } from '@ord/core';
 import type { Page } from 'playwright';
@@ -88,14 +88,17 @@ describeWithFfmpeg('the waveform of a media file', () => {
 
     // Kept: the cache folder holds the file with that window written.
     const kept = path.join(launched.tempDir, 'cache', 'media-peaks', `${info.sha256}-0.peaks`);
-    await until(
-      async () =>
-        (await readdir(path.dirname(kept)).catch(() => [] as string[])).includes(
-          path.basename(kept),
-        ),
-      (found) => found,
-    );
-    const stored = parsePeaksFile(new Uint8Array(await readFile(kept)))!;
+    const readStored = async (): Promise<ReturnType<typeof parsePeaksFile>> => {
+      try {
+        return parsePeaksFile(new Uint8Array(await readFile(kept)));
+      } catch {
+        return null;
+      }
+    };
+    // The store creates the file before it writes the window and its flag, so wait for the flag
+    // rather than for the file; a read or parse failure means the write is not finished yet.
+    const stored = await until(readStored, (file) => file !== null && file.written[2] === 1);
+    if (stored === null) throw new Error('The peaks file was not read');
     expect(stored.windows).toBe(3);
     expect([...stored.written]).toEqual([0, 0, 1]);
 
@@ -112,7 +115,7 @@ describeWithFfmpeg('the waveform of a media file', () => {
       info.sha256,
     );
     await until(
-      async () => parsePeaksFile(new Uint8Array(await readFile(kept)))!.written.join(''),
+      async () => (await readStored())?.written.join('') ?? '',
       (written) => written === '111',
     );
     const before = await servedAssets();
