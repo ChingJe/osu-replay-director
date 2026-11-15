@@ -203,13 +203,27 @@ export class AssetLibrary {
           throw error;
         }
       }
-      await this.links.remove(key);
+      // The copy is in the trash now: every record of it is dropped even if one write fails,
+      // so that no record is left pointing at a file that is gone. The first failure is thrown.
+      const steps: (() => Promise<void>)[] = [() => this.links.remove(key)];
       if (own !== null) {
-        await this.#changeNames((names) => {
-          delete names[own];
-        });
-        await this.links.forgetFiles([own]);
+        steps.push(
+          () =>
+            this.#changeNames((names) => {
+              delete names[own];
+            }),
+          () => this.links.forgetFiles([own]),
+        );
       }
+      let failure: { error: unknown } | null = null;
+      for (const step of steps) {
+        try {
+          await step();
+        } catch (error) {
+          failure ??= { error };
+        }
+      }
+      if (failure !== null) throw failure.error;
     });
   }
 

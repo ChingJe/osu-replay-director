@@ -8,7 +8,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, utimes, writeFile } from 'n
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo, ImportDone } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aacConfig, makeMp4 } from '../../../test-support/videos.ts';
 import { OrdError } from '../src/errors.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
@@ -497,6 +497,26 @@ describe('a copy of a linked file', () => {
     ).rejects.toMatchObject({ code: 'IN_USE' });
     expect((await assets.list()).map((asset) => asset.sha256)).toEqual([key]);
     expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(1);
+  });
+
+  it('whose link record cannot be removed still has its other records dropped once the copy is trashed', async () => {
+    const { assets, jobs, link, service } = setup();
+    const file = await original('a.mp4');
+    const key = await link(file);
+    jobs.start({
+      file,
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { tracks: [], mix: false },
+    });
+    await jobs.idle();
+    const forget = vi.spyOn(assets.links, 'forgetFiles');
+    vi.spyOn(assets.links, 'remove').mockRejectedValueOnce(new Error('disk failure'));
+    await expect(service.removeLink(key, trash)).rejects.toThrow('disk failure');
+    expect(forget).toHaveBeenCalledTimes(1);
+    expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(0);
   });
 });
 
