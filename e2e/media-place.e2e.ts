@@ -204,6 +204,40 @@ describeWithLocalData(
       );
     }, 120_000);
 
+    it('turns Loop of the picture and of its sound on and off together, one step each', async () => {
+      const loopsOf = async () => {
+        const { project } = await savedProject(page);
+        const found = clipsOf(project.timeline, [video.elementId]);
+        const element = project.layout.elements.find((entry) => entry.id === video.elementId)!;
+        return {
+          option: element.options.loop === true,
+          sounds: found.sounds.map(({ clip }) => clip.loop),
+        };
+      };
+      const switchOf = (name: string) => page.locator(`[data-switch="${name}"]`);
+      const waitFor = async (expected: { option: boolean; sounds: boolean[] }) => {
+        await until(loopsOf, (now) => JSON.stringify(now) === JSON.stringify(expected));
+      };
+      const before = await loopsOf();
+      expect(before.sounds).toEqual([false, false]);
+      // The picture's Loop (an option of the element) carries to both of its sounds.
+      await page.locator(`[data-clip="${video.id}"]`).click();
+      await switchOf('option-loop').click();
+      await waitFor({ option: true, sounds: [true, true] });
+      // A sound's Loop carries to the picture, and to no other sound of the video.
+      const first = sounds[0]!.clip.id;
+      await page.locator(`[data-clip="${first}"]`).scrollIntoViewIfNeeded();
+      await page.locator(`[data-clip="${first}"]`).click();
+      await switchOf('clip-loop').click();
+      await waitFor({ option: false, sounds: [false, true] });
+      await shot('loop-linked');
+      // Each is one step of the history.
+      await page.keyboard.press('Control+KeyZ');
+      await waitFor({ option: true, sounds: [true, true] });
+      await page.keyboard.press('Control+KeyZ');
+      await waitFor(before);
+    }, 120_000);
+
     it('shows the frame the clip would end at while its end is dragged on the timeline', async () => {
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
       await edge.scrollIntoViewIfNeeded();
