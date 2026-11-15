@@ -22,6 +22,21 @@ export function tipKeyAttrs(key: TipKey): Record<string, string> {
 const SHOW_DELAY_MS = 500;
 const CHAIN_MS = 300;
 
+const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]';
+
+/**
+ * The element whose tip is shown for the pointer on `node`: the nearest one with `data-tip`, unless
+ * an interactive element without a tip of its own is in between (a Delete button in a row that has
+ * a tip does not show the row's).
+ */
+export function tipTarget(node: EventTarget | null): HTMLElement | null {
+  if (!(node instanceof Element)) return null;
+  const tipped = node.closest<HTMLElement>('[data-tip]');
+  if (tipped === null) return null;
+  const control = node.closest<HTMLElement>(INTERACTIVE);
+  return control !== null && control !== tipped && tipped.contains(control) ? null : tipped;
+}
+
 let installed = false;
 
 export function installTooltips(): void {
@@ -60,8 +75,7 @@ export function installTooltips(): void {
     current = null;
     tip.classList.remove('is-open');
   };
-  const targetOf = (node: EventTarget | null): HTMLElement | null =>
-    node instanceof Element ? node.closest<HTMLElement>('[data-tip]') : null;
+  const targetOf = tipTarget;
 
   document.addEventListener('pointerover', (event) => {
     const target = targetOf(event.target);
