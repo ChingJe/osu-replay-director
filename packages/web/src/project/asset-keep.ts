@@ -56,6 +56,15 @@ export async function unusedAssets(): Promise<UnusedAsset[]> {
   return (await call('assets.unused', { keep: [...pageAssetKeep()] })).files;
 }
 
+/** The files of `after` that `before` does not list: what a change freed (by hash). */
+export function newlyUnused(
+  before: readonly UnusedAsset[],
+  after: readonly UnusedAsset[],
+): UnusedAsset[] {
+  const had = new Set(before.map((file) => file.sha256));
+  return after.filter((file) => !had.has(file.sha256));
+}
+
 /** Who uses some files, and which of them the page itself still holds. */
 export interface UsageForRemoval {
   readonly usage: AssetUsage[];

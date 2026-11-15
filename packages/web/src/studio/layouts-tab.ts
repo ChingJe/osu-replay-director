@@ -56,7 +56,8 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import { removeUnusedAssets, unusedAssets } from '../project/asset-keep.ts';
+import { newlyUnused, removeUnusedAssets, unusedAssets } from '../project/asset-keep.ts';
+import type { UnusedAsset } from '../project/asset-keep.ts';
 import { confirmUnused } from './media-library/library-confirm.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
@@ -627,18 +628,37 @@ export class LayoutsTab {
 
   private async remove(stored: StoredLayoutPreset): Promise<void> {
     if (!(await confirmLayoutPresetDelete(stored.layoutPreset.manifest.name))) return;
+    // The unused files before the delete: what it frees is what is new afterwards, so that
+    // unrelated files nobody uses are not offered along with it.
+    let before: UnusedAsset[] | null = null;
+    try {
+      before = await unusedAssets();
+    } catch (error) {
+      // Nothing was deleted yet; the files are simply not checked.
+      console.error(error);
+    }
     try {
       await call('layoutPresets.delete', { id: stored.id });
       await this.config.layoutPresets.refresh();
-      this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
-      // The pictures only it used go with it: those of no other layout preset, project or job,
-      // listed to the user before they are removed.
-      const unused = await unusedAssets();
-      if (unused.length > 0 && (await confirmUnused(unused))) {
-        await removeUnusedAssets(unused.map((file) => file.sha256));
-      }
     } catch (error) {
       this.fail(error);
+      return;
+    }
+    this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
+    if (before === null) return;
+    try {
+      // The pictures only it used go with it: those of no other layout preset, project or job,
+      // listed to the user before they are removed.
+      const freed = newlyUnused(before, await unusedAssets());
+      if (freed.length > 0 && (await confirmUnused(freed))) {
+        await removeUnusedAssets(freed.map((file) => file.sha256));
+      }
+    } catch (error) {
+      console.error(error);
+      this.config.toast(
+        `${stored.layoutPreset.manifest.name} was deleted, but its files could not be checked: ${describeError(error)}`,
+        'error',
+      );
     }
   }
 
