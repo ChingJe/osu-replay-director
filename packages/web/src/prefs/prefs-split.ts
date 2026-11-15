@@ -8,8 +8,8 @@
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
- *   studio's panel sizes, the preview's audio offset, the
- *   encoder (what the computer can encode) and the output folder.
+ *   studio's panel sizes and which sections of its library panel are folded, the preview's
+ *   audio offset, the encoder (what the computer can encode) and the output folder.
  *
  * The two halves have the shape of the prefs, each with only its fields; reading puts them
  * together again.
