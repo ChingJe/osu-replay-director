@@ -21,6 +21,8 @@ export interface WaveSpec {
   readonly length: number;
   /** The source time at `rel` ms from the clip's start (the clip's `inPoint` and its rate). */
   readonly sourceAt: (rel: number) => number;
+  /** The length of the sound, ms, when the clip loops it (its time wraps there); 0 when it plays once. */
+  readonly period?: number;
   readonly gainDb: number;
   readonly fadeIn: number;
   readonly fadeOut: number;
@@ -33,8 +35,12 @@ export interface WaveSpec {
 export function waveColumns(spec: WaveSpec): Float32Array {
   const { wave, fromPx, pxPerMs, length } = spec;
   const relAt = (column: number): number => (fromPx + column) / pxPerMs;
-  const peaks = columnPeaks(wave.peaks, wave.binMs, spec.columns, (column) =>
-    spec.sourceAt(relAt(column)),
+  const peaks = columnPeaks(
+    wave.peaks,
+    wave.binMs,
+    spec.columns,
+    (column) => spec.sourceAt(relAt(column)),
+    spec.period ?? 0,
   );
   // The line is straight in dB between points; the points' times are in the clip's own time here.
   const line = spec.points.map((point) => ({ ...point, at: spec.relOf(point.at) }));

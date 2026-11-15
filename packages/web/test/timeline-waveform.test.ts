@@ -74,7 +74,11 @@ describe('the peaks under a span and under columns', () => {
 });
 
 describe('the columns of a clip’s waveform', () => {
-  const wave = { binMs: 10, peaks: Float32Array.from({ length: 100 }, () => 0.5) };
+  const wave = {
+    binMs: 10,
+    peaks: Float32Array.from({ length: 100 }, () => 0.5),
+    durationMs: 1000,
+  };
   const base = {
     wave,
     fromPx: 0,
@@ -88,6 +92,34 @@ describe('the columns of a clip’s waveform', () => {
     points: [],
     relOf: (at: number) => at,
   };
+
+  it('repeat the same peaks for each pass of a loop, and are empty past the sound without one', () => {
+    // A sound 1 s long whose peaks rise from 0.01 to 1; a clip 3 s long shows it from the start.
+    const rising = {
+      binMs: 10,
+      peaks: Float32Array.from({ length: 100 }, (_, bin) => (bin + 1) / 100),
+      durationMs: 1000,
+    };
+    const long = { ...base, wave: rising, columns: 300, length: 3000 };
+    const once = waveColumns(long);
+    // Without a loop the part past the sound's end is silent: nothing is drawn there.
+    expect(once[50]!).toBeGreaterThan(0.4);
+    for (let column = 100; column < 300; column++) expect(once[column]).toBe(0);
+    // With one, each pass is the same shape as the first.
+    const looped = waveColumns({ ...long, period: 1000 });
+    for (let column = 0; column < 100; column++) {
+      expect(looped[column + 100]).toBeCloseTo(looped[column]!, 6);
+      expect(looped[column + 200]).toBeCloseTo(looped[column]!, 6);
+    }
+    expect(looped[150]!).toBeGreaterThan(0.4);
+  });
+
+  it('take the end and the start of the sound in a column that spans the turn of a loop', () => {
+    const rising = Float32Array.from({ length: 100 }, (_, bin) => (bin + 1) / 100);
+    // One column from 950 ms to 1050 ms of a 1 s sound: the last bins, and the first ones.
+    const [only] = columnPeaks(rising, 10, 1, (column) => 950 + column * 100, 1000);
+    expect(only).toBeCloseTo(1, 6);
+  });
 
   it('are the peaks at 0 dB without fades', () => {
     const heights = waveColumns(base);

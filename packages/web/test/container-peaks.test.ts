@@ -49,7 +49,7 @@ describe('the waveform store with peaks made another way', () => {
       },
       loadPeaks: async () => {
         asked++;
-        return { binMs: 10.7, peaks: Float32Array.of(0.5, 1) };
+        return { binMs: 10.7, peaks: Float32Array.of(0.5, 1), durationMs: 21.4 };
       },
     };
     let ready = 0;

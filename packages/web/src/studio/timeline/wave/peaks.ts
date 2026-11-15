@@ -50,19 +50,36 @@ export function peakBetween(peaks: Float32Array, binMs: number, from: number, to
 /**
  * The peak under each of `columns` pixel columns: column `c` covers the source times
  * `sourceAt(c)` to `sourceAt(c + 1)` (a clip's source time at the video time under it, which
- * `sourceAt` knows how to find).
+ * `sourceAt` knows how to find). With a `period` (a looping clip: the sound's length) the times
+ * wrap, so the peaks of the sound repeat; a column that spans the turn takes the end and the start.
  */
 export function columnPeaks(
   peaks: Float32Array,
   binMs: number,
   columns: number,
   sourceAt: (column: number) => number,
+  period = 0,
 ): Float32Array {
   const result = new Float32Array(columns);
   for (let column = 0; column < columns; column++) {
     const a = sourceAt(column);
     const b = sourceAt(column + 1);
-    result[column] = peakBetween(peaks, binMs, Math.min(a, b), Math.max(a, b));
+    const from = Math.min(a, b);
+    const to = Math.max(a, b);
+    if (!(period > 0)) {
+      result[column] = peakBetween(peaks, binMs, from, to);
+      continue;
+    }
+    const lap = Math.floor(from / period);
+    const start = from - lap * period;
+    const end = to - lap * period;
+    result[column] =
+      end <= period
+        ? peakBetween(peaks, binMs, start, end)
+        : Math.max(
+            peakBetween(peaks, binMs, start, period),
+            peakBetween(peaks, binMs, 0, Math.min(period, end - period)),
+          );
   }
   return result;
 }

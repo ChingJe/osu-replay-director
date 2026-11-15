@@ -99,7 +99,7 @@ export async function containerPeaks(sha256: string, shown: ShownRange): Promise
         peaks: reduced,
       }).catch(() => undefined);
     }
-    return { binMs: (PEAK_FRAMES * 1000) / track.sampleRate, peaks };
+    return { binMs: (PEAK_FRAMES * 1000) / track.sampleRate, peaks, durationMs };
   } finally {
     file.close();
   }

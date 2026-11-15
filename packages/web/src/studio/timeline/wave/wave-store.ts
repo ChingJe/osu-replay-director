@@ -33,6 +33,8 @@ export interface WaveSource {
 export interface WavePeaks {
   readonly binMs: number;
   readonly peaks: Float32Array;
+  /** How long the sound is, ms: where a looping clip starts over. */
+  readonly durationMs: number;
 }
 
 /** What asking for a waveform answers: the peaks, `null` while they are made, `'failed'` for a sound with none. */
@@ -171,7 +173,8 @@ export class WaveformStore {
     if (this.disposed || pcm === null || pcm.channels.length === 0) return 'failed';
     const peaks = await this.reduce(pcm);
     this.stats.computed++;
-    return { binMs: WAVE_BIN_MS, peaks };
+    const frames = pcm.channels.reduce((most, channel) => Math.max(most, channel.length), 0);
+    return { binMs: WAVE_BIN_MS, peaks, durationMs: (frames * 1000) / pcm.sampleRate };
   }
 
   private async reduce(pcm: WavePcm): Promise<Float32Array> {

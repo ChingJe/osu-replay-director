@@ -88,6 +88,8 @@ export class WaveLayer {
       pxPerMs,
       length,
       sourceAt: (rel) => pointTimeAt(clip, rel, clockRate),
+      // A looping clip starts the sound over where it ends, as the mix does: the same peaks again.
+      period: clip.kind === 'media' && clip.loop ? answer.durationMs : 0,
       gainDb: clip.gainDb,
       fadeIn: clip.fadeInMs,
       fadeOut: clip.fadeOutMs,
