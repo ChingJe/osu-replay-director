@@ -199,7 +199,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
 
   it('offers Copy into library for a linked file: the clips stay and the library holds a copy', async () => {
     const before = await savedTimeline(page);
-    await drop([sample('aac-48k.mp4')], await onTimeline(40_000));
+    await drop([sample('aac-44k.mp4')], await onTimeline(25_000));
     await savedWhen(page, (t) => newClips(before, t).length >= 2);
     await page.waitForSelector('.toast .msg:has-text("linked")');
     await page.click('[data-toast-action="copy into library"]');
@@ -231,6 +231,122 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       await toggle();
     }
   }, 120_000);
+
+  /** Picks up the Media row or Elements item `source` and holds it over `point`, as the page's own drag does. */
+  async function holdDrag(source: string, point: { x: number; y: number }): Promise<void> {
+    await page.locator(source).first().scrollIntoViewIfNeeded();
+    const box = await page.locator(source).first().boundingBox();
+    if (box === null) throw new Error(`${source} has no box`);
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 8, from.y + 8, { steps: 4 });
+    await page.mouse.move(point.x, point.y, { steps: 8 });
+    await page.mouse.move(point.x + 1, point.y, { steps: 2 });
+  }
+
+  /** The ghost blocks drawn on the timeline now: the lane, whether it stands for a new track, and where they are. */
+  async function ghostBlocks() {
+    return page.$$eval('[data-studio="drop-block"]', (nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return {
+          lane: node.parentElement?.getAttribute('data-lane') ?? null,
+          isNew: node.getAttribute('data-new') === 'true',
+          x: box.x,
+          width: box.width,
+        };
+      }),
+    );
+  }
+
+  /** Checks that the ghost blocks are the clips `added` made: the same lane, start and length. */
+  async function expectGhostIs(
+    ghost: Awaited<ReturnType<typeof ghostBlocks>>,
+    before: EditTimeline,
+    added: ReturnType<typeof newClips>,
+  ): Promise<void> {
+    const had = new Set([...before.video, ...before.audio].map((track) => track.id));
+    const pxPerMs = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+    const origin = await xOfTime(page, 0);
+    // A lane scrolled out of the timeline's view is not drawn, so it has no ghost either.
+    const drawn = new Set(
+      await page.$$eval('[data-lane]', (nodes) => nodes.map((n) => n.getAttribute('data-lane'))),
+    );
+    const onOld = added.filter(({ track }) => had.has(track.id) && drawn.has(track.id));
+    const onNew = added.filter(({ track }) => !had.has(track.id)).length;
+    expect(ghost.filter((block) => !block.isNew)).toHaveLength(onOld.length);
+    // Clips on tracks that did not exist yet are drawn once, as a block labelled "new track".
+    expect(ghost.filter((block) => block.isNew)).toHaveLength(onNew > 0 ? 1 : 0);
+    for (const { clip, track } of onOld) {
+      const block = ghost.find(
+        (entry) =>
+          entry.lane === track.id && Math.abs(entry.x - (origin + clip.start * pxPerMs)) < 3,
+      );
+      expect(block, `ghost of ${clip.id} on ${track.id}`).toBeDefined();
+      const duration = (clip as { duration?: number }).duration ?? 0;
+      expect(Math.abs(block!.width - Math.max(8, duration * pxPerMs))).toBeLessThan(3);
+    }
+  }
+
+  it('draws the ghost of a dragged Media row as the clips the drop makes, also over a busy track', async () => {
+    // The files are in the library already (a drop on the Media tab only imports them).
+    await drop([sample('aac-48k.mp4')], await centreOf(page, '[data-studio="library"]'));
+    await asset('aac-48k.mp4');
+    const row = '[data-media]:has-text("aac-48k.mp4")';
+    await page.waitForSelector(row);
+    for (const busy of [false, true]) {
+      const before = await savedTimeline(page);
+      const at = await onTimeline(12_000);
+      await holdDrag(row, at);
+      expect(await dropTip(page)).toMatch(/Place on (V\d+|a new track .+) at 0:1[12]\.\d\d$/);
+      const ghost = await ghostBlocks();
+      expect(ghost.length).toBeGreaterThanOrEqual(1);
+      await shot(busy ? 'ghost-busy' : 'ghost-free');
+      await page.mouse.up();
+      const after = await savedWhen(page, (t) => newClips(before, t).length >= 2);
+      await expectGhostIs(ghost, before, newClips(before, after));
+      // The second round is over the clip the first one made: its track is busy there.
+      if (busy) expect(await dropTip(page)).toBeNull();
+    }
+  }, 180_000);
+
+  it('takes a Media row and an Elements item on the monitor, and refuses a sound there', async () => {
+    const monitor = await centreOf(page, '[data-studio="monitor"]');
+    const before = await savedTimeline(page);
+    await holdDrag('[data-media]:has-text("aac-48k.mp4")', monitor);
+    expect(await dropTip(page)).toBe('Add as element here');
+    expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(1);
+    await shot('item-on-monitor');
+    await page.mouse.up();
+    const after = await savedWhen(page, (t) => newClips(before, t).length >= 2);
+    expect(newClips(before, after).some(({ clip }) => clip.kind === 'element')).toBe(true);
+    expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(0);
+
+    // A sound file: yellow "cannot be shown", and nothing is made.
+    await drop([sample('mono.m4a')], await centreOf(page, '[data-studio="library"]'));
+    await asset('mono.m4a');
+    const sound = '[data-media]:has-text("mono.m4a")';
+    await page.waitForSelector(sound);
+    const held = await savedTimeline(page);
+    await holdDrag(sound, monitor);
+    expect(await dropTip(page)).toBe('Sound cannot be shown on screen');
+    expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(0);
+    await page.mouse.up();
+    await sleep(500);
+    expect(newClips(held, await savedTimeline(page))).toHaveLength(0);
+
+    // An item of the Elements tab: its ghost on the timeline, then dropped on the monitor.
+    await page.click('[data-tab="elements"]');
+    const mark = await savedTimeline(page);
+    await holdDrag('[data-add-custom="text"]', await onTimeline(18_000));
+    const ghost = await ghostBlocks();
+    expect(ghost).toHaveLength(1);
+    await page.mouse.up();
+    const placed = await savedWhen(page, (t) => newClips(mark, t).length >= 1);
+    await expectGhostIs(ghost, mark, newClips(mark, placed));
+    await page.click('[data-tab="media"]');
+  }, 180_000);
 
   it('lays several files in a row in one step, after the panel names where they go', async () => {
     const before = await savedTimeline(page);

@@ -138,6 +138,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
         'Copy into library',
       );
+      await page.locator(`${PANEL} [data-store="link"]`).check();
       await shot('ready');
       await confirmImportPanel(page);
       await listed('aac-48k.mp4');
@@ -169,6 +170,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
 
     it('copies a file into the library when that is chosen', async () => {
       await openImportPanel(launched, [sample('vp9-opus.webm')]);
+      await page.locator(`${PANEL} [data-store="copy"]`).check();
       await confirmImportPanel(page);
       await listed('vp9-opus.webm');
       const info = (await library()).get('vp9-opus.webm')!;

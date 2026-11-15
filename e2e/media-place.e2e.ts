@@ -224,12 +224,12 @@ describeWithLocalData(
       await page.locator(`[data-clip="${video.id}"]`).click();
       await switchOf('option-loop').click();
       await waitFor({ option: true, sounds: [true, true] });
-      // A sound's Loop carries to the picture, and to no other sound of the video.
+      // A sound linked to a picture carries its Loop to the picture and to every other sound of the video.
       const first = sounds[0]!.clip.id;
       await page.locator(`[data-clip="${first}"]`).scrollIntoViewIfNeeded();
       await page.locator(`[data-clip="${first}"]`).click();
       await switchOf('clip-loop').click();
-      await waitFor({ option: false, sounds: [false, true] });
+      await waitFor({ option: false, sounds: [false, false] });
       await shot('loop-linked');
       // Each is one step of the history.
       await page.keyboard.press('Control+KeyZ');
