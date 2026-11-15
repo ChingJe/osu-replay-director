@@ -1,20 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  EditTimeline,
-  ElementClip,
-  GameplayAudioClip,
-  PlayfieldClip,
-  MediaAudioClip,
-} from '../src/edit/edit-timeline.ts';
-import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { fail, media } from './edit-fixtures.ts';
-import { clipOf, CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
-
-function locked(timeline: EditTimeline, trackId: string): EditTimeline {
-  const copy = structuredClone(timeline);
-  [...copy.video, ...copy.audio].find((track) => track.id === trackId)!.locked = true;
-  return copy;
-}
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 /** The scenario without the link of the video clip `v1`. */
 function unlinked(): EditTimeline {

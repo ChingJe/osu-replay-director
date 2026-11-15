@@ -11,7 +11,7 @@ import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import { playfieldTimeAt } from '../replay.ts';
-import { levelPartnersOf, placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
+import { placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import type { Outcome } from './outcome.ts';

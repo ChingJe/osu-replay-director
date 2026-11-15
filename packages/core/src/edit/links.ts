@@ -44,10 +44,10 @@ export function linkedPartners(
 
 /**
  * The members of `clipId`'s link that cover the same time as it (the same start and end), the
- * ones an edge or a slip of the clip reaches too: a trim of one clip does not cut into a linked
+ * ones an edge of the clip reaches too: a trim of one clip does not cut into a linked
  * clip that is longer or shorter.
  *
- * This is the rule for trims, slips and fades on linked clips: they carry only the members whose
+ * This is the rule for trims and fades on linked clips: they carry only the members whose
  * edges are level with the edited clip. A linked clip that spans a different time (a music clip
  * linked to a picture, say) has no counterpart edge to move, so it is left as it is rather than
  * cut by the same amount; it stays in the link for moves, deletes and the like. `places` are the

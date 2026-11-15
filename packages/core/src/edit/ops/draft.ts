@@ -183,7 +183,7 @@ export function partnersOf(draft: Draft, clipId: string): string[] {
   return link === undefined ? [] : link.clips.filter((id) => id !== clipId);
 }
 
-/** The members of `clipId`'s link that an edge or a slip of it reaches too (`levelPartners`). */
+/** The members of `clipId`'s link that an edge of it reaches too (`levelPartners`). */
 export function levelPartnersOf(draft: Draft, clipId: string): string[] {
   return levelPartners(draft.tl, clipId, placesOf(draft));
 }
