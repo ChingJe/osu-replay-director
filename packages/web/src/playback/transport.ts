@@ -26,6 +26,12 @@ export type ControlledSession = Pick<
   | 'setRenderer'
 >;
 
+/** The time text of the transport: where the playhead is and how long the whole thing is, ms. */
+export interface TransportClock {
+  readonly time: number;
+  readonly end: number;
+}
+
 /**
  * What takes the commands and the frame loop in place of the session while the studio is open:
  * the studio plays the video in video time, so the player's play, move and step act on that. The
@@ -42,6 +48,9 @@ export interface TransportDelegate {
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;
-  /** Called on every animation frame; says what the panel shows. */
-  frame(): { readonly time: number; readonly playing: boolean };
+  /**
+   * Called on every animation frame; says what the panel shows: the beatmap time (for the
+   * panel's own timeline) and the clock the transport's time text reads, the video's.
+   */
+  frame(): { readonly time: number; readonly playing: boolean; readonly clock: TransportClock };
 }

@@ -10,7 +10,7 @@ import type {
   ControlledRenderer,
   FrameScheduler,
 } from '../src/play/playback-controller.ts';
-import type { ControlledSession } from '../src/playback/transport.ts';
+import type { ControlledSession, TransportClock } from '../src/playback/transport.ts';
 import type { SessionStatus } from '../src/playback/session.ts';
 
 /** A session that notes what it is asked to do; its time only moves when told to. */
@@ -111,6 +111,7 @@ function setUp(skipIntro = false) {
     speed: 1,
     hudHidden: false,
     updates: [] as [number, boolean][],
+    clocks: [] as (TransportClock | undefined)[],
     speedLock: null as string | null,
     setSpeed(speed: number) {
       this.speed = speed;
@@ -121,8 +122,9 @@ function setUp(skipIntro = false) {
     setHudHidden(hidden: boolean) {
       this.hudHidden = hidden;
     },
-    update(time: number, playing: boolean) {
+    update(time: number, playing: boolean, clock?: TransportClock) {
       this.updates.push([time, playing]);
+      this.clocks.push(clock);
     },
     /** Markers at 2000 and 5000 jump a second before them. */
     markerJump(time: number, direction: 1 | -1): number | null {
@@ -440,7 +442,7 @@ describe('the playback controller', () => {
       scrubStart() {},
       scrub() {},
       scrubEnd() {},
-      frame: () => ({ time: 0, playing: false }),
+      frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
     };
     controller.setDelegate(delegate);
     expect(panel.speedLock).toBe('The studio previews at 1×');
@@ -477,7 +479,7 @@ describe('the playback controller', () => {
       scrubEnd: () => void calls.push('scrubEnd'),
       frame: () => {
         time += 100;
-        return { time, playing };
+        return { time, playing, clock: { time: time + 5000, end: 90_000 } };
       },
     });
     scheduler.tick();
@@ -488,6 +490,11 @@ describe('the playback controller', () => {
     expect(panel.updates).toEqual([
       [100, false],
       [200, true],
+    ]);
+    // The transport's time text reads the video's clock the delegate gives, not the beatmap time.
+    expect(panel.clocks).toEqual([
+      { time: 5100, end: 90_000 },
+      { time: 5200, end: 90_000 },
     ]);
     expect(controller.playing).toBe(true);
 
@@ -678,7 +685,7 @@ describe('a replay that failed', () => {
           scrubStart() {},
           scrub() {},
           scrubEnd() {},
-          frame: () => ({ time: 0, playing: false }),
+          frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
         });
       } else controller.dispose();
       expect(log, leave).toContain('effect destroyed');

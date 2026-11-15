@@ -17,6 +17,7 @@ import { LONG_JUMP_MS, PLAYBACK_SPEEDS } from '../keys/shortcuts.ts';
 import type { PlayerAction } from '../keys/shortcuts.ts';
 import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from './controls.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
+import type { TransportClock } from '../playback/transport.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from '../ui/timeline-drag.ts';
 import { TimelineMarkersView } from './timeline-markers-view.ts';
@@ -286,18 +287,23 @@ export class PlayerPanel {
     this.timeListener = listener;
   }
 
-  /** Shows the time of the playback and whether it runs. Cheap when nothing changed. */
-  update(time: number, playing: boolean): void {
+  /**
+   * Shows the time of the playback and whether it runs. Cheap when nothing changed. The time text
+   * reads `clock` when there is one (the studio's video, which is longer than the play), else
+   * `time` over the range's end.
+   */
+  update(time: number, playing: boolean, clock?: TransportClock): void {
     this.timeListener?.(time);
     const percent = `${timelineFraction(time, this.range) * 100}%`;
     this.playhead.style.left = percent;
     this.played.style.width = percent;
-    const text = `${formatPlayerTime(time)} / ${formatPlayerTime(this.range.end)}`;
+    const shown = clock ?? { time, end: this.range.end };
+    const text = `${formatPlayerTime(shown.time)} / ${formatPlayerTime(shown.end)}`;
     if (text !== this.shownTime) {
       this.shownTime = text;
       this.timeText.replaceChildren(
-        formatPlayerTime(time),
-        el('span', { text: ` / ${formatPlayerTime(this.range.end)}` }),
+        formatPlayerTime(shown.time),
+        el('span', { text: ` / ${formatPlayerTime(shown.end)}` }),
       );
       this.track.setAttribute('aria-valuenow', String(Math.round(time)));
       this.track.setAttribute('aria-valuetext', formatPlayerTime(time));

@@ -276,7 +276,11 @@ export class StudioPreview {
       },
       frame: () => {
         this.frame();
-        return { time: this.beatmapTime, playing: this.host.playing };
+        return {
+          time: this.beatmapTime,
+          playing: this.host.playing,
+          clock: { time: playhead.time, end: timelineEnd(state.timeline) },
+        };
       },
     };
   }

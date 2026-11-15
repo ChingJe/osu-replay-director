@@ -541,7 +541,7 @@ export class PlaybackController<
     const { session, range, panel } = playback;
     if (this.delegate !== null) {
       const shown = this.delegate.frame();
-      panel.update(clampToTimeline(shown.time, range), shown.playing);
+      panel.update(clampToTimeline(shown.time, range), shown.playing, shown.clock);
       return;
     }
     if (this.clockStalled(session.playing)) this.audioStalled();
