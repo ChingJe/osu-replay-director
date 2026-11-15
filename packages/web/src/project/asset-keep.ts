@@ -10,7 +10,7 @@
  */
 
 import { assetKeysIn } from '@ord/core';
-import type { AssetChannels } from '@ord/core';
+import type { AssetChannels, AssetUsage } from '@ord/core';
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
@@ -54,6 +54,26 @@ export type UnusedAsset = AssetChannels['assets.unused']['response']['files'][nu
 export async function unusedAssets(): Promise<UnusedAsset[]> {
   await savePending();
   return (await call('assets.unused', { keep: [...pageAssetKeep()] })).files;
+}
+
+/** Who uses some files, and which of them the page itself still holds. */
+export interface UsageForRemoval {
+  readonly usage: AssetUsage[];
+  /** The asked-for files that what is open (or not yet written) names, whatever the files say. */
+  readonly held: ReadonlySet<string>;
+}
+
+/**
+ * Who uses `sha256`, with where, for judging whether they may be taken away. The pending saves
+ * are written first (a file just added to a project is named by no file until then), and the
+ * hashes the page holds itself (see the module's notes) are told apart, so that a file only the
+ * open studio's history still names is not taken for unused.
+ */
+export async function usageForRemoval(sha256: readonly string[]): Promise<UsageForRemoval> {
+  await savePending();
+  const usage = await call('assets.usage', { sha256: [...sha256], places: true });
+  const keep = pageAssetKeep();
+  return { usage, held: new Set(sha256.filter((key) => keep.has(key))) };
 }
 
 /**

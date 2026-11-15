@@ -59,8 +59,16 @@ function usersList(files: readonly LibraryFile[], usage: readonly AssetUsage[]):
  */
 export function confirmRemoval(
   act: 'delete' | 'unlink',
-  files: readonly LibraryFile[],
-  usage: readonly AssetUsage[],
+  {
+    files,
+    usage,
+    held,
+  }: {
+    files: readonly LibraryFile[];
+    usage: readonly AssetUsage[];
+    /** The files no saved project or layout preset names, only what the page holds open. */
+    held: readonly LibraryFile[];
+  },
 ): Promise<boolean> {
   const users = affectedUsers(files);
   const queued = usage.reduce((sum, entry) => sum + entry.queuedJobs, 0);
@@ -85,6 +93,15 @@ export function confirmRemoval(
       }),
     );
   }
+  if (held.length > 0) {
+    body.push(
+      el('p', {
+        class: 'library-warn',
+        attrs: { 'data-held': '' },
+        text: `${countOf(held.length, 'file')} (${held.map((file) => file.name).join(', ')}) ${held.length === 1 ? 'is' : 'are'} still held by what is open in the studio, such as its undo history. Removing ${held.length === 1 ? 'it' : 'them'} shows Media offline there.`,
+      }),
+    );
+  }
   if (queued > 0) {
     body.push(
       el('p', {
@@ -100,6 +117,15 @@ export function confirmRemoval(
         })
       : el('p', { text: 'The original files stay where they are.' }),
   );
+  const copied = act === 'unlink' ? files.filter((file) => file.copied) : [];
+  if (copied.length > 0) {
+    body.push(
+      el('p', {
+        attrs: { 'data-copies': '' },
+        text: `${copied.length === 1 ? 'The copy' : `${copied.length} copies`} in the library (${formatBytes(copied.reduce((sum, file) => sum + file.onDisk, 0))}) go${copied.length === 1 ? 'es' : ''} to the system’s trash.`,
+      }),
+    );
+  }
   const n = files.length;
   return confirmDialog({
     title:

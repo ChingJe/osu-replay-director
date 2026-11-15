@@ -9,6 +9,7 @@
 
 import type { AssetUsage } from '@ord/core';
 import { forgetAsset, knownAssets, refreshAssets } from '../../assets/asset-catalogue.ts';
+import { usageForRemoval } from '../../project/asset-keep.ts';
 import { trashAsset } from '../../assets/trash-asset.ts';
 import { call } from '../../ipc.ts';
 import { countOf, describeError, formatBytes } from '../../messages.ts';
@@ -28,13 +29,35 @@ export interface ActionHost {
   say(message: string, kind?: ToastKind): void;
 }
 
-/** Who uses `files`, with where (reads the projects and layout presets); null when that failed. */
-async function usageOf(
-  host: ActionHost,
-  files: readonly LibraryFile[],
-): Promise<AssetUsage[] | null> {
+/** `files` as they are used now, who uses them with where, and the files only the page itself holds. */
+interface Judged {
+  readonly files: readonly LibraryFile[];
+  readonly usage: AssetUsage[];
+  readonly held: readonly LibraryFile[];
+}
+
+/**
+ * Who uses `files` now: pending saves are written first and the users are read again (the
+ * window's list may be a moment old), and the files only what the page holds names (an open
+ * studio's history) are told apart. Null when that failed (it is said).
+ */
+async function judge(host: ActionHost, files: readonly LibraryFile[]): Promise<Judged | null> {
   try {
-    return await call('assets.usage', { sha256: files.map((file) => file.key), places: true });
+    const { usage, held } = await usageForRemoval(files.map((file) => file.key));
+    const users = new Map(usage.map((entry) => [entry.sha256, entry]));
+    const now = files.map((file) => ({
+      ...file,
+      projects: (users.get(file.key)?.projects ?? []).map(({ id, name }) => ({ id, name })),
+      layoutPresets: (users.get(file.key)?.layoutPresets ?? []).map(({ id, name }) => ({
+        id,
+        name,
+      })),
+    }));
+    // A file a saved project or layout preset names is told by its users; the rest only by this.
+    const alone = now.filter(
+      (file) => held.has(file.key) && file.projects.length + file.layoutPresets.length === 0,
+    );
+    return { files: now, usage, held: alone };
   } catch (error) {
     host.say(`Could not tell where the files are used. ${describeError(error)}`, 'error');
     return null;
@@ -73,8 +96,8 @@ async function removeLinks(
   files: readonly LibraryFile[],
   skipped: number,
 ): Promise<void> {
-  const usage = await usageOf(host, files);
-  if (usage === null || !(await confirmRemoval('unlink', files, usage))) return;
+  const judged = await judge(host, files);
+  if (judged === null || !(await confirmRemoval('unlink', judged))) return;
   let removed = 0;
   for (const file of files) {
     try {
@@ -96,8 +119,8 @@ async function deleteFiles(
   files: readonly LibraryFile[],
   skipped: number,
 ): Promise<void> {
-  const usage = await usageOf(host, files);
-  if (usage === null || !(await confirmRemoval('delete', files, usage))) return;
+  const judged = await judge(host, files);
+  if (judged === null || !(await confirmRemoval('delete', judged))) return;
   let freed = 0;
   let deleted = 0;
   const problems: string[] = [];
