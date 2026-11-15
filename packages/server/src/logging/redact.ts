@@ -8,12 +8,18 @@ const HIDDEN = '<hidden>';
 
 /** Patterns and what to keep of a match: the part before the secret stays, so the line still reads. */
 const SECRETS: readonly (readonly [RegExp, string])[] = [
-  // An Authorization header or a bearer token.
+  // An Authorization header or a bearer token. The header goes to the end of the line: its value
+  // may hold spaces, commas and semicolons (a digest's parameters, several schemes).
   [/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi, `$1 ${HIDDEN}`],
-  [/(authorization["']?\s*[:=]\s*["']?)[^\s"',;]+(?:\s+[^\s"',;]+)?/gi, `$1${HIDDEN}`],
-  // `client_secret=...`, `"access_token": "..."`, `password: ...` and the like.
+  [/(authorization["']?\s*[:=]\s*["']?)[^\r\n]*/gi, `$1${HIDDEN}`],
+  // Cookies: every one of them may be a session.
+  [/(\b(?:set-)?cookie["']?\s*[:=]\s*["']?)[^\r\n]*/gi, `$1${HIDDEN}`],
+  // The authorization code of an OAuth redirect; only in a query string, since `code` alone is a
+  // common word (`exit code=1`).
+  [/([?&#]code=)[^\s&#"']+/gi, `$1${HIDDEN}`],
+  // `client_secret=...`, `"access_token": "..."`, `x-api-key: ...`, `password: ...` and the like.
   [
-    /((?:client[_-]?secret|secret|(?:access|refresh|api|auth)[_-]?token|token|password|passwd|pwd)["']?\s*[:=]\s*["']?)[^\s"',;&}]+/gi,
+    /((?:client[_-]?secret|secret|(?:access|refresh|id|api|auth)[_-]?token|token|(?:x-)?api[_-]?key|password|passwd|pwd)["']?\s*[:=]\s*["']?)[^\s"',;&}]+/gi,
     `$1${HIDDEN}`,
   ],
 ];

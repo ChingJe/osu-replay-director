@@ -98,4 +98,42 @@ describe('redact', () => {
     const line = 'Importing /home/me/Videos/clip.mov failed while converting (NO_SPACE).';
     expect(redact(line)).toBe(line);
   });
+
+  it.each([
+    ['an OAuth code in a redirect', 'GET /cb?state=ok&code=AbC123xyz789&x=1', 'AbC123xyz789'],
+    ['a refresh token in a query', 'POST /token?refresh_token=r-1234567890&a=b', 'r-1234567890'],
+    ['an id token', 'id_token=eyJhbGciOi.payload.sig', 'eyJhbGciOi'],
+    ['an access token in a fragment', 'http://x/#access_token=tok987654321&type=bearer', 'tok987654321'],
+    ['a Cookie header', 'Cookie: session=s3cr3tvalue; theme=dark', 's3cr3tvalue'],
+    ['a Set-Cookie header', 'Set-Cookie: sid=zzTopSecret99; Path=/; HttpOnly', 'zzTopSecret99'],
+    ['x-api-key', 'x-api-key: key-abcdef-123456', 'key-abcdef-123456'],
+    ['api_key', 'https://h/p?api_key=abc123def456&q=1', 'abc123def456'],
+    ['apikey', 'apikey=abc123def456', 'abc123def456'],
+    ['client_secret', '{"client_secret":"cs-9876543210"}', 'cs-9876543210'],
+    [
+      'a whole Authorization header with commas and semicolons',
+      'Authorization: Digest username="u", nonce="n0nce-secret"; response="r35p0nse"',
+      'r35p0nse',
+    ],
+  ])('hides %s', (_name, line, secret) => {
+    const clean = redact(line);
+    expect(clean).not.toContain(secret);
+    expect(clean).toContain('<hidden>');
+  });
+
+  it('keeps what follows the secret in a query string, and a plain exit code', () => {
+    expect(redact('/cb?code=abc123&state=keepme')).toBe('/cb?code=<hidden>&state=keepme');
+    expect(redact('ffmpeg exit code=1 after 3 s')).toBe('ffmpeg exit code=1 after 3 s');
+  });
+
+  it('hides the secrets of an entry from the page, which arrives as free text', () => {
+    const folderOfLog = folder;
+    const log = new LogFile({ folder: folderOfLog });
+    // What the handler of `app.log` passes: a prefixed message and a detail string.
+    log.write('error', '[page] sign-in failed', 'GET /cb?code=PageCode12345\nCookie: a=PageCookie99');
+    return readFile(path.join(folderOfLog, 'ord.log'), 'utf8').then((text) => {
+      expect(text).not.toContain('PageCode12345');
+      expect(text).not.toContain('PageCookie99');
+    });
+  });
 });
