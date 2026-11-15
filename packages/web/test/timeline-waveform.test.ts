@@ -115,9 +115,10 @@ describe('the columns of a clip’s waveform', () => {
   });
 
   it('take the end and the start of the sound in a column that spans the turn of a loop', () => {
-    const rising = Float32Array.from({ length: 100 }, (_, bin) => (bin + 1) / 100);
+    // Louder at the start than at the end, so that dropping either half of the column shows.
+    const falling = Float32Array.from({ length: 100 }, (_, bin) => (100 - bin) / 100);
     // One column from 950 ms to 1050 ms of a 1 s sound: the last bins, and the first ones.
-    const [only] = columnPeaks(rising, 10, 1, (column) => 950 + column * 100, 1000);
+    const [only] = columnPeaks(falling, 10, 1, (column) => 950 + column * 100, 1000);
     expect(only).toBeCloseTo(1, 6);
   });
 
