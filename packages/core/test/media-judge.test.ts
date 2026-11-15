@@ -318,6 +318,16 @@ describe('judgeMedia: what is converted, and why', () => {
     expect(judged.conversion?.label).toBe('AVI → H.264 MP4');
   });
 
+  it('converts a file only ffmpeg read, even in a container that is otherwise read as it is', () => {
+    // The file's own container says `mov`, but the application's reader failed on it.
+    const judged = judgeMedia(
+      media({ kind: 'other', container: 'mov', video: null, sounds: [], durationMs: 12_500 }),
+      env(),
+    );
+    expect(judged).toMatchObject({ kind: 'other', outcome: 'convert', refusal: null });
+    expect(judged.conversion?.label).toBe('QuickTime MOV → H.264 MP4');
+  });
+
   it('converts a plain sound file longer than an hour to M4A, not a shorter one', () => {
     const wav = (durationMs: number) =>
       media({
@@ -528,5 +538,4 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(estimates.balanced.half.bytes).toBeLessThan(estimates.balanced.full.bytes);
     expect(Object.keys(estimates.balanced.full)).toEqual(['bytes']);
   });
-});
 });

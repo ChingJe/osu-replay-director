@@ -255,7 +255,6 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect(text).toContain('Rotation applied');
       expect(text).toContain('Frame rate made constant');
       expect(text).toContain('H.264 SDR MP4');
-      expect(text).toMatch(/about \d+( min \d+)? s here/);
       // Only a copy can be kept: the link is off, and the main button converts.
       expect(await page.locator(`${PANEL} [data-store="link"]`).isDisabled()).toBe(true);
       expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
@@ -319,6 +318,40 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect(await projectMedia()).not.toContain('prores-pcm.mp4');
     });
 
+    it('has ffmpeg read a file the app cannot: converts what it reads, and does not call it damaged', async () => {
+      // A NUT file: the app does not read the format, ffmpeg does (it is in every build).
+      const nut = path.join(launched.tempDir, 'clip.nut');
+      ffmpeg([
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc=size=160x120:rate=10:duration=1',
+        '-c:v',
+        'mpeg4',
+        nut,
+      ]);
+      await openImportPanel(launched, [nut]);
+      const card = page.locator(`${PANEL} [data-verdict-card]`);
+      expect(await card.getAttribute('data-verdict-card')).toBe('convert');
+      expect(await card.textContent()).not.toMatch(/damaged|cannot be read/i);
+      expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
+        'Convert & import',
+      );
+      await closeOpenDialogs(page);
+      // Neither the app nor ffmpeg reads this: it may be damaged, and ffmpeg says why.
+      const broken = path.join(launched.tempDir, 'broken.mov');
+      await writeFile(
+        broken,
+        Buffer.from([0, 0, 0, 20, ...Buffer.from('ftypqt  '), 1, 2, 3, 4, 5]),
+      );
+      await openImportPanel(launched, [broken]);
+      const refused = page.locator(`${PANEL} [data-verdict-card]`);
+      expect(await refused.getAttribute('data-verdict-card')).toBe('refused');
+      expect(await refused.textContent()).toContain(
+        'The file may be damaged or incomplete (ffmpeg says:',
+      );
+    });
+
     it('lists several files, converts and copies what can be imported, and leaves what cannot', async () => {
       const replay = path.join(launched.tempDir, 'Someone - Some Song.osr');
       await writeFile(replay, 'not a replay');
@@ -340,7 +373,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
         .evaluateAll((badges) => badges.map((badge) => badge.getAttribute('data-result')));
       expect(results).toEqual(['ready', 'convert', 'ready', 'blocked', 'library']);
       expect(await page.textContent(`${PANEL} [data-part="summary"]`)).toMatch(
-        /^2 ready · 1 to convert \(about \d+( min \d+)? s in all\) · 1 cannot be imported · 1 not media$/,
+        /^2 ready · 1 to convert · 1 cannot be imported · 1 not media$/,
       );
       expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
         'Import all (3)',

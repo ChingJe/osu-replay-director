@@ -28,6 +28,8 @@ import { OrdError } from '../errors.ts';
 import { freeSpace } from '../fs/free-space.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { judgingFfmpeg } from './inspector.ts';
+import { readableFacts } from './readable-facts.ts';
+import type { RunProgram } from '../ffmpeg/detect.ts';
 import type { MediaInspector } from './inspector.ts';
 import { fingerprintOf, isStillWriting, sameFingerprint } from './link-registry.ts';
 import type { LinkRecord } from './link-registry.ts';
@@ -48,6 +50,10 @@ export interface MediaServiceOptions {
   now?: () => number;
   /** For tests: where the search for a moved file looks. */
   host?: CandidateHost;
+  /** Notes a file that could not be read, with the detail (the log). */
+  warn?: (message: string) => void;
+  /** For tests: runs ffmpeg when it is asked to read a file. */
+  run?: RunProgram;
 }
 
 /** The computer as the search for a moved file sees it. */
@@ -113,7 +119,22 @@ export class MediaService {
     if (!info.isFile())
       throw new OrdError('NOT_FOUND', 'A folder is not a picture, video or sound.');
     const { inspector, ffmpeg, assets } = this.#options;
-    const [found, tools] = await Promise.all([inspector.inspect(file), ffmpeg.status()]);
+    const [inspected, tools] = await Promise.all([inspector.inspect(file), ffmpeg.status()]);
+    const library =
+      inspected.facts.kind === 'unknown'
+        ? (LIBRARY_EXTENSIONS[path.extname(file).toLowerCase()] ?? null)
+        : null;
+    // What the application cannot read itself is asked of ffmpeg (the library's own files are not media at all).
+    const found = {
+      ...inspected,
+      facts:
+        library === null
+          ? await readableFacts(inspected.facts, file, tools, {
+              ...(this.#options.warn === undefined ? {} : { warn: this.#options.warn }),
+              ...(this.#options.run === undefined ? {} : { run: this.#options.run }),
+            })
+          : inspected.facts,
+    };
     const judged = judgeMedia(found.facts, {
       ffmpeg: judgingFfmpeg(tools),
       bytes: found.bytes,
@@ -125,10 +146,6 @@ export class MediaService {
       },
       pageUnsupported: { video: false, sounds: [] },
     });
-    const library =
-      found.facts.kind === 'unknown'
-        ? (LIBRARY_EXTENSIONS[path.extname(file).toLowerCase()] ?? null)
-        : null;
     const stillWriting = isStillWriting(info.mtimeMs, this.#now());
     let existing: string | null = null;
     if (judged.linkable && !stillWriting) {

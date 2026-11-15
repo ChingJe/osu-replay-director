@@ -315,7 +315,7 @@ export type { JudgeEnv } from './media/judge.ts';
 export { BITS_PER_PIXEL } from './media/estimate.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
 export type { FfmpegMediaSupport } from './media/capabilities.ts';
-export type { MediaFacts, Orientation, VideoFacts } from './media/facts.ts';
+export type { MediaFacts, Orientation, SoundFacts, VideoFacts } from './media/facts.ts';
 export type {
   ConvertQuality,
   MediaFact,

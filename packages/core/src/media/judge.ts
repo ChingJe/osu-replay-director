@@ -446,7 +446,8 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
 
   const list: MediaFact[] = [];
   const containerName = CONTAINER_NAMES[facts.container] ?? facts.container;
-  const containerRead = READ_CONTAINERS.has(facts.container);
+  // A file only recognised (or read by ffmpeg, whatever its format) is always converted.
+  const containerRead = facts.kind !== 'other' && READ_CONTAINERS.has(facts.container);
   list.push(
     fact(
       'container',

@@ -37,6 +37,8 @@ import { convertArguments, convertedKind, convertedSounds } from './convert-args
 import type { ConversionEncoder } from './convert-args.ts';
 import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
+import { readableFacts } from './readable-facts.ts';
+import type { RunProgram } from '../ffmpeg/detect.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
 import { linkTypeOf, hasIndex } from './link-type.ts';
@@ -74,6 +76,10 @@ export interface ImportJobsOptions {
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: the program that runs in place of ffmpeg's executable, with its first arguments. */
   runner?: { executable: string; args: readonly string[] };
+  /** Notes a file that could not be read or imported, with the detail (the log). */
+  warn?: (message: string, error?: unknown) => void;
+  /** For tests: runs ffmpeg when it is asked to read a file. */
+  run?: RunProgram;
 }
 
 /** How much more room than its estimated size a conversion asks for, since the estimate is rough. */
@@ -87,8 +93,18 @@ const HARDWARE_ENCODERS = [
   'h264_videotoolbox',
 ] as const satisfies readonly ConversionEncoder[];
 
+/** What a stage is called in the log: "failed while copying". */
+const STAGE_WORDS: Readonly<Record<ImportStage, string>> = {
+  queued: 'waiting',
+  copying: 'copying',
+  converting: 'converting',
+  indexing: 'indexing',
+};
+
 interface Job {
   id: string;
+  /** The stage it last reported, for the log when it fails. */
+  stage: ImportStage;
   controller: AbortController;
   finished: Promise<void>;
 }
@@ -143,12 +159,21 @@ export class ImportJobs {
   start(request: ImportRequest): string {
     const id = randomBytes(16).toString('hex');
     const controller = new AbortController();
-    const job: Job = { id, controller, finished: Promise.resolve() };
+    const job: Job = { id, stage: 'queued', controller, finished: Promise.resolve() };
     this.#jobs.set(id, job);
     this.#report(id, 'queued', null, null);
     job.finished = this.#run(job, request).then(
       (asset) => this.#end(job, { jobId: id, asset, error: null }),
-      (error: unknown) => this.#end(job, { jobId: id, asset: null, error: toIpcError(error) }),
+      (error: unknown) => {
+        const failure = toIpcError(error);
+        if (failure.code !== 'CANCELLED') {
+          this.#options.warn?.(
+            `Importing ${request.file} failed while ${STAGE_WORDS[job.stage]} (${failure.code}): ${failure.message}`,
+            error,
+          );
+        }
+        this.#end(job, { jobId: id, asset: null, error: failure });
+      },
     );
     return id;
   }
@@ -181,6 +206,8 @@ export class ImportJobs {
   }
 
   #report(id: string, stage: ImportStage, ratio: number | null, elapsedMs: number | null): void {
+    const job = this.#jobs.get(id);
+    if (job !== undefined) job.stage = stage;
     this.#options.progress({
       jobId: id,
       stage,
@@ -235,7 +262,18 @@ export class ImportJobs {
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
     }
-    const inspected = await this.#options.inspector.inspect(request.file);
+    const read = await this.#options.inspector.inspect(request.file);
+    // What the application cannot read itself is asked of ffmpeg.
+    const readable = await readableFacts(
+      read.facts,
+      request.file,
+      await this.#options.ffmpeg.status(),
+      {
+        ...(this.#options.warn === undefined ? {} : { warn: this.#options.warn }),
+        ...(this.#options.run === undefined ? {} : { run: this.#options.run }),
+      },
+    );
+    const inspected = { ...read, facts: readable };
     const info = await this.#ffmpegFor(inspected.facts);
     const judgement = judgeMedia(inspected.facts, {
       ffmpeg: judgingFfmpeg(info),
