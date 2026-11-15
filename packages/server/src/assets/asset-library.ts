@@ -69,6 +69,11 @@ const NAMES_FILE = 'names.json';
 const MAX_NAME = 255;
 /** How long after it was added or last used a file is kept even when nothing refers to it, ms. */
 const GRACE_MS = 10 * 60 * 1000;
+/**
+ * How long the name and the record of a file that is no longer in the folder are kept, ms: a file
+ * the user moved to the system's trash and restores within this time is named as before.
+ */
+const MISSING_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 /** How old a temporary file must be to be taken as one a crash left behind, ms. */
 const STALE_TEMPORARY_MS = 24 * 60 * 60 * 1000;
 
@@ -480,7 +485,51 @@ export class AssetLibrary {
       const forgotten = await this.links.removeUnused(
         unused.filter((asset) => asset.linked === true).map((asset) => asset.sha256),
       );
+      // The names and records of files that left the folder (the trash was emptied) go too.
+      await this.#forgetMissing(null);
       return gone.length + forgotten;
+    });
+  }
+
+  /**
+   * Forgets the names and file records of files that have been missing from the folder for 30 days
+   * or more (the first time a file is seen missing is kept, so that restoring it from the system's
+   * trash within that time still finds its name). Only records change, never a file. Does
+   * nothing when the folder cannot be read (a drive that is not there now).
+   */
+  forgetLongMissing(): Promise<void> {
+    return this.exclusive(() => this.#forgetMissing(MISSING_KEEP_MS));
+  }
+
+  /**
+   * Forgets the records of the files the folder does not hold: at once when `keepMs` is null,
+   * otherwise those missing for `keepMs` or more.
+   */
+  async #forgetMissing(keepMs: number | null): Promise<void> {
+    let entries: string[];
+    try {
+      entries = await readdir(this.#options.folder());
+    } catch {
+      return;
+    }
+    const held = new Set<string>();
+    for (const entry of entries) {
+      const asset = assetOfName(entry);
+      if (asset !== null) held.add(asset.sha256);
+    }
+    const recorded = new Set([
+      ...Object.keys(await this.#readNames()),
+      ...(await this.links.recordedHashes()),
+    ]);
+    const missing = new Set([...recorded].filter((sha256) => !held.has(sha256)));
+    const gone =
+      keepMs === null
+        ? [...missing]
+        : await this.links.sweepMissing(missing, keepMs);
+    if (keepMs === null) await this.links.forgetFiles(gone);
+    if (gone.length === 0) return;
+    await this.#changeNames((names) => {
+      for (const sha256 of gone) delete names[sha256];
     });
   }
 

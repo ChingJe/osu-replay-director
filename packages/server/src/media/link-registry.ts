@@ -91,6 +91,8 @@ export interface LinkRecord extends Fingerprint {
 interface RegistryData {
   files: Record<string, FileRecord>;
   links: Record<string, LinkRecord>;
+  /** When (ms since the epoch) the library was first seen without the file of a hash it still holds a record of; see `sweepMissing`. */
+  missingSince: Record<string, number>;
 }
 
 /** What a look at a linked file found. */
@@ -248,7 +250,7 @@ class NotThisRegistry extends Error {
 }
 
 function emptyLoaded(asideReason: string | null = null): Loaded {
-  return { data: { files: {}, links: {} }, other: { files: {}, links: {} }, asideReason };
+  return { data: { files: {}, links: {}, missingSince: {} }, other: { files: {}, links: {} }, asideReason };
 }
 
 function parseRecords(text: string): Loaded {
@@ -270,7 +272,7 @@ function parseRecords(text: string): Loaded {
     );
   }
   const loaded: Loaded = {
-    data: { files: {}, links: {} },
+    data: { files: {}, links: {}, missingSince: {} },
     other: { files: {}, links: {} },
     asideReason: null,
   };
@@ -284,6 +286,14 @@ function parseRecords(text: string): Loaded {
     for (const [key, value] of Object.entries(parsed.links)) {
       if (LINK_KEY.test(key) && isLinkRecord(value)) loaded.data.links[key] = value;
       else loaded.other.links[key] = value;
+    }
+  }
+  // A stamp that is not a time is dropped: the file is then first seen missing again.
+  if (isRecord(parsed.missingSince)) {
+    for (const [key, value] of Object.entries(parsed.missingSince)) {
+      if (SHA256_HEX.test(key) && typeof value === 'number' && Number.isFinite(value)) {
+        loaded.data.missingSince[key] = value;
+      }
     }
   }
   return loaded;
@@ -387,6 +397,9 @@ export class LinkRegistry {
           version: VERSION,
           files: { ...other.files, ...data.files },
           links: { ...other.links, ...data.links },
+          ...(Object.keys(data.missingSince).length === 0
+            ? {}
+            : { missingSince: data.missingSince }),
         },
         null,
         2,
@@ -707,7 +720,43 @@ export class LinkRegistry {
   async forgetFiles(gone: readonly string[]): Promise<void> {
     if (gone.length === 0) return;
     await this.#change((data) => {
-      for (const sha256 of gone) delete data.files[sha256];
+      for (const sha256 of gone) {
+        delete data.files[sha256];
+        delete data.missingSince[sha256];
+      }
+    });
+  }
+
+  /** The hashes the registry holds a file record of. */
+  async recordedHashes(): Promise<string[]> {
+    return Object.keys((await this.#read()).files);
+  }
+
+  /**
+   * Notes which of the records are of files the library no longer holds. `missing` is every hash
+   * that has a record (here or elsewhere) and no file now. A hash seen missing for the first time
+   * is stamped with the time; one back in the library loses its stamp. The file records of the
+   * hashes missing for `maxAgeMs` or more are forgotten with their stamps, and those hashes are
+   * returned so that the caller forgets its own records of them. Only records change.
+   */
+  async sweepMissing(missing: ReadonlySet<string>, maxAgeMs: number): Promise<string[]> {
+    return this.#change((data) => {
+      const now = this.#now();
+      const expired: string[] = [];
+      for (const sha256 of Object.keys(data.missingSince)) {
+        if (!missing.has(sha256)) delete data.missingSince[sha256];
+      }
+      for (const sha256 of missing) {
+        const since = data.missingSince[sha256];
+        // A stamp from the future (the clock was set back) starts again.
+        if (since === undefined || since > now) data.missingSince[sha256] = now;
+        else if (now - since >= maxAgeMs) expired.push(sha256);
+      }
+      for (const sha256 of expired) {
+        delete data.files[sha256];
+        delete data.missingSince[sha256];
+      }
+      return expired;
     });
   }
 }

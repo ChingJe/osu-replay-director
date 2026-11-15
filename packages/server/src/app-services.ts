@@ -392,6 +392,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   void assets
     .removeStaleTemporaries()
     .catch((error: unknown) => log.warn('The asset folder could not be tidied.', error));
+  // Names and records of files that have been gone from the folder for a month.
+  void assets
+    .forgetLongMissing()
+    .catch((error: unknown) => log.warn('Old records of the asset folder were not forgotten.', error));
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
     assets,
