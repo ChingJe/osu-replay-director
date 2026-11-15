@@ -200,8 +200,17 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     category: 'media',
     label: 'Link files larger than',
     description:
-      'A file larger than this is linked to the original by default instead of copied into the library: no disk space is used, and it shows Media offline if the file moves. Never copies every file.',
+      'A file larger than this is linked to the original by default instead of copied into the library: no disk space is used, and it shows Media offline if the file moves. All files links every file; Never copies every file.',
     keywords: 'link copy size gigabytes large recording original disk space',
+    help: 'settings-media-link',
+  },
+  {
+    id: 'media-ask-on-drop',
+    category: 'media',
+    label: 'Ask when files are dropped',
+    description:
+      'Off: a file you drop on the studio is added at once when it can be used as it is. On: every drop opens the import panel first, to choose copy or link, sound tracks and quality.',
+    keywords: 'drop drag ask panel import prompt confirm',
     help: 'settings-media-link',
   },
   {

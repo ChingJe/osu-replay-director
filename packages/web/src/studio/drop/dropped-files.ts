@@ -24,6 +24,7 @@ import { startImports } from '../media/import/add-files.ts';
 import type { Placing } from '../media/import/add-files.ts';
 import type { ImportEnd } from '../media/import/import-jobs.ts';
 import { importItems, initialChoice } from '../media/import/import-model.ts';
+import { copyIntoLibrary } from '../media/media-links.ts';
 import { putInProject } from '../media/media-list.ts';
 import { placeFiles } from '../place-file.ts';
 import { showPlacedNotice } from '../place-notice.ts';
@@ -225,7 +226,22 @@ export function placingOf(
           toast(result.problem, 'error');
           return;
         }
-        const how = placed.length === 1 ? [howWord(placed[0]!.inspection, placed[0]!.item)] : [];
+        const words = placed.map(({ inspection, item }) => howWord(inspection, item));
+        const how = [...new Set(words)].join(' and ');
+        // Linked files can be copied into the library afterwards; copied ones only have Undo.
+        const linked = placed.filter((_, index) => words[index] === 'linked');
+        const copy =
+          linked.length === 0
+            ? undefined
+            : () => {
+                for (const { asset } of linked) {
+                  void copyIntoLibrary(
+                    { toast: (message, kind) => host.toast(message, kind) },
+                    asset.sha256,
+                    asset.name,
+                  );
+                }
+              };
         // The step the placing made: Undo takes it back only while it is the last one.
         const made = result.step;
         showPlacedNotice(
@@ -235,7 +251,8 @@ export function placingOf(
           result.longerTo,
           () => host.fit(),
           {
-            how,
+            how: how === '' ? [] : [how],
+            ...(copy === undefined ? {} : { copy }),
             undo: () => {
               if (state.undoStep === made) state.undo();
               else toast('That step is not the last one any more, so Undo leaves it.', 'info');
@@ -303,8 +320,8 @@ export async function handleDroppedFiles(
     }
     const lone = media.length === 1 && rest.length === 0 ? media[0]! : null;
     let items: MediaImportItem[] | null;
-    if (lone !== null && lone.outcome === 'ready' && lone.sounds.length <= 1) {
-      // Ready to use: no panel, with the settings' defaults.
+    if (!host.prefs().askOnDrop && lone !== null && lone.outcome === 'ready' && lone.sounds.length <= 1) {
+      // Ready to use: no panel, with the settings' defaults (unless the user asked to be asked).
       items = importItems([lone], new Map([[lone.token, initialChoice(lone)]]));
     } else {
       items = await openImportPanel(

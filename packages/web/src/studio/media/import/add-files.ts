@@ -7,6 +7,7 @@
 import type { AssetInfo, FfmpegInfo, MediaInspection } from '@ord/core';
 import { rememberAsset } from '../../../assets/asset-catalogue.ts';
 import { call } from '../../../ipc.ts';
+import { copyIntoLibrary } from '../media-links.ts';
 import { showToast } from '../../../ui/toast.ts';
 import { describeError } from '../../../messages.ts';
 import type { ToastKind } from '../../../messages.ts';
@@ -60,12 +61,20 @@ function ended(
     // A file that is placed is put in the project, and told of, by the placing.
     if (placing) return;
     host.addToProject(end.asset);
-    host.toast(
+    const text =
       end.job.kind === 'convert'
         ? `${name} is ready: converted and added to the library.`
-        : `${name} was added to the library.`,
-      'success',
-    );
+        : `${name} was added to the library.`;
+    if (end.job.kind === 'link') {
+      // A linked file can be copied into the library afterwards; the clips stay.
+      const { sha256 } = end.asset;
+      showToast(text, 'success', {
+        durationMs: 8000,
+        action: { label: 'Copy into library', run: () => void copyIntoLibrary(host, sha256, name) },
+      });
+      return;
+    }
+    host.toast(text, 'success');
     return;
   }
   if (end.error?.code === 'CANCELLED') {

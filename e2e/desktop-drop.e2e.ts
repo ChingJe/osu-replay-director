@@ -190,11 +190,46 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     expect(link?.clips.sort()).toEqual([picture!.clip.id, sounds[0]!.clip.id].sort());
     expect(await projectMedia()).toContain('aac-48k.mp4');
     const notice = await page.waitForSelector('.toast .msg:has-text("Placed")');
-    expect(await notice.textContent()).toContain('copied');
+    expect(await notice.textContent()).toContain('linked');
     await shot('placed-one');
     await undoNotice();
     await savedWhen(page, (t) => newClips(before, t).length === 0);
     expect(await projectMedia()).not.toContain('aac-48k.mp4');
+  }, 120_000);
+
+  it('offers Copy into library for a linked file: the clips stay and the library holds a copy', async () => {
+    const before = await savedTimeline(page);
+    await drop([sample('aac-48k.mp4')], await onTimeline(40_000));
+    await savedWhen(page, (t) => newClips(before, t).length >= 2);
+    await page.waitForSelector('.toast .msg:has-text("linked")');
+    await page.click('[data-toast-action="copy into library"]');
+    await page.waitForSelector('.toast .msg:has-text("was copied into the library")', {
+      timeout: 60_000,
+    });
+    expect(newClips(before, await savedTimeline(page)).length).toBeGreaterThanOrEqual(2);
+    await page.waitForSelector('[data-media] [data-mark="copied"]');
+  }, 120_000);
+
+  it('opens the import panel for a single ready file when the setting asks to be asked', async () => {
+    const toggle = async (): Promise<void> => {
+      await page.click('#player-settings-button');
+      await page.waitForSelector('.settings');
+      await page.click('[data-category="media"]');
+      await page.waitForSelector('.settings__page[data-category="media"]');
+      await page.click('[data-switch="media-ask-on-drop"]');
+      await page.click('[data-settings="close"]');
+      await page.waitForSelector('.settings', { state: 'detached' });
+    };
+    await toggle();
+    try {
+      const before = await savedTimeline(page);
+      await drop([sample('aac-48k.mp4')], await onTimeline(50_000));
+      await page.waitForSelector(PANEL);
+      expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+      await closeOpenDialogs(page);
+    } finally {
+      await toggle();
+    }
   }, 120_000);
 
   it('lays several files in a row in one step, after the panel names where they go', async () => {

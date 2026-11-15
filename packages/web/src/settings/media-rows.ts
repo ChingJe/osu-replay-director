@@ -8,6 +8,7 @@ import type { ConvertQuality } from '@ord/core';
 import { LINK_THRESHOLDS, PICTURE_SECONDS_LIMITS } from '../prefs/media-prefs.ts';
 import type { MediaPrefs, MediaSoundChoice } from '../prefs/media-prefs.ts';
 import { numberField } from '../ui/options-form.ts';
+import { createSwitch } from '../ui/switch.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import type { SettingsContext } from './settings-context.ts';
@@ -18,8 +19,8 @@ function setMedia(ctx: SettingsContext, change: Partial<MediaPrefs>): void {
 
 export function mediaLinkControl(ctx: SettingsContext): HTMLElement {
   const current = ctx.prefs().media.linkAboveBytes;
-  // A value the list does not have is shown as the default, 1 GB, until the user picks one.
-  const known = LINK_THRESHOLDS.find((entry) => entry.bytes === current) ?? LINK_THRESHOLDS[2]!;
+  // A value the list does not have is shown as the default, All files, until the user picks one.
+  const known = LINK_THRESHOLDS.find((entry) => entry.bytes === current) ?? LINK_THRESHOLDS[0]!;
   return new Select<string>({
     label: 'Link files larger than',
     name: 'media-link-above',
@@ -27,6 +28,15 @@ export function mediaLinkControl(ctx: SettingsContext): HTMLElement {
     value: String(known.bytes),
     onChange: (value) => setMedia(ctx, { linkAboveBytes: Number(value) }),
   }).element;
+}
+
+export function mediaAskOnDropControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Ask when files are dropped',
+    name: 'media-ask-on-drop',
+    checked: ctx.prefs().media.askOnDrop,
+    onChange: (askOnDrop) => setMedia(ctx, { askOnDrop }),
+  });
 }
 
 const SOUND_OPTIONS: readonly { value: MediaSoundChoice; label: string }[] = [

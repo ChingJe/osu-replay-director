@@ -44,10 +44,10 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
   ),
   topic(
     'settings-media-link',
-    'Linking large files',
+    'Linking files',
     [
       'A file you add is copied into the library, or linked: the library then points to the original where it is, and nothing is copied. A linked file uses no disk space, which matters for a recording of hours; the price is that it shows Media offline when the file moves, or the drive it is on is not connected. The app only ever reads a linked file: it never writes to it, renames it or moves it to the trash.',
-      'Files larger than this size are linked by default. The import panel can change it for one file; a file that has to be converted is always kept as the converted copy, and a file still being written (an OBS recording that is going) cannot be linked. Never copies every file.',
+      'Files larger than this size are linked by default; All files, the default, links every file, and Never copies every file. The import panel can change it for one file, and a notice after a drop offers Copy into library for a file that was linked. A file that has to be converted is always kept as the converted copy, and a file still being written (an OBS recording that is going) cannot be linked. With Ask when files are dropped on, every drop opens the import panel first.',
     ],
     ['link', 'copy', 'size', 'large', 'recording', 'original', 'offline', 'disk space'],
   ),

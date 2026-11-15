@@ -295,6 +295,7 @@ describe('remembered choices', () => {
       keymap: 'resolve',
       media: {
         linkAboveBytes: 2 * 1024 ** 3,
+        askOnDrop: false,
         sounds: 'mixed',
         quality: 'high',
         pictureSeconds: 12,

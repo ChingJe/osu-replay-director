@@ -59,6 +59,7 @@ import {
 } from './video-rows.ts';
 import {
   mediaLinkControl,
+  mediaAskOnDropControl,
   mediaPictureControl,
   mediaQualityControl,
   mediaSoundsControl,
@@ -98,6 +99,7 @@ export const BUILDERS: Readonly<
   'disk-usage': { build: usageControl },
   'unused-files': { build: unusedFilesControl },
   'media-link-above': { build: mediaLinkControl },
+  'media-ask-on-drop': { build: mediaAskOnDropControl },
   'media-sounds': { build: mediaSoundsControl },
   'media-quality': { build: mediaQualityControl },
   'media-picture-length': { build: mediaPictureControl },

@@ -14,11 +14,13 @@ const showPlacedNotice = vi.hoisted(() => vi.fn());
 const showLibraryCard = vi.hoisted(() => vi.fn());
 const openImportPanel = vi.hoisted(() => vi.fn());
 const startImports = vi.hoisted(() => vi.fn());
+const copyIntoLibrary = vi.hoisted(() => vi.fn());
 
 vi.mock('../src/ipc.ts', () => ({ dropMediaFiles, call: vi.fn() }));
 vi.mock('../src/studio/place-file.ts', () => ({ placeFiles }));
 vi.mock('../src/studio/place-notice.ts', () => ({ showPlacedNotice }));
 vi.mock('../src/studio/media/media-list.ts', () => ({ putInProject }));
+vi.mock('../src/studio/media/media-links.ts', () => ({ copyIntoLibrary }));
 vi.mock('../src/studio/drop/library-card.ts', () => ({ showLibraryCard }));
 vi.mock('../src/studio/media/import/import-panel.ts', () => ({ openImportPanel }));
 vi.mock('../src/studio/media/import/add-files.ts', () => ({ startImports }));
@@ -32,7 +34,8 @@ const { handleDroppedFiles, placingOf } = await import('../src/studio/drop/dropp
 const { PendingPlacements } = await import('../src/studio/drop/pending-placements.ts');
 
 const PREFS = {
-  linkAboveBytes: 1024 ** 3,
+  linkAboveBytes: 1,
+  askOnDrop: false,
   sounds: 'each',
   quality: 'balanced',
   pictureSeconds: 5,
@@ -78,7 +81,7 @@ const asset = (name: string): AssetInfo =>
 /** A host whose studio can be left and whose playhead and scene can move. */
 const STEP = { step: 'placing' };
 
-function setup() {
+function setup(prefs: Record<string, unknown> = {}) {
   const project = {};
   const state = { committed: project, undoStep: STEP as object | null, undo: vi.fn() };
   const toasts: [string, string | undefined][] = [];
@@ -87,7 +90,7 @@ function setup() {
   const host = {
     state,
     pending,
-    prefs: () => PREFS,
+    prefs: () => ({ ...PREFS, ...prefs }),
     params: () => ({}),
     scene: () => now.scene,
     playhead: () => now.playhead,
@@ -254,6 +257,32 @@ describe('placing the files of a drop once every import has ended', () => {
     expect(toasts.at(-1)![0]).toMatch(/not the last one/);
   });
 
+  it('offers Copy into library only for the files that were linked', async () => {
+    const { host } = setup();
+    const [a, b] = [inspection('a.mp4'), inspection('b.mp4')];
+    const linked = { ...item(a!), store: 'link' as const };
+    const placing = placingOf(host, where, [a!, b!], [linked, item(b!)]);
+    placing.ended(a!.token, end('1', asset('a.mp4')));
+    placing.ended(b!.token, end('2', asset('b.mp4')));
+    await vi.waitFor(() => expect(showPlacedNotice).toHaveBeenCalled());
+    const dropped = showPlacedNotice.mock.calls[0]![5];
+    expect(dropped.how).toEqual(['linked and copied']);
+    (dropped.copy as () => void)();
+    expect(copyIntoLibrary).toHaveBeenCalledTimes(1);
+    expect(copyIntoLibrary.mock.calls[0]![1]).toBe(asset('a.mp4').sha256);
+  });
+
+  it('offers only Undo when every file was copied', async () => {
+    const { host } = setup();
+    const a = inspection('a.mp4');
+    const placing = placingOf(host, where, [a], [item(a)]);
+    placing.ended(a.token, end('1', asset('a.mp4')));
+    await vi.waitFor(() => expect(showPlacedNotice).toHaveBeenCalled());
+    const dropped = showPlacedNotice.mock.calls[0]![5];
+    expect(dropped.how).toEqual(['copied']);
+    expect(dropped.copy).toBeUndefined();
+  });
+
   it('lets Undo take the placing back when it is the last step', async () => {
     const { host, state } = setup();
     const a = inspection('a.mp4');
@@ -280,6 +309,15 @@ describe('what is done with the files of a drop', () => {
     expect(startImports.mock.calls[0]![3]).not.toBeNull();
     await handleDroppedFiles(host, files(1), { kind: 'media' });
     expect(startImports.mock.calls[1]![3]).toBeNull();
+  });
+
+  it('opens the panel for a single ready file when the setting asks to be asked', async () => {
+    const { host } = setup({ askOnDrop: true });
+    dropMediaFiles.mockResolvedValue([inspection('a.mp4')]);
+    openImportPanel.mockResolvedValue(null);
+    await handleDroppedFiles(host, files(1), { kind: 'window' });
+    expect(openImportPanel).toHaveBeenCalledTimes(1);
+    expect(startImports).not.toHaveBeenCalled();
   });
 
   it.each([

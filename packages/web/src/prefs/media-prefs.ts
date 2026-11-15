@@ -14,8 +14,12 @@ export type MediaSoundChoice = (typeof MEDIA_SOUND_CHOICES)[number];
 
 export const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
 
+/** "Link files larger than" at 1 byte: every file that has content is linked. */
+export const LINK_ALL_FILES = 1;
+
 /** The sizes "Link files larger than" offers, bytes; 0 for never. */
 export const LINK_THRESHOLDS: readonly { readonly bytes: number; readonly label: string }[] = [
+  { bytes: LINK_ALL_FILES, label: 'All files' },
   { bytes: 256 * 1024 ** 2, label: '256 MB' },
   { bytes: 512 * 1024 ** 2, label: '512 MB' },
   { bytes: 1024 ** 3, label: '1 GB' },
@@ -30,6 +34,8 @@ export const PICTURE_SECONDS_LIMITS = Object.freeze({ min: 1, max: 600 });
 export interface MediaPrefs {
   /** Files larger than this many bytes are linked by default; 0 for never (they are copied). */
   readonly linkAboveBytes: number;
+  /** Whether every file dropped from the desktop opens the import panel instead of importing at once. */
+  readonly askOnDrop: boolean;
   /** The sound tracks of a video that come with it. */
   readonly sounds: MediaSoundChoice;
   /** The quality of a conversion. */
@@ -39,7 +45,8 @@ export interface MediaPrefs {
 }
 
 export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
-  linkAboveBytes: 1024 ** 3,
+  linkAboveBytes: LINK_ALL_FILES,
+  askOnDrop: false,
   sounds: 'each',
   quality: 'balanced',
   pictureSeconds: 5,
@@ -49,7 +56,7 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
 export function parseMediaPrefs(value: unknown): MediaPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const { linkAboveBytes, sounds, quality, pictureSeconds } = source;
+  const { linkAboveBytes, askOnDrop, sounds, quality, pictureSeconds } = source;
   return {
     linkAboveBytes:
       typeof linkAboveBytes === 'number' &&
@@ -57,6 +64,7 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
       linkAboveBytes >= 0
         ? linkAboveBytes
         : DEFAULT_MEDIA_PREFS.linkAboveBytes,
+    askOnDrop: typeof askOnDrop === 'boolean' ? askOnDrop : DEFAULT_MEDIA_PREFS.askOnDrop,
     sounds: MEDIA_SOUND_CHOICES.includes(sounds as MediaSoundChoice)
       ? (sounds as MediaSoundChoice)
       : DEFAULT_MEDIA_PREFS.sounds,

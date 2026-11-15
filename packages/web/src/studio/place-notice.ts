@@ -46,12 +46,14 @@ export function showPlacedNotice(
   longerTo: number | null,
   fit: () => void,
   /** For files dropped from the desktop: how they were brought in ("linked"), and the Undo that takes the placing back. */
-  dropped?: { how: readonly string[]; undo(): void },
+  dropped?: { how: readonly string[]; undo(): void; copy?: () => void },
 ): void {
   const message = placedMessage(name, notes, audioTrackLimit, longerTo, dropped?.how);
   if (message === null) return;
   const actions = [
     ...(dropped === undefined ? [] : [{ label: 'Undo', run: dropped.undo }]),
+    // Only for files that were linked: the clips stay, the library keeps a copy.
+    ...(dropped?.copy === undefined ? [] : [{ label: 'Copy into library', run: dropped.copy }]),
     ...(longerTo === null ? [] : [{ label: 'Fit', run: fit }]),
   ];
   showToast(message.text, message.kind, {
