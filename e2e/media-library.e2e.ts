@@ -150,6 +150,11 @@ afterAll(async () => {
   await launched?.close().catch(() => {});
 });
 
+/** Opens the window again when the test before closed it (dialogs are closed between tests). */
+async function ensureOpen(): Promise<void> {
+  if ((await page.locator(`${LIBRARY}[open]`).count()) === 0) await openLibraryFromMedia(page);
+}
+
 describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManifest], () => {
   it('lists every file with its kind, who uses it and what it takes', async () => {
     await linkVideo('recording.mp4');
@@ -197,6 +202,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('adds a file to the project by double-click, copying nothing', async () => {
+    await ensureOpen();
     const files = (await invoke(page, 'assets.list', {})).length;
     await page.dblclick(libraryFile(key('spare.png')));
     await until(
@@ -210,6 +216,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('acts on a mixed selection only on the files it fits and says how many it skipped', async () => {
+    await ensureOpen();
     await selectFiles(page, [key('recording.mp4'), key('old.png'), key('spare.png')]);
     // Delete fits the two copies, not the link.
     expect(await page.getAttribute(libraryAction('delete'), 'data-tip')).toBe(
@@ -234,6 +241,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('lists the projects and layout presets that use a file before deleting it', async () => {
+    await ensureOpen();
     await page.click(libraryFile(key('logo.png')));
     await page.click(libraryAction('delete'));
     await page.waitForSelector('dialog[data-dialog="library-remove"][open] [data-users]');
@@ -260,6 +268,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('shows an offline original, which cannot be added, and relinks it', async () => {
+    await ensureOpen();
     const file = originals.get('second.mp4')!;
     const away = `${file}.away`;
     await rename(file, away);
@@ -293,6 +302,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('removes a link after asking, and the original stays on disk', async () => {
+    await ensureOpen();
     await page.click(libraryFile(key('second.mp4')));
     await page.click(libraryAction('unlink'));
     await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
@@ -312,6 +322,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   });
 
   it('lists exactly the unused files before removing them, and removes only those', async () => {
+    await ensureOpen();
     await page.click(`${LIBRARY} [data-library-unused]`);
     await page.waitForSelector('dialog[data-dialog="library-unused"][open]');
     const listed = await page
