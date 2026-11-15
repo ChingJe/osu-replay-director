@@ -211,7 +211,6 @@ describe('desktop app', () => {
           linkAboveBytes: 0,
           sounds: 'each',
           quality: 'balanced',
-          convertSpeed: null,
         }),
         // A token the main process never gave names nothing.
         await invoke('library.import', { tokens: ['f'.repeat(32)] }),

@@ -34,8 +34,6 @@ export interface MediaPrefs {
   readonly sounds: MediaSoundChoice;
   /** The quality of a conversion. */
   readonly quality: ConvertQuality;
-  /** Pixels a second this computer converted at the balanced quality; null before it converted. */
-  readonly convertSpeed: number | null;
   /** How long a picture put on the timeline lasts, seconds (1–600). */
   readonly pictureSeconds: number;
 }
@@ -44,7 +42,6 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
   linkAboveBytes: 1024 ** 3,
   sounds: 'each',
   quality: 'balanced',
-  convertSpeed: null,
   pictureSeconds: 5,
 });
 
@@ -52,7 +49,7 @@ export const DEFAULT_MEDIA_PREFS: Readonly<MediaPrefs> = Object.freeze({
 export function parseMediaPrefs(value: unknown): MediaPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  const { linkAboveBytes, sounds, quality, convertSpeed, pictureSeconds } = source;
+  const { linkAboveBytes, sounds, quality, pictureSeconds } = source;
   return {
     linkAboveBytes:
       typeof linkAboveBytes === 'number' &&
@@ -66,10 +63,6 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
     quality: CONVERT_QUALITIES.includes(quality as ConvertQuality)
       ? (quality as ConvertQuality)
       : DEFAULT_MEDIA_PREFS.quality,
-    convertSpeed:
-      typeof convertSpeed === 'number' && Number.isFinite(convertSpeed) && convertSpeed > 0
-        ? convertSpeed
-        : null,
     // Out of range it is taken at the nearest end, as the settings row does; not a number: the default.
     pictureSeconds:
       typeof pictureSeconds === 'number' && !Number.isNaN(pictureSeconds)
@@ -80,6 +73,6 @@ export function parseMediaPrefs(value: unknown): MediaPrefs {
 
 /** What the main process is told to judge a file with. */
 export function judgePrefsOf(prefs: MediaPrefs): MediaJudgePrefs {
-  const { linkAboveBytes, sounds, quality, convertSpeed } = prefs;
-  return { linkAboveBytes, sounds, quality, convertSpeed };
+  const { linkAboveBytes, sounds, quality } = prefs;
+  return { linkAboveBytes, sounds, quality };
 }

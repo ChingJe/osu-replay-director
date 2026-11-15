@@ -43,7 +43,6 @@ export function readAsItIs(facts: MediaFacts, bytes: number): boolean {
       local: true,
       prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
       pageUnsupported: { video: false, sounds: [] },
-      convertPixelsPerSecond: null,
     }).outcome === 'ready'
   );
 }

@@ -49,8 +49,6 @@ export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
   readonly files: FileChooser;
   /** How media files are brought in now. */
   prefs(): MediaPrefs;
-  /** Keeps changed media prefs (how fast this computer converts). */
-  setPrefs(media: MediaPrefs): void;
   /** The player's settings now (the project's own media take their lengths and looks from them). */
   appPrefs(): Prefs;
   /** The settings' ffmpeg row. */
@@ -179,8 +177,6 @@ export class MediaTab {
           putInProject(this.config.state, asset, (message, kind) =>
             this.config.toast(message, kind),
           ),
-        convertSpeed: (speed) =>
-          this.config.setPrefs({ ...this.config.prefs(), convertSpeed: speed }),
       }).finally(() => {
         button.disabled = false;
       });

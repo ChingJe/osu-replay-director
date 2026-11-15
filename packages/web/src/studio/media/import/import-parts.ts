@@ -10,7 +10,6 @@ import { formatBytes } from '../../../messages.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import {
-  aboutTime,
   copyFits,
   effectiveStore,
   estimateOf,
@@ -298,8 +297,6 @@ export function verdictCard(
       el('div', { class: 'ip-estimate' }, [
         el('span', { text: 'Result' }),
         el('b', { text: conversion?.label ?? '' }),
-        el('span', { text: 'Time' }),
-        el('b', { text: estimate === null ? '' : `${aboutTime(estimate.seconds)} here` }),
         el('span', { text: 'New size' }),
         el('b', {}, [
           estimate === null ? '' : `about ${formatBytes(estimate.bytes)}`,

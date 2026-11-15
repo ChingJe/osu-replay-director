@@ -53,8 +53,6 @@ export interface DroppedFilesHost {
   toast(message: string, kind?: ToastKind): void;
   /** The settings' ffmpeg row. */
   openSettings(): void;
-  /** Keeps how fast this computer converted, for the next estimate. */
-  convertSpeed(pixelsPerSecond: number): void;
   /** Whether the studio is still open on this project (false once it was left). */
   alive(): boolean;
   /** Zooms the timeline to show the whole video. */
@@ -339,7 +337,6 @@ export async function handleDroppedFiles(
         if (host.alive())
           putInProject(host.state, asset, (message, kind) => host.toast(message, kind));
       },
-      convertSpeed: (speed: number) => host.convertSpeed(speed),
     };
     await startImports(
       addHost,

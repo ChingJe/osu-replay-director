@@ -35,7 +35,6 @@ const PREFS = {
   linkAboveBytes: 1024 ** 3,
   sounds: 'each',
   quality: 'balanced',
-  convertSpeed: null,
   pictureSeconds: 5,
 } as const;
 const SOUNDS = { tracks: [0], mix: false };
@@ -94,7 +93,6 @@ function setup() {
     playhead: () => now.playhead,
     toast: (message: string, kind?: string) => toasts.push([message, kind]),
     openSettings: vi.fn(),
-    convertSpeed: vi.fn(),
     alive: () => now.alive,
     fit: vi.fn(),
     openLibrary: vi.fn(),

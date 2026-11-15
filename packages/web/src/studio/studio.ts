@@ -402,8 +402,6 @@ export class Studio {
         playhead: () => this.playhead.time,
         toast: (message, kind) => config.toast(message, kind),
         openSettings: () => config.openSettings('video'),
-        convertSpeed: (speed) =>
-          config.setMediaPrefs({ ...config.prefs().media, convertSpeed: speed }),
         alive: () => !this.lifetime.signal.aborted,
         fit: () => this.timeline.zoom('fit'),
         openLibrary: (tokens) => config.showInLibrary(tokens),

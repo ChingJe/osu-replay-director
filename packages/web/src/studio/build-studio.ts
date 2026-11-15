@@ -305,7 +305,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     projectId: () => config.file.id(),
     media: {
       prefs: () => config.prefs().media,
-      setPrefs: (media) => config.setMediaPrefs(media),
       openSettings: (page) => config.openSettings(page),
     },
     layoutPresets: config.layoutPresets,

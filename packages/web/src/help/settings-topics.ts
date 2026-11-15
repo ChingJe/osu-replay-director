@@ -65,7 +65,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Conversion quality',
     [
       'A file the app cannot read as it is (an iPhone movie in HEVC or HDR, ProRes, an AVI, a photo in HEIC, a sound file longer than an hour) is converted once, when you add it, with your ffmpeg, into H.264 video, AAC sound or a PNG picture. The original is never changed.',
-      'Efficient is quicker and makes smaller files, Balanced is the default, High is slower and larger. The panel shows about how long it takes and how large the file will be. Quality changes the size of the file, not how the app reads it: the converted file is read the same on every computer.',
+      'Efficient is quicker and makes smaller files, Balanced is the default, High is slower and larger. The panel shows about how large the file will be. Quality changes the size of the file, not how the app reads it: the converted file is read the same on every computer.',
     ],
     [
       'convert',

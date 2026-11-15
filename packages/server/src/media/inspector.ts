@@ -33,7 +33,6 @@ export interface JudgeSettings {
   local: boolean;
   prefs: JudgeEnv['prefs'];
   pageUnsupported: JudgeEnv['pageUnsupported'];
-  convertPixelsPerSecond: number | null;
 }
 
 export interface MediaInspectorOptions {
@@ -177,7 +176,6 @@ export function createMediaInspector(options: MediaInspectorOptions): MediaInspe
         local: settings.local,
         prefs: settings.prefs,
         pageUnsupported: settings.pageUnsupported,
-        convertPixelsPerSecond: settings.convertPixelsPerSecond,
       });
       return { ...judgement, bytes };
     },

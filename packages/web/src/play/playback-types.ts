@@ -57,8 +57,6 @@ export interface PlaybackOptions {
   onSkinChange(skinId: string): void;
   /** The user sized the studio's panels (to remember it). */
   onStudioLayoutChange(layout: StudioLayoutPrefs): void;
-  /** The studio changed how media files are brought in (to remember it). */
-  onMediaPrefsChange(media: Prefs['media']): void;
   /**
    * A layout preset set the settings (the skin, the gameplay look, Auto's cursor, the export
    * settings and volumes): to remember them. The playback loads again when what it shows changed.

@@ -29,17 +29,13 @@ function isSoundChoice(value: unknown): boolean {
 
 function isPrefs(value: unknown): boolean {
   return (
-    hasExactKeys(value, ['linkAboveBytes', 'sounds', 'quality', 'convertSpeed']) &&
+    hasExactKeys(value, ['linkAboveBytes', 'sounds', 'quality']) &&
     isIntegerIn(value.linkAboveBytes, 0, Number.MAX_SAFE_INTEGER) &&
     (value.sounds === 'each' ||
       value.sounds === 'first' ||
       value.sounds === 'mixed' ||
       value.sounds === 'none') &&
-    QUALITIES.includes(value.quality) &&
-    (value.convertSpeed === null ||
-      (typeof value.convertSpeed === 'number' &&
-        Number.isFinite(value.convertSpeed) &&
-        value.convertSpeed > 0))
+    QUALITIES.includes(value.quality)
   );
 }
 

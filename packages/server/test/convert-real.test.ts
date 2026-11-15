@@ -99,7 +99,6 @@ function readAsItIs(facts: MediaFacts): boolean {
       local: true,
       prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
       pageUnsupported: { video: false, sounds: [] },
-      convertPixelsPerSecond: null,
     }).outcome === 'ready'
   );
 }

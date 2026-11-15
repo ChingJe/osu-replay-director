@@ -25,8 +25,6 @@ export interface AddFilesHost {
   openSettings(): void;
   /** Puts the file the library now holds in the project's media list (one step). */
   addToProject(asset: AssetInfo): void;
-  /** Keeps how fast this computer converted, for the next estimate. */
-  convertSpeed(pixelsPerSecond: number): void;
 }
 
 async function ffmpegNow(): Promise<FfmpegInfo | null> {
@@ -59,7 +57,6 @@ function ended(
   const name = end.job.name;
   if (end.asset !== null) {
     rememberAsset(end.asset);
-    if (end.speed !== null) host.convertSpeed(end.speed);
     // A file that is placed is put in the project, and told of, by the placing.
     if (placing) return;
     host.addToProject(end.asset);

@@ -312,7 +312,7 @@ export type { RecordPage, VideoPage } from './media/index-file/pages.ts';
 export { fromBase64, toBase64 } from './media/index-file/base64.ts';
 export { isHdrVideo, judgeMedia } from './media/judge.ts';
 export type { JudgeEnv } from './media/judge.ts';
-export { BITS_PER_PIXEL, measuredPixelsPerSecond } from './media/estimate.ts';
+export { BITS_PER_PIXEL } from './media/estimate.ts';
 export { NO_FFMPEG_MEDIA } from './media/capabilities.ts';
 export type { FfmpegMediaSupport } from './media/capabilities.ts';
 export type { MediaFacts, Orientation, VideoFacts } from './media/facts.ts';

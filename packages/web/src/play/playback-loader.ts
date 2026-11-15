@@ -172,7 +172,6 @@ export async function loadPlayback(
         options.onVolumeChange(ctx.volume);
       },
       applyPrefs: (next) => ctx.applyPrefs(next, ctx.here),
-      setMediaPrefs: (media) => options.onMediaPrefsChange(media),
       openSettings: (page) => openSettings(page),
       layout: {
         prefs: loadPrefs().studio,

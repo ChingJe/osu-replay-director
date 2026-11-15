@@ -88,20 +88,11 @@ export function resultWord(inspection: MediaInspection): string {
   }
 }
 
-/** `about 1 min 8 s`, `about 2 s`, `about 1 h 5 min`: how long something takes, roughly. */
-export function aboutTime(seconds: number): string {
-  const total = Math.max(1, Math.round(seconds));
-  if (total < 60) return `about ${total} s`;
-  const minutes = Math.floor(total / 60);
-  if (minutes < 60) return `about ${minutes} min ${total % 60} s`;
-  return `about ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-}
-
-/** The time and size converting the file with `choice` takes, from the estimates; null for a file that is not converted. */
+/** The size converting the file with `choice` makes, from the estimates; null for a file that is not converted. */
 export function estimateOf(
   inspection: MediaInspection,
   choice: ImportChoice,
-): { seconds: number; bytes: number } | null {
+): { bytes: number } | null {
   return inspection.conversion?.estimates[choice.quality][choice.size] ?? null;
 }
 
@@ -164,7 +155,7 @@ export function importItems(
   return items;
 }
 
-/** The bottom line of the panel of several files: how many are ready, to convert (and for how long) and not media. */
+/** The bottom line of the panel of several files: how many are ready, to convert and not media. */
 export function summaryOf(
   inspections: readonly MediaInspection[],
   choices: ReadonlyMap<string, ImportChoice>,
@@ -173,21 +164,17 @@ export function summaryOf(
   let convert = 0;
   let blocked = 0;
   let library = 0;
-  let seconds = 0;
   for (const inspection of inspections) {
     const choice = choices.get(inspection.token);
     if (isLibraryFile(inspection)) library++;
     else if (inspection.outcome === 'ready') ready++;
     else if (inspection.outcome === 'convert' && choice !== undefined) {
       convert++;
-      seconds += estimateOf(inspection, choice)?.seconds ?? 0;
     } else blocked++;
   }
   const parts: string[] = [];
   if (ready > 0) parts.push(`${ready} ready`);
-  if (convert > 0) {
-    parts.push(`${convert} to convert (${aboutTime(seconds)} in all)`);
-  }
+  if (convert > 0) parts.push(`${convert} to convert`);
   if (blocked > 0) parts.push(`${blocked} cannot be imported`);
   if (library > 0) parts.push(`${library} not media`);
   return parts.join(' · ');

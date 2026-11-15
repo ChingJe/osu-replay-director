@@ -76,7 +76,7 @@ export interface MediaInspection {
     /** What conversion also does: applies the rotation, makes the frame rate constant. */
     readonly also: readonly string[];
     readonly estimates: Readonly<
-      Record<ConvertQuality, Readonly<Record<'full' | 'half', { seconds: number; bytes: number }>>>
+      Record<ConvertQuality, Readonly<Record<'full' | 'half', { bytes: number }>>>
     >;
   } | null;
   /** Whether the file can be linked instead of copied (it is read as it is, is a local file and is not being written). */

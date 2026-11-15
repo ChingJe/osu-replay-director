@@ -49,7 +49,6 @@ export interface StudioHost {
   setListenVolume(percent: number): void;
   /** Applies settings a layout preset gives; the playback loads again when the look changed. */
   applyPrefs(next: Prefs): void;
-  setMediaPrefs(media: Prefs['media']): void;
   openSettings(page: 'video'): void;
   /** The user's layout presets. */
   readonly layoutPresets: LayoutPresetLibrary;
@@ -180,7 +179,6 @@ export function mountStudio(host: StudioHost): Studio {
     prefs: () => host.prefs(),
     setListenVolume: (percent) => host.setListenVolume(percent),
     applyPrefs: (next) => host.applyPrefs(next),
-    setMediaPrefs: (media) => host.setMediaPrefs(media),
     openSettings: (page) => host.openSettings(page),
     onToggle(open) {
       // Open, its button ("Player view") is in the top bar; closed, in the transport row,

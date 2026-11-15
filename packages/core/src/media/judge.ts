@@ -44,8 +44,6 @@ export interface JudgeEnv {
   };
   /** What the browser says it cannot decode, once asked: the video, and the sound tracks by index. */
   pageUnsupported: { readonly video: boolean; readonly sounds: readonly number[] };
-  /** How many pixels a second this computer converts at the balanced quality; null before it has been measured. */
-  convertPixelsPerSecond: number | null;
 }
 
 /** The H.264 profiles that are read: Baseline, Main, Extended and the High ones (their depth and chroma are judged apart). */
@@ -620,7 +618,7 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
       ? {
           label: labelFor(facts, hdr),
           also: video === null ? [] : alsoFor(video),
-          estimates: estimatesFor(facts, env.convertPixelsPerSecond),
+          estimates: estimatesFor(facts),
         }
       : null,
     linkable,

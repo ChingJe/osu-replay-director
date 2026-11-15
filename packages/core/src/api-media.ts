@@ -27,13 +27,11 @@ export interface ImportProgress {
 
 /**
  * How an import job ended: the file it added to the library, or why it did not (`CANCELLED` for
- * a job the user cancelled). `speed` is how many pixels a second this computer converted at the
- * balanced quality, when the job converted the file and ran long enough to tell (the page keeps it
- * for the next estimate); null otherwise.
+ * a job the user cancelled).
  */
 export type ImportDone =
-  | { jobId: string; asset: AssetInfo; error: null; speed: number | null }
-  | { jobId: string; asset: null; error: IpcError; speed: null };
+  | { jobId: string; asset: AssetInfo; error: null }
+  | { jobId: string; asset: null; error: IpcError };
 
 export interface MediaEvents {
   /** An import job moved on. */
@@ -51,15 +49,13 @@ export const MEDIA_IPC_EVENTS = [
 /**
  * What the main process needs of the user's settings to judge a file (the page keeps the settings
  * and sends them with the request): where the choice of copying or linking changes, the default
- * sound tracks and quality, and how fast this computer converted last time.
+ * sound tracks and quality.
  */
 export interface MediaJudgePrefs {
   /** Files larger than this many bytes are linked by default; 0 for never. */
   linkAboveBytes: number;
   sounds: 'each' | 'first' | 'mixed' | 'none';
   quality: ConvertQuality;
-  /** Pixels a second this computer converted at the balanced quality (`ImportDone.speed`); null before it did. */
-  convertSpeed: number | null;
 }
 
 /** One file of `media.import`: the token of the file the user chose, and what to do with it. */

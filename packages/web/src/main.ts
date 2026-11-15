@@ -283,10 +283,6 @@ function showPlayback(
       prefs = { ...prefs, studio };
       savePrefs(prefs);
     },
-    onMediaPrefsChange(media) {
-      prefs = { ...prefs, media };
-      savePrefs(prefs);
-    },
     onPrefsChange(next) {
       prefs = next;
       playerAuto = next.auto;

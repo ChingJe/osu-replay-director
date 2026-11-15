@@ -8,7 +8,7 @@
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
- *   studio's panel sizes, the preview's audio offset, how fast this computer converts media, the
+ *   studio's panel sizes, the preview's audio offset, the
  *   encoder (what the computer can encode) and the output folder.
  *
  * The two halves have the shape of the prefs, each with only its fields; reading puts them
@@ -53,14 +53,13 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     },
     shortcuts: prefs.shortcuts,
     keymap: prefs.keymap,
-    media: without(prefs.media, 'convertSpeed'),
+    media: prefs.media,
   };
   const machine: SettingsObject = {
     volume: prefs.volume,
     library: prefs.library,
     songSelect: prefs.songSelect,
     studio: prefs.studio,
-    media: { convertSpeed: prefs.media.convertSpeed },
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
       video: { encoder: exported.video.encoder },

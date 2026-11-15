@@ -124,7 +124,6 @@ export class MediaService {
         quality: prefs.quality,
       },
       pageUnsupported: { video: false, sounds: [] },
-      convertPixelsPerSecond: prefs.convertSpeed,
     });
     const library =
       found.facts.kind === 'unknown'

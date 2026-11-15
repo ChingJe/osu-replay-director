@@ -130,7 +130,6 @@ describe('dropped files', () => {
       linkAboveBytes: 0,
       sounds: 'each',
       quality: 'balanced',
-      convertSpeed: null,
     } as const;
     await bridge.dropMediaFiles([file('a.mov'), file('made-by-the-page')], prefs);
     expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'media.dropFiles', {

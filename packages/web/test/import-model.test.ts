@@ -1,7 +1,6 @@
 import type { MediaInspection } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import {
-  aboutTime,
   copyFits,
   effectiveStore,
   estimateOf,
@@ -16,11 +15,10 @@ import {
 } from '../src/studio/media/import/import-model.ts';
 import type { ImportChoice } from '../src/studio/media/import/import-model.ts';
 
-const NO_ESTIMATE = { seconds: 0, bytes: 0 };
 const ESTIMATES = {
   efficient: { full: { seconds: 40, bytes: 40e6 }, half: { seconds: 12, bytes: 10e6 } },
   balanced: { full: { seconds: 68, bytes: 62e6 }, half: { seconds: 20, bytes: 16e6 } },
-  high: { full: { seconds: 130, bytes: 110e6 }, half: { seconds: 40, bytes: 28e6 } },
+  high: { full: { seconds: 130, bytes: 110e6 }, half: { bytes: 28e6 } },
 };
 
 function inspection(over: Partial<MediaInspection> = {}): MediaInspection {
@@ -124,9 +122,6 @@ describe('what the panel says', () => {
     expect(
       resultWord(inspection({ kind: 'library', libraryKind: 'replay', outcome: 'refused' })),
     ).toBe('Library');
-    expect(aboutTime(0.2)).toBe('about 1 s');
-    expect(aboutTime(68)).toBe('about 1 min 8 s');
-    expect(aboutTime(3900)).toBe('about 1 h 5 min');
     expect(
       factLabel({ property: 'size', value: '', note: null, verdict: 'direct', reason: null }),
     ).toBe('Picture');
@@ -148,7 +143,6 @@ describe('what the panel says', () => {
     const choice: ImportChoice = { ...initialChoice(converting()), quality: 'high', size: 'half' };
     expect(estimateOf(converting(), choice)).toEqual({ seconds: 40, bytes: 28e6 });
     expect(estimateOf(inspection(), choice)).toBeNull();
-    void NO_ESTIMATE;
   });
 });
 
@@ -199,9 +193,9 @@ describe('what is imported', () => {
     ]);
   });
 
-  it('is summed up with the time the conversions take together', () => {
+  it('is summed up by how many are ready, to convert, blocked and not media', () => {
     expect(summaryOf(all, choices)).toBe(
-      '1 ready · 1 to convert (about 1 min 8 s in all) · 1 cannot be imported · 1 not media',
+      '1 ready · 1 to convert · 1 cannot be imported · 1 not media',
     );
     expect(summaryOf([ready], choices)).toBe('1 ready');
   });

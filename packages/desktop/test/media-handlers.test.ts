@@ -10,7 +10,6 @@ const PREFS = {
   linkAboveBytes: 1024 ** 3,
   sounds: 'each',
   quality: 'balanced',
-  convertSpeed: null,
 } as const;
 const KEY = `link-${'a'.repeat(32)}`;
 const TOKEN = 'b'.repeat(32);
@@ -183,14 +182,9 @@ describe('the checks of the media requests', () => {
       isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, quality: 'best' } }),
     ).toBe(false);
     expect(
-      isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, convertSpeed: -1 } }),
+      isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, convertSpeed: 4e6 } }),
     ).toBe(false);
-    expect(
-      isValidRequest('dialog.pickMedia', {
-        multiple: true,
-        prefs: { ...PREFS, convertSpeed: 4e6 },
-      }),
-    ).toBe(true);
+    expect(isValidRequest('dialog.pickMedia', { multiple: true, prefs: PREFS })).toBe(true);
     expect(isValidRequest('media.inspect', { tokens: [TOKEN], prefs: PREFS })).toBe(true);
     expect(isValidRequest('media.inspect', { tokens: ['/etc/passwd'], prefs: PREFS })).toBe(false);
     expect(isValidRequest('media.inspect', { tokens: Array(65).fill(TOKEN), prefs: PREFS })).toBe(

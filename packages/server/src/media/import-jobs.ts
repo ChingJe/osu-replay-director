@@ -16,7 +16,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ASSET_TYPES, judgeMedia, measuredPixelsPerSecond } from '@ord/core';
+import { ASSET_TYPES, judgeMedia } from '@ord/core';
 import type {
   AssetInfo,
   ConvertQuality,
@@ -147,10 +147,8 @@ export class ImportJobs {
     this.#jobs.set(id, job);
     this.#report(id, 'queued', null, null);
     job.finished = this.#run(job, request).then(
-      (result) =>
-        this.#end(job, { jobId: id, asset: result.asset, error: null, speed: result.speed }),
-      (error: unknown) =>
-        this.#end(job, { jobId: id, asset: null, error: toIpcError(error), speed: null }),
+      (asset) => this.#end(job, { jobId: id, asset, error: null }),
+      (error: unknown) => this.#end(job, { jobId: id, asset: null, error: toIpcError(error) }),
     );
     return id;
   }
@@ -203,15 +201,12 @@ export class ImportJobs {
     };
   }
 
-  async #run(
-    job: Job,
-    request: ImportRequest,
-  ): Promise<{ asset: AssetInfo; speed: number | null }> {
+  async #run(job: Job, request: ImportRequest): Promise<AssetInfo> {
     if (this.#closed) throw new OrdError('CANCELLED', 'The application is closing.');
     const { signal } = job.controller;
     // Reading the file's structure, and what takes the disk of the choices that are not a conversion.
     const planned = await this.#disk.run(() => this.#plan(job, request), signal);
-    if (planned.convert === null) return { asset: planned.asset, speed: null };
+    if (planned.convert === null) return planned.asset;
     return this.#convert(job, request, planned.convert);
   }
 
@@ -248,7 +243,6 @@ export class ImportJobs {
       local: !isNetworkPath(request.file),
       prefs: { linkAboveBytes: 0, sounds: 'each', quality: request.quality },
       pageUnsupported: { video: false, sounds: [] },
-      convertPixelsPerSecond: null,
     });
     if (judgement.outcome === 'refused') {
       throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
@@ -354,7 +348,7 @@ export class ImportJobs {
     job: Job,
     request: ImportRequest,
     work: { facts: MediaFacts; info: FfmpegInfo; bytes: number; label: string },
-  ): Promise<{ asset: AssetInfo; speed: number | null }> {
+  ): Promise<AssetInfo> {
     const { signal } = job.controller;
     const { facts, info } = work;
     const { assets } = this.#options;
@@ -365,7 +359,7 @@ export class ImportJobs {
     const before = await assets.links.convertedFrom(source);
     if (before !== null) {
       const kept = await assets.info(before).catch(() => null);
-      if (kept !== null) return { asset: kept, speed: null };
+      if (kept !== null) return kept;
     }
     if (!info.found || info.path === null) {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage('noFfmpeg'));
@@ -395,10 +389,7 @@ export class ImportJobs {
     };
     const args = convertArguments(converting);
     const executable = this.#options.runner?.executable ?? info.path;
-    // The time it takes counts from when the conversion starts, not from when it was asked for (it may wait for another).
-    let started = Date.now();
     await this.#processor.run(async () => {
-      started = Date.now();
       const report = this.#stageReporter(job.id, 'converting');
       await runConversion({
         executable,
@@ -413,7 +404,6 @@ export class ImportJobs {
         progress: report,
       });
     }, signal);
-    const elapsed = Date.now() - started;
     const added = await this.#disk.run(
       () =>
         assets.addConverted(output, convertedName(request.file, kind), ASSET_TYPES, {
@@ -429,10 +419,7 @@ export class ImportJobs {
       source,
     });
     const asset = await assets.info(added.sha256);
-    return {
-      asset,
-      speed: measuredPixelsPerSecond(facts, request.quality, request.size === 'half', elapsed),
-    };
+    return asset;
   }
 }
 

@@ -380,7 +380,6 @@ describe('what the page is told before importing', () => {
       linkAboveBytes: 1000,
       sounds: 'each',
       quality: 'balanced',
-      convertSpeed: null,
     } as const;
     const file = await original('clip.mp4');
     const before = await service.inspect(file, 'a'.repeat(32), prefs);

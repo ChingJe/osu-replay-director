@@ -39,8 +39,6 @@ export interface ImportEnd {
   readonly job: ImportJob;
   readonly asset: AssetInfo | null;
   readonly error: IpcError | null;
-  /** How fast this computer converted, pixels a second at the balanced quality, when the job told. */
-  readonly speed: number | null;
 }
 
 const jobs = new Map<string, ImportJob>();
@@ -83,7 +81,7 @@ function finish(done: ImportDone): void {
   }
   jobs.delete(done.jobId);
   waiting.delete(done.jobId);
-  callback({ job, asset: done.asset, error: done.error, speed: done.speed });
+  callback({ job, asset: done.asset, error: done.error });
   changed('list');
 }
 

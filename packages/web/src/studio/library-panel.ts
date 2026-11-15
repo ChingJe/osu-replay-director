@@ -51,10 +51,9 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   readonly files: FileChooser;
   /** The id of the project's file; null while it is a draft with none. */
   projectId(): string | null;
-  /** How media files are brought in, and where the studio keeps what it learns of this computer. */
+  /** How media files are brought in. */
   readonly media: {
     prefs(): MediaPrefs;
-    setPrefs(media: MediaPrefs): void;
     openSettings(page: 'video'): void;
   };
 }

@@ -73,7 +73,6 @@ function problemOf(facts: MediaFacts, bytes: number): string | null {
     local: true,
     prefs: { linkAboveBytes: 0, sounds: 'each', quality: 'balanced' },
     pageUnsupported: { video: false, sounds: [] },
-    convertPixelsPerSecond: null,
   });
   if (judgement.outcome === 'refused') return judgement.refusal ?? 'The file cannot be used.';
   // Everything the file holds must be read as it is, a sound track too: what has to be converted
