@@ -10,7 +10,7 @@
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
-import { chooseHit, hitsAt } from './monitor-pick.ts';
+import { chooseHit, grabbedHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
 import { moveClips, scaleClips } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
@@ -64,6 +64,8 @@ export class MonitorInput {
     altKey: boolean;
     ctrlKey: boolean;
     metaKey: boolean;
+    /** What of the selection's own drawing it is on: its handles and shared box take the press. */
+    over: 'handle' | 'multi' | null;
   } | null = null;
   private readonly lifetime = new AbortController();
 
@@ -213,10 +215,10 @@ export class MonitorInput {
   }
 
   /**
-   * A press on the picture. On what is selected (its shape, not its box) it drags the selection,
-   * and a click that moves nothing goes a layer deeper on the same spot; elsewhere it selects the
-   * front-most clip under the pointer and starts to drag that one. Ctrl toggles a clip and Alt
-   * picks the layer beneath the selected one, at once.
+   * A press on the picture grabs the clip the hover outlines (`grabbedHit`): the front-most one
+   * under the pointer, whatever is selected. A clip already selected is dragged as it is and a
+   * click that moves nothing goes a layer deeper on the same spot; any other is selected and
+   * dragged. Ctrl toggles a clip and Alt picks the layer beneath the selected one, at once.
    */
   private pick(event: PointerEvent, from: Point): void {
     const { state } = this.config;
@@ -224,18 +226,7 @@ export class MonitorInput {
     const hits = this.hits(from);
     const click = { x: event.clientX, y: event.clientY, alt: event.altKey, ctrl };
     const selected = state.selected.clips;
-    const onSelected =
-      !ctrl &&
-      !event.altKey &&
-      selected.length === 1 &&
-      hits.some((hit) => hit.clipId === selected[0]);
-    if (onSelected) {
-      const at = this.config.playhead();
-      const session = moveClips(this.config.targets(), selected, at, from);
-      this.begin(event, session, () => this.pickByClick(click, from));
-      return;
-    }
-    const index = chooseHit(hits, click, selected, this.last);
+    const index = grabbedHit(hits, click, selected, this.last);
     if (index < 0) {
       this.last = null;
       // A click on nothing clears; a Ctrl+click on nothing keeps what is selected.
@@ -246,6 +237,15 @@ export class MonitorInput {
     if (ctrl) {
       this.last = null;
       this.toggle(hit.clipId);
+      return;
+    }
+    const again = selected.length === 1 && selected[0] === hit.clipId && !event.altKey;
+    if (again) {
+      // The clip grabbed is the one selected: it is dragged, and a click that moves nothing goes
+      // a layer deeper on the same spot.
+      const at = this.config.playhead();
+      const session = moveClips(this.config.targets(), selected, at, from);
+      this.begin(event, session, () => this.pickByClick(click, from));
       return;
     }
     this.remember(click, hits, index);
@@ -323,7 +323,13 @@ export class MonitorInput {
 
   private hoverAt(event: PointerEvent): void {
     const { clientX, clientY, altKey, ctrlKey, metaKey } = event;
-    this.hovered = { clientX, clientY, altKey, ctrlKey, metaKey };
+    const node = event.target as HTMLElement;
+    const over = node.closest('[data-handle]')
+      ? 'handle'
+      : node.closest('[data-box="multi"]')
+        ? 'multi'
+        : null;
+    this.hovered = { clientX, clientY, altKey, ctrlKey, metaKey, over };
     this.refreshHover();
   }
 
@@ -339,14 +345,21 @@ export class MonitorInput {
       this.hoverFrame = 0;
       const pointer = this.hovered;
       if (pointer === null || this.press !== null || this.config.state.dragging) return;
-      const hits = this.hits(this.config.view.point(pointer));
       const click = {
         x: pointer.clientX,
         y: pointer.clientY,
         alt: pointer.altKey,
         ctrl: addsToSelection(pointer),
       };
-      const index = chooseHit(hits, click, this.config.state.selected.clips, this.last);
+      // A handle, and the shared box of several clips (which a press drags, unless Ctrl or Alt
+      // is held), are drawn already: no other clip is outlined over them.
+      const shared = pointer.over === 'multi' && !(click.ctrl || click.alt);
+      if (pointer.over === 'handle' || shared) {
+        this.config.view.showHover(null);
+        return;
+      }
+      const hits = this.hits(this.config.view.point(pointer));
+      const index = grabbedHit(hits, click, this.config.state.selected.clips, this.last);
       this.config.view.showHover(index < 0 ? null : (hits[index] ?? null));
     });
   }

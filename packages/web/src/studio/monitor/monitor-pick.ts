@@ -333,6 +333,27 @@ export function chooseHit(
   return 0;
 }
 
+/**
+ * Which of `hits` (front to back) a press grabs, and so what the pointer outlines before it: the
+ * one function both the hover and the press ask. The front-most, unless Alt picks the one beneath
+ * the clip selected, or the press is again on the spot the selected clip was picked from (see
+ * {@link chooseHit}), where it grabs that clip, so that it can be dragged; a click that then moves
+ * nothing goes deeper (`chooseHit`). What is selected does not matter otherwise: a large
+ * selected clip does not take the presses meant for those drawn over it. -1 when there is nothing.
+ */
+export function grabbedHit(
+  hits: readonly PickTarget[],
+  click: { x: number; y: number; alt: boolean; ctrl: boolean },
+  selected: readonly string[],
+  last: LastPick | null,
+): number {
+  if (hits.length === 0) return -1;
+  const next = chooseHit(hits, click, selected, last);
+  if (click.alt || click.ctrl || last === null || next === 0) return next;
+  // `chooseHit` went deeper: the press is on the spot of the last pick, on the clip it picked.
+  return last.index;
+}
+
 /** The clips of `ids` that are layers of the frame (an edit of the picture refuses the others), in `ids` order. */
 export function clipsOnPicture(targets: readonly PickTarget[], ids: readonly string[]): string[] {
   const here = new Set(targets.map((target) => target.clipId));
