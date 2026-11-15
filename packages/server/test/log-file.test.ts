@@ -1,7 +1,15 @@
 import { mkdir, readFile, readdir, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LogFile } from '../src/logging/log-file.ts';
+import * as nodeFs from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  LOG_HARD_LIMIT_FACTOR,
+  LogFile,
+  MAX_SUPPRESSED_REPEATS,
+  ROTATE_RETRY_MS,
+} from '../src/logging/log-file.ts';
+import type { LogFs } from '../src/logging/log-file.ts';
+import { createEntryLimit } from '../src/logging/entry-limit.ts';
 import { redact } from '../src/logging/redact.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -90,6 +98,171 @@ describe('the log file', () => {
     const log = new LogFile({ folder: path.join(root, 'file', '\0bad') });
     expect(() => log.write('error', 'nothing to write to')).not.toThrow();
     expect(() => log.prune()).not.toThrow();
+  });
+});
+
+describe('collapsing identical entries', () => {
+  const read = (): Promise<string> => readFile(path.join(folder, 'ord.log'), 'utf8');
+
+  it('writes an entry once and counts the identical ones after it, written when another comes', async () => {
+    const log = new LogFile({ folder });
+    for (let index = 0; index < 50; index++) log.write('error', 'The same failure.');
+    log.write('error', 'Another failure.');
+    const text = await read();
+    expect(text.match(/The same failure\./g)).toHaveLength(1);
+    expect(text).toContain('(the entry above repeated 49 more times)');
+    expect(text.indexOf('repeated 49')).toBeLessThan(text.indexOf('Another failure.'));
+  });
+
+  it('does not collapse entries that differ in level or text, or ones with something between', async () => {
+    const log = new LogFile({ folder });
+    log.write('warn', 'a');
+    log.write('error', 'a');
+    log.write('error', 'b');
+    log.write('error', 'a');
+    expect((await read()).match(/ (?:WARN|ERROR) /g)).toHaveLength(4);
+    expect(await read()).not.toContain('repeated');
+  });
+
+  it('writes the count when asked to flush, and every so many repeats of a loop', async () => {
+    const log = new LogFile({ folder });
+    log.write('warn', 'loop');
+    log.write('warn', 'loop');
+    log.write('warn', 'loop');
+    log.flush();
+    expect(await read()).toContain('repeated 2 more times');
+    for (let index = 0; index < MAX_SUPPRESSED_REPEATS; index++) log.write('warn', 'loop');
+    expect(await read()).toContain(`repeated ${MAX_SUPPRESSED_REPEATS} more times`);
+  });
+
+  it('collapses entries that only differ before the secrets are taken out', async () => {
+    const log = new LogFile({ folder });
+    log.write('warn', 'x token=aaaaaaaa');
+    log.write('warn', 'x token=bbbbbbbb');
+    log.flush();
+    expect(await read()).toContain('repeated 1 more times');
+  });
+});
+
+describe('rotation that fails', () => {
+  /** A `fs` whose renames of `ord.log` (and, when set, removals) fail, as a locked file does on Windows. */
+  const lockedFs = (state: { locked: boolean; calls: string[] }): LogFs => ({
+    ...nodeFs,
+    renameSync: (from, to) => {
+      state.calls.push(`rename ${path.basename(String(from))}`);
+      if (state.locked) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      nodeFs.renameSync(from, to);
+    },
+    rmSync: (target, options) => {
+      state.calls.push(`rm ${path.basename(String(target))}`);
+      if (state.locked) throw Object.assign(new Error('busy'), { code: 'EPERM' });
+      nodeFs.rmSync(target, options);
+    },
+  });
+  const entry = (index: number): string => `entry ${index} ${'x'.repeat(40)}`;
+
+  it('still writes the entry whose rotation failed, and rotates when the file is free again', async () => {
+    let clock = 0;
+    const state = { locked: true, calls: [] as string[] };
+    const log = new LogFile({
+      folder,
+      maxFileBytes: 400,
+      maxFiles: 3,
+      now: () => clock,
+      fs: lockedFs(state),
+    });
+    for (let index = 0; index < 8; index++) log.write('warn', entry(index));
+    const names1 = await names();
+    expect(names1).toEqual(['ord.log']);
+    const text = await readFile(path.join(folder, 'ord.log'), 'utf8');
+    // The entry that met the failed rotation was written, not dropped.
+    expect(text).toContain('entry 7');
+    state.locked = false;
+    clock += ROTATE_RETRY_MS;
+    log.write('warn', entry(8));
+    expect(await names()).toEqual(['ord.1.log', 'ord.log']);
+    expect(await readFile(path.join(folder, 'ord.log'), 'utf8')).toContain('entry 8');
+    expect(await readFile(path.join(folder, 'ord.log'), 'utf8')).not.toContain('entry 7');
+  });
+
+  it('stops writing at the hard limit while the file cannot be rotated, and writes again after', async () => {
+    let clock = 0;
+    const state = { locked: true, calls: [] as string[] };
+    const max = 400;
+    const log = new LogFile({
+      folder,
+      maxFileBytes: max,
+      maxFiles: 3,
+      now: () => clock,
+      fs: lockedFs(state),
+    });
+    for (let index = 0; index < 200; index++) log.write('warn', entry(index));
+    const size = (await stat(path.join(folder, 'ord.log'))).size;
+    expect(size).toBeLessThanOrEqual(max * LOG_HARD_LIMIT_FACTOR);
+    expect(size).toBeGreaterThan(max);
+    state.locked = false;
+    clock += ROTATE_RETRY_MS;
+    log.write('warn', 'after the lock');
+    expect(await readFile(path.join(folder, 'ord.log'), 'utf8')).toContain('after the lock');
+    expect((await stat(path.join(folder, 'ord.log'))).size).toBeLessThan(max);
+  });
+
+  it('does not try the rotation again before the pause is over', () => {
+    let clock = 0;
+    const state = { locked: true, calls: [] as string[] };
+    const log = new LogFile({
+      folder,
+      maxFileBytes: 200,
+      maxFiles: 3,
+      now: () => clock,
+      fs: lockedFs(state),
+    });
+    for (let index = 0; index < 4; index++) log.write('warn', entry(index));
+    const attempts = state.calls.length;
+    expect(attempts).toBeGreaterThan(0);
+    for (let index = 4; index < 7; index++) log.write('warn', entry(index));
+    expect(state.calls.length).toBe(attempts);
+    clock += ROTATE_RETRY_MS;
+    log.write('warn', entry(8));
+    expect(state.calls.length).toBeGreaterThan(attempts);
+  });
+
+  it('never throws, whichever step of the rotation fails', () => {
+    const failing: LogFs = {
+      ...nodeFs,
+      rmSync: () => {
+        throw new Error('rm');
+      },
+      renameSync: () => {
+        throw new Error('rename');
+      },
+    };
+    const log = new LogFile({ folder, maxFileBytes: 100, maxFiles: 2, fs: failing });
+    expect(() => {
+      for (let index = 0; index < 20; index++) log.write('warn', entry(index));
+    }).not.toThrow();
+  });
+});
+
+describe('the allowance of entries from a page', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('lets 20 entries a second through and tells once how many were dropped, even when nothing follows', () => {
+    vi.useFakeTimers();
+    const told: number[] = [];
+    const limit = createEntryLimit((count) => told.push(count));
+    let allowed = 0;
+    for (let index = 0; index < 500; index++) if (limit.allow()) allowed++;
+    expect(allowed).toBe(20);
+    expect(told).toEqual([]);
+    vi.advanceTimersByTime(1000);
+    expect(told).toEqual([480]);
+    // The next second has its own allowance.
+    expect(limit.allow()).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(told).toEqual([480]);
   });
 });
 
