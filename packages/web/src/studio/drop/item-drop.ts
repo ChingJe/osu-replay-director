@@ -31,6 +31,8 @@ type DryRun =
       readonly before: EditTimeline;
       readonly after: EditTimeline;
       readonly first: string | undefined;
+      /** Why the drop is not made as asked (the clip goes where the rules put it); null when it is. */
+      readonly note: string | null;
     }
   | { readonly reason: string }
   /** Not known yet: the file is still being read. */
@@ -63,7 +65,7 @@ function dryRun(
       state.editContext(),
     );
     return result.ok
-      ? { before: base.timeline, after: result.timeline, first: result.select?.[0] }
+      ? { before: base.timeline, after: result.timeline, first: result.select?.[0], note: null }
       : { reason: result.reason };
   }
   if (item.kind === 'file') {
@@ -72,12 +74,12 @@ function dryRun(
     const plan = planFiles(state, drag.looked, fileOptionsOf(options));
     return typeof plan === 'string'
       ? { reason: plan }
-      : { before: base.timeline, after: plan.timeline, first: plan.selected[0] };
+      : { before: base.timeline, after: plan.timeline, first: plan.selected[0], note: null };
   }
   const plan = planElement(state, item, options);
   return typeof plan === 'string'
     ? { reason: plan }
-    : { before: base.timeline, after: plan.timeline, first: undefined };
+    : { before: base.timeline, after: plan.timeline, first: undefined, note: plan.note };
 }
 
 /** What the mark over the timeline shows for a drag of an item at `at` on `pointed`. */
@@ -108,10 +110,11 @@ export function previewItemOnTimeline(
     return { preview, sketch: true };
   }
   if ('reason' in run) return { preview: { ok: false, text: run.reason }, sketch: false };
-  return {
-    preview: previewPlacing(state, run.before, run.after, run.first, pointed, at, 1),
-    sketch: false,
-  };
+  const placed = previewPlacing(state, run.before, run.after, run.first, pointed, at, 1);
+  // The ghost is already where the clip really goes; the label says why that is not the pointed place.
+  const preview =
+    placed.ok && run.note !== null ? { ...placed, text: `${placed.text} · ${run.note}` } : placed;
+  return { preview, sketch: false };
 }
 
 /** What the mark over the monitor shows for a drag of an item. */

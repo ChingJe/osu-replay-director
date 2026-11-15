@@ -103,7 +103,7 @@ async function ghostAndDrop(
   at: number,
 ) {
   const looked = item.kind === 'file' ? await lookAtFiles(state, [item.sha256], 5000) : null;
-  const shown = previewItemOnTimeline(state, CONTEXT, { item, looked }, pointed, at);
+  const shown = previewItemOnTimeline(state, CONTEXT, { id: 'drag', item, looked }, pointed, at);
   const before = structuredClone(state.committed.timeline);
   const problems: string[] = [];
   await addAndReport(state, item, { ...CONTEXT, drop: { track: pointed, at } }, (p) =>
@@ -181,14 +181,14 @@ describe('the ghost of a dragged item is the clip the drop makes', () => {
     previewItemOnTimeline(
       state,
       CONTEXT,
-      { item: { kind: 'custom', type: 'text' }, looked: null },
+      { id: 'drag', item: { kind: 'custom', type: 'text' }, looked: null },
       null,
       5000,
     );
     previewItemOnTimeline(
       state,
       CONTEXT,
-      { item: { kind: 'project', item: 'results' }, looked: null },
+      { id: 'drag', item: { kind: 'project', item: 'results' }, looked: null },
       null,
       5000,
     );
@@ -201,7 +201,7 @@ describe('the ghost of a dragged item is the clip the drop makes', () => {
     const shown = previewItemOnTimeline(
       state,
       CONTEXT,
-      { item: { kind: 'file', sha256: VIDEO }, looked: null },
+      { id: 'drag', item: { kind: 'file', sha256: VIDEO }, looked: null },
       null,
       0,
     );
@@ -218,7 +218,7 @@ describe('an item dragged over the monitor', () => {
       { kind: 'file', sha256: SOUND },
       { kind: 'project', item: 'songStart' },
     ] as const) {
-      const shown = previewItemOnMonitor(state, CONTEXT, { item, looked: null }, point);
+      const shown = previewItemOnMonitor(state, CONTEXT, { id: 'drag', item, looked: null }, point);
       expect(shown).toMatchObject({ denied: true, text: 'Sound cannot be shown on screen' });
     }
   });
@@ -229,7 +229,7 @@ describe('an item dragged over the monitor', () => {
     const picture = previewItemOnMonitor(
       state,
       CONTEXT,
-      { item: { kind: 'file', sha256: PICTURE }, looked },
+      { id: 'drag', item: { kind: 'file', sha256: PICTURE }, looked },
       point,
     );
     expect(picture).toMatchObject({
@@ -239,7 +239,7 @@ describe('an item dragged over the monitor', () => {
     const card = previewItemOnMonitor(
       state,
       CONTEXT,
-      { item: { kind: 'project', item: 'results' }, looked: null },
+      { id: 'drag', item: { kind: 'project', item: 'results' }, looked: null },
       point,
     );
     expect(card.denied).toBe(false);
