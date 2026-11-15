@@ -175,6 +175,8 @@ describe('the keyframe rows of a clip', () => {
 
   it('drags a handle of the curve as one step, and types the four numbers', async () => {
     const handle = page.locator('[data-curve-handle="0"]');
+    // The editor is in the scrolling panel: its lower part may be out of view, and the mouse does not scroll.
+    await handle.scrollIntoViewIfNeeded();
     const box = (await handle.boundingBox())!;
     const plot = (await page.locator('[data-curve="plot"]').boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
