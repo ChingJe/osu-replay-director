@@ -40,23 +40,29 @@ export function soundsOfVideo(
   );
 }
 
+/** Whether `clip` is the sound of a picture of its own element (so the video's Loop covers it). */
+export function isLinkedVideoSound(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<MediaAudioClip>,
+): boolean {
+  return (
+    clip.source.kind === 'element' &&
+    soundsOfVideo(timeline, clip.source.elementId).some((entry) => entry.id === clip.id)
+  );
+}
+
 /**
  * The layout and time line with Loop of video element `elementId` set to `loop`: the element's
- * option, and the loop of the sound clips in `sounds` (ids; every linked sound of the element when
- * absent).
+ * option, and the loop of every sound linked to a picture of that element, so that picture and
+ * sound never disagree.
  */
 export function withVideoLoop(
   project: Pick<StudioProject, 'layout' | 'timeline'>,
   elementId: string,
   loop: boolean,
-  sounds?: ReadonlySet<string>,
 ): { layout: VideoLayout; timeline: EditTimeline } {
   const timeline = structuredClone(project.timeline);
-  const chosen = new Set(
-    soundsOfVideo(timeline, elementId)
-      .map((clip) => clip.id)
-      .filter((id) => sounds === undefined || sounds.has(id)),
-  );
+  const chosen = new Set(soundsOfVideo(timeline, elementId).map((clip) => clip.id));
   for (const track of timeline.audio) {
     for (const clip of track.clips) {
       if (clip.kind === 'media' && chosen.has(clip.id)) clip.loop = loop;
@@ -65,25 +71,25 @@ export function withVideoLoop(
   return { layout: setOption(project.layout, elementId, 'loop', loop), timeline };
 }
 
-/** Sets Loop of a video element and of its linked sounds as one step; `sounds` limits the sounds. */
-export function commitVideoLoop(
-  state: StudioState,
-  elementId: string,
-  loop: boolean,
-  sounds?: ReadonlySet<string>,
-): void {
+/**
+ * Sets Loop of a video element, its pictures' look and its linked sounds as one step. Nothing
+ * changes when a picture clip or a linked sound is on a locked track.
+ */
+export function commitVideoLoop(state: StudioState, elementId: string, loop: boolean): void {
   const element = state.layout.elements.find((entry) => entry.id === elementId);
   if (element === undefined) return;
-  const own = new Set(soundsOfVideo(state.timeline, elementId).map((clip) => clip.id));
-  const blocked = state.timeline.audio.some(
-    (track) =>
-      track.locked &&
-      track.clips.some((clip) => own.has(clip.id) && (sounds === undefined || sounds.has(clip.id))),
-  );
+  const { timeline } = state;
+  const sounds = new Set(soundsOfVideo(timeline, elementId).map((clip) => clip.id));
+  const blocked =
+    timeline.video.some(
+      (track) =>
+        track.locked &&
+        track.clips.some((clip) => clip.kind === 'element' && clip.elementId === elementId),
+    ) ||
+    timeline.audio.some((track) => track.locked && track.clips.some((clip) => sounds.has(clip.id)));
   if (blocked) {
-    state.say('A sound linked to this video is on a locked track: unlock it to change Loop.');
+    state.say('This video or a sound linked to it is on a locked track: unlock it to change Loop.');
     return;
   }
-  const next = withVideoLoop(state.project, elementId, loop, sounds);
-  state.commit(next, `Loop of ${elementName(element)}`);
+  state.commit(withVideoLoop(state.project, elementId, loop), `Loop of ${elementName(element)}`);
 }
