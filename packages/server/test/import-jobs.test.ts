@@ -86,7 +86,6 @@ describe('import jobs', () => {
       {
         jobId: id,
         error: null,
-        speed: null,
         asset: {
           sha256: sha256Hex(bytes),
           type: 'mp4',
@@ -173,7 +172,6 @@ describe('import jobs', () => {
       {
         jobId: id,
         asset: null,
-        speed: null,
         error: { code: 'CANCELLED', message: 'The import was cancelled.' },
       },
     ]);

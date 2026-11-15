@@ -56,7 +56,7 @@ describe('the import jobs the page follows', () => {
     // A job nobody started here is not listed.
     send('media.importProgress', progress({ jobId: 'other' }));
     expect(runningImports()).toHaveLength(1);
-    const done: ImportDone = { jobId: 'j1', asset: ASSET, error: null, speed: 3_000_000 };
+    const done: ImportDone = { jobId: 'j1', asset: ASSET, error: null };
     send('media.importDone', done);
     expect(runningImports()).toEqual([]);
     expect(ends).toEqual([
@@ -64,7 +64,6 @@ describe('the import jobs the page follows', () => {
         job: expect.objectContaining({ jobId: 'j1' }),
         asset: ASSET,
         error: null,
-        speed: 3_000_000,
       },
     ]);
     // The same end again is nobody's.
@@ -80,7 +79,6 @@ describe('the import jobs the page follows', () => {
       jobId: 'j1',
       asset: null,
       error: { code: 'CANCELLED', message: 'x' },
-      speed: null,
     });
     const ends: { error: { code: string } | null }[] = [];
     trackImport(JOB, (end) => ends.push(end));

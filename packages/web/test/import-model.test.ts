@@ -16,9 +16,9 @@ import {
 import type { ImportChoice } from '../src/studio/media/import/import-model.ts';
 
 const ESTIMATES = {
-  efficient: { full: { seconds: 40, bytes: 40e6 }, half: { seconds: 12, bytes: 10e6 } },
-  balanced: { full: { seconds: 68, bytes: 62e6 }, half: { seconds: 20, bytes: 16e6 } },
-  high: { full: { seconds: 130, bytes: 110e6 }, half: { bytes: 28e6 } },
+  efficient: { full: { bytes: 40e6 }, half: { bytes: 10e6 } },
+  balanced: { full: { bytes: 62e6 }, half: { bytes: 16e6 } },
+  high: { full: { bytes: 110e6 }, half: { bytes: 28e6 } },
 };
 
 function inspection(over: Partial<MediaInspection> = {}): MediaInspection {
@@ -141,7 +141,7 @@ describe('what the panel says', () => {
 
   it('takes the estimate for the quality and the size chosen', () => {
     const choice: ImportChoice = { ...initialChoice(converting()), quality: 'high', size: 'half' };
-    expect(estimateOf(converting(), choice)).toEqual({ seconds: 40, bytes: 28e6 });
+    expect(estimateOf(converting(), choice)).toEqual({ bytes: 28e6 });
     expect(estimateOf(inspection(), choice)).toBeNull();
   });
 });

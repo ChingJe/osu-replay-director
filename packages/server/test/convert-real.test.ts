@@ -233,32 +233,23 @@ describeWithFfmpeg('converting files with ffmpeg', () => {
     'with a program in place of ffmpeg',
     [LOCAL_FILES.mediaSampleManifest],
     () => {
-      /** A runner that takes `delayMs` and then "converts" by writing a ready file, noting each run in `log`. */
-      /** A program that copies a converted file after `delayMs`; with `onlyFirst`, only the first run is slow. */
-      async function fakeRunner(delayMs: number, onlyFirst = false) {
+      /** A program that copies a converted file after `delayMs` ("converting"), noting each run in `log`. */
+      async function fakeRunner(delayMs: number) {
         const script = path.join(root, 'fake-ffmpeg.mjs');
         const log = path.join(root, 'runs.log');
         await writeFile(
           script,
-          `import { appendFileSync, copyFileSync, existsSync, readFileSync } from 'node:fs';
-const [, , fixture, log, delay, onlyFirst, ...args] = process.argv;
-const before = existsSync(log) ? readFileSync(log, 'utf8').split('\\n').filter((line) => line === 'run').length : 0;
+          `import { appendFileSync, copyFileSync } from 'node:fs';
+const [, , fixture, log, delay, ...args] = process.argv;
 appendFileSync(log, 'run\\n');
-const wait = onlyFirst === '1' && before > 0 ? 0 : Number(delay);
-setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, wait);
+setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, Number(delay));
 `,
         );
         return {
           log,
           runner: {
             executable: process.execPath,
-            args: [
-              script,
-              path.join(SAMPLES, 'aac-48k.mp4'),
-              log,
-              String(delayMs),
-              onlyFirst ? '1' : '0',
-            ],
+            args: [script, path.join(SAMPLES, 'aac-48k.mp4'), log, String(delayMs)],
           },
         };
       }
@@ -282,23 +273,6 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, wait);
         });
         return { assets, jobs };
       }
-
-      it('does not count the wait for another conversion in how fast the computer converts', async () => {
-        // The first conversion takes 8 s, the second none of its own: a second that counted its
-        // wait would "take" 8 s and give a speed; its own work is too short to measure.
-        const { runner } = await fakeRunner(8000, true);
-        const { jobs } = await jobsWith(runner);
-        const file = path.join(SAMPLES, 'prores-pcm.mov');
-        const first = jobs.start({ file, ...CHOICES });
-        const second = jobs.start({ file, ...CHOICES, quality: 'high' });
-        await jobs.idle();
-        const ended = (id: string) => done.find((entry) => entry.jobId === id)!;
-        expect(ended(first).error).toBeNull();
-        expect(ended(second).error).toBeNull();
-        // Which of the two gets the processor first is not fixed: one speed is measured, one is not.
-        const speeds = [ended(first).speed, ended(second).speed];
-        expect(speeds.filter((speed) => speed !== null)).toHaveLength(1);
-      }, 60_000);
 
       it('does not convert the same file the same way again, and does when anything differs or the result is gone', async () => {
         const { runner, log } = await fakeRunner(0);

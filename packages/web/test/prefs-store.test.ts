@@ -36,7 +36,6 @@ describe('the two halves of the prefs', () => {
     expect(keys(machine)).toEqual([
       'export',
       'library',
-      'media',
       'playback',
       'songSelect',
       'studio',
