@@ -62,7 +62,7 @@ describe('sound files in the asset library', () => {
       lastUsedMs: expect.any(Number),
     });
     expect((await readdir(folder)).sort()).toEqual([`${sha256Hex(wav)}.wav`, 'names.json']);
-    expect(await assets.list()).toEqual([added]);
+    expect(await assets.list()).toEqual([{ ...added, lastUsedMs: expect.any(Number) }]);
   });
 
   it('decides the kind by the bytes, not the name', async () => {
