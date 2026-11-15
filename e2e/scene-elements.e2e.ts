@@ -746,25 +746,33 @@ describe('removing the unused files', () => {
     await page.click('#settings-button');
     await page.waitForSelector('.settings');
     await page.click('[data-category="library"]');
-    await page.waitForSelector('[data-setting="unused-files"] [data-unused-files="1"]');
-    expect(await page.textContent('[data-setting="unused-files"]')).toMatch(
-      /1 file unused · [\d.]+ (?:bytes|KB)/,
+    await page.waitForSelector(
+      '[data-setting="media-library"] [data-action="manage-media-library"]',
     );
     await shot('scene-elements-unused-files', ['.settings']);
+    // The unused files are removed from the library window, which lists exactly what goes.
+    await page.click('[data-action="manage-media-library"]');
+    await page.waitForSelector('dialog[data-dialog="media-library"][open] [data-library-file]');
+    await page.click('[data-library-unused]');
+    await page.waitForSelector('dialog[data-dialog="library-unused"][open]');
+    expect(await page.locator('[data-unused-list] li').allTextContents()).toEqual([
+      expect.stringContaining('Loose.png'),
+    ]);
     // Cancelled, nothing is removed.
-    await page.click('[data-action="remove-unused-files"]');
-    await page.waitForSelector('dialog[data-dialog="confirm-remove-unused"][open]');
-    await page.click('dialog[data-dialog="confirm-remove-unused"] [data-action="cancel"]');
-    await page.waitForSelector('dialog[data-dialog="confirm-remove-unused"]', {
-      state: 'detached',
-    });
+    await page.click('dialog[data-dialog="library-unused"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-unused"]', { state: 'detached' });
     // (The project also keeps the results' video.)
     expect(await invoke(page, 'assets.list', {})).toHaveLength(Object.keys(PICTURES).length + 1);
     // Confirmed, the unused one goes.
-    await page.click('[data-action="remove-unused-files"]');
-    await page.click('dialog[data-dialog="confirm-remove-unused"] [data-action="confirm"]');
-    await page.waitForSelector('[data-setting="unused-files"] [data-unused-files="0"]');
-    expect(await page.isDisabled('[data-action="remove-unused-files"]')).toBe(true);
+    await page.click('[data-library-unused]');
+    await page.click('dialog[data-dialog="library-unused"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="library-unused"]', { state: 'detached' });
+    await until(
+      () => invoke(page, 'assets.list', {}),
+      (list) => list.length === Object.keys(PICTURES).length,
+    );
+    await page.click('dialog[data-dialog="media-library"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="media-library"]', { state: 'detached' });
     const left = (await invoke(page, 'assets.list', {})).map((file) => file.name).sort();
     expect(left).toEqual(
       [...Object.keys(PICTURES), 'Colours.mp4'].filter((name) => name !== 'Loose.png').sort(),

@@ -14,6 +14,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { addFromLibrary } from './library-window.ts';
 import { closeOpenDialogs } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
@@ -61,10 +62,10 @@ const inAssets = async (): Promise<string[]> =>
 
 /** Puts the files `names` of the library in the project with the import dialog. */
 async function importFiles(...names: string[]): Promise<void> {
-  await page.click('[data-media-import]');
-  for (const name of names) await page.click(`[data-import="${sha(name)}"]`);
-  await page.click('dialog[data-dialog="media-import"] [data-action="confirm"]');
-  await page.waitForSelector('dialog[data-dialog="media-import"]', { state: 'detached' });
+  await addFromLibrary(
+    page,
+    names.map((name) => sha(name)),
+  );
   for (const name of names) await page.waitForSelector(row(name));
 }
 
@@ -276,7 +277,10 @@ describe('Delete file from library…', () => {
     // The project is as it was: only the file is gone.
     expect(await contents()).toBe(before);
     // The other project still names it.
-    const usage = await invoke(page, 'assets.usage', { sha256: [sha('shared.png')] });
+    const usage = await invoke(page, 'assets.usage', {
+      sha256: [sha('shared.png')],
+      places: false,
+    });
     expect(usage[0]!.projects.map((p) => p.name)).toContain('Other cut');
     expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).not.toContain('shared.png');
   });

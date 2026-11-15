@@ -1,0 +1,365 @@
+// End-to-end check of the media library window: opened from the studio's Media tab (with the
+// project) and from the settings (without one, so Add to project is off); every file listed with
+// who uses it; adding by double-click; a mixed selection acting only on the files it fits; the
+// confirmation of deleting a file that is in use, which names the projects and layout presets;
+// removing links; and removing the unused files, which lists exactly what goes. Linked originals
+// are real files of a temporary folder: their bytes and time are checked after every action.
+// Screenshots go to test-results/e2e (and to ORD_E2E_SHOTS_DIR when set).
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
+import path from 'node:path';
+import { newProjectId } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import {
+  TINY_PNG,
+  TINY_PNG_SHA256,
+  layoutPresetWithAsset,
+} from '../test-support/layout-presets.ts';
+import { solidPng } from '../test-support/images.ts';
+import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import {
+  LIBRARY,
+  closeLibrary,
+  libraryAction,
+  libraryFile,
+  openLibraryFromMedia,
+  selectFiles,
+} from './library-window.ts';
+import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
+import { savedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let trash: string;
+/** The key of each file of the test, by its name. */
+const keys = new Map<string, string>();
+/** Where the linked originals are, by name. */
+const originals = new Map<string, string>();
+
+const key = (name: string): string => keys.get(name)!;
+const status = (): Promise<string> => page.locator(`${LIBRARY} [data-library-status]`).innerText();
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page.locator(LIBRARY), `media-library-${name}`);
+
+/** The bytes and modification time of a linked original: what no action may change. */
+async function stateOf(name: string): Promise<{ bytes: string; mtimeMs: number }> {
+  const file = originals.get(name)!;
+  return { bytes: (await readFile(file)).toString('base64'), mtimeMs: (await stat(file)).mtimeMs };
+}
+const before = new Map<string, { bytes: string; mtimeMs: number }>();
+/** Every linked original is still there, byte for byte and with its time. */
+async function originalsIntact(): Promise<void> {
+  for (const name of originals.keys()) expect(await stateOf(name)).toEqual(before.get(name));
+}
+
+const inTrash = async (): Promise<string[]> =>
+  (await readdir(trash).catch(() => [])).map((name) => name.replace(/^\d+-/, ''));
+
+/** Puts a picture in the library (not in the project). */
+async function addPicture(name: string, colour: [number, number, number, number]): Promise<void> {
+  const file = path.join(launched.tempDir, name);
+  await writeFile(file, solidPng(48, 27, colour));
+  await answerImportDialog(launched.app, [file]);
+  keys.set(name, (await invoke(page, 'dialog.pickAsset', { types: ['png'] }))!.sha256);
+}
+
+/** Links the sample video as `name`, leaving the original where it is. */
+async function linkVideo(name: string): Promise<void> {
+  const file = path.join(launched.tempDir, 'captures', name);
+  await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'), file);
+  const then = new Date(Date.now() - 60_000);
+  await utimes(file, then, then);
+  originals.set(name, file);
+  before.set(name, await stateOf(name));
+  await openImportPanel(launched, [file]);
+  await page.locator(`${PANEL} [data-store="link"]`).check();
+  await confirmImportPanel(page);
+  const info = await until(
+    async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === name),
+    (found) => found !== undefined,
+    { timeoutMs: 20_000 },
+  );
+  keys.set(name, info!.sha256);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  trash = path.join(launched.tempDir, 'trash');
+  await mkdir(path.join(launched.tempDir, 'captures'), { recursive: true });
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.click('[data-tab="media"]');
+  await addPicture('spare.png', [10, 200, 10, 255]);
+  await addPicture('used.png', [40, 40, 200, 255]);
+  await addPicture('old.png', [200, 200, 40, 255]);
+  // The logo is the file a layout preset packs; another project names it and used.png too.
+  await writeFile(path.join(launched.tempDir, 'logo.png'), TINY_PNG);
+  await answerImportDialog(launched.app, [path.join(launched.tempDir, 'logo.png')]);
+  keys.set('logo.png', (await invoke(page, 'dialog.pickAsset', { types: ['png'] }))!.sha256);
+  expect(key('logo.png')).toBe(TINY_PNG_SHA256);
+  await invoke(page, 'layoutPresets.save', {
+    id: null,
+    layoutPreset: layoutPresetWithAsset(TINY_PNG, TINY_PNG_SHA256),
+  });
+  const here = await savedProject(page);
+  await invoke(page, 'projects.save', {
+    id: newProjectId(),
+    meta: {
+      ...here.meta,
+      name: 'Other cut',
+      plays: [{ kind: 'auto', md5: 'f'.repeat(32) }],
+      mediaCount: 2,
+    },
+    project: {
+      media: [
+        { sha256: key('used.png'), type: 'png', name: 'used.png' },
+        { sha256: key('logo.png'), type: 'png', name: 'logo.png' },
+      ],
+    },
+    create: true,
+  });
+  // Old enough not to count as just added (the unused files kept for the first minutes).
+  const long = new Date(Date.now() - 60 * 60 * 1000);
+  for (const name of ['old.png', 'spare.png']) {
+    const file = (await readdir(path.join(launched.dataDir, 'assets'))).find((entry) =>
+      entry.startsWith(key(name)),
+    )!;
+    await utimes(path.join(launched.dataDir, 'assets', file), long, long);
+  }
+}, 120_000);
+
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
+
+afterAll(async () => {
+  await launched?.close().catch(() => {});
+});
+
+describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManifest], () => {
+  it('lists every file with its kind, who uses it and what it takes', async () => {
+    await linkVideo('recording.mp4');
+    await linkVideo('second.mp4');
+    await openLibraryFromMedia(page);
+    for (const name of [
+      'spare.png',
+      'used.png',
+      'logo.png',
+      'old.png',
+      'recording.mp4',
+      'second.mp4',
+    ]) {
+      await page.waitForSelector(libraryFile(key(name)));
+    }
+    const text = async (name: string): Promise<string> =>
+      (await page.locator(libraryFile(key(name))).innerText()).replace(/\s+/g, ' ');
+    expect(await text('spare.png')).toContain('Unused');
+    expect(await text('used.png')).toContain('1 project');
+    expect(await text('logo.png')).toContain('1 project · 1 layout preset');
+    expect(await text('recording.mp4')).toContain('Video');
+    expect(await page.getAttribute(libraryFile(key('recording.mp4')), 'data-storage')).toBe(
+      'linked',
+    );
+    expect(await page.getAttribute(libraryFile(key('spare.png')), 'data-storage')).toBe('copied');
+    expect(await page.textContent(`${LIBRARY} [data-library-totals]`)).toMatch(/6 files · /);
+    await shot('list');
+    // Sorted by size, largest first; again, smallest first.
+    await page.click(`${LIBRARY} [data-library-sort="size"]`);
+    expect(await page.getAttribute(`${LIBRARY} [data-library-sort="size"]`, 'aria-sort')).toBe(
+      'descending',
+    );
+    await page.click(`${LIBRARY} [data-library-sort="size"]`);
+    expect(await page.getAttribute(`${LIBRARY} [data-library-sort="size"]`, 'aria-sort')).toBe(
+      'ascending',
+    );
+    // The kind filter and the search narrow the list.
+    await page.click(`${LIBRARY} [data-segmented="library-filter"] [data-value="video"]`);
+    expect(await page.locator(`${LIBRARY} [data-library-file]`).count()).toBe(2);
+    await page.click(`${LIBRARY} [data-segmented="library-filter"] [data-value="all"]`);
+    await page.fill(`${LIBRARY} [data-library-search]`, 'logo');
+    expect(await page.locator(`${LIBRARY} [data-library-file]`).count()).toBe(1);
+    await page.fill(`${LIBRARY} [data-library-search]`, '');
+    await originalsIntact();
+  });
+
+  it('adds a file to the project by double-click, copying nothing', async () => {
+    const files = (await invoke(page, 'assets.list', {})).length;
+    await page.dblclick(libraryFile(key('spare.png')));
+    await until(
+      async () =>
+        ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
+      (media) => media.includes('spare.png'),
+    );
+    expect(await status()).toContain('Added 1 file to the project');
+    expect((await invoke(page, 'assets.list', {})).length).toBe(files);
+    await originalsIntact();
+  });
+
+  it('acts on a mixed selection only on the files it fits and says how many it skipped', async () => {
+    await selectFiles(page, [key('recording.mp4'), key('old.png'), key('spare.png')]);
+    // Delete fits the two copies, not the link.
+    expect(await page.getAttribute(libraryAction('delete'), 'data-tip')).toBe(
+      'Applies to 2 of the 3 selected',
+    );
+    expect(await page.getAttribute(libraryAction('unlink'), 'data-tip')).toBe(
+      'Applies to 1 of the 3 selected',
+    );
+    // Copying a linked file into the library does not apply to the pictures.
+    expect(await page.getAttribute(libraryAction('copy'), 'aria-disabled')).toBe('false');
+    await shot('mixed-selection');
+    await page.click(libraryAction('delete'));
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
+    const items = await page.locator('dialog[data-dialog="library-remove"] h3').innerText();
+    expect(items).toBe('Delete 2 files from the library?');
+    // Cancelled: nothing moves.
+    await page.click('dialog[data-dialog="library-remove"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
+    expect(await inTrash()).toEqual([]);
+    expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).toContain('old.png');
+    await originalsIntact();
+  });
+
+  it('lists the projects and layout presets that use a file before deleting it', async () => {
+    await page.click(libraryFile(key('logo.png')));
+    await page.click(libraryAction('delete'));
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open] [data-users]');
+    const users = (
+      await page.locator('dialog[data-dialog="library-remove"] [data-user]').allInnerTexts()
+    ).join('\n');
+    expect(users).toContain('Other cut');
+    expect(users).toContain('Look with a logo');
+    expect(await page.locator('dialog[data-dialog="library-remove"] [data-warning]').count()).toBe(
+      1,
+    );
+    await saveShot(page, 'media-library-confirm-delete-used');
+    // Cancelled: the file stays.
+    await page.click('dialog[data-dialog="library-remove"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
+    expect(await inTrash()).toEqual([]);
+    // Confirmed: the file goes to the trash and leaves the list; the originals are untouched.
+    await page.click(libraryAction('delete'));
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+    await page.waitForSelector(libraryFile(key('logo.png')), { state: 'detached' });
+    expect(await inTrash()).toHaveLength(1);
+    expect(await status()).toContain('Deleted 1 file');
+    await originalsIntact();
+  });
+
+  it('shows an offline original, which cannot be added, and relinks it', async () => {
+    const file = originals.get('second.mp4')!;
+    const away = `${file}.away`;
+    await rename(file, away);
+    await until(
+      async () => {
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        return page.getAttribute(libraryFile(key('second.mp4')), 'data-offline');
+      },
+      (offline) => offline === 'true',
+      { timeoutMs: 20_000, intervalMs: 300 },
+    );
+    expect(
+      await page.locator(`${libraryFile(key('second.mp4'))} [data-library-relink]`).count(),
+    ).toBe(1);
+    await page.click(libraryFile(key('second.mp4')));
+    expect(await page.getAttribute(libraryAction('add'), 'aria-disabled')).toBe('true');
+    expect(await page.getAttribute(libraryAction('add'), 'data-tip')).toBe(
+      'Offline files cannot be added',
+    );
+    await shot('offline');
+    await rename(away, file);
+    await until(
+      async () => {
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        return page.getAttribute(libraryFile(key('second.mp4')), 'data-offline');
+      },
+      (offline) => offline === 'false',
+      { timeoutMs: 20_000, intervalMs: 300 },
+    );
+    await originalsIntact();
+  });
+
+  it('removes a link after asking, and the original stays on disk', async () => {
+    await page.click(libraryFile(key('second.mp4')));
+    await page.click(libraryAction('unlink'));
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
+    expect(await page.locator('dialog[data-dialog="library-remove"] h3').innerText()).toBe(
+      'Remove 1 link?',
+    );
+    expect(await page.locator('dialog[data-dialog="library-remove"]').innerText()).toContain(
+      'The original files stay where they are.',
+    );
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+    await page.waitForSelector(libraryFile(key('second.mp4')), { state: 'detached' });
+    expect(await status()).toContain('Removed 1 link');
+    // The original is still there, byte for byte.
+    expect(await stateOf('second.mp4')).toEqual(before.get('second.mp4'));
+    originals.delete('second.mp4');
+    await originalsIntact();
+  });
+
+  it('lists exactly the unused files before removing them, and removes only those', async () => {
+    await page.click(`${LIBRARY} [data-library-unused]`);
+    await page.waitForSelector('dialog[data-dialog="library-unused"][open]');
+    const listed = await page
+      .locator('dialog[data-dialog="library-unused"] [data-unused]')
+      .allInnerTexts();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toContain('old.png');
+    await saveShot(page, 'media-library-confirm-unused');
+    await page.click('dialog[data-dialog="library-unused"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-unused"]', { state: 'detached' });
+    expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).toContain('old.png');
+    // Confirmed: old.png goes, the linked file and the used ones stay.
+    await page.click(`${LIBRARY} [data-library-unused]`);
+    await page.click('dialog[data-dialog="library-unused"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="library-unused"]', { state: 'detached' });
+    await page.waitForSelector(libraryFile(key('old.png')), { state: 'detached' });
+    const left = (await invoke(page, 'assets.list', {})).map((a) => a.name).sort();
+    expect(left).toEqual(['recording.mp4', 'spare.png', 'used.png']);
+    expect(await status()).toContain('Removed 1 unused file');
+    await originalsIntact();
+    await closeLibrary(page);
+  });
+
+  it('opens from the settings with no project: Add to project is off', async () => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#settings-button');
+    await page.waitForSelector('.settings');
+    await page.click('[data-category="library"]');
+    await page.waitForSelector(
+      '[data-setting="media-library"] [data-action="manage-media-library"]',
+    );
+    expect(await page.locator('[data-action="remove-unused-files"]').count()).toBe(0);
+    await page.click('[data-action="manage-media-library"]');
+    await page.waitForSelector(`${LIBRARY}[open] [data-library-file]`);
+    await page.click(libraryFile(key('used.png')));
+    expect(await page.getAttribute(libraryAction('add'), 'aria-disabled')).toBe('true');
+    expect(await page.getAttribute(libraryAction('add'), 'data-tip')).toBe(
+      'Open a project to add files',
+    );
+    // Double-click does the same as Add to project, which is not available here.
+    await page.dblclick(libraryFile(key('used.png')));
+    expect(await status()).toBe('');
+    await shot('from-settings');
+    await closeLibrary(page);
+    await originalsIntact();
+  });
+});
