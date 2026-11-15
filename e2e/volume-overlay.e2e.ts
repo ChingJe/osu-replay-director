@@ -302,8 +302,8 @@ describe('the volume display in the settings', () => {
     expect(await selectedMeters()).toEqual(['music']);
     await page.keyboard.press('Alt+ArrowUp');
     expect(await page.inputValue('[data-setting-slider="volume-music"]')).toBe('45');
-    // Text about what the volumes are, and the keys.
-    expect(await page.textContent('#setting-volume-master')).toContain(
+    // What the volumes are is the hover tip of the row's name (a long description is not inline).
+    expect(await page.getAttribute('#setting-volume-master [data-tip]', 'data-tip')).toContain(
       'never change the exported video',
     );
     expect(await page.textContent('#setting-volume-keys')).toContain('Ctrl');
