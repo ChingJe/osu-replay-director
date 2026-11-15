@@ -17,8 +17,20 @@ export interface AssetUsageSources {
   unreadable(): Promise<readonly ReadonlySet<string>[]>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
-  /** Where in the project or layout preset `id` the file `sha256` is used (reads its file). */
-  places(kind: 'project' | 'layoutPreset', id: string, sha256: string): Promise<string[]>;
+  /**
+   * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
+   * file once for all of them).
+   */
+  places(
+    kind: 'project' | 'layoutPreset',
+    id: string,
+    hashes: readonly string[],
+  ): Promise<Map<string, string[]>>;
+  /**
+   * The other hashes whose use is a use of `key` too: the library's own copy of a linked file,
+   * which goes with the link. Absent: none.
+   */
+  alsoNamed?(key: string): Promise<readonly string[]>;
 }
 
 /**
@@ -43,38 +55,52 @@ export async function assetUsage(
       ...jobs.flat(),
     ]),
   ];
+  // The hashes a file is named by: its own, and the library's copy of a link.
+  const aliases = new Map<string, readonly string[]>();
+  for (const sha256 of files) {
+    aliases.set(sha256, [sha256, ...((await sources.alsoNamed?.(sha256)) ?? [])]);
+  }
+  const everyHash = [...new Set([...aliases.values()].flat())];
+  // Each project or layout preset is read once per call, whatever the number of files asked for.
+  const read = new Map<string, Promise<Map<string, string[]>>>();
   const placesOf = async <T extends { id: string }>(
     kind: 'project' | 'layoutPreset',
     users: T[],
     sha256: string,
-  ): Promise<(T & { places?: string[] })[]> =>
-    withPlaces
-      ? Promise.all(
-          users.map(async (user) => ({
-            ...user,
-            places: await sources.places(kind, user.id, sha256),
-          })),
-        )
-      : users;
+  ): Promise<(T & { places?: string[] })[]> => {
+    if (!withPlaces) return users;
+    return Promise.all(
+      users.map(async (user) => {
+        const id = `${kind}:${user.id}`;
+        if (!read.has(id)) read.set(id, sources.places(kind, user.id, everyHash));
+        const found = await read.get(id)!;
+        const places = aliases.get(sha256)!.flatMap((hash) => found.get(hash) ?? []);
+        return { ...user, places: [...new Set(places)] };
+      }),
+    );
+  };
+  const names = (sha256: string, hashes: ReadonlySet<string>): boolean =>
+    aliases.get(sha256)!.some((hash) => hashes.has(hash));
   return Promise.all(
     files.map(async (sha256) => ({
       sha256,
       projects: await placesOf(
         'project',
         projects
-          .filter((project) => project.hashes.has(sha256))
+          .filter((project) => names(sha256, project.hashes))
           .map(({ id, name, title }) => ({ id, name, title })),
         sha256,
       ),
       layoutPresets: await placesOf(
         'layoutPreset',
         layoutPresets
-          .filter((preset) => preset.hashes.has(sha256))
+          .filter((preset) => names(sha256, preset.hashes))
           .map(({ id, name }) => ({ id, name })),
         sha256,
       ),
-      queuedJobs: jobs.filter((hashes) => hashes.includes(sha256)).length,
-      unreadable: unreadable.filter((hashes) => hashes.has(sha256)).length,
+      queuedJobs: jobs.filter((hashes) => aliases.get(sha256)!.some((h) => hashes.includes(h)))
+        .length,
+      unreadable: unreadable.filter((hashes) => names(sha256, hashes)).length,
     })),
   );
 }

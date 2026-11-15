@@ -126,10 +126,15 @@ export class LayoutPresetService {
     return uses;
   }
 
-  /** Where in the layout preset `id` the file `sha256` is used, in words (none when it is gone). */
-  async placesOf(id: string, sha256: string): Promise<string[]> {
+  /**
+   * Where in the layout preset `id` each of the files `hashes` is used, in words (none when it is
+   * gone); the layout preset is read once for all of them.
+   */
+  async placesOf(id: string, hashes: readonly string[]): Promise<Map<string, string[]>> {
     const found = await this.#store.get(id).catch(() => null);
-    return found === null ? [] : usesOf(found.layoutPreset, sha256);
+    return new Map(
+      hashes.map((hash) => [hash, found === null ? [] : usesOf(found.layoutPreset, hash)]),
+    );
   }
 
   /** Saves `layoutPreset` under `id` (a new layout preset when null); every file it packs must be here. */

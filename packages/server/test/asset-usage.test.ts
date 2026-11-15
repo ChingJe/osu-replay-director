@@ -73,8 +73,8 @@ async function sources() {
       ...(await layoutPresets.unreadableUses()),
     ],
     queuedJobs: () => jobs,
-    places: (kind, id, hash) =>
-      kind === 'project' ? projects.placesOf(id, hash) : layoutPresets.placesOf(id, hash),
+    places: (kind, id, hashes) =>
+      kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
   };
   return { projects, layoutPresets, read };
 }
@@ -190,5 +190,64 @@ describe('assetUsage', () => {
     expect(usage!.unreadable).toBe(2);
     const [other] = await assetUsage(read, [OTHER]);
     expect(other!.unreadable).toBe(0);
+  });
+
+  it('reads each project and layout preset once for all the files asked for', async () => {
+    const { projects, layoutPresets, read } = await sources();
+    await projects.save('aaaaaaaaaaaa', { ...META, name: 'One' }, { media: [HASH, OTHER] }, true);
+    await projects.save('bbbbbbbbbbbb', { ...META, name: 'Two' }, { media: [OTHER] }, true);
+    await layoutPresets.save(null, layoutPresetWithAsset());
+    const asked: string[] = [];
+    const counting: AssetUsageSources = {
+      ...read,
+      places: (kind, id, hashes) => {
+        asked.push(`${kind}:${id}`);
+        return read.places(kind, id, hashes);
+      },
+    };
+    const usage = await assetUsage(counting, [HASH, OTHER], true);
+    expect(asked.filter((entry) => entry === 'project:aaaaaaaaaaaa')).toHaveLength(1);
+    expect(asked.filter((entry) => entry === 'project:bbbbbbbbbbbb')).toHaveLength(1);
+    expect(usage[0]!.projects.map((project) => project.places)).toEqual([['The project']]);
+    expect(usage[1]!.projects.map((project) => project.places)).toEqual([
+      ['The project'],
+      ['The project'],
+    ]);
+  });
+
+  it('counts a use of the library copy of a linked file as a use of the link', async () => {
+    const { projects, read } = await sources();
+    const key = `link-${'a'.repeat(32)}`;
+    await projects.save('aaaaaaaaaaaa', META, { media: [OTHER] }, true);
+    const withCopy: AssetUsageSources = {
+      ...read,
+      alsoNamed: async (asked) => (asked === key ? [OTHER] : []),
+    };
+    const [usage] = await assetUsage(withCopy, [key], true);
+    expect(usage!.projects).toEqual([
+      { id: 'aaaaaaaaaaaa', name: 'Cut', title: 'Song [Hard]', places: ['The project'] },
+    ]);
+    expect((await assetUsage(read, [key]))[0]!.projects).toEqual([]);
+  });
+});
+
+describe('placesOf', () => {
+  it('tells, for several files at once, where each is used in a project and a layout preset', async () => {
+    const { projects, layoutPresets } = await sources();
+    await projects.save(
+      'aaaaaaaaaaaa',
+      META,
+      { layout: { elements: [{ name: 'My logo', source: { sha256: HASH } }] }, media: [OTHER] },
+      true,
+    );
+    const places = await projects.placesOf('aaaaaaaaaaaa', [HASH, OTHER, 'f'.repeat(64)]);
+    expect(places.get(HASH)).toEqual(['My logo']);
+    expect(places.get(OTHER)).toEqual(['The project']);
+    expect(places.get('f'.repeat(64))).toEqual([]);
+    const stored = await layoutPresets.save(null, layoutPresetWithAsset());
+    const inPreset = await layoutPresets.placesOf(stored.id, [HASH, OTHER]);
+    expect(inPreset.get(HASH)!.length).toBeGreaterThan(0);
+    expect(inPreset.get(OTHER)).toEqual([]);
+    expect([...(await layoutPresets.placesOf('gone', [HASH])).entries()]).toEqual([[HASH, []]]);
   });
 });

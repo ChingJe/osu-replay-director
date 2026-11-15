@@ -118,10 +118,15 @@ export class ProjectService {
     return uses;
   }
 
-  /** Where in the project `id` the file `sha256` is used, in words (none when it cannot be read). */
-  async placesOf(id: string, sha256: string): Promise<string[]> {
+  /**
+   * Where in the project `id` each of the files `hashes` is used, in words (none when it cannot
+   * be read); the project's file is read once for all of them.
+   */
+  async placesOf(id: string, hashes: readonly string[]): Promise<Map<string, string[]>> {
     const stored = await this.#store.get(checkedId(id), true);
-    return stored.status === 'ok' ? usesOf(stored.project, sha256) : [];
+    return new Map(
+      hashes.map((hash) => [hash, stored.status === 'ok' ? usesOf(stored.project, hash) : []]),
+    );
   }
 
   /**

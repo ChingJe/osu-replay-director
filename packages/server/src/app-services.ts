@@ -8,7 +8,7 @@
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem } from '@ord/core';
+import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem, isLinkKey } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
@@ -458,8 +458,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
               .state()
               .items.filter((item) => !isFinishedItem(item))
               .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
-          places: (kind, id, hash) =>
-            kind === 'project' ? projects.placesOf(id, hash) : layoutPresets.placesOf(id, hash),
+          places: (kind, id, hashes) =>
+            kind === 'project'
+              ? projects.placesOf(id, hashes)
+              : layoutPresets.placesOf(id, hashes),
+          alsoNamed: async (key) => {
+            const own = isLinkKey(key) ? await assets.links.link(key) : null;
+            return own?.copy != null && own.copyShared !== true ? [own.copy] : [];
+          },
         },
         sha256,
         places,
