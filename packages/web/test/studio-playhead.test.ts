@@ -71,10 +71,13 @@ describe('the playhead and the preview', () => {
     preview.time = 12_345;
     playhead.follow();
     expect(playhead.time).toBe(12_345);
-    // Paused, it does not move the playhead.
+    // Stopped, it takes the place the preview stopped at, once, and then stays there.
     preview.playing = false;
     preview.time = 13_000;
     playhead.follow();
-    expect(playhead.time).toBe(12_345);
+    expect(playhead.time).toBe(13_000);
+    preview.time = 14_000;
+    playhead.follow();
+    expect(playhead.time).toBe(13_000);
   });
 });

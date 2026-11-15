@@ -102,6 +102,12 @@ export class StudioPlayhead {
   follow(): void {
     const preview = this.config.preview();
     if (preview === null || !preview.playing) {
+      // The preview stopped (paused, or at the end of the video): the playhead takes the place it
+      // stopped at, which is the frame the monitor shows.
+      if (preview !== null && this.wasPlaying) {
+        this.videoTime = preview.time;
+        this.config.setPlayhead(this.videoTime, 'play');
+      }
       this.wasPlaying = false;
       return;
     }
