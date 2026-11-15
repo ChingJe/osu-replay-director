@@ -619,6 +619,38 @@ describe('the preview transport', () => {
     expect(begun).toHaveLength(2);
   });
 
+  it('stops at the end when a seek to the very end is made inside a loop', async () => {
+    const { transport, sound, begun, frame } = setUp();
+    transport.setLoop({ in: 2000, out: 4000 });
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    begun.length = 0;
+    transport.seek(DURATION);
+    // No mixing is asked for, so none can leave the clock waiting for a sound that never begins.
+    expect(begun).toEqual([]);
+    expect(transport.playing).toBe(false);
+    expect(sound!.events.slice(-2)).toEqual(['discard', 'pause']);
+  });
+
+  it('holds an edit’s splice back while the move of the sound is unanswered', async () => {
+    const { transport, sound, begun, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    transport.seek(5000);
+    transport.edited();
+    await frame(REPLAN_MS + 20);
+    // The seek's mixing is on its way; a splice now would begin into the cleared stream.
+    expect(begun.map((entry) => entry.mode)).toEqual(['seek', 'seek']);
+    sound!.ms = 5000;
+    await frame(40);
+    expect(begun.at(-1)).toMatchObject({ mode: 'splice' });
+    expect(begun.at(-1)!.ms).toBeGreaterThanOrEqual(5000);
+  });
+
   it('follows a loop’s turn: the picture starts over where the sound went back to', async () => {
     const { transport, sound, picture, begun, frame } = setUp();
     const loop = { in: 2000, out: 4000 };

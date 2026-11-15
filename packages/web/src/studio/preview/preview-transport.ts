@@ -303,8 +303,9 @@ export class PreviewTransport {
    */
   private moveSound(): void {
     const duration = this.config.duration();
-    if (this.loop === null && this.position >= duration - 1e-6) {
-      // Moved to the very end: there is nothing to mix, the video is over.
+    if (this.position >= duration - 1e-6) {
+      // Moved to the very end, loop or not: there is nothing to mix, and a seek that no mixing
+      // answers would keep the clock waiting for a sound that never begins.
       this.isPlaying = false;
       this.replanAt = null;
       this.config.sound?.discard();
@@ -403,7 +404,11 @@ export class PreviewTransport {
         return;
       }
     }
-    if (this.replanAt !== null && now >= this.replanAt) {
+    // While a move of the sound is unanswered (its clock is null) the mixing of the move is on its
+    // way and a splice now would begin into the cleared stream, so the clock would jump ahead by
+    // the lead; the splice waits for the answer.
+    const unanswered = !this.soundLost && sound !== null && time === null;
+    if (this.replanAt !== null && now >= this.replanAt && !unanswered) {
       this.replanAt = null;
       const lead = Math.min(duration, this.lastClock + SPLICE_LEAD_MS);
       this.begin(lead, 'splice');
