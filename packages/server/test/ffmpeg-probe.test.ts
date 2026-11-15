@@ -233,13 +233,16 @@ describe('the judgement of a file the application cannot read', () => {
   });
 
   it('does not run ffmpeg for a file whose extension is not a media one, and keeps the wording', async () => {
+    let runs = 0;
     const never: RunProgram = async () => {
-      throw new Error('ffmpeg must not run');
+      runs++;
+      return { code: 1, stdout: '', stderr: READS };
     };
     for (const name of ['a.txt', 'a.PDF', 'a.zip', 'a.exe', 'a.osr', 'a.osz', 'a.osk', 'a.olz']) {
       const facts = await readableFacts(unknownFacts(), `/x/${name}`, found(), { run: never });
       expect(judge(facts).refusal).toBe(NOT_MEDIA);
     }
+    expect(runs).toBe(0);
     // The list is short and holds no media format.
     expect(NOT_MEDIA_EXTENSIONS.has('.mp4')).toBe(false);
     expect(NOT_MEDIA_EXTENSIONS.size).toBeLessThan(50);
