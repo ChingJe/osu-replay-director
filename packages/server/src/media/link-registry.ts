@@ -260,7 +260,15 @@ function parseRecords(text: string): Loaded {
   }
   if (!isRecord(parsed) || parsed.format !== FORMAT) throw new NotThisRegistry('damaged');
   // Another version's file is never read as if it were this one's; it is set aside, not converted.
-  if (parsed.version !== VERSION) throw new NotThisRegistry(`version-${String(parsed.version)}`);
+  if (parsed.version !== VERSION) {
+    // The version becomes part of a file name, so only a plain number is used; anything else is "damaged".
+    const { version } = parsed;
+    throw new NotThisRegistry(
+      typeof version === 'number' && Number.isSafeInteger(version) && version >= 0
+        ? `version-${version}`
+        : 'damaged',
+    );
+  }
   const loaded: Loaded = {
     data: { files: {}, links: {} },
     other: { files: {}, links: {} },
@@ -398,11 +406,12 @@ export class LinkRegistry {
 
   async #setAside(reason: string): Promise<void> {
     // When it cannot be set aside it is not written over either: what it holds may still be wanted.
-    await rename(this.#file(), `${this.#file()}.${reason}-${this.#now()}`).catch(
-      (error: unknown) => {
-        throw unusable('the old file cannot be set aside', error);
-      },
-    );
+    await rename(
+      this.#file(),
+      `${this.#file()}.${reason}-${this.#now()}-${randomBytes(3).toString('hex')}`,
+    ).catch((error: unknown) => {
+      throw unusable('the old file cannot be set aside', error);
+    });
     this.#cache = null;
   }
 

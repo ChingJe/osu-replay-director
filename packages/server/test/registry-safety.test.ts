@@ -1,7 +1,8 @@
 /**
- * The record of linked files must never be lost to a failed read: a file that cannot be read, or
- * stops the change instead of being written over as if it were empty; a file that is not JSON, or
- * is of another version, is read as empty and set aside by the next change; entries this version does not understand are kept.
+ * The record of linked files must never be lost to a failed read: a file that cannot be read
+ * stops the change instead of being written over as if it were empty. A file that is not JSON, or
+ * is of another version, is read as empty and set aside by the next change. Entries this version
+ * does not understand are kept.
  */
 
 import { chmod, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -106,6 +107,22 @@ describe('a registry that cannot be read', () => {
     const written = JSON.parse(await readFile(file, 'utf8')) as { version: number };
     expect(written.version).toBe(2);
     expect([...(await library().links.links()).keys()]).toEqual([added.key]);
+  });
+
+  it('sets a file whose version is not a plain number aside as damaged, inside the folder', async () => {
+    const file = path.join(folder, 'media.json');
+    const odd = JSON.stringify({
+      format: 'osu-replay-director/media',
+      version: '../x/y\\z:1',
+      files: {},
+      links: {},
+    });
+    await writeFile(file, odd);
+    const assets = library();
+    await assets.links.add(await original('a.mp4'), DETAILS);
+    const aside = (await readdir(folder)).filter((name) => name.startsWith('media.json.damaged-'));
+    expect(aside).toHaveLength(1);
+    expect(await readFile(path.join(folder, aside[0]!), 'utf8')).toBe(odd);
   });
 
   it('keeps a record whose sound choice is not of this shape as an entry it does not understand', async () => {
