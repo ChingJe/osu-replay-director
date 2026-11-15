@@ -15,9 +15,6 @@ import type { SettingsContext } from './settings-context.ts';
 /** What can take the focus in a row. */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
 
-/** The longest description a row shows under its name; a longer one is its name's hover tip. */
-const INLINE_DESCRIPTION_MAX = 100;
-
 export class SettingsPage {
   readonly search = el('input', {
     attrs: {
@@ -71,12 +68,10 @@ export class SettingsPage {
       helpButton(row.help),
     ]);
     const text = el('div', { class: 'setting__text' }, [label]);
-    if (row.description !== undefined && row.description.length > INLINE_DESCRIPTION_MAX) {
-      // A long explanation is a hover tip on the row's name (and the row's "?"), not a paragraph.
-      label.dataset.tip = row.description;
-    } else if (row.description) {
-      text.append(el('p', { class: 'setting__desc' }, this.#marked(row.description, words)));
-    }
+    // What a row does is the hover tip of its name; only a consequence to weigh stays on screen.
+    if (row.description) label.dataset.tip = row.description;
+    if (row.inline)
+      text.append(el('p', { class: 'setting__desc' }, this.#marked(row.inline, words)));
     return el(
       'div',
       {

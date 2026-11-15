@@ -426,7 +426,7 @@ describe('the settings screen', () => {
 
   it('shows ffmpeg not found, then found with its encoders', async () => {
     await openSettings('video');
-    expect(await page.textContent('[data-setting="encoder"] .setting__desc')).toBe(
+    expect(await page.getAttribute('[data-setting="encoder"] [data-tip]', 'data-tip')).toBe(
       'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options.',
     );
     expect(await page.$('[data-setting="codec"]')).not.toBeNull();
@@ -531,8 +531,9 @@ describe('the settings screen', () => {
   it('chooses the music under the intro cards for new projects, and has no card transitions row', async () => {
     const row = '[data-setting="intro-music"]';
     await page.locator(row).scrollIntoViewIfNeeded();
-    expect(await page.textContent(row)).toContain('New projects only');
-    expect(await page.textContent(row)).toContain('Media › Project');
+    const tip = await page.getAttribute(`${row} [data-tip]`, 'data-tip');
+    expect(tip).toContain('New projects only');
+    expect(tip).toContain('Media › Project');
     // The stored prefs keep only what was changed: none until then.
     const music = async (): Promise<string> =>
       ((await stored()).export as { timeline?: { intro?: { music?: string } } } | undefined)

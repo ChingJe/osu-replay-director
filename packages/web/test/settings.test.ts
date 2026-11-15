@@ -42,6 +42,16 @@ describe('the setting rows', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
+  it('show a line under the name only where a risk or a safety statement is, one line long', () => {
+    const inline = SETTING_ROWS.filter((row) => row.inline !== undefined);
+    expect(inline.map((row) => row.id)).toEqual(['read-only', 'library-use', 'media-link-above']);
+    for (const row of inline) {
+      expect(row.inline!.length, row.id).toBeLessThanOrEqual(80);
+      expect(row.description, row.id).toBeDefined();
+    }
+    expect(search('offline')).toContain('media-link-above');
+  });
+
   it('each have a "?" with a manual topic', () => {
     for (const row of SETTING_ROWS) expect(helpTopic(row.help), row.id).toBeDefined();
     expect(helpTopic('settings')).toBeDefined();

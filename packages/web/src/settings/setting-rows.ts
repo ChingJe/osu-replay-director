@@ -68,7 +68,13 @@ export interface SettingRow {
   /** A heading the row starts a group under, in its category. */
   readonly group?: string;
   readonly label: string;
+  /** What the row does: its name's hover tip (and the search finds the row by it). */
   readonly description?: string;
+  /**
+   * One short line shown under the name, only for a consequence the user must weigh (a risk or a
+   * safety statement); everything else is in the tip.
+   */
+  readonly inline?: string;
   /** More words the search finds the row by. */
   readonly keywords?: string;
   /** The help topic of its "?". */
@@ -138,6 +144,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Read-only access',
     description:
       'osu! folders are only ever read. The app never writes, moves or deletes anything in them, so osu! can keep running while you use it.',
+    inline: 'Nothing in your osu! folders is ever written, moved or deleted.',
     keywords: 'safe modify delete lock',
     help: 'lock',
   },
@@ -160,6 +167,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Use an existing library folder',
     description:
       'Points the app at a library folder made on another computer or kept from before. Nothing is copied, moved or deleted: its projects, layout presets, files and portable settings are the ones used from then on.',
+    inline: 'Nothing is copied, moved or deleted.',
     keywords: 'folder path existing another computer new machine take along restore backup',
     help: 'library-location',
     wide: true,
@@ -201,6 +209,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Link files larger than',
     description:
       'A file larger than this is linked to the original by default instead of copied into the library: no disk space is used, and it shows Media offline if the file moves. All files links every file; Never copies every file.',
+    inline: 'Linked files show as offline if moved.',
     keywords: 'link copy size gigabytes large recording original disk space',
     help: 'settings-media-link',
   },
@@ -565,6 +574,7 @@ export function rowMatches(row: SettingRow, words: readonly string[], extra = ''
     [
       row.label,
       row.description ?? '',
+      row.inline ?? '',
       row.keywords ?? '',
       CATEGORY_INFO[row.category].title,
       extra,
