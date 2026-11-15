@@ -123,13 +123,11 @@ describe('the studio playhead', () => {
     const result = new StudioPlayhead({
       state,
       plans: { at: () => null } as never,
-      scenes: () => ({}) as never,
       controller: { moveSessionTo: () => {} },
       preview: () =>
         preview === null
           ? null
           : { seek: (ms: number) => preview.seek(ms), time: 0, playing: false },
-      active: () => true,
       setPlayhead: (ms, how) => calls.push({ ms, how }),
     });
     return { result, calls, state };

@@ -23,7 +23,7 @@ import type { PlaybackSnapshot } from './player.ts';
 import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
-import { rulerBox } from './timeline-parts.ts';
+import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -310,7 +310,7 @@ describe('the studio', () => {
   });
 
   it("shows a scene clip's scene on the monitor and changes its style", async () => {
-    await page.click('[data-clip="results"]');
+    await selectClipAndShow(page, '[data-clip="results"]');
     await page.waitForSelector('[data-studio="scene-styles"]');
     // The preview draws the results in place of the gameplay.
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');

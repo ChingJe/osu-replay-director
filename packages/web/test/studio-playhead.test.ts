@@ -1,7 +1,6 @@
 /** The studio's playhead: it moves the preview, the player follows it, and it follows the preview. */
 import { describe, expect, it, vi } from 'vitest';
 import { defaultLayout } from '@ord/core';
-import { addCustomElement } from '../src/project/layout-edit.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -28,13 +27,8 @@ function setUp(inOut: { in: number | null; out: number | null }, layout = defaul
       frameMs: () => 1000 / 60,
       boxes: () => new Map(),
     }),
-    scenes: () =>
-      ({ settled: () => 500 }) as unknown as ReturnType<
-        ConstructorParameters<typeof StudioPlayhead>[0]['scenes']
-      >,
     controller: { moveSessionTo: (time: number) => void calls.push(`player ${time}`) },
     preview: () => preview,
-    active: () => true,
     setPlayhead: (ms) => void placed.push(ms),
   });
   return { playhead, preview, calls, placed, state };
@@ -82,46 +76,5 @@ describe('the playhead and the preview', () => {
     preview.time = 13_000;
     playhead.follow();
     expect(playhead.time).toBe(12_345);
-  });
-});
-
-describe('a selected card', () => {
-  const results = (state: ReturnType<typeof setUp>['state']) =>
-    state.timeline.video.flatMap((track) => track.clips).find((clip) => clip.id === 'results')!;
-
-  it('takes the playhead once everything in it has appeared, and gives it back when it is not selected', () => {
-    const { playhead, state } = setUp({ in: null, out: null });
-    playhead.seek(11_000);
-    state.selectClip('results');
-    playhead.showSelectedCard();
-    expect(playhead.time).toBeCloseTo(results(state).start + 500, 3);
-    state.selectClip(null);
-    playhead.showSelectedCard();
-    expect(playhead.time).toBeCloseTo(11_000, 3);
-  });
-
-  it('stays on the card while an element that shows in it is selected after its clip', () => {
-    const base = defaultLayout();
-    const added = addCustomElement(base, 'text', 'results')!;
-    const { playhead, state } = setUp({ in: null, out: null }, added.layout);
-    playhead.seek(11_000);
-    state.selectClip('results');
-    playhead.showSelectedCard();
-    const onCard = playhead.time;
-    state.selectElement(added.id);
-    playhead.showSelectedCard();
-    expect(playhead.time).toBe(onCard);
-  });
-
-  it('goes back when the element selected after it does not show in the card', () => {
-    const { playhead, state } = setUp({ in: null, out: null }, defaultLayout());
-    playhead.seek(11_000);
-    state.selectClip('results');
-    playhead.showSelectedCard();
-    expect(playhead.time).toBeGreaterThan(11_000);
-    // The pp counter shows in the gameplay only.
-    state.selectElement('pp');
-    playhead.showSelectedCard();
-    expect(playhead.time).toBeCloseTo(11_000, 3);
   });
 });

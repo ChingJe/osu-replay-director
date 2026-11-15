@@ -43,6 +43,18 @@ export async function xOfTime(page: Page, ms: number): Promise<number> {
   return ruler.x + ms * px;
 }
 
+/**
+ * Selects the clip `selector` with a click, then puts the playhead 40% of the way into it with a
+ * click on the ruler above it: a click on a clip only selects it, and the monitor shows what is
+ * under the playhead.
+ */
+export async function selectClipAndShow(page: Page, selector: string): Promise<void> {
+  await page.click(selector);
+  const clip = (await page.locator(selector).first().boundingBox())!;
+  const ruler = await rulerBox(page);
+  await page.mouse.click(clip.x + clip.width * 0.4, ruler.y + ruler.height / 2);
+}
+
 /** Puts the playhead at video time `ms` (a click on the ruler) and presses `key` (I or O) to mark it. */
 export async function markAt(page: Page, ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
   await page.locator('[data-lane="ruler"]').waitFor({ state: 'visible' });

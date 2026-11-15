@@ -72,7 +72,7 @@ import {
 } from './test-videos.ts';
 import type { ProgramClip } from '../test-support/program-settings.ts';
 import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
-import { rulerBox } from './timeline-parts.ts';
+import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot, keepShot } from './shots.ts';
 
 const CANVAS = '.playback-stage canvas.preview-canvas';
@@ -178,7 +178,7 @@ async function positionOfClip(id: string): Promise<[number, number]> {
 
 /** Shows the scene of the clip `clip` on the monitor, where it is named `name`. */
 async function showScene(clip: string, name: string): Promise<void> {
-  await page.click(`[data-clip="${clip}"]`);
+  await selectClipAndShow(page, `[data-clip="${clip}"]`);
   await page.waitForSelector(`${MONITOR}[data-scene="${name}"]`);
   await previewIsExact();
 }

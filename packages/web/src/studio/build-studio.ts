@@ -246,10 +246,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const playhead = new StudioPlayhead({
     state,
     plans,
-    scenes: () => scenes,
     controller: config.controller,
     preview: () => (preview.ready ? preview : null),
-    active: () => hooks.isOpen(),
     setPlayhead: (ms, how) => timeline.setPlayhead(ms, how),
   });
   const monitor = new Monitor({

@@ -6,7 +6,7 @@
  */
 
 import { BUILTIN_STYLES, defaultOptions, resolveOptions } from '@ord/core';
-import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
+import type { SceneChoice, SceneKind } from '@ord/core';
 import { el } from '../dom.ts';
 import { sceneName } from './timeline/labels.ts';
 import { optionRows } from '../ui/options-form.ts';
@@ -75,12 +75,4 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
     );
   }
   return parts;
-}
-
-/**
- * The moment of a scene lasting `duration` ms that the monitor shows it at: once everything has
- * appeared (a scene shorter than its template's ideal length is played faster), before it goes.
- */
-export function settledTime(template: Pick<SceneTemplate, 'outMs'>, duration: number): number {
-  return Math.max(0, duration - template.outMs - 1);
 }

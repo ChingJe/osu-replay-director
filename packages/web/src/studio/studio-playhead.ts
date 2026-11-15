@@ -1,6 +1,6 @@
 /**
- * The studio's playhead in video time: moving it (a click on the ruler, the frame keys, a card
- * selected) moves the preview, which draws the frame there, and, a moment later, takes the player's
+ * The studio's playhead in video time: moving it (a click on the ruler or on empty space in a
+ * lane, the frame keys) moves the preview, which draws the frame there, and, a moment later, takes the player's
  * playback to the beatmap time of the play under it, so that closing the studio leaves the player
  * where the playhead is; while the preview plays the playhead follows it.
  */
@@ -9,7 +9,6 @@ import { timelineEnd } from '@ord/core/edit';
 import { frameCard, frameName, playTimeOf } from './frame-name.ts';
 import type { PlanSource } from './plan-source.ts';
 import type { StudioController } from './studio-config.ts';
-import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { Reveal } from './timeline/follow.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
@@ -20,12 +19,9 @@ const PLAYER_FOLLOWS_MS = 200;
 export interface StudioPlayheadConfig {
   readonly state: StudioState;
   readonly plans: PlanSource;
-  scenes(): StudioScenes;
   readonly controller: Pick<StudioController, 'moveSessionTo'>;
   /** The preview, once there is one: moves to a time. */
   preview(): { seek(ms: number): void; readonly time: number; readonly playing: boolean } | null;
-  /** Whether the studio is open. */
-  active(): boolean;
   /** Draws the playhead on the timeline, and scrolls it into view as `how` asks. */
   setPlayhead(ms: number, how: Reveal): void;
 }
@@ -34,8 +30,6 @@ export class StudioPlayhead {
   private readonly config: StudioPlayheadConfig;
   /** The playhead, video ms. */
   private videoTime = 0;
-  /** Where the playhead was before a selected card took it; null when none did. */
-  private before: number | null = null;
   private named: { timeline: unknown; time: number; text: string } | null = null;
   private followTimer: ReturnType<typeof setTimeout> | null = null;
   /** Whether the last frame of the preview was playing: the first one that is starts the following. */
@@ -71,8 +65,6 @@ export class StudioPlayhead {
 
   /** Moves the playhead to video time `ms` (`how`: a jump, or the drag of the playhead on the ruler). */
   seek(ms: number, how: 'jump' | 'drag' = 'jump'): void {
-    // A playhead moved on purpose stays where it was put.
-    this.before = null;
     this.moveTo(ms, how);
   }
 
@@ -156,33 +148,6 @@ export class StudioPlayhead {
   card(): ReturnType<typeof frameCard> {
     const plan = this.config.plans.at(this.videoTime);
     return plan === null ? null : frameCard(plan);
-  }
-
-  /**
-   * A card selected on the timeline is shown on the monitor, once everything in it has appeared;
-   * when it is no longer selected (nor an element of it) the playhead goes back to where it was.
-   */
-  showSelectedCard(): void {
-    const { state } = this.config;
-    if (!this.config.active()) return;
-    const id = state.lastSelected === 'clip' ? state.clip : null;
-    const clip =
-      id === null
-        ? undefined
-        : state.timeline.video.flatMap((track) => track.clips).find((entry) => entry.id === id);
-    if (clip?.kind === 'scene') {
-      this.before ??= this.videoTime;
-      this.moveTo(clip.start + this.config.scenes().settled(clip));
-      return;
-    }
-    const shown = this.card();
-    const element = state.layout.elements.find((entry) => entry.id === state.element);
-    const keeps = shown !== null && element?.scenes.includes(shown) === true;
-    if (this.before !== null && !keeps) {
-      const back = this.before;
-      this.before = null;
-      this.moveTo(back);
-    }
   }
 
   dispose(): void {

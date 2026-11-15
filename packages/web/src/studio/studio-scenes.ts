@@ -1,11 +1,10 @@
 /**
  * The scenes of the studio's project as the video draws them: each card's look (the project's
- * style and options), and when a card has settled.
+ * style and options).
  */
 
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { SceneKind, SceneLook } from '@ord/core';
-import { settledTime } from './scene-inspector.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 export interface StudioScenesConfig {
@@ -22,11 +21,6 @@ export class StudioScenes {
 
   constructor(config: StudioScenesConfig) {
     this.config = config;
-  }
-
-  /** The time into the card clip `clip` at which all of it has appeared and none has gone (`settledTime`). */
-  settled(clip: { scene: SceneKind; duration: number }): number {
-    return settledTime(this.lookOf(clip.scene).template, clip.duration);
   }
 
   /** Scene `kind` of the project, as the export draws it. */

@@ -264,7 +264,6 @@ export class Studio {
     // The preview follows the project from its next frame.
     if (change === 'project') this.preview.projectChanged();
     this.monitor.draw();
-    if (change === 'selection') this.playhead.showSelectedCard();
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
