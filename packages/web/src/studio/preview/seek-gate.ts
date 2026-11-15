@@ -23,7 +23,9 @@ export class SeekGate {
   /**
    * A mixing begins at `gen`. One that moves the sound answers the move; so does any one while
    * the move is unanswered (a mixing for an edit that came in between replaces the one that was
-   * asked for, and is from the same place).
+   * asked for, and is from the same place). That the later mixing is of the same place relies on
+   * every mixing that moves the sound (a seek) bumping the generation synchronously, before any
+   * other mixing can begin: a splice that began in between would otherwise be taken for the answer.
    */
   began(gen: number, moves: boolean): void {
     if (moves || this.needed === UNANSWERED) this.needed = gen;

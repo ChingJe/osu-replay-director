@@ -184,6 +184,8 @@ export class PreviewAudio implements PreviewSound {
   }
 
   begin(start: FeedStart): void {
+    // An unanswered move adopts whichever mixing begins first, so a seek's mixing must have bumped
+    // the generation synchronously before this call (the mix does): no splice can come in between.
     this.gate.began(start.gen, start.mode === 'seek');
     this.toWorker({ type: 'begin', start });
   }
