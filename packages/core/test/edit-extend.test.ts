@@ -10,10 +10,11 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
-import { facts, FACTS } from './edit-fixtures.ts';
+import { videoFrameAt } from '../src/media/video-info.ts';
+import { audioTrack, element, facts, FACTS, media, timeline, videoTrack } from './edit-fixtures.ts';
 import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { CTX, LAYOUT, ok } from './edit-ops-fixtures.ts';
-import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
+import { input, layersAt, ofKind, PICTURE } from './edit-plan-fixtures.ts';
 
 const trim = (clip: string, edge: 'start' | 'end', to: number): TimelineEdit => ({
   op: 'trim',
@@ -96,5 +97,59 @@ describe('a play lengthened past the replay’s end', () => {
     expect((result.timeline.video[0]!.clips[0] as PlayfieldClip).outPoint).toBe(65_000);
     const early = applyEdit(extended(), LAYOUT, trim('c0', 'start', -1000), CTX);
     expect(early.ok).toBe(false);
+  });
+});
+
+describe('a video lengthened past the end of its file', () => {
+  // The file has four frames, 40 ms apart (160 ms long); the clip shows it for 10 s.
+  const presented = [0, 40_000, 80_000, 120_000];
+  const long = (loop: boolean) =>
+    input(
+      timeline({
+        video: [videoTrack('v', [element('v1', 'clip', 1000, 10_000, { media: { inPoint: 0 } })])],
+      }),
+      { elements: new Map([['clip', { type: 'video' as const, asset: PICTURE, loop }]]) },
+    );
+  const frameAt = (value: ReturnType<typeof long>, at: number, loop: boolean): number => {
+    const clock = ofKind(layersAt(value, at), 'element')[0]!.clock!;
+    return videoFrameAt(presented, 160_000, loop, clock);
+  };
+
+  it('holds the last frame of the file, or starts over when it loops', () => {
+    const once = long(false);
+    // The clock runs on past the file's end; the frame it names is the last one, to the clip's end.
+    expect(ofKind(layersAt(once, 5000), 'element')[0]!.clock).toBe(4000);
+    expect(frameAt(once, 1100, false)).toBe(2);
+    expect([
+      frameAt(once, 1200, false),
+      frameAt(once, 5000, false),
+      frameAt(once, 10_900, false),
+    ]).toEqual([3, 3, 3]);
+    const looped = long(true);
+    expect([frameAt(looped, 1200, true), frameAt(looped, 1000 + 321, true)]).toEqual([1, 0]);
+  });
+});
+
+describe('a sound lengthened past the end of its file', () => {
+  it('is scheduled for the whole clip, with its Loop deciding what is past the file', () => {
+    const sound = (loop: boolean) =>
+      timeline({
+        audio: [
+          audioTrack('a', [
+            media('m', 0, 30_000, {
+              loop,
+              source: {
+                kind: 'asset',
+                asset: { sha256: 'a'.repeat(64), type: 'wav', name: 'x.wav' },
+              },
+            }),
+          ]),
+        ],
+      });
+    for (const loop of [false, true]) {
+      const [item] = schedule(sound(loop)).media;
+      // The clip's own length: where the file ends is the mix's to know (silence, or a repeat).
+      expect([item!.at, item!.duration, item!.loop]).toEqual([0, 30_000, loop]);
+    }
   });
 });

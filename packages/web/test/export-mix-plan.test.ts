@@ -323,6 +323,16 @@ describe('planMix media', () => {
     expect(looping.media[0]).toMatchObject({ duration: 10_000, period: 20_000 });
   });
 
+  it('is silent past the end of a file when the clip is lengthened, and repeats it with Loop', () => {
+    // The clip runs 50 s over a file 20 s long, from its start.
+    const long = { inPoint: 0, duration: 50_000 };
+    const once = planMix(sources(mediaSchedule(long), { files })).media[0]!;
+    // The cue ends with the file: nothing sounds in the 30 s after it, and it does not repeat.
+    expect([once.at, once.duration, once.period]).toEqual([5000, 20_000, undefined]);
+    const looped = planMix(sources(mediaSchedule({ ...long, loop: true }), { files })).media[0]!;
+    expect([looped.at, looped.duration, looped.period]).toEqual([5000, 50_000, 20_000]);
+  });
+
   it('is silent for a file with no decoded sound', () => {
     expect(planMix(sources(mediaSchedule(), { files: new Map() })).media).toEqual([]);
   });
