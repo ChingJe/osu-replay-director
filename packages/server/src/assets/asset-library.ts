@@ -522,10 +522,7 @@ export class AssetLibrary {
       ...(await this.links.recordedHashes()),
     ]);
     const missing = new Set([...recorded].filter((sha256) => !held.has(sha256)));
-    const gone =
-      keepMs === null
-        ? [...missing]
-        : await this.links.sweepMissing(missing, keepMs);
+    const gone = keepMs === null ? [...missing] : await this.links.sweepMissing(missing, keepMs);
     if (keepMs === null) await this.links.forgetFiles(gone);
     if (gone.length === 0) return;
     await this.#changeNames((names) => {

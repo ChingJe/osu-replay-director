@@ -250,7 +250,11 @@ class NotThisRegistry extends Error {
 }
 
 function emptyLoaded(asideReason: string | null = null): Loaded {
-  return { data: { files: {}, links: {}, missingSince: {} }, other: { files: {}, links: {} }, asideReason };
+  return {
+    data: { files: {}, links: {}, missingSince: {} },
+    other: { files: {}, links: {} },
+    asideReason,
+  };
 }
 
 function parseRecords(text: string): Loaded {

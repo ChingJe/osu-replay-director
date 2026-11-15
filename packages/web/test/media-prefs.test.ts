@@ -44,9 +44,9 @@ describe('the media prefs', () => {
     }
     expect(parseMediaPrefs({ pictureSeconds: 1 }).pictureSeconds).toBe(1);
     expect(parseMediaPrefs({ pictureSeconds: 600 }).pictureSeconds).toBe(600);
-    expect(
-      parseMediaPrefs({ linkAboveBytes: -1, sounds: 'all', quality: 'best' }),
-    ).toEqual(DEFAULT_MEDIA_PREFS);
+    expect(parseMediaPrefs({ linkAboveBytes: -1, sounds: 'all', quality: 'best' })).toEqual(
+      DEFAULT_MEDIA_PREFS,
+    );
     expect(parseMediaPrefs({ linkAboveBytes: 1.5 })).toEqual(DEFAULT_MEDIA_PREFS);
   });
 

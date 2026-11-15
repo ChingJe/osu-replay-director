@@ -182,7 +182,10 @@ describe('the checks of the media requests', () => {
       isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, quality: 'best' } }),
     ).toBe(false);
     expect(
-      isValidRequest('dialog.pickMedia', { multiple: true, prefs: { ...PREFS, convertSpeed: 4e6 } }),
+      isValidRequest('dialog.pickMedia', {
+        multiple: true,
+        prefs: { ...PREFS, convertSpeed: 4e6 },
+      }),
     ).toBe(false);
     expect(isValidRequest('dialog.pickMedia', { multiple: true, prefs: PREFS })).toBe(true);
     expect(isValidRequest('media.inspect', { tokens: [TOKEN], prefs: PREFS })).toBe(true);
