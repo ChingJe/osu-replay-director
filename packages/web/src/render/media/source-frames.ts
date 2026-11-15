@@ -1,6 +1,6 @@
 /**
  * The frames of a video of the library as the studio looks at them outside the preview and the
- * export: thumbnails, the frame at an exact time, and the frame a slipped in point would show.
+ * export: thumbnails, the frame at an exact time, and the frame a trimmed edge would show.
  * Each `SourceFrames` has its own `MediaFile` and decoders, so what it does never touches the
  * decoding state of the renderer's `VideoClip` (which an export depends on).
  *

@@ -285,7 +285,7 @@ describe('the property panel', () => {
     await page.locator('[data-clip="playfield-1"]').click();
   });
 
-  it('shows a HUD clip with the range of the replay it reads, slips it and shows the result instead', async () => {
+  it('shows a HUD clip with the range of the replay it reads as text and shows the result instead', async () => {
     const clipsOf = (timeline: EditTimeline, element: string): ElementClip[] =>
       timeline.video
         .flatMap((track) => track.clips)
@@ -299,11 +299,30 @@ describe('the property panel', () => {
     const [whole] = clipsOf(timeline, 'skinScore');
     expect(whole?.replay, 'the skin’s score reads the replay').not.toBeNull();
     await clickClipOfElement(page, 'skinScore');
-    await page.waitForSelector('[data-field="clip-in-point"]');
-    // The clip reads the replay from where the playfield is, as the playfield's own row says.
-    expect(await page.inputValue('[data-field="clip-in-point"]')).toBe(
-      String(whole!.replay!.inPoint / 1000),
-    );
+    // The clip reads the replay from where the playfield is, as the playfield's own row says: as
+    // text, with no field to change it.
+    /** The time the inspector's "Replay in" says, ms (null while it says none). */
+    const replayInShown = (): Promise<number | null> =>
+      page.evaluate(() => {
+        const text = document.querySelector('[data-studio="inspector"]')?.textContent ?? '';
+        const found = /Replay in\s*(?:(\d+):)?(\d+):(\d\d)\.(\d\d)/.exec(text);
+        if (found === null) return null;
+        const [, hours, minutes, seconds, hundredths] = found;
+        return (
+          ((Number(hours ?? 0) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000 +
+          Number(hundredths) * 10
+        );
+      });
+    const replayInIs = async (ms: number): Promise<void> => {
+      for (let n = 0; n < 50; n++) {
+        const shown = await replayInShown();
+        if (shown !== null && Math.abs(shown - ms) <= 10) return;
+        await page.waitForTimeout(100);
+      }
+      expect(await replayInShown()).toBeCloseTo(ms, -1);
+    };
+    await replayInIs(whole!.replay!.inPoint);
+    expect(await page.locator('[data-field="clip-in-point"]').count()).toBe(0);
     expect(await page.textContent('[data-select="clip-source"] .select__btn')).toContain('Replay');
     expect(await page.textContent('[data-studio="inspector"]')).toMatch(
       /Shows -?\d+:\d\d\.\d – -?\d+:\d\d\.\d of the replay/,
@@ -319,8 +338,7 @@ describe('the property panel', () => {
       }
     });
     await shot('panel-hud-clip-replay');
-    // The clip is the whole replay, so it has no room to slip: cut it at the playhead, and the
-    // right half (selected by the cut) has.
+    // Cut at the playhead: the right half (selected by the cut) reads from where the cut is.
     await page.keyboard.press('Control+KeyK');
     const halves = clipsOf(
       await savedWhen(page, (t) => clipsOf(t, 'skinScore').length === 2),
@@ -331,36 +349,14 @@ describe('the property panel', () => {
       whole!.replay!.inPoint + (right.start - whole!.start) * timeline.clockRate,
       6,
     );
-    await page.waitForFunction(
-      (target) =>
-        Math.abs(
-          Number(
-            (document.querySelector('[data-field="clip-in-point"]') as HTMLInputElement).value,
-          ) - target,
-        ) < 0.001,
-      right.replay!.inPoint / 1000,
-    );
-    // A slip: the clip stays, the replay under it moves half a second back (to the millisecond).
-    const input = page.locator('[data-field="clip-in-point"]');
-    await input.fill(String((right.replay!.inPoint - 500) / 1000));
-    await input.press('Enter');
-    const slipped = byId(
-      await savedWhen(
-        page,
-        (t) => Math.abs(byId(t, right.id).replay!.inPoint - (right.replay!.inPoint - 500)) < 1,
-      ),
-      right.id,
-    );
-    expect([slipped.start, slipped.duration]).toEqual([right.start, right.duration]);
-    // One step of the history: undone, the range is back.
-    await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => byId(t, right.id).replay?.inPoint === right.replay!.inPoint);
+    await replayInIs(right.replay!.inPoint);
     // The result instead of the replay: the range row goes.
     await page.click('[data-select="clip-source"] .select__btn');
     await page.click('[data-select="clip-source"] [data-value="result"]');
     await savedWhen(page, (t) => byId(t, right.id).replay === null);
     await page.waitForFunction(
-      () => document.querySelector('[data-field="clip-in-point"]') === null,
+      () =>
+        !/Replay in/.test(document.querySelector('[data-studio="inspector"]')?.textContent ?? ''),
     );
     await page.evaluate(() => {
       for (const node of document.querySelectorAll(

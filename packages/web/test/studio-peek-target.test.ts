@@ -94,22 +94,6 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
   const show = (after: EditTimeline, selected: string[] = [video]) =>
     peekTarget(before, after, LAYOUT, isVideo, selected, FRAME);
 
-  it('is the frame at the new in point for a slip', () => {
-    const after = apply(before, {
-      op: 'setClip',
-      clip: video,
-      patch: { inPoint: 25_000 },
-      alone: false,
-    });
-    expect(show(after)).toEqual({
-      sha256: FILE,
-      clip: video,
-      kind: 'In-point',
-      at: 25_000,
-      frame: 25_000,
-    });
-  });
-
   it('is the frame at the new in point when the start is trimmed', () => {
     const start = (find(before, 'custom-1') as { start: number }).start;
     const after = apply(before, {
@@ -155,13 +139,22 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
   });
 
   it('shows the clip selected last when several changed', () => {
+    const first = find(before, 'custom-1') as { start: number };
+    const second = find(before, 'custom-3') as { start: number };
     let after = apply(before, {
-      op: 'setClip',
-      clip: video,
-      patch: { inPoint: 12_000 },
+      op: 'trim',
+      clips: [video],
+      edge: 'start',
+      to: first.start + 2000,
       alone: false,
     });
-    after = apply(after, { op: 'setClip', clip: other, patch: { inPoint: 3000 }, alone: false });
+    after = apply(after, {
+      op: 'trim',
+      clips: [other],
+      edge: 'start',
+      to: second.start + 1000,
+      alone: false,
+    });
     expect(show(after, [video, other])?.clip).toBe(other);
     expect(show(after, [other, video])?.clip).toBe(video);
   });

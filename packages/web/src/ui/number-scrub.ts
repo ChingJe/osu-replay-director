@@ -13,12 +13,6 @@ import { NumberDrag } from './number-drag-math.ts';
 export interface ScrubConfig {
   /** How much one pixel changes the value (Shift: ten times as much, Alt or Ctrl: a tenth). */
   readonly perPixel: number;
-  /** What one pixel changes with Shift or Ctrl held, instead of the tenfold and tenth. */
-  readonly stepWith?: { readonly shift?: number; readonly ctrl?: number };
-  /** How the field writes `value` (the number itself by default); a field that is no number sets it with `parse`. */
-  format?(value: number): string;
-  /** The value a field's text means; null when it means none (0 is taken then). */
-  parse?(text: string): number | null;
   readonly min?: number;
   readonly max?: number;
   /** Decimals the value keeps (2 by default). */
@@ -67,13 +61,11 @@ export function attachScrub(
     if (scrubbing) return;
     event.preventDefault();
     const typed = input.value;
-    const read = config.parse === undefined ? input.valueAsNumber : config.parse(input.value);
+    const read = input.valueAsNumber;
     const startValue = read !== null && Number.isFinite(read) ? read : 0;
-    const show = (shown: number): string => config.format?.(shown) ?? String(shown);
     const drag = new NumberDrag({
       start: startValue,
       perPixel: config.perPixel,
-      ...(config.stepWith === undefined ? {} : { stepWith: config.stepWith }),
       ...(config.min === undefined ? {} : { min: config.min }),
       ...(config.max === undefined ? {} : { max: config.max }),
       clientX: event.clientX,
@@ -130,7 +122,7 @@ export function attachScrub(
         }
         if (next === null) return;
         value = rounded(next, decimals);
-        input.value = show(value);
+        input.value = String(value);
         config.live?.(value);
       },
       listen,

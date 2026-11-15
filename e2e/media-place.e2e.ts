@@ -1,8 +1,8 @@
 // End-to-end check of putting a file of the Media tab on the timeline with real media (the local
 // data folder's samples, made by `scripts/make-media-samples.mjs`): a recording with two sound
 // tracks comes with a clip for each track on tracks of their own, linked to the picture;
-// Source in slips the picture and the linked sounds together while the monitor shows the frame of
-// the file there, and dragging the clip's edge shows the frame it would start or end at; a video
+// Source in and Source out are plain text, dragging the clip's edge shows the frame it would start
+// or end at, and the edge may go past the end of the file; a video
 // that makes the video longer says so and leaves the results card alone, whose edge lengthens it
 // with its song and its background; and a recording of two hours is placed whole.
 // Screenshots go to test-results/e2e.
@@ -119,8 +119,11 @@ describeWithLocalData(
       // They are linked to the picture: one link of three.
       const link = timeline.links.find((candidate) => candidate.clips.includes(video.id));
       expect(link?.clips.sort()).toEqual([video.id, ...sounds.map(({ clip }) => clip.id)].sort());
-      // Only the picture is selected; the Inspector shows where in the file it is.
-      await page.waitForSelector('[data-field="clip-in-point"]');
+      // Only the picture is selected; the Inspector shows where in the file it is, as text.
+      await page.waitForFunction(() =>
+        /Source in/.test(document.querySelector('[data-studio="inspector"]')?.textContent ?? ''),
+      );
+      expect(await page.locator('[data-field="clip-in-point"]').count()).toBe(0);
       const inspector = await page.textContent('[data-studio="inspector"]');
       expect(inspector).toContain('Source in');
       expect(inspector).toContain('Source out');
@@ -128,16 +131,16 @@ describeWithLocalData(
       await shot('recording-on-timeline');
     }, 120_000);
 
-    it('slips the picture and its sounds together while the monitor shows the frame of the file there', async () => {
+    it('shows the frame the clip would start at while its start is dragged, and the sounds follow', async () => {
       await page.locator(`[data-clip="${video.id}"]`).click();
-      const field = page.locator('[data-field="clip-in-point"]');
-      await field.waitFor();
-      const box = (await field.boundingBox())!;
+      const edge = page.locator(`[data-clip="${video.id}"] [data-edge="start"]`);
+      await edge.scrollIntoViewIfNeeded();
+      const box = (await edge.boundingBox())!;
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 + 90, y, { steps: 9 });
-      // The frame of the file at the new Source in covers the picture, labelled with its time.
+      // The frame of the file at the new in point covers the picture, labelled with its time.
       const peek = page.locator('[data-studio="peek"]');
       await peek.waitFor({ state: 'visible' });
       await until(
@@ -148,109 +151,53 @@ describeWithLocalData(
         (width) => width > 1,
       );
       expect(await peek.textContent()).toMatch(/In-point.*obs-mkv\.mkv · source \d+:\d\d\.\d\d/i);
-      await shot('slip-peek');
+      await shot('trim-start-peek');
       await page.mouse.up();
       await peek.waitFor({ state: 'hidden' });
-      // The picture and both sounds show the same part of the file now, and none moved or changed length.
-      const slipped = await savedWhen(
+      // The picture and both sounds start at the same part of the file now.
+      const trimmed = await savedWhen(
         page,
         (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint > 0,
       );
-      const after = clipsOf(slipped, [video.elementId]);
+      const after = clipsOf(trimmed, [video.elementId]);
       const moved = after.pictures[0]!.media.inPoint;
       expect(after.sounds.map(({ clip }) => (clip as { inPoint: number }).inPoint)).toEqual([
         moved,
         moved,
       ]);
-      expect([after.pictures[0]!.start, after.pictures[0]!.duration]).toEqual([
-        video.start,
-        video.duration,
-      ]);
       // One step of the history.
       await page.keyboard.press('Control+KeyZ');
-      const back = await savedWhen(
-        page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint === 0,
-      );
-      expect(
-        clipsOf(back, [video.elementId]).sounds.map(
-          ({ clip }) => (clip as { inPoint: number }).inPoint,
-        ),
-      ).toEqual([0, 0]);
+      await savedWhen(page, (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint === 0);
     }, 120_000);
 
-    it('takes a time typed in Source in, in any of the ways to write one, and slips the sounds with it', async () => {
+    it('lets the end go past the end of the file, with the sounds following it', async () => {
       await page.locator(`[data-clip="${video.id}"]`).click();
-      // A clip shorter than its file, so that it can slip: its end dragged in by about 2 s.
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
       await edge.scrollIntoViewIfNeeded();
       const box = (await edge.boundingBox())!;
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 - 100, y, { steps: 8 });
+      await page.mouse.move(box.x + box.width / 2 + 60, y, { steps: 6 });
       await page.mouse.up();
-      const cut = await savedWhen(
+      const longer = await savedWhen(
         page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration < video.duration - 1500,
+        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration > video.duration + 500,
       );
-      const lasts = clipsOf(cut, [video.elementId]).pictures[0]!.duration;
-      const field = page.locator('[data-field="clip-in-point"]');
-      await field.waitFor();
-      // The field shows the time like Source out and Length do.
-      expect(await field.inputValue()).toBe('0:00.00');
-      const inPoints = async (ms: number) => {
-        const timeline = await savedWhen(
-          page,
-          (t) => Math.abs(clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint - ms) < 1,
-        );
-        const found = clipsOf(timeline, [video.elementId]);
-        for (const { clip } of found.sounds) expect(Math.abs(clip.inPoint - ms)).toBeLessThan(1);
-      };
-      for (const [typed, ms, shown] of [
-        ['0:01.00', 1000, '0:01.00'],
-        ['2', 2000, '0:02.00'],
-        ['0:02', 2000, '0:02.00'],
-      ] as const) {
-        await field.fill(typed);
-        await field.press('Enter');
-        if (typed === '0:02') {
-          // The same time again: nothing to change; text that is no time puts the old one back.
-          await field.fill('nonsense');
-          await field.press('Enter');
-        }
-        await inPoints(ms);
-        await page.waitForFunction(
-          ([name, text]) =>
-            document.querySelector<HTMLInputElement>(`[data-field="${name}"]`)?.value === text,
-          ['clip-in-point', shown],
-        );
-      }
-      // Beyond the end of the file the in-point stops where the clip still fits in it, for the
-      // picture and the sounds linked to it.
-      await field.fill('1:00');
-      await field.press('Enter');
-      const last = recording.durationMs! - lasts;
-      await inPoints(last);
-      await page.waitForFunction(
-        (text) =>
-          document.querySelector<HTMLInputElement>('[data-field="clip-in-point"]')!.value === text,
-        await field.inputValue(),
-      );
+      const found = clipsOf(longer, [video.elementId]);
+      // The picture holds the file's last frame and the sounds go silent there: their clips are as
+      // long as the picture's, past the file's end.
+      expect(found.sounds.map(({ clip }) => clip.duration)).toEqual([
+        found.pictures[0]!.duration,
+        found.pictures[0]!.duration,
+      ]);
+      expect(found.pictures[0]!.media.inPoint).toBe(0);
+      // The inspector says Source out past the end of the file, as text.
       expect(await page.textContent('[data-studio="inspector"]')).toMatch(
-        /Source out\s*0:03\.0[0-4]/,
+        /Length\s*\d+:\d\d\.\d\d of \d+:\d\d\.\d\d/,
       );
-      await shot('source-in-typed');
-      // Back to the start, and the clip as long as it was.
-      await field.fill('0');
-      await field.press('Enter');
-      await inPoints(0);
-      for (let n = 0; n < 12; n++) {
-        const now = clipsOf(await savedTimeline(page), [video.elementId]).pictures[0]!;
-        if (now.duration === video.duration && now.media.inPoint === 0) break;
-        await page.keyboard.press('Control+KeyZ');
-        await page.waitForTimeout(300);
-      }
+      await shot('end-past-file');
+      await page.keyboard.press('Control+KeyZ');
       await savedWhen(
         page,
         (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration === video.duration,

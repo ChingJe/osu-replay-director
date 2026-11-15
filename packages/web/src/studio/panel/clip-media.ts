@@ -1,13 +1,12 @@
 /**
  * The panel's rows for the file a clip plays (a picture, a video or a sound): which file it is,
  * a red "Media offline" with Replace file… when the library lost it, Replace file… for a file
- * that is there, where in the file the clip starts (its in-point) and what the file shows at the
- * playhead. Replacing a file changes nothing else of the clips.
+ * that is there, where in the file the clip starts (its in-point, read-only) and what the file
+ * shows at the playhead. Replacing a file changes nothing else of the clips.
  */
 
-import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
+import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { formRow, timeField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { ClipMedia } from '../media/media-status.ts';
@@ -102,10 +101,10 @@ export function fileRows(
 }
 
 /**
- * The rows of where the clip is in its file: Source in (dragging it slips the content under the
- * clip: the clip stays, and so do the linked clips that cover the same time, which slip with it),
- * Source out and the clip's length against the file's, and the file's time at the playhead.
- * While Source in is dragged the monitor shows the frame of the file there (see `monitor-peek.ts`).
+ * The rows of where the clip is in its file, as read-only text: Source in, Source out and the
+ * clip's length against the file's, and the file's time at the playhead. The clip's edges on the
+ * timeline are what change them; while one is dragged the monitor shows the frame of the file
+ * there (see `monitor-peek.ts`).
  */
 export function inPointRows(
   ctx: PanelContext,
@@ -114,45 +113,9 @@ export function inPointRows(
   media: ClipMedia | null,
   length: number | undefined,
 ): HTMLElement[] {
-  const { state, frameMs, playhead } = ctx;
-  const label = 'Source in of the clip';
-  const edit = (ms: number): TimelineEdit => ({
-    op: 'setClip',
-    clip: clip.id,
-    patch: { inPoint: ms },
-    alone: false,
-  });
+  const { state, playhead } = ctx;
   const { lasts, out } = sourceRange(clip, inPoint, state.timeline.clockRate);
-  const loops =
-    clip.kind === 'media'
-      ? clip.loop
-      : clip.kind === 'element' && ctx.elements.get(clip.elementId)?.options.loop === true;
-  const rows: HTMLElement[] = [
-    section('Source'),
-    formRow(
-      'Source in',
-      timeField({
-        value: inPoint,
-        name: 'clip-in-point',
-        scrub: {
-          // A pixel is a frame; with Shift a second, with Ctrl a minute.
-          perPixel: frameMs,
-          stepWith: { shift: 1000, ctrl: 60_000 },
-          min: 0,
-          // The clip keeps to its file: its in-point goes up to where the clip still fits (a
-          // looping clip's is its own).
-          ...(length === undefined || loops ? {} : { max: Math.max(0, length - out + inPoint) }),
-          decimals: 0,
-          live: (ms) => state.previewEdit(edit(Math.round(ms))),
-          end: () => {
-            state.finish(label);
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (ms) => state.edit(edit(Math.round(ms))),
-      }),
-    ),
-  ];
+  const rows: HTMLElement[] = [section('Source'), infoRow('Source in', formatClock(inPoint))];
   if (length !== undefined) {
     rows.push(
       infoRow('Source out', formatClock(out)),
@@ -168,13 +131,6 @@ export function inPointRows(
         media?.spentFrom != null && playhead - clip.start >= media.spentFrom
           ? `${formatTenths(at)} (past the end of the file)`
           : formatTenths(at),
-      ),
-    );
-  }
-  if (length !== undefined) {
-    rows.push(
-      note(
-        'Changing Source in keeps the clip where it is, and the same length, and shows another part of the file. Dragging the clip’s edge on the timeline trims it.',
       ),
     );
   }

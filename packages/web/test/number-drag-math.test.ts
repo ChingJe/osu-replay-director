@@ -107,33 +107,3 @@ describe('NumberDrag', () => {
     expect(drag.dragging).toBe(true);
   });
 });
-
-describe('NumberDrag with a step of its own for Shift and Ctrl', () => {
-  // A time in ms: a pixel is a frame (20 ms), with Shift a second, with Ctrl a minute.
-  const drag = (): NumberDrag => {
-    const started = new NumberDrag({
-      start: 0,
-      perPixel: 20,
-      stepWith: { shift: 1000, ctrl: 60_000 },
-      clientX: 100,
-    });
-    started.move(at(100 + DRAG_THRESHOLD, DRAG_THRESHOLD));
-    return started;
-  };
-
-  it('moves by a frame, a second or a minute a pixel', () => {
-    const base = DRAG_THRESHOLD + 100;
-    expect(drag().move(at(base + 1, 1))).toBe(20);
-    expect(drag().move(at(base + 1, 1, { shift: true }))).toBe(1000);
-    expect(drag().move(at(base + 2, 2, { ctrl: true }))).toBe(120_000);
-    // Ctrl wins over Shift, and a move back goes back by the same step.
-    expect(drag().move(at(base + 1, 1, { ctrl: true, shift: true }))).toBe(60_000);
-    expect(drag().move(at(base - 1, -1, { shift: true }))).toBe(-1000);
-  });
-
-  it('keeps the usual tenfold and tenth without a step of its own', () => {
-    const plain = new NumberDrag({ start: 0, perPixel: 20, clientX: 100 });
-    plain.move(at(100 + DRAG_THRESHOLD, DRAG_THRESHOLD));
-    expect(plain.move(at(104, 1, { shift: true }))).toBe(200);
-  });
-});

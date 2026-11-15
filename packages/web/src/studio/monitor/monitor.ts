@@ -58,8 +58,8 @@ export class Monitor {
   }
 
   /**
-   * While a clip's in or out point is being dragged (its start or end on the time line, its
-   * Source in in the inspector), the monitor shows the frame of its file there.
+   * While a clip's in or out point is being dragged (its start or end on the time line), the
+   * monitor shows the frame of its file there.
    */
   private syncPeek(): void {
     const { state } = this.config;

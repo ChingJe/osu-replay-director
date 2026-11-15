@@ -1,17 +1,17 @@
 /**
  * The panel's rows for a clip that reads the replay (a playfield, or an element of a type that
- * does): which range of the replay it shows, as a media clip shows a range of its file, a "Replay
- * in" that slips it, and for an element the choice between the replay and its result.
+ * does): which range of the replay it shows, as a media clip shows a range of its file, a read-only
+ * "Replay in", and for an element the choice between the replay and its result.
  */
 
 import type { PlacedElement } from '@ord/core';
 import { clipDuration, readsReplay, replayInPoint, REPLAY_ELEMENT_TYPES } from '@ord/core/edit';
-import type { ClipPlace, TimelineEdit } from '@ord/core/edit';
-import { formRow, numberField } from '../../ui/options-form.ts';
+import type { ClipPlace } from '@ord/core/edit';
+import { formRow } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
-import { formatTenths } from '../../ui/time-format.ts';
+import { formatClock, formatTenths } from '../../ui/time-format.ts';
 import type { PanelContext } from './context.ts';
-import { note } from './parts.ts';
+import { infoRow, note } from './parts.ts';
 
 type VideoPlace = Extract<ClipPlace, { kind: 'video' }>;
 
@@ -20,7 +20,7 @@ function readsReplayType(element: Readonly<PlacedElement>): boolean {
   return REPLAY_ELEMENT_TYPES.includes(element.type);
 }
 
-/** The rows for the range of the replay `place`'s clip reads: the note and the slip. */
+/** The rows for the range of the replay `place`'s clip reads: the note and where it starts. */
 function rangeRows(ctx: PanelContext, place: VideoPlace): HTMLElement[] {
   const { state } = ctx;
   const clip = place.clip;
@@ -28,36 +28,11 @@ function rangeRows(ctx: PanelContext, place: VideoPlace): HTMLElement[] {
   const rate = state.timeline.clockRate;
   const from = replayInPoint(clip);
   const to = from + clipDuration(clip, rate) * rate;
-  const slip = (seconds: number): TimelineEdit => ({
-    op: 'setClip',
-    clip: clip.id,
-    patch: { inPoint: Math.round(seconds * 1000) },
-    alone: false,
-  });
   return [
     note(
       `Shows ${formatTenths(from)} – ${formatTenths(to)} of the replay. Dragging an edge or splitting keeps the replay in step with the clip.`,
     ),
-    formRow(
-      'Replay in',
-      numberField({
-        value: from / 1000,
-        name: 'clip-in-point',
-        unit: 's',
-        step: 0.1,
-        scrub: {
-          perPixel: ctx.frameMs / 1000,
-          min: state.timeline.playExtent.start / 1000,
-          decimals: 3,
-          live: (seconds) => state.previewEdit(slip(seconds)),
-          end: () => {
-            state.finish('Replay in of the clip');
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (seconds) => state.edit(slip(seconds)),
-      }),
-    ),
+    infoRow('Replay in', formatClock(from)),
   ];
 }
 

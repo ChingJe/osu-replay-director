@@ -46,11 +46,6 @@ export interface NumberDragConfig {
   readonly start: number;
   /** How much a pixel changes the value (before the modifier keys). */
   readonly perPixel: number;
-  /**
-   * What a pixel changes while Shift, or Ctrl (which wins), is held, in place of the usual
-   * tenfold and tenth: a time field steps by seconds and minutes, say.
-   */
-  readonly stepWith?: { readonly shift?: number; readonly ctrl?: number };
   readonly min?: number;
   readonly max?: number;
   /** Where the pointer went down. */
@@ -75,9 +70,6 @@ export class NumberDrag {
 
   /** The change of one pixel with the keys held. */
   private stepOf(keys: DragKeys, perPixel: number): number {
-    const { stepWith } = this.config;
-    if (keys.ctrl && stepWith?.ctrl !== undefined) return stepWith.ctrl;
-    if (keys.shift && !keys.ctrl && stepWith?.shift !== undefined) return stepWith.shift;
     return perPixel * dragMultiplier(keys);
   }
 

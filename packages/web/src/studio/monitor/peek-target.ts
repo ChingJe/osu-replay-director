@@ -1,7 +1,6 @@
 /**
  * Which frame of a file the monitor shows while a clip's start or end is dragged on the time line,
- * or its Source in is dragged in the inspector: the frame at the clip's new in point, or at its new
- * out point. Worked out from the edit in progress against the committed time line, so that every
+ * the frame at the clip's new in point, or at its new out point. Worked out from the edit in progress against the committed time line, so that every
  * way of changing the in or out point shows it, and a drag that only moves a clip shows nothing.
  */
 
@@ -39,7 +38,7 @@ function videoClips(
 
 /**
  * The frame to show for the edit `after` of `before`; null when no video clip's in or out point
- * changed. A clip whose in point changed shows its in point (a slip, or a trim of its start); one
+ * changed. A clip whose in point changed shows its in point (a trim of its start); one
  * whose length changed shows its out point. With several, the one selected last.
  */
 export function peekTarget(

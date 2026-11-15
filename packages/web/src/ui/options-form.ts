@@ -13,7 +13,6 @@ import { el } from '../dom.ts';
 import { Select } from './select.ts';
 import { createSwitch } from './switch.ts';
 import { attachScrub } from './number-scrub.ts';
-import { formatClock, parseClock } from './time-format.ts';
 import type { ScrubConfig } from './number-scrub.ts';
 
 /** A form row: a label and its control. */
@@ -84,44 +83,6 @@ export function numberField(config: {
     input,
     config.unit ? el('span', { class: 'studio-num__unit', text: config.unit }) : null,
   ]);
-}
-
-/**
- * A field for a time in a file, in ms, written as `H:MM:SS.ff`; the user may type `1:23:41`,
- * `83:41` or plain seconds, and Enter or leaving the field applies it (text that is no time puts
- * the old one back). `scrub` drags it like a number field: its values are ms.
- */
-export function timeField(config: {
-  readonly value: number;
-  readonly name: string;
-  readonly scrub?: Omit<ScrubConfig, 'format' | 'parse'>;
-  onCommit(ms: number): void;
-}): HTMLElement {
-  const input = el('input', {
-    attrs: {
-      type: 'text',
-      spellcheck: 'false',
-      value: formatClock(config.value),
-      'aria-label': config.name,
-      'data-field': config.name,
-    },
-  });
-  whenDone(input, () => {
-    const ms = parseClock(input.value);
-    if (ms === null) input.value = formatClock(config.value);
-    else config.onCommit(ms);
-  });
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') input.blur();
-  });
-  if (config.scrub !== undefined) {
-    attachScrub(
-      input,
-      { ...config.scrub, format: formatClock, parse: parseClock },
-      config.onCommit,
-    );
-  }
-  return el('label', { class: 'input input--sm studio-num studio-num--time' }, [input]);
 }
 
 /** `value` within `min`–`max`, on a step of `step` from `min`. */
