@@ -10,14 +10,25 @@ function read(file: string): Replay {
   return parseOsr(readFileSync(file));
 }
 
-/** Frames never go back in time, and the replay covers the beatmap. */
+/**
+ * The frames the engine plays never go back in time, and the replay covers
+ * the beatmap. A lazer replay's recorded frames are in order too; a stable
+ * replay may keep frames that come back in time (`replayFrames` plays them at
+ * the latest time so far).
+ */
 function expectPlayableFrames(replay: Replay): void {
   expect(replay.frames.length).toBeGreaterThan(1000);
-  for (let i = 1; i < replay.frames.length; i++) {
-    expect(replay.frames[i]!.time).toBeGreaterThanOrEqual(replay.frames[i - 1]!.time);
+  const played = replayFrames(replay);
+  expect(played).toHaveLength(replay.frames.length);
+  for (let i = 1; i < played.length; i++) {
+    expect(played[i]!.time).toBeGreaterThanOrEqual(played[i - 1]!.time);
+  }
+  if (replay.client === 'lazer') {
+    for (let i = 1; i < replay.frames.length; i++) {
+      expect(replay.frames[i]!.time).toBeGreaterThanOrEqual(replay.frames[i - 1]!.time);
+    }
   }
   expect(replay.frames.some((frame) => frame.x === 256 && frame.y === -500)).toBe(false);
-  expect(replayFrames(replay)).toHaveLength(replay.frames.length);
 }
 
 /** A replay of the API sample manifest and the values it should parse to. */

@@ -21,7 +21,7 @@ import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
 
-const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const NO_TEXTURES = {
   image: () => null,

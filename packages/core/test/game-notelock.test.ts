@@ -109,8 +109,8 @@ describe('notelock', () => {
       ],
     };
     const game = createGame(unsorted, NF);
-    // Y's hit window closes at 500 + 120.5: a frame after that misses it while
-    // X is still unjudged.
+    // Y is missed from 500 + 121 (the 50 window of 120 ms and one more): a
+    // frame after that misses it while X is still unjudged.
     const frame = { time: 700, position: { x: 0, y: 0 }, keys: [] };
     expect(judgements(game.applyFrame(frame))).toMatchObject([{ objectIndex: 1, result: 0 }]);
     // A click on Y does nothing now.

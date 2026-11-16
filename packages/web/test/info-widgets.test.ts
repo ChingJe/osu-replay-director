@@ -41,7 +41,7 @@ import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
-const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 
 function row(rank: number, username: string, score: number, live = false): LeaderboardRow {
   return {

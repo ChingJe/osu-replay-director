@@ -44,7 +44,7 @@ import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 fakeTextMeasuring();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
-const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const NO_TEXTURES = {
   image: () => null,
   animation: () => [],

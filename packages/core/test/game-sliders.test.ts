@@ -186,7 +186,7 @@ describe('slider: a perfect play', () => {
 });
 
 describe('slider: head', () => {
-  // OD 8: hit within 119 whole milliseconds, missed after 120.5.
+  // OD 8: hit within 119 whole milliseconds, missed at 121.
   it.each([-119, -50, 0, 50, 119])('is hit by a click with error %d ms', (error) => {
     const game = makeGame(LONG);
     const events = click(game, 1000 + error, 100, 100);
@@ -253,7 +253,7 @@ describe('slider: head', () => {
   });
 
   it('gives a slider whose head is unjudged at its end its result then', () => {
-    // 28 px = 100 ms: head 1000, tail 1063, end 1099. Missed after 1120.5.
+    // 28 px = 100 ms: head 1000, tail 1063, end 1099. Missed at 1121.
     const game = makeGame(
       { hitObjects: ['100,100,1000,2,0,L|128:100,1,28', '300,300,2000,1,0'] },
       { mods: applied('NF') },

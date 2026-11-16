@@ -28,7 +28,7 @@ describeWithLocalData(
       // Held out, with HT, TD, SO, NF and FL: 97.2 % (70 of 72) match; the
       // threshold leaves room for one more mismatch, not for a regression.
       // The score matches for 76.4 % (55 of 72), and the threshold allows no fewer.
-      ['validation', LOCAL_FILES.replaySetValidation, 0.96, 0.76],
+      ['validation', LOCAL_FILES.replaySetValidation, 0.95, 0.76],
     ])(
       'matches counts, combo and score of the %s set at least as often as before',
       (_name, folder, rate, scoreRate) => {

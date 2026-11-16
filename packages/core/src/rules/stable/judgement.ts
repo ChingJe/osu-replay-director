@@ -23,7 +23,7 @@ import type { ClickContext, ClickResolution, HitWindows, SliderJudgementState } 
 export function hitWindows(overallDifficulty: number): HitWindows {
   const windows = resultWindows(overallDifficulty);
   // `hit50` is half a millisecond below the whole-millisecond window.
-  return { ...windows, missAfter: windows.hit50 + 1.5 };
+  return { ...windows, missAfter: Math.ceil(windows.hit50) + 1 };
 }
 
 /**

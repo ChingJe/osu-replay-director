@@ -189,7 +189,10 @@ export function relaxFrames(
       held = null;
       lastChange = frame.time;
     }
-    const relaxed: GameFrame = { ...frame, keys: held === null ? [] : [held] };
+    // Relax decides at the frame's time, so a frame's recorded time stamp (see
+    // `GameFrame.recordedTime`) means nothing to it.
+    const { recordedTime: _recorded, ...rest } = frame;
+    const relaxed: GameFrame = { ...rest, keys: held === null ? [] : [held] };
     output.push(relaxed);
     if (!game.failed) game.applyFrame(relaxed);
   }

@@ -450,7 +450,7 @@ describe('the video element', () => {
         hit300: 31.5,
         hit100: 75.5,
         hit50: 119.5,
-        missAfter: 120.5,
+        missAfter: 121,
       },
       { layout, theme: CLASSIC_THEME, media },
     );
@@ -504,7 +504,7 @@ describe('the video element', () => {
     const layers = new ElementLayers(
       NO_TEXTURES,
       defaultSkinIni(),
-      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 },
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
       { layout, theme: CLASSIC_THEME, media },
       new Set([element.id]),
     );

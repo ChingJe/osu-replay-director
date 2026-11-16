@@ -103,7 +103,7 @@ describe('the HUD', () => {
   const HUD_IDS = BUILTIN_ELEMENTS.filter((element) => element.type !== 'playfield').map(
     (element) => element.id,
   );
-  const windows = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+  const windows = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 
   it('hides one element and leaves the others alone', () => {
     const hud = new Hud(textures, skin.ini, windows);
