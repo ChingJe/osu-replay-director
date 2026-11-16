@@ -192,7 +192,11 @@ export function selectionOfShown(
  * The keys from `anchor` to `key` among `keys` (the rows shown, in order), both included; just
  * `key` when the anchor is not among them (it was filtered out).
  */
-export function rangeBetween(keys: readonly string[], anchor: string | null, key: string): string[] {
+export function rangeBetween(
+  keys: readonly string[],
+  anchor: string | null,
+  key: string,
+): string[] {
   const from = anchor === null ? -1 : keys.indexOf(anchor);
   const to = keys.indexOf(key);
   if (from < 0 || to < 0) return [key];
