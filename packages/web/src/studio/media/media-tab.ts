@@ -33,7 +33,7 @@ import { isBeingAdded } from '../library-add.ts';
 import type { LibraryItem } from '../library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
 import { openMediaLibrary } from '../media-library/library-window.ts';
-import type { DeleteHost } from './media-delete.ts';
+import type { RemovalProject } from './library-removal.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
 import { bin } from '../bin.ts';
@@ -46,7 +46,7 @@ import { formatLength } from '../../ui/time-format.ts';
 import { describeError, formatBytes } from '../../messages.ts';
 import type { IconName } from '../../ui/icons.ts';
 
-export interface MediaTabConfig extends Pick<DeleteHost, 'projectId'> {
+export interface MediaTabConfig extends Pick<RemovalProject, 'projectId'> {
   readonly state: StudioState;
   /** Where the folded sections are kept. */
   readonly bins: BinState;
@@ -189,10 +189,7 @@ export class MediaTab {
       },
     });
     button.append('Library…');
-    button.addEventListener(
-      'click',
-      () => void openMediaLibrary({ project: { state: this.config.state } }),
-    );
+    button.addEventListener('click', () => void openMediaLibrary({ project: this.config }));
     return button;
   }
 
@@ -251,7 +248,7 @@ export class MediaTab {
         label: 'Remove link…',
         icon: 'unlink',
         danger: true,
-        run: () => void removeLink(this.config, asset.sha256, asset.name),
+        run: () => void removeLink(this.config, this.config, asset.sha256, asset.name),
       });
     } else if (!missing) {
       items.push({

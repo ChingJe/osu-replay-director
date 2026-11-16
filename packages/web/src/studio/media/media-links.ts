@@ -17,10 +17,11 @@ import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
-import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
 import { trackImport } from './import/import-jobs.ts';
+import { askRemoval } from './library-removal.ts';
+import type { RemovalProject } from './library-removal.ts';
 
 /** What the actions need of the studio. */
 export interface LinkActionsHost {
@@ -72,31 +73,54 @@ export async function copyIntoLibrary(
   }
 }
 
-/** "Remove link": forgets the registration, after asking; the original is not touched. */
-export async function removeLink(host: LinkActionsHost, key: string, name: string): Promise<void> {
-  const confirmed = await confirmDialog({
-    title: 'Remove the link?',
-    name: 'remove-link',
-    body: [
-      el('p', { text: `${name} is no longer in the library. The original file is not touched.` }),
-      el('p', {
-        class: 'faint',
-        text: 'Clips that use it show Media offline until it is added again.',
-      }),
-      ...(knownAssets().get(key)?.copied === true
-        ? [el('p', { text: 'The copy the library holds of it goes to the system’s trash.' })]
-        : []),
-    ],
-    confirmLabel: 'Remove link',
-  });
-  if (!confirmed) return;
-  try {
-    await call('media.removeLink', { key });
-    forgetAsset(key);
-    await refresh();
+/** Forgets the links of `files` (each that fails is told); how many were removed. */
+export async function forgetLinks(
+  host: LinkActionsHost,
+  files: readonly { key: string; name: string }[],
+): Promise<number> {
+  let removed = 0;
+  for (const file of files) {
+    try {
+      await call('media.removeLink', { key: file.key });
+      forgetAsset(file.key);
+      removed++;
+    } catch (error) {
+      host.toast(`The link to ${file.name} could not be removed. ${describeError(error)}`, 'error');
+    }
+  }
+  await refresh();
+  return removed;
+}
+
+/**
+ * "Remove link": forgets the registration after the confirmation every removal from the library
+ * shares (the original is not touched; `project` is the open project it can also be taken out of).
+ */
+export async function removeLink(
+  host: LinkActionsHost,
+  project: RemovalProject | null,
+  key: string,
+  name: string,
+): Promise<void> {
+  const known = knownAssets().get(key);
+  const copied = known?.copied === true;
+  const answer = await askRemoval(
+    'unlink',
+    [{ sha256: key, name, linked: true, copied, onDisk: copied ? (known?.bytes ?? 0) : 0 }],
+    project,
+  );
+  if (answer.status === 'failed') {
+    host.toast(answer.message, 'error');
+    return;
+  }
+  if (answer.status === 'cancelled') return;
+  const edit = answer.removeFromProject();
+  if (edit !== null) {
+    host.toast(edit, 'error');
+    return;
+  }
+  if ((await forgetLinks(host, [{ key, name }])) === 1) {
     host.toast(`The link to ${name} was removed.`, 'success');
-  } catch (error) {
-    failed(host, error);
   }
 }
 

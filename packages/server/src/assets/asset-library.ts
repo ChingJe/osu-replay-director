@@ -39,6 +39,7 @@ import { isTrashLock } from '../fs/file-locks.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
+import { keptByGrace, keptInUse } from './asset-grace.ts';
 import { copyHashed, readHead, readLimited, throwIfAborted, untilAborted } from './file-io.ts';
 import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
@@ -67,8 +68,6 @@ const FAMILY: Readonly<Partial<Record<AssetType, readonly AssetType[]>>> = {
 const NAMES_FILE = 'names.json';
 /** Longest name kept, characters. */
 const MAX_NAME = 255;
-/** How long after it was added or last used a file is kept even when nothing refers to it, ms. */
-const GRACE_MS = 10 * 60 * 1000;
 /**
  * How long the name and the record of a file that is no longer in the folder are kept, ms: a file
  * the user moved to the system's trash and restores within this time is named as before.
@@ -505,7 +504,7 @@ export class AssetLibrary {
     return this.exclusive(async () => {
       const now = this.#now();
       const chosen = only === null ? null : new Set(only);
-      const unused = (await this.#unused(keep, now)).filter(
+      const unused = (await this.#judge(keep, now)).unused.filter(
         (asset) => chosen === null || chosen.has(asset.sha256),
       );
       await this.#removeStaleTemporaries(now);
@@ -641,11 +640,6 @@ export class AssetLibrary {
     });
   }
 
-  /** The files nothing keeps (see {@link unusedFiles}). */
-  async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {
-    return (await this.#judge(keep, now)).unused;
-  }
-
   /**
    * The files of the folder that neither `keep` nor the layout presets nor the export queue use,
    * and that were not added or used in the last minutes before `now` (`unused`), and for every
@@ -664,7 +658,7 @@ export class AssetLibrary {
     const kept: KeptAsset[] = [];
     for (const asset of await this.list()) {
       if (used.has(asset.sha256)) {
-        kept.push({ sha256: asset.sha256, reason: 'used', sinceMs: null, untilMs: null });
+        kept.push(keptInUse(asset.sha256));
         continue;
       }
       let sinceMs: number;
@@ -675,19 +669,12 @@ export class AssetLibrary {
             : (await stat(this.files.file(asset))).mtimeMs;
       } catch {
         // Not readable now: kept rather than removed.
-        kept.push({ sha256: asset.sha256, reason: 'used', sinceMs: null, untilMs: null });
+        kept.push(keptInUse(asset.sha256));
         continue;
       }
-      if (sinceMs <= now - GRACE_MS) unused.push(asset);
-      else {
-        const known = Number.isFinite(sinceMs);
-        kept.push({
-          sha256: asset.sha256,
-          reason: known ? 'recent' : 'used',
-          sinceMs: known ? sinceMs : null,
-          untilMs: known ? sinceMs + GRACE_MS : null,
-        });
-      }
+      const why = keptByGrace(asset.sha256, sinceMs, now);
+      if (why === null) unused.push(asset);
+      else kept.push(why);
     }
     return { unused, kept };
   }

@@ -1,0 +1,220 @@
+/**
+ * What the confirmation of taking files out of the library says, as plain data: who else uses
+ * the files, what the export queue will meet, and what happens to the files themselves. The
+ * Media tab and the media library window ask the same question for Delete and Remove link, so
+ * they share this; `library-removal.ts` draws it.
+ */
+
+import type { AssetUsage } from '@ord/core';
+import { countOf, formatBytes } from '../../messages.ts';
+
+/** Delete a copy from the library (to the system's trash), or remove a linked file's link. */
+export type RemovalAct = 'delete' | 'unlink';
+
+/** A file the user is taking out of the library. */
+export interface RemovalFile {
+  /** The SHA-256 of a copy, or the `link-…` key of a linked file. */
+  readonly sha256: string;
+  readonly name: string;
+  readonly linked: boolean;
+  /** A linked file the library also holds a copy of. */
+  readonly copied: boolean;
+  /** What the library holds of it on disk (nothing for a link with no copy). */
+  readonly onDisk: number;
+}
+
+/** A project or layout preset that uses some of the files, with where. */
+export interface RemovalUser {
+  readonly kind: 'project' | 'layoutPreset';
+  readonly id: string;
+  readonly name: string;
+  /** `project · Song title · Intro, Outro`: what it is and where it uses the files. */
+  readonly detail: string;
+}
+
+/** What the confirmation says. */
+export interface RemovalFacts {
+  readonly title: string;
+  readonly confirmLabel: string;
+  /** "Also used by 2 other projects and 1 layout preset:"; null when no other uses the files. */
+  readonly usersLead: string | null;
+  readonly users: readonly RemovalUser[];
+  /** "2 other projects and 1 layout preset": who is left with Media offline; null when none. */
+  readonly affects: string | null;
+  /** What the users meet: null when none uses the files. */
+  readonly offline: string | null;
+  /** Files that cannot be read as a project or layout preset that name them, as a sentence; null for none. */
+  readonly unlisted: string | null;
+  /** The export queue, as a sentence; null when no job uses the files. */
+  readonly queued: string | null;
+  /** The files only what the page holds names (an open studio's history), as a sentence; null for none. */
+  readonly held: string | null;
+  /** What happens to the files themselves, one sentence each. */
+  readonly fate: readonly string[];
+}
+
+/** What `describeRemoval` is told. */
+export interface RemovalInput {
+  readonly act: RemovalAct;
+  readonly files: readonly RemovalFile[];
+  /** Who uses the files, with where (`assets.usage` with places). */
+  readonly usage: readonly AssetUsage[];
+  /** The files only what the page itself holds names (see `usageForRemoval`). */
+  readonly held: ReadonlySet<string>;
+  /** The project the confirmation is asked from, whose uses the checkbox covers; null for none. */
+  readonly currentProjectId: string | null;
+}
+
+/** Most places told for one user before "…". */
+const MAX_PLACES = 3;
+
+const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+
+/** "2 projects and 1 layout preset" ("2 other projects" when the current project is left out). */
+function usersText(projects: number, presets: number, other: boolean): string {
+  return [
+    projects > 0 ? countOf(projects, other ? 'other project' : 'project') : null,
+    presets > 0 ? countOf(presets, 'layout preset') : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' and ');
+}
+
+/** The projects (but the current one) and layout presets that use any of the files, with where. */
+function usersOf(input: RemovalInput): RemovalUser[] {
+  const names = new Map(input.files.map((file) => [file.sha256, file.name]));
+  const found = new Map<
+    string,
+    {
+      kind: RemovalUser['kind'];
+      id: string;
+      name: string;
+      title: string;
+      places: Set<string>;
+      files: Set<string>;
+    }
+  >();
+  for (const entry of input.usage) {
+    const file = names.get(entry.sha256);
+    if (file === undefined) continue;
+    for (const [kind, list] of [
+      ['project', entry.projects],
+      ['layoutPreset', entry.layoutPresets],
+    ] as const) {
+      for (const user of list) {
+        if (kind === 'project' && user.id === input.currentProjectId) continue;
+        const key = `${kind}:${user.id}`;
+        const known = found.get(key) ?? {
+          kind,
+          id: user.id,
+          name: user.name,
+          title: 'title' in user ? user.title : '',
+          places: new Set<string>(),
+          files: new Set<string>(),
+        };
+        for (const place of user.places ?? []) known.places.add(place);
+        known.files.add(file);
+        found.set(key, known);
+      }
+    }
+  }
+  return [...found.values()].map((user) => {
+    const places = [...user.places];
+    const shown =
+      places.slice(0, MAX_PLACES).join(', ') + (places.length > MAX_PLACES ? ', …' : '');
+    return {
+      kind: user.kind,
+      id: user.id,
+      name: user.name,
+      detail: [
+        user.kind === 'project' ? 'project' : 'layout preset',
+        user.title === '' ? null : user.title,
+        shown === '' ? null : shown,
+        // Which files, only when there is a choice of them.
+        input.files.length > 1 ? [...user.files].join(', ') : null,
+      ]
+        .filter((part) => part !== null)
+        .join(' · '),
+    };
+  });
+}
+
+/** The sentences of the confirmation of `input`. */
+export function describeRemoval(input: RemovalInput): RemovalFacts {
+  const { act, files, currentProjectId } = input;
+  const many = files.length > 1;
+  const users = usersOf(input);
+  const projects = users.filter((user) => user.kind === 'project').length;
+  const queuedJobs = input.usage.reduce((sum, entry) => sum + entry.queuedJobs, 0);
+  const unreadable = input.usage.reduce((most, entry) => Math.max(most, entry.unreadable), 0);
+  const [only] = files;
+  const held = files.filter(
+    (file) =>
+      input.held.has(file.sha256) &&
+      !input.usage.some(
+        (entry) =>
+          entry.sha256 === file.sha256 && entry.projects.length + entry.layoutPresets.length > 0,
+      ),
+  );
+  const fate: string[] = [];
+  if (act === 'delete') {
+    const bytes = formatBytes(files.reduce((sum, file) => sum + file.onDisk, 0));
+    fate.push(
+      many
+        ? `The ${files.length} files (${bytes}) go to the system’s trash, not deleted for good.`
+        : `The file (${bytes}) goes to the system’s trash, not deleted for good.`,
+    );
+  } else {
+    fate.push(
+      many ? 'The original files stay where they are.' : 'The original file stays where it is.',
+    );
+    const copies = files.filter((file) => file.copied);
+    if (copies.length > 0) {
+      const bytes = formatBytes(copies.reduce((sum, file) => sum + file.onDisk, 0));
+      fate.push(
+        copies.length === 1
+          ? `The copy in the library (${bytes}) goes to the system’s trash.`
+          : `The ${copies.length} copies in the library (${bytes}) go to the system’s trash.`,
+      );
+    }
+  }
+  const them = plural(files.length, 'it', 'them');
+  const title =
+    act === 'delete'
+      ? many
+        ? `Delete ${files.length} files from the library?`
+        : `Delete “${only?.name ?? ''}” from the library?`
+      : many
+        ? `Remove ${files.length} links?`
+        : `Remove the link to “${only?.name ?? ''}”?`;
+  return {
+    title,
+    confirmLabel: act === 'delete' ? 'Move to trash' : 'Remove link',
+    usersLead:
+      users.length === 0
+        ? null
+        : `${currentProjectId === null ? 'Used by' : 'Also used by'} ${usersText(projects, users.length - projects, currentProjectId !== null)}:`,
+    users,
+    affects:
+      users.length === 0
+        ? null
+        : usersText(projects, users.length - projects, currentProjectId !== null),
+    offline:
+      users.length === 0
+        ? null
+        : `Where ${plural(files.length, 'it is', 'they are')} used shows Media offline; replace ${them} from the panel of a clip.`,
+    unlisted:
+      unreadable === 0
+        ? null
+        : `${countOf(unreadable, 'file')} that could not be read as a project or layout preset, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
+    queued:
+      queuedJobs === 0
+        ? null
+        : `${countOf(queuedJobs, 'job')} in the export queue ${plural(queuedJobs, 'uses', 'use')} ${them}; ${plural(queuedJobs, 'it ends', 'they end')} with a warning.`,
+    held:
+      held.length === 0
+        ? null
+        : `${held.map((file) => file.name).join(', ')} ${plural(held.length, 'is', 'are')} still held by what is open in the studio, such as its undo history; removing ${plural(held.length, 'it', 'them')} shows Media offline there.`,
+    fate,
+  };
+}

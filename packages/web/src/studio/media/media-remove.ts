@@ -97,17 +97,63 @@ function thumbnailUses(project: StudioProject, sha256: string): boolean {
   return JSON.stringify(project.thumbnail).includes(sha256);
 }
 
-/** The step the removal of `asset` makes in the history. */
-const removalLabel = (asset: AssetRef): string => `Remove ‘${asset.name}’ from the project`;
+/** What taking several files out of the project at once takes along, or why it cannot. */
+export type ProjectWithoutAll =
+  | {
+      readonly ok: true;
+      readonly change: Pick<StudioProject, 'layout' | 'timeline' | 'media'>;
+      /** How many clips and elements use the files, over all of them. */
+      readonly uses: { readonly clips: number; readonly elements: number };
+      readonly layoutChanged: boolean;
+    }
+  | { readonly ok: false; readonly reason: string };
+
+/** `project` without each of the files `keys`, as one change (see {@link projectWithout}). */
+export function projectWithoutAll(
+  project: Pick<StudioProject, 'layout' | 'timeline' | 'media'>,
+  keys: readonly string[],
+): ProjectWithoutAll {
+  let now = project;
+  let clips = 0;
+  let elements = 0;
+  for (const key of keys) {
+    const step = projectWithout(now, key);
+    if (!step.ok) return step;
+    now = step.change;
+    clips += step.uses.clips.length;
+    elements += step.uses.elements.length;
+  }
+  return {
+    ok: true,
+    change: now,
+    uses: { clips, elements },
+    layoutChanged: now.layout !== project.layout,
+  };
+}
+
+/** The step the removal of `assets` makes in the history. */
+const removalLabel = (assets: readonly Pick<AssetRef, 'sha256' | 'name'>[]): string =>
+  assets.length === 1
+    ? `Remove ‘${assets[0]!.name}’ from the project`
+    : `Remove ${assets.length} files from the project`;
 
 /**
- * Removes `asset` from the project as one step without asking (the caller has told the user what
- * goes along); null when it was, else why it was not (a locked track holds a clip to delete).
+ * Removes `assets` from the project as one step without asking (the caller has told the user
+ * what goes along); null when they were, else why they were not (a locked track holds a clip to
+ * delete).
  */
-export function commitRemoval(state: StudioState, asset: AssetRef): string | null {
-  const now = projectWithout(state.committed, asset.sha256);
-  if (!now.ok) return `${now.reason}: unlock it to remove “${asset.name}”.`;
-  state.commit(now.change, removalLabel(asset), now.layoutChanged);
+export function commitRemoval(
+  state: StudioState,
+  assets: readonly Pick<AssetRef, 'sha256' | 'name'>[],
+): string | null {
+  const now = projectWithoutAll(
+    state.committed,
+    assets.map((asset) => asset.sha256),
+  );
+  if (!now.ok) {
+    return `${now.reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
+  }
+  state.commit(now.change, removalLabel(assets), now.layoutChanged);
   return null;
 }
 
@@ -130,7 +176,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     }
   }
   // What the project is now (it was not edited while the dialog was open, but it is read again).
-  const problem = commitRemoval(state, asset);
+  const problem = commitRemoval(state, [asset]);
   if (problem !== null) {
     showToast(problem, 'error');
     return false;
