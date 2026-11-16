@@ -150,8 +150,11 @@ export type ShakeReason = 'notelock' | 'early';
 
 /** What the rule set needs to know to decide what a click does. */
 export interface ClickContext {
-  /** Time of the click. */
-  readonly time: number;
+  /**
+   * Time of the click: when the player clicked, which is the time stamp of
+   * its frame (not when the engine judges it; see `GameFrame.recordedTime`).
+   */
+  readonly clickedAt: number;
   /** The click source that went down. */
   readonly source: InputSource;
   /** Where the cursor is. */

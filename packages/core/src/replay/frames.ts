@@ -2,6 +2,19 @@
  * The recorded frames of a replay: decoding the frame text, and turning the
  * frames into the engine's input (`GameFrame`).
  *
+ * Frames that come back in time. Some stable replays hold a frame earlier than
+ * the one before it. The clients differ, and this file is the one place that
+ * says how:
+ *
+ * - Stable plays every frame in file order at its own time stamp.
+ *   `decodeFrames` keeps them for a stable replay; `replayFrames` plays such
+ *   a frame at the latest time so far, so that time never goes back, and keeps
+ *   its stamp for the timing of its clicks (`GameFrame.recordedTime`).
+ * - Lazer drops them while decoding (`dropFramesBackInTime`), so a lazer
+ *   replay's frames never go back.
+ * - What only shows the frames (the key overlay) takes them without those
+ *   frames (`dropFramesBackInTime`).
+ *
  * Decoding follows osu!lazer's `LegacyScoreDecoder.readLegacyReplay` (MIT
  * licence, Copyright (c) ppy Pty Ltd <contact@ppy.sh>), whose corrections of
  * the first frames reproduce those of osu! stable.
@@ -87,14 +100,16 @@ export interface DecodedFrames {
  * corrected (a second frame earlier than the first moves the first to time
  * 0 and the second to the first's time; a first frame later than the third
  * moves the first two to the third's time); stable's two frames at
- * (256, -500) at the start are removed; and, with `dropEarlier` (lazer's
- * way), a frame earlier than the frame kept before it is dropped. Stable
- * plays such a frame at its own time stamp, so a stable replay keeps it
- * (see `replayFrames`). Frames at the same time are all kept.
+ * (256, -500) at the start are removed; and, with `backInTime: 'drop'`
+ * (lazer's way), a frame earlier than the frame kept before it is dropped;
+ * with `'keep'` (stable's) it stays. Frames at the same time are all kept.
  *
  * Throws a `ReplayParseError` (`tooLarge`) for more than `MAX_FRAMES` frames.
  */
-export function decodeFrames(text: string, dropEarlier: boolean): DecodedFrames {
+export function decodeFrames(
+  text: string,
+  options: { readonly backInTime: 'drop' | 'keep' },
+): DecodedFrames {
   const frames: MutableFrame[] = [];
   let rngSeed: number | null = null;
   let time = 0;
@@ -134,11 +149,17 @@ export function decodeFrames(text: string, dropEarlier: boolean): DecodedFrames 
   if (frames.length >= 2 && isStartFrame(frames[1]!)) frames.splice(1, 1);
   if (frames.length >= 1 && isStartFrame(frames[0]!)) frames.shift();
 
-  return { frames: dropEarlier ? framesInOrder(frames) : frames, rngSeed };
+  return {
+    frames: options.backInTime === 'drop' ? dropFramesBackInTime(frames) : frames,
+    rngSeed,
+  };
 }
 
-/** The frames without those earlier than the frame kept before them (as lazer decodes them). */
-export function framesInOrder(frames: readonly ReplayFrame[]): ReplayFrame[] {
+/**
+ * The frames without those earlier than the frame kept before them (as
+ * lazer decodes them); see the top of this file.
+ */
+export function dropFramesBackInTime(frames: readonly ReplayFrame[]): ReplayFrame[] {
   const kept: ReplayFrame[] = [];
   for (const frame of frames) {
     const last = kept.at(-1);

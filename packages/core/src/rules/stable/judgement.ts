@@ -68,7 +68,7 @@ export const HITTABLE_RANGE = MISS_WINDOW;
  * guarantees. Spinners take no clicks.
  */
 export function resolveClick(context: ClickContext): ClickResolution | null {
-  const { time, objects, firstUnfinished, hitWindows } = context;
+  const { clickedAt, objects, firstUnfinished, hitWindows } = context;
   const i = clickTarget(context, firstUnfinished, (object) => context.isPending(object));
   if (i < 0) return null;
   const target = objects[i]!;
@@ -89,7 +89,7 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
       return { target, action: 'shake', reason: 'notelock' };
     }
   }
-  const error = time - target.time;
+  const error = clickedAt - target.time;
   if (Math.abs(error) >= HITTABLE_RANGE) return { target, action: 'shake', reason: 'early' };
   const result = resultForTimingError(error, hitWindows);
   return { target, action: result === null ? 'miss' : 'hit', result: result ?? 0 };

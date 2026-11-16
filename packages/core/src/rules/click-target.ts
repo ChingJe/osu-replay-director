@@ -35,10 +35,10 @@ export function clickTarget(
   from: number,
   takes: (object: HitObject) => boolean,
 ): number {
-  const { time, objects, preempt } = context;
+  const { clickedAt, objects, preempt } = context;
   for (let i = from; i < objects.length; i++) {
     const object = objects[i]!;
-    if (object.time - preempt > time) break;
+    if (object.time - preempt > clickedAt) break;
     if (takes(object) && isUnderCursor(context, object)) return i;
   }
   return -1;

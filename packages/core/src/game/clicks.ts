@@ -50,12 +50,13 @@ export class Clicks {
 
   /**
    * One click with `source`: it judges or shakes at most the objects the rule
-   * set says. `recordedTime`: the time stamp of the frame it is in, when that
-   * is earlier than `time` (see `GameFrame.recordedTime`); the click is timed
-   * by it, and what it judges is judged at `time`.
+   * set says. `judgedAt` is when the engine takes the click (the events it
+   * causes have this time); `clickedAt` is when the player made it, which
+   * differs for a frame that comes back in time (see `GameFrame.recordedTime`)
+   * and which the click's timing error is measured from.
    */
-  click(time: number, source: InputSource, events: GameEvent[], recordedTime = time): void {
-    if (this.filter !== null && !this.filter.accepts(source, time)) return;
+  click(judgedAt: number, source: InputSource, events: GameEvent[], clickedAt = judgedAt): void {
+    if (this.filter !== null && !this.filter.accepts(source, judgedAt)) return;
     const objects = this.beatmap.hitObjects;
     while (this.firstPending < objects.length && !this.isPending(objects[this.firstPending]!)) {
       this.firstPending++;
@@ -68,7 +69,7 @@ export class Clicks {
     }
 
     const click = this.rules.resolveClick({
-      time: recordedTime,
+      clickedAt,
       source,
       cursor: this.player.cursor,
       objects,
@@ -80,7 +81,7 @@ export class Clicks {
       isPending: (object) => this.isPending(object),
       isFinished: (object) => this.isFinished(object),
     });
-    if (click) this.apply(click, source, time, events, recordedTime);
+    if (click) this.apply(click, source, judgedAt, events, clickedAt);
   }
 
   /** Whether the circle or slider head can still be clicked; never true for a spinner. */
@@ -97,15 +98,20 @@ export class Clicks {
   private apply(
     click: ClickResolution,
     source: InputSource,
-    time: number,
+    judgedAt: number,
     events: GameEvent[],
-    recordedTime: number,
+    clickedAt: number,
   ): void {
     const object = click.target;
     const slider = this.sliders.runtimes[object.index];
-    if (slider) this.sliders.headClicked(slider, source, time);
+    if (slider) this.sliders.headClicked(slider, source, judgedAt);
     if (click.action === 'shake') {
-      events.push({ type: 'shake', time, objectIndex: object.index, reason: click.reason });
+      events.push({
+        type: 'shake',
+        time: judgedAt,
+        objectIndex: object.index,
+        reason: click.reason,
+      });
       return;
     }
     // A miss that fails the play ends it: the target is not judged. Lazer
@@ -114,10 +120,10 @@ export class Clicks {
     // same as not judging it.
     for (const missed of click.missedBefore ?? []) {
       if (this.judge.ended) return;
-      if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
+      if (this.isPending(missed)) this.judgeTarget(missed, 0, null, judgedAt, events);
     }
     if (!this.judge.ended) {
-      this.judgeTarget(object, click.result, source, time, events, recordedTime);
+      this.judgeTarget(object, click.result, source, judgedAt, events, clickedAt);
     }
   }
 
@@ -126,15 +132,15 @@ export class Clicks {
     object: HitObject,
     result: BaseResult,
     source: InputSource | null,
-    time: number,
+    judgedAt: number,
     events: GameEvent[],
-    recordedTime = time,
+    clickedAt = judgedAt,
   ): void {
     // Only a click that hits has a timing error worth showing.
     const hit: ClickHit | undefined =
-      source !== null && result !== 0 ? { offset: recordedTime - object.time, result } : undefined;
+      source !== null && result !== 0 ? { offset: clickedAt - object.time, result } : undefined;
     const slider = this.sliders.runtimes[object.index];
-    if (slider) this.sliders.judgeHead(slider, result, source, time, events, hit);
-    else this.judge.judgeObject(object, result, time, events, hit);
+    if (slider) this.sliders.judgeHead(slider, result, source, judgedAt, events, hit);
+    else this.judge.judgeObject(object, result, judgedAt, events, hit);
   }
 }

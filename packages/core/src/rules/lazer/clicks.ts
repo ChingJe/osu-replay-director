@@ -85,17 +85,17 @@ function startTimeOrdered(
   index: number,
   options: LazerClickOptions,
 ): ClickResolution {
-  const { objects, time } = context;
+  const { objects, clickedAt } = context;
   const target = objects[index]!;
   let blocking: HitObject | null = null;
   for (let j = index - 1; j >= 0 && blocking === null; j--) {
     const object = objects[j]!;
     if (object.kind !== 'spinner' && object.time < target.time) blocking = object;
   }
-  if (blocking !== null && context.isPending(blocking) && time < blocking.time) {
+  if (blocking !== null && context.isPending(blocking) && clickedAt < blocking.time) {
     return { target, action: 'shake', reason: 'notelock' };
   }
-  const result = clickResult(target, time - target.time, context, options);
+  const result = clickResult(target, clickedAt - target.time, context, options);
   if (result === null) return { target, action: 'shake', reason: 'early' };
   const missedBefore: HitObject[] = [];
   for (let j = context.firstPending; j < index; j++) {
@@ -120,7 +120,7 @@ function legacy(
   index: number,
   options: LazerClickOptions,
 ): ClickResolution | null {
-  const { objects, time } = context;
+  const { objects, clickedAt } = context;
   const target = objects[index]!;
   if (target.kind === 'slider' && !context.isPending(target)) {
     // A head already judged keeps taking clicks until its slider is over,
@@ -136,7 +136,7 @@ function legacy(
   ) {
     return null;
   }
-  const result = clickResult(target, time - target.time, context, options);
+  const result = clickResult(target, clickedAt - target.time, context, options);
   if (result === null) return { target, action: 'shake', reason: 'early' };
   for (let j = context.firstUnfinished; j < index; j++) {
     const object = objects[j]!;
@@ -144,7 +144,7 @@ function legacy(
       return { target, action: 'shake', reason: 'notelock' };
     }
   }
-  if (Math.abs(target.time - time) >= options.hittableRange) {
+  if (Math.abs(target.time - clickedAt) >= options.hittableRange) {
     return { target, action: 'shake', reason: 'early' };
   }
   return judged(target, result);
