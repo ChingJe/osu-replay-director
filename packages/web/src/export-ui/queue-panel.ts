@@ -89,10 +89,10 @@ export function createQueuePanel(): QueuePanel {
     attrs: { type: 'button', 'data-queue-action': 'pause' },
   });
   const clearButton = el('button', {
-    class: 'btn btn--ghost btn--sm',
-    text: 'Clear finished',
+    class: 'btn btn--sm',
     attrs: { type: 'button', 'data-queue-action': 'clear' },
   });
+  clearButton.append(icon('list-x'), 'Clear finished');
   const list = el('div', { class: 'queue-panel__list', attrs: { role: 'list' } });
   const panel = el(
     'div',
