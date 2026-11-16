@@ -1,7 +1,7 @@
 /**
  * What the marker lane's header does: the filter menu of the kinds, and the jumps to the previous
  * and next marker shown. Keeps the kinds shown and the markers in video time
- * for as long as the timeline is the same.
+ * for as long as the timeline and the markers are the same arrays.
  */
 
 import type { EditTimeline } from '@ord/core/edit';
@@ -36,18 +36,23 @@ export interface MarkerLaneHost {
 export class MarkerLaneControl {
   private readonly host: MarkerLaneHost;
   private readonly shown: Set<MarkerKind>;
-  private cache: { timeline: unknown; markers: LaneMarker[] } | null = null;
+  private cache: {
+    timeline: unknown;
+    source: readonly TimelineMarker[];
+    markers: LaneMarker[];
+  } | null = null;
 
   constructor(host: MarkerLaneHost) {
     this.host = host;
     this.shown = new Set(host.kinds());
   }
 
-  /** Every marker of the play in video time (worked out again when the timeline changes). */
+  /** Every marker of the play in video time (worked out again when the timeline or the markers are replaced). */
   private every(): LaneMarker[] {
     const timeline = this.host.timeline();
-    if (this.cache?.timeline !== timeline) {
-      this.cache = { timeline, markers: laneMarkers(this.host.markers(), timeline) };
+    const source = this.host.markers();
+    if (this.cache?.timeline !== timeline || this.cache.source !== source) {
+      this.cache = { timeline, source, markers: laneMarkers(source, timeline) };
     }
     return this.cache.markers;
   }
