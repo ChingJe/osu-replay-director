@@ -195,9 +195,9 @@ export function drawJudgements(look: Look, add: AddImage): void {
 
 /** The small cross a missed slider tail, tick, repeat or head leaves, in image pixels. */
 const MISS_MARK_REACH = 9;
-const MISS_MARK_PEN = 6;
-/** The red rim of a missed tick's cross, beyond the white stroke on each side. */
-const MISS_MARK_RIM = 2;
+const MISS_MARK_PEN = 5.8;
+/** The red rim of a missed tick's cross, inside the stroke's width on each side of the white core. */
+const MISS_MARK_RIM = 1.1;
 
 /**
  * `sliderendmiss` (a missed tail: a plain white cross) and `slidertickmiss` (a missed tick, repeat
@@ -210,7 +210,7 @@ function drawSliderMissMarks(add: AddImage): void {
     ['sliderendmiss', false],
     ['slidertickmiss', true],
   ] as const) {
-    const s = square(MISS_MARK_REACH + MISS_MARK_PEN / 2 + MISS_MARK_RIM + 2, () => {});
+    const s = square(MISS_MARK_REACH + MISS_MARK_PEN / 2 + 2, () => {});
     const h = MISS_MARK_REACH;
     const cross = (width: number) =>
       strokes(
@@ -226,8 +226,8 @@ function drawSliderMissMarks(add: AddImage): void {
         ],
         width,
       );
-    if (rimmed) s.fill(cross(MISS_MARK_PEN + 2 * MISS_MARK_RIM), rim);
-    s.fill(cross(MISS_MARK_PEN), WHITE);
+    if (rimmed) s.fill(cross(MISS_MARK_PEN), rim);
+    s.fill(cross(rimmed ? MISS_MARK_PEN - 2 * MISS_MARK_RIM : MISS_MARK_PEN), WHITE);
     add(`${name}@2x.png`, s);
   }
 }
