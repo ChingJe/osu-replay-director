@@ -520,6 +520,47 @@ describe('a copy of a linked file', () => {
   });
 });
 
+describe('removing a link that holds a copy', () => {
+  /** A linked file with a copy the link made of itself, and that copy's hash. */
+  async function copied() {
+    const setupResult = setup();
+    const file = await original('a.mp4');
+    const key = await setupResult.link(file);
+    setupResult.jobs.start({
+      file,
+      store: 'copy',
+      copyOf: key,
+      quality: 'balanced',
+      size: 'full',
+      sounds: { tracks: [], mix: false },
+    });
+    await setupResult.jobs.idle();
+    const copy = (await setupResult.assets.links.link(key))!.copy!;
+    return { ...setupResult, key, copy };
+  }
+  const names = async (): Promise<Record<string, unknown>> =>
+    JSON.parse(await readFile(path.join(folder, 'names.json'), 'utf8')) as Record<string, unknown>;
+
+  it('deletes the name of the copy', async () => {
+    const { service, key, copy } = await copied();
+    expect(Object.keys(await names())).toContain(copy);
+    await service.removeLink(key, trash);
+    expect(Object.keys(await names())).not.toContain(copy);
+  });
+
+  it('still forgets the link and the copy’s records when the name cannot be deleted', async () => {
+    const { assets, service, key } = await copied();
+    // The file of names cannot be written: a folder stands in its place.
+    await rm(path.join(folder, 'names.json'));
+    await mkdir(path.join(folder, 'names.json'));
+    const forget = vi.spyOn(assets.links, 'forgetFiles');
+    await expect(service.removeLink(key, trash)).rejects.toThrow();
+    expect(forget).toHaveBeenCalledTimes(1);
+    expect(await assets.links.link(key)).toBeNull();
+    expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(0);
+  });
+});
+
 describe('a drive mapped to a letter', () => {
   it('is linked as any path, stored as the system spells it, and then read, shown offline and relinked from there', async () => {
     // The system spells the picked path as another one, as Windows does for a mapped drive (a
