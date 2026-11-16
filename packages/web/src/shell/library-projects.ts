@@ -24,6 +24,8 @@ export interface LibraryProjectsOptions {
    * project `projectId`.
    */
   play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectId: string): void;
+  /** The selected project changed, or the list it is chosen from did. */
+  onSelect(): void;
   onError(error: unknown): void;
 }
 
@@ -43,6 +45,10 @@ export class LibraryProjects {
       onOpen: (project) => this.open(project),
       menu: (project) => this.menu(project),
       onImport: () => pickAndImportProject(() => this.afterImport()),
+      onSelect: (id) => {
+        this.tab.setSelection(id);
+        options.onSelect();
+      },
     });
     this.stopListening = onEvent(window.ord, 'projects.changed', () => {
       if (this.shown) this.load();
@@ -61,6 +67,12 @@ export class LibraryProjects {
   /** The library was listed again: the beatmaps of the projects may have come or gone. */
   libraryChanged(): void {
     if (this.shown) this.tab.refresh();
+  }
+
+  /** The project selected on the tab; null for none, or when it is no longer listed. */
+  selected(): ProjectSummary | null {
+    const id = this.tab.selectedId;
+    return this.projects?.find((project) => project.id === id) ?? null;
   }
 
   dispose(): void {
@@ -84,6 +96,7 @@ export class LibraryProjects {
         if (this.disposed) return;
         this.projects = projects;
         this.tab.show(projects, this.search);
+        this.options.onSelect();
       },
       (error: unknown) => this.options.onError(error),
     );

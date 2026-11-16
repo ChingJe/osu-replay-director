@@ -83,6 +83,7 @@ export class LibraryTabs {
     });
     this.projects = new LibraryProjects({
       index: () => lib.data.index,
+      onSelect: () => lib.detail.followPreview(),
       play: (difficulty, replay, projectId) => lib.selection.play(difficulty, replay, projectId),
       onError: (error) => lib.reportError(error),
     });

@@ -4,6 +4,7 @@
  * list's place when there is nothing to list yet.
  */
 
+import { previewDifficulty, previewOf } from './preview-target.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { showsOnboarding } from '../library/source-model.ts';
 import type { IndexedDifficulty } from '../library/library-index.ts';
@@ -77,20 +78,22 @@ export class LibraryDetail {
           ? null
           : difficultyBackgroundUrl(match.set, difficulty);
     this.#lib.backdrop.setImage(url);
-    this.followPreview(difficulty);
+    this.followPreview();
   }
 
-  /** The preview plays the selected beatmap's song (only the beatmaps tab has one selected). */
-  followPreview(
-    difficulty = selectedDifficulty(this.#lib.data.beatmaps, this.#lib.state.selection),
-  ): void {
-    const audio = difficulty?.info.audio ?? null;
-    this.#lib.preview.follow(
-      this.#lib.state.tab !== 'beatmaps' || difficulty === null || audio === null
-        ? null
-        : beatmapSetFileUrl(difficulty.setId, audio),
-      difficulty?.info.previewTime ?? -1,
+  /** The preview plays the song of the selected item's beatmap, on every tab. */
+  followPreview(): void {
+    const { data, state, tabs } = this.#lib;
+    const target = previewOf(
+      previewDifficulty({
+        tab: state.tab,
+        difficulty: selectedDifficulty(data.beatmaps, state.selection),
+        replay: data.replays.replays.find((entry) => entry.id === state.replayId) ?? null,
+        project: tabs.projects.selected(),
+        index: data.index,
+      }),
     );
+    this.#lib.preview.follow(target?.url ?? null, target?.previewTime ?? -1);
   }
 
   /** The preview's switch was turned (the bar's click or F3): remembered, and acted on. */

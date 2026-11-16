@@ -120,6 +120,19 @@
   transition: background var(--duration-hover-out);
 }
 
+.project-row[aria-selected='true'],
+.project-group[data-folded='true'] .project-group__head[aria-selected='true'] {
+  background: var(--color-selection);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+:root[data-theme='c'] .project-row[aria-selected='true'],
+:root[data-theme='c']
+  .project-group[data-folded='true']
+  .project-group__head[aria-selected='true'] {
+  box-shadow: none;
+}
+
 .project-row:hover {
   background: var(--color-surface-3);
   transition-duration: var(--duration-hover-in);

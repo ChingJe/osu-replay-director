@@ -47,13 +47,13 @@ export class LibrarySelection {
     lib.tabs.replaysTab.setSelection(id);
     lib.tabs.replaysTab.revealSelection();
     lib.backdrop.setImage(lib.detail.replayBackground());
+    lib.detail.followPreview();
   }
 
   setTab(tab: ScreenState['tab']): void {
     const lib = this.#lib;
     if (tab === lib.state.tab) return;
     lib.state = { ...lib.state, tab };
-    lib.preview.stop();
     // The beatmaps tab's detail panel is not shown on the others: nothing it waits for is asked.
     if (tab !== 'beatmaps') lib.detail.online.leaderboard.hide();
     lib.render();

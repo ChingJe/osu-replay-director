@@ -28,6 +28,8 @@ export interface ProjectsTabOptions {
   onOpen(project: ProjectSummary): void;
   /** The items of a project's menu (also its right-click menu). */
   menu(project: ProjectSummary): DropdownItem[];
+  /** A version row or a play's header was clicked: the project it stands for. */
+  onSelect(id: string): void;
   /** The "Import project…" button. */
   onImport(): void;
 }
@@ -44,6 +46,8 @@ export class ProjectsTab {
   private readonly list: HTMLElement;
   private projects: readonly ProjectSummary[] | null = null;
   private search = '';
+  /** The version selected (its beatmap's song is what the preview plays); null for none. */
+  selectedId: string | null = null;
 
   constructor(options: ProjectsTabOptions) {
     this.options = options;
@@ -82,6 +86,17 @@ export class ProjectsTab {
     this.render();
   }
 
+  /** Marks `id` as the selected version. */
+  setSelection(id: string | null): void {
+    this.selectedId = id;
+    for (const row of this.list.querySelectorAll<HTMLElement>('[data-project]')) {
+      row.setAttribute('aria-selected', String(row.dataset.project === id));
+    }
+    for (const head of this.list.querySelectorAll<HTMLElement>('[data-head-of]')) {
+      head.setAttribute('aria-selected', String(head.dataset.headOf === id));
+    }
+  }
+
   /** The library was listed again: the projects' beatmaps may be there now. */
   refresh(): void {
     this.render();
@@ -111,6 +126,7 @@ export class ProjectsTab {
       ...groups.map((group) => this.group(group)),
       ...(unreadable.length === 0 ? [] : [this.unreadable(unreadable)]),
     );
+    this.setSelection(this.selectedId);
     const key = takeRevealed();
     if (key !== null) {
       const target = [...this.list.querySelectorAll<HTMLElement>('[data-play]')].find(
@@ -197,21 +213,34 @@ export class ProjectsTab {
       })),
       `versions:${group.key}`,
     );
-    const head = el('div', { class: 'project-group__head', attrs: { 'data-group': group.key } }, [
-      toggle,
-      this.art(latest, 'project-art project-art--group'),
-      el('span', { class: 'project-group__title' }, [
-        el('b', { text: meta.title }),
-        el('span', {
-          class: 'faint',
-          text: `${meta.subtitle} · ${versionsText(group.versions.length)}`,
-        }),
-      ]),
-      state === 'missing'
-        ? el('span', { class: 'badge badge--warning' }, [icon('triangle-alert'), 'Beatmap missing'])
-        : null,
-      el('span', { class: 'project-group__split' }, [open, versions]),
-    ]);
+    const head = el(
+      'div',
+      {
+        class: 'project-group__head',
+        attrs: { 'data-group': group.key, 'data-head-of': latest.id },
+      },
+      [
+        toggle,
+        this.art(latest, 'project-art project-art--group'),
+        el('span', { class: 'project-group__title' }, [
+          el('b', { text: meta.title }),
+          el('span', {
+            class: 'faint',
+            text: `${meta.subtitle} · ${versionsText(group.versions.length)}`,
+          }),
+        ]),
+        state === 'missing'
+          ? el('span', { class: 'badge badge--warning' }, [
+              icon('triangle-alert'),
+              'Beatmap missing',
+            ])
+          : null,
+        el('span', { class: 'project-group__split' }, [open, versions]),
+      ],
+    );
+    head.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('button') === null) this.options.onSelect(latest.id);
+    });
     const fold = (): void => {
       const now = toggleFolded(group.key);
       section.dataset.folded = String(now);
@@ -299,6 +328,9 @@ export class ProjectsTab {
         menuButton,
       ],
     );
+    row.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('button') === null) this.options.onSelect(project.id);
+    });
     row.addEventListener('dblclick', () => {
       if (typeof play !== 'string') this.options.onOpen(project);
     });
