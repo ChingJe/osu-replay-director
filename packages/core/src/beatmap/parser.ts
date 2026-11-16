@@ -75,7 +75,7 @@ function createEmptyBeatmap(formatVersion: number): Beatmap {
       sliderMultiplier: 1.4,
       sliderTickRate: 1,
     },
-    events: { background: null, breaks: [] },
+    events: { background: null, video: null, breaks: [] },
     timingPoints: [],
     colours: { combo: [], sliderBorder: null, sliderTrackOverride: null },
     hitObjects: [],
@@ -284,11 +284,36 @@ function unquote(value: string): string {
   return trimmed;
 }
 
-/** Handles background and break events; every other event type is ignored. */
+/**
+ * The extensions of video files osu!lazer accepts for a beatmap's video (its `SupportedExtensions`,
+ * MIT license). A `Video` event naming any other file is an old beatmap that used the video type
+ * for its background picture.
+ */
+const VIDEO_EXTENSIONS: readonly string[] = ['.mp4', '.mov', '.avi', '.flv', '.mpg', '.wmv', '.m4v'];
+
+function isVideoFile(filename: string): boolean {
+  const dot = filename.lastIndexOf('.');
+  return dot >= 0 && VIDEO_EXTENSIONS.includes(filename.slice(dot).toLowerCase());
+}
+
+/**
+ * Handles background, video and break events; every other event type is ignored. The video and
+ * background events follow osu!lazer's decoders (MIT license): `Video,<offset>,"<file>"` or
+ * `1,<offset>,"<file>"`; a `Video` event whose file is no video replaces the background picture.
+ */
 function parseEventLine(beatmap: Beatmap, line: string): void {
   const parts = line.split(',');
   const type = parts[0]!.trim();
-  if (type === '0' || type === 'Background') {
+  if (type === '1' || type === 'Video') {
+    if (parts.length < 3) return;
+    const filename = normalizePathSeparators(unquote(parts[2]!));
+    if (filename === '') return;
+    if (isVideoFile(filename)) {
+      beatmap.events.video = { filename, offset: Math.trunc(parseNumber(parts[1], 0)) };
+    } else {
+      beatmap.events.background = { filename, xOffset: 0, yOffset: 0 };
+    }
+  } else if (type === '0' || type === 'Background') {
     if (parts.length < 3) return;
     const filename = normalizePathSeparators(unquote(parts[2]!));
     if (filename === '') return;

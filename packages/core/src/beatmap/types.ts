@@ -63,8 +63,18 @@ export interface BreakPeriod {
   endTime: number;
 }
 
+/** The video a beatmap plays behind its objects. */
+export interface BeatmapVideo {
+  /** File name as written in the `.osu` file (any case, forward slashes). */
+  filename: string;
+  /** Beatmap time at which the video's first frame is shown, ms; negative starts it before the beatmap. */
+  offset: number;
+}
+
 export interface BeatmapEvents {
   background: BeatmapBackground | null;
+  /** The last usable `Video` event; null for none. */
+  video: BeatmapVideo | null;
   breaks: BreakPeriod[];
 }
 

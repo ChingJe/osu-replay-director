@@ -252,7 +252,7 @@ describe('parseBeatmap: synthetic input', () => {
       sliderMultiplier: 1.4,
       sliderTickRate: 1,
     });
-    expect(beatmap.events).toEqual({ background: null, breaks: [] });
+    expect(beatmap.events).toEqual({ background: null, video: null, breaks: [] });
     expect(beatmap.hitObjects).toEqual([]);
   });
 
@@ -282,7 +282,7 @@ describe('parseBeatmap: synthetic input', () => {
     expect(parseBeatmap(minimal('')).metadata.beatmapSetId).toBeNull();
   });
 
-  it('parses events, ignoring videos and storyboard lines', () => {
+  it('parses events, ignoring storyboard lines', () => {
     const beatmap = parseBeatmap(
       minimal(
         [
@@ -307,6 +307,51 @@ describe('parseBeatmap: synthetic input', () => {
       { startTime: 100, endTime: 200 },
       { startTime: 300, endTime: 400 },
     ]);
+  });
+
+  describe('video events', () => {
+    const events = (...lines: string[]) => parseBeatmap(minimal(['[Events]', ...lines].join('\n'))).events;
+
+    it('reads the named form with its offset', () => {
+      expect(events('Video,-250,"intro.mp4"').video).toEqual({
+        filename: 'intro.mp4',
+        offset: -250,
+      });
+    });
+
+    it('reads the numbered form', () => {
+      expect(events('1,1500,"clip.avi",0,0').video).toEqual({ filename: 'clip.avi', offset: 1500 });
+    });
+
+    it('keeps the background and the video apart', () => {
+      const found = events('0,0,"bg.jpg",0,0', 'Video,40,"v.flv"');
+      expect(found.background?.filename).toBe('bg.jpg');
+      expect(found.video).toEqual({ filename: 'v.flv', offset: 40 });
+    });
+
+    it('accepts any case of the extension and backslashes', () => {
+      expect(events('Video,0,"Video\\Clip.MP4"').video).toEqual({
+        filename: 'Video/Clip.MP4',
+        offset: 0,
+      });
+    });
+
+    it('takes a missing or garbled offset as zero', () => {
+      expect(events('Video,,"a.mp4"').video?.offset).toBe(0);
+      expect(events('Video,abc,"a.mp4"').video?.offset).toBe(0);
+    });
+
+    it('is null without a video event or with no file', () => {
+      expect(events('0,0,"bg.jpg"').video).toBeNull();
+      expect(events('Video,0').video).toBeNull();
+      expect(events('Video,0,""').video).toBeNull();
+    });
+
+    it('takes a video event of a picture for the background, as osu!lazer does', () => {
+      const found = events('Video,0,"old-background.jpg"');
+      expect(found.video).toBeNull();
+      expect(found.background).toEqual({ filename: 'old-background.jpg', xOffset: 0, yOffset: 0 });
+    });
   });
 
   it('converts backslashes in file references to forward slashes', () => {
