@@ -97,6 +97,11 @@ body[data-manual='open'] .playback {
   min-width: 0;
 }
 
+/* The speed's value ("1×") is never cut short when the row is tight: the row gives way elsewhere. */
+.player-ctl .controls .select {
+  flex: none;
+}
+
 .player-ctl .time {
   margin: 0 var(--space-2);
 }
