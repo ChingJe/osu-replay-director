@@ -457,6 +457,10 @@
     background var(--duration-fast),
     color var(--duration-fast);
 }
+.segmented button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .segmented button:hover {
   color: var(--color-text);
   background: var(--color-surface-2);

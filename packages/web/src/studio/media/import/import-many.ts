@@ -57,7 +57,10 @@ function keepAs(
     const link = buttons[1];
     if (link !== undefined) {
       link.disabled = true;
-      link.title = converts ? 'A converted copy is kept' : 'This file cannot be linked';
+      // On the control, not the button: a disabled button takes no pointer events.
+      control.element.dataset.tip = converts
+        ? 'A converted copy is kept'
+        : 'This file cannot be linked';
     }
   }
   const note = converts
