@@ -57,8 +57,10 @@ export function layoutGlyphs(
 export const SCORE_DIGITS = 8;
 
 /**
- * How many digits the skin's score counter pads a score to: stable always writes eight, lazer's
- * standardised score six (`GameplayScoreCounter` sets `RequiredDisplayDigits` by scoring mode).
+ * How many digits the skin's score counter pads a score to. Stable writes eight. lazer's counter
+ * takes it from the scoring mode (`GameplayScoreCounter`: Standardised six, Classic eight), and
+ * the score the engine gives a lazer play is the standardised one, so it is six; a classic-mode
+ * score would be eight.
  */
 export function scoreDigits(client: RulesClient): number {
   return client === 'lazer' ? 6 : SCORE_DIGITS;
