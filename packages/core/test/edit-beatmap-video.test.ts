@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest';
+import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
+import { BEATMAP_VIDEO_TRACK, beatmapVideoSpan } from '../src/edit/beatmap-video.ts';
+import { clipEnd } from '../src/edit/clips.ts';
+import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
+import type { FileItem } from '../src/edit/file-media.ts';
+import type { ProjectMediaParams } from '../src/edit/project-media.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { defaultLayout } from '../src/layout/layout.ts';
+import type { VideoLayout } from '../src/layout/layout.ts';
+import { FACTS, facts } from './edit-fixtures.ts';
+
+const FILE = 'f'.repeat(64);
+const PARAMS: ProjectMediaParams = {
+  rules: DEFAULT_TIMELINE_RULES,
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+};
+const CONTEXT: EditContext = {
+  facts: FACTS,
+  frameMs: 20,
+  mediaLengths: new Map(),
+  resolvedRects: new Map(),
+};
+
+function layout(): VideoLayout {
+  const base = defaultLayout();
+  return {
+    elements: [
+      ...base.elements,
+      {
+        ...base.elements.find((element) => element.type === 'playfield')!,
+        id: 'custom-1',
+        type: 'video',
+        name: 'Beatmap video',
+        styleId: 'builtin:video.plain',
+        options: { file: FILE },
+        rect: { x: 0, y: 0, width: 1920, height: 1080 },
+        scenes: ['gameplay'],
+      },
+    ],
+  };
+}
+
+function project(play: Partial<(typeof FACTS)['play']> = {}): EditTimeline {
+  return buildEditTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    layout: defaultLayout(),
+    tracks: null,
+    facts: facts(play),
+  });
+}
+
+function playClip(timeline: EditTimeline) {
+  return timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'playfield')!;
+}
+
+describe('the span of the beatmap video', () => {
+  // Default rules: two 5 s cards, so the play starts at video time 10,000, at beatmap time 1000.
+  it('starts where the play maps the first frame, and lasts the file', () => {
+    const timeline = project();
+    expect(playClip(timeline).start).toBe(10_000);
+    // The first frame at beatmap time 11,000: ten seconds into the play.
+    expect(beatmapVideoSpan(timeline, { offsetMs: 11_000, lengthMs: 20_000 })).toEqual({
+      start: 20_000,
+      inPoint: 0,
+      duration: 20_000,
+    });
+  });
+
+  it('starts at the play and skips the part before it for a video that began earlier', () => {
+    const timeline = project();
+    expect(beatmapVideoSpan(timeline, { offsetMs: -1500, lengthMs: 30_000 })).toEqual({
+      start: 10_000,
+      inPoint: 2500,
+      duration: 27_500,
+    });
+  });
+
+  it('cuts the video to the end of the play', () => {
+    const timeline = project();
+    const play = playClip(timeline);
+    const span = beatmapVideoSpan(timeline, { offsetMs: 1000, lengthMs: 600_000 })!;
+    expect(span.start).toBe(10_000);
+    expect(span.start + span.duration).toBe(clipEnd(play, timeline.clockRate));
+  });
+
+  it('maps the start through the clock rate of the play and keeps the file at its own speed', () => {
+    const timeline = project({ clockRate: 1.5, end: 91_000 });
+    // Ten beatmap seconds into the play are 6.67 video seconds at DT.
+    const span = beatmapVideoSpan(timeline, { offsetMs: 11_000, lengthMs: 20_000 })!;
+    expect(span.start).toBeCloseTo(10_000 + 10_000 / 1.5, 6);
+    expect(span.duration).toBe(20_000);
+    // A video that began before the play: the cut is in video time.
+    const early = beatmapVideoSpan(timeline, { offsetMs: -2000, lengthMs: 60_000 })!;
+    expect(early.inPoint).toBeCloseTo(3000 / 1.5, 6);
+    expect(early.start).toBe(10_000);
+  });
+
+  it('lasts through the failure effect of a failed play', () => {
+    const timeline = project({ failTime: 30_000 });
+    const fail = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'fail')!;
+    const span = beatmapVideoSpan(timeline, { offsetMs: 0, lengthMs: 600_000 })!;
+    expect(span.start + span.duration).toBe(clipEnd(fail, 1));
+  });
+
+  it('is none for a video outside the play, or one that is too short to show', () => {
+    const timeline = project();
+    expect(beatmapVideoSpan(timeline, { offsetMs: 200_000, lengthMs: 10_000 })).toBeNull();
+    expect(beatmapVideoSpan(timeline, { offsetMs: -20_000, lengthMs: 10_000 })).toBeNull();
+    expect(beatmapVideoSpan(timeline, { offsetMs: 1000, lengthMs: 50 })).toBeNull();
+  });
+
+  it('is none for a time line without an enabled play', () => {
+    const timeline = project();
+    playClip(timeline).disabled = true;
+    expect(beatmapVideoSpan(timeline, { offsetMs: 1000, lengthMs: 10_000 })).toBeNull();
+  });
+});
+
+describe('placing the beatmap video', () => {
+  const item = (duration = 20_000): FileItem => ({
+    kind: 'element',
+    elementId: 'custom-1',
+    inPoint: 0,
+    duration,
+    sounds: [],
+    track: 'beatmapVideo',
+  });
+
+  function place(timeline: EditTimeline, at: number, which = item()) {
+    const result = applyEdit(
+      timeline,
+      layout(),
+      { op: 'placeMedia', item: which, at, track: null, params: PARAMS },
+      CONTEXT,
+    );
+    if (!result.ok) throw new Error(`refused: ${result.reason}`);
+    return result;
+  }
+
+  it('makes a track of its own right above the background, under the play', () => {
+    const before = project();
+    const result = place(before, 12_000);
+    const names = result.timeline.video.map((track) => track.name);
+    const at = names.indexOf(BEATMAP_VIDEO_TRACK);
+    expect(at).toBe(names.indexOf('Background') + 1);
+    expect(names[at + 1]).not.toBe(BEATMAP_VIDEO_TRACK);
+    const track = result.timeline.video[at]!;
+    expect(track.clips).toHaveLength(1);
+    const clip = track.clips[0] as ElementClip;
+    expect(clip).toMatchObject({ kind: 'element', elementId: 'custom-1', start: 12_000 });
+    expect(clip.media).toEqual({ inPoint: 0 });
+    // Nothing is in the sound: no audio clip came with it.
+    expect(result.timeline.audio.flatMap((t) => t.clips)).toHaveLength(
+      before.audio.flatMap((t) => t.clips).length,
+    );
+    // The play and the cards drew over it: it is under the playfield track.
+    const playTrack = result.timeline.video.findIndex((t) =>
+      t.clips.some((c) => c.kind === 'playfield'),
+    );
+    expect(at).toBeLessThan(playTrack);
+  });
+
+  it('puts a second clip on the same track when it is free, a new one above the background when not', () => {
+    const first = place(project(), 12_000).timeline;
+    const later = place(first, 40_000);
+    const holders = later.timeline.video.filter((track) => track.name === BEATMAP_VIDEO_TRACK);
+    expect(holders).toHaveLength(1);
+    expect(holders[0]!.clips).toHaveLength(2);
+    const overlapping = place(first, 15_000);
+    const tracks = overlapping.timeline.video.filter((track) => track.name === BEATMAP_VIDEO_TRACK);
+    expect(tracks).toHaveLength(2);
+    const names = overlapping.timeline.video.map((track) => track.name);
+    expect(names.indexOf(BEATMAP_VIDEO_TRACK)).toBe(names.indexOf('Background') + 1);
+  });
+
+  it('is not the track the user’s own pictures are put on', () => {
+    const first = place(project(), 12_000).timeline;
+    const own = applyEdit(
+      first,
+      layout(),
+      {
+        op: 'placeMedia',
+        item: { kind: 'element', elementId: 'custom-1', inPoint: 0, duration: 5000, sounds: [] },
+        at: 60_000,
+        track: null,
+        params: PARAMS,
+      },
+      CONTEXT,
+    );
+    if (!own.ok) throw new Error(own.reason);
+    const holder = own.timeline.video.find((track) => track.name === BEATMAP_VIDEO_TRACK)!;
+    expect(holder.clips).toHaveLength(1);
+  });
+
+  it('is put back on the track when its clip was deleted from it', () => {
+    const first = place(project(), 12_000).timeline;
+    const track = first.video.find((t) => t.name === BEATMAP_VIDEO_TRACK)!;
+    track.clips = [];
+    const again = place(first, 12_000).timeline;
+    expect(again.video.filter((t) => t.name === BEATMAP_VIDEO_TRACK)).toHaveLength(1);
+    expect(again.video.find((t) => t.name === BEATMAP_VIDEO_TRACK)!.clips).toHaveLength(1);
+  });
+
+  it('goes at the bottom of a time line that has no background track', () => {
+    const base = project();
+    const gone = new Set(
+      base.video.find((track) => track.id === 'background')!.clips.map((c) => c.id),
+    );
+    base.video = base.video.filter((track) => track.id !== 'background');
+    base.links = base.links.filter((link) => !link.clips.some((id) => gone.has(id)));
+    const names = place(base, 12_000).timeline.video.map((track) => track.name);
+    expect(names[0]).toBe(BEATMAP_VIDEO_TRACK);
+  });
+});

@@ -76,5 +76,7 @@ export {
 } from './project-media.ts';
 export type { ProjectMedia, ProjectMediaParams } from './project-media.ts';
 export { previewPoint } from './media-clips.ts';
+export { BEATMAP_VIDEO_TRACK, beatmapVideoSpan } from './beatmap-video.ts';
+export type { BeatmapVideoSpan } from './beatmap-video.ts';
 export { soundPicks } from './file-media.ts';
 export type { FileItem, MediaItem, PlaceNotes, SoundPick } from './file-media.ts';

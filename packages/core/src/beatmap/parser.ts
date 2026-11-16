@@ -289,7 +289,15 @@ function unquote(value: string): string {
  * MIT license). A `Video` event naming any other file is an old beatmap that used the video type
  * for its background picture.
  */
-const VIDEO_EXTENSIONS: readonly string[] = ['.mp4', '.mov', '.avi', '.flv', '.mpg', '.wmv', '.m4v'];
+const VIDEO_EXTENSIONS: readonly string[] = [
+  '.mp4',
+  '.mov',
+  '.avi',
+  '.flv',
+  '.mpg',
+  '.wmv',
+  '.m4v',
+];
 
 function isVideoFile(filename: string): boolean {
   const dot = filename.lastIndexOf('.');

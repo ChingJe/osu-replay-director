@@ -57,6 +57,11 @@ export type FileItem =
       inPoint: number;
       duration: number;
       sounds: readonly SoundPick[];
+      /**
+       * `beatmapVideo`: the beatmap's own video, which goes on its own track right above the
+       * background's (see `BEATMAP_VIDEO_TRACK`) and not with the user's pictures on top.
+       */
+      track?: 'beatmapVideo';
     }
   /** A sound file: each of `sounds` is a clip of it. */
   | {

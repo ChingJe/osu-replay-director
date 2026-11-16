@@ -1,0 +1,75 @@
+/**
+ * The beatmap's own video as a clip of the time line: where it starts and how much of the file it
+ * plays. The video belongs to the beatmap's clock (its `Video` event gives the beatmap time of
+ * its first frame), so its place comes from the play: the clip is laid on the video time the first
+ * playfield clip gives that beatmap time, and cut to the play it is under. It is an ordinary
+ * video clip afterwards (on a track of its own, see `BEATMAP_VIDEO_TRACK`).
+ *
+ * A clip plays its file at its own speed, whatever the rate of the play (the time line has no clip
+ * speed), so under DT the video's own length is the clip's length; only its start follows the
+ * play's clock.
+ */
+
+import { clipEnd } from './clips.ts';
+import type { EditTimeline, FailClip, PlayfieldClip } from './edit-timeline.ts';
+import { MIN_CLIP_MS } from './limits.ts';
+
+/** The name of the track the beatmap's video is put on, directly above the background's. */
+export const BEATMAP_VIDEO_TRACK = 'Beatmap video';
+
+/** Where the video's clip goes and what it plays. */
+export interface BeatmapVideoSpan {
+  /** Video time the clip starts at, ms. */
+  start: number;
+  /** Where in the file the clip starts, ms (the part before it is cut away). */
+  inPoint: number;
+  /** How long the clip lasts, ms: the file's length cut to the play. */
+  duration: number;
+}
+
+/** The first enabled playfield clip of the time line, and the failure effect that follows it. */
+function firstPlay(
+  timeline: Readonly<EditTimeline>,
+): { play: PlayfieldClip; fail: FailClip | null } | null {
+  const plays: PlayfieldClip[] = [];
+  const fails: FailClip[] = [];
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.disabled) continue;
+      if (clip.kind === 'playfield') plays.push(clip);
+      else if (clip.kind === 'fail') fails.push(clip);
+    }
+  }
+  const [play] = plays.sort((a, b) => a.start - b.start);
+  if (play === undefined) return null;
+  const end = clipEnd(play, timeline.clockRate);
+  const fail = fails.find((clip) => Math.abs(clip.start - end) < 1) ?? null;
+  return { play, fail };
+}
+
+/**
+ * The span of the beatmap's video on `timeline`: the file of `lengthMs` ms whose first frame is
+ * at beatmap time `offsetMs`. The video is shown from where the play starts, or from where its
+ * first frame falls when that is later (a video that starts after the play's start), and until the
+ * end of the play (the failure effect after it included, as the background under it is). A video
+ * that ends before the play starts or starts after it ends has no span (null), as has a time line
+ * with no play.
+ */
+export function beatmapVideoSpan(
+  timeline: Readonly<EditTimeline>,
+  video: Readonly<{ offsetMs: number; lengthMs: number }>,
+): BeatmapVideoSpan | null {
+  const found = firstPlay(timeline);
+  if (found === null) return null;
+  const { play, fail } = found;
+  const rate = timeline.clockRate;
+  const playEnd = fail === null ? clipEnd(play, rate) : clipEnd(fail, rate);
+  // The video time of the video's first frame: the play's clock maps beatmap time to video time.
+  const firstFrame = play.start + (video.offsetMs - play.inPoint) / rate;
+  const start = Math.max(play.start, firstFrame);
+  // A video that began before the play's start is cut there: its frame at that moment is the first.
+  const inPoint = Math.max(0, start - firstFrame);
+  const duration = Math.min(video.lengthMs - inPoint, playEnd - start);
+  if (!(duration >= MIN_CLIP_MS)) return null;
+  return { start, inPoint, duration };
+}

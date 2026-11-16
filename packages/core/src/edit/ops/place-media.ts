@@ -19,6 +19,7 @@
  */
 
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
+import { BEATMAP_VIDEO_TRACK } from '../beatmap-video.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { elementCategory } from '../element-tracks.ts';
 import { fileMediaClips } from '../file-media.ts';
@@ -48,6 +49,7 @@ const TRACK_NAMES: Readonly<Record<MediaSort, string | null>> = {
   card: 'Cards',
   playfield: 'Playfield',
   background: 'Background',
+  beatmapVideo: BEATMAP_VIDEO_TRACK,
   song: 'Card music',
   gameplay: 'Gameplay audio',
   overlay: null,
@@ -81,6 +83,11 @@ const STRUCTURE_TRACKS: Readonly<Partial<Record<MediaSort, string>>> = {
  * Cards track after its last card was deleted, say), which is where such a clip belongs.
  */
 function holds(draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolean {
+  // The beatmap's video track is told by its name; no other sort is put on it (its clip is of
+  // an element, like the user's pictures, but it stays under the play).
+  const beatmapVideo = track.kind === 'video' && track.name === BEATMAP_VIDEO_TRACK;
+  if (sort === 'beatmapVideo') return beatmapVideo;
+  if (beatmapVideo) return false;
   const clips = track.clips as readonly (VideoClip | AudioClip)[];
   return clips.length === 0
     ? track.id === STRUCTURE_TRACKS[sort]
@@ -118,8 +125,12 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
     return -1;
   };
   const same = top((track) => holds(draft, track, sort));
-  if (same >= 0) return outsideGroups(list, same + 1);
+  if (same >= 0 && sort !== 'beatmapVideo') return outsideGroups(list, same + 1);
   if (sort === 'background') return 0;
+  // Right above the background, under the play.
+  if (sort === 'beatmapVideo') {
+    return outsideGroups(list, top((track) => holds(draft, track, 'background')) + 1);
+  }
   // The user's own pictures go on top, where a new project has its overlays.
   if (sort === 'overlay') return outsideGroups(list, list.length);
   if (sort === 'playfield')
@@ -166,6 +177,8 @@ interface PlaceGroup {
   readonly owners: readonly number[];
   /** The sound track of a sound group (from 0); null for pictures. */
   readonly stream: number | null;
+  /** The sort the clips are of when the item says it, not their kind (the beatmap's video). */
+  readonly sort?: MediaSort;
 }
 
 /**
@@ -181,7 +194,7 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
   const fits = (track: AnyTrack): boolean => !track.locked && freeAt(draft, track, from, to);
   const target = pointed === null ? undefined : list.find((track) => track.id === pointed);
   if (target !== undefined && fits(target)) return target;
-  const sort = sortOf(draft, group.clips[0]!);
+  const sort = group.sort ?? sortOf(draft, group.clips[0]!);
   const order = group.lane === 'video' ? [...list].reverse() : [...list];
   return order.find((track) => holds(draft, track, sort) && fits(track)) ?? null;
 }
@@ -198,7 +211,7 @@ function nameOf(draft: Draft, clip: NewClip): string {
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
 function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
-  const sort = sortOf(draft, group.clips[0]!);
+  const sort = group.sort ?? sortOf(draft, group.clips[0]!);
   const index = group.lane === 'video' ? newVideoIndex(draft, sort) : newAudioIndex(draft, sort);
   const made = addTrack(draft, { op: 'addTrack', kind: group.lane, index, group: null });
   const id = made.select![0]!;
@@ -259,7 +272,17 @@ function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made 
     cursor += duration;
   });
   const groups: PlaceGroup[] = [];
-  if (video.clips.length > 0) groups.push({ lane: 'video', stream: null, ...video });
+  const beatmapVideo = files.some(
+    (file) => file.kind === 'element' && file.track === 'beatmapVideo',
+  );
+  if (video.clips.length > 0) {
+    groups.push({
+      lane: 'video',
+      stream: null,
+      ...video,
+      ...(beatmapVideo ? { sort: 'beatmapVideo' as const } : {}),
+    });
+  }
   for (const group of audio) groups.push({ lane: 'audio', ...group });
   return {
     groups,

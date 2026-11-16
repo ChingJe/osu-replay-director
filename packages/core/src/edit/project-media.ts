@@ -72,10 +72,12 @@ export interface ProjectMediaParams {
  * the others, as a new project keeps the cards, the play and the background on tracks of their
  * own. The failure effect is of the playfield's sort (a new project has it after the play on that
  * track), its sound of the game sound's. `overlay` and `sound` are the user's: a picture, a video,
- * a text or a logo of the layout's own category (`overlays`), and the sound of a file.
+ * a text or a logo of the layout's own category (`overlays`), and the sound of a file. The
+ * beatmap's video is a clip of an element like those, but is kept on a track of its own under the
+ * play (`beatmapVideo`, which only a placing of it asks for: a clip does not tell it).
  */
 export type MediaSort =
-  'card' | 'playfield' | 'background' | 'song' | 'gameplay' | 'overlay' | 'sound';
+  'card' | 'playfield' | 'background' | 'beatmapVideo' | 'song' | 'gameplay' | 'overlay' | 'sound';
 
 /**
  * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or the
