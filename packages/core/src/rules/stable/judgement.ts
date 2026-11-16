@@ -7,7 +7,6 @@
 
 import { NOTELOCK_LENIENCY, clickTarget } from '../click-target.ts';
 import { MISS_WINDOW, resultWindows } from '../hit-windows.ts';
-import { stableEndTime } from './times.ts';
 import type { HitObject } from '../../objects/types.ts';
 import { sliderPointsResult } from '../slider-result.ts';
 import type { BaseResult } from '../results.ts';
@@ -46,16 +45,6 @@ export function resultForTimingError(
 export const HITTABLE_RANGE = MISS_WINDOW;
 
 /**
- * Whether an object no longer locks later ones at `time`: it has its
- * result, or it is a slider or spinner whose end is due by then (a frame
- * judges ends after its clicks, but its clicks already count them as over).
- */
-function isOver(context: ClickContext, object: HitObject, time: number): boolean {
-  if (context.isFinished(object)) return true;
-  return object.kind !== 'circle' && stableEndTime(object) <= time;
-}
-
-/**
  * What a click does under stable's rules. The click goes to the first
  * object, in beatmap order, that is visible (from `preempt` before its
  * time), can still be clicked (a circle or slider head not judged yet) and
@@ -65,7 +54,7 @@ function isOver(context: ClickContext, object: HitObject, time: number): boolean
  *    0) takes the click without any effect, so that clicking a stack does
  *    not shake the objects beneath the top one.
  * 2. When any earlier object is unfinished (a circle not judged, a slider
- *    or spinner not ended; see `isOver`) and ends more than
+ *    or spinner without its final result) and ends more than
  *    `NOTELOCK_LENIENCY` before the clicked object starts, the clicked
  *    object shakes (notelock).
  * 3. A click `HITTABLE_RANGE` or more from the object's time shakes it.
@@ -84,7 +73,7 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
   let previous: HitObject | null = null;
   for (let j = i - 1; j >= firstUnfinished; j--) {
     const object = objects[j]!;
-    if (!isOver(context, object, time)) {
+    if (!context.isFinished(object)) {
       previous = object;
       break;
     }
@@ -92,7 +81,7 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
   if (target.kind === 'circle' && previous !== null && previous.stackHeight > 0) return null;
   for (let j = firstUnfinished; j < i; j++) {
     const object = objects[j]!;
-    if (isOver(context, object, time)) continue;
+    if (context.isFinished(object)) continue;
     if (object.endTime + NOTELOCK_LENIENCY < target.time) {
       return { target, action: 'shake', reason: 'notelock' };
     }

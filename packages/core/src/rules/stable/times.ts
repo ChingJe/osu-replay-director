@@ -9,14 +9,7 @@
  * `t`. (Spinner and circle times come from the file and are whole already.)
  */
 
-import type { HitObject } from '../../objects/types.ts';
-
 /** The last whole millisecond strictly before `time`. */
 export function stableSliderTime(time: number): number {
   return Math.ceil(time) - 1;
-}
-
-/** When stable ends an object: a slider's end as `stableSliderTime`, otherwise its end truncated. */
-export function stableEndTime(object: HitObject): number {
-  return object.kind === 'slider' ? stableSliderTime(object.endTime) : Math.trunc(object.endTime);
 }
