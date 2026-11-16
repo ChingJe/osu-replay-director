@@ -32,7 +32,7 @@ import {
   probeImage,
   stripControlCharacters,
 } from '@ord/core';
-import type { AssetInfo, AssetType, LayoutPresetAsset } from '@ord/core';
+import type { AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
@@ -619,48 +619,77 @@ export class AssetLibrary {
 
   /**
    * The files {@link removeUnused} would remove now with `keep` (without the temporary files it
-   * removes too), with what removing each frees.
+   * removes too), with what removing each frees, and why each of the others is kept: the media
+   * library lists both from this one judgement.
    */
-  unusedFiles(
-    keep: Iterable<string>,
-  ): Promise<{ sha256: string; name: string; bytes: number; linked: boolean }[]> {
-    return this.exclusive(async () =>
-      (await this.#unused(keep, this.#now())).map((asset) => ({
-        sha256: asset.sha256,
-        name: asset.name,
-        // Forgetting a linked file frees nothing: the library holds none of its bytes.
-        bytes: asset.linked === true ? 0 : asset.bytes,
-        linked: asset.linked === true,
-      })),
-    );
+  unusedFiles(keep: Iterable<string>): Promise<{
+    files: { sha256: string; name: string; bytes: number; linked: boolean }[];
+    kept: KeptAsset[];
+  }> {
+    return this.exclusive(async () => {
+      const { unused, kept } = await this.#judge(keep, this.#now());
+      return {
+        files: unused.map((asset) => ({
+          sha256: asset.sha256,
+          name: asset.name,
+          // Forgetting a linked file frees nothing: the library holds none of its bytes.
+          bytes: asset.linked === true ? 0 : asset.bytes,
+          linked: asset.linked === true,
+        })),
+        kept,
+      };
+    });
+  }
+
+  /** The files nothing keeps (see {@link unusedFiles}). */
+  async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {
+    return (await this.#judge(keep, now)).unused;
   }
 
   /**
-   * The files of the folder that neither `keep` nor the layout presets nor the export queue use, and
-   * that were not added or used in the last minutes before `now`.
+   * The files of the folder that neither `keep` nor the layout presets nor the export queue use,
+   * and that were not added or used in the last minutes before `now` (`unused`), and for every
+   * other file why it stays (`kept`).
    */
-  async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {
+  async #judge(
+    keep: Iterable<string>,
+    now: number,
+  ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[] }> {
     const used = new Set([...keep, ...(await this.#options.inUse())]);
     // The copy a link reads is in use as long as the link is.
     for (const link of (await this.links.links()).values()) {
       if (link.copy !== null) used.add(link.copy);
     }
     const unused: AssetInfo[] = [];
+    const kept: KeptAsset[] = [];
     for (const asset of await this.list()) {
-      if (used.has(asset.sha256)) continue;
-      try {
-        if (asset.linked === true) {
-          const linkedAt = Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '');
-          if (!(linkedAt <= now - GRACE_MS)) continue;
-        } else if ((await stat(this.files.file(asset))).mtimeMs > now - GRACE_MS) {
-          continue;
-        }
-      } catch {
+      if (used.has(asset.sha256)) {
+        kept.push({ sha256: asset.sha256, reason: 'used', sinceMs: null, untilMs: null });
         continue;
       }
-      unused.push(asset);
+      let sinceMs: number;
+      try {
+        sinceMs =
+          asset.linked === true
+            ? Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '')
+            : (await stat(this.files.file(asset))).mtimeMs;
+      } catch {
+        // Not readable now: kept rather than removed.
+        kept.push({ sha256: asset.sha256, reason: 'used', sinceMs: null, untilMs: null });
+        continue;
+      }
+      if (sinceMs <= now - GRACE_MS) unused.push(asset);
+      else {
+        const known = Number.isFinite(sinceMs);
+        kept.push({
+          sha256: asset.sha256,
+          reason: known ? 'recent' : 'used',
+          sinceMs: known ? sinceMs : null,
+          untilMs: known ? sinceMs + GRACE_MS : null,
+        });
+      }
     }
-    return unused;
+    return { unused, kept };
   }
 
   /** Removes the temporary files a crash left behind (a day old), as {@link removeUnused} does. */

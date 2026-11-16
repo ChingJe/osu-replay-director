@@ -441,7 +441,7 @@ describe('the original is never touched', () => {
     await expect(assets.trash(key, async () => {})).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     now += 60 * 60 * 1000;
     // Listed as unused (a link only: it frees no bytes), then removed as the user confirmed.
-    expect(await assets.unusedFiles([key])).toEqual([
+    expect((await assets.unusedFiles([key])).files).toEqual([
       { sha256: otherKey, name: 'other.mp4', bytes: 0, linked: true },
     ]);
     expect(await assets.removeUnused([key], [key])).toBe(0);

@@ -59,6 +59,22 @@ export interface AssetUsage {
   unreadable: number;
 }
 
+/** Why a file nothing uses stays when the unused files are removed. */
+export interface KeptAsset {
+  readonly sha256: string;
+  /**
+   * `recent`: it was added or last used less than a grace period ago (so that a file just
+   * imported into a project not yet saved is not removed); `used`: something names it (the
+   * `keep` list, a layout preset, a queued job, the thumbnail or settings, a link's copy) or its
+   * age could not be read.
+   */
+  readonly reason: 'recent' | 'used';
+  /** When it was added or last used, ms since the epoch; null unless `recent`. */
+  readonly sinceMs: number | null;
+  /** When it may be removed, ms since the epoch; null unless `recent`. */
+  readonly untilMs: number | null;
+}
+
 export interface AssetChannels {
   /** Every file of the asset folder, by name. */
   'assets.list': { request: EmptyRequest; response: AssetInfo[] };
@@ -86,11 +102,15 @@ export interface AssetChannels {
   /**
    * The files `assets.removeUnused` would remove now with the same `keep`: what the media library
    * lists before the user confirms. `bytes` is what removing it frees (0 for a linked file, of
-   * which only the registration goes).
+   * which only the registration goes). `kept` says why each other file stays, so that the list of
+   * the library and the removal judge by the same rule.
    */
   'assets.unused': {
     request: { keep: string[] };
-    response: { files: { sha256: string; name: string; bytes: number; linked: boolean }[] };
+    response: {
+      files: { sha256: string; name: string; bytes: number; linked: boolean }[];
+      kept: KeptAsset[];
+    };
   };
   /**
    * Which projects, layout presets and queued export jobs name each of the files `sha256` (the

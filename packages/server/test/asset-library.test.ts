@@ -398,7 +398,7 @@ describe('the asset library', () => {
         .sha256;
     const [shown, later, used] = [await add(1), await add(2), await add(3)];
     inUse = [used];
-    const listed = await assets.unusedFiles([]);
+    const listed = (await assets.unusedFiles([])).files;
     expect(listed.map((entry) => entry.sha256).sort()).toEqual([shown, later].sort());
     // A file that came into use since the list was made stays, though the user named it.
     inUse = [used, shown];
@@ -442,12 +442,12 @@ describe('the asset library', () => {
     inUse = [inPreset];
     // What would be removed is told first, by the same rule.
     const size = (await assets.list()).find((asset) => asset.sha256 === unused)!.bytes;
-    expect(await assets.unusedFiles([kept])).toEqual([
+    expect((await assets.unusedFiles([kept])).files).toEqual([
       { sha256: unused, name: '3.png', bytes: size, linked: false },
     ]);
-    expect(await assets.unusedFiles([kept, unused])).toEqual([]);
+    expect((await assets.unusedFiles([kept, unused])).files).toEqual([]);
     expect(await assets.removeUnused([kept])).toBe(1);
-    expect(await assets.unusedFiles([kept])).toEqual([]);
+    expect((await assets.unusedFiles([kept])).files).toEqual([]);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [kept, inPreset].sort(),
     );
@@ -471,7 +471,7 @@ describe('the asset library', () => {
     const png = await file('a.png', solidPng(1, 1, [9, 9, 9, 255]));
     const { sha256 } = await assets.addFile(png, PICTURES);
     later = 9 * MINUTE;
-    expect(await assets.unusedFiles([])).toEqual([]);
+    expect((await assets.unusedFiles([])).files).toEqual([]);
     expect(await assets.removeUnused([])).toBe(0);
     // Added again long after: it counts as just added.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
@@ -486,6 +486,35 @@ describe('the asset library', () => {
     expect(await assets.removeUnused([])).toBe(0);
     later = 11 * MINUTE;
     expect(await assets.removeUnused([])).toBe(1);
+  });
+
+  it('says why a file nothing uses is kept, and when it may go', async () => {
+    const assets = library();
+    const png = await file('a.png', solidPng(1, 1, [9, 9, 9, 255]));
+    const { sha256 } = await assets.addFile(png, PICTURES);
+    const used = await assets.addFile(
+      await file('b.png', solidPng(1, 2, [9, 9, 9, 255])),
+      PICTURES,
+    );
+    later = 4 * MINUTE;
+    const kept = (await assets.unusedFiles([used.sha256])).kept;
+    expect(kept.map((entry) => entry.reason).sort()).toEqual(['recent', 'used']);
+    const fresh = kept.find((entry) => entry.sha256 === sha256);
+    expect(fresh).toMatchObject({ reason: 'recent' });
+    // Ten minutes after it was added, six from "now" (four minutes later than the real time).
+    expect(fresh!.untilMs! - fresh!.sinceMs!).toBe(10 * MINUTE);
+    expect(fresh!.untilMs! - (Date.now() + later)).toBeGreaterThan(5 * MINUTE);
+    expect(fresh!.untilMs! - (Date.now() + later)).toBeLessThanOrEqual(6 * MINUTE);
+    // What something names is kept as in use, with no end time.
+    const both = (await assets.unusedFiles([used.sha256, sha256])).kept;
+    expect(both.map((entry) => [entry.reason, entry.untilMs])).toEqual([
+      ['used', null],
+      ['used', null],
+    ]);
+    later = 11 * MINUTE;
+    const after = await assets.unusedFiles([used.sha256]);
+    expect(after.files.map((entry) => entry.sha256)).toEqual([sha256]);
+    expect(after.kept.map((entry) => entry.sha256)).toEqual([used.sha256]);
   });
 
   it('removes nothing while something that adds files and refers to them is under way', async () => {

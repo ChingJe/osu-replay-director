@@ -52,6 +52,7 @@ describe('asset handlers', () => {
     expect(await handlers['assets.list']({})).toEqual([added]);
     expect(await handlers['assets.unused']({ keep: [] })).toEqual({
       files: [{ sha256: added!.sha256, name: 'logo.png', bytes: added!.bytes, linked: false }],
+      kept: [],
     });
     expect(await handlers['assets.removeUnused']({ keep: [], only: null })).toEqual({ removed: 1 });
   });

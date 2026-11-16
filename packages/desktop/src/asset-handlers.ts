@@ -72,7 +72,7 @@ export function createAssetHandlers(
     'assets.removeUnused': async ({ keep, only }) => ({
       removed: await assets.removeUnused(keep, only),
     }),
-    'assets.unused': async ({ keep }) => ({ files: await assets.unusedFiles(keep) }),
+    'assets.unused': ({ keep }) => assets.unusedFiles(keep),
     'assets.usage': ({ sha256, places }) => context.assetUsage(sha256, places),
     'assets.trash': async ({ sha256 }) => {
       await assets.trash(sha256, context.trashItem);
