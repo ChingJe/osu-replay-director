@@ -50,6 +50,17 @@ async function sounding(): Promise<AudioState | undefined> {
   return (await audios()).find((audio) => audio.src !== '' && !audio.paused);
 }
 
+/** Waits until the song of the set `setId` sounds. */
+const soundsSong = (setId: string): Promise<Snapshot> =>
+  waitFor((shot) =>
+    shot.audios.some(
+      (audio) =>
+        audio.src !== '' &&
+        !audio.paused &&
+        decodeURIComponent(audio.src).includes(setId.replace(/^[a-z]+:/, '')),
+    ),
+  );
+
 const phase = (): Promise<string | null> => page.getAttribute(SWITCH, 'data-phase');
 
 /**
@@ -238,19 +249,22 @@ describe('the song preview', () => {
     const [firstId, otherId] = [await idOf(first), await idOf(other)];
     await page.click(`#beatmap-sets [data-set-id="${firstId}"]`);
     await waitForPhase('playing');
-    const before = (await audios()).length;
     await page.click('[data-tab="replays"]');
     await page.waitForSelector('#replay-table [data-replay]');
-    // A replay of the same beatmap: the song goes on, no new stream.
-    await page.locator('#replay-table [data-replay]', { hasText: first }).first().click();
+    // A replay of the first beatmap: its song plays (the tab's own first selection may differ).
+    const ofFirst = page.locator('#replay-table [data-replay]', { hasText: first });
+    await ofFirst.nth(0).click();
+    await soundsSong(firstId);
+    // The other replay of the same beatmap: the song goes on, no new stream.
+    const before = (await audios()).length;
+    await ofFirst.nth(1).click();
     await page.waitForTimeout(QUIET_MS);
     expect((await audios()).length).toBe(before);
     expect(decodeURIComponent((await sounding())!.src)).toContain(firstId.replace(/^[a-z]+:/, ''));
     // A replay of another beatmap: its song plays, the first is let go.
     await page.locator('#replay-table [data-replay]', { hasText: other }).first().click();
-    await waitFor((shot) => shot.audios.length > before);
-    await waitForPhase('playing');
-    expect(decodeURIComponent((await sounding())!.src)).toContain(otherId.replace(/^[a-z]+:/, ''));
+    await soundsSong(otherId);
+    expect((await audios()).length).toBeGreaterThan(before);
     await page.click('[data-tab="beatmaps"]');
     await waitForPhase('fade-in');
   });
