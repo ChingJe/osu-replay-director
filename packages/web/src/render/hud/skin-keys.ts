@@ -2,7 +2,8 @@
  * The skin's key overlay, as stable draws it with a skin's `inputoverlay-*` images: the
  * background turned on its side at the right edge of the frame, and four keys over it (K1, K2,
  * M1, M2, top to bottom), each `inputoverlay-key` with the key's name, then its count, written
- * on it. A held key is tinted (yellow for the keyboard, pink for the mouse) and shrinks.
+ * on it: the name in the application's font, the count in the skin's `scoreentry` digits, both in the
+ * skin's `InputOverlayText` colour. A held key is tinted (yellow for the keyboard, pink for the mouse) and shrinks.
  *
  * The overlay has the play's two keys (left and right, `HudState.keys`): they are K1 and K2 or
  * M1 and M2 by their labels, and the other pair stays unpressed. Not shown by default (the
@@ -16,6 +17,8 @@
 
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { Text } from 'pixi.js';
+import { rgbToTint } from '../context.ts';
+import { SpriteText } from '../sprite-text.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
 import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
@@ -38,8 +41,8 @@ const KEY_COLUMN = { inset: (24 / 4) * BACKGROUND_STRETCH, pitch: 47 } as const;
 const HELD_SCALE = 0.75;
 /** The size of the text on a key, in skin pixels. */
 const KEY_TEXT_SIZE = 14;
-/** The text's colour (stable's default `InputOverlayText`). */
-const KEY_TEXT_COLOUR = 0x000000;
+/** The overlap of the `scoreentry` digits; lazer fixes it, whatever the skin says. */
+const COUNT_OVERLAP = 1;
 
 /**
  * What each of the four keys shows for the play's two keys: whether it is held, and its text
@@ -60,7 +63,10 @@ export function skinKeyStates(
 interface KeyView {
   readonly box: Container;
   readonly sprite: Sprite;
-  readonly text: Text;
+  /** The key's name, shown until its first press. */
+  readonly name: Text;
+  /** The press count, shown from then on. */
+  readonly count: SpriteText;
 }
 
 export class SkinKeyOverlay implements HudElement {
@@ -72,7 +78,8 @@ export class SkinKeyOverlay implements HudElement {
   private readonly drawn: boolean;
   private readonly keyWidth: number;
 
-  constructor({ textures }: HudSkin) {
+  constructor({ textures, ini }: HudSkin) {
+    const textColour = rgbToTint(ini.colours.inputOverlayText);
     const background = textures.image('inputoverlay-background');
     const key = textures.image('inputoverlay-key');
     this.drawn = key !== null;
@@ -89,18 +96,26 @@ export class SkinKeyOverlay implements HudElement {
       const box = new Container();
       const sprite = new Sprite(key ?? Texture.EMPTY);
       sprite.anchor.set(0.5);
-      const text = widgetText({
+      const label = widgetText({
         size: KEY_TEXT_SIZE,
         weight: '400',
-        fill: KEY_TEXT_COLOUR,
+        fill: textColour,
         shadow: false,
         anchorX: 0.5,
         anchorY: 0.5,
       });
-      text.text = name;
-      box.addChild(sprite, text);
+      label.text = name;
+      const count = new SpriteText({
+        glyphs: textures.font('scoreEntry'),
+        overlap: COUNT_OVERLAP,
+        originX: 0.5,
+        originY: 0.5,
+      });
+      count.container.tint = textColour;
+      count.container.visible = false;
+      box.addChild(sprite, label, count.container);
       this.root.addChild(box);
-      return { box, sprite, text };
+      return { box, sprite, name: label, count };
     });
     this.root.visible = this.drawn;
     this.display.addChild(this.root);
@@ -113,7 +128,7 @@ export class SkinKeyOverlay implements HudElement {
     const x = width - KEY_COLUMN.inset - this.keyWidth / 2;
     this.keys.forEach((view, index) => {
       view.box.position.set(x, OVERLAY_TOP + KEY_COLUMN.pitch * (index + 0.5));
-      view.text.resolution = Math.max(1, frame.skinScale * resolution);
+      view.name.resolution = Math.max(1, frame.skinScale * resolution);
     });
   }
 
@@ -143,9 +158,14 @@ export class SkinKeyOverlay implements HudElement {
           ? SKIN_KEY_COLOURS.keyboard
           : SKIN_KEY_COLOURS.mouse
         : 0xffffff;
-      if (view.text.text !== text) view.text.text = text;
+      // A count is all digits, a name never is.
+      const counted = /^\d+$/.test(text);
+      view.name.visible = !counted;
+      view.count.container.visible = counted;
+      if (counted) view.count.setText(text);
+      else if (view.name.text !== text) view.name.text = text;
       const weight = held ? '700' : '400';
-      if (view.text.style.fontWeight !== weight) view.text.style.fontWeight = weight;
+      if (view.name.style.fontWeight !== weight) view.name.style.fontWeight = weight;
     });
   }
 

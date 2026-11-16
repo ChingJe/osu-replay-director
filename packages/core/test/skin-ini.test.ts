@@ -34,6 +34,7 @@ describe('parseSkinIni', () => {
         sliderTrackOverride: null,
         sliderBall: { r: 2, g: 170, b: 255 },
         spinnerBackground: { r: 100, g: 100, b: 100 },
+        inputOverlayText: { r: 0, g: 0, b: 0 },
       },
       fonts: {
         hitCirclePrefix: 'default',
@@ -97,7 +98,7 @@ describe('parseSkinIni', () => {
 
   it('uses only the combo colours the skin defines, in index order', () => {
     const ini = parseSkinIni(
-      '[Colours]\nCombo3: 3,3,3\nCombo1: 1,1,1\n//Combo2: 2,2,2\nCombo9: 9,9,9\nSliderBall: 5,6,7\nSpinnerBackground: 8,9,10\n',
+      '[Colours]\nCombo3: 3,3,3\nCombo1: 1,1,1\n//Combo2: 2,2,2\nCombo9: 9,9,9\nSliderBall: 5,6,7\nSpinnerBackground: 8,9,10\nInputOverlayText: 255,255,255\n',
     );
     expect(ini.colours.combo).toEqual([
       { r: 1, g: 1, b: 1 },
@@ -105,6 +106,7 @@ describe('parseSkinIni', () => {
     ]);
     expect(ini.colours.sliderBall).toEqual({ r: 5, g: 6, b: 7 });
     expect(ini.colours.spinnerBackground).toEqual({ r: 8, g: 9, b: 10 });
+    expect(ini.colours.inputOverlayText).toEqual({ r: 255, g: 255, b: 255 });
   });
 
   it('converts backslashes in font prefixes and ignores other sections', () => {

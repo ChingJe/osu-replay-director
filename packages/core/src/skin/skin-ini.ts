@@ -49,6 +49,8 @@ export interface SkinColours {
   sliderTrackOverride: Rgb | null;
   sliderBall: Rgb;
   spinnerBackground: Rgb;
+  /** The text on the key overlay's keys; black when the skin sets none, as in lazer. */
+  inputOverlayText: Rgb;
 }
 
 export interface SkinFonts {
@@ -109,6 +111,7 @@ export function defaultSkinIni(): SkinIni {
       sliderTrackOverride: null,
       sliderBall: { r: 2, g: 170, b: 255 },
       spinnerBackground: { r: 100, g: 100, b: 100 },
+      inputOverlayText: { r: 0, g: 0, b: 0 },
     },
     fonts: {
       hitCirclePrefix: 'default',
@@ -263,6 +266,9 @@ function parseColours(
       break;
     case 'SpinnerBackground':
       colours.spinnerBackground = colour;
+      break;
+    case 'InputOverlayText':
+      colours.inputOverlayText = colour;
       break;
     default:
       break;

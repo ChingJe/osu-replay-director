@@ -429,6 +429,12 @@ describe('the player info', () => {
   });
 });
 
+/** Key images and `scoreentry` digits that are all one white square, enough to count sprites. */
+const FAKE_KEY_TEXTURES = {
+  image: () => Texture.WHITE,
+  font: () => new Map([...'0123456789'].map((digit) => [digit, Texture.WHITE])),
+} as unknown as SkinTextures;
+
 describe("the skin's key overlay", () => {
   it('gives the play’s two keys to K1 and K2 or to M1 and M2 by their labels', () => {
     expect(skinKeyStates({ labels: ['K1', 'K2'], down: [true, false], counts: [3, 0] })).toEqual([
@@ -446,7 +452,7 @@ describe("the skin's key overlay", () => {
   });
 
   it('draws nothing without the skin’s key image', () => {
-    const textures = { image: () => null } as unknown as SkinTextures;
+    const textures = { image: () => null, font: () => new Map() } as unknown as SkinTextures;
     const keys = new SkinKeyOverlay({ textures, ini: defaultSkinIni() });
     keys.layout(FULL_HD);
     keys.update(BASE);
@@ -454,8 +460,7 @@ describe("the skin's key overlay", () => {
   });
 
   it('tints and shrinks a held key', () => {
-    const textures = { image: () => Texture.WHITE } as unknown as SkinTextures;
-    const keys = new SkinKeyOverlay({ textures, ini: defaultSkinIni() });
+    const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini: defaultSkinIni() });
     keys.layout(FULL_HD);
     keys.update({ ...BASE, keys: { labels: ['M1', 'M2'], down: [true, false], counts: [1, 0] } });
     const root = keys.display.children[0]!;
@@ -468,6 +473,40 @@ describe("the skin's key overlay", () => {
     const right = FULL_HD.frame.width / FULL_HD.frame.skinScale;
     expect(boxes.every((box) => box.x < right && box.x > right - 40)).toBe(true);
     expect(boxes.map((box) => box.y)).toEqual([...boxes.map((box) => box.y)].sort((a, b) => a - b));
+  });
+});
+
+describe("the skin's key overlay counts", () => {
+  /** The name and the count of one key box, the count's digits as sprites. */
+  function parts(box: Container) {
+    const [, name, count] = box.children as [Sprite, Text, Container];
+    return { name, count, digits: count.children.filter((child) => child.visible).length };
+  }
+
+  it('writes a count in the skin’s digits and its name until the key was pressed', () => {
+    const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini: defaultSkinIni() });
+    keys.layout(FULL_HD);
+    keys.update({ ...BASE, keys: { labels: ['K1', 'K2'], down: [false, false], counts: [12, 0] } });
+    const boxes = keys.display.children[0]!.children.slice(1) as Container[];
+    const first = parts(boxes[0]!);
+    expect(first.name.visible).toBe(false);
+    expect(first.count.visible).toBe(true);
+    expect(first.digits).toBe(2);
+    const second = parts(boxes[1]!);
+    expect(second.name.visible).toBe(true);
+    expect(second.name.text).toBe('K2');
+    expect(second.count.visible).toBe(false);
+  });
+
+  it('tints the texts with the skin’s InputOverlayText colour', () => {
+    const ini = defaultSkinIni();
+    ini.colours.inputOverlayText = { r: 255, g: 128, b: 0 };
+    const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini });
+    keys.layout(FULL_HD);
+    keys.update({ ...BASE, keys: { labels: ['K1', 'K2'], down: [false, false], counts: [3, 0] } });
+    const boxes = keys.display.children[0]!.children.slice(1) as Container[];
+    expect(parts(boxes[0]!).count.tint).toBe(0xff8000);
+    expect(parts(boxes[1]!).name.style.fill).toBe(0xff8000);
   });
 });
 

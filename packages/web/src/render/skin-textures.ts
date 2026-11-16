@@ -65,12 +65,13 @@ const ANIMATION_NAMES = [
 ] as const;
 export type AnimationName = (typeof ANIMATION_NAMES)[number] | 'sliderb';
 
-type FontName = 'hitCircle' | 'score' | 'combo';
+type FontName = 'hitCircle' | 'score' | 'combo' | 'scoreEntry';
 
 const FONT_CHARS: Readonly<Record<FontName, string>> = {
   hitCircle: '0123456789',
   score: '0123456789,.%x',
   combo: '0123456789x',
+  scoreEntry: '0123456789',
 };
 
 /** The prefix of each font when the skin sets none. */
@@ -78,12 +79,22 @@ const DEFAULT_FONT_PREFIX: Readonly<Record<FontName, string>> = {
   hitCircle: 'default',
   score: 'score',
   combo: 'score',
+  scoreEntry: 'scoreentry',
 };
 
 function fontPrefix(skin: SkinResolver, font: FontName): string {
   const { fonts } = skin.ini;
-  if (font === 'hitCircle') return fonts.hitCirclePrefix;
-  return font === 'score' ? fonts.scorePrefix : fonts.comboPrefix;
+  switch (font) {
+    case 'hitCircle':
+      return fonts.hitCirclePrefix;
+    case 'score':
+      return fonts.scorePrefix;
+    case 'combo':
+      return fonts.comboPrefix;
+    case 'scoreEntry':
+      // No `skin.ini` setting names it.
+      return DEFAULT_FONT_PREFIX.scoreEntry;
+  }
 }
 
 /**
