@@ -28,7 +28,7 @@ export function createHudRecords(play: PlayRecord, keys: KeyRecord): HudRecords 
   return {
     play,
     keys,
-    scoreRoll: buildScoreRoll(play.scores),
+    scoreRoll: buildScoreRoll(play.scores, play.client),
     comboTrack: buildComboTrack(play.combos),
   };
 }

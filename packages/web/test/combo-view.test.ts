@@ -11,6 +11,7 @@ import {
 import type { ComboView } from '../src/render/anim/combo-view.ts';
 import {
   SCORE_ROLL_DURATION,
+  STABLE_ROLL_TIME_CONSTANT,
   buildScoreRoll,
   scoreRollAt,
 } from '../src/render/anim/rolling-counter.ts';
@@ -110,15 +111,17 @@ describe("the legacy score counter's roll-up", () => {
     { time: 1000, value: 300 },
     { time: 1400, value: 900 },
   ];
-  const roll = buildScoreRoll(changes);
+  const roll = buildScoreRoll(changes, 'lazer');
 
   it('shows 0 before the first score and the new score after a second', () => {
     expect(scoreRollAt(roll, 999)).toBe(0);
-    expect(scoreRollAt(buildScoreRoll(changes.slice(0, 1)), 1000 + SCORE_ROLL_DURATION)).toBe(300);
+    expect(
+      scoreRollAt(buildScoreRoll(changes.slice(0, 1), 'lazer'), 1000 + SCORE_ROLL_DURATION),
+    ).toBe(300);
   });
 
   it('eases out: three quarters of the way at half the time', () => {
-    const single = buildScoreRoll([{ time: 0, value: 1000 }]);
+    const single = buildScoreRoll([{ time: 0, value: 1000 }], 'lazer');
     expect(scoreRollAt(single, 500)).toBe(750);
     expect(scoreRollAt(single, 1000)).toBe(1000);
     expect(scoreRollAt(single, 5000)).toBe(1000);
@@ -133,11 +136,49 @@ describe("the legacy score counter's roll-up", () => {
   });
 
   it('can roll down when the score falls', () => {
-    const down = buildScoreRoll([
-      { time: 0, value: 1000 },
-      { time: 2000, value: 400 },
-    ]);
+    const down = buildScoreRoll(
+      [
+        { time: 0, value: 1000 },
+        { time: 2000, value: 400 },
+      ],
+      'lazer',
+    );
     expect(scoreRollAt(down, 2000)).toBe(1000);
     expect(scoreRollAt(down, 3000)).toBe(400);
+  });
+});
+
+describe("stable's score counter's roll-up", () => {
+  const roll = (changes: { time: number; value: number }[]) => buildScoreRoll(changes, 'stable');
+
+  it('closes a gap by a fixed fraction in a fixed time, whatever its size', () => {
+    for (const gap of [200, 1765, 50_000]) {
+      const single = roll([{ time: 0, value: gap }]);
+      expect(scoreRollAt(single, 0)).toBe(0);
+      // The gap left after t ms is exp(-t / 58) of it.
+      expect(gap - scoreRollAt(single, STABLE_ROLL_TIME_CONSTANT)).toBeCloseTo(gap / Math.E, -1);
+      expect(scoreRollAt(single, 1000)).toBe(gap);
+    }
+  });
+
+  it('matches what was measured on stable: 1765 to 742 in 50 ms', () => {
+    const single = roll([{ time: 0, value: 1765 }]);
+    expect(1765 - scoreRollAt(single, 50)).toBeGreaterThan(735);
+    expect(1765 - scoreRollAt(single, 50)).toBeLessThan(750);
+  });
+
+  it('lets each change decay by itself, so a new one does not restart the old', () => {
+    const two = roll([
+      { time: 0, value: 1000 },
+      { time: 50, value: 1500 },
+    ]);
+    const expected = 1500 - 1000 * Math.exp(-100 / 58) - 500 * Math.exp(-50 / 58);
+    expect(scoreRollAt(two, 100)).toBe(Math.round(expected));
+  });
+
+  it('is much faster than lazer’s roll for the same change', () => {
+    const changes = [{ time: 0, value: 10_000 }];
+    expect(scoreRollAt(roll(changes), 300)).toBeGreaterThan(9900);
+    expect(scoreRollAt(buildScoreRoll(changes, 'lazer'), 300)).toBeLessThan(9200);
   });
 });
