@@ -99,7 +99,7 @@ describe('approachFadeIn', () => {
 
 describe('hitWindows', () => {
   // floor(80 - 6 OD) - 0.5, floor(140 - 8 OD) - 0.5, floor(200 - 10 OD) - 0.5;
-  // a circle is missed after the whole-millisecond 50 window.
+  // a circle is missed at the first whole millisecond after the whole-millisecond 50 window.
   it.each([
     [0, 79.5, 139.5, 199.5],
     [5, 49.5, 99.5, 149.5],
@@ -108,7 +108,7 @@ describe('hitWindows', () => {
     [9.5, 22.5, 63.5, 104.5],
     [10, 19.5, 59.5, 99.5],
   ])('OD %d -> %d / %d / %d', (od, hit300, hit100, hit50) => {
-    expect(hitWindows(od)).toEqual({ hit300, hit100, hit50, missAfter: hit50 + 1 });
+    expect(hitWindows(od)).toEqual({ hit300, hit100, hit50, missAfter: hit50 + 1.5 });
   });
 
   it('takes OD in single precision, so 10 x 8.3 falls just below 83', () => {

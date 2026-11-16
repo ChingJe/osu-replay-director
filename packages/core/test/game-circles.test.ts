@@ -3,7 +3,7 @@ import { RADIUS, click, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
 // One circle at (100, 100), time 1000. OD 8: windows of 32 / 76 / 120 whole
-// milliseconds (31.5 / 75.5 / 119.5 compared with <), missed after 120.5.
+// milliseconds (31.5 / 75.5 / 119.5 compared with <), missed at 121.
 // AR 9: preempt 600.
 const ONE = { hitObjects: ['100,100,1000,1,0'] };
 
@@ -271,23 +271,23 @@ describe('time handling', () => {
     };
     const game = makeGame(map, { mods: applied('NF') });
     const events = game.endInput(1_000_000);
-    // Deadlines 120.5 ms after the objects; stable's slider times are the
+    // Deadlines 121 ms after the objects; stable's slider times are the
     // whole milliseconds before the exact ones: ticks 2499 and 2999, the end
     // 3249 and the tail 36 ms before it.
     expect(events.map((event) => [event.type, event.time])).toEqual([
-      ['judgement', 1120.5],
-      ['sliderPoint', 2120.5], // head
+      ['judgement', 1121],
+      ['sliderPoint', 2121], // head
       ['sliderPoint', 2499],
       ['sliderPoint', 2999],
       ['sliderPoint', 3213],
       ['sliderEnd', 3249],
       ['judgement', 3249],
       ['judgement', 5000],
-      ['judgement', 6120.5],
-      ['completed', 6120.5],
+      ['judgement', 6121],
+      ['completed', 6121],
     ]);
     // The clock stops when the game ends.
-    expect(game.time).toBe(6120.5);
+    expect(game.time).toBe(6121);
     expect(game.counts.countMiss).toBe(4);
 
     // The same in small steps gives the same state.

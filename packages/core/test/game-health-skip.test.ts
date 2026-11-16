@@ -143,7 +143,7 @@ describe('failing', () => {
   it('fails on the judgement that leaves health at 0', () => {
     const game = makeGame(TEN);
     const events = game.endInput(5000);
-    // Miss k comes at 1120.5 + 10 k; drain runs from 400 (the first object
+    // Miss k comes at 1121 + 10 k; drain runs from 400 (the first object
     // less its preempt) to 1090 (the last object).
     const { drainRate } = computeDrain(game.beatmap, () => 0);
     let fatal = 0;
@@ -166,7 +166,7 @@ describe('failing', () => {
     const game = makeGame({ hitObjects: [...TEN.hitObjects, '100,100,3000,1,0'] });
     const events = game.endInput(5000);
     const failed = events.find((event) => event.type === 'failed')!;
-    expect(failed.time).toBeLessThan(3000 + 120.5 - 1240);
+    expect(failed.time).toBeLessThan(3000 + 121 - 1240);
     expect(game.counts.countMiss).toBe(10);
     expect(game.objects[10]!.result).toBeNull();
   });
@@ -184,7 +184,7 @@ describe('failing', () => {
     const game = makeGame(TEN, { mods: applied('NF') });
     const events = game.endInput(5000);
     expect(ofType(events, 'failed')).toEqual([]);
-    expect(events.at(-1)).toEqual({ type: 'completed', time: 1090 + 120.5 });
+    expect(events.at(-1)).toEqual({ type: 'completed', time: 1090 + 121 });
     expect(game.counts.countMiss).toBe(10);
     expect(game.health).toBe(0);
     expect(stableScoring(game).modMultiplier).toBe(0.5);

@@ -685,7 +685,7 @@ describe('createRules', () => {
   it('give the time by which everything is judged', () => {
     const map = makeGame(SLIDER).beatmap;
     // Stable's rules: the end, plus the 50 window of OD 8 (120 ms) and a half.
-    expect(beatmapEndTime(map, createRules({ client: 'stable' }))).toBe(2000 + 120.5);
+    expect(beatmapEndTime(map, createRules({ client: 'stable' }))).toBe(2000 + 121);
     const wide = rules({
       hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200, missAfter: 200 }),
     });
@@ -698,7 +698,7 @@ describe('createRules', () => {
         }),
       }),
     });
-    expect(beatmapEndTime(map, lateTail)).toBe(2050 + 120.5);
+    expect(beatmapEndTime(map, lateTail)).toBe(2050 + 121);
   });
 
   it('takes the replay version: before build 2019-05-06 deadlines are judged between frames', () => {

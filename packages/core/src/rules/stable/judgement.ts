@@ -16,11 +16,14 @@ import type { ClickContext, ClickResolution, HitWindows, SliderJudgementState } 
  * Hit windows at the given OD. Stable compares whole-millisecond timing
  * errors with `<`. A circle or slider head is missed once a frame comes
  * later than its time plus the whole-millisecond 50 window: a frame exactly
- * there could still click it (as a miss) first.
+ * there could still click it (as a miss) first. The miss is due at the
+ * first whole millisecond after that, so that a scoring point due at that
+ * very millisecond comes before it.
  */
 export function hitWindows(overallDifficulty: number): HitWindows {
   const windows = resultWindows(overallDifficulty);
-  return { ...windows, missAfter: windows.hit50 + 1 };
+  // `hit50` is half a millisecond below the whole-millisecond window.
+  return { ...windows, missAfter: windows.hit50 + 1.5 };
 }
 
 /**

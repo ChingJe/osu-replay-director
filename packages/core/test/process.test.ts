@@ -22,7 +22,7 @@ describe('processBeatmap: difficulty', () => {
       hit300: 31.5,
       hit100: 75.5,
       hit50: 119.5,
-      missAfter: 120.5,
+      missAfter: 121,
     });
   });
 

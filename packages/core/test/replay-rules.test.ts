@@ -165,29 +165,34 @@ describe('stable rules on synthetic replays', () => {
     expect(result.counts.count100).toBe(1);
   });
 
-  it('lets a slider or spinner whose end is due no longer lock the next object', () => {
+  it('keeps a slider or spinner locking the next object until a frame has judged its end', () => {
     // The slider ends at 2250, which stable takes as 2249 (the last whole
     // millisecond before it); the spinner ends at 2000. A circle 11 ms after
-    // each is clicked at that very frame, before the frame judges the end.
+    // each is clicked: at the frame that judges the end, the click still comes
+    // first and is shaken; at a later frame it is free.
     const cases = [
       { first: SLIDER, end: 2249, circle: '300,300,2260,1,0' },
       { first: '256,192,1000,12,0,2000', end: 2000, circle: '300,300,2011,1,0' },
     ];
     for (const { first, end, circle } of cases) {
       const map = { difficulty: { OverallDifficulty: 0 }, hitObjects: [first, circle] };
-      const clickAt = (time: number) =>
-        new Frames()
-          .span(900, time, () => AWAY, NONE)
-          .at(time, { x: 300, y: 300 }, K2)
-          .at(time + 16, AWAY, NONE)
-          .at(time + 400, AWAY, NONE);
-      // One frame earlier the earlier object still locks the circle: a shake.
-      const early = play(map, clickAt(end - 1), { mods: ['NF'] });
-      expect(ofType(early.events, 'shake')).toHaveLength(1);
-      expect(early.counts.count300).toBe(0);
-      const due = play(map, clickAt(end), { mods: ['NF'] });
-      expect(ofType(due.events, 'shake')).toHaveLength(0);
-      expect(due.counts.count300).toBe(1);
+      const clickAt = (earlierFrame: boolean) => {
+        const frames = new Frames().span(900, end - 1, () => AWAY, NONE);
+        // The frame that judges the end, when it is not the click's own.
+        if (earlierFrame) frames.at(end + 4, AWAY, NONE);
+        return frames
+          .at(end + 5, { x: 300, y: 300 }, K2)
+          .at(end + 21, AWAY, NONE)
+          .at(end + 400, AWAY, NONE);
+      };
+      // The click is at the frame that judges the end: a shake.
+      const locked = play(map, clickAt(false), { mods: ['NF'] });
+      expect(ofType(locked.events, 'shake')).toHaveLength(1);
+      expect(locked.counts.count300).toBe(0);
+      // A frame has judged the end before the click: no shake.
+      const free = play(map, clickAt(true), { mods: ['NF'] });
+      expect(ofType(free.events, 'shake')).toHaveLength(0);
+      expect(free.counts.count300).toBe(1);
     }
   });
 

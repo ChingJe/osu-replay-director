@@ -120,6 +120,8 @@ describe('recordPlay: hits and unstable rate', () => {
       frame(1700, ['left'], 300, 100),
       frame(1800),
       frame(3000, [], 256, 192),
+      // The spinner ends at 3500; the circle after it is locked until a frame has judged that.
+      frame(3600, [], 256, 192),
       ...taps(3990),
     ];
     const { record: play, events } = record(map, frames);
