@@ -118,7 +118,7 @@ function skinWith(files: Record<string, SkinImageSource>, version: number): Skin
     ini: { general: { version } },
     image,
     fallbackImage: image,
-    animation: (name) => {
+    animation: (name: string) => {
       const found = image(name);
       return found === null ? [] : [found];
     },
