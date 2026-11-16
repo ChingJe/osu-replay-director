@@ -43,7 +43,14 @@ function jobWith(info: AssetInfo, name: string, portrait: boolean): ExportJob {
       id: 'quarter-video',
       type: 'video',
       styleId: 'builtin:video.plain',
-      options: { file: info.sha256, fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      options: {
+        file: info.sha256,
+        fit: 'contain',
+        loop: true,
+        audio: 'muted',
+        volume: 100,
+        dim: 0,
+      },
       rect: portrait
         ? { x: 0, y: 120, width: 270, height: 480 }
         : { x: 0, y: 120, width: 480, height: 270 },

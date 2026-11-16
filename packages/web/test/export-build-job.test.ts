@@ -300,7 +300,7 @@ describe('buildExportJob', () => {
       id: 'custom-2',
       type: 'video',
       styleId: 'builtin:video.plain',
-      options: { file: sha256, fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      options: { file: sha256, fit: 'contain', loop: true, audio: 'muted', volume: 100, dim: 0 },
       rect: { x: 10, y: 10, width: 200, height: 100 },
     });
     const gone = buildExportJob({
