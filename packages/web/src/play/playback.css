@@ -97,9 +97,10 @@ body[data-manual='open'] .playback {
   min-width: 0;
 }
 
-/* The speed's value ("1×") is never cut short when the row is tight: the row gives way elsewhere. */
+/* The speed select gives way on a narrow window, but never below room for its value ("1×"). */
 .player-ctl .controls .select {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 64px;
 }
 
 .player-ctl .time {
