@@ -321,22 +321,30 @@ describe('the spinner RPM', () => {
     expect(spinnerState(game).rpm).toBe(0);
   });
 
-  it('averages over the last 595 ms, the stillness before the start included', () => {
-    const game = makeGame(SPINNER, { mods: applied('NF') });
-    const rotations = new Map<number, number>();
-    for (let time = 1000; time <= 1800; time += 5) {
-      at(game, time, SPEED * (time - 1000));
-      rotations.set(time, spinnerState(game).totalRotation);
-      if (time === 1100) {
-        // Only 100 ms of turning, in a window that reaches back before the start.
-        expect(spinnerState(game).rpm).toBeCloseTo(perMinute(rotations.get(1100)!, 595), 6);
+  // Stable averages over 300 ms and lazer over 595 ms.
+  for (const [client, window] of [
+    ['stable', 300],
+    ['lazer', 595],
+  ] as const) {
+    it(`averages over the last ${window} ms for ${client}, the stillness before the start included`, () => {
+      const game = makeGame(SPINNER, {
+        rules: createRules({ client, mods: applied('NF') }),
+      });
+      const rotations = new Map<number, number>();
+      for (let time = 1000; time <= 1800; time += 5) {
+        at(game, time, SPEED * (time - 1000));
+        rotations.set(time, spinnerState(game).totalRotation);
+        if (time === 1100) {
+          // Only 100 ms of turning, in a window that reaches back before the start.
+          expect(spinnerState(game).rpm).toBeCloseTo(perMinute(rotations.get(1100)!, window), 6);
+        }
       }
-    }
-    // Once the window lies inside the spinning it is the rotation of the last 595 ms.
-    const now = rotations.get(1800)!;
-    const before = rotations.get(1205)!;
-    expect(spinnerState(game).rpm).toBeCloseTo(perMinute(now - before, 595), 6);
-  });
+      // Once the window lies inside the spinning it is the rotation of the last `window` ms.
+      const now = rotations.get(1800)!;
+      const before = rotations.get(1800 - window)!;
+      expect(spinnerState(game).rpm).toBeCloseTo(perMinute(now - before, window), 6);
+    });
+  }
 
   it('keeps its last value after the spinner ends', () => {
     const game = makeGame(SPINNER, { mods: applied('NF') });

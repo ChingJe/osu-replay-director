@@ -11,13 +11,6 @@ import type { Judge, MutableSpinnerState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
 import type { GameEvent } from './types.ts';
 
-/**
- * Length of the window over which a spinner's RPM is averaged: osu!lazer's
- * `SpinnerSpmCalculator.spm_count_duration` (Copyright (c) ppy Pty Ltd, MIT
- * Licence; see THIRD_PARTY_NOTICES.md), which reproduces stable's counter.
- */
-export const SPINNER_RPM_WINDOW = 595;
-
 const TWO_PI = Math.PI * 2;
 
 export interface SpinnerRuntime {
@@ -67,6 +60,8 @@ export class SpinnerPlay {
   private readonly player: PlayerInput;
   /** How long before its start a spinner appears. */
   private readonly preempt: number;
+  /** The window the RPM display averages over (`SpinnerRules.rpmWindow`). */
+  private readonly rpmWindow: number;
   /** Interval of the evaluation grid; null when only frames are evaluation points. */
   private readonly gridInterval: number | null;
 
@@ -80,6 +75,7 @@ export class SpinnerPlay {
     this.judge = judge;
     this.player = player;
     this.preempt = beatmap.difficulty.preempt;
+    this.rpmWindow = rules.spinner.rpmWindow;
     this.gridInterval = gridInterval;
     this.runtimes = beatmap.hitObjects.map((object) =>
       object.kind === 'spinner'
@@ -166,7 +162,7 @@ export class SpinnerPlay {
 
   /** Updates the RPM display of every active spinner. */
   refreshRpms(now: number): void {
-    for (const spinner of this.active) refreshRpm(spinner, now);
+    for (const spinner of this.active) refreshRpm(spinner, now, this.rpmWindow);
   }
 
   /** Gives the model a sample and scores the rotations it completes. */
@@ -212,10 +208,10 @@ export class SpinnerPlay {
   }
 }
 
-/** Updates the RPM display: the rotation over the last `SPINNER_RPM_WINDOW` ms up to `now`. */
-function refreshRpm(spinner: SpinnerRuntime, now: number): void {
+/** Updates the RPM display: the rotation over the last `window` ms up to `now`. */
+function refreshRpm(spinner: SpinnerRuntime, now: number, window: number): void {
   const history = spinner.history;
-  const cutoff = now - SPINNER_RPM_WINDOW;
+  const cutoff = now - window;
   // Keep one entry at or before the cutoff as the baseline.
   while (history.length >= 2 && history[1]!.time <= cutoff) history.shift();
   const baseline = history[0]!;

@@ -118,6 +118,7 @@ describe('a frame is evaluated once, after all its changes', () => {
       inputsBeforeEvents: true,
       evaluation: { kind: 'frames' },
       spinner: {
+        rpmWindow: BASE.spinner.rpmWindow,
         createModel: (spinner, difficulty) => {
           const model = BASE.spinner.createModel(spinner, difficulty);
           return {
@@ -536,6 +537,7 @@ describe('spinner models', () => {
     const made = rules({
       evaluation: { kind: 'frames' },
       spinner: {
+        rpmWindow: 600,
         createModel: (spinner) => {
           const model = new CountingModel(spinner.endTime);
           models.push(model);

@@ -28,7 +28,7 @@ import { inputBlockingFilter } from './input-blocking.ts';
 import { lazerScoreMultiplier } from './multipliers.ts';
 import { LazerScoreProcessor } from './score-processor.ts';
 import { lazerSliderRules } from './slider.ts';
-import { LazerSpinnerModel, lazerSpinnerRequirement } from './spinner.ts';
+import { LAZER_RPM_WINDOW, LazerSpinnerModel, lazerSpinnerRequirement } from './spinner.ts';
 
 /**
  * Mods lazer's rules judge as the game does: `processBeatmap` applies what
@@ -223,6 +223,7 @@ export function createLazerRules(
       : {}),
     slider: lazerSliderRules(sliders),
     spinner: {
+      rpmWindow: LAZER_RPM_WINDOW,
       createModel: (spinner, difficulty) =>
         new LazerSpinnerModel(
           spinner,

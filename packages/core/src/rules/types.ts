@@ -515,6 +515,11 @@ export interface SpinnerModel {
 /** How spinners turn and are judged. */
 export interface SpinnerRules {
   createModel(spinner: Spinner, difficulty: ProcessedDifficulty): SpinnerModel;
+  /**
+   * Length (ms) of the window the RPM display averages over, counted from when the spinner
+   * appears: the counter of the client these rules are of.
+   */
+  readonly rpmWindow: number;
 }
 
 // -------------------------------------------------------- score and health

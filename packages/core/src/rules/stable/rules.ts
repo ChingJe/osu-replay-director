@@ -8,7 +8,12 @@ import { hitWindows, resolveClick, scoreV2SliderResult } from './judgement.ts';
 import { StableScoreProcessor } from './score-processor.ts';
 import { StableScoreV2Processor } from './score-v2.ts';
 import { stableSliderRules } from './slider.ts';
-import { spinnerDuration, spinnerHalfSpins, spinnerRequirement } from './spinner.ts';
+import {
+  STABLE_RPM_WINDOW,
+  spinnerDuration,
+  spinnerHalfSpins,
+  spinnerRequirement,
+} from './spinner.ts';
 import { StableSpinnerModel } from './spinner-model.ts';
 
 /**
@@ -127,6 +132,7 @@ export function createStableRules(
     resolveClick,
     slider: scoreV2 ? { ...stableSliderRules, result: scoreV2SliderResult } : stableSliderRules,
     spinner: {
+      rpmWindow: STABLE_RPM_WINDOW,
       createModel: (spinner, difficulty) =>
         new StableSpinnerModel(
           spinner,

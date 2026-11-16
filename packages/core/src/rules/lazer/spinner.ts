@@ -251,3 +251,9 @@ export class LazerSpinnerModel implements SpinnerModel {
     return rewarded;
   }
 }
+
+/**
+ * The window (ms) of lazer's RPM display (`SpinnerSpmCalculator.spm_count_duration`, Copyright
+ * (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
+ */
+export const LAZER_RPM_WINDOW = 595;

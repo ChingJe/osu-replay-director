@@ -98,3 +98,11 @@ export function halfSpinScore(count: number, halfSpins: number): 'spin' | 'bonus
   if (count > bonusFrom && (count - bonusFrom) % 2 === 0) return 'bonus';
   return count >= 2 && count % 2 === 0 ? 'spin' : null;
 }
+
+/**
+ * The window (ms) of stable's RPM display, as it fits a recording of stable: over a 2-second
+ * spinner, a window of 300 ms keeps the display within 15 RPM (root mean square) of the game's
+ * own, where lazer's 595 ms is 45 off and the number it shows lags the game's as the spinner
+ * starts and stops.
+ */
+export const STABLE_RPM_WINDOW = 300;
