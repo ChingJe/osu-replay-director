@@ -10,9 +10,7 @@ const timeline = {
   video: [
     {
       disabled: false,
-      clips: [
-        { kind: 'playfield', disabled: false, start: 0, inPoint: 0, outPoint: 10_000 },
-      ],
+      clips: [{ kind: 'playfield', disabled: false, start: 0, inPoint: 0, outPoint: 10_000 }],
     },
   ],
 } as unknown as EditTimeline;

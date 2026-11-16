@@ -122,7 +122,10 @@ function usersOf(input: RemovalInput): RemovalUser[] {
   // compares what it showed with what is true now).
   const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   const sorted = [...found.values()].sort(
-    (a, b) => Number(a.kind !== 'project') - Number(b.kind !== 'project') || byText(a.name, b.name) || byText(a.id, b.id),
+    (a, b) =>
+      Number(a.kind !== 'project') - Number(b.kind !== 'project') ||
+      byText(a.name, b.name) ||
+      byText(a.id, b.id),
   );
   return sorted.map((user) => {
     const places = [...user.places].sort(byText);

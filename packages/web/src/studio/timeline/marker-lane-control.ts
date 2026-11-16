@@ -7,12 +7,7 @@
 import type { EditTimeline } from '@ord/core/edit';
 import { MARKER_KINDS } from '../../playback/timeline-markers.ts';
 import type { MarkerKind, TimelineMarker } from '../../playback/timeline-markers.ts';
-import {
-  adjacentLaneMarker,
-  laneCounts,
-  laneMarkers,
-  shownMarkers,
-} from './marker-lane.ts';
+import { adjacentLaneMarker, laneCounts, laneMarkers, shownMarkers } from './marker-lane.ts';
 import type { LaneMarker } from './marker-lane.ts';
 import { openMarkerMenu } from './marker-menu.ts';
 import type { LaneMarks } from './view-model.ts';

@@ -98,7 +98,13 @@ describe('askRemoval', () => {
   });
 
   it('asks again at most three times, then goes on with what was last shown', async () => {
-    for (const names of [['A'], ['A', 'B'], ['A', 'B', 'C'], ['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D', 'E']]) {
+    for (const names of [
+      ['A'],
+      ['A', 'B'],
+      ['A', 'B', 'C'],
+      ['A', 'B', 'C', 'D'],
+      ['A', 'B', 'C', 'D', 'E'],
+    ]) {
       usages.push(usage(names));
     }
     const answer = await askRemoval('unlink', [FILE], null);
