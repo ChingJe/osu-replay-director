@@ -1,24 +1,24 @@
 /**
- * The beatmap's own video in a project: finding it in the beatmap's set, bringing it into the
- * library like any file the user adds (copied as it is when the application can read it, converted
- * by ffmpeg into the library's folder when it cannot: old AVI, FLV and WMV files, never written
- * next to the beatmap), and putting it on the time line as an ordinary video clip on a track of
- * its own (see `beatmapVideoSpan` and `BEATMAP_VIDEO_TRACK` of core).
+ * The beatmap's own video on a project's time line: an ordinary video clip on a track of its own
+ * (see `beatmapVideoSpan`, `BEATMAP_VIDEO_TRACK` and `isBeatmapVideoTrack` of core), put there
+ * once the video is in the library (`beatmap-video-import.ts`). A new project and the Media tab's
+ * Project row both come through `addBeatmapVideo`, which does the whole thing, once per project and
+ * file at a time.
  *
- * The video's sound is never brought in: osu! plays none, so the import keeps no sound track and
- * the element is muted.
+ * The video's sound is not used: the element is muted and no sound clip is made.
  */
 
 import { REFERENCE_FRAME } from '@ord/core';
-import type { AssetInfo, Beatmap, BeatmapSetManifest, MediaInspection } from '@ord/core';
-import { applyEdit, beatmapVideoSpan } from '@ord/core/edit';
-import type { ProjectMediaParams } from '@ord/core/edit';
-import { hasAsset, mediaLengths, rememberAsset } from '../assets/asset-catalogue.ts';
+import type { AssetInfo, VideoLayout } from '@ord/core';
+import {
+  BEATMAP_VIDEO_TRACK,
+  applyEdit,
+  beatmapVideoSpan,
+  isBeatmapVideoTrack,
+} from '@ord/core/edit';
+import type { EditTimeline, ProjectMediaParams } from '@ord/core/edit';
+import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { mediaShape } from '../assets/media-shape.ts';
-import { call } from '../ipc.ts';
-import { describeError } from '../messages.ts';
-import { beatmapSetFileUrlByName } from '../library/files.ts';
-import { judgePrefsOf } from '../prefs/media-prefs.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
 import {
   addCustomElement,
@@ -27,164 +27,114 @@ import {
   updateElement,
 } from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import { trackImport } from './media/import/import-jobs.ts';
-import { importable } from './media/import/import-model.ts';
+import { importBeatmapVideo } from './beatmap-video-import.ts';
+import type { BeatmapVideoFile } from './beatmap-video-import.ts';
 import { withMedia, MEDIA_FULL } from './media/media-list.ts';
 
-/** What a beatmap says about its video. */
-export type BeatmapVideoFile =
-  /** The beatmap has no video. */
-  | { readonly kind: 'none' }
-  /** The beatmap has a video event but its set does not hold the file. */
-  | { readonly kind: 'missing'; readonly filename: string }
-  | {
-      readonly kind: 'found';
-      /** The `ord://` URL of the file in the set (the main process finds it). */
-      readonly url: string;
-      readonly filename: string;
-      /** Beatmap time of the video's first frame, ms. */
-      readonly offsetMs: number;
-    };
+/** How often a placing that waits for the user's edit to end looks again, ms. */
+const IDLE_POLL_MS = 100;
+/** How long such a placing waits at most (default), ms. */
+const IDLE_MAX_MS = 60_000;
 
-/** The beatmap's video: its file in the set `manifest` and its offset. */
-export function beatmapVideoFile(
-  parsed: Pick<Beatmap, 'events'>,
-  manifest: BeatmapSetManifest,
-): BeatmapVideoFile {
-  const { video } = parsed.events;
-  if (video === null) return { kind: 'none' };
-  const url = beatmapSetFileUrlByName(manifest, video.filename);
-  if (url === null) return { kind: 'missing', filename: video.filename };
-  return { kind: 'found', url, filename: video.filename, offsetMs: video.offset };
+/** What the placing needs besides the project and the file. */
+export interface PlaceOptions {
+  /** The settings' project media params now (the dim of the background under the gameplay). */
+  params(): ProjectMediaParams;
+  /** Whether the screen the project is open in is gone for good: nothing is put in the project then. */
+  gone(): boolean;
+  /** Selects the clip once placed (the Project row's Add does; a new project's own placing must not move the selection). */
+  readonly select: boolean;
+  /** For tests: how long to wait for an edit in progress to end, ms. */
+  readonly maxWaitMs?: number;
 }
 
-/** The name of the track the video is on, and of its element: what the studio shows. */
-export const BEATMAP_VIDEO_NAME = 'Beatmap video';
+/** How putting the video on the time line came out. */
+export type Placed =
+  | { readonly status: 'placed' }
+  /** A clip of this file is on the beatmap video track already. */
+  | { readonly status: 'already' }
+  | { readonly status: 'gone' }
+  | { readonly status: 'failed'; readonly problem: string };
 
-/** How bringing the video into the library came out. */
-export type VideoImport =
-  | { readonly ok: true; readonly asset: AssetInfo }
-  | { readonly ok: false; readonly problem: string };
-
-/** Imports in this session by the file's URL: a second Add does not copy or convert it again. */
-const imports = new Map<string, Promise<VideoImport>>();
-
-function describeProblem(inspection: MediaInspection): string {
-  if (inspection.outcome === 'blocked') {
-    return inspection.blockedBy === 'noFfmpeg'
-      ? 'ffmpeg is needed to convert it'
-      : 'ffmpeg cannot convert it';
-  }
-  return inspection.refusal ?? 'it cannot be used';
-}
-
-async function importFile(
-  url: string,
-  filename: string,
-  prefs: Readonly<MediaPrefs>,
-): Promise<VideoImport> {
-  try {
-    // No sound is judged or kept: only the picture is used.
-    const inspection = await call('media.inspectSetFile', {
-      url,
-      prefs: judgePrefsOf({ ...prefs, sounds: 'none' }),
-    });
-    if (!importable(inspection)) return { ok: false, problem: describeProblem(inspection) };
-    const { jobs } = await call('media.import', {
-      items: [
-        {
-          token: inspection.token,
-          // A copy: the project must not depend on the osu! folder, and a converted file is kept.
-          store: 'copy',
-          quality: prefs.quality,
-          size: 'full',
-          sounds: { tracks: [], mix: false },
-        },
-      ],
-    });
-    const job = jobs[0];
-    if (job === undefined) return { ok: false, problem: 'it could not be imported' };
-    return await new Promise<VideoImport>((resolve) => {
-      trackImport(
-        {
-          jobId: job.jobId,
-          // The file's own name: a lazer set stores it under its hash.
-          name: filename,
-          kind: inspection.outcome === 'convert' ? 'convert' : 'copy',
-          copyOf: null,
-          label: inspection.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
-        },
-        (end) => {
-          if (end.asset === null) {
-            resolve({ ok: false, problem: end.error?.message ?? 'it could not be imported' });
-            return;
-          }
-          rememberAsset(end.asset);
-          resolve({ ok: true, asset: end.asset });
-        },
-      );
-    });
-  } catch (error) {
-    return { ok: false, problem: describeError(error) };
-  }
+/** Whether a clip of the library file `sha256` is on a beatmap video track of `timeline`. */
+function hasVideoClip(
+  timeline: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
+  sha256: string,
+): boolean {
+  return timeline.video.some(
+    (track) =>
+      isBeatmapVideoTrack(track) &&
+      track.clips.some(
+        (clip) =>
+          clip.kind === 'element' &&
+          layout.elements.find((element) => element.id === clip.elementId)?.options.file === sha256,
+      ),
+  );
 }
 
 /**
- * Brings the video `file` into the library (once per session for the same file) as the import
- * panel would: a file the application reads is copied, any other is converted with the progress
- * the Media tab shows for imports. Never rejects.
+ * Waits until the user is not in the middle of an edit (a drag, a field being typed in): making a
+ * step of the history ends it and would lose what was being done. Resolves true when it ended,
+ * false when it did not within `maxMs` or the screen went.
  */
-export async function importBeatmapVideo(
-  file: Extract<BeatmapVideoFile, { kind: 'found' }>,
-  prefs: Readonly<MediaPrefs>,
-): Promise<VideoImport> {
-  let pending = imports.get(file.url);
-  // A file taken out of the library since is brought in again.
-  if (pending !== undefined) {
-    const known = await pending;
-    if (known.ok && !hasAsset(known.asset.sha256)) pending = undefined;
+async function waitForIdle(
+  state: StudioState,
+  gone: () => boolean,
+  maxMs: number,
+): Promise<boolean> {
+  for (let waited = 0; state.dragging; waited += IDLE_POLL_MS) {
+    if (waited >= maxMs || gone()) return false;
+    await new Promise((resolve) => setTimeout(resolve, IDLE_POLL_MS));
   }
-  if (pending === undefined) {
-    pending = importFile(file.url, file.filename, prefs);
-    imports.set(file.url, pending);
-    // A failure is tried again next time (ffmpeg may have been installed since).
-    void pending.then((result) => {
-      if (!result.ok) imports.delete(file.url);
-    });
-  }
-  return pending;
+  return !gone();
 }
 
 /**
  * Puts the imported video `asset` on the time line of `state` as one step of the history: its
  * element (the whole frame, covering it, muted, dimmed as the background under the gameplay is)
- * and its clip on the "Beatmap video" track. A sentence for the user when it cannot be put there
- * (the video lies outside the play, the project is full).
+ * and its clip on the beatmap video track, which starts where the first play clip puts the
+ * video's first frame (a time line with its play cut into several pieces gets it by the first).
+ * Nothing is made when the screen is gone, when a clip of the file is on the track already, or when
+ * the video lies outside the play. Everything that waits is done first: the project is read, and
+ * changed, in one go after the last wait.
  */
 export async function placeBeatmapVideo(
   state: StudioState,
   asset: Readonly<AssetInfo>,
   offsetMs: number,
-  params: Readonly<ProjectMediaParams>,
-): Promise<{ readonly ok: true } | { readonly ok: false; readonly problem: string }> {
+  options: PlaceOptions,
+): Promise<Placed> {
   const shape = await mediaShape(asset.sha256, asset.type);
+  if (options.gone()) return { status: 'gone' };
   const length = shape?.durationMs ?? mediaLengths().get(asset.sha256) ?? null;
-  if (length === null) return { ok: false, problem: 'the length of the video is not known' };
-  // The project is read after the wait, so that nothing changed meanwhile is overwritten.
+  if (length === null) return { status: 'failed', problem: 'the length of the video is not known' };
+  const idle = await waitForIdle(state, options.gone, options.maxWaitMs ?? IDLE_MAX_MS);
+  if (options.gone()) return { status: 'gone' };
+  if (!idle) {
+    return {
+      status: 'failed',
+      problem: 'the timeline was being edited; add it from Media › Project',
+    };
+  }
   const base = state.committed;
+  if (hasVideoClip(base.timeline, base.layout, asset.sha256)) return { status: 'already' };
   const { frameMs } = state.editContext();
   const span = beatmapVideoSpan(base.timeline, {
     offsetMs,
     lengthMs: Math.round(length / frameMs) * frameMs,
   });
-  if (span === null) return { ok: false, problem: 'it does not overlap the play' };
+  if (span === null) return { status: 'failed', problem: 'it does not overlap the play' };
   const added = addCustomElement(base.layout, 'video', 'gameplay', shape);
-  if (added === null) return { ok: false, problem: 'the layout has no room for another video' };
+  if (added === null) {
+    return { status: 'failed', problem: 'the layout has no room for another video' };
+  }
+  const params = options.params();
   let layout = setOption(added.layout, added.id, 'file', asset.sha256);
   layout = setOption(layout, added.id, 'fit', 'cover');
   layout = setOption(layout, added.id, 'dim', Math.round(params.gameplayBackground.dim * 100));
   layout = updateElement(layout, added.id, { rect: { ...REFERENCE_FRAME, x: 0, y: 0 } });
-  layout = renameElement(layout, added.id, BEATMAP_VIDEO_NAME);
+  layout = renameElement(layout, added.id, BEATMAP_VIDEO_TRACK);
   // First in the layout's order, which is the back: the player (without the time line's draw
   // order) draws it behind the playfield too, over the background picture only.
   layout = {
@@ -196,7 +146,7 @@ export async function placeBeatmapVideo(
   const media = withMedia(base.media, [
     { sha256: asset.sha256, type: asset.type, name: asset.name },
   ]);
-  if (media === null) return { ok: false, problem: MEDIA_FULL };
+  if (media === null) return { status: 'failed', problem: MEDIA_FULL };
   const placed = applyEdit(
     base.timeline,
     layout,
@@ -216,8 +166,89 @@ export async function placeBeatmapVideo(
     },
     state.editContext(),
   );
-  if (!placed.ok) return { ok: false, problem: placed.reason };
+  if (!placed.ok) return { status: 'failed', problem: placed.reason };
   state.commit({ layout, timeline: placed.timeline, media }, placed.label, true);
-  state.select({ clips: [...(placed.select ?? [])] });
-  return { ok: true };
+  if (options.select) state.select({ clips: [...(placed.select ?? [])] });
+  return { status: 'placed' };
+}
+
+/** How adding the beatmap's video came out, from looking for the file on. */
+export type Added =
+  | Placed
+  /** The beatmap has no video. */
+  | { readonly status: 'none' }
+  /** It names a file its set does not hold. */
+  | { readonly status: 'missing'; readonly filename: string }
+  /** The file could not be brought into the library. */
+  | { readonly status: 'unusable'; readonly problem: string };
+
+/** What adding the video needs besides {@link PlaceOptions}. */
+export interface AddOptions extends PlaceOptions {
+  /** How media files are brought in now. */
+  prefs(): MediaPrefs;
+}
+
+/** The adds under way, by project and file: a second add of the same file shares the first's answer. */
+const adding = new WeakMap<StudioState, Map<string, Promise<Added>>>();
+
+async function addFile(
+  state: StudioState,
+  file: Extract<BeatmapVideoFile, { kind: 'found' }>,
+  options: AddOptions,
+): Promise<Added> {
+  const imported = await importBeatmapVideo(file, options.prefs());
+  if (options.gone()) return { status: 'gone' };
+  if (!imported.ok) return { status: 'unusable', problem: imported.problem };
+  return placeBeatmapVideo(state, imported.asset, file.offsetMs, options);
+}
+
+/**
+ * Adds the beatmap's video `file` to the project: brings it into the library and puts it on the
+ * time line. The new project's placing and the Project row's Add both call it, so that the two
+ * cannot put two clips of it while one import is under way (the later call gets the earlier's
+ * answer), and a file already on the track is not put again. Never rejects.
+ */
+export function addBeatmapVideo(
+  state: StudioState,
+  file: BeatmapVideoFile,
+  options: AddOptions,
+): Promise<Added> {
+  if (file.kind === 'none') return Promise.resolve({ status: 'none' });
+  if (file.kind === 'missing') {
+    return Promise.resolve({ status: 'missing', filename: file.filename });
+  }
+  const byFile = adding.get(state) ?? new Map<string, Promise<Added>>();
+  adding.set(state, byFile);
+  const running = byFile.get(file.url);
+  if (running !== undefined) return running;
+  const started = addFile(state, file, options)
+    .catch((error: unknown): Added => ({
+      status: 'failed',
+      problem: error instanceof Error ? error.message : String(error),
+    }))
+    .finally(() => byFile.delete(file.url));
+  byFile.set(file.url, started);
+  return started;
+}
+
+/**
+ * What to tell the user about how adding came out, as a sentence; null when there is nothing to
+ * say (it was added, there is no video, or the screen went). The new project's placing and the
+ * Project row say the same, one as a warning and the other as an error.
+ */
+export function describeAdded(added: Added): string | null {
+  switch (added.status) {
+    case 'missing':
+      return `The beatmap’s video (${added.filename}) is missing, so it has no video clip.`;
+    case 'unusable':
+      return `The beatmap’s video could not be used: ${added.problem}.`;
+    case 'failed':
+      return `The beatmap’s video was not put on the timeline: ${added.problem}.`;
+    case 'already':
+      return 'The beatmap’s video is already on the timeline.';
+    case 'placed':
+    case 'none':
+    case 'gone':
+      return null;
+  }
 }

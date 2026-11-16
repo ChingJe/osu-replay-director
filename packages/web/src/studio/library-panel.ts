@@ -15,8 +15,8 @@ import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { bin } from './bin.ts';
-import { importBeatmapVideo, placeBeatmapVideo } from './beatmap-video.ts';
-import type { BeatmapVideoFile } from './beatmap-video.ts';
+import { addBeatmapVideo, describeAdded } from './beatmap-video.ts';
+import type { BeatmapVideoFile } from './beatmap-video-import.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
@@ -177,39 +177,21 @@ export class LibraryPanel {
     );
   }
 
-  /** Whether the beatmap's video is being brought in (a second press waits for the first). */
-  private addingVideo = false;
-
   /**
-   * Brings the beatmap's video in (the Media tab shows the import as it does for any file) and
-   * puts it on its track, where the play puts it; says why when it cannot.
+   * Adds the beatmap's video (see `addBeatmapVideo`; the Media tab shows the import as it does for
+   * any file) and selects its clip; says why when it cannot be.
    */
   private async addBeatmapVideo(file: Extract<BeatmapVideoFile, { kind: 'found' }>): Promise<void> {
     const { state } = this.config;
-    if (this.addingVideo) {
-      this.config.toast('The beatmap’s video is already being added', 'info');
-      return;
-    }
-    this.addingVideo = true;
-    try {
-      const prefs = this.config.prefs();
-      const imported = await importBeatmapVideo(file, prefs.media);
-      if (!imported.ok) {
-        this.config.toast(`The beatmap’s video could not be added: ${imported.problem}.`, 'error');
-        return;
-      }
-      const placed = await placeBeatmapVideo(
-        state,
-        imported.asset,
-        file.offsetMs,
-        projectMediaParams(state, prefs),
-      );
-      if (!placed.ok) {
-        this.config.toast(`The beatmap’s video was not added: ${placed.problem}.`, 'error');
-      }
-    } finally {
-      this.addingVideo = false;
-    }
+    const added = await addBeatmapVideo(state, file, {
+      prefs: () => this.config.prefs().media,
+      params: () => projectMediaParams(state, this.config.prefs()),
+      // The panel is part of the studio: while it is there the screen is.
+      gone: () => false,
+      select: true,
+    });
+    const problem = describeAdded(added);
+    if (problem !== null) this.config.toast(problem, 'error');
   }
 
   /** Makes `node` a thing to drag onto the timeline or the monitor. */

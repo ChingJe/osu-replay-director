@@ -1,25 +1,24 @@
 /**
  * The beatmap's video in a project that is new: with the setting on and a video in the beatmap,
- * the video is brought into the library and put on the time line when it is ready. Nothing stops
- * the user meanwhile; a video that is missing or cannot be used is told in a toast, never in a
- * dialog, and the project is as it was without it.
+ * the video is brought into the library and put on the time line when it is ready (see
+ * `addBeatmapVideo`). Nothing stops the user meanwhile, and the placing leaves what they are doing
+ * (a drag, the selection) alone; a video that is missing or cannot be used is told in a toast,
+ * never in a dialog, and the project is as it was without it.
  */
 
 import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { ToastKind } from '../messages.ts';
-import {
-  beatmapVideoFile,
-  importBeatmapVideo,
-  placeBeatmapVideo,
-} from '../studio/beatmap-video.ts';
+import { addBeatmapVideo, describeAdded } from '../studio/beatmap-video.ts';
+import { beatmapVideoFile } from '../studio/beatmap-video-import.ts';
 import { projectMediaParams } from '../studio/media/project-media-params.ts';
 
 export interface NewProjectVideo {
   readonly state: StudioState;
   readonly data: Pick<PlayData, 'parsed' | 'manifest'>;
-  readonly prefs: Prefs;
+  /** The settings now (read again whenever the placing needs them). */
+  prefs(): Prefs;
   /** Whether the screen the project was made for is gone for good (nothing is put in the project then). */
   readonly gone: () => boolean;
   toast(message: string, kind?: ToastKind): void;
@@ -27,30 +26,16 @@ export interface NewProjectVideo {
 
 /** Starts bringing the video in when the setting is on; settles when it is placed or has been told. Never rejects. */
 export async function addBeatmapVideoToNewProject(config: NewProjectVideo): Promise<void> {
-  const { state, data, prefs } = config;
-  if (!prefs.playback.beatmapVideo) return;
-  const file = beatmapVideoFile(data.parsed, data.manifest);
-  if (file.kind === 'none') return;
-  if (file.kind === 'missing') {
-    config.toast(
-      `The beatmap’s video (${file.filename}) is missing, so it has no video clip.`,
-      'warning',
-    );
-    return;
-  }
-  const imported = await importBeatmapVideo(file, prefs.media);
-  if (config.gone()) return;
-  if (!imported.ok) {
-    config.toast(`The beatmap’s video could not be used: ${imported.problem}.`, 'warning');
-    return;
-  }
-  const placed = await placeBeatmapVideo(
-    state,
-    imported.asset,
-    file.offsetMs,
-    projectMediaParams(state, prefs),
-  );
-  if (!placed.ok && !config.gone()) {
-    config.toast(`The beatmap’s video was not put on the timeline: ${placed.problem}.`, 'warning');
-  }
+  const { state, data } = config;
+  if (!config.prefs().playback.beatmapVideo) return;
+  const added = await addBeatmapVideo(state, beatmapVideoFile(data.parsed, data.manifest), {
+    prefs: () => config.prefs().media,
+    params: () => projectMediaParams(state, config.prefs()),
+    gone: config.gone,
+    // The user may be selecting something else by now.
+    select: false,
+  });
+  const problem = describeAdded(added);
+  // A clip that is there already was put by the Project row meanwhile: nothing to tell.
+  if (problem !== null && added.status !== 'already') config.toast(problem, 'warning');
 }

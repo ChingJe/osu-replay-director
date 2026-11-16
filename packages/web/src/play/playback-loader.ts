@@ -194,7 +194,7 @@ export async function loadPlayback(
     void addBeatmapVideoToNewProject({
       state: attached.state,
       data,
-      prefs: loadPrefs(),
+      prefs: loadPrefs,
       gone: () => project.disposed,
       toast: (message, kind) => showToast(message, kind),
     });

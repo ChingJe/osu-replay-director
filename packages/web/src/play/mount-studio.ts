@@ -18,7 +18,7 @@ import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
-import { beatmapVideoFile } from '../studio/beatmap-video.ts';
+import { beatmapVideoFile } from '../studio/beatmap-video-import.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/play-scenes.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/studio-config.ts';

@@ -9,6 +9,7 @@
 import {
   BEATMAP_VIDEO_TRACK,
   PROJECT_MEDIA,
+  isBeatmapVideoTrack,
   PROJECT_MEDIA_NAMES,
   projectMediaAvailable,
   previewPoint,
@@ -20,7 +21,7 @@ import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
-import type { BeatmapVideoFile } from '../beatmap-video.ts';
+import type { BeatmapVideoFile } from '../beatmap-video-import.ts';
 import type { BinState } from '../bin.ts';
 import { bin } from '../bin.ts';
 import type { LibraryItem } from '../library-add.ts';
@@ -197,7 +198,7 @@ function beatmapVideoRow(
 /** How many clips are on the track of the beatmap's video (every clip of it counts, as for the other items). */
 function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
   return timeline.video
-    .filter((track) => track.name === BEATMAP_VIDEO_TRACK)
+    .filter((track) => isBeatmapVideoTrack(track))
     .reduce((count, track) => count + track.clips.length, 0);
 }
 

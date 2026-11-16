@@ -10,6 +10,7 @@ import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import type { PlaceOptions } from '../src/studio/beatmap-video.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'd'.repeat(64);
@@ -46,14 +47,21 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   rememberAsset: () => {},
   hasAsset: () => true,
 }));
+/** Runs while the file is being looked at (the first wait of a placing). */
+let whileLooking: (() => void) | null = null;
 vi.mock('../src/assets/media-shape.ts', () => ({
-  mediaShape: async () => ({ width: 1280, height: 720, durationMs: 6000, soundTracks: 2 }),
+  mediaShape: async () => {
+    whileLooking?.();
+    return { width: 1280, height: 720, durationMs: 6000, soundTracks: 2 };
+  },
 }));
 
-const { beatmapVideoFile, placeBeatmapVideo } = await import('../src/studio/beatmap-video.ts');
+const { beatmapVideoFile } = await import('../src/studio/beatmap-video-import.ts');
+const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/beatmap-video.ts');
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
 
 const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const HERE: PlaceOptions = { params: () => PARAMS, gone: () => false, select: true };
 
 function project(): StudioProject {
   return {
@@ -74,7 +82,11 @@ function project(): StudioProject {
 
 const MANIFEST: BeatmapSetManifest = {
   id: 'imported:set1',
-  files: { 'video/clip.avi': 'Video/Clip.avi', 'video/other.avi': 'Video/Other.avi' },
+  files: {
+    'video/clip.avi': 'Video/Clip.avi',
+    'video/other.avi': 'Video/Other.avi',
+    'video/third.avi': 'Video/Third.avi',
+  },
 };
 const parsedWith = (video: { filename: string; offset: number } | null) =>
   ({ events: { background: null, breaks: [], video } }) as never;
@@ -102,11 +114,12 @@ describe('putting the video on the time line', () => {
     const state = newState(project());
     const before = structuredClone(state.committed);
     // The play starts at beatmap time -1000, after the two cards of 5 s: video time 10,000.
-    const result = await placeBeatmapVideo(state, ASSET, 0, PARAMS);
-    expect(result).toEqual({ ok: true });
+    const result = await placeBeatmapVideo(state, ASSET, 0, HERE);
+    expect(result).toEqual({ status: 'placed' });
     const names = state.timeline.video.map((track) => track.name);
-    const at = names.indexOf('Beatmap video');
+    const at = state.timeline.video.findIndex((track) => track.beatmapVideo === true);
     expect(at).toBe(names.indexOf('Background') + 1);
+    expect(names[at]).toBe('Beatmap video');
     const [clip] = state.timeline.video[at]!.clips;
     expect(clip).toMatchObject({ kind: 'element', start: 11_000, duration: 6000 });
     const element = state.layout.elements.find(
@@ -133,8 +146,8 @@ describe('putting the video on the time line', () => {
   it('takes its dim from the background’s, on the video and not on its opacity', async () => {
     const state = newState(project());
     await placeBeatmapVideo(state, ASSET, 0, {
-      ...PARAMS,
-      gameplayBackground: { dim: 0.4, blur: 0, colour: null },
+      ...HERE,
+      params: () => ({ ...PARAMS, gameplayBackground: { dim: 0.4, blur: 0, colour: null } }),
     });
     const element = state.layout.elements.find((entry) => entry.options.file === VIDEO)!;
     expect(element.options.dim).toBe(40);
@@ -144,10 +157,118 @@ describe('putting the video on the time line', () => {
   it('puts nothing on the time line for a video that is outside the play', async () => {
     const state = newState(project());
     const before = structuredClone(state.committed);
-    const result = await placeBeatmapVideo(state, ASSET, 500_000, PARAMS);
-    expect(result).toMatchObject({ ok: false, problem: 'it does not overlap the play' });
+    const result = await placeBeatmapVideo(state, ASSET, 500_000, HERE);
+    expect(result).toEqual({ status: 'failed', problem: 'it does not overlap the play' });
     expect(state.committed).toEqual(before);
     expect(state.undoLabel).toBeNull();
+  });
+});
+
+describe('putting the video on the time line while things happen', () => {
+  const placing = (state: ReturnType<typeof newState>, options: Partial<PlaceOptions> = {}) =>
+    placeBeatmapVideo(state, ASSET, 0, { ...HERE, ...options });
+
+  it('puts nothing in the project once the screen is gone, whenever it went', async () => {
+    const early = newState(project());
+    const before = structuredClone(early.committed);
+    // Gone while the file is looked at.
+    let gone = false;
+    whileLooking = () => {
+      gone = true;
+    };
+    expect(await placing(early, { gone: () => gone })).toEqual({ status: 'gone' });
+    whileLooking = null;
+    expect(early.committed).toEqual(before);
+    // Gone while an edit of the user's ends.
+    const late = newState(project());
+    late.preview({});
+    gone = false;
+    const waiting = placing(late, { gone: () => gone });
+    gone = true;
+    late.cancel();
+    expect(await waiting).toEqual({ status: 'gone' });
+    expect(late.undoLabel).toBeNull();
+  });
+
+  it('waits for an edit in progress to end and keeps the edit', async () => {
+    const state = newState(project());
+    const named = {
+      ...state.layout,
+      elements: state.layout.elements.map((element, index) =>
+        index === 0 ? { ...element, name: 'Mine' } : element,
+      ),
+    };
+    state.preview({ layout: named });
+    expect(state.dragging).toBe(true);
+    const waiting = placing(state);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    // Still waiting: nothing was committed over the user's drag.
+    expect(state.dragging).toBe(true);
+    expect(state.undoLabel).toBeNull();
+    state.finish('Rename');
+    expect(await waiting).toEqual({ status: 'placed' });
+    expect(state.layout.elements.find((element) => element.name === 'Mine')).toBeDefined();
+    expect(state.undo()).toMatch(/^Add Beatmap video/);
+    expect(state.undo()).toBe('Rename');
+  });
+
+  it('gives up, without losing the edit, when the edit does not end in time', async () => {
+    const state = newState(project());
+    state.preview({});
+    const result = await placing(state, { maxWaitMs: 150 });
+    expect(result).toMatchObject({ status: 'failed', problem: expect.stringMatching(/edited/) });
+    expect(state.dragging).toBe(true);
+    expect(state.timeline.video.some((track) => track.beatmapVideo === true)).toBe(false);
+  });
+
+  it('leaves the selection alone unless it is asked to select the clip', async () => {
+    const state = newState(project());
+    const some = state.timeline.video.flatMap((track) => track.clips)[0]!.id;
+    state.select({ clips: [some] });
+    expect(await placing(state, { select: false })).toEqual({ status: 'placed' });
+    expect(state.selected.clips).toEqual([some]);
+    const other = newState(project());
+    await placing(other, { select: true });
+    const placed = other.timeline.video.find((track) => track.beatmapVideo === true)!.clips[0]!;
+    expect(other.selected.clips).toEqual([placed.id]);
+  });
+
+  it('puts no second clip of a file that has one on the track, in a row or at once', async () => {
+    const state = newState(project());
+    expect(await placing(state)).toEqual({ status: 'placed' });
+    expect(await placing(state)).toEqual({ status: 'already' });
+    const track = state.timeline.video.filter((entry) => entry.beatmapVideo === true);
+    expect(track).toHaveLength(1);
+    expect(track[0]!.clips).toHaveLength(1);
+    // Deleted from the track, it can be put again.
+    const clip = track[0]!.clips[0]!;
+    state.edit({ op: 'delete', clips: [clip.id], alone: false });
+    expect(await placing(state)).toEqual({ status: 'placed' });
+    expect(state.timeline.video.filter((entry) => entry.beatmapVideo === true)).toHaveLength(1);
+  });
+
+  it('shares one add between the new project and the Project row: one import, one clip', async () => {
+    const state = newState(project());
+    const file = beatmapVideoFile(
+      parsedWith({ filename: 'video/third.avi', offset: 0 }),
+      MANIFEST,
+    ) as Extract<ReturnType<typeof beatmapVideoFile>, { kind: 'found' }>;
+    inspection = { outcome: 'ready' };
+    calls.length = 0;
+    const [auto, row] = await Promise.all([
+      addBeatmapVideo(state, file, { ...HERE, select: false, prefs: () => DEFAULT_PREFS.media }),
+      addBeatmapVideo(state, file, { ...HERE, prefs: () => DEFAULT_PREFS.media }),
+    ]);
+    expect(auto).toEqual({ status: 'placed' });
+    expect(row).toBe(auto);
+    expect(calls.filter((entry) => entry.channel === 'media.import')).toHaveLength(1);
+    expect(
+      state.timeline.video.filter((entry) => entry.beatmapVideo === true).flatMap((t) => t.clips),
+    ).toHaveLength(1);
+    // The Project row pressed later finds the clip there.
+    expect(
+      await addBeatmapVideo(state, file, { ...HERE, prefs: () => DEFAULT_PREFS.media }),
+    ).toEqual({ status: 'already' });
   });
 });
 
@@ -166,7 +287,7 @@ describe('a new project', () => {
     await addBeatmapVideoToNewProject({
       state,
       data: { parsed: parsedWith(video), manifest: MANIFEST },
-      prefs: prefsWith(beatmapVideo),
+      prefs: () => prefsWith(beatmapVideo),
       gone: () => false,
       toast: (message) => toasts.push(message),
     });

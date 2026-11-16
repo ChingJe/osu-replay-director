@@ -39,7 +39,7 @@ import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
 import { bin } from '../bin.ts';
 import type { BinState } from '../bin.ts';
 import { projectSection } from './project-section.ts';
-import type { BeatmapVideoFile } from '../beatmap-video.ts';
+import type { BeatmapVideoFile } from '../beatmap-video-import.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
