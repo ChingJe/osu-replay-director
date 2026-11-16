@@ -39,10 +39,13 @@ import {
   ACTION_RULES,
   actionState,
   actionTargets,
+  afterHeaderBox,
   deleteKeyAction,
   firstDirection,
   libraryFiles,
   libraryTotals,
+  rangeBetween,
+  selectionOfShown,
   visibleFiles,
 } from './library-model.ts';
 import type {
@@ -270,8 +273,6 @@ class LibraryWindow {
   /** Makes the rows of the files the page knows and draws them. */
   #rebuild(): void {
     this.#files = libraryFiles(knownAssets().values(), this.#usage, linkStatus, this.#judgement);
-    const keys = new Set(this.#files.map((file) => file.key));
-    this.#selected = new Set([...this.#selected].filter((key) => keys.has(key)));
     this.#draw();
   }
 
@@ -381,9 +382,8 @@ class LibraryWindow {
     }
     const keys = this.#visible().map((file) => file.key);
     if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
-      const [from, to] = [keys.indexOf(this.#anchor), keys.indexOf(key)].sort((a, b) => a - b);
       if (!(event.ctrlKey || event.metaKey)) this.#selected.clear();
-      for (const inRange of keys.slice(from, to! + 1)) this.#selected.add(inRange);
+      for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
     } else if (event.ctrlKey || event.metaKey) {
       if (!this.#selected.delete(key)) this.#selected.add(key);
       this.#anchor = key;
@@ -411,19 +411,14 @@ class LibraryWindow {
     if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'checkbox') return;
     const keys = this.#visible().map((file) => file.key);
     if (event.target.hasAttribute('data-library-all')) {
-      if (keys.every((key) => this.#selected.has(key))) {
-        for (const key of keys) this.#selected.delete(key);
-      } else {
-        for (const key of keys) this.#selected.add(key);
-      }
+      this.#selected = afterHeaderBox(this.#selected, keys);
       this.#showSelection();
       return;
     }
     const key = event.target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
     if (key === undefined) return;
     if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
-      const [from, to] = [keys.indexOf(this.#anchor), keys.indexOf(key)].sort((a, b) => a - b);
-      for (const inRange of keys.slice(from, to! + 1)) this.#selected.add(inRange);
+      for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
       this.#focused = key;
       this.#showSelection();
     } else this.#toggle(key);
@@ -499,6 +494,11 @@ class LibraryWindow {
 
   #draw(): void {
     const rows = this.#visible();
+    // Only the rows shown stay selected (and focused): an action reaches what the user sees.
+    this.#selected = selectionOfShown(this.#selected, rows);
+    const shownKeys = new Set(rows.map((file) => file.key));
+    if (this.#focused !== null && !shownKeys.has(this.#focused)) this.#focused = null;
+    if (this.#anchor !== null && !shownKeys.has(this.#anchor)) this.#anchor = null;
     const now = Date.now();
     const copying = new Map(
       runningImports().flatMap((job) => (job.copyOf === null ? [] : [[job.copyOf, job] as const])),

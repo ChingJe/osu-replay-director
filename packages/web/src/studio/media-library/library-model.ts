@@ -176,6 +176,43 @@ export function visibleFiles(
     });
 }
 
+/**
+ * What stays selected when the rows shown are `shown`: only the files in them, so that an action
+ * never reaches a file the user cannot see (a file manager does the same when the view changes).
+ */
+export function selectionOfShown(
+  selected: ReadonlySet<string>,
+  shown: readonly { readonly key: string }[],
+): Set<string> {
+  const keys = new Set(shown.map((file) => file.key));
+  return new Set([...selected].filter((key) => keys.has(key)));
+}
+
+/**
+ * The keys from `anchor` to `key` among `keys` (the rows shown, in order), both included; just
+ * `key` when the anchor is not among them (it was filtered out).
+ */
+export function rangeBetween(keys: readonly string[], anchor: string | null, key: string): string[] {
+  const from = anchor === null ? -1 : keys.indexOf(anchor);
+  const to = keys.indexOf(key);
+  if (from < 0 || to < 0) return [key];
+  return keys.slice(Math.min(from, to), Math.max(from, to) + 1);
+}
+
+/**
+ * The selection after the header's box was clicked: every row shown ticked, or, when they all
+ * were, none of them. Files not shown keep whatever they had.
+ */
+export function afterHeaderBox(
+  selected: ReadonlySet<string>,
+  shownKeys: readonly string[],
+): Set<string> {
+  const next = new Set(selected);
+  if (shownKeys.every((key) => next.has(key))) for (const key of shownKeys) next.delete(key);
+  else for (const key of shownKeys) next.add(key);
+  return next;
+}
+
 /** How many files and how many bytes of disk the library holds. */
 export function libraryTotals(files: readonly LibraryFile[]): { files: number; bytes: number } {
   return { files: files.length, bytes: files.reduce((sum, file) => sum + file.onDisk, 0) };
