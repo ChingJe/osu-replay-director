@@ -4,7 +4,13 @@
  * nothing shows before those are known, the formats of their numbers, and the HUD placing and
  * showing every element as the layout asks.
  */
-import { Text, Texture } from 'pixi.js';
+import {
+  Color,
+  Container as PixiContainer,
+  Text,
+  Texture,
+  updateRenderGroupTransforms,
+} from 'pixi.js';
 import type { Container, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
@@ -505,8 +511,18 @@ describe("the skin's key overlay counts", () => {
     keys.layout(FULL_HD);
     keys.update({ ...BASE, keys: { labels: ['K1', 'K2'], down: [false, false], counts: [3, 0] } });
     const boxes = keys.display.children[0]!.children.slice(1) as Container[];
-    expect(parts(boxes[0]!).count.tint).toBe(0xff8000);
     expect(parts(boxes[1]!).name.style.fill).toBe(0xff8000);
+    // What the renderer draws each digit with (as a BGR number): the tint of its container
+    // multiplied down to it.
+    const root = new PixiContainer({ isRenderGroup: true });
+    root.addChild(keys.display);
+    updateRenderGroupTransforms(root.renderGroup!, true);
+    const digits = parts(boxes[0]!).count.children.filter((child) => child.visible);
+    expect(digits.length).toBe(1);
+    for (const digit of digits) expect(digit.groupColor).toBe(new Color(0xff8000).toBgrNumber());
+    // The key's image is not tinted by it.
+    const sprite = boxes[0]!.children[0] as Sprite;
+    expect(sprite.groupColor).toBe(new Color(0xffffff).toBgrNumber());
   });
 });
 
