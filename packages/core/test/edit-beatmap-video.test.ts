@@ -146,11 +146,11 @@ describe('placing the beatmap video', () => {
     const before = project();
     const result = place(before, 12_000);
     const names = result.timeline.video.map((track) => track.name);
-    const at = result.timeline.video.findIndex((track) => track.role === 'beatmapVideo');
+    const at = result.timeline.video.findIndex((track) => track.beatmapVideo === true);
     expect(at).toBe(names.indexOf('Background') + 1);
     const track = result.timeline.video[at]!;
     expect(track.name).toBe(BEATMAP_VIDEO_TRACK);
-    expect(result.timeline.video[at + 1]!.role).toBeUndefined();
+    expect(result.timeline.video[at + 1]!.beatmapVideo).toBeUndefined();
     expect(track.clips).toHaveLength(1);
     const clip = track.clips[0] as ElementClip;
     expect(clip).toMatchObject({ kind: 'element', elementId: 'custom-1', start: 12_000 });
@@ -169,14 +169,14 @@ describe('placing the beatmap video', () => {
   it('puts a second clip on the same track when it is free, a new one above the background when not', () => {
     const first = place(project(), 12_000).timeline;
     const later = place(first, 40_000);
-    const holders = later.timeline.video.filter((track) => track.role === 'beatmapVideo');
+    const holders = later.timeline.video.filter((track) => track.beatmapVideo === true);
     expect(holders).toHaveLength(1);
     expect(holders[0]!.clips).toHaveLength(2);
     const overlapping = place(first, 15_000);
-    const tracks = overlapping.timeline.video.filter((track) => track.role === 'beatmapVideo');
+    const tracks = overlapping.timeline.video.filter((track) => track.beatmapVideo === true);
     expect(tracks).toHaveLength(2);
     const names = overlapping.timeline.video.map((track) => track.name);
-    expect(overlapping.timeline.video.findIndex((track) => track.role === 'beatmapVideo')).toBe(
+    expect(overlapping.timeline.video.findIndex((track) => track.beatmapVideo === true)).toBe(
       names.indexOf('Background') + 1,
     );
   });
@@ -196,17 +196,17 @@ describe('placing the beatmap video', () => {
       CONTEXT,
     );
     if (!own.ok) throw new Error(own.reason);
-    const holder = own.timeline.video.find((track) => track.role === 'beatmapVideo')!;
+    const holder = own.timeline.video.find((track) => track.beatmapVideo === true)!;
     expect(holder.clips).toHaveLength(1);
   });
 
   it('is put back on the track when its clip was deleted from it', () => {
     const first = place(project(), 12_000).timeline;
-    const track = first.video.find((t) => t.role === 'beatmapVideo')!;
+    const track = first.video.find((t) => t.beatmapVideo === true)!;
     track.clips = [];
     const again = place(first, 12_000).timeline;
-    expect(again.video.filter((t) => t.role === 'beatmapVideo')).toHaveLength(1);
-    expect(again.video.find((t) => t.role === 'beatmapVideo')!.clips).toHaveLength(1);
+    expect(again.video.filter((t) => t.beatmapVideo === true)).toHaveLength(1);
+    expect(again.video.find((t) => t.beatmapVideo === true)!.clips).toHaveLength(1);
   });
 
   it('goes at the bottom of a time line that has no background track', () => {
@@ -216,14 +216,14 @@ describe('placing the beatmap video', () => {
     );
     base.video = base.video.filter((track) => track.id !== 'background');
     base.links = base.links.filter((link) => !link.clips.some((id) => gone.has(id)));
-    expect(place(base, 12_000).timeline.video[0]!.role).toBe('beatmapVideo');
+    expect(place(base, 12_000).timeline.video[0]!.beatmapVideo).toBe(true);
   });
 
-  it('is found by its role: a renamed track is still the one, and a user track of that name is not', () => {
+  it('is found by its flag: a renamed track is still the one, and a user track of that name is not', () => {
     const first = place(project(), 12_000).timeline;
-    first.video.find((track) => track.role === 'beatmapVideo')!.name = 'My renamed track';
+    first.video.find((track) => track.beatmapVideo === true)!.name = 'My renamed track';
     const later = place(first, 40_000).timeline;
-    const holders = later.video.filter((track) => track.role === 'beatmapVideo');
+    const holders = later.video.filter((track) => track.beatmapVideo === true);
     expect(holders).toHaveLength(1);
     expect(holders[0]!.clips).toHaveLength(2);
     // An ordinary track the user called Beatmap video holds none and gets none.
@@ -234,6 +234,6 @@ describe('placing the beatmap video', () => {
     expect(placed.video.find((track) => track.id === 'cards')!.clips.length).toBe(
       named.clips.length,
     );
-    expect(placed.video.filter((track) => track.role === 'beatmapVideo')).toHaveLength(1);
+    expect(placed.video.filter((track) => track.beatmapVideo === true)).toHaveLength(1);
   });
 });

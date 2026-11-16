@@ -83,7 +83,7 @@ const STRUCTURE_TRACKS: Readonly<Partial<Record<MediaSort, string>>> = {
  * Cards track after its last card was deleted, say), which is where such a clip belongs.
  */
 function holds(draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolean {
-  // The beatmap's video track is told by its role; no other sort is put on it (its clip is of
+  // The beatmap's video track is told by its flag; no other sort is put on it (its clip is of
   // an element, like the user's pictures, but it stays under the play).
   const beatmapVideo = isBeatmapVideoTrack(track);
   if (sort === 'beatmapVideo') return beatmapVideo;
@@ -219,7 +219,7 @@ function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
     (t) => t.id === id,
   )!;
   const fixed = TRACK_NAMES[sort];
-  if (sort === 'beatmapVideo' && track.kind === 'video') track.role = 'beatmapVideo';
+  if (sort === 'beatmapVideo' && track.kind === 'video') track.beatmapVideo = true;
   if (fixed !== null) track.name = fixed;
   else if (group.lane === 'video') track.name = nameOf(draft, group.clips[0]!);
   return track;

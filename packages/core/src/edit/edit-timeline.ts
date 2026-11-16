@@ -145,11 +145,10 @@ export interface VideoTrack extends TrackBase {
    */
   priority: number | null;
   /**
-   * What the track is for when it is not an ordinary one: `beatmapVideo` marks the track the
-   * beatmap's video is put on (see `placeMedia`), whatever the user renamed it to. Absent for the
-   * others.
+   * Marks the track the beatmap's video is put on (see `placeMedia`), whatever the user renamed it
+   * to. Absent on every other track.
    */
-  role?: 'beatmapVideo';
+  beatmapVideo?: true;
   /** Sorted by start, not overlapping (touching is fine); gaps are transparent. */
   clips: VideoClip[];
   /** The transitions on this track's clips, sorted by where they are (see `VideoTransition`). */

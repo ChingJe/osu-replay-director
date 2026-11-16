@@ -163,7 +163,12 @@ function checkTrack(
   const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
   const fields =
     kind === 'video'
-      ? object(value, path, [...shared, 'hidden', 'disabled', 'priority', 'transitions'], ['role'])
+      ? object(
+          value,
+          path,
+          [...shared, 'hidden', 'disabled', 'priority', 'transitions'],
+          ['beatmapVideo'],
+        )
       : object(value, path, [...shared, 'muted', 'volumeDb']);
   check.unique(fields.id, `${path}.id`);
   oneOf(fields.kind, `${path}.kind`, [kind]);
@@ -174,7 +179,9 @@ function checkTrack(
     boolean(fields.hidden, `${path}.hidden`);
     boolean(fields.disabled, `${path}.disabled`);
     checkPriority(fields.priority, `${path}.priority`);
-    if (Object.hasOwn(fields, 'role')) oneOf(fields.role, `${path}.role`, ['beatmapVideo']);
+    if (Object.hasOwn(fields, 'beatmapVideo')) {
+      oneOf(fields.beatmapVideo, `${path}.beatmapVideo`, [true]);
+    }
   } else {
     boolean(fields.muted, `${path}.muted`);
     checkTrackVolume(fields.volumeDb, `${path}.volumeDb`);
