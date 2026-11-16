@@ -140,12 +140,14 @@ const removalLabel = (assets: readonly Pick<AssetRef, 'sha256' | 'name'>[]): str
 /**
  * Removes `assets` from the project as one step without asking (the caller has told the user
  * what goes along); null when they were, else why they were not (a locked track holds a clip to
- * delete).
+ * delete). An empty list makes no step.
  */
 export function commitRemoval(
   state: StudioState,
   assets: readonly Pick<AssetRef, 'sha256' | 'name'>[],
 ): string | null {
+  // Nothing to take out (every file operation failed): no step, not an empty one in the history.
+  if (assets.length === 0) return null;
   const now = projectWithoutAll(
     state.committed,
     assets.map((asset) => asset.sha256),

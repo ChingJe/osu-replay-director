@@ -78,7 +78,7 @@ async function removeLinks(
     files.map((file) => ({ key: file.key, name: file.name })),
   );
   // The clips go only for the links that were removed: a file that stayed keeps its clips.
-  const edit = answer.removeFromProject(removed);
+  const edit = removed.length > 0 ? answer.removeFromProject(removed) : null;
   if (edit !== null) host.say(edit, 'error');
   if (removed.length > 0) {
     host.say(
@@ -108,7 +108,7 @@ async function deleteFiles(
     } else problems.push(problem);
   }
   // The clips go only for the files that were trashed; a file that stayed keeps its clips.
-  const edit = answer.removeFromProject(trashed);
+  const edit = trashed.length > 0 ? answer.removeFromProject(trashed) : null;
   if (edit !== null) host.say(edit, 'error');
   else if (problems.length > 0) host.say(problems[0]!, 'error');
   if (trashed.length > 0) {

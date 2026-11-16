@@ -22,7 +22,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 
-const { projectWithout, removeFromProject } = await import('../src/studio/media/media-remove.ts');
+const { commitRemoval, projectWithout, removeFromProject } = await import('../src/studio/media/media-remove.ts');
 
 const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', name });
 
@@ -93,6 +93,15 @@ describe('projectWithout', () => {
     const result = projectWithout(base, PICTURE);
     expect(result.ok).toBe(false);
     expect(!result.ok && result.reason).toMatch(/^V\d+ is locked$/);
+  });
+});
+
+describe('commitRemoval', () => {
+  it('makes no step for an empty list', () => {
+    const state = newState(project([ref(SPARE, 'spare.png')]), FACTS);
+    expect(commitRemoval(state, [])).toBeNull();
+    expect(state.undoLabel).toBeNull();
+    expect(state.project.media).toEqual([ref(SPARE, 'spare.png')]);
   });
 });
 

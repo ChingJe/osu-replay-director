@@ -78,4 +78,13 @@ describe('library removal order', () => {
     expect(state.removedFromProject).toEqual([['a']]);
     expect(said.join('\n')).toContain('1 could not be removed');
   });
+
+  it('leaves the project alone, with its box ticked, when every operation failed', async () => {
+    state.failing.add('a');
+    state.failing.add('b');
+    await runLibraryAction(host, 'delete', [file('a'), file('b')], 0);
+    await runLibraryAction(host, 'unlink', [file('a'), file('b')], 0);
+    expect(state.removedFromProject).toEqual([]);
+    expect(said.join('\n')).toContain('Could not move a');
+  });
 });
