@@ -12,7 +12,7 @@
 
 import { HIDDEN_FADE_IN, HIT_FADE_OUT, HIT_SCALE, MISS_FADE_OUT, appearAlpha } from './circle.ts';
 import type { PointJudgement } from '../types.ts';
-import { clamp01, easeOutElasticHalf, easeOutQuad, progress } from './easing.ts';
+import { clamp01, easeOutElasticHalf, easeOutQuad, easeOutQuint, progress } from './easing.ts';
 
 /**
  * Alpha of a slider body. Normal: fades in like the head, stays until the
@@ -183,6 +183,8 @@ export function visibleSpanEnds(
 
 /** Ticks pop in over this many ms. */
 const TICK_FADE_IN = 150;
+/** A missed tick fades out over this many ms, easing out (`DrawableSliderTick.ANIM_DURATION`). */
+const TICK_MISS_FADE_OUT = 150;
 
 /**
  * When a slider tick starts to appear: ticks of the first span appear spread
@@ -206,7 +208,7 @@ export interface TickState {
 
 /**
  * State of a slider tick. A hit tick disappears at once (stable), a missed
- * one fades out. Hidden fades the tick away before the ball reaches it.
+ * one fades out over 150 ms, quickly at first (`DrawableSliderTick.UpdateHitStateTransforms`). Hidden fades the tick away before the ball reaches it.
  */
 export function sliderTick(
   out: TickState,
@@ -228,7 +230,9 @@ export function sliderTick(
   }
   if (time >= tickTime) {
     if (judgement === true) alpha = 0;
-    else if (judgement === false) alpha *= 1 - progress(time, tickTime, MISS_FADE_OUT);
+    else if (judgement === false) {
+      alpha *= 1 - easeOutQuint(progress(time, tickTime, TICK_MISS_FADE_OUT));
+    }
   }
   out.alpha = alpha;
   return out;

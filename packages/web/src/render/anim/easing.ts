@@ -13,6 +13,11 @@ export function easeOutQuad(t: number): number {
   return t * (2 - t);
 }
 
+/** `OutQuint`: fast at first, then slowing to a stop. */
+export function easeOutQuint(t: number): number {
+  return 1 - (1 - t) ** 5;
+}
+
 export function easeInQuad(t: number): number {
   return t * t;
 }
